@@ -40,7 +40,6 @@ stubs `hubDriven()`; every other guard on it is left alone.
 Merged from two checks on 2026-08-28: each was starting its own hub and its own
 browser, and the gate began timing out under the extra load.
 """
-import base64
 import re
 
 import browser
@@ -112,29 +111,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """
 
 
-def uploads():
-    """Every file the module was sent, as (name, text), in wire order.
-
-    An upload is FBEGIN <name> then FDATA <base64> chunks. Decoding those is
-    the most direct form of "assert on what reached the module" there is.
-    """
-    out, name, buf = [], None, ""
-    for _ms, c in fake_serial.wire:
-        head = c.split(" ", 1)[0].upper()
-        if head == "FBEGIN":
-            if name is not None:
-                out.append((name, buf))
-            name, buf = (c.split(" ", 1)[1].strip() if " " in c else "?"), ""
-        elif head == "FDATA" and name is not None:
-            try:
-                buf += base64.b64decode(c.split(" ", 1)[1]).decode(errors="replace")
-            except Exception:                       # noqa: BLE001 - a bad chunk
-                pass                                # is the module's problem
-    if name is not None:
-        out.append((name, buf))
-    return out
-
-
 def poses_in(text):
     return [ln for ln in text.splitlines() if ln.strip().startswith("- pose:")]
 
@@ -160,7 +136,7 @@ def run(t):
 
     # Run also keeps a copy as last.yaml (A44-2); that copy is
     # check_keep_run's business, the files run here are the others.
-    files = [f for f in uploads() if f[0] != "last.yaml"]
+    files = [f for f in fake_serial.uploads() if f[0] != "last.yaml"]
     t.ok(len(files) >= 3, "all three runs sent the module a file",
          [n for n, _ in files])
     if len(files) < 3:

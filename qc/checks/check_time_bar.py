@@ -140,13 +140,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """ % (T1, H1, T2, H2, T3)
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def _pct(s):
     """'23.5%' -> 23.5. The blocks are positioned in percent so the bar keeps
     its proportions at any width — a pixel would only be true at one size."""
@@ -167,7 +160,7 @@ def run(t):
 
     # ---- findable, on a laptop and after stopping -------------------------
     for tag, when in (("A", "on a laptop"), ("D", "after play, pause and Back to start")):
-        raw = _mark(marks, tag)
+        raw = browser.mark_value(marks, tag)
         if not t.ok(raw, "the bar was measured %s" % when, marks[-6:]):
             return
         g = json.loads(raw)
@@ -200,14 +193,14 @@ def run(t):
 
     # The complaint was that stopping lost the position. Back to start is the
     # one control that is SUPPOSED to lose it, so it must really return to zero.
-    t.eq(int(_mark(marks, "Dclock") or -1), 0, "Back to start returns the clock to 0")
+    t.eq(int(browser.mark_value(marks, "Dclock") or -1), 0, "Back to start returns the clock to 0")
 
     # ---- the blocks are the show's real timing ---------------------------
-    raw = _mark(marks, "B")
+    raw = browser.mark_value(marks, "B")
     if not t.ok(raw, "the blocks were measured", marks[-6:]):
         return
     blocks = json.loads(raw)
-    total = int(_mark(marks, "Btotal") or 0)
+    total = int(browser.mark_value(marks, "Btotal") or 0)
     t.eq(total, TOTAL, "the show is as long as the keyframes say")
     moves = [b for b in blocks if not b["hold"]]
     t.eq(len(moves), 3, "one block per move that plays (keyframe 0 has no move)")
@@ -229,16 +222,16 @@ def run(t):
     t.ok(len(holds) >= 1, "a hold is drawn as its own band", blocks)
 
     # ---- the bar is not rebuilt per frame --------------------------------
-    calls = int(_mark(marks, "Ccalls") or -1)
+    calls = int(browser.mark_value(marks, "Ccalls") or -1)
     t.ok(0 <= calls <= 4,
          "renderTimeBar ran %d times across a 2s playthrough, not per frame" % calls,
          "renderTimeline() rebuilds every chip with innerHTML='' — driving the "
          "playhead through it would do that sixty times a second")
-    t.ok(int(_mark(marks, "Cpaused") or 0) > 0,
+    t.ok(int(browser.mark_value(marks, "Cpaused") or 0) > 0,
          "and the clock really advanced while it was playing")
 
     # ---- 360px: the phone the studio is opened on at the robot -----------
-    raw = _mark(marks, "E")
+    raw = browser.mark_value(marks, "E")
     if raw and raw != "null":
         g = json.loads(raw)
         s, b, tr = g.get("s"), g.get("b"), g.get("tr")

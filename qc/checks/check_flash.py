@@ -72,29 +72,6 @@ def _wait_done(base, limit=20.0):
 
 
 
-def _fn(text, name):
-    """One function's source, brace matched.
-
-    Assertions stay scoped to the function under test, never the whole page:
-    the words this check looks for appear elsewhere too, and a file-wide
-    search passed against every sabotage of this.
-    """
-    i = text.find(name)
-    if i < 0:
-        return ""
-    j = text.index("{", i)
-    depth = 0
-    while j < len(text):
-        if text[j] == "{":
-            depth += 1
-        elif text[j] == "}":
-            depth -= 1
-            if depth == 0:
-                return text[i:j + 1]
-        j += 1
-    return text[i:]
-
-
 def run(t):
     import tempfile
     from pathlib import Path
@@ -195,10 +172,10 @@ def run(t):
         # Flashing moved to its own screen (A2-2), so these read the
         # painter there. Scoped to that function, not the page, for the
         # reason noted below: these words appear in more than one place.
-        box = _fn(hub, "async function paintFirmware(")
+        box = F.fn_source(hub, "async function paintFirmware(")
         t.contains(box, "esptool", "it explains when esptool is missing")
         t.contains(box, "built", "and when nothing has been built yet")
-        t.contains(_fn(hub, "function fwTarget("), "fwsay",
+        t.contains(F.fn_source(hub, "function fwTarget("), "fwsay",
                    "and each board says what is happening to it")
         t.contains(hub, 'class="mini fwsay" aria-live',
                    "progress is announced, not just painted")
@@ -215,7 +192,7 @@ def run(t):
     # -e" and "not built" also appear in the all-empty message further down, so
     # a file-wide search passed against every sabotage of this.
     hub = (F.HUB / "web/hub.html").read_text(encoding="utf-8", errors="replace")
-    body = _fn(hub, "async function paintFirmware(")
+    body = F.fn_source(hub, "async function paintFirmware(")
     t.ok(body, "the Firmware screen paints itself",
          "flashing moved off the module rows onto its own screen (A2-2)")
 

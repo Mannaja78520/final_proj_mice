@@ -157,15 +157,6 @@ document.getElementById('f').addEventListener('load', async function(){
 """
 
 
-def _kv(marks, head):
-    """The last `head k=v k=v` mark, as a dict."""
-    got = [m for m in marks if m.startswith(head + " ")]
-    if not got:
-        return {}
-    return dict(kv.split("=", 1)
-                for kv in got[-1][len(head) + 1:].split(" ") if "=" in kv)
-
-
 def _kv_line(marks, head):
     """The last `head <one string>` mark, with the spaces put back."""
     got = [m for m in marks if m.startswith(head + " ")]
@@ -297,7 +288,7 @@ def run(t):
         # that why i consern this user don't know which module*. The board on
         # this PC's cable was drawn in the one list AND again as a full row
         # inside the cable card below it.
-        dupes = _kv(marks, "DUPES")
+        dupes = browser.mark_kv(marks, "DUPES")
         twice = {k: v for k, v in dupes.items() if v.isdigit() and int(v) > 1}
         t.ok(not twice, "no module is drawn twice on the Modules tab",
              "%r — a robot listed twice is a robot somebody has to guess about, "
@@ -323,7 +314,7 @@ def run(t):
         # Asked 2026-08-22: *if that module change it own name what happen?*
         # It is the same board - the merge is on the chip, which cannot be
         # renamed - so it must stay one row and take the new name.
-        ren = _kv(marks, "RENAMED")
+        ren = browser.mark_kv(marks, "RENAMED")
         t.eq(ren.get("rows"), "4",
              "a board that renames itself is still one row, not two")
         t.contains(ren.get("names", ""), "renamed-live",

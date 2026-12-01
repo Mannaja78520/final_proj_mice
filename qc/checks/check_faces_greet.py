@@ -18,9 +18,7 @@ copy tagged "kiosk" (not a place) can arrive first. That first copy is only
 counted, and the merge swallows the second - so the copy that names a real
 door must still reach the greeter, or nobody is ever greeted at all.
 """
-import importlib.util
 import json
-import sys
 import tempfile
 import threading
 import time
@@ -33,21 +31,13 @@ AREA = "hub"
 TITLE = "the rig greets by name only when it knows the person and the camera"
 
 
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / "apps" / "faces"))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def ev(who, pid, camera="door-1", known=True, has=True):
     return {"who": who, "id": pid, "known": known, "camera": camera,
             "hasCamera": has, "source": "ws"}
 
 
 def run(t):
-    R = _load("_faces_rules_under_test", "apps/faces/rules.py")
+    R = F.load_module("_faces_rules_under_test", "apps/faces/rules.py", on_path=True)
     shipped, why = R.load()
     t.ok(shipped and not why, "the shipped rules.json loads", why)
     t.eq(shipped.get("greet"), False,
@@ -180,7 +170,7 @@ def run(t):
          "with whenBusy as the rules say, asked as a program on this PC", job[:1])
 
     # ---- the kiosk copy first, the real door second ----------------------
-    S = _load("_faces_service_greet", "apps/faces/service.py")
+    S = F.load_module("_faces_service_greet", "apps/faces/service.py", on_path=True)
     st = S.State("reconize")
     at = time.strftime("%Y-%m-%dT%H:%M:%S")
     a = st.note({"who": "Eve", "id": "P5", "known": True, "when": at,

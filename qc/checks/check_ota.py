@@ -44,25 +44,6 @@ def _wait_done(base, limit=30.0):
 
 
 
-def _fn(text, name):
-    """One function's source, brace matched, so an assertion cannot pass on
-    a different function that happens to contain the same words."""
-    i = text.find(name)
-    if i < 0:
-        return ""
-    j = text.index("{", i)
-    depth = 0
-    while j < len(text):
-        if text[j] == "{":
-            depth += 1
-        elif text[j] == "}":
-            depth -= 1
-            if depth == 0:
-                return text[i:j + 1]
-        j += 1
-    return text[i:]
-
-
 def run(t):
     # ---- 1. there really are two app slots ---------------------------
     ini = (F.FIRMWARE / "platformio.ini").read_text(encoding="utf-8", errors="replace")
@@ -197,7 +178,7 @@ def run(t):
     # A2-2: one screen writes firmware, over a cable or over WiFi, so the OTA
     # path is fwWrite. Same properties, one implementation instead of two
     # that drifted apart.
-    fn = _fn(hub, "async function fwWrite(")
+    fn = F.fn_source(hub, "async function fwWrite(")
     # Was: contains "confirm(". That matched the browser's own confirm box,
     # which named only an IP address. A1-4 replaced it with a panel that names
     # the board, the link and the PC — so assert THAT, not the old spelling.
@@ -221,7 +202,7 @@ def run(t):
     # also how a board becomes a different module type without a cable.
     t.contains(fn, "encodeURIComponent(img.type)",
                "it asks which firmware to send")
-    target = _fn(hub, "function fwTarget(")
+    target = F.fn_source(hub, "function fwTarget(")
     t.contains(target, "board.type !== img.type",
                "with the board's current type shown against the one offered")
     t.contains(target, "runs ", "in words, on the board it would replace")
@@ -232,6 +213,6 @@ def run(t):
     t.contains(hub2, "REBOOT", "and it is rebooted into the new type")
     t.contains(fn, "'wifi:' + board.ip",
                "and the finished write is told which board it was")
-    watch = _fn(hub, "function fwWatch(")
+    watch = F.fn_source(hub, "function fwWatch(")
     t.contains(watch, "applyTypeAfterFlash",
                "which the update triggers once the firmware is on")

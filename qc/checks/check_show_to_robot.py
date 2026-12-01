@@ -16,7 +16,6 @@ Three things, so none rots back:
 * the Shows tab really SENDS it: asserted on the FBEGIN/FDATA bytes that
   reached the module, not on what the status line says.
 """
-import base64
 import json
 
 import browser
@@ -59,25 +58,6 @@ function step(){
 }
 window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """ % json.dumps(SHOW["items"])
-
-
-def uploads():
-    """Every file the module was sent, as (name, text), in wire order."""
-    out, name, buf = [], None, ""
-    for _ms, c in fake_serial.wire:
-        head = c.split(" ", 1)[0].upper()
-        if head == "FBEGIN":
-            if name is not None:
-                out.append((name, buf))
-            name, buf = (c.split(" ", 1)[1].strip() if " " in c else "?"), ""
-        elif head == "FDATA" and name is not None:
-            try:
-                buf += base64.b64decode(c.split(" ", 1)[1]).decode(errors="replace")
-            except Exception:                       # noqa: BLE001
-                pass
-    if name is not None:
-        out.append((name, buf))
-    return out
 
 
 def run(t):
@@ -136,7 +116,7 @@ def run(t):
         t.ok(not any(m.startswith("ERROR") for m in marks),
              "the page ran without throwing", marks)
         t.contains(marks, "connected", "Studio connected over USB")
-        files = uploads()
+        files = fake_serial.uploads()
         sent = [x for n, x in files if n.endswith("qc_trip.show.yaml")]
         t.ok(bool(sent), "the module received the show file", [n for n, _ in files])
         if sent:

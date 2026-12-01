@@ -29,14 +29,8 @@ SLOW = False
 SRC = F.FIRMWARE / "src/core/RS485Bus.cpp"
 
 
-def _code(path):
-    s = path.read_text(encoding="utf-8", errors="replace")
-    s = re.sub(r"//.*", "", s)
-    return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-
-
 def run(t):
-    code = _code(SRC)
+    code = F.c_code(SRC)
 
     # ---- one writer -----------------------------------------------------
     writes = [m.start() for m in re.finditer(r"Serial2\.(print|println|write)\s*\(", code)]
@@ -95,7 +89,7 @@ def run(t):
     # silently. Both readers are asserted here so the pair cannot drift again.
     for name, path, var in (("RS485", SRC, "buf_"),
                             ("USB", F.FIRMWARE / "src/main.cpp", "serialBuf")):
-        code = _code(path)
+        code = F.c_code(path)
         m = re.search(r"%s\.length\(\)\s*>\s*(\d+)" % var, code)
         if t.ok(m, "the %s line reader bounds its buffer" % name,
                 "an unterminated stream grows it until the heap is gone"):

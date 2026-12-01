@@ -147,6 +147,26 @@ def poses():
     return out
 
 
+def uploads():
+    """Every file the module was sent (FBEGIN/FDATA), as (name, text), in wire order."""
+    import base64
+    out, name, buf = [], None, ""
+    for _ms, c in wire:
+        head = c.split(" ", 1)[0].upper()
+        if head == "FBEGIN":
+            if name is not None:
+                out.append((name, buf))
+            name, buf = (c.split(" ", 1)[1].strip() if " " in c else "?"), ""
+        elif head == "FDATA" and name is not None:
+            try:
+                buf += base64.b64decode(c.split(" ", 1)[1]).decode(errors="replace")
+            except Exception:                       # noqa: BLE001
+                pass
+    if name is not None:
+        out.append((name, buf))
+    return out
+
+
 class SerialException(Exception):
     pass
 

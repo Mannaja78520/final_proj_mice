@@ -104,13 +104,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def _nums(v):
     return [int(x) for x in v.split(",")] if v else []
 
@@ -137,19 +130,19 @@ def run(t):
     marks = fake_serial.qc_marks
     t.ok(not any(m.startswith("ERROR") for m in marks), "the page ran without throwing", marks[-4:])
     t.ok("done" in marks, "the driver reached the end", marks[-4:])
-    t.eq(_mark(marks, "before"), "0", "nothing is drawn until asked")
-    got, want = _mark(marks, "clicked"), _mark(marks, "want")
+    t.eq(browser.mark_value(marks, "before"), "0", "nothing is drawn until asked")
+    got, want = browser.mark_value(marks, "clicked"), browser.mark_value(marks, "want")
     t.ok(got and got == want,
          "clicking Distances shows all eight pairs in mm, matching the model",
          "labels %s, model %s" % (got, want))
     w = _nums(want)
     t.ok(len(w) == 8 and all(v > 0 for v in w), "and none of them is zero", want)
-    titles = (_mark(marks, "titles") or "").split("|")
+    titles = (browser.mark_value(marks, "titles") or "").split("|")
     t.ok(titles[4:] == [p["label"] for p in pairs[4:]],
          "each shoulder line is labelled with its side and end", titles)
-    ov = _mark(marks, "overlap") or ""
+    ov = browser.mark_value(marks, "overlap") or ""
     t.ok(ov.startswith("0@"), "no two of the eight labels cover each other in the starting view", ov)
-    dims = _nums(_mark(marks, "dims"))
+    dims = _nums(browser.mark_value(marks, "dims"))
     t.ok(len(dims) == 4 and len(w) == 8, "the model lengths and eight distances were read", dims)
     if len(dims) != 4 or len(w) != 8:
         return
@@ -159,27 +152,27 @@ def run(t):
          "L %s vs %s, R %s vs %s" % (w[4], up_l, w[6], up_r))
     t.ok(abs(w[5] - (up_l + fore_l)) <= 1 and abs(w[7] - (up_r + fore_r)) <= 1,
          "a straight arm: shoulder to hand is upper plus forearm", "L %s R %s" % (w[5], w[7]))
-    bent, bw = _mark(marks, "bent"), _nums(_mark(marks, "bentwant"))
-    t.ok(bent and bent == _mark(marks, "bentwant"), "a bent pose: labels follow the model",
-         "labels %s, model %s" % (bent, _mark(marks, "bentwant")))
+    bent, bw = browser.mark_value(marks, "bent"), _nums(browser.mark_value(marks, "bentwant"))
+    t.ok(bent and bent == browser.mark_value(marks, "bentwant"), "a bent pose: labels follow the model",
+         "labels %s, model %s" % (bent, browser.mark_value(marks, "bentwant")))
     t.ok(len(bw) == 8 and abs(up_l - fore_l) - 1 <= bw[5] < w[5] - 5,
          "bending the left elbow shortens left shoulder to hand, inside the arm triangle",
          "straight %s bent %s" % (w[5], bw))
     t.ok(len(bw) == 8 and abs(bw[7] - w[7]) <= 1 and abs(bw[4] - up_l) <= 1,
          "the right arm and the left upper arm do not change", "bent %s" % bw)
-    body, bdw = _mark(marks, "body"), _nums(_mark(marks, "bodywant"))
-    t.ok(body and body == _mark(marks, "bodywant"), "WAIST and SHRUG moved: labels follow the model",
-         "labels %s, model %s" % (body, _mark(marks, "bodywant")))
+    body, bdw = browser.mark_value(marks, "body"), _nums(browser.mark_value(marks, "bodywant"))
+    t.ok(body and body == browser.mark_value(marks, "bodywant"), "WAIST and SHRUG moved: labels follow the model",
+         "labels %s, model %s" % (body, browser.mark_value(marks, "bodywant")))
     t.ok(len(bdw) == 8 and bdw[4:] == bw[4:],
          "WAIST and SHRUG move both shoulders; the shoulder lengths stay",
          "before %s after %s" % (bw[4:], bdw[4:]))
-    rb, rbw = _mark(marks, "rebuilt"), _nums(_mark(marks, "rebuiltwant"))
-    t.ok(rb and rb == _mark(marks, "rebuiltwant") and len(rbw) == 8 and abs(rbw[4] - (up_l + 25)) <= 1,
+    rb, rbw = browser.mark_value(marks, "rebuilt"), _nums(browser.mark_value(marks, "rebuiltwant"))
+    t.ok(rb and rb == browser.mark_value(marks, "rebuiltwant") and len(rbw) == 8 and abs(rbw[4] - (up_l + 25)) <= 1,
          "a longer upper arm in the model: shoulder to elbow follows it", "labels %s, model %s" % (rb, rbw))
-    t.eq(_mark(marks, "pressed"), "true", "the button says it is on")
-    t.eq(_mark(marks, "off"), "hidden", "a second click hides them")
-    t.eq(_mark(marks, "held"), "8", "holding D shows them")
-    t.eq(_mark(marks, "released"), "hidden", "and letting go hides them again")
-    t.eq(_mark(marks, "typing"), "hidden", "typing a d in a text box does not show them")
-    t.eq(_mark(marks, "unknown"), "true", "a point name not in the list draws nothing")
-    t.eq(_mark(marks, "noanchor"), "true", "a shoulder not built yet draws nothing instead of throwing")
+    t.eq(browser.mark_value(marks, "pressed"), "true", "the button says it is on")
+    t.eq(browser.mark_value(marks, "off"), "hidden", "a second click hides them")
+    t.eq(browser.mark_value(marks, "held"), "8", "holding D shows them")
+    t.eq(browser.mark_value(marks, "released"), "hidden", "and letting go hides them again")
+    t.eq(browser.mark_value(marks, "typing"), "hidden", "typing a d in a text box does not show them")
+    t.eq(browser.mark_value(marks, "unknown"), "true", "a point name not in the list draws nothing")
+    t.eq(browser.mark_value(marks, "noanchor"), "true", "a shoulder not built yet draws nothing instead of throwing")

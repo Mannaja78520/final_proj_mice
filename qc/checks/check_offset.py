@@ -115,13 +115,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def _tok(line, n):
     """Token n of a command line, or "" — a check that CRASHES on a short line
     reports nothing about the nine assertions after it, which is worse than a
@@ -225,13 +218,13 @@ def run(t):
     t.ok(not any(m.startswith("ERROR") for m in marks),
          "the page ran without throwing", marks)
 
-    t.eq(_mark(marks, "Arows"), "10", "there is a row for every joint")
-    t.eq(_mark(marks, "Abtns"), "3", "each row has minus, plus and a clear button")
-    t.eq(_mark(marks, "Ainput"), "yes", "and a box you can type into")
+    t.eq(browser.mark_value(marks, "Arows"), "10", "there is a row for every joint")
+    t.eq(browser.mark_value(marks, "Abtns"), "3", "each row has minus, plus and a clear button")
+    t.eq(browser.mark_value(marks, "Ainput"), "yes", "and a box you can type into")
 
     # ---- one joint moved, the others did not ----------------------------
-    t.eq(_mark(marks, "Bvalue"), "1", "two presses of + is one degree")
-    t.eq(_mark(marks, "Brest"), ",".join(["0"] * 9),
+    t.eq(browser.mark_value(marks, "Bvalue"), "1", "two presses of + is one degree")
+    t.eq(browser.mark_value(marks, "Brest"), ",".join(["0"] * 9),
          "and the other nine joints were left alone",
          )
     wire = [c for _, c in fake_serial.wire]
@@ -249,7 +242,7 @@ def run(t):
     t.eq(_tok(nudges[-1] if nudges else "", 2), "1",
          "the last press sent the value the page is showing")
 
-    t.eq(_mark(marks, "Cclamped"), "30",
+    t.eq(browser.mark_value(marks, "Cclamped"), "30",
          "a typed 900 is cut to the 30 deg the board would accept")
 
     # ---- send rig carried it, past the JCFG batch ------------------------
@@ -260,11 +253,11 @@ def run(t):
 
     # The board itself is the witness, read at the time — the final state cannot
     # answer for this, because Clear all deliberately wipes it two phases later.
-    pulled = _mark(marks, "Epulled") or ""
+    pulled = browser.mark_value(marks, "Epulled") or ""
     t.contains(pulled, "-2.5",
                "the board really holds it, and reading it back fills the page")
 
-    t.eq(_mark(marks, "Fcleared"), ",".join(["0"] * 10),
+    t.eq(browser.mark_value(marks, "Fcleared"), ",".join(["0"] * 10),
          "Clear all zeroes every joint on the page")
     t.eq([float(v) for v in fake_serial.NONG.offset], [0.0] * 10,
          "and on the board")

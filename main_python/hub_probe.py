@@ -115,6 +115,17 @@ def _read_lines(ser, seconds, quiet=0.0, at_least=0.0):
     return lines
 
 
+def _ask_on(ser, line, seconds):
+    """One line out, the replies back: the exchange bus_ids.BusIds drives.
+
+    One copy for the probe here and hub_busmap (A60-1, 2026-12-01). The extra
+    second covers the slowest board; quiet=0.3 ends early once the bus is silent.
+    """
+    _drain_to_line_boundary(ser)
+    ser.write((line + "\n").encode())
+    return _read_lines(ser, seconds + 1.0, quiet=0.3, at_least=seconds)
+
+
 def _wifi_of(st):
     w = st.get("wifi") or {}
     return {"ip": w.get("ip", ""), "wifi_mode": w.get("mode", "")}
@@ -221,11 +232,8 @@ def probe_usb_port(port, full=False):
             if junk or len(seen) >= 12:
                 cached = _bus_census.get(port)
                 if not cached or time.time() - cached[0] > 60:
-                    def _xr(line, seconds):
-                        _drain_to_line_boundary(ser)
-                        ser.write((line + "\n").encode())
-                        return _read_lines(ser, seconds + 1.0, quiet=0.3, at_least=seconds)
-                    cached = (time.time(), bus_ids.BusIds(_xr).census())
+                    cached = (time.time(), bus_ids.BusIds(
+                        lambda line, seconds: _ask_on(ser, line, seconds)).census())
                     _bus_census[port] = cached
                 for ident, v in cached[1].items():
                     seen.setdefault(ident, {"id": ident, "name": v["name"], "type": v["type"],
@@ -278,11 +286,8 @@ def probe_usb_port(port, full=False):
                     v["chip"] = known[ident][1]
             if len(seen) > 6 and any(not v.get("chip") and not v.get("dupChips")
                                      for v in seen.values()):
-                def _xchg(line, seconds):
-                    _drain_to_line_boundary(ser)
-                    ser.write((line + "\n").encode())
-                    return _read_lines(ser, seconds + 1.0, quiet=0.3, at_least=seconds)
-                got = bus_ids.BusIds(_xchg, salts=(1,)).chips()
+                got = bus_ids.BusIds(lambda line, seconds: _ask_on(ser, line, seconds),
+                                     salts=(1,)).chips()
                 for ident, chips in got.items():
                     if ident in seen and not seen[ident].get("chip"):
                         if len(chips) == 1:

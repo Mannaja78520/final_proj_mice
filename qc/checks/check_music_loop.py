@@ -107,13 +107,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """ % (TRACK, TRACK, TRACK, TRACK, TRACK, TRACK, SPACED)
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def run(t):
     if not browser.available():
         t.give_up("headless Edge not found — install Edge or run --quick")
@@ -205,24 +198,24 @@ def run(t):
     t.ok(not any(m.startswith("ERROR") for m in marks),
          "the page ran without throwing", marks)
 
-    t.eq(_mark(marks, "A"), "true",
+    t.eq(browser.mark_value(marks, "A"), "true",
          "ticking repeat writes `play: %s LOOP` into the sequence" % TRACK)
-    t.eq(_mark(marks, "Aloop"), "true", "and the page reads it back as repeating")
-    t.eq(_mark(marks, "Atrack"), TRACK,
+    t.eq(browser.mark_value(marks, "Aloop"), "true", "and the page reads it back as repeating")
+    t.eq(browser.mark_value(marks, "Atrack"), TRACK,
          "while the track name itself stays clean of the flag")
 
-    t.eq(_mark(marks, "Bloop"), "true",
+    t.eq(browser.mark_value(marks, "Bloop"), "true",
          "the repeat survives export and re-import")
-    t.eq(_mark(marks, "C"), "false", "unticking removes the LOOP")
-    t.eq(_mark(marks, "Ctrack"), TRACK, "and leaves the track")
+    t.eq(browser.mark_value(marks, "C"), "false", "unticking removes the LOOP")
+    t.eq(browser.mark_value(marks, "Ctrack"), TRACK, "and leaves the track")
 
-    t.eq(_mark(marks, "Dfound"), "true,true",
+    t.eq(browser.mark_value(marks, "Dfound"), "true,true",
          "the music row really shows a track picker and a repeat tickbox")
-    t.eq(_mark(marks, "Dchecked"), "true",
+    t.eq(browser.mark_value(marks, "Dchecked"), "true",
          "the tickbox shows the repeat that is set, rather than starting blank")
-    t.eq(_mark(marks, "Dloop"), "true",
+    t.eq(browser.mark_value(marks, "Dloop"), "true",
          "picking a different song in the dropdown KEEPS the repeat")
-    t.eq(_mark(marks, "Dtrack"), "other.mp3", "and really changes the track")
+    t.eq(browser.mark_value(marks, "Dtrack"), "other.mp3", "and really changes the track")
 
     # ---- the module split it, not the page ------------------------------
     wire = [c for _, c in fake_serial.wire]
@@ -234,5 +227,5 @@ def run(t):
     t.ok(fake_serial.NONG.audio_loop,
          "and recorded that this track repeats",
          "the flag was parsed away without being acted on")
-    t.contains(_mark(marks, "Ereply") or "", "looping",
+    t.contains(browser.mark_value(marks, "Ereply") or "", "looping",
          "the reply says it is looping, not merely playing")

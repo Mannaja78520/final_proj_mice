@@ -8,7 +8,6 @@ Decided, and not to be re-asked (docs/system_integral.html):
   the thing that makes the rig deaf at an event.
 * A sighting with no camera (their history) is not somebody standing there.
 """
-import importlib.util
 import json
 import os
 import subprocess
@@ -28,21 +27,13 @@ AREA = "hub"
 TITLE = "presence mode takes questions only when somebody stands there, and fails open"
 
 
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / rel.rsplit("/", 1)[0]))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _ev(camera, ago, has=True):
     return {"who": "Ann", "id": "P1", "known": True, "camera": camera, "hasCamera": has,
             "when": (datetime.now() - timedelta(seconds=ago)).isoformat(timespec="seconds")}
 
 
 def run(t):
-    S = _load("_faces_service_presence", "apps/faces/service.py")
+    S = F.load_module("_faces_service_presence", "apps/faces/service.py", on_path=True)
     st = S.State("reconize")
     got = st.presence("", 60)
     t.ok(got["known"] and got["present"] is False, "with nobody seen, nobody is there", got)
@@ -69,7 +60,7 @@ def run(t):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), S.Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     watcher = "http://127.0.0.1:%d/state" % srv.server_port
-    V = _load("_voice_presence", "apps/voice/service.py")
+    V = F.load_module("_voice_presence", "apps/voice/service.py", on_path=True)
     gate = lambda cfg: V.Brain.presence_gate(types.SimpleNamespace(cfg=cfg))  # noqa: E731
     on = {"presence": {"on": True, "seconds": 60}, "face": {"watcher": watcher}}
     t.ok(gate({"face": {"watcher": watcher}})[0], "presence mode is off unless turned on")

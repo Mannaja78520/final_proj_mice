@@ -14,7 +14,6 @@ Everything matching:
 
 - `docs/`
 - `tools/build_thesis_bundle.py`
-- `tools/build_complete_thesis_bundle.py`
 
 ## Depends on
 

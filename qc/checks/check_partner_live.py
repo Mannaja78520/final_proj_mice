@@ -13,7 +13,6 @@ Held here, with two throwaway servers that both answer health with JSON:
   * a backend that really moved port is still followed.
 """
 import json
-import socket
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,14 +45,6 @@ def _serve():
     return srv, srv.server_port
 
 
-def _dead_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
-
-
 def run(t):
     sys.path.insert(0, str(F.CODE / "main_python"))
     import partner_launch as PL                             # noqa: E402
@@ -81,7 +72,7 @@ def run(t):
         # followed - and still never the page's proxy.
         other.shutdown()
         other.server_close()
-        entry["api"] = "http://127.0.0.1:%d" % _dead_port()
+        entry["api"] = "http://127.0.0.1:%d" % F.dead_port()
         got = PL.live(pid, entry)
         t.eq(got["api"], "http://127.0.0.1:%d" % bport,
              "a backend that moved port is followed, not the page's proxy")

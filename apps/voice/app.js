@@ -190,11 +190,8 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     const want = this.camPicked();
     sel.innerHTML = "";
     const add = (value, text, into) => {
-      const o = document.createElement("option");
-      o.value = value;
-      o.textContent = text;
+      const o = VoiceApp.addOption(into || sel, value, text);
       if (value === want) o.selected = true;
-      (into || sel).appendChild(o);
       return o;
     };
     add("", this.camDefaultLabel
@@ -1846,6 +1843,15 @@ static askLang(text){
   return R.map(([l]) => l).find(l => found.has(l)) || "th";
 }
 
+// One <option> into a list, returned so a caller can mark it. The page
+// used to build these by hand in 16 places (A60-1, 2026-12-01).
+static addOption(sel, value, text){
+  const o = document.createElement("option");
+  o.value = value; o.textContent = text;
+  sel.appendChild(o);
+  return o;
+}
+
 // A language in its own words ("th" -> "ไทย"), from the browser, so a fifth
 // language needs no table of names here.
 static langName(code){
@@ -2047,11 +2053,7 @@ static langName(code){
   if (grSel) {
     const cur = this.globalRobot || grSel.value || "";
     grSel.textContent = "";
-    const opt = (v, t) => {
-      const o = document.createElement("option");
-      o.value = v; o.textContent = t;
-      grSel.appendChild(o);
-    };
+    const opt = (v, t) => VoiceApp.addOption(grSel, v, t);
     opt("", "the answer's own");
     opt("__all__", "all robots");
     this.robots.forEach(name => opt(name, name));
@@ -2295,24 +2297,20 @@ static langName(code){
   ta.style.height = ta.scrollHeight + "px";
 }
 
+  // The number typed in box `id`, or `fallback` when it is blank or not a number.
+  numIn(id, fallback){
+  const v = parseFloat(this.$(id).value);
+  return Number.isFinite(v) ? v : fallback;
+}
+
   fillPick(select, none_, items, chosen){
   select.textContent = "";
-  const o = document.createElement("option");
-  o.value = ""; o.textContent = none_;
-  select.appendChild(o);
-  items.forEach(v => {
-    const e = document.createElement("option");
-    e.value = v; e.textContent = v;
-    select.appendChild(e);
-  });
+  VoiceApp.addOption(select, "", none_);
+  items.forEach(v => VoiceApp.addOption(select, v, v));
   // A saved value that is not on offer any more (a deleted sequence, a
   // robot that went away) stays VISIBLE as missing - silently resetting it
   // to none would quietly strip the answer's move on the next save.
-  if (chosen && !items.includes(chosen)) {
-    const m = document.createElement("option");
-    m.value = chosen; m.textContent = "(missing) " + chosen;
-    select.appendChild(m);
-  }
+  if (chosen && !items.includes(chosen)) VoiceApp.addOption(select, chosen, "(missing) " + chosen);
   select.value = chosen || "";
 }
 
@@ -2471,11 +2469,7 @@ static langName(code){
   const sel = this.$("askLang");
   if (!sel || !this.cfg) return;
   sel.textContent = "";
-  const add = (v, t) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = t;
-    sel.appendChild(o);
-  };
+  const add = (v, t) => VoiceApp.addOption(sel, v, t);
   add("", "any (it can tell)");
   const langs = this.langs();
   langs.forEach(l => add(l, "only " + VoiceApp.langName(l)));
@@ -2505,11 +2499,7 @@ static SAMPLES = {
   const ml = this.$("mainLang");
   ml.textContent = "";
   const langs = this.langs();
-  langs.forEach(l => {
-    const o = document.createElement("option");
-    o.value = l; o.textContent = VoiceApp.langName(l);
-    ml.appendChild(o);
-  });
+  langs.forEach(l => VoiceApp.addOption(ml, l, VoiceApp.langName(l)));
   ml.value = t.language || langs[0] || "";
   this.fillSteps(this.$("ttsRate"), "rate", t.rate);
   this.fillSteps(this.$("ttsPitch"), "pitch", t.pitch);
@@ -2538,12 +2528,7 @@ static SAMPLES = {
   fillSteps(sel, kind, chosen, first){
   if (!sel) return;
   sel.textContent = "";
-  const add = (v, txt) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = txt;
-    sel.appendChild(o);
-    return o;
-  };
+  const add = (v, txt) => VoiceApp.addOption(sel, v, txt);
   if (first) add("", first);
   const rate = kind === "rate";
   const unit = rate ? "%" : "Hz", step = rate ? 10 : 5, far = rate ? 40 : 20;
@@ -2584,12 +2569,7 @@ static SAMPLES = {
     } catch(e) { this.allVoices = []; }
   }
   sel.textContent = "";
-  const add = (value, text) => {
-    const o = document.createElement("option");
-    o.value = value; o.textContent = text;
-    sel.appendChild(o);
-    return o;
-  };
+  const add = (value, text) => VoiceApp.addOption(sel, value, text);
   add("", "each language its own native voice (below) — recommended");
   this.allVoices.forEach(v => add(v.name, this.voiceWords(v) + " · one voice for every language (an accent in the others)"));
   if (want && !this.allVoices.some(v => v.name === want)) add(want, want);
@@ -2665,11 +2645,7 @@ static SAMPLES = {
   // Puts a value into a select, adding it when the list does not have it.
   quickSet(sel, value){
   if (!sel) return;
-  if (![...sel.options].some(o => o.value === value)) {
-    const o = document.createElement("option");
-    o.value = o.textContent = value;
-    sel.appendChild(o);
-  }
+  if (![...sel.options].some(o => o.value === value)) VoiceApp.addOption(sel, value, value);
   sel.value = value;
 }
 
@@ -2708,7 +2684,7 @@ static SAMPLES = {
   const langSel = this.$("quickLang");
   const langs = this.langs();
   if (langSel && !(langSel.options && langSel.options.length)) {
-    langs.forEach(l => { const o = document.createElement("option"); o.value = l; o.textContent = VoiceApp.langName(l); langSel.appendChild(o); });
+    langs.forEach(l => VoiceApp.addOption(langSel, l, VoiceApp.langName(l)));
     langSel.onchange = () => this.fillQuick();
   }
   const lang = (langSel && langSel.value) || langs[0] || "th";
@@ -2822,14 +2798,9 @@ static SAMPLES = {
   this.styleUp = got.up || {};
   this.styleNow = got.chosen || "";
   sel.textContent = "";
-  const none = document.createElement("option");
-  none.value = ""; none.textContent = "As now (no manner)";
-  sel.appendChild(none);
-  Object.entries(this.styleInfo).forEach(([key, s]) => {
-    const o = document.createElement("option");
-    o.value = key; o.textContent = (s.says || key) + (key === got.recommended ? " - recommended" : "");
-    sel.appendChild(o);
-  });
+  VoiceApp.addOption(sel, "", "As now (no manner)");
+  Object.entries(this.styleInfo).forEach(([key, s]) =>
+    VoiceApp.addOption(sel, key, (s.says || key) + (key === got.recommended ? " - recommended" : "")));
   const now = got.chosen != null ? got.chosen : keep;    // the helper's answer: it knows the default
   sel.value = this.styleInfo[now] ? now : "";
   this.showStyleNote();
@@ -2985,11 +2956,7 @@ static SAMPLES = {
   if (!sel) return;
   const named = this.scenarioNow();
   sel.textContent = "";
-  const add = (v, txt) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = txt;
-    sel.appendChild(o);
-  };
+  const add = (v, txt) => VoiceApp.addOption(sel, v, txt);
   add("", "(just these words)");
   this.scenarioList().forEach(s => add(s.name || "", s.name || "(no name)"));
   sel.value = named ? named.name : "";
@@ -3002,11 +2969,7 @@ static SAMPLES = {
   if (sl) {
     sl.textContent = "";
     [["", "same as the Voice tab"]].concat(this.langs().map(l => [l, VoiceApp.langName(l)]))
-      .forEach(([v, txt]) => {
-        const o = document.createElement("option");
-        o.value = v; o.textContent = txt;
-        sl.appendChild(o);
-      });
+      .forEach(([v, txt]) => VoiceApp.addOption(sl, v, txt));
     sl.value = s.language || "";
   }
   this.fillSteps(this.$("scenRate"), "rate", s.rate, "same as the Voice tab");
@@ -3024,11 +2987,7 @@ static SAMPLES = {
   if (!sel) return;
   const want = this.scenStyleWant || "";
   sel.textContent = "";
-  const add = (v, txt) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = txt;
-    sel.appendChild(o);
-  };
+  const add = (v, txt) => VoiceApp.addOption(sel, v, txt);
   add("", "same as the Voice tab");
   Object.entries(this.styleInfo || {}).forEach(([key, s]) => add(key, s.says || key));
   if (want && !(this.styleInfo || {})[want]) add(want, want);   // kept, even if the list is not read yet
@@ -3042,11 +3001,7 @@ static SAMPLES = {
   if (!vs) return;
   const want = this.scenVoiceWant || "";
   vs.textContent = "";
-  const add = (v, txt, into) => {
-    const o = document.createElement("option");
-    o.value = v; o.textContent = txt;
-    (into || vs).appendChild(o);
-  };
+  const add = (v, txt, into) => VoiceApp.addOption(into || vs, v, txt);
   add("", "same as the Voice tab");
   const names = [];
   (this.allVoices || []).forEach(v => { names.push(v.name); add(v.name, this.voiceWords(v) + " · speaks every language"); });
@@ -3129,11 +3084,7 @@ static SAMPLES = {
     const sel = this.$(id);
     if (!sel) return;
     sel.textContent = "";
-    (list || []).forEach(p => {
-      const o = document.createElement("option");
-      o.value = o.textContent = p;
-      sel.appendChild(o);
-    });
+    (list || []).forEach(p => VoiceApp.addOption(sel, p, p));
     sel.value = chosen || (list || [])[0] || "";
   };
   pick("ansParticle", a.politeParticles || ["ครับ", "ค่ะ"], a.politeParticle);
@@ -3173,10 +3124,7 @@ static SAMPLES = {
   this.$("faceEvery").value = f.autoSeconds ?? 5;
 }
   collectFaces(){
-  const num = (id, fallback) => {
-    const v = parseFloat(this.$(id).value);
-    return Number.isFinite(v) ? v : fallback;
-  };
+  const num = (id, fallback) => this.numIn(id, fallback);
   const f = this.cfg.face = this.cfg.face || {};
   f.on = this.facesOn();
   f.rememberSeconds = num("faceForget", f.rememberSeconds ?? 120);
@@ -3211,17 +3159,8 @@ static SAMPLES = {
     row.appendChild(name);
     const pick = (chosen, none) => {
       const sel = document.createElement("select");
-      if (none) {
-        const o = document.createElement("option");
-        o.value = ""; o.textContent = none;
-        sel.appendChild(o);
-      }
-      can.forEach(([id, p]) => {
-        const o = document.createElement("option");
-        o.value = id;
-        o.textContent = p.says + (p.hasKey ? "" : " (no key yet)");
-        sel.appendChild(o);
-      });
+      if (none) VoiceApp.addOption(sel, "", none);
+      can.forEach(([id, p]) => VoiceApp.addOption(sel, id, p.says + (p.hasKey ? "" : " (no key yet)")));
       sel.value = chosen || "";
       return sel;
     };
@@ -3320,10 +3259,7 @@ static SAMPLES = {
   // An empty box keeps the value it had - a NaN here would reach the
   // helper as null and stop the answering brain from reading its own
   // threshold.
-  const num = (id, fallback) => {
-    const v = parseFloat(this.$(id).value);
-    return Number.isFinite(v) ? v : fallback;
-  };
+  const num = (id, fallback) => this.numIn(id, fallback);
   this.cfg.service = this.$("svcUrl").value.trim() || this.cfg.service;
   this.cfg.faqThreshold = num("faqTh", this.cfg.faqThreshold ?? 0.75);
   this.cfg.faqAskAgain = num("askAgain", this.cfg.faqAskAgain ?? 0.65);

@@ -251,7 +251,7 @@
 
     {"id": "docs", "summary": "Plan, references, thesis sources, architecture notes, panel reports.",
      "listFiles": false,
-     "files": ["docs/", "tools/build_thesis_bundle.py", "tools/build_complete_thesis_bundle.py"],
+     "files": ["docs/", "tools/build_thesis_bundle.py"],
      "depends": []},
 
     {"id": "misc", "summary": "One-off scripts and experiments kept for reference, and any loose file at the top of the tree. Move a file out of here when it becomes part of a system.",

@@ -41,7 +41,7 @@ def run(t):
     code, out = _run([str(PIO), "run", "-e", ENV], F.FIRMWARE)
     took = time.time() - t0
     if not t.ok(code == 0, "the firmware compiles (%s)" % ENV,
-                _first_error(out)):
+                F.first_error(out)):
         return                      # nothing below is meaningful if it won't build
     print("      (build took %.0fs)" % took)
 
@@ -89,7 +89,7 @@ def run(t):
     # PlatformIO prints one "…test_name\t[PASSED]" line per test
     passed = len(re.findall(r"\[PASSED\]", out)) - len(
         re.findall(r"^-+ native:.*\[PASSED\]", out, re.M))   # minus the suite line
-    if t.ok(code == 0, "the native logic tests pass", _first_error(out)):
+    if t.ok(code == 0, "the native logic tests pass", F.first_error(out)):
         t.ok(passed >= 8, "and there are enough of them (%d ran)" % passed,
              "expected at least 8 native tests to run")
         print("      (%d native tests ran on this PC)" % passed)
@@ -100,12 +100,3 @@ def _host_compiler():
     import shutil
     return any(shutil.which(c) for c in ("g++", "gcc", "clang++", "clang", "cl"))
 
-
-def _first_error(out):
-    """The first line that actually says what went wrong — build logs are long."""
-    for line in out.splitlines():
-        low = line.lower()
-        if "error:" in low or "fatal" in low or line.startswith("*** "):
-            return line.strip()[:300]
-    tail = [l for l in out.strip().splitlines() if l.strip()][-3:]
-    return " / ".join(x.strip()[:120] for x in tail)

@@ -92,13 +92,6 @@ window.addEventListener("load", function(){ frame(1280, 800, laptop); });
 """
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def run(t):
     if not browser.available():
         t.give_up("headless Edge not found — install Edge or run --quick")
@@ -110,7 +103,7 @@ def run(t):
     t.ok(not any(m.startswith("ERROR") for m in marks),
          "the page ran without throwing", marks[-6:])
 
-    raw = _mark(marks, "A")
+    raw = browser.mark_value(marks, "A")
     if not t.ok(raw, "Studio was measured at 1280x800", marks[-6:]):
         return
     a = json.loads(raw)
@@ -130,11 +123,11 @@ def run(t):
     t.ok(a["notePad"] >= 8,
          "the empty time bar's note starts clear of the playhead (%spx)" % a["notePad"],
          "its first letter sat under the 8px playhead")
-    t.ok((_mark(marks, "Astat") or "").startswith("not saved"),
+    t.ok((browser.mark_value(marks, "Astat") or "").startswith("not saved"),
          "the head says the new poses are not saved",
-         _mark(marks, "Astat"))
+         browser.mark_value(marks, "Astat"))
 
-    raw = _mark(marks, "B")
+    raw = browser.mark_value(marks, "B")
     if not t.ok(raw, "Studio was measured on a phone", marks[-6:]):
         return
     b = json.loads(raw)
@@ -144,9 +137,9 @@ def run(t):
     t.ok(share < 0.12,
          "on a phone the view buttons cover %d%% of the 3D view" % (share * 100),
          "they covered about half of it before they folded")
-    opened = json.loads(_mark(marks, "Bopen") or "{}")
+    opened = json.loads(browser.mark_value(marks, "Bopen") or "{}")
     t.ok(opened.get("h", 0) > cube.get("h", 0) * 2,
          "the Views button opens them", opened)
-    picked = json.loads(_mark(marks, "Bpicked") or "{}")
+    picked = json.loads(browser.mark_value(marks, "Bpicked") or "{}")
     t.ok(picked.get("h", 999) <= cube.get("h", 0) + 2,
          "and picking a view folds them again", picked)

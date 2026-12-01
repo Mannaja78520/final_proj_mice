@@ -13,9 +13,7 @@ verbs another program on this PC can use (system A6).
 * ONE ADDRESS, ONE VERB (A6-3). POST /count and POST /act on the watcher.
   It listens on this PC only; a web page open on this PC is refused too.
 """
-import importlib.util
 import json
-import sys
 import tempfile
 import threading
 import urllib.error
@@ -29,14 +27,6 @@ import qc as F
 
 AREA = "hub"
 TITLE = "today's count is theirs, a milestone fires once, and a program has one verb"
-
-
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / "apps" / "faces"))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 class Theirs(BaseHTTPRequestHandler):
@@ -68,8 +58,8 @@ def _post(url, body, headers):
 
 
 def run(t):
-    R = _load("_faces_rules_count", "apps/faces/rules.py")
-    S = _load("_faces_service_count", "apps/faces/service.py")
+    R = F.load_module("_faces_rules_count", "apps/faces/rules.py", on_path=True)
+    S = F.load_module("_faces_service_count", "apps/faces/service.py", on_path=True)
 
     theirs = ThreadingHTTPServer(("127.0.0.1", 0), Theirs)
     threading.Thread(target=theirs.serve_forever, daemon=True).start()

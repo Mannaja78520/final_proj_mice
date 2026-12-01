@@ -667,3 +667,20 @@ def sweep(scratch=None, webs=None):
 def marks(fake_serial):
     """The markers the page sent, in order (see qcMark in PRELUDE)."""
     return [m for m in fake_serial.qc_marks]
+
+
+def mark_value(marks, tag):
+    """The text after `tag=` in the first such mark, or None (A60-1: was 8 copies)."""
+    for m in marks:
+        if m.startswith(tag + "="):
+            return m[len(tag) + 1:]
+    return None
+
+
+def mark_kv(marks, head):
+    """The last `head k=v k=v` mark, as a dict."""
+    got = [m for m in marks if m.startswith(head + " ")]
+    if not got:
+        return {}
+    return dict(kv.split("=", 1)
+                for kv in got[-1][len(head) + 1:].split(" ") if "=" in kv)

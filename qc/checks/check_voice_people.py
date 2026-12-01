@@ -20,7 +20,6 @@ config/voice_people.json. This check holds:
 
 Whether a voice sounds human is a human judgement; tested against fakes.
 """
-import importlib.util
 import io
 import json
 import re
@@ -35,15 +34,8 @@ AREA = "tools"
 TITLE = "three tones to click, a fast speed, and saved women's and men's voices"
 
 
-def _load(name, rel):
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def run(t):
-    svc = _load("mice_voice_service_people", "apps/voice/service.py")
+    svc = F.load_module("mice_voice_service_people", "apps/voice/service.py")
     tmp = Path(tempfile.mkdtemp(prefix="qc_people_"))
     try:
         cfg = tmp / "voice.json"
@@ -127,7 +119,7 @@ def _say(t, brain, svc):
         svc.providers.feeling_speak = real
         brain.feeling_ready = lambda pid_, prov: False
         brain.cfg["tts"]["voices"]["th"] = "th-TH-PremwadeeNeural"
-    prov = _load("mice_voice_providers_people", "apps/voice/providers.py")
+    prov = F.load_module("mice_voice_providers_people", "apps/voice/providers.py")
     sent = {}
     prov._call = lambda url, body=None, **k: sent.update(body) or b"RIFF" + b"\0" * 200
     prov.feeling_speak({"base": "http://x"}, "", {"tune": {"tailMs": 450}}, "x", "th", "", 5,
@@ -176,7 +168,7 @@ def _quick(t, brain):
 
 def _server(t):
     import numpy as np
-    srv = _load("mice_tts_spark_people", "apps/voice/tts_spark/server.py")
+    srv = F.load_module("mice_tts_spark_people", "apps/voice/tts_spark/server.py")
     x = np.sin(np.linspace(0, 800, 16000)).astype("float32") * 0.5
     t.ok(srv.stretch(x, 16000, 1.0) is x, "tempo 1 leaves the sound as it is")
     if shutil.which("ffmpeg"):
