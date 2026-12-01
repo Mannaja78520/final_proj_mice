@@ -1394,7 +1394,7 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
         let uBubble = this.addMessageToLog("user", text);
         this.scrollConv(uBubble);
         this.$("wait").textContent = "thinking…";
-        let a, firstSaid = "", firstPlay = null;
+        let a, firstSaid = "", firstPlay = null, firstVoice = null;
         this.firstPart = "";
         const live = () => this.convActive && this.convSession === mySession + 1 && !signal.aborted;
         const speakLangOf = (l) => this.autoDetect ? l || detectedLang : this.askLang;
@@ -1411,11 +1411,12 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
           }
           const asked = this.askEarly(payload, signal);
           const got = await Promise.race([asked.answer.then((x) => ({ a: x })), asked.first.then((f) => ({ f }))]);
-          if (got.f && live() && !this.deviceVoice(got.f.text, speakLangOf(got.f.lang))) {
+          if (got.f && live() && !this.deviceVoice(got.f.text, speakLangOf(got.f.lang), got.f.voice)) {
             firstSaid = this.firstPart = got.f.text;
+            firstVoice = got.f.voice ? { voice: got.f.voice } : null;
             this.$("answerCard").hidden = false;
             this.$("answer").textContent = firstSaid + " …";
-            firstPlay = this.speakAndWait(firstSaid, speakLangOf(got.f.lang), signal);
+            firstPlay = this.speakAndWait(firstSaid, speakLangOf(got.f.lang), signal, firstVoice);
           }
           a = got.a || await asked.answer;
         } catch (e) {
@@ -1462,15 +1463,17 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
         }
         if (this.$("sound").checked) {
           const convSpeakLang = speakLangOf(a.lang);
-          if (!firstPlay && a.early && !a.audio && !this.deviceVoice(a.early, convSpeakLang)) {
+          if (!firstPlay && a.early && !a.audio && !this.deviceVoice(a.early, convSpeakLang, a.earlyVoice)) {
             firstSaid = this.firstPart = a.early;
-            firstPlay = this.speakAndWait(firstSaid, convSpeakLang, signal);
+            firstVoice = a.earlyVoice ? { voice: a.earlyVoice } : null;
+            firstPlay = this.speakAndWait(firstSaid, convSpeakLang, signal, firstVoice);
           }
           if (!firstPlay) {
             tasks.push(this.speakAndWait(a.answer, convSpeakLang, signal, a.audio ? { clip: a.audio, profile: a.profile } : null));
           } else {
-            const rest = a.answer.startsWith(firstSaid) ? a.answer.slice(firstSaid.length).trim() : a.answer;
-            tasks.push(firstPlay.then(() => rest && live() ? this.speakAndWait(rest, convSpeakLang, signal) : null));
+            const same = a.answer.startsWith(firstSaid);
+            const rest = same ? a.answer.slice(firstSaid.length).trim() : a.answer;
+            tasks.push(firstPlay.then(() => rest && live() ? this.speakAndWait(rest, convSpeakLang, signal, same ? firstVoice : null) : null));
           }
         }
         if (tasks.length) await Promise.all(tasks);

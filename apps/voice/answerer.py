@@ -229,7 +229,7 @@ class Answerer:
         the same guards; one in the wrong language goes to the next in line.
         The Google path before A45-1 skipped the saved answers entirely.
 
-        `early(text)`: called once with the answer's first sentence while a
+        `early(text, voice)`: called once with the answer's first sentence while a
         service is still writing the rest (first_part.py, round 3 2026-12-01).
         """
         # A name in `scenario` resolves to that scenario's prompt; plain
@@ -274,16 +274,14 @@ class Answerer:
 
     def _first_watch(self, finish, early, lang, is_verse):
         """A FirstSentence for this reply, or None when nothing may be said early:
-        no listener, a verse (lines, not sentences), switched off
-        (tts.speakFirstSentence), or a language whose voice could change with
-        the words that follow (tts.mixedVoice), which would change voice mid-answer."""
+        no listener, a verse (lines, not sentences), or switched off
+        (tts.speakFirstSentence). Speaker.split_voice keeps one voice for it all."""
         tcfg = self.cfg.get("tts") or {}
         if not early or is_verse or not tcfg.get("enabled") or not tcfg.get("speakFirstSentence"):
             return None
-        if not self.steady_voice(lang):
-            return None
         return first_part.FirstSentence(finish, early, self.particles(),
-                                        int(tcfg.get("firstSentenceMinChars") or 6))
+                                        int(tcfg.get("firstSentenceMinChars") or 6),
+                                        voice_of=lambda first: self.split_voice(lang, first))
 
     def free_think(self, system, text, limit=200):
         """One reply to exactly this instruction, no persona (A46-4: Studio

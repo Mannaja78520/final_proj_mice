@@ -43,6 +43,7 @@ REPLIES = {
     "ผิดภาษา": "The toilet is on the first floor. Walk straight ahead.",
     # clean() swaps this whole line for a canned verse: later words change the start
     "ขอโทษ": "ขอโทษครับ ผมไม่สามารถแต่งกลอนได้ครับ",
+    "ไวไฟ": "รหัส WiFi อยู่ที่ป้ายหน้างานครับ เดินไปทางซ้ายได้เลยครับ",
     "thinking": "<think>They ask. About parking.</think>The car park is under the hall. Take the lift.",
 }
 WHOLE = ("ขอโทษ",)   # sent in one piece, so the later words are there when the first end is seen
@@ -137,10 +138,11 @@ def server_part(t):
         fake = {"says": "fake", "kind": "openai", "base": "http://127.0.0.1:%d/v1" % model.server_address[1],
                 "jobs": {"think": {"model": "fake", "maxTokens": 64, "temperature": 0}}}
         b.service = lambda pid: dict(fake) if pid == "ollama" else real_service(pid)
-        made = []
+        made, voices = [], []
 
         def fake_edge(voice, text, rate, pitch, _tried=()):
             made.append(text)
+            voices.append((voice, text))
             return b"ID3" + bytes(range(256)) * 20, None
         b._edge_speak = fake_edge
         svc.VoiceHandler.brain = b
@@ -204,7 +206,15 @@ def server_part(t):
             b.cfg["tts"]["mixedVoice"] = "th-TH-NiwatNeural"   # a Thai voice other than the own one
             a, f, _, _ = _ask(port, "ที่จอดรถอยู่ไหน", "r-mixed")
             t.ok(f and not f.get("ok") and a.get("ok"),
-                 "off when a two-language line could take another voice (tts.mixedVoice)", json.dumps(f))
+                 "not split when the words still to come could change the voice (tts.mixedVoice)", json.dumps(f))
+            voices.clear()
+            a, f, _, _ = _ask(port, "ไวไฟ", "r-mixed2")
+            time.sleep(0.4)
+            want = "th-TH-NiwatNeural"
+            t.ok(f and f.get("ok") and f.get("voice") == want and a.get("earlyVoice") == want
+                 and {v for v, _ in voices} == {want} and len(voices) == 2,
+                 "a first sentence in two languages already settles the mixed voice: both parts are made in it",
+                 json.dumps([a, f, voices], ensure_ascii=False))
             b.cfg["tts"]["mixedVoice"] = ""
             b.cfg["tts"]["speakFirstSentence"] = False
             a, f, _, _ = _ask(port, "ที่จอดรถอยู่ไหน", "r-off")
@@ -258,7 +268,8 @@ eval(js);
 const app = globalThis.voiceApp;
 app.$("sound").checked = true;
 app.deviceVoice = () => null;
-app.speakAndWait = async (text) => { seen.said.push({text, at: Math.round(performance.now() - t0)}); await sleep(60); };
+app.speakAndWait = async (text, lang, signal, voice) => {
+  seen.said.push({text, at: Math.round(performance.now() - t0), voice: voice ? voice.voice : ""}); await sleep(60); };
 async function turn(p, cfgOn = true) {
   plan = p; seen = {said: []};
   app.cfg = {tts: {speakFirstSentence: cfgOn}, conversation: {}};
@@ -282,6 +293,8 @@ out.mismatch = await turn({askMs: 300, firstMs: 50, first: {ok: true, text: "อ
                            answer: {ok: true, answer: A + " " + B, lang: "th", source: "model"}});
 out.none = await turn({askMs: 100, firstMs: 150, first: {ok: false, done: true},
                        answer: {ok: true, answer: A + " " + B, lang: "th", source: "model"}});
+out.voice = await turn({askMs: 300, firstMs: 50, first: {ok: true, text: A, lang: "th", voice: "V"},
+                        answer: {ok: true, answer: A + " " + B, lang: "th", source: "model", early: A, earlyVoice: "V"}});
 out.off = await turn({askMs: 100, firstMs: 10, first: {ok: true, text: A, lang: "th"},
                       answer: {ok: true, answer: A + " " + B, lang: "th", source: "model"}}, false);
 console.log(JSON.stringify(out));
@@ -313,6 +326,8 @@ def page_part(t):
     t.ok([s["text"] for s in got["mismatch"]["said"]] == ["อย่างอื่นครับ", A + " " + B],
          "if the answer does not start with what was said, the whole answer is said after it",
          json.dumps(got["mismatch"], ensure_ascii=False))
+    t.ok([(s["text"], s["voice"]) for s in got["voice"]["said"]] == [(A, "V"), (B, "V")],
+         "both parts are said in the voice the helper settled", json.dumps(got["voice"], ensure_ascii=False))
     t.ok([s["text"] for s in got["none"]["said"]] == [A + " " + B],
          "no early sentence: the whole answer is said as before", json.dumps(got["none"], ensure_ascii=False))
     t.ok([s["text"] for s in got["off"]["said"]] == [A + " " + B] and not got["off"].get("firstId")

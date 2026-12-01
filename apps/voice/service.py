@@ -596,7 +596,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         said = out.get("early") or ""
         text = out.get("answer") or ""
         self.brain.pre_speak(text[len(said):].strip() if said else text,
-                             out.get("lang") or "", out.get("audio"))
+                             out.get("lang") or "", out.get("audio"), voice=out.get("earlyVoice") or "")
         return self._json(out)
 
     def do_first(self):
@@ -940,9 +940,9 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "repeat": True, "score": score,
                                    "error": "I am not sure I heard that right "
                                             "- say it again"})
-            def early(first):
-                self.brain.firsts.give(rid, first, eff_lang)
-                self.brain.pre_speak(first, eff_lang)    # its sound starts now too
+            def early(first, voice):
+                self.brain.firsts.give(rid, first, eff_lang, voice)
+                self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
             reply, why_not = self.brain.generate(
                 [{"role": r.get("role", "user"), "content": str(r.get("content", ""))}
                  for r in history][-8:] + [{"role": "user", "content": text}],
@@ -951,9 +951,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "error": why_not})
             out = {"ok": True, "answer": reply, "source": "model",
                    "lang": eff_lang}
-            said = self.brain.firsts.given(rid) if rid else ""
+            said, voice = self.brain.firsts.given(rid) if rid else ("", "")
             if said and reply.startswith(said):
                 out["early"] = said
+                if voice:            # the rest must be said in the voice the first was
+                    out["earlyVoice"] = voice
             elif said:   # never seen in tests; the page then says the whole answer
                 print("[voice] first sentence said early is not how the answer starts:", said[:60])
             if person:

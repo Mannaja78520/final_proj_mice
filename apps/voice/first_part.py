@@ -32,18 +32,20 @@ class FirstSentence:
     """Watches one reply being written and gives its first sentence once.
 
     `finish(raw)` -> the finished answer for these raw words, or None (the same
-    steps the whole reply goes through); `give(text)` is called at most once.
+    steps the whole reply goes through); `voice_of(first)` -> (ok, voice): may
+    it be said apart from the rest, and in which voice ("" = as /say picks);
+    `give(text, voice)` is called at most once.
     """
 
     QUOTES = "\"'“‘«"
 
-    def __init__(self, finish, give, particles=(), min_chars=6):
-        self.finish, self.give = finish, give
+    def __init__(self, finish, give, particles=(), min_chars=6, voice_of=None):
+        self.finish, self.give, self.voice_of = finish, give, voice_of or (lambda first: (True, ""))
         self.particles, self.min_chars = tuple(particles or ()), int(min_chars)
-        self.given = ""
+        self.given, self.over = "", False
 
     def feed(self, raw):
-        if self.given:
+        if self.given or self.over:
             return
         raw = raw or ""
         # A reply wrapped whole in quotes loses them at the end (unquote_whole):
@@ -69,8 +71,11 @@ class FirstSentence:
         so_far = self.finish(raw)                  # more words must not change it
         if not so_far or not so_far.startswith(first) or len(so_far) <= len(first):
             return
-        self.given = first
-        self.give(first)
+        ok, voice = self.voice_of(first)
+        self.over = True                           # the first sentence is settled either way
+        if ok:
+            self.given = first
+            self.give(first, voice)
 
 
 class FirstParts:
@@ -91,12 +96,12 @@ class FirstParts:
         with self._lock:
             for k in [k for k, v in self._slots.items() if now - v["at"] > self.KEEP]:
                 del self._slots[k]
-            return self._slots.setdefault(rid, {"at": now, "text": "", "lang": "",
+            return self._slots.setdefault(rid, {"at": now, "text": "", "lang": "", "voice": "",
                                                 "done": False, "ready": threading.Event()})
 
-    def give(self, rid, text, lang=""):
+    def give(self, rid, text, lang="", voice=""):
         s = self._slot(rid)
-        s.update(text=text, lang=lang)
+        s.update(text=text, lang=lang, voice=voice)
         s["ready"].set()
 
     def close(self, rid):
@@ -106,13 +111,14 @@ class FirstParts:
         s["ready"].set()
 
     def given(self, rid):
+        """(text, voice) given early for this answer; ("", "") when none."""
         with self._lock:
-            s = self._slots.get(rid)
-        return (s or {}).get("text") or ""
+            s = self._slots.get(rid) or {}
+        return s.get("text") or "", s.get("voice") or ""
 
     def wait(self, rid, timeout):
         s = self._slot(rid)
         s["ready"].wait(max(0.0, float(timeout)))
         if s["text"]:
-            return {"ok": True, "text": s["text"], "lang": s["lang"]}
+            return {"ok": True, "text": s["text"], "lang": s["lang"], "voice": s["voice"]}
         return {"ok": False, "done": s["done"]}

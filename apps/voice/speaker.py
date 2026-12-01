@@ -195,18 +195,26 @@ class Speaker:
         name = str(voices[lang]).strip()
         return (name or "<windows default %s>" % lang), name
 
-    def steady_voice(self, lang):
-        """Does every line in `lang` get the same voice, whatever its words?
+    def split_voice(self, lang, first):
+        """(ok, voice) for an answer said in two parts that starts with `first`.
 
-        A line holding two languages borrows tts.mixedVoice (resolve_voice);
-        if that is a different voice, a first sentence said early could be in
-        one voice and the rest in another. Round 3 (2026-12-01) splits an
-        answer only when this is True."""
-        if self.active_scenario().get("voice") or str((self.cfg.get("tts") or {}).get("oneVoice") or "").strip():
-            return True
+        The whole answer must sound as one voice, the one /say would pick for
+        all of it (round 3, 2026-12-01). A line holding two languages borrows
+        a mixed voice (resolve_voice), so: if every line in `lang` gets the
+        same voice, ok and "" (/say picks as usual); if `first` already holds
+        two languages, the whole does too: ok, and that voice, which the rest
+        must be said in; else the rest could still change it: not ok."""
+        tcfg = self.cfg.get("tts") or {}
+        if self.active_scenario().get("voice") or str(tcfg.get("oneVoice") or "").strip():
+            return True, ""
         own, _name = self.resolve_voice(lang)
         mixed = self.mixed_voice((lang or "").strip() or self.main_language())
-        return bool(own) and (not mixed or mixed == own)
+        if own and (not mixed or mixed == own):
+            return True, ""
+        if len(scripts_in(first)) > 1:
+            ident, name = self.resolve_voice(lang, text=first)
+            return bool(ident), name or ""
+        return False, ""
 
     def scenarios(self):
         """The scenarios in the store, as a list. Always data, never code."""
@@ -513,7 +521,7 @@ class Speaker:
                 self._heard = {"natural": False, "why": "this PC's own voice is chosen"}
         return got, why
 
-    def pre_speak(self, text, lang="", clip=None):
+    def pre_speak(self, text, lang="", clip=None, voice=""):
         """Start making the sound of an answer the moment it exists.
 
         The page asks for it (/say) only after it has the answer and shown it:
@@ -529,7 +537,7 @@ class Speaker:
 
         def run():
             try:
-                self.say(text, lang or "", prebuild=True)
+                self.say(text, lang or "", voice=voice or "", prebuild=True)
             except Exception as e:                              # noqa: BLE001
                 print("[voice] pre-speak:", e)
         threading.Thread(target=run, name="pre-speak", daemon=True).start()

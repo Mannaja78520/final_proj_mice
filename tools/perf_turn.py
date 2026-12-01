@@ -130,63 +130,87 @@ def sound_seconds(snd, ctype):
     return len(snd) * 8 / 48000.0
 
 
+def evict(a):
+    """--evict: unload the model and load it again with a tiny prompt, so neither way
+    finds the question already read. Ollama keeps read prompts; on a CPU that alone
+    was a 10 s head start for whichever way went second (cloud 2026-12-01)."""
+    if a.evict:
+        base, model = a.evict.rsplit("|", 1)
+        url = base.rstrip("/") + "/api/generate"
+        post(url, {"model": model, "keep_alive": 0})
+        post(url, {"model": model, "prompt": "ok", "stream": False, "options": {"num_predict": 1}})
+
+
 def part_c(a):
-    import threading
     rows = []
     person = NAMES_C[int(time.time()) % len(NAMES_C)]     # new words each run: no clip is cached
     qs = QUESTIONS_C[: a.questions]
     for i, (lang, q) in enumerate(qs):
-        row = {"question": q, "lang": lang, "person": person}
-        for mode in (("before", "after") if i % 2 == 0 else ("after", "before")):
-            body = {"text": q, "lang": lang, "person": person}
-            t0 = time.perf_counter()
-            if mode == "before":
-                ans, _, ask_s = post(a.voice + "/ask", body)
-                ans = json.loads(ans)
-                time.sleep(a.page_delay / 1000)
-                snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
-                row["before"] = {"answer": ans.get("answer"), "source": ans.get("source"), "ask": ask_s,
-                                 "sound": time.perf_counter() - t0, "say": say_s}
-                continue
-            rid = "perf%d%d" % (int(time.time() * 1000), i)
-            box = {}
-
-            def ask():
-                got, _, took = post(a.voice + "/ask", dict(body, early=rid))
-                box["ans"], box["ask"] = json.loads(got), took
-            th = threading.Thread(target=ask)
-            th.start()
-            f, _, first_s = post(a.voice + "/first", {"id": rid, "wait": 60})
-            f = json.loads(f)
-            out = {"first_at": first_s if f.get("ok") else None, "early": f.get("text") or ""}
-            if f.get("ok"):
-                time.sleep(a.page_delay / 1000)
-                snd, ctype, out["say_first"] = post(a.voice + "/say", {"text": f["text"], "lang": lang})
-                out["sound"] = time.perf_counter() - t0
-                end1 = time.perf_counter() + sound_seconds(snd, ctype)
-                th.join(120)
-                ans = box["ans"]
-                time.sleep(max(0.0, end1 - time.perf_counter()))       # the first sentence plays
-                rest = ans.get("answer", "")[len(f["text"]):].strip() if ans.get("answer", "").startswith(f["text"]) else ans.get("answer", "")
-                if rest:
-                    _, _, rest_s = post(a.voice + "/say", {"text": rest, "lang": lang})
-                    out["gap"] = time.perf_counter() - end1
-                    out["say_rest"] = rest_s
-            else:
-                th.join(120)
-                ans = box["ans"]
-                time.sleep(a.page_delay / 1000)
-                snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
-                out["sound"] = time.perf_counter() - t0
-            out.update(answer=ans.get("answer"), source=ans.get("source"), ask=box["ask"],
-                       starts_with=bool(out["early"]) and (ans.get("answer") or "").startswith(out["early"]))
-            row["after"] = out
-        row["same"] = row["before"]["answer"] == row["after"]["answer"]
+        try:
+            row = one_c(a, i, lang, q, person)
+        except Exception as e:                              # noqa: BLE001 - one bad ask is a row, not the run
+            print("  skip %r: %s" % (q[:30], e))
+            continue
         rows.append(row)
         print("  %-30s same=%s early=%s first sound: before %.2f s after %.2f s%s"
               % (q[:30], row["same"], bool(row["after"]["early"]), row["before"]["sound"], row["after"]["sound"],
                  (" gap %.2f s" % row["after"]["gap"]) if "gap" in row["after"] else ""))
     return rows
+
+
+def one_c(a, i, lang, q, person):
+    """One question asked both ways (part C)."""
+    import threading
+    row = {"question": q, "lang": lang, "person": person}
+    for mode in (("before", "after") if i % 2 == 0 else ("after", "before")):
+        evict(a)
+        body = {"text": q, "lang": lang, "person": person}
+        t0 = time.perf_counter()
+        if mode == "before":
+            ans, _, ask_s = post(a.voice + "/ask", body)
+            ans = json.loads(ans)
+            if not ans.get("ok"):
+                raise RuntimeError("before: " + str(ans.get("error")))
+            time.sleep(a.page_delay / 1000)
+            snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
+            row["before"] = {"answer": ans.get("answer"), "source": ans.get("source"), "ask": ask_s,
+                             "sound": time.perf_counter() - t0, "say": say_s}
+            continue
+        rid = "perf%d%d" % (int(time.time() * 1000), i)
+        box = {}
+
+        def ask():
+            got, _, took = post(a.voice + "/ask", dict(body, early=rid))
+            box["ans"], box["ask"] = json.loads(got), took
+        th = threading.Thread(target=ask)
+        th.start()
+        f, _, first_s = post(a.voice + "/first", {"id": rid, "wait": 60})
+        f = json.loads(f)
+        out = {"first_at": first_s if f.get("ok") else None, "early": f.get("text") or ""}
+        if f.get("ok"):
+            time.sleep(a.page_delay / 1000)
+            snd, ctype, out["say_first"] = post(a.voice + "/say", {"text": f["text"], "lang": lang})
+            out["sound"] = time.perf_counter() - t0
+            end1 = time.perf_counter() + sound_seconds(snd, ctype)
+            th.join(120)
+            ans = box["ans"]
+            time.sleep(max(0.0, end1 - time.perf_counter()))       # the first sentence plays
+            rest = ans.get("answer", "")[len(f["text"]):].strip() if ans.get("answer", "").startswith(f["text"]) else ans.get("answer", "")
+            if rest:
+                _, _, rest_s = post(a.voice + "/say", {"text": rest, "lang": lang})
+                out["gap"] = time.perf_counter() - end1
+                out["say_rest"] = rest_s
+        else:
+            th.join(120)
+            ans = box["ans"]
+            time.sleep(a.page_delay / 1000)
+            snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
+            out["sound"] = time.perf_counter() - t0
+        out.update(answer=ans.get("answer"), source=ans.get("source"), ask=box["ask"],
+                   starts_with=bool(out["early"]) and (ans.get("answer") or "").startswith(out["early"]))
+        row["after"] = out
+    row["same"] = row["before"]["answer"] == row["after"]["answer"]
+    return row
 
 
 def main():
@@ -200,6 +224,7 @@ def main():
     ap.add_argument("--noise", default="0.003", help="quiet-room noise amplitude (page calls rms < 0.01 quiet)")
     ap.add_argument("--lines", type=int, default=10)
     ap.add_argument("--page-delay", type=float, default=150, help="ms from /ask answer to /say request")
+    ap.add_argument("--evict", default="", help='part C: "<ollama url>|<model>" to clear its prompt cache before each ask')
     ap.add_argument("--questions", type=int, default=len(QUESTIONS_C), help="part C: how many questions")
     ap.add_argument("--only", default="a,b", help="parts to run: a, b, c")
     ap.add_argument("--out", default=str(CODE / ".local" / "perf" / "turn.json"))
