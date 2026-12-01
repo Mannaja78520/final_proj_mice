@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online app — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+<script src="/mice-ui.js"></script>
+<style>
+  /* Their site fills the screen under our bar, so the way back and the
+     "no internet" notice stay on top of any site. */
+  body.framed { overflow: hidden; }
+  body.framed .card { display: none; }
+  #site { display: none; border: 0; width: 100%; background: #fff; }
+  body.framed #site { display: block; position: fixed; left: 0; right: 0; bottom: 0; }
+  #lost { display: none; margin: 0; }
+  body.lost #lost { display: block; background: var(--warn); color: #111; font-weight: 600;
+                    padding: var(--sp-2) var(--sp-3); border-radius: 8px; }
+  .why { font-size: 3rem; line-height: 1; margin: 0 0 var(--sp-2); }
+</style>
+<body class="page">
+
+<!-- One page for every app in config/web_apps.json (user 2026-12-01): the
+     hub says whether it can open; this page opens it or says why not. -->
+<header class="topbar" id="bar">
+  <h1 id="title">🌐 Online app</h1>
+  <span class="statline" id="stat">checking…</span>
+  <a class="btn" id="newTab" href="#" target="_blank" rel="noopener" hidden>Open in a new tab ↗</a>
+  <span class="sub">an app that lives on the internet and updates itself</span>
+</header>
+
+<p class="statline state-warn" id="lost" role="alert">
+  <span id="lostText">The internet dropped. The app may not save until it is back. This notice goes away by itself.</span>
+</p>
+
+<div class="card" id="box">
+  <p class="why" id="why" aria-hidden="true">⏳</p>
+  <h2 id="head">Checking whether it can open…</h2>
+  <p id="body">One moment.</p>
+  <div class="row">
+    <button class="primary" id="openBtn" hidden>Open ↗</button>
+    <button id="again">Check again</button>
+  </div>
+  <p class="tech mini" id="where"></p>
+</div>
+
+<iframe id="site" title="Online app" allow="fullscreen; autoplay; clipboard-write"
+        referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<script>
+// Plain ES2017, no optional chaining or nullish operators: the venue's Android TV runs Chrome 75.
+var WORDS = {
+  "no-internet": ["📡", "No internet right now",
+    "This app lives on the internet, and this PC cannot reach the internet. Check the WiFi or the network cable. It opens by itself when the internet is back."],
+  "site-down": ["🛠️", "The app's website is not answering",
+    "The internet works, but the app's own website does not answer. It may be updating: wait a minute. It opens by itself when the site is back."],
+  "not-running": ["🔌", "The app is not answering",
+    "This app runs on this PC or the venue network, so it needs no internet, but it does not answer. Check that the computer running it is on. It opens by itself when it answers."],
+  "missing": ["❓", "This app is not on the list",
+    "The hub has no online app with this name. Go back to the Hub and open it from there."],
+  "hub": ["⚠️", "The hub did not answer",
+    "Check that the hub is still running and this screen is on the same network, then press Check again."]
+};
+
+class WebAppPage extends Mice.App {
+  constructor() {
+    super("webapp", {statusId: "stat"});
+    var m = location.pathname.match(/^\/app\/([a-z0-9-]+)\//);
+    var q = new URLSearchParams(location.search);
+    this.id = q.get("id") || (m ? m[1] : "");
+    this.loaded = false;      // their page is in the frame
+    this.timer = null;
+    var self = this;
+    this.$("again").onclick = function () { self.check(true); };
+    this.$("openBtn").onclick = function () { if (self.url) location.assign(self.url); };
+    window.addEventListener("online", function () { self.check(true); });
+    window.addEventListener("offline", function () { self.lost(true); });
+    window.addEventListener("resize", function () { self.fit(); });
+  }
+  // The address with the hub's language/theme, only where the site reads them.
+  withQuery(url, query) {
+    var u = new URL(url);
+    var pick = {lang: localStorage.getItem("mice.lang") || "th",
+                theme: localStorage.getItem("mice_theme") || ""};
+    Object.keys(query || {}).forEach(function (k) {
+      if (query[k] && pick[k]) u.searchParams.set(String(query[k]), pick[k]);
+    });
+    return u.href;
+  }
+  fit() {
+    var bar = this.$("bar").getBoundingClientRect().bottom;
+    var lost = document.body.classList.contains("lost") ? this.$("lost").offsetHeight : 0;
+    this.$("site").style.top = Math.ceil(bar + lost) + "px";
+    this.$("site").style.height = Math.max(0, innerHeight - bar - lost) + "px";
+  }
+  lost(on) {
+    document.body.classList.toggle("lost", !!on && this.loaded);
+    this.fit();
+  }
+  say(kind, tech) {
+    var w = WORDS[kind] || WORDS.hub;
+    this.$("why").textContent = w[0];
+    this.$("head").textContent = w[1];
+    this.$("body").textContent = w[2];
+    this.$("openBtn").hidden = true;
+    this.status.warn(w[1], tech);
+  }
+  open(a) {
+    this.url = this.withQuery(a.open_url, a.query);
+    this.$("newTab").href = this.url;
+    this.$("newTab").hidden = false;
+    var note = a.using === "local" ? "No internet: using this venue's own copy" : "Ready";
+    this.status.ready(note, a.open_url + " · " + a.ms + " ms");
+    if (!a.frame) {
+      // The site refuses to sit inside another page (or asked for a whole tab): one big button.
+      this.$("why").textContent = "✅";
+      this.$("head").textContent = "Ready to open";
+      this.$("body").textContent = "This app opens in the whole window. Use the browser's back button to return to the Hub.";
+      this.$("openBtn").hidden = false;
+      return;
+    }
+    if (!this.loaded || this.$("site").dataset.src !== this.url) {
+      this.$("site").dataset.src = this.url;
+      this.$("site").src = this.url;
+      this.loaded = true;
+    }
+    document.body.classList.add("framed");
+    this.fit();
+  }
+  async check(fresh) {
+    if (!this.loaded) this.status.loading("checking…");
+    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(this.id) + (fresh ? "&fresh=1" : ""),
+                                 {timeout: 15000});
+    var a = ans.data || {};
+    if (a.name) {
+      this.$("title").textContent = "🌐 " + a.name;
+      document.title = a.name + " — MICE";
+    }
+    this.$("where").textContent = [a.url, a.local, a.detail, a.ms != null ? a.ms + " ms" : ""]
+      .filter(Boolean).join(" · ");
+    var good = ans.ok && (a.state === "ready" || a.state === "local");
+    if (good) this.open(a);
+    else if (this.loaded) this.status.warn(WORDS[a.state] ? WORDS[a.state][1] : WORDS.hub[1], a.detail || ans.tech);
+    else this.say(ans.status === 404 ? "missing" : (ans.ok ? a.state : "hub"), a.detail || ans.tech);
+    // Already open: keep their page (it may still work from its cache), say so on top.
+    this.lost(this.loaded && (!good || navigator.onLine === false));
+    clearTimeout(this.timer);
+    if (ans.status !== 404) {
+      var self = this;
+      this.timer = setTimeout(function () { self.check(false); }, good ? 30000 : 10000);
+    }
+  }
+  init() {
+    if (!this.id) { this.say("missing"); return; }
+    this.check(false);
+  }
+}
+
+var webApp = new WebAppPage();
+window.webApp = webApp;
+webApp.init();
+</script>
