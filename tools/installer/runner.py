@@ -102,5 +102,6 @@ class Installer:
             s.say(key, **words)
         if not code:
             s.say("sum_login")
-            s.say("sum_shortcuts")
+            if ("launchers", "ok") in self.results:
+                s.say("sum_shortcuts")
         s.say("sum_log", file=str(self.log_file))

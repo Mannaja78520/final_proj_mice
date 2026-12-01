@@ -105,6 +105,7 @@ class Options:
         self.models = kw.get("models", True)
         self.start_hub = kw.get("start_hub", True)
         self.allow_non_windows = bool(kw.get("allow_non_windows"))
+        self.task_name = kw.get("task_name") or ""
         self.hub_port = kw.get("hub_port")                 # tests: a spare port
 
 
@@ -145,6 +146,14 @@ class Context:
     def port_args(self):
         """['--port', 'N'] for the supervisor when this install uses another hub port than the default."""
         return ["--port", str(self.opt.hub_port)] if self.opt.hub_port else []
+
+    def repeat_args(self):
+        """The options that make THIS install different from the default, for the Update MICE.bat that runs it again."""
+        args = self.port_args()
+        default = registry.load(CODE / "config" / "local_ai.json").get("host")
+        if self.config["ollama"]["host"] != default:
+            args += ["--ollama-host", self.config["ollama"]["host"]]
+        return args
 
     def path_env(self, extra_dirs=()):
         """os.environ with our tool folders first on PATH (Node, Ollama), so friend setups find them."""

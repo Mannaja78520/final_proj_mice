@@ -302,6 +302,9 @@ def run(t):
         # another hub port (tests, side installs): the shortcuts and auto-start carry it, so "MICE stop" never stops the real hub
         ctx, runner, dl, out = setup("sideport", opt={"hub_port": hub_srv.port})
         t.ok(ctx.port_args() == ["--port", str(hub_srv.port)], "a non-default hub port is passed to the supervisor")
+        bat = S.Launchers(ctx).update_bat()
+        t.ok("--port %d" % hub_srv.port in bat and "--ollama-host 127.0.0.1:%d" % ollama_srv.port in bat and "\r\n" in bat,
+             "Update MICE.bat runs the installer again with the same port and Ollama options", bat)
         ctx, runner, dl, out = setup("defaultport")
         ctx.opt.hub_port = None
         t.ok(ctx.port_args() == [], "the default hub port adds nothing")

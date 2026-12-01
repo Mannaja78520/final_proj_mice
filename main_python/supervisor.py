@@ -285,6 +285,7 @@ class Supervisor:
                                      creationflags=NO_WINDOW)
         threading.Thread(target=self._pump, args=(self.proc,), daemon=True).start()
         self.started_at = time.time()
+        self.last_health_check = time.time() - float(self.cfg["healthEverySeconds"]) + 3   # first look after 3 s
         self.misses = self.mem_hits = 0
         self.last_health = None
         self.state = "running"

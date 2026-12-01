@@ -456,7 +456,7 @@ class Launchers(Step):
                  'echo Updating MICE. Please wait...',
                  " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
                  'git -C "%s" pull --ff-only' % c.ours,
-                 '"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root),
+                 " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
                  "pause"]
         return "\r\n".join(lines) + "\r\n"
 
@@ -504,7 +504,7 @@ class Autostart(Step):
         sup = c.ours / "main_python" / "supervisor.py"
         ps = c.local / "tmp" / "autostart.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
-        ps.write_text(self.ps_script(a["taskName"], str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"), a["delaySeconds"]),
+        ps.write_text(self.ps_script(c.opt.task_name or a["taskName"], str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"), a["delaySeconds"]),
                       encoding="utf-8-sig")
         res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
         if not res.ok:
