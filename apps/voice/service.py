@@ -365,6 +365,8 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
                 if prov.get("kind") != "local":
                     rest[pid] = time.time()       # offline, timed out, unreadable
             if got is not None:
+                if job in ("think", "compose") and hasattr(self, "speed_book"):
+                    self.speed_book().record(job, pid, time.time() - t0)   # think_speed: wait per machine
                 self._did(job, {"by": pid, "says": prov.get("says") or pid,
                                 "ms": int((time.time() - t0) * 1000), "tried": tried})
                 return got, None

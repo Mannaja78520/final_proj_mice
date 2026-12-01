@@ -25,6 +25,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* matching a heard question to the 362 saved questions took 21 ms p50 / 35 ms p95 of pure Python inside the Voice process.
   - *Method:* remember each saved question's prepared form, keep one indexed matcher per question, skip the full score only when its upper bound cannot win.
   - *Numbers:* 2.8 ms p50 / 7.6 ms p95; 2147 test inputs give the same score and the same answer as before.
+- Measured how MICE would run on an Intel NUC with no graphics card (Core Ultra 7 155H / 155U, emulated on the PC) — `ai`
+  - *Problem:* would a small Intel NUC without a graphics card be fast enough for the event box?
+  - *Method:* the PC ran every app on the CPU only, limited to the NUC's core count, then the numbers were scaled to the real chips; the NUC's own iGPU and NPU were tried too.
+  - *Numbers:* one spoken turn ~14-18 s on a 155H vs 2.7 s on the PC's GPU, mostly Thai hearing; face and Voice cannot run together on the CPU. docs/experiments/experiment-records.md (2026-12-01 Intel NUC).
 - Hub pages no longer freeze for seconds while boards, cables and webcams are re-scanned (#296) — `hub`
   - *Problem:* every page poll after a list's shelf life (boards 10 s, cables 8 s, webcams 60 s) waited the whole re-scan; starting a show read the same list.
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
@@ -33,6 +37,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Language check passes again: A Place on earth is a brand name; Voice Help shows its two setting names as code — `qc`
+- PCs with no graphics card (e.g. a NUC) answer faster: no switch to a slower backup, face recognition gives the Voice the CPU first, built-in GPU used only when measured faster — `ai`
+  - *Problem:* on a busy CPU-only PC the Voice gave up on the local AI after a fixed 20 s and asked a backup that took 105-340 s; on a PC with only a built-in Intel/AMD GPU the local AI silently ran on the CPU.
+  - *Method:* the Voice learns how long each answering service takes on this PC and waits at least as long as the backup would take; a built-in GPU is measured once against the CPU in the background and the faster is used and written to the log; the hub starts face recognition at below-normal priority, and the backup model is not kept in memory when it would only run on the CPU.
+  - *Numbers:* NUC test 2026-12-01, docs/experiments/experiment-records.md.
 
 ## 2026-11-27
 

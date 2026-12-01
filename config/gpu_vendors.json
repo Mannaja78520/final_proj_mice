@@ -7,14 +7,25 @@
   //                 (Ollama has its own AMD ROCm and Vulkan backends)
   //   sttBackend    what Whisper may use today; "cpu" until a backend for that vendor is added
   //                 (CTranslate2 has no ROCm/DirectML build on Windows, 2026-11-25)
+  //   integrated    name parts of a built-in GPU (shares the CPU's RAM). Ollama 0.34 skips
+  //                 those unless OLLAMA_IGPU_ENABLE=1 and then ran on the CPU without a word.
+  //                 On an integrated-only PC tools/ollama_serve.py measures GPU vs CPU once
+  //                 and uses the faster (NUC test 2026-12-01: 4 Xe iGPU 5 tok/s, CPU 15 tok/s).
   "vendors": [
     { "id": "nvidia", "match": ["nvidia", "geforce", "rtx", "quadro"], "cudaRuntime": true,
       "ollamaEnv": {}, "sttBackend": "cuda" },
     { "id": "amd", "match": ["amd", "radeon", "advanced micro devices"], "cudaRuntime": false,
-      "ollamaEnv": { "OLLAMA_VULKAN": "1" }, "sttBackend": "cpu" },
+      "ollamaEnv": { "OLLAMA_VULKAN": "1" }, "sttBackend": "cpu",
+      "integrated": ["radeon(tm) graphics", "radeon graphics", "vega", "610m", "660m", "680m", "740m",
+                     "760m", "780m", "860m", "880m", "890m", "8040s", "8050s", "8060s"] },
     { "id": "intel", "match": ["intel", "arc(tm)", "iris", "uhd graphics"], "cudaRuntime": false,
-      "ollamaEnv": { "OLLAMA_VULKAN": "1" }, "sttBackend": "cpu" }
+      "ollamaEnv": { "OLLAMA_VULKAN": "1" }, "sttBackend": "cpu",
+      "integrated": ["uhd graphics", "iris", "intel(r) graphics", "arc(tm) graphics", "arc(tm) 130v", "arc(tm) 140v",
+                     "arc(tm) 140t", "hd graphics"] }
   ],
+  // Added to ollamaEnv when the chosen GPU is integrated; cpuEnv when the CPU measured faster.
+  "integratedEnv": { "OLLAMA_IGPU_ENABLE": "1" },
+  "cpuEnv": { "OLLAMA_LLM_LIBRARY": "cpu" },
   // Adapters that are not real compute GPUs and must never count.
   "ignore": ["microsoft basic", "remote display", "virtual", "displaylink", "parsec"]
 }

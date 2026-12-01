@@ -51,6 +51,12 @@
    "시청해 주셔서 감사합니다"
   ]
  },
+ "thinkWait": {
+  "floorSeconds": 20,
+  "capSeconds": 180,
+  "margin": 1.5,
+  "keep": 20
+ },
  "llm": {
   "enabled": true,
   "provider": "local",
