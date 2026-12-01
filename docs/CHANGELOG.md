@@ -14,7 +14,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The robot starts saying an AI answer's first sentence while the AI is still writing the rest (#298) — `voice`
   - *Problem:* an answer the AI writes was spoken only after the whole of it was written (PC with all apps: p95 7.0 s, 2026-11-27).
   - *Method:* the AI's words are read as they are written; the first whole sentence goes to the page once the same finishing steps leave it unchanged, and the page says it, then the rest. Same words; a verse is said whole.
-  - *Numbers:* cloud CPU with the PC's model, answers of 2+ sentences: first sentence ready 0.4-10.8 s (median 4.5 s) before the whole answer; same words 28/28. PC numbers pending. docs/experiments/experiment-records.md
+  - *Numbers:* PC with all apps, first sound p50 2.58 -> 1.22 s, p95 4.82 -> 3.57 s (idle p50 2.10 -> 1.38 s); words with and without it 14/14 the same; cloud CPU first sentence up to 10.8 s before the whole answer. docs/experiments/experiment-records.md
 - Voice finds the saved answer about 7 times faster, with exactly the same answers (#296) — `voice`
   - *Problem:* matching a heard question to the 362 saved questions took 21 ms p50 / 35 ms p95 of pure Python inside the Voice process.
   - *Method:* remember each saved question's prepared form, keep one indexed matcher per question, skip the full score only when its upper bound cannot win.

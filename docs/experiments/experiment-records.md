@@ -939,5 +939,23 @@ Pause between the first sentence's end and the rest being ready: 0.0 / 0.6 / 0.8
 Only answers of 2+ sentences can be split: typhoon 4B answers Thai mostly in ONE sentence (one particle at the end), so 3-5 of 9 Thai and 1-2 of 5 English split.
 English answers start "Hello <Thai name>, ...": a mixed line takes a multilingual voice, so the rest is said in the first sentence's voice (`earlyVoice`).
 Found: on a CPU the plain (old) path times out at 20 s for most of these answers; the streamed path reads as the model writes.
-Not measured yet: the PC (GPU 169 tok/s, so the rest should be written well before the first sentence ends), with all apps running.
+**PC** (RTX 5070 Ti Laptop, Ollama typhoon25-4b, branch helper on 8777, normal Voice on 8767 running main, `perf_turn.py --only c`, no --evict).
+
+| run | same words | split | first sound before p50 / p95 s | after p50 / p95 s | pause before the rest p50 / p95 s |
+|---|---|---|---|---|---|
+| idle (e5767c1) | 10 / 14 | 6 | 2.10 / 11.46 | 1.38 / 3.40 | 0.94 / 1.33 |
+| all apps (perf_load --real face+camera, together; face 74.7/107.5 ms, camera 95.3/135.2 ms) | 12 / 14 | 4 | 2.58 / 4.82 | 1.22 / 3.57 | 0.02 / 0.04 |
+
+Inside the same request the first sentence was given 0.02-1.8 s before the whole answer (e.g. 0.43 vs 2.22 s, 0.69 vs 1.23 s).
+"Same words" below 14/14 is the model, not this change: words control (`--only d`, 9a1c853, each question asked plain, plain, early, early, plain):
+cold = warm 11/14, warm plain = plain 14/14, **early = plain 14/14**. The first ask of a question reads the prompt cold and the GPU can pick other words
+(e.g. "...ด้วยดวงและแฟชั่น" vs "...ด้วยดวงและสไตล์ตัวเอง"); in part C the first ask of each pair is cold, so the pair differs on those questions whichever way goes first.
+The idle p95 11.46 s "before" is one cold first ask (5.6 s writing).
+Some single-sentence rows were slower "after" (0.74 -> 3.08 s): the first ask of the pair (cold), not the change; it evens out because the order alternates.
+
+Tuning, `tts.firstSentenceMinChars` 6 vs 20 (one round, idle, 4 runs alternating 6/20/6/20): first sound after p50 1.53 / 0.77 / 0.82 / 1.53 s, pause p50
+0.08 / 0.04 / 0.03 / 1.17 s. Run-to-run spread of one setting is larger than the difference: no gain, 6 kept (stop rule). Pauses near 1 s come from English
+answers whose first part is "Hello <Thai name>, ..." (two languages, so the multilingual voice; its rest takes longer to make), not from short first parts.
+Not measured: real visitors and microphone; the hub's own page (the node check drives the page's loop with fakes).
+Raw: PC .local/perf/r3_idle.json, r3_load.json, r3_words.json, r3_min6_1.json, r3_min20_2.json, r3_min6_3.json, r3_min20_4.json.
 Raw: /mnt/project-files/experiments/2026-12-01_r3_cloud_run1.json, _run2.json.
