@@ -18,6 +18,7 @@ Measured 2026-09-16: vite answers on localhost (::1) only, so checks use the
 URL exactly as printed - 127.0.0.1:5173 never answers.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -32,6 +33,9 @@ import children
 
 _lock = threading.Lock()
 _procs = {}          # (partner id, command) -> Popen
+# This hub's own address, for `env` values written as "{hub}". main.py sets
+# the real port once it knows it (the hub may not be on 8642).
+_hub_url = ["http://127.0.0.1:8642"]
 TMP = Path(tempfile.gettempdir())
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 URL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?")
@@ -52,6 +56,28 @@ def answers(url, timeout=1.0, below=500, json_only=False):
         return e.code < below
     except Exception:                                        # noqa: BLE001
         return False
+
+
+def set_hub_port(port):
+    _hub_url[0] = "http://127.0.0.1:%d" % int(port)
+
+
+def child_env(entry):
+    """The environment a partner is started with, or None for "unchanged".
+
+    `env` in partners.json (2026-12-01): switches the partner has but keeps off
+    until told, so the hub turns on its side of the link (Reconize: hub
+    cameras, GPU queue) without anyone editing THEIR files or .env. "{hub}" is
+    this hub's address. A variable already set in the real environment wins, so
+    one switch in Windows still turns a feature off."""
+    want = entry.get("env") or {}
+    if not isinstance(want, dict) or not want:
+        return None
+    env = dict(os.environ)
+    for key, value in want.items():
+        if not key.startswith("_") and key not in os.environ:
+            env[key] = str(value).replace("{hub}", _hub_url[0])
+    return env
 
 
 def refused(folder, words):
@@ -215,7 +241,7 @@ def start(pid, entry):
                     shell=sys.platform != "win32", cwd=str(folder / cwd),
                     stdout=out, stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL, creationflags=flags,
-                    **children.session_flags())
+                    env=child_env(entry), **children.session_flags())
                 children.CHILDREN.adopt("%s %s" % (pid, label), _procs[key])
             except Exception as e:                           # noqa: BLE001
                 return {"ok": False, "up": up,

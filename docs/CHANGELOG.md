@@ -23,6 +23,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* every page poll after a list's shelf life (boards 10 s, cables 8 s, webcams 60 s) waited the whole re-scan; starting a show read the same list.
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
   - *Numbers:* hub alone, polls every 0.5 s for 45 s: /api/modules p95 7296 -> 7 ms, /api/cameras p95 7265 -> 4.5 ms, p50 58 -> 2.3 ms. Tested against fakes, not real boards.
+- Reconize's hub link is switched on when MICE starts it: hub cameras, a place in the GPU queue, faster face matching; the 'updated since tested' notice is cleared for the friend's new version — `hub`
+  - *Problem:* the friend's 2026-12-01 Reconize can use our camera sharing and GPU queue and can match several faces faster, but all three are off until someone sets them, so nothing used them; the Reconize screen also said "updated since tested" since September, and a new Reconize install has no admin/admin123 for our watcher to log in with.
+  - *Method:* partners.json `env` is passed to Reconize when the hub starts it (a Windows variable of the same name wins); tested-with moved to their head 46e958b; the watcher reports which account it uses and, when the factory login is refused, says to make their robot-hub account.
+  - *Numbers:* not measured on real hardware yet; fakes only (their own measurement with the hub's queue: look p95 665 -> 64 ms, docs/friend/friend_requests_to_send_2026-11-26.md).
 
 ## 2026-11-27
 

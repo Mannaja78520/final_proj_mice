@@ -3351,6 +3351,7 @@ def main():
     ThreadingHTTPServer.request_queue_size = 256
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     SERVER[0] = srv
+    partner_launch.set_hub_port(PORT)
     install_stop_hooks()
     local = "http://127.0.0.1:%d/" % PORT
     try:
