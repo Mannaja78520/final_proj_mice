@@ -1031,3 +1031,40 @@ to be measured), face detection/embedding on the iGPU/NPU (friend), thread caps 
 Found on the way, not changed here: the 20 s plain-path think timeout falls back to a much slower model; the iGPU Ollama setting is missing `OLLAMA_IGPU_ENABLE`.
 Not measured: a real 155H/155U (all chip numbers above are estimates), real visitors and microphone, Whisper on OpenVINO, iGPU Ollama with all apps together.
 Raw: PC `.local/perf/nuc/` (SUMMARY.md, load_*.json, turn_*.json, think_results_*.jsonl, stt bench, OpenVINO logs).
+
+### After the fixes (PR #301, same PC emulation NUC_H, 2026-12-02)
+
+Fixes: think wait per PC (`apps/voice/think_speed.py`), Reconize started belowNormal (`config/partners.json` priority), no CPU backup preload,
+Ollama on CPU stated explicitly on built-in-GPU-only PCs. `perf_load --real` p50/p95 ms, before -> after:
+
+| workload | alone | all apps together |
+|---|---|---|
+| face /api/look | 2757/2841 -> 2736/2833 | 7144/7531 -> **4366/5022** |
+| voice /ask | 435/1856 -> 447/1462 | 664/3584 -> 857/8404 |
+| hear (Thai, 1 call together) | 6336 -> 6023 | 47675 -> 41918 |
+| llm reply | 2678 -> 1881 | 18539 -> **12964** |
+| camera frame | 96 -> 96 | 62/510 -> 97/**146** |
+
+First sound under face+camera load (part c, Thai, model answers): before 338 s (1 of 2 asks fell back to the HF model); after p50 31.3 s / p95 38.7 s
+(plain), 34.7 / 36.9 s (early first sentence), 4 questions. Ollama 20 calls: 0 errors, **0 fallbacks** (wait given 180 s; 12 of 20 took >20 s, max 36.6 s:
+each would have hit the old 20 s timeout). Voice RSS after warm-up 2.9 GB (was 4.6), 5.6-6.0 GB once the Thai hearing model has loaded.
+
+**Soak** (21 min, not the planned 45-60: restarted 3 times; face look every 4 s since one look costs 2.7 s on the mask, /ask + /transcribe ~every minute):
+0 errors. First vs last 10 min p50/p95: /ask 13.9/20.1 -> 8.5/18.0 s; hear 5 s clip 31.0/59.7 -> 38.0/66.5 s; face 2.8/3.5 -> 2.8/3.2 s.
+RSS growth (a hint at 21 min, not a result): voice +173 MB/h, llama-server +115, face +8, hub +3. CPU clock 50-65 % of base under load.
+Found: a /transcribe the client gave up on still runs in the Voice queue. Hearing beside a continuous face loop stays the bottleneck (31-66 s).
+
+**Whisper on OpenVINO** (biodatlab/whisper-th-medium-combined = the source of the ct2 model, fp16, optimum-intel + openvino-genai, same 10 clips):
+
+| device | first compile s | median s per clip | exact vs GPU fp16 | similarity |
+|---|---|---|---|---|
+| OpenVINO CPU | 1.3 | 10.2 | 0/10 | 0.59 |
+| OpenVINO iGPU (4 Xe) | 23.3 | 2.6 | 0/10 | 0.54 |
+| OpenVINO NPU (greedy only; beam 5: "Cannot set a new bigger shape") | 63.6 | 1.7 | 0/10 | 0.51 |
+| faster-whisper ct2 int8 CPU (shipped CPU path) | - | 7.9 | 1/10 | 0.74 |
+
+iGPU/NPU are 3-5x faster than the CPU but the words are worse, even on the OpenVINO CPU (0.59), so the gap is the export/decoding path, not the chip:
+**trades quality, not adopted**. Next: find why OpenVINO CPU text differs (language/task tokens, prompt, timestamps), then retry iGPU/NPU.
+**Face via onnxruntime-openvino 1.24.1**: the OpenVINO execution provider did not register (only CPU listed), every device fell back to CPU silently;
+the friend's insightface path cannot use the NPU with this wheel. OpenVINO's own runtime (benchmark_app above) still shows det 33 ms iGPU, rec 5 ms NPU.
+Raw: PC `.local/perf/nuc/after/` (SUMMARY_AFTER.md).

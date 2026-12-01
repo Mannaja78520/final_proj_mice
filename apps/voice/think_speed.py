@@ -46,7 +46,7 @@ class SpeedBook:
 
     def __init__(self, path=FILE, keep=20):
         self.path, self.keep = Path(path), int(keep)
-        self._lock = threading.Lock()
+        self._mu = threading.Lock()
         try:
             self._seen = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -54,7 +54,7 @@ class SpeedBook:
 
     def record(self, job, pid, seconds):
         key = "%s:%s" % (job, pid)
-        with self._lock:
+        with self._mu:
             xs = (self._seen.get(key) or []) + [round(float(seconds), 3)]
             self._seen[key] = xs[-self.keep:]
             try:
@@ -64,11 +64,11 @@ class SpeedBook:
                 pass                                   # a read-only folder must not stop an answer
 
     def expect(self, job, pid, q=0.5):
-        with self._lock:
+        with self._mu:
             return quantile(self._seen.get("%s:%s" % (job, pid)) or [], q)
 
     def view(self):
-        with self._lock:
+        with self._mu:
             return {k: {"n": len(v), "p50": quantile(v, .5), "p95": quantile(v, .95)}
                     for k, v in self._seen.items()}
 

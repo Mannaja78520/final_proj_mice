@@ -1,11 +1,13 @@
 # Make MICE run well on a no-GPU NUC (MSI Cubi NUC AI 1UMG, Core Ultra 7 155H, 28 W)
 
-Owner: claude (thread "Make MICE run well on a no-GPU NUC")
+Owner: claude:crppy6 (thread "Make MICE run well on a no-GPU NUC")
+Updated: 2026-12-02 06:20 +0700
 Branch: claude/project-thread-crppy6 (PR #301)
+Last commit: 4f9332a
 Plan: A58-1. User 2026-12-02 01:25 Thai: "ลองหาวิธีให้ใช้ได้แบบไม่มีปัญหาให้หน่อยได้ไหมให้ทำให้ได้มากที่สุดเท่าที่ทำได้"; real NUC test tomorrow.
 
 ## Doing now
-Re-measure on the PC (NUC_H mask, branch code) + 1 h soak; then full QC on PC and auto-merge.
+Fixing the 3 branch QC failures from the PC full run (plan heading, task fields, self._lock name), then auto-merge.
 
 ## Facts found
 - NUC emulation numbers: docs/experiments/experiment-records.md "2026-12-01 Intel NUC"; raw PC .local/perf/nuc/.
