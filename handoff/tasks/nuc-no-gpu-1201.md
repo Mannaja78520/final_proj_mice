@@ -5,7 +5,7 @@ Branch: claude/project-thread-crppy6 (PR #301)
 Plan: A58-1. User 2026-12-02 01:25 Thai: "ลองหาวิธีให้ใช้ได้แบบไม่มีปัญหาให้หน่อยได้ไหมให้ทำให้ได้มากที่สุดเท่าที่ทำได้"; real NUC test tomorrow.
 
 ## Doing now
-WIP commit of fixes 1-2; next: conversation-first face pause, no HF preload on CPU, thread budgets.
+Re-measure on the PC (NUC_H mask, branch code) + 1 h soak; then full QC on PC and auto-merge.
 
 ## Facts found
 - NUC emulation numbers: docs/experiments/experiment-records.md "2026-12-01 Intel NUC"; raw PC .local/perf/nuc/.
@@ -13,10 +13,9 @@ WIP commit of fixes 1-2; next: conversation-first face pause, no HF preload on C
 - apps/voice/answerer.py had fixed timeout=20 (3 places) -> now think_speed.wait_for.
 
 ## Next
-1. Face looks yield during a spoken turn on no-GPU PCs.
-2. Skip HF local LLM preload on CPU-only PCs (4.6 GB RAM).
-3. Thread budgets per app.
-4. Re-measure NUC_H on the PC; full QC on PC; auto-merge.
+1. Re-measure NUC_H on the PC with branch code (before numbers in experiment-records); 1 h soak for RAM/latency drift.
+2. Try Whisper on OpenVINO iGPU/NPU (not done).
+3. Full QC on PC; auto-merge.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -28,3 +27,5 @@ WIP commit of fixes 1-2; next: conversation-first face pause, no HF preload on C
 | config/gpu_vendors.json, main_python/resource_hardware.py | integrated lists, integratedEnv/cpuEnv | done | check_ollama_igpu_choice | WIP |
 | qc/checks/check_voice_think_wait.py, check_ollama_igpu_choice.py | new checks | done | run green | WIP |
 | docs/systems.json, docs/systems/app-voice.md, changelog entries | registry, traps, changelog | done | check_systems, check_changelog | WIP |
+| main_python/partner_launch.py, config/partners.json | partner `priority` (Reconize belowNormal) | done | check_no_gpu_priorities, sabotage | WIP2 |
+| apps/voice/local_llm.py | no HF backup preload on CPU-only when not first | done | check_no_gpu_priorities, sabotage | WIP2 |
