@@ -880,3 +880,31 @@ Profile before: 37 % language of each saved question (letter-by-letter range wal
 Equivalence: 2147 inputs (every saved question, halves, polite wrappers, upper case, shuffles, 300 random splices) give the same best
 score and the same entry as the old code; `scripts_in` equal on all 196,608 code points 0-0x2FFFF. Check: `check_voice_faq_speed`.
 Paper comparison: none needed (exact algorithmic caching; the bound is difflib's own documented `quick_ratio() >= ratio()`).
+
+## 2026-12-01 Speed round 2: one spoken turn (hear early, pre-speak, stand-in voice)
+
+![round 2](figures/2026-12-01_speed_round2.png)
+
+User: "ไม่เอาแบบเดิมแต่เร็วกว่าเดิมได้ไหม" (change the approach). Same words, same answer; only sooner.
+
+**Hear early** (`apps/voice/app.js` convRecord, `conversation.earlyHearMs` 500, `endSilenceMs` 1500). PC, RTX 5070 Ti Laptop, branch helper on 8777,
+`tools/perf_turn.py`: 20 saved questions spoken by the helper, each sent as clip + 0.5 s quiet room (new) and clip + 1.5 s (old), noise amplitude 0.003.
+Wait after the last word: before = 1.5 + hear(long), after = max(1.5, 0.5 + hear(short)).
+
+| run | before p50 / p95 s | after p50 / p95 s | same words |
+|---|---|---|---|
+| idle | 2.11 / 2.74 | 1.50 / 3.52 | 20 / 20 |
+| all apps (perf_load --real face+camera, together phase) | 2.13 / 2.88 | 1.50 / 1.86 | 20 / 20 |
+
+The idle p95 3.52 s is the cold Whisper load on the first clips (the short clip of each pair is sent first, so the load lands on "after") plus one slow clip; same words.
+Not measured: real visitors' speech and pauses (how often a guess is thrown away); synthetic voice clips only.
+
+**Stand-in voice** (`speaker._edge_speak`, `fallbackAfterSeconds` 3, `voiceDownSeconds` 300). Found while measuring pre-speak: PC `/say` p50 7.3 s, p95 10.9 s.
+Cause: th-TH-PremwadeeNeural (shipped Thai voice) failed 7 of 8 parallel and 6 of 6 sequential requests in the cloud (ConnectionClosedBeforeAudio after 16.6 s;
+one success after 9.3 s), th-TH-NiwatNeural 8 of 8 in 0.7-1.3 s; th-TH-AcharaNeural is not offered (4 of 4 failed at 3.6 s; the voice list has only Niwat and Premwadee).
+Old code fell back only on NoAudioReceived, so every Thai line waited the 10 s timeout, then the flat Windows voice (cloud: no sound at all).
+Cloud, real voices, say("th"): before 10.0 s x 5, no sound; after 5.6 s for the first line (3 s wait + Niwat), then 1.7 / 1.9 / 2.2 / 1.7 / 2.4 s.
+The chosen voice is asked first again after 5 minutes, so it returns by itself when Microsoft fixes it. A stand-in's line is not cached.
+
+**Pre-speak** (`Brain.pre_speak`, `tts.preSpeak`). PC per-line numbers were dominated by the broken voice above (7-16 s, noisy both ways), so no gain is claimed yet;
+the saving is bounded by the page's delay between /ask and /say (~0.15 s here, more on the TV). To re-measure after the stand-in fix.

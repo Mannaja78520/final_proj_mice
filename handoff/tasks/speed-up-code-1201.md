@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Round 2 (user 2026-12-01 "ไม่เอาแบบเดิมแต่เร็วกว่าเดิมได้ไหม": change the approach). Hear early during the end silence (apps/voice/app.js convRecord) + pre-speak on /ask (speaker.pre_speak). Next: PC measurement with tools/perf_turn.py on a branch helper (port 8777), full QC on the PC.
+Round 2 PR #297: hear early (PC: p50 2.13->1.50 s, p95 2.88->1.86 s with all apps, same words 20/20), pre-speak, Edge stand-in voice (Premwadee broken at Microsoft 7/8; Thai line 10 s -> ~2 s with Niwat). Next: quick QC, full QC on the PC, auto-merge. Then re-measure pre-speak with the stand-in in place; next big idea = stream the local model's answer sentence by sentence into speech.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
