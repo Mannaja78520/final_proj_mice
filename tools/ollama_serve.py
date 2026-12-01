@@ -3,7 +3,10 @@
     python tools/ollama_serve.py            start it (foreground)
     python tools/ollama_serve.py --show     print the environment it would use
     python tools/ollama_serve.py --kv q8_0  one-off override (also --flash 0/1)
-    python tools/ollama_serve.py --bench    built-in GPU vs CPU: measure, keep the faster
+    python tools/ollama_serve.py --bench    built-in GPU vs CPU: measure, keep the faster (exit 0)
+
+This PC's own settings: .local/local_ai.json over config/local_ai.json. Ollama itself:
+.local/ollama/ollama.exe when the installer put one there, else the one on PATH.
 
 Why a script: KV-cache type and flash attention are Ollama SERVER settings
 (OLLAMA_KV_CACHE_TYPE, OLLAMA_FLASH_ATTENTION); nothing a request can set.
@@ -18,9 +21,17 @@ from registry import strip_jsonc
 KV_TYPES = ("f16", "q8_0", "q4_0")
 
 
-def load(path=None):
+LOCAL = ROOT / ".local" / "local_ai.json"
+
+
+def load(path=None, local=LOCAL):
+    """config/local_ai.json, with this PC's own .local/local_ai.json over it (git-ignored;
+    the installer writes e.g. modelsDir there: a fresh PC has no D: drive)."""
     p = Path(path) if path else ROOT / "config" / "local_ai.json"
-    return json.loads(strip_jsonc(p.read_text(encoding="utf-8")))
+    cfg = json.loads(strip_jsonc(p.read_text(encoding="utf-8")))
+    if path is None and local and Path(local).is_file():
+        cfg.update(json.loads(strip_jsonc(Path(local).read_text(encoding="utf-8"))))
+    return cfg
 
 
 def backend(cfg):
@@ -102,13 +113,13 @@ def main(argv=None):
     b = backend(cfg)
     got = b.choose(cfg.get("gpuBackend") or "auto")
     b.log("start: %s (%s)" % (got["choice"], got["why"]))
+    import ollama_backend
     if got["bench"]:
         # Measure in the background, low priority, after a quiet minute: the first question
         # is not slowed, and the result applies from the next start.
-        import ollama_backend
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--bench", "--delay", "60"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **ollama_backend.low_priority_kwargs())
-    return subprocess.call(["ollama", "serve"], env=env)
+    return subprocess.call([ollama_backend.exe(), "serve"], env=ollama_backend.with_exe_path(env))
 
 
 def bench_model():

@@ -66,6 +66,22 @@ def run(t):
         t.ok(got["choice"] == "gpu" and got["env"] == {"OLLAMA_VULKAN": "1"} and not got["bench"],
              "a separate Arc card: Vulkan as before, no bench", repr(got))
         t.ok(be(["Intel(R) Arc(TM) Graphics"]).choose("off")["env"] == {}, "gpuBackend off leaves Ollama alone", "")
+        import ollama_serve
+        (tmp / "local.json").write_text('{"modelsDir": "C:/mice/.local/ollama-models"}', encoding="utf-8")
+        cfg = ollama_serve.load(local=tmp / "local.json")
+        t.ok(cfg["modelsDir"] == "C:/mice/.local/ollama-models" and cfg.get("kvCache") == "q8_0",
+             "this PC's .local/local_ai.json overrides config (installer: no D: drive)", repr(cfg))
+        real_root = ob.ROOT
+        try:
+            ob.ROOT = tmp
+            t.ok(ob.exe() == "ollama", "no portable Ollama: the one on PATH", ob.exe())
+            (tmp / ".local" / "ollama").mkdir(parents=True)
+            (tmp / ".local" / "ollama" / "ollama.exe").write_bytes(b"")
+            env = ob.with_exe_path({"PATH": "X"})
+            t.ok(ob.exe().endswith("ollama.exe") and env["PATH"].startswith(str(tmp / ".local" / "ollama")),
+                 "the installer's portable Ollama is used, its folder first on PATH", repr(env))
+        finally:
+            ob.ROOT = real_root
         nuc.log("start: test line")
         t.ok("start: test line" in (tmp / "log.txt").read_text(encoding="utf-8"), "the choice is written to the log", "")
     finally:

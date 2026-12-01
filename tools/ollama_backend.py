@@ -27,9 +27,26 @@ BENCH_TEXT = ("You are the host robot at an event. Visitors ask about the booth,
               "toilets, opening hours and prizes. Answer in one or two short polite sentences. ") * 14
 
 
+def exe():
+    """The installer's portable Ollama (.local/ollama/) when present, else the one on PATH."""
+    for name in ("ollama.exe", "ollama"):
+        p = ROOT / ".local" / "ollama" / name
+        if p.is_file():
+            return str(p)
+    return "ollama"
+
+
+def with_exe_path(env):
+    """env with the portable Ollama's folder first on PATH (its runners live beside it)."""
+    path = exe()
+    if path == "ollama":
+        return env
+    return dict(env, PATH=str(Path(path).parent) + os.pathsep + env.get("PATH", ""))
+
+
 def ollama_version():
     try:
-        out = subprocess.run(["ollama", "--version"], capture_output=True, text=True, timeout=10,
+        out = subprocess.run([exe(), "--version"], capture_output=True, text=True, timeout=10,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return (out.stdout or out.stderr).strip().splitlines()[-1][:80]
     except (OSError, subprocess.SubprocessError, IndexError):
@@ -132,7 +149,7 @@ def measure(env, model, wait=60):
     port = _free_port()
     env = dict(env, OLLAMA_HOST="127.0.0.1:%d" % port)
     base = "http://127.0.0.1:%d" % port
-    proc = subprocess.Popen(["ollama", "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    proc = subprocess.Popen([exe(), "serve"], env=with_exe_path(env), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         t0 = time.time()
