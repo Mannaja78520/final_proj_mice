@@ -1284,6 +1284,23 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
                {method: "POST", body: blob, signal}).then(r => r.json());
 }
 
+// Round 3 (2026-12-01): /ask, plus a wait on /first for the answer's first
+// sentence, which the helper gives while its model still writes the rest
+// (apps/voice/first_part.py). -> {answer, first}: promises of the /ask JSON
+// and of {text, lang} or null. tts.speakFirstSentence false = /ask alone.
+  askEarly(payload, signal){
+  const body = (o) => ({method: "POST", headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify(o), signal});
+  const on = this.cfg?.tts?.speakFirstSentence && this.$("sound").checked;
+  if (on) payload = Object.assign({}, payload, {early: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
+  const answer = fetch("/api/voice/ask", body(payload)).then(r => r.json());
+  const first = on
+    ? fetch("/api/voice/first", body({id: payload.early, wait: 30})).then(r => r.json())
+        .then(f => (f && f.ok && f.text) ? f : null).catch(() => null)
+    : Promise.resolve(null);
+  return {answer, first};
+}
+
   async convListenOnce(){
   let stream, ctx, analyser, source;
   const mySession = this.convSession;
@@ -1376,9 +1393,12 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     let uBubble = this.addMessageToLog("user", text);
     this.scrollConv(uBubble);
 
-    // 3. Ask
+    // 3. Ask (and say the answer's first sentence while the model writes the rest)
     this.$("wait").textContent = "thinking…";
-    let a;
+    let a, firstSaid = "", firstPlay = null, firstVoice = null;
+    this.firstPart = "";                   // the part of this answer said early, for gestures
+    const live = () => this.convActive && this.convSession === mySession + 1 && !signal.aborted;
+    const speakLangOf = (l) => this.autoDetect ? (l || detectedLang) : this.askLang;
     try {
       const payload = {text: text, history: this.convHistory};
       if (this.currentPerson) {
@@ -1390,12 +1410,16 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       } else if (detectedLang) {
         payload.lang = detectedLang;
       }
-      a = await fetch("/api/voice/ask", {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body: JSON.stringify(payload),
-        signal,
-      }).then(r => r.json());
+      const asked = this.askEarly(payload, signal);
+      const got = await Promise.race([asked.answer.then(x => ({a: x})), asked.first.then(f => ({f}))]);
+      if (got.f && live() && !this.deviceVoice(got.f.text, speakLangOf(got.f.lang), got.f.voice)) {
+        firstSaid = this.firstPart = got.f.text;
+        firstVoice = got.f.voice ? {voice: got.f.voice} : null;
+        this.$("answerCard").hidden = false;
+        this.$("answer").textContent = firstSaid + " …";
+        firstPlay = this.speakAndWait(firstSaid, speakLangOf(got.f.lang), signal, firstVoice);
+      }
+      a = got.a || await asked.answer;
     } catch(e) {
       if (e.name === "AbortError") break;
       this.say("The voice helper stopped answering.");
@@ -1404,6 +1428,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     if (!this.convActive || this.convSession !== mySession + 1) break; // Stop during answer
 
     if (!a.ok) {
+      if (firstPlay) await firstPlay;
       if (a.error) this.say(a.error);
       continue;
     }
@@ -1444,8 +1469,24 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       this.doGestures(a.answer, a.lang || detectedLang, signal).catch(() => {});
     }
     if (this.$("sound").checked) {
-      const convSpeakLang = this.autoDetect ? (a.lang || detectedLang) : this.askLang;
-      tasks.push(this.speakAndWait(a.answer, convSpeakLang, signal, a.audio ? {clip: a.audio, profile: a.profile} : null));
+      const convSpeakLang = speakLangOf(a.lang);
+      // The answer came before its first sentence was said: still say it in
+      // two parts, because the helper made the sound of those two parts.
+      if (!firstPlay && a.early && !a.audio && !this.deviceVoice(a.early, convSpeakLang, a.earlyVoice)) {
+        firstSaid = this.firstPart = a.early;
+        firstVoice = a.earlyVoice ? {voice: a.earlyVoice} : null;
+        firstPlay = this.speakAndWait(firstSaid, convSpeakLang, signal, firstVoice);
+      }
+      if (!firstPlay) {
+        tasks.push(this.speakAndWait(a.answer, convSpeakLang, signal, a.audio ? {clip: a.audio, profile: a.profile} : null));
+      } else {
+        // The rest follows the first sentence, in its voice. If the answer ever
+        // does not start with what was said, the whole answer is said after it.
+        const same = a.answer.startsWith(firstSaid);
+        const rest = same ? a.answer.slice(firstSaid.length).trim() : a.answer;
+        tasks.push(firstPlay.then(() => (rest && live())
+          ? this.speakAndWait(rest, convSpeakLang, signal, same ? firstVoice : null) : null));
+      }
     }
     if (tasks.length) await Promise.all(tasks);
     if (!this.convActive || this.convSession !== mySession + 1) break;
@@ -1893,8 +1934,18 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
 // WHEN: as the sound starts, with how long it lasts, so the moves land on
 // their words. Stop ends them with the answer.
   spoke(text, sec){
+  this.lastSpoke = {text, sec, at: Date.now()};
   const w = this.speechWait;
   if (w && w.text === text) { this.speechWait = null; w.done(sec); }
+  else if (w && text && text === this.firstPart && w.text.startsWith(text)) {
+    this.speechWait = null; w.done(this.wholeSec(w.text, text, sec));
+  }
+}
+
+// An answer said in two parts (round 3) starts when its first part does; its
+// length is guessed from that part's, in proportion to the letters.
+  wholeSec(whole, part, sec){
+  return Number.isFinite(sec) ? sec * whole.length / Math.max(1, part.length) : NaN;
 }
   async gestureRobot(){
   const all = await fetch("/api/modules/all").then(x => x.json()).catch(() => null);
@@ -1910,7 +1961,11 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
   async doGestures(text, lang, signal){
   if (!text || !this.$("gestOn") || !this.$("gestOn").checked) return;
   let started = null;
-  if (this.$("sound") && this.$("sound").checked) {
+  const ls = this.lastSpoke, fp = this.firstPart;
+  if (this.$("sound") && this.$("sound").checked && fp && ls && ls.text === fp && text !== fp
+      && text.startsWith(fp) && Date.now() - ls.at < 60000) {
+    started = Promise.resolve(this.wholeSec(text, ls.text, ls.sec));   // its first part already plays
+  } else if (this.$("sound") && this.$("sound").checked) {
     // wait for THIS answer's sound; registered before it is asked for
     started = new Promise(done => {
       this.speechWait = {text, done};

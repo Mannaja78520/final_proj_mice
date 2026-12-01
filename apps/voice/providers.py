@@ -93,12 +93,44 @@ def _call(url, body=None, headers=None, timeout=20, raw=False):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             got = r.read()
     except urllib.error.HTTPError as e:
-        said = e.read().decode("utf-8", "replace")[:300]
-        # 401/403 = the key; 429 = the free allowance for now; the rest as said.
-        why = {401: "the key was refused", 403: "the key was refused",
-               429: "its free allowance is used up for now"}.get(e.code, "it said no")
-        raise Refused("%s (%d %s)" % (why, e.code, said.strip()))
+        raise _refused(e)
     return got if raw else json.loads(got.decode("utf-8"))
+
+
+def _refused(e):
+    """An HTTP error in plain words: 401/403 = the key; 429 = the free allowance for now."""
+    said = e.read().decode("utf-8", "replace")[:300]
+    why = {401: "the key was refused", 403: "the key was refused",
+           429: "its free allowance is used up for now"}.get(e.code, "it said no")
+    return Refused("%s (%d %s)" % (why, e.code, said.strip()))
+
+
+def _stream_text(url, body, headers, timeout, on_text):
+    """POST an OpenAI-shape chat with "stream": true; on_text(all words so far)
+    after every piece; -> the whole text. Same request, same greedy settings,
+    so the words are the ones the plain call returns, only seen sooner (round 3,
+    2026-12-01: the robot starts the first sentence while the rest is written)."""
+    data = json.dumps(dict(body, stream=True)).encode("utf-8")
+    hdr = dict({"Content-Type": "application/json"}, **(headers or {}))
+    req = urllib.request.Request(url, data=data, headers=hdr, method="POST")
+    parts = []
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            for line in r:                     # server-sent events, one "data:" line each
+                line = line.strip()
+                if not line.startswith(b"data:"):
+                    continue
+                line = line[5:].strip()
+                if line == b"[DONE]":
+                    break
+                got = json.loads(line.decode("utf-8"))
+                piece = (((got.get("choices") or [{}])[0]).get("delta") or {}).get("content") or ""
+                if piece:
+                    parts.append(piece)
+                    on_text("".join(parts))
+    except urllib.error.HTTPError as e:
+        raise _refused(e)
+    return "".join(parts)
 
 
 def _multipart(fields, files):
@@ -255,7 +287,7 @@ def _auth(key):
     return {"Authorization": "Bearer " + key} if key else {}
 
 
-def openai_think(prov, key, job, system, history, max_tokens, timeout):
+def openai_think(prov, key, job, system, history, max_tokens, timeout, on_text=None):
     base = prov["base"].rstrip("/")
     up, why = local_ai.wake(prov)           # a local server starts when first needed
     if not up:
@@ -272,8 +304,11 @@ def openai_think(prov, key, job, system, history, max_tokens, timeout):
          "content": str(m.get("content") or "")} for m in history]
     body = {"model": model, "messages": msgs, "temperature": job.get("temperature", 0.2),
             "max_tokens": max(int(max_tokens or 0), int(job.get("maxTokens") or 0))}
-    got = _call(base + "/chat/completions", body, _auth(key), timeout=timeout)
-    text = ((((got.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+    if on_text is not None and job.get("stream", True):
+        text = _stream_text(base + "/chat/completions", body, _auth(key), timeout, on_text).strip()
+    else:
+        got = _call(base + "/chat/completions", body, _auth(key), timeout=timeout)
+        text = ((((got.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
     return (text, None) if text else (None, "it sent back no words")
 
 

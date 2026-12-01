@@ -13,6 +13,7 @@ import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import first_part
 import providers
 import registry
 import local_ai
@@ -219,7 +220,7 @@ def personalize_answer(answer, person, lang="th", address=("คุณ",)):
 class Answerer:
     """Writing an answer: the prompt, the think chain, the three guards."""
 
-    def generate(self, history, lang="", person=""):
+    def generate(self, history, lang="", person="", early=None):
         """The answer, or (None, why-not) in plain words.
 
         Who answers is the `think` chain (A45-1): this PC's model, or a
@@ -227,38 +228,60 @@ class Answerer:
         nearest the question, the scenario, the name - and every reply passes
         the same guards; one in the wrong language goes to the next in line.
         The Google path before A45-1 skipped the saved answers entirely.
+
+        `early(text, voice)`: called once with the answer's first sentence while a
+        service is still writing the rest (first_part.py, round 3 2026-12-01).
         """
         # A name in `scenario` resolves to that scenario's prompt; plain
         # text is still its own prompt (active_scenario).
         scenario = self.active_scenario().get("prompt") or ""
         system, limit, is_verse = self._think_prompt(history, lang, person, scenario)
 
-        def one(pid, prov):
-            if prov.get("kind") == "local":
-                return self._generate_local(system, history, limit, is_verse, lang)
-            wire = providers.WIRES.get(prov.get("kind"), {}).get("think")
-            if not wire:
-                return None, "it cannot answer"
-            reply, why = wire(prov, self.key_for(pid), prov["jobs"]["think"], system,
-                              history, limit, timeout=20)
-            if not reply:
-                return None, why
-            reply = self.tidy_answer(self.clean(reply), lang, verse=is_verse)
+        def check(raw):
+            """A service's words -> (the answer as spoken, None) or (None, why).
+            The ONE path for the whole reply and for its first sentence given early."""
+            reply = self.tidy_answer(self.clean(raw), lang, verse=is_verse)
             if not reply:
                 return None, "its answer was empty"
             if not is_verse and not answers_in(reply, lang, self.particles()):
                 return None, "it answered in another language"
-            return reply, None
-        reply, why_not = self.run_job("think", one)
-        if not reply:
-            return None, why_not
-        if person:
-            reply = personalize_answer(reply, person, lang=lang,
-                                       address=self.address_words())
-            # the name is added with ครับ; a woman's voice must not say it
-            # (PC test 2026-11-04: "คุณผู้ทดสอบครับ เดินตรงไป...ค่ะ")
-            reply = self.manner_saved(reply, lang)
-        return reply, None
+            return self._named(reply, person, lang), None
+
+        def one(pid, prov):
+            if prov.get("kind") == "local":
+                reply, why = self._generate_local(system, history, limit, is_verse, lang)
+                return (self._named(reply, person, lang) if reply else reply), why
+            wire = providers.WIRES.get(prov.get("kind"), {}).get("think")
+            if not wire:
+                return None, "it cannot answer"
+            kw = {}
+            watch = self._first_watch(lambda raw: check(raw)[0], early, lang, is_verse)
+            if watch:
+                kw["on_text"] = watch.feed
+            reply, why = wire(prov, self.key_for(pid), prov["jobs"]["think"], system,
+                              history, limit, timeout=20, **kw)
+            return check(reply) if reply else (None, why)
+        return self.run_job("think", one)
+
+    def _named(self, reply, person, lang):
+        """The visitor's name added, in the manner's own ending."""
+        if not person:
+            return reply
+        reply = personalize_answer(reply, person, lang=lang, address=self.address_words())
+        # the name is added with ครับ; a woman's voice must not say it
+        # (PC test 2026-11-04: "คุณผู้ทดสอบครับ เดินตรงไป...ค่ะ")
+        return self.manner_saved(reply, lang)
+
+    def _first_watch(self, finish, early, lang, is_verse):
+        """A FirstSentence for this reply, or None when nothing may be said early:
+        no listener, a verse (lines, not sentences), or switched off
+        (tts.speakFirstSentence). Speaker.split_voice keeps one voice for it all."""
+        tcfg = self.cfg.get("tts") or {}
+        if not early or is_verse or not tcfg.get("enabled") or not tcfg.get("speakFirstSentence"):
+            return None
+        return first_part.FirstSentence(finish, early, self.particles(),
+                                        int(tcfg.get("firstSentenceMinChars") or 6),
+                                        voice_of=lambda first: self.split_voice(lang, first))
 
     def free_think(self, system, text, limit=200):
         """One reply to exactly this instruction, no persona (A46-4: Studio

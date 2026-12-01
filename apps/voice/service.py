@@ -105,6 +105,7 @@ from face_history import HistoryCursor, local_when    # noqa: E402
 # Who can do each job besides this PC (A45-1): the wire shapes and the keys.
 sys.path.insert(0, str(CODE / "apps" / "voice"))
 import providers                                     # noqa: E402
+import first_part                                    # noqa: E402
 import local_ai                                      # noqa: E402
 from profiles import Profiles, ProfileError, guarded, SharedLock  # noqa: E402
 from user_voice import UserVoice, PERSON as USER_PERSON  # noqa: E402
@@ -155,6 +156,7 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
         self._cfg_mtime = None
         self.faq_path = Path(faq_path or (CODE / "apps" / "voice" / "qa_data.json"))
         self._llm = None             # (tokenizer, model) once loaded
+        self.firsts = first_part.FirstParts()   # first sentences said early (round 3)
         self._llm_err = None
         self._llm_loaded_model = None
         self._llm_loading = False
@@ -588,9 +590,33 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _answer(self, out):
-        """An /ask answer: its sound starts now (Brain.pre_speak), then the JSON goes."""
-        self.brain.pre_speak(out.get("answer"), out.get("lang") or "", out.get("audio"))
+        """An /ask answer: its sound starts now (Brain.pre_speak), then the JSON goes.
+        When its first sentence was already given (/first), only the rest is
+        made now - the page says the rest after it."""
+        said = out.get("early") or ""
+        text = out.get("answer") or ""
+        self.brain.pre_speak(text[len(said):].strip() if said else text,
+                             out.get("lang") or "", out.get("audio"), voice=out.get("earlyVoice") or "")
         return self._json(out)
+
+    def do_first(self):
+        """The first sentence of the answer an /ask with this `early` id is
+        writing, as soon as there is one; {ok: false} once that answer is done
+        without one, or after `wait` s. The page says it while the rest is
+        written (first_part.py, round 3 2026-12-01)."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            req = json.loads(self.rfile.read(min(n, 4096)).decode("utf-8")) if n else {}
+        except ValueError:
+            req = {}
+        rid = str((req or {}).get("id") or "")[:64] if isinstance(req, dict) else ""
+        if not rid:
+            return self._json({"ok": False, "error": "which answer? send its id"}, 400)
+        try:
+            wait = min(60.0, max(0.0, float(req.get("wait", 30))))
+        except (TypeError, ValueError):
+            wait = 30.0
+        return self._json(self.brain.firsts.wait(rid, wait))
 
     def refuse_web(self):
         """True when the request was refused (and answered)."""
@@ -761,7 +787,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         # one after a sleep is the one that wakes them and gets its cost measured
         idle = getattr(self.brain, "idle_unload", None)
         path = urlparse(self.path).path
-        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys")
+        counted = bool(idle) and path not in ("/unload", "/stop", "/config", "/faq", "/keys", "/first")
         if counted:
             idle.request_start(path)
         try:
@@ -787,6 +813,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return self.do_keys()
         if path == "/transcribe":
             return self.do_transcribe()
+        if path == "/first":
+            return self.do_first()
         if path == "/say":
             return self.do_say()
         if path == "/translate":
@@ -847,6 +875,14 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if not text:
             return self._json({"ok": False, "error": "there was no question in "
                                                     "that - say it again"}, 400)
+        rid = _str(req.get("early"))[:64]     # the page waits on /first for this answer's first sentence
+        try:
+            return self._ask(text, history, eff_lang, person, auto_detect, rid)
+        finally:
+            if rid:
+                self.brain.firsts.close(rid)
+
+    def _ask(self, text, history, eff_lang, person, auto_detect, rid):
         try:
             # "Please answer in English" said inside a Thai sentence: the
             # request wins over the script the words were written in, and
@@ -904,14 +940,24 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "repeat": True, "score": score,
                                    "error": "I am not sure I heard that right "
                                             "- say it again"})
+            def early(first, voice):
+                self.brain.firsts.give(rid, first, eff_lang, voice)
+                self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
             reply, why_not = self.brain.generate(
                 [{"role": r.get("role", "user"), "content": str(r.get("content", ""))}
                  for r in history][-8:] + [{"role": "user", "content": text}],
-                lang=eff_lang, person=person)
+                lang=eff_lang, person=person, early=early if rid else None)
             if not reply:
                 return self._json({"ok": False, "error": why_not})
             out = {"ok": True, "answer": reply, "source": "model",
                    "lang": eff_lang}
+            said, voice = self.brain.firsts.given(rid) if rid else ("", "")
+            if said and reply.startswith(said):
+                out["early"] = said
+                if voice:            # the rest must be said in the voice the first was
+                    out["earlyVoice"] = voice
+            elif said:   # never seen in tests; the page then says the whole answer
+                print("[voice] first sentence said early is not how the answer starts:", said[:60])
             if person:
                 out["person"] = person
             return self._answer(out)

@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Round 2 PR #297 done: PC full QC 11193 passed on 71cdb36; ready + auto-merge. Next idea (not started): stream the local model's answer sentence by sentence into speech (biggest remaining tail: model answers p95 ~7 s, 2026-11-27 KV records).
+Round 3 PR #298 done: PC full QC 11217 passed + 1 real failure fixed (check_job_scheduler, 9a1c853; re-run green with check_voice_first_sentence and check_pair_page); PC numbers in records. Marked ready + auto-merge.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
@@ -27,6 +27,11 @@ Baseline: 6da5d6a (origin/main)
 | `qc/checks/check_serve_stale.py`, `qc/checks/check_voice_faq_speed.py` | new checks | done | sabotage 4/4 and 4/4 | this checkpoint |
 | `docs/experiments/experiment-records.md`, `docs/experiments/figures/2026-12-01_speed_hub_voice.png` | numbers + chart | done | - | this checkpoint |
 | `docs/changelog/entries/2026-12-01-*.md`, `docs/CHANGELOG.md`, `docs/systems/*.md` | entries, generated | done | changelog check ok | this checkpoint |
+| `apps/voice/first_part.py` (new), `apps/voice/providers.py`, `apps/voice/answerer.py`, `apps/voice/speaker.py`, `apps/voice/service.py` | round 3: stream, first sentence early, one voice | done | check_voice_first_sentence 23/23, 14 sabotages caught, voice checks pass (cloud) | PR #298 |
+| `apps/voice/app.js`, `apps/voice/index*.html` (built) | conv loop says first sentence then rest | done | check_voice_first_sentence page part | PR #298 |
+| `config/voice.json`, `main_python/hub_auth.py`, `apps/voice/help/*.html` | switch, /api/voice/first gated, Help 4 langs | done | check_hub_auth, voice checks | PR #298 |
+| `tools/perf_turn.py`, `docs/experiments/*`, changelog, `docs/systems/*` | part C, cloud numbers + chart | done | cloud run 1-2 | PR #298 |
+| PC measurement + full QC | - | done | full QC 11217/1 (fixed), re-run 66/0; perf r3_*.json | 9a1c853 |
 
 ## Facts found
 - main_python/discovery.py:153 Finder.find holds the lock across the whole sweep; every caller after `ttl` waits for it.
