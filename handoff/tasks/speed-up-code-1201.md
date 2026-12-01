@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Round 2 PR #297: hear early (PC: p50 2.13->1.50 s, p95 2.88->1.86 s with all apps, same words 20/20), pre-speak, Edge stand-in voice (Premwadee broken at Microsoft 7/8; Thai line 10 s -> ~2 s with Niwat). Next: quick QC, full QC on the PC, auto-merge. Then re-measure pre-speak with the stand-in in place; next big idea = stream the local model's answer sentence by sentence into speech.
+Round 2 PR #297 done: PC full QC 11193 passed on 71cdb36; ready + auto-merge. Next idea (not started): stream the local model's answer sentence by sentence into speech (biggest remaining tail: model answers p95 ~7 s, 2026-11-27 KV records).
 
 ## File status
 Baseline: 6da5d6a (origin/main)

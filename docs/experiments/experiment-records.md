@@ -911,3 +911,6 @@ The chosen voice is asked first again after 5 minutes, so it returns by itself w
 after waiting for the pre-speak. Fix: a stand-in's line is kept in memory for 120 s (`RECENT_SECONDS`), never written to the chosen voice's cache.
 Cloud A/B after the fix, real Edge, Thai (stand-in active), 0.15 s page delay, 8 lines each, interleaved: sound ready after the answer p50 1.36 s with pre-speak
 vs 1.69 s without (one outlier 4.13 s with); Edge asked once per line (was twice). Gain is small and network-noisy; the stand-in is the big win.
+PC after the fix (71cdb36, 12 unique Thai lines x 2 runs, helper on 8777): sound ready after the answer, before (plain /say) vs after (pre-speak):
+run 1 p50 2.55 -> 2.25 s, p95 4.52 -> 5.35 s; run 2 p50 3.15 -> 2.61 s, p95 4.97 -> 4.82 s; faster on 8 of 12 lines in each run. p50 gain 0.3-0.5 s; p95 within noise.
+Raw: PC .local/perf/turn_speak_r2c_run1.json, turn_speak_r2c_run2.json.
