@@ -182,6 +182,10 @@ def run(t):
     doc = (F.CODE / "docs" / "INSTALL.md").read_text(encoding="utf-8")
     t.ok(cmd and cmd.group(1) in doc, "docs/INSTALL.md shows the same command as install.ps1", cmd.group(1) if cmd else "")
     t.ok(not re.search(r"ghp_|github_pat_|password\s*=\s*['\"][^'\"]{3}|api[_-]?key\s*=", text, re.I), "no key or password in the public script")
+    # found on the user's PC 2026-12-01: Windows PowerShell 5.1 strips double quotes from an argument it passes to a
+    # program, so  python -c 'print("%d" % x)'  became a SyntaxError and a Python that was there was "not found"
+    bad_c = [l.strip() for l in text.splitlines() if re.search(r"\s-c\s+'[^']*\"", l)]
+    t.ok(not bad_c, "install.ps1 never puts a double quote inside a python -c argument (PowerShell 5.1 strips it)", repr(bad_c))
     t.ok("ErrorActionPreference" in text and "catch" in text and "$M['fail']" not in text, "failures print a plain message, not a red stack")
 
     # ---- full runs on fakes -------------------------------------------------------------------------------------

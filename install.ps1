@@ -106,8 +106,9 @@
         foreach ($p in $cands) {
             if (-not $p -or $p -match 'WindowsApps' -or -not (Test-Path $p)) { continue }   # skip the Microsoft Store stub
             try {
-                $ver = (& $p -c 'import sys;print("%d.%d" % sys.version_info[:2])' 2>$null)
-                if ($ver -match '^3\.(1[0-3])$') { return $p }
+                # no double quotes inside the code: Windows PowerShell 5.1 strips them when it calls a program
+                $ver = (& $p -c 'import sys;print(sys.version_info[0]*100+sys.version_info[1])' 2>$null)
+                if ($ver -match '^3(10|11|12|13)$') { return $p }
             } catch { }
         }
         return $null
