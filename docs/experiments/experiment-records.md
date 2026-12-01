@@ -906,5 +906,8 @@ Old code fell back only on NoAudioReceived, so every Thai line waited the 10 s t
 Cloud, real voices, say("th"): before 10.0 s x 5, no sound; after 5.6 s for the first line (3 s wait + Niwat), then 1.7 / 1.9 / 2.2 / 1.7 / 2.4 s.
 The chosen voice is asked first again after 5 minutes, so it returns by itself when Microsoft fixes it. A stand-in's line is not cached.
 
-**Pre-speak** (`Brain.pre_speak`, `tts.preSpeak`). PC per-line numbers were dominated by the broken voice above (7-16 s, noisy both ways), so no gain is claimed yet;
-the saving is bounded by the page's delay between /ask and /say (~0.15 s here, more on the TV). To re-measure after the stand-in fix.
+**Pre-speak** (`Brain.pre_speak`, `tts.preSpeak`). PC re-measure after the stand-in (12 lines x 2 runs, `perf_turn.py --only b`): pre-speak was SLOWER
+(p50 3.31 vs 2.56 s, 3.68 vs 2.71 s). Cause found in the cloud with real voices: a stand-in's line was deliberately not cached, so /say made it a second time
+after waiting for the pre-speak. Fix: a stand-in's line is kept in memory for 120 s (`RECENT_SECONDS`), never written to the chosen voice's cache.
+Cloud A/B after the fix, real Edge, Thai (stand-in active), 0.15 s page delay, 8 lines each, interleaved: sound ready after the answer p50 1.36 s with pre-speak
+vs 1.69 s without (one outlier 4.13 s with); Edge asked once per line (was twice). Gain is small and network-noisy; the stand-in is the big win.

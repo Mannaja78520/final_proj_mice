@@ -11,7 +11,8 @@ Now the language's fallbackVoices voice joins after fallbackAfterSeconds (or
 at once if the chosen one fails), a voice beaten that way is skipped for
 voiceDownSeconds and then tried first again, and a stand-in's line is never
 cached as the chosen voice. Cloud, new code: 5.6 s for the first line, then
-1.1-2.4 s.
+1.1-2.4 s. A stand-in's line is kept in memory for RECENT_SECONDS so the
+/say right after /ask's pre-speak reuses it (it was made twice before).
 
 Driven through the real say() chain with a fake edge_tts module.
 """
@@ -101,6 +102,11 @@ def run(t):
         t.ok(got and asked and asked[0] == STAND_IN and took < 0.5,
              "while the chosen voice is down, the next line goes to the stand-in at once",
              "took %.2f s, asked %r" % (took, asked))
+
+        got2, why, took, asked = say("ประโยคที่สองครับ")   # /say right after /ask's pre-speak
+        t.ok(got2 == got and not asked,
+             "the same line asked again soon is not made twice (pre-speak then /say)",
+             "asked %r" % asked)
 
         state["broken"].clear()                          # Microsoft fixed it
         speaker._VOICE_DOWN[CHOSEN] = time.time() - 301  # the down time is over

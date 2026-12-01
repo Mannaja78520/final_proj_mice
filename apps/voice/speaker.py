@@ -32,6 +32,9 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
 _VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
 _STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
+# A stand-in's line is not cached as the chosen voice, but kept here briefly:
+# /say right after /ask's pre-speak made it twice without this (2026-12-01).
+_RECENT, RECENT_SECONDS = {}, 120
 EMOJI_RE = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2300-\u23FF\u2B50\u200D\uFE0F]")
 RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
@@ -122,6 +125,12 @@ def voice_lang(name):
     m = re.match(r"^([a-z]{2,3})-[A-Za-z]{2,4}-", str(name or ""))
     return m.group(1) if m else ""
 
+
+
+def _recent(path):
+    """A stand-in's line made in the last RECENT_SECONDS, else None."""
+    got = _RECENT.get(str(path))
+    return got[1] if got and time.time() - got[0] < RECENT_SECONDS else None
 
 class Speaker:
     """Which voice, in which manner, made once and cached; plus the scenario that picks them."""
@@ -785,7 +794,7 @@ class Speaker:
         keep it. A background line leaves one slot for a visitor."""
         path = self._cache_path(ident, text, rate=rate, pitch=pitch)
         self._made.path = path               # what the saved-answer sweep keeps
-        got = self._cached(path, ident)
+        got = self._cached(path, ident) or _recent(path)
         if got:
             return got, None
         with self._tts_lock:
@@ -796,7 +805,7 @@ class Speaker:
             entry[1] += 1
         try:
             with entry[0], self._tts_slots:
-                got = self._cached(path, ident)
+                got = self._cached(path, ident) or _recent(path)
                 if got:
                     return got, None
                 _STAND_IN.spoke = False
@@ -806,6 +815,10 @@ class Speaker:
                 if getattr(_STAND_IN, "spoke", False):
                     # Another voice stood in: never replay it as the chosen one later.
                     _STAND_IN.spoke = False
+                    now = time.time()
+                    for k in [k for k, (t, _) in _RECENT.items() if now - t > RECENT_SECONDS]:
+                        _RECENT.pop(k, None)
+                    _RECENT[str(path)] = (now, data)
                     return data, None
                 if providers.silent(data):
                     # A header and no sound (the Windows voice on the PC test,
