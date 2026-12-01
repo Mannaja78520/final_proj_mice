@@ -17,6 +17,7 @@ import first_part
 import providers
 import registry
 import local_ai
+import think_speed
 import intents
 from face_link import short_person_name
 from speaker import one_particle, one_pronoun
@@ -259,9 +260,35 @@ class Answerer:
             if watch:
                 kw["on_text"] = watch.feed
             reply, why = wire(prov, self.key_for(pid), prov["jobs"]["think"], system,
-                              history, limit, timeout=20, **kw)
+                              history, limit, timeout=self.think_wait("think", pid), **kw)
             return check(reply) if reply else (None, why)
         return self.run_job("think", one)
+
+    def think_wait(self, job, pid):
+        """Seconds to wait for `pid` before the next in the chain answers (think_speed.wait_for):
+        never less than the next is expected to take here, so a busy CPU box does not
+        switch to a slower model (NUC test 2026-12-01: 20 s fixed -> 105-340 s HF fallback)."""
+        chain = self.chain(job)
+        rest = chain[chain.index(pid) + 1:] if pid in chain else []
+        return think_speed.wait_for(job, pid, rest, self.speed_book(), self.service, self.cfg,
+                                    local_fast=self._local_llm_on_gpu)
+
+    def speed_book(self):
+        book = getattr(self, "_speed_book", None)
+        if book is None:
+            book = self._speed_book = think_speed.SpeedBook(
+                keep=think_speed.settings(self.cfg)["keep"])
+        return book
+
+    def _local_llm_on_gpu(self):
+        """Where this PC's own model runs (or would load): a GPU makes it a fast backup."""
+        where = (getattr(self, "_llm_where", None) or ("",))[0]
+        if where:
+            return where.startswith("cuda")
+        try:
+            return self._resources.plan().get("device") == "cuda"
+        except Exception:                            # noqa: BLE001 - unknown = not fast (wait longer)
+            return False
 
     def _named(self, reply, person, lang):
         """The visitor's name added, in the manner's own ending."""
@@ -301,7 +328,7 @@ class Answerer:
             if not wire:
                 return None, "it cannot answer"
             return wire(prov, self.key_for(pid), prov["jobs"]["think"], system,
-                        history, limit, timeout=20)
+                        history, limit, timeout=self.think_wait("think", pid))
         return self.run_job("think", one)
 
     def compose(self, history, lang=""):
@@ -343,7 +370,7 @@ class Answerer:
                     if not wire:
                         return None, "it cannot write"
                     raw, why = wire(prov, self.key_for(pid), prov["jobs"]["compose"], prompt,
-                                    history, limit, timeout=20)
+                                    history, limit, timeout=self.think_wait("compose", pid))
                     if not raw:
                         return None, why
                 reply, why = check(raw)

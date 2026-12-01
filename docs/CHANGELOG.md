@@ -28,6 +28,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
   - *Numbers:* hub alone, polls every 0.5 s for 45 s: /api/modules p95 7296 -> 7 ms, /api/cameras p95 7265 -> 4.5 ms, p50 58 -> 2.3 ms. Tested against fakes, not real boards.
 
+**Fixed**
+
+- On a PC with no graphics card the Voice no longer switches to a slower backup model, and a built-in GPU is used only when it measured faster — `ai`
+  - *Problem:* on a busy CPU-only PC the Voice gave up on the local AI after a fixed 20 s and asked a backup that took 105-340 s; on a PC with only a built-in Intel/AMD GPU the local AI silently ran on the CPU.
+  - *Method:* the Voice learns how long each answering service takes on this PC and waits at least as long as the backup would take; a built-in GPU is measured once against the CPU in the background and the faster is used and written to the log.
+  - *Numbers:* NUC test 2026-12-01, docs/experiments/experiment-records.md.
+
 ## 2026-11-27
 
 **New**

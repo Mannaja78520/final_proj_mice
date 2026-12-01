@@ -1,0 +1,72 @@
+"""A PC whose only GPU is built in runs Ollama on whichever measured faster, and says so.
+
+NUC test 2026-12-01 (docs/experiments/experiment-records.md): config/gpu_vendors.json
+gave an Intel-only PC OLLAMA_VULKAN=1 alone; Ollama 0.34 then logs "dropping
+integrated GPU" and runs on the CPU without a word. With OLLAMA_IGPU_ENABLE=1 a
+4 Xe iGPU wrote 5 tok/s, the CPU 15. So tools/ollama_backend.Backend: built-in
+GPU = CPU until measured, one background bench (built-in GPU vs CPU, one timed
+answer each), the faster is saved per adapter set + Ollama version and logged.
+A separate GPU (Arc A770, Radeon RX) and NVIDIA keep their old path.
+Pure parts only (no Ollama in QC): adapter names, saved results, the decision.
+Tested against fakes.
+"""
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "built-in GPU or CPU for Ollama is measured per PC, logged, never silent"
+SLOW = False
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "main_python"))
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import resource_hardware as hw
+    import ollama_backend as ob
+    table = hw.load_vendors()
+    kinds = {a["name"]: a["integrated"] for a in hw.classify_adapters(
+        ["Intel(R) Arc(TM) Graphics", "Intel(R) Graphics", "Intel(R) UHD Graphics 770", "AMD Radeon 780M Graphics",
+         "Intel(R) Arc(TM) A770 Graphics", "AMD Radeon RX 7800 XT", "NVIDIA GeForce RTX 4060"], table)}
+    t.ok(kinds["Intel(R) Arc(TM) Graphics"] and kinds["Intel(R) Graphics"] and kinds["AMD Radeon 780M Graphics"]
+         and kinds["Intel(R) UHD Graphics 770"], "155H / Arrow Lake / UHD / 780M are built-in GPUs", repr(kinds))
+    t.ok(not kinds["Intel(R) Arc(TM) A770 Graphics"] and not kinds["AMD Radeon RX 7800 XT"]
+         and not kinds["NVIDIA GeForce RTX 4060"], "separate cards are not", repr(kinds))
+    tmp = Path(tempfile.mkdtemp(prefix="qc_obk_"))
+    try:
+        def be(names, version="0.34.2"):
+            return ob.Backend(table, hw.classify_adapters(names, table), tmp / "state.json", tmp / "log.txt", version)
+        nuc = be(["Intel(R) Arc(TM) Graphics"])
+        got = nuc.choose()
+        t.ok(got["choice"] == "cpu" and got["bench"] and got["env"].get("OLLAMA_LLM_LIBRARY") == "cpu"
+             and "OLLAMA_IGPU_ENABLE" not in got["env"],
+             "Intel-only, not measured: CPU now (said explicitly), measuring asked", repr(got))
+        res = nuc.decide({"ok": True, "seconds": 9.0, "onGpu": True}, {"ok": True, "seconds": 6.0})
+        nuc.save(res)
+        got = nuc.choose()
+        t.ok(got["choice"] == "cpu" and not got["bench"] and "CPU 6.0 s" in got["why"],
+             "CPU measured faster: CPU, with the numbers as the reason", repr(got))
+        nuc.save(nuc.decide({"ok": True, "seconds": 4.0, "onGpu": True}, {"ok": True, "seconds": 6.0}))
+        got = nuc.choose()
+        t.ok(got["choice"] == "gpu" and got["env"].get("OLLAMA_IGPU_ENABLE") == "1"
+             and got["env"].get("OLLAMA_VULKAN") == "1" and "OLLAMA_LLM_LIBRARY" not in got["env"],
+             "built-in GPU measured faster: Vulkan + OLLAMA_IGPU_ENABLE", repr(got))
+        bad = nuc.decide({"ok": True, "seconds": 2.0, "onGpu": False}, {"ok": True, "seconds": 6.0})
+        t.ok(bad["choice"] == "cpu", "a GPU run that never reached the GPU (Ollama fell back) does not win", repr(bad))
+        t.ok(nuc.decide({"ok": False, "error": "x"}, {"ok": True, "seconds": 6.0})["choice"] == "cpu",
+             "a failed GPU run does not win", "")
+        t.ok(be(["Intel(R) Arc(TM) Graphics"], version="0.40.0").choose()["bench"],
+             "a new Ollama version measures again", "")
+        got = be(["Intel(R) Arc(TM) Graphics", "NVIDIA GeForce RTX 4060"]).choose()
+        t.ok(got["choice"] == "cuda" and got["env"] == {}, "NVIDIA present: CUDA path unchanged", repr(got))
+        got = be(["Intel(R) Arc(TM) A770 Graphics"]).choose()
+        t.ok(got["choice"] == "gpu" and got["env"] == {"OLLAMA_VULKAN": "1"} and not got["bench"],
+             "a separate Arc card: Vulkan as before, no bench", repr(got))
+        t.ok(be(["Intel(R) Arc(TM) Graphics"]).choose("off")["env"] == {}, "gpuBackend off leaves Ollama alone", "")
+        nuc.log("start: test line")
+        t.ok("start: test line" in (tmp / "log.txt").read_text(encoding="utf-8"), "the choice is written to the log", "")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
