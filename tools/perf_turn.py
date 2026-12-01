@@ -13,6 +13,13 @@ B. Pre-speak (Brain.pre_speak). Unique lines (so nothing is cached):
        before = /say of a line nobody made yet
        after  = /ask "read this: <line>", the page's delay, then /say of it
    Needs a helper with tts.preSpeak true for "after".
+C. First sentence early (round 3, apps/voice/first_part.py). Questions no saved
+   answer fits, so the model writes; each asked both ways, order alternating:
+       before = /ask, the page's delay, /say of the whole answer
+       after  = /ask with /first beside it: /first, the delay, /say of the
+                first sentence (or the "before" path when none came early)
+   Also: same words both ways, and the pause between the first sentence's end
+   (its sound's length) and the rest being ready.
 Raw numbers go to --out; nothing is kept in git.
 """
 import argparse
@@ -100,6 +107,88 @@ def part_b(a):
     return rows
 
 
+QUESTIONS_C = [
+    ("th", "เล่าเรื่องสนุกๆ เกี่ยวกับหุ่นยนต์ให้ฟังหน่อย"), ("th", "แนะนำวิธีพักผ่อนหลังเดินงานทั้งวันหน่อย"),
+    ("th", "ช่วยอธิบายว่าปัญญาประดิษฐ์คืออะไรแบบง่ายๆ"), ("th", "อากาศร้อนแบบนี้ควรดูแลตัวเองยังไงดี"),
+    ("th", "ถ่ายรูปให้สวยต้องทำยังไงบ้าง"), ("th", "ทำไมท้องฟ้าถึงเป็นสีฟ้า"),
+    ("th", "ออกกำลังกายตอนเช้ามีข้อดีอย่างไร"), ("th", "ช่วยพูดให้กำลังใจคนที่เหนื่อยหน่อย"),
+    ("th", "หุ่นยนต์จะช่วยงานคนในอนาคตได้อย่างไร"), ("th", "ดื่มน้ำวันละเท่าไหร่ถึงจะพอ"),
+    ("en", "Tell me something fun about robots."), ("en", "How do I take a good photo with my phone?"),
+    ("en", "Why is the sky blue?"), ("en", "Give me a tip for a long day on my feet."),
+    ("en", "What is artificial intelligence in simple words?"),
+]
+NAMES_C = ["สมชาย", "สมหญิง", "มานะ", "มานี", "ปิติ", "ชูใจ", "วีระ", "ดวงใจ", "อารี", "ประเสริฐ"]
+
+
+def sound_seconds(snd, ctype):
+    """How long a clip plays: WAV from its header, the natural voice's MP3 at 48 kbit/s."""
+    if "wav" in ctype:
+        import io
+        import wave
+        with wave.open(io.BytesIO(snd)) as w:
+            return w.getnframes() / float(w.getframerate())
+    return len(snd) * 8 / 48000.0
+
+
+def part_c(a):
+    import threading
+    rows = []
+    person = NAMES_C[int(time.time()) % len(NAMES_C)]     # new words each run: no clip is cached
+    qs = QUESTIONS_C[: a.questions]
+    for i, (lang, q) in enumerate(qs):
+        row = {"question": q, "lang": lang, "person": person}
+        for mode in (("before", "after") if i % 2 == 0 else ("after", "before")):
+            body = {"text": q, "lang": lang, "person": person}
+            t0 = time.perf_counter()
+            if mode == "before":
+                ans, _, ask_s = post(a.voice + "/ask", body)
+                ans = json.loads(ans)
+                time.sleep(a.page_delay / 1000)
+                snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
+                row["before"] = {"answer": ans.get("answer"), "source": ans.get("source"), "ask": ask_s,
+                                 "sound": time.perf_counter() - t0, "say": say_s}
+                continue
+            rid = "perf%d%d" % (int(time.time() * 1000), i)
+            box = {}
+
+            def ask():
+                got, _, took = post(a.voice + "/ask", dict(body, early=rid))
+                box["ans"], box["ask"] = json.loads(got), took
+            th = threading.Thread(target=ask)
+            th.start()
+            f, _, first_s = post(a.voice + "/first", {"id": rid, "wait": 60})
+            f = json.loads(f)
+            out = {"first_at": first_s if f.get("ok") else None, "early": f.get("text") or ""}
+            if f.get("ok"):
+                time.sleep(a.page_delay / 1000)
+                snd, ctype, out["say_first"] = post(a.voice + "/say", {"text": f["text"], "lang": lang})
+                out["sound"] = time.perf_counter() - t0
+                end1 = time.perf_counter() + sound_seconds(snd, ctype)
+                th.join(120)
+                ans = box["ans"]
+                time.sleep(max(0.0, end1 - time.perf_counter()))       # the first sentence plays
+                rest = ans.get("answer", "")[len(f["text"]):].strip() if ans.get("answer", "").startswith(f["text"]) else ans.get("answer", "")
+                if rest:
+                    _, _, rest_s = post(a.voice + "/say", {"text": rest, "lang": lang})
+                    out["gap"] = time.perf_counter() - end1
+                    out["say_rest"] = rest_s
+            else:
+                th.join(120)
+                ans = box["ans"]
+                time.sleep(a.page_delay / 1000)
+                snd, ctype, say_s = post(a.voice + "/say", {"text": ans.get("answer", ""), "lang": lang})
+                out["sound"] = time.perf_counter() - t0
+            out.update(answer=ans.get("answer"), source=ans.get("source"), ask=box["ask"],
+                       starts_with=bool(out["early"]) and (ans.get("answer") or "").startswith(out["early"]))
+            row["after"] = out
+        row["same"] = row["before"]["answer"] == row["after"]["answer"]
+        rows.append(row)
+        print("  %-30s same=%s early=%s first sound: before %.2f s after %.2f s%s"
+              % (q[:30], row["same"], bool(row["after"]["early"]), row["before"]["sound"], row["after"]["sound"],
+                 (" gap %.2f s" % row["after"]["gap"]) if "gap" in row["after"] else ""))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voice", default="http://127.0.0.1:8767")
@@ -111,7 +200,8 @@ def main():
     ap.add_argument("--noise", default="0.003", help="quiet-room noise amplitude (page calls rms < 0.01 quiet)")
     ap.add_argument("--lines", type=int, default=10)
     ap.add_argument("--page-delay", type=float, default=150, help="ms from /ask answer to /say request")
-    ap.add_argument("--only", default="a,b")
+    ap.add_argument("--questions", type=int, default=len(QUESTIONS_C), help="part C: how many questions")
+    ap.add_argument("--only", default="a,b", help="parts to run: a, b, c")
     ap.add_argument("--out", default=str(CODE / ".local" / "perf" / "turn.json"))
     a = ap.parse_args()
     out = {"when": time.strftime("%Y-%m-%d %H:%M:%S"), "args": vars(a)}
@@ -127,8 +217,22 @@ def main():
         rows = part_b(a)
         out["speak"] = {"rows": rows, "before": summary([r["before"] for r in rows]),
                         "after": summary([r["after"] for r in rows])}
+    if "c" in a.only:
+        print("C. first sentence early")
+        rows = [r for r in part_c(a) if r["before"]["source"] == "model"]
+        out["first"] = {"rows": rows, "same": sum(r["same"] for r in rows),
+                        "early": sum(bool(r["after"]["early"]) for r in rows),
+                        "before": summary([r["before"]["sound"] for r in rows]),
+                        "after": summary([r["after"]["sound"] for r in rows]),
+                        "ask_before": summary([r["before"]["ask"] for r in rows]),
+                        "ask_after": summary([r["after"]["ask"] for r in rows]),
+                        "gap": summary([r["after"]["gap"] for r in rows if "gap" in r["after"]])}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    if "first" in out:
+        fs = out["first"]
+        print("first sound before", json.dumps(fs["before"]), "after", json.dumps(fs["after"]),
+              "same words %d/%d, early %d, gap %s" % (fs["same"], len(fs["rows"]), fs["early"], json.dumps(fs["gap"])))
     for k in ("hear", "speak"):
         if k in out:
             print(k, "before", json.dumps(out[k]["before"]), "after", json.dumps(out[k]["after"]),
