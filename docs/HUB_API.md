@@ -156,4 +156,5 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/voice/helper` | - | - | hub_api_apps.py |
 | POST | `/api/voice/start` | - | - | hub_api_apps.py |
 | POST | `/api/voice/stop` | - | - | hub_api_apps.py |
+| GET | `/api/web-apps` | - | fresh | hub_api_apps.py |
 | GET | `/api/whoami` | - | - | main.py |

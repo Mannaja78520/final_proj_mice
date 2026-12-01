@@ -72,7 +72,8 @@ class AppRoutes:
                 # this PC's list (A51-2): removed ones and ones whose
                 # partner is not installed here are left out
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
-                                              "path", "order", "help")}
+                                              "path", "order", "help", "web",
+                                              "needs_internet")}
                        for a in _hub.hub_apps() if a.get("show", True)]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
@@ -107,6 +108,18 @@ class AppRoutes:
                 return self.send_json({"ok": False,
                                        "error": "config/partners.json has no entry called %r" % pid})
             return self.send_json(_hub.partner_version.report(entry))
+
+        if path in ("/api/web-apps", "/api/web-apps/check"):
+            # An online app (config/web_apps.json): can it open, and if not, is
+            # it this PC's internet or their site (user 2026-12-01: say "no
+            # internet" in plain words, not just an error). Open like
+            # /api/partners/health: the page asks before anybody signs in.
+            pid = (q.get("id") or [""])[0]
+            if path == "/api/web-apps":
+                return self.send_json({"ok": True, "apps": list(_hub.WEB_APPS.entries().values())})
+            fresh = (q.get("fresh") or [""])[0] == "1"
+            got = _hub.WEB_APPS.check(pid, fresh=fresh)
+            return self.send_json(got, 200 if got.get("ok") else 404)
 
         if path == "/api/partners/health":
             # Is it up, asked BY THE HUB (A41-2). The app pages used to probe
