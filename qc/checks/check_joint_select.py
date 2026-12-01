@@ -32,15 +32,9 @@ HDR = F.FIRMWARE / "src/modules/nong/NongModule.h"
 TAKE_A_JOINT = ["GEAR", "PULSE", "RANGE", "SERVO", "HZ"]
 
 
-def _code(path):
-    s = path.read_text(encoding="utf-8", errors="replace")
-    s = re.sub(r"//.*", "", s)
-    return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-
-
 def run(t):
-    code = _code(SRC)
-    hdr = _code(HDR)
+    code = F.c_code(SRC)
+    hdr = F.c_code(HDR)
 
     # ---- the rule is written once -------------------------------------
     t.contains(hdr, "struct JointSel", "there is one way to say which joints")

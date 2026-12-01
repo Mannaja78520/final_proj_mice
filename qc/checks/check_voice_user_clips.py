@@ -18,7 +18,6 @@ kept in .local (the repo is public). This check holds:
 
 Tested against fakes: whether the recorded voice SOUNDS right is a person's call.
 """
-import importlib.util
 import json
 import subprocess
 import tempfile
@@ -29,13 +28,6 @@ import qc as F
 
 AREA = "tools"
 TITLE = "the user's recorded voice: reference + event clips, off by default, nothing personal in Git"
-
-
-def _load(name, rel):
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def _wav(path):
@@ -54,7 +46,7 @@ def run(t):
     import registry
     cfg = registry.load(cfg_path)
     _defaults(t, cfg)
-    uv = _load("mice_user_voice", "apps/voice/user_voice.py")
+    uv = F.load_module("mice_user_voice", "apps/voice/user_voice.py")
     tmp = Path(tempfile.mkdtemp(prefix="qc_uservoice_"))
     try:
         _switches(t, uv, cfg, tmp)
@@ -122,7 +114,7 @@ def _service(t):
 
 
 def _cut(t):
-    vc = _load("mice_voice_clips", "tools/voice_clips.py")
+    vc = F.load_module("mice_voice_clips", "tools/voice_clips.py")
     import numpy as np
     cut = {"minSeconds": 3, "maxSeconds": 15, "leadSeconds": 0.12, "tailSeconds": 0.2}
     env = np.ones(int(60 / vc.FRAME))

@@ -36,9 +36,7 @@ def usb_link(port):
         with ent["lock"]:
             ent["last"] = time.time()
             ser = ent["ser"]
-            hub_probe._drain_to_line_boundary(ser)        # noqa: SLF001
-            ser.write((line + "\n").encode())
-            return hub_probe._read_lines(ser, seconds + 1.0, quiet=0.3, at_least=seconds)  # noqa: SLF001
+            return hub_probe._ask_on(ser, line, seconds)  # noqa: SLF001
     return exchange
 
 

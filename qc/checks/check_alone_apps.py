@@ -53,12 +53,6 @@ while True:
 '''
 
 
-def _free():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def _get(url, timeout=5):
     class NoFollow(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *a, **k):
@@ -100,7 +94,7 @@ def run(t):
     srv.listen(128)
     live = srv.getsockname()[1]
     peers.announce("voice", live, ["speak"], alone=True)
-    gone = _free()
+    gone = F.free_port()
     peers.announce("gacha", gone, ["prize"])
     t.eq([p["app"] for p in peers.peers()], ["voice"], "a program that is gone is dropped from the list")
     t.ok(not (peers.folder() / ("gacha-%d.json" % gone)).exists(), "and its file is deleted")
@@ -140,7 +134,7 @@ def run(t):
     # ---- 2-4. real processes ---------------------------------------------
     env = dict(os.environ, MICE_HUB_AUTH=str(tmp / "auth.json"), MICE_EXTENSIONS=str(tmp / "ext.json"),
                MICE_VOICE_AUTOSTART="0", MICE_LANG="off", PYTHONUNBUFFERED="1")
-    pv, pc = _free(), _free()
+    pv, pc = F.free_port(), F.free_port()
     a = b = None
     try:
         a = _alone(env, "voice", pv)

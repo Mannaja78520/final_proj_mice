@@ -12,7 +12,6 @@ Held here with two throwaway web servers standing in for their two parts:
   * a part the hub never started (their backend) is never started by it.
 """
 import json
-import socket
 import subprocess
 import sys
 import tempfile
@@ -24,14 +23,6 @@ import qc as F
 
 AREA = "hub"
 TITLE = "the friend's page comes back after a hub restart, a closed app stays closed"
-
-
-def _port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
 
 
 def _up(port, wait=15.0):
@@ -59,7 +50,7 @@ def _kill(proc):
 def run(t):
     sys.path.insert(0, str(F.CODE / "main_python"))
     import partner_launch as PL                             # noqa: E402
-    back, page = _port(), _port()
+    back, page = F.free_port(), F.free_port()
     tmp = Path(tempfile.mkdtemp(prefix="qc_resume_"))
     serve = '"%s" -m http.server %%d --bind 127.0.0.1' % sys.executable
     entry = {"name": "QC two parts", "folder": str(tmp), "launch": [

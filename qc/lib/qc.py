@@ -201,6 +201,69 @@ def dead_port():
 _hub_port = [_free_port()]
 
 
+# ---- small helpers checks used to copy into themselves (A60-1, 2026-12-01) --
+# One copy each here, so a fix lands once. qc/checks/check_one_helper_copy.py
+# fails a new copy of a helper within one app.
+free_port = _free_port
+
+
+def load_module(name, rel, on_path=False):
+    """Import the project file `rel` under `name`, fresh each call.
+
+    on_path=True puts the file's own folder on sys.path first, for a module
+    that imports its neighbours (apps/faces/service.py imports rules.py).
+    """
+    import importlib.util
+    if on_path:
+        sys.path.insert(0, str(CODE / rel.rsplit("/", 1)[0]))
+    spec = importlib.util.spec_from_file_location(name, CODE / rel)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def c_code(path):
+    """A C/C++/JS source file with its // and /* */ comments removed, so a
+    check cannot pass on words that only appear in a comment."""
+    import re
+    s = path.read_text(encoding="utf-8", errors="replace")
+    s = re.sub(r"//.*", "", s)
+    return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+
+
+def fn_source(text, name):
+    """One function's source, brace matched.
+
+    Assertions stay scoped to the function under test, never the whole page:
+    the words a check looks for appear elsewhere too, and a file-wide search
+    passed against every sabotage of check_flash.
+    """
+    i = text.find(name)
+    if i < 0:
+        return ""
+    j = text.index("{", i)
+    depth = 0
+    while j < len(text):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:j + 1]
+        j += 1
+    return text[i:]
+
+
+def first_error(out):
+    """The first line of a build log that says what went wrong; else its last 3."""
+    for line in out.splitlines():
+        low = line.lower()
+        if "error:" in low or "fatal" in low or line.startswith("*** "):
+            return line.strip()[:300]
+    tail = [ln for ln in out.strip().splitlines() if ln.strip()][-3:]
+    return " / ".join(x.strip()[:120] for x in tail)
+
+
 import collections  # noqa: E402
 HUB_REQUESTS = collections.deque(maxlen=3000)      # see start_hub / browser.diagnose
 

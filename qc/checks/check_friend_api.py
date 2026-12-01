@@ -20,7 +20,6 @@ THE PROMISES, each asserted on what reached the fake:
   their feed - nearest face first.
 Tested against fakes only: their real version does not exist yet.
 """
-import importlib.util
 import json
 import os
 import subprocess
@@ -39,14 +38,6 @@ AREA = "hub"
 TITLE = "our half of the friend's new APIs: used only once they exist, nothing kept"
 
 JPEG = b"\xff\xd8\xff\xe0fake-frame-bytes\xff\xd9"
-
-
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / "apps" / "faces"))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def _state(S, fake, login):
@@ -76,9 +67,9 @@ def run(t):
     login.write_text(json.dumps({"reconize": {"username": "qc", "password": "qc"}}),
                      encoding="utf-8")
     old_login = os.environ.get("MICE_FACES_LOGIN")
-    S = _load("_faces_service_friend", "apps/faces/service.py")
-    L = _load("_faces_look_friend", "apps/faces/look.py")
-    R = _load("_faces_rules_friend", "apps/faces/rules.py")
+    S = F.load_module("_faces_service_friend", "apps/faces/service.py", on_path=True)
+    L = F.load_module("_faces_look_friend", "apps/faces/look.py", on_path=True)
+    R = F.load_module("_faces_rules_friend", "apps/faces/rules.py", on_path=True)
     try:
         _today(t, S, L, login)
         _look(t, S, L, login)
@@ -451,7 +442,7 @@ def _voice(t, S, L, tmp, login):
         watcher.shutdown()
         fake.stop()
 
-    V = _load("_voice_friend_names", "apps/voice/service.py")
+    V = F.load_module("_voice_friend_names", "apps/voice/service.py", on_path=True)
     t.eq(V.format_multi_person("พี่บอส", "th", address=("คุณ", "พี่")), "พี่บอส",
          "a name that carries its own form of address gets no คุณ")
     t.eq(V.format_multi_person("บอส", "th", address=("คุณ", "พี่")), "คุณบอส",

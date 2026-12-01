@@ -35,6 +35,7 @@ from pathlib import Path
 
 import gacha_sheet as gs
 from gacha_stock import GachaStock, MODES, MESSAGES as STOCK_MESSAGES
+from gacha_stock import _n as _int   # a sheet cell as a whole number; one copy (A60-1)
 
 DEFAULT_CFG = {
     "machines": [],
@@ -80,13 +81,6 @@ LOG_FIELDS = ["time", "event", "kind", "machine", "item", "person", "app",
 # sample CSVs in docs/gacha/ and the Google Sheet tabs.
 ITEM_COLS = ["event", "item", "total", "per_person", "note"]
 PEOPLE_COLS = ["event", "person", "item", "times", "special", "note"]
-
-
-def _int(v, default=0):
-    try:
-        return int(float(str(v).strip()))
-    except (TypeError, ValueError):
-        return default
 
 
 def _is_num(v):

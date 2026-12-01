@@ -33,19 +33,11 @@ SRC = F.FIRMWARE / "src"
 ALLOWED = {"PortWrite.h"}
 
 
-def _code(path):
-    """Source with comments removed — a comment may say Serial.println freely,
-    and both Log.h and main.cpp explain the bug in prose."""
-    s = path.read_text(encoding="utf-8", errors="replace")
-    s = re.sub(r"//.*", "", s)
-    return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-
-
 def run(t):
     # ---- nothing logs behind the helper's back ------------------------
     strays = []
     for f in sorted(SRC.rglob("*.cpp")) + sorted(SRC.rglob("*.h")):
-        code = _code(f)
+        code = F.c_code(f)
         for m in re.finditer(r"Serial\.(print|println|printf)\s*\(", code):
             if f.name in ALLOWED:
                 continue
@@ -55,7 +47,7 @@ def run(t):
          % strays[:6])
 
     # The REPLY path goes through the same one-write call as the logs.
-    main_code = _code(SRC / "main.cpp")
+    main_code = F.c_code(SRC / "main.cpp")
     t.ok(not re.search(r"Serial\.(print|println|printf|write)\s*\(", main_code),
          "main.cpp does not write to the port itself",
          "the reply path shares mice::writeOnce; a second way to write is a "
@@ -64,14 +56,14 @@ def run(t):
                "and the reply goes out through the shared write")
 
     # ---- the shared write really is one write --------------------------
-    port_h = _code(F.FIRMWARE / "src/core/PortWrite.h")
+    port_h = F.c_code(F.FIRMWARE / "src/core/PortWrite.h")
     t.ok(len(re.findall(r"Serial\.write\s*\(", port_h)) == 1,
          "the shared write issues exactly one write per line",
          "two writes is the bug the whole arrangement exists to remove")
     t.ok(not re.search(r"Serial\.print(ln)?\s*\(", port_h),
          "and does not use println, which is two")
 
-    log_cpp = _code(F.FIRMWARE / "src/core/Log.cpp")
+    log_cpp = F.c_code(F.FIRMWARE / "src/core/Log.cpp")
     t.contains(log_cpp, "mice::writeOnce",
                "the log path goes out through the shared write too")
 
@@ -91,7 +83,7 @@ def run(t):
     # ---- every tag a call site uses actually exists --------------------
     used = set()
     for f in sorted(SRC.rglob("*.cpp")):
-        used.update(re.findall(r"LOGF\(\s*(\w+)\s*,", _code(f)))
+        used.update(re.findall(r"LOGF\(\s*(\w+)\s*,", F.c_code(f)))
     unknown = sorted(used - set(tags))
     t.ok(not unknown, "every tag used is in the list",
          "unknown tags %s — the list is meant to be the one place" % unknown)

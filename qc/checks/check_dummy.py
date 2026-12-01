@@ -80,13 +80,6 @@ window.addEventListener("load", function(){ setTimeout(async function(){
 """
 
 
-def _mark(marks, key):
-    for m in marks:
-        if m.startswith(key + "="):
-            return m[len(key) + 1:]
-    return None
-
-
 def _poses_after(wire, marker):
     try:
         i = len(wire) - 1 - wire[::-1].index("MOVE QCMARK " + marker)
@@ -135,9 +128,9 @@ def run(t):
          "and no robot pose reached the dummy")
 
     # ---- the sequence ----------------------------------------------------------
-    lim = float(_mark(marks, "lim") or "nan")
+    lim = float(browser.mark_value(marks, "lim") or "nan")
     for key, what in (("new", "saved as a new move"), ("upd", "written into the selected move")):
-        got = _mark(marks, key)
+        got = browser.mark_value(marks, key)
         if not t.ok(got, "the dummy pose was %s" % what, marks[:6]):
             continue
         v = [float(x) for x in got.split(",")]
@@ -147,18 +140,18 @@ def run(t):
         t.ok(v[9] <= lim + 0.01 and v[9] < 130,
              "%s: SHRUG bent past the limit holds inside the robot's limit %s (%s)" % (key, lim, v[9]),
              "a dummy bent too far would ask the robot for an angle it refuses")
-        keep = _mark(marks, "keep")
+        keep = browser.mark_value(marks, "keep")
         t.ok(keep and abs(v[7] - float(keep)) < 0.11,
              "%s: R_EL_R with no pot stays where it was (%s)" % (key, v[7]),
              "was %s - a '-' in POSE? must leave the joint alone" % keep)
-    t.eq(_mark(marks, "sim"), "55", "the simulated dummy's pose becomes a move")
+    t.eq(browser.mark_value(marks, "sim"), "55", "the simulated dummy's pose becomes a move")
 
     # ---- robot follows the dummy ---------------------------------------------
     after = _poses_after(robot, "FOLLOW")
     tail = _poses_after(robot, "TOKEY") or []
     after = after[:len(after) - len(tail)] if after else after   # only the follow part
     if t.ok(after, "robot-follows sent poses to the robot", robot[-4:]):
-        want1 = float(_mark(marks, "want1") or "nan")
+        want1 = float(browser.mark_value(marks, "want1") or "nan")
         last = _vals(after[-1])
         t.ok(abs(last[0] - want1) < 0.6,
              "bending the dummy's joint 1 moved the robot's joint 1 to %s (%s)" % (want1, last[0]),
@@ -169,7 +162,7 @@ def run(t):
 
     # ---- the robot to a saved move ---------------------------------------------
     to_key = _poses_after(robot, "TOKEY")
-    want = _mark(marks, "key1")
+    want = browser.mark_value(marks, "key1")
     if t.ok(to_key and want, "sending the robot to a saved move sent a pose", robot[-4:]):
         got = _vals(to_key[0])
         exp = [float(x) for x in want.split(",")]

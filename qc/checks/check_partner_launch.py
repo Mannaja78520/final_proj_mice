@@ -18,7 +18,6 @@ WHAT THIS HOLDS
   * the page's button calls the route rather than only opening a tab.
 """
 import json
-import socket
 import subprocess
 import sys
 import tempfile
@@ -30,14 +29,6 @@ import qc as F
 
 AREA = "hub"
 TITLE = "Open Reconize starts the Main copy, never twice, never Dummy"
-
-
-def _port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
 
 
 def run(t):
@@ -65,7 +56,7 @@ def run(t):
     # ---- a silent part is started, once --------------------------------
     # The fake is started from ITS OWN start.bat on a port our config does not
     # know - that is the auto-route: their app changes, our file does not.
-    port = _port()
+    port = F.free_port()
     tmp = Path(tempfile.mkdtemp(prefix="qc_launch_"))
     (tmp / "srv").mkdir()
     # Loads slowly on purpose, like a face model, so the second press really

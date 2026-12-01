@@ -108,13 +108,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """ % ("[" + ",".join(str(v) for v in WANT) + "]")
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def _handler(src, verb):
     """The body of one `cmd == "VERB"` branch."""
     m = re.search(r'cmd == "%s"' % verb, src)
@@ -195,21 +188,21 @@ def run(t):
     t.ok(not any(m.startswith("ERROR") for m in marks),
          "the page ran without throwing", marks)
 
-    t.ok(int(_mark(marks, "Arows") or 0) >= 11,
+    t.ok(int(browser.mark_value(marks, "Arows") or 0) >= 11,
          "the Setup table has a header and all 10 joints",
-         "got %s rows" % _mark(marks, "Arows"))
-    t.eq(_mark(marks, "Acols"), "7",
+         "got %s rows" % browser.mark_value(marks, "Arows"))
+    t.eq(browser.mark_value(marks, "Acols"), "7",
          "and a joint row now has seven cells, the start angle among them")
-    hdr = _mark(marks, "Ahdr") or ""
+    hdr = browser.mark_value(marks, "Ahdr") or ""
     t.contains(hdr, "start°", "and a start angle column, in plain words")
     t.eq(hdr.split("|")[2] if "|" in hdr else "", "start°",
          "sitting where the row actually puts it, third")
 
-    t.eq(_mark(marks, "Bclamped"), "160",
+    t.eq(browser.mark_value(marks, "Bclamped"), "160",
          "a typed 900 is cut down to that joint's own maximum")
 
     # ---- what reached the board, read back FROM the board ----------------
-    board = _mark(marks, "Cboard") or ""
+    board = browser.mark_value(marks, "Cboard") or ""
     got = [int(float(v)) for v in re.findall(r"[\d.]+", board)]
     t.eq(got, WANT,
          "every joint's chosen start angle reached the board, and it says so")
@@ -218,12 +211,12 @@ def run(t):
                if c.upper().startswith("JCFG") or c.upper().startswith("NEUTRAL")]
     t.ok(carried, "the start angles travelled as JCFG or NEUTRAL lines", wire[-4:])
 
-    pulled = _mark(marks, "Dpulled") or ""
+    pulled = browser.mark_value(marks, "Dpulled") or ""
     t.eq(pulled, ",".join(str(v) for v in WANT),
          "and reading the board back fills the rig with them again")
 
     # ---- Keep this as neutral: one line, and the board agrees ------------
-    kept = _mark(marks, "Ekept") or ""
+    kept = browser.mark_value(marks, "Ekept") or ""
     t.eq(kept, ",".join(str(70 + i) for i in range(10)),
          "Keep this as robot home takes the pose on screen")
     try:
@@ -242,9 +235,9 @@ def run(t):
          "so the board's start pose is what the editor last saved")
 
     # ---- F: Keep this as neutral is the SHOW's, and leaves the robot alone --
-    t.eq(_mark(marks, "Fneutral"), ",".join(str(100 + i) for i in range(10)),
+    t.eq(browser.mark_value(marks, "Fneutral"), ",".join(str(100 + i) for i in range(10)),
          "Keep this as neutral takes the pose on screen as the show neutral")
-    t.eq(_mark(marks, "Fhome"), ",".join(str(70 + i) for i in range(10)),
+    t.eq(browser.mark_value(marks, "Fhome"), ",".join(str(70 + i) for i in range(10)),
          "and does not change the robot home")
     try:
         a = wire.index("MOVE QCMARK SHOWNEU")

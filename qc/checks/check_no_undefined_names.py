@@ -181,15 +181,6 @@ whenLoaded(function(){
 """
 
 
-def _kv(marks, head):
-    """The last `head ...` mark, as a dict."""
-    got = [m for m in marks if m.startswith(head + " ")]
-    if not got:
-        return {}
-    return dict(kv.split("=", 1)
-                for kv in got[-1][len(head) + 1:].split(" ") if "=" in kv)
-
-
 def run(t):
     if not browser.available():
         t.ok(False, "headless Edge is available for browser checks")
@@ -201,11 +192,11 @@ def run(t):
     browser.raw_page(PAGE.replace("__PAGES__", js_pages), base, seconds=70)
 
     marks = fake_serial.qc_marks
-    got = _kv(marks, "PAGES")
+    got = browser.mark_kv(marks, "PAGES")
     if not t.ok(got, "the pages reported back",
                 "nothing ran: %r" % (marks[-3:],)):
         return
-    tried = _kv(marks, "TRIES")
+    tried = browser.mark_kv(marks, "TRIES")
 
     proven = 0
     for name, _u, _g, kick in REAL:

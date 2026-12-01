@@ -36,16 +36,10 @@ SLOW = False
 sys.path.insert(0, str(F.CODE / "tools"))
 
 
-def _code(path):
-    s = path.read_text(encoding="utf-8", errors="replace")
-    s = re.sub(r"//.*", "", s)
-    return re.sub(r"/\*.*?\*/", "", s, flags=re.S)
-
-
 def run(t):
     from registry import strip_jsonc
 
-    portal = _code(F.FIRMWARE / "src/core/WebPortal.cpp")
+    portal = F.c_code(F.FIRMWARE / "src/core/WebPortal.cpp")
 
     # ---- the gate exists, and reads the DATA --------------------------
     t.contains(portal, "allowedCommand",

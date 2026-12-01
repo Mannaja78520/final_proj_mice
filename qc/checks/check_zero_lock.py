@@ -42,13 +42,6 @@ window.addEventListener("load", function(){ setTimeout(step, 1200); });
 """
 
 
-def _mark(marks, tag):
-    for m in marks:
-        if m.startswith(tag + "="):
-            return m[len(tag) + 1:]
-    return None
-
-
 def run(t):
     web = F.CODE / "nong/main_python_set_nong/web"
     js = (web / "app_parts/robot_link.js").read_text(encoding="utf-8", errors="replace")
@@ -69,8 +62,8 @@ def run(t):
     marks = fake_serial.qc_marks
     t.ok(not any(m.startswith("ERROR") for m in marks),
          "the page ran without throwing", marks[-4:])
-    t.eq(_mark(marks, "Zwrong"), "locked", "a wrong password keeps it locked")
-    t.eq(_mark(marks, "Zright"), "open", "the hub login admin/admin123 opens it")
+    t.eq(browser.mark_value(marks, "Zwrong"), "locked", "a wrong password keeps it locked")
+    t.eq(browser.mark_value(marks, "Zright"), "open", "the hub login admin/admin123 opens it")
     t.ok(any(c == "SETZERO" for _, c in fake_serial.wire),
          "Set zero then reached the module",
          [c for _, c in fake_serial.wire][-5:])

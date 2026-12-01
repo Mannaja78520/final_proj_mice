@@ -11,9 +11,7 @@ read (system A9).
 * IT TELLS, AND CHANGES NOTHING (A9-3). A frame missing a field is still
   handled exactly as before; only the screen says so.
 """
-import importlib.util
 import json
-import sys
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,16 +38,8 @@ class Spec(BaseHTTPRequestHandler):
         pass
 
 
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / rel.rsplit("/", 1)[0]))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def run(t):
-    V = _load("_partner_version", "main_python/partner_version.py")
+    V = F.load_module("_partner_version", "main_python/partner_version.py", on_path=True)
     src = (F.CODE / "main_python" / "partner_version.py").read_text(encoding="utf-8")
     t.ok("subprocess" not in src and "os.system" not in src,
          "it never runs a program (git) in their folder")
@@ -90,7 +80,7 @@ def run(t):
     srv.shutdown()
 
     # ---- the watcher checks what really arrived ------------------------------
-    S = _load("_faces_service_contract", "apps/faces/service.py")
+    S = F.load_module("_faces_service_contract", "apps/faces/service.py", on_path=True)
     st = S.State("reconize")
     ws = st.ws_source()
     ev = st.from_ws(ws, {"name": "Ann", "participant_id": "P1", "at": "2026-10-10T10:00:00",

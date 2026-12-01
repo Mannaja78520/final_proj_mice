@@ -19,7 +19,6 @@ so the last word was heard cut in half. Now:
 Whether the result sounds clear is measured by ear and by whisper in
 scratch/voice-clear-2026-10-22 (PC only, not in git). Tested against fakes here.
 """
-import importlib.util
 import io
 import json
 import re
@@ -31,13 +30,6 @@ AREA = "tools"
 TITLE = "the last word is said to the end, and each event picks its manner"
 
 
-def _load(name, rel):
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _jsonc(rel):
     text = (F.CODE / rel).read_text(encoding="utf-8")
     return json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.M))
@@ -45,7 +37,7 @@ def _jsonc(rel):
 
 def run(t):
     import numpy as np
-    srv = _load("mice_tts_spark_tail", "apps/voice/tts_spark/server.py")
+    srv = F.load_module("mice_tts_spark_tail", "apps/voice/tts_spark/server.py")
     rate = 16000
     tune = {"leadMs": 60, "tailMs": 450, "fadeMs": 6, "pauseMs": 180}
     loud = np.full(rate // 2, 0.5, dtype="float32")          # ends at full volume, like the cut clip
@@ -82,7 +74,7 @@ def run(t):
          "the configured tail is long enough for a speaker to play the last word",
          "tailMs %r" % (job.get("tune") or {}).get("tailMs"))
 
-    prov = _load("mice_voice_providers_tail", "apps/voice/providers.py")
+    prov = F.load_module("mice_voice_providers_tail", "apps/voice/providers.py")
     sent = {}
     prov._call = lambda url, body=None, **k: sent.update(body) or b"RIFF" + b"\0" * 200
     prov.feeling_speak({"base": "http://x"}, "", {"tune": {"tailMs": 450}}, "สวัสดี", "th", "", 5,

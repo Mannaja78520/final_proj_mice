@@ -358,11 +358,15 @@ class State:
 
     # ---- their live feed ---------------------------------------------
 
-    def ws_source(self):
+    def event_source(self, kind):
+        """The partner's first events entry of this kind ("ws" or "poll"), or None."""
         for s in (self.partner().get("events") or []):
-            if s.get("kind") == "ws":
+            if s.get("kind") == kind:
                 return s
         return None
+
+    def ws_source(self):
+        return self.event_source("ws")
 
     def observe(self, kind, wanted, raw):
         """Record which of the fields we read were missing from one of their
@@ -541,10 +545,7 @@ class State:
     # ---- reading their history ---------------------------------------
 
     def poll_source(self):
-        for s in (self.partner().get("events") or []):
-            if s.get("kind") == "poll":
-                return s
-        return None
+        return self.event_source("poll")
 
     def _fetch(self, src, token, page):
         path = (src.get("path") or "").replace("{page}", str(page))

@@ -220,7 +220,7 @@ def run(t):
 
     for env, (types, absent) in ENVS.items():
         code, out = built[env]
-        if not t.ok(code == 0, "%s compiles" % env, _first_error(out)):
+        if not t.ok(code == 0, "%s compiles" % env, F.first_error(out)):
             continue
 
         m = re.search(r"Flash:\s*\[[^\]]*\]\s*([\d.]+)%", out)
@@ -250,7 +250,7 @@ def run(t):
     code, out = built[LEGACY]
     m = re.search(r"Flash:\s*\[[^\]]*\]\s*([\d.]+)%", out)
     if t.ok(code == 0 and m, "the all-types build still compiles (%s)" % LEGACY,
-            _first_error(out)):
+            F.first_error(out)):
         allt = float(m.group(1))
         print("      (all types flash %.1f%%)" % allt)
         for env in sizes:
@@ -265,11 +265,3 @@ def run(t):
             if built[e][0] == 0:
                 acache.store(e, built[e][1])
 
-
-def _first_error(out):
-    for line in out.splitlines():
-        low = line.lower()
-        if "error:" in low or "fatal" in low or line.startswith("*** "):
-            return line.strip()[:300]
-    tail = [l for l in out.strip().splitlines() if l.strip()][-3:]
-    return " / ".join(x.strip()[:120] for x in tail)

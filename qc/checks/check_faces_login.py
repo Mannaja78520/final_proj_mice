@@ -30,7 +30,6 @@ import base64
 import importlib.util
 import json
 import os
-import socket
 import tempfile
 import threading
 import time
@@ -85,14 +84,6 @@ class FakeReconize(BaseHTTPRequestHandler):
         pass
 
 
-def _free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
-
-
 def _service_module():
     spec = importlib.util.spec_from_file_location(
         "_faces_service_under_test", F.CODE / "apps" / "faces" / "service.py")
@@ -102,7 +93,7 @@ def _service_module():
 
 
 def run(t):
-    port = _free_port()
+    port = F.free_port()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), FakeReconize)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 

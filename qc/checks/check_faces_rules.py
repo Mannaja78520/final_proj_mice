@@ -20,22 +20,12 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-import importlib.util
-import sys
 
 import qc as F
 
 
 AREA = "hub"
 TITLE = "the greeting words are edited on the screen and used at once"
-
-
-def _load(name, rel):
-    sys.path.insert(0, str(F.CODE / "apps" / "faces"))
-    spec = importlib.util.spec_from_file_location(name, F.CODE / rel)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def ev(who, pid, camera="door-1"):
@@ -48,8 +38,8 @@ def run(t):
     path = tmp / "rules.json"
     shutil.copyfile(F.CODE / "apps" / "faces" / "rules.json", path)
     os.environ["MICE_FACES_RULES"] = str(path)
-    R = _load("_faces_rules_edit", "apps/faces/rules.py")
-    S = _load("_faces_service_edit", "apps/faces/service.py")
+    R = F.load_module("_faces_rules_edit", "apps/faces/rules.py", on_path=True)
+    S = F.load_module("_faces_service_edit", "apps/faces/service.py", on_path=True)
     st = S.State("reconize")
     sent = []
     st.greeter = R.Greeter(rules_path=path, post=lambda g: (sent.append(g), ("queued", ""))[1])

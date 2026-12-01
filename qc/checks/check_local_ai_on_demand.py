@@ -7,7 +7,6 @@ first call starts it hidden and waits, a second call does not start another,
 a start that never answers gives up with a plain sentence and is not retried
 for a minute, and the real think call goes through the same wake-up.
 """
-import socket
 import sys
 import tempfile
 import time
@@ -29,21 +28,13 @@ http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 '''
 
 
-def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
-
-
 def run(t):
     sys.path.insert(0, str(F.CODE / "apps" / "voice"))
     import local_ai                                           # noqa: E402
     import providers                                          # noqa: E402
     tmp = Path(tempfile.mkdtemp(prefix="qc_localai_"))
     (tmp / "fake.py").write_text(FAKE, encoding="utf-8")
-    port = free_port()
+    port = F.free_port()
     url = "http://127.0.0.1:%d/api/tags" % port
     prov = {"autoStart": {"command": ["{python}", str(tmp / "fake.py"), str(port)],
                           "ready": url, "waitSeconds": 15}}
@@ -57,7 +48,7 @@ def run(t):
     t.ok(local_ai.wake(prov) == (True, "") and time.time() - t0 < 3,
          "the second use is instant and starts nothing", "")
 
-    bad = {"autoStart": {"command": ["{python}", "-c", "pass"], "ready": "http://127.0.0.1:%d/x" % free_port(),
+    bad = {"autoStart": {"command": ["{python}", "-c", "pass"], "ready": "http://127.0.0.1:%d/x" % F.free_port(),
                          "waitSeconds": 2}}
     up, why = local_ai.wake(bad)
     t.ok(not up and "did not answer" in why, "a start that never answers says so in plain words", why)
