@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Round 2 PR #297 done: PC full QC 11193 passed on 71cdb36; ready + auto-merge. Next idea (not started): stream the local model's answer sentence by sentence into speech (biggest remaining tail: model answers p95 ~7 s, 2026-11-27 KV records).
+Round 3 (coordinator go 2026-12-01 13:06Z): speak the model answer's first sentence while the model still writes. Design: Ollama SSE stream (providers.openai_think on_text) -> Answerer releases the first whole sentence only when the SAME post-processing (clean/tidy/language guard/name/manner) gives a stable prefix -> /first long-poll slot -> page speaks it, then the rest; final answer must start with it, else page speaks the whole answer. Coding now.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
