@@ -293,6 +293,12 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 0 and "Reconize" in out.getvalue(), "a friend repo that cannot be cloned is skipped and named; the hub still installs", out.getvalue()[-500:])
 
+        # --only node,friend_apps skips the hardware step: it crashed on a missing 'hardware' fact (real PC run 2026-12-01)
+        ctx, runner, dl, out = setup("onlyfriend", opt={"only": ["node", "friend_apps"]})
+        code = Installer(ctx).run()
+        t.ok(code == 0 and "KeyError" not in out.getvalue() and any("-Mode cpu" in " ".join(c) for c in runner.cmds),
+             "--only friend_apps without the hardware step still sets Reconize up (safe CPU mode)", out.getvalue()[-500:])
+
         # a failed model pull is a real failure with a plain, resumable message
         ctx, runner, dl, out = setup("badpull", fail=(" pull ",))
         code = Installer(ctx).run()

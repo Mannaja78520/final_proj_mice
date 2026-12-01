@@ -401,7 +401,9 @@ class FriendApps(Step):
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
-        words = {"faceMode": c.facts["hardware"]["faceMode"], "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
+        # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
+        hw = c.facts.get("hardware") or c.read_json(c.local / "install_hardware.json")
+        words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
         cmd = [w.format(**words) for w in app["setup"]]
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
