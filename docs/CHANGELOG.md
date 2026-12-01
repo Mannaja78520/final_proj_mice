@@ -5,6 +5,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-01
 
+**New**
+
+- Open online apps (like the friend's games site) from the Hub, with a plain no-internet notice — `hub`
+  - *Problem:* the friend's newest games site (APOE) is deployed online and updates itself; the Hub could only open apps installed on this PC, and a dead link gave guests a bare browser error.
+  - *Method:* one entry per site in config/web_apps.json; the Hub checks each one and says in plain words (4 languages) "no internet", "the site is not answering" or "the venue app is not answering"; apps that need no internet open as usual; a venue copy is used when the internet drops.
+
 **Improved**
 
 - Conversations answer sooner: hearing starts in the end-of-question pause, the answer's voice starts at once, and a Thai voice that stops answering is stood in for in seconds (#297) — `voice`

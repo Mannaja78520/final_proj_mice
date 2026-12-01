@@ -87,10 +87,11 @@ class WebAppPage extends Mice.App {
     return u.href;
   }
   fit() {
-    var bar = this.$("bar").getBoundingClientRect().bottom;
-    var lost = document.body.classList.contains("lost") ? this.$("lost").offsetHeight : 0;
-    this.$("site").style.top = Math.ceil(bar + lost) + "px";
-    this.$("site").style.height = Math.max(0, innerHeight - bar - lost) + "px";
+    // below whichever is lower on screen: our bar, or the "internet dropped" notice under it
+    var lostOn = document.body.classList.contains("lost");
+    var top = Math.ceil((lostOn ? this.$("lost") : this.$("bar")).getBoundingClientRect().bottom + (lostOn ? 8 : 0));
+    this.$("site").style.top = top + "px";
+    this.$("site").style.height = Math.max(0, innerHeight - top) + "px";
   }
   lost(on) {
     document.body.classList.toggle("lost", !!on && this.loaded);

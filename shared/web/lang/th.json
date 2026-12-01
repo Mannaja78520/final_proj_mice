@@ -1478,6 +1478,27 @@
   "a password is 8 to 32 characters, no spaces": "รหัสผ่านยาว 8 ถึง 32 ตัวอักษร ห้ามเว้นวรรค",
   "your password was not right": "รหัสผ่านของคุณไม่ถูกต้อง",
   "too many tries - wait before trying again": "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
-  "🔑 First time? Log in with the user admin and the password admin123. The hub then asks you to choose your own password. This hint is only shown on this PC.": "🔑 ใช้ครั้งแรก? เข้าสู่ระบบด้วยผู้ใช้ admin และรหัสผ่าน admin123 แล้วฮับจะให้ตั้งรหัสผ่านของคุณเอง ข้อความนี้แสดงเฉพาะบนพีซีเครื่องนี้"
+  "🔑 First time? Log in with the user admin and the password admin123. The hub then asks you to choose your own password. This hint is only shown on this PC.": "🔑 ใช้ครั้งแรก? เข้าสู่ระบบด้วยผู้ใช้ admin และรหัสผ่าน admin123 แล้วฮับจะให้ตั้งรหัสผ่านของคุณเอง ข้อความนี้แสดงเฉพาะบนพีซีเครื่องนี้",
+  "Online app — MICE": "แอปออนไลน์ — MICE",
+  "🌐 Online app": "🌐 แอปออนไลน์",
+  "Online app": "แอปออนไลน์",
+  "an app that lives on the internet and updates itself": "แอปที่อยู่บนอินเทอร์เน็ตและอัปเดตตัวเอง",
+  "The internet dropped. The app may not save until it is back. This notice goes away by itself.": "อินเทอร์เน็ตหลุด แอปอาจบันทึกไม่ได้จนกว่าเน็ตจะกลับมา ข้อความนี้จะหายไปเอง",
+  "Checking whether it can open…": "กำลังเช็กว่าเปิดได้ไหม…",
+  "One moment.": "รอสักครู่",
+  "Open ↗": "เปิด ↗",
+  "No internet right now": "ตอนนี้ไม่มีอินเทอร์เน็ต",
+  "This app lives on the internet, and this PC cannot reach the internet. Check the WiFi or the network cable. It opens by itself when the internet is back.": "แอปนี้อยู่บนอินเทอร์เน็ต แต่เครื่องนี้ต่อเน็ตไม่ได้ ลองเช็ก WiFi หรือสายแลน พอเน็ตกลับมาแอปจะเปิดเอง",
+  "The app's website is not answering": "เว็บของแอปไม่ตอบ",
+  "The internet works, but the app's own website does not answer. It may be updating: wait a minute. It opens by itself when the site is back.": "เน็ตใช้ได้ แต่เว็บของแอปไม่ตอบ อาจกำลังอัปเดตอยู่ รอสักนาที พอเว็บกลับมาแอปจะเปิดเอง",
+  "The app is not answering": "แอปไม่ตอบ",
+  "This app runs on this PC or the venue network, so it needs no internet, but it does not answer. Check that the computer running it is on. It opens by itself when it answers.": "แอปนี้ทำงานในเครื่องนี้หรือในเครือข่ายของงาน ไม่ต้องใช้เน็ต แต่ตอนนี้ไม่ตอบ ลองเช็กว่าเครื่องที่รันแอปเปิดอยู่ พอแอปตอบแล้วจะเปิดเอง",
+  "This app is not on the list": "ไม่มีแอปนี้ในรายการ",
+  "The hub has no online app with this name. Go back to the Hub and open it from there.": "ฮับไม่มีแอปออนไลน์ชื่อนี้ กลับไปที่ฮับแล้วเปิดจากที่นั่น",
+  "The hub did not answer": "ฮับไม่ตอบ",
+  "Check that the hub is still running and this screen is on the same network, then press Check again.": "เช็กว่าฮับยังทำงานอยู่ และจอนี้อยู่ในเครือข่ายเดียวกัน แล้วกดเช็กอีกครั้ง",
+  "No internet: using this venue's own copy": "ไม่มีเน็ต: ใช้สำเนาในร้านแทน",
+  "Ready to open": "พร้อมเปิด",
+  "This app opens in the whole window. Use the browser's back button to return to the Hub.": "แอปนี้เปิดเต็มหน้าต่าง กดปุ่มย้อนกลับของเบราว์เซอร์เพื่อกลับมาที่ฮับ"
  }
 }

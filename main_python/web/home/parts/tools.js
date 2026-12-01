@@ -47,7 +47,23 @@ class MiceToolsManager {
     open.setAttribute('aria-label', 'เปิด ' + (app.name || app.id || 'เครื่องมือ') + ' (แท็บใหม่)');
     open.title = open.getAttribute('aria-label');
     row.append(name, description, open);
+    if (app.web) this.webState(app, description);
     return row;
+  }
+  // An online app (config/web_apps.json, user 2026-12-01): the tile says whether it can open
+  // NOW, in words a guest understands, before anybody presses it. The hub checks, not the browser.
+  async webState(app, line) {
+    const words = {ready: 'พร้อมเปิด', local: 'ไม่มีเน็ต ใช้สำเนาในร้าน', 'no-internet': 'ตอนนี้ไม่มีอินเทอร์เน็ต',
+                   'site-down': 'เว็บของแอปไม่ตอบ', 'not-running': 'แอปไม่ตอบ'};
+    const chip = document.createElement('span');
+    chip.className = 'web-state';
+    chip.textContent = app.needs_internet ? 'ใช้อินเทอร์เน็ต' : '';
+    if (line.textContent) line.append(document.createTextNode(' · '));
+    line.append(chip);
+    const ans = await Mice.Api.get('/api/web-apps/check?id=' + encodeURIComponent(app.id), {timeout: 15000});
+    const state = ans.ok && ans.data ? ans.data.state : '';
+    if (words[state]) chip.textContent = words[state];
+    chip.dataset.state = state;
   }
   render(box, apps) {
     box.replaceChildren(...apps.map(app => this.createToolRow(app)));
