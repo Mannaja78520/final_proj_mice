@@ -415,7 +415,8 @@ class Speaker:
         # The speaking manner (A45-25): what it changes depends on the
         # service, read from its `styles` capability - never assumed.
         skey, sty = self.style_choice(style)
-        self._style_done = {"style": skey, "how": "", "by": ""}
+        if not prebuild:                    # a sweep or pre-speak never changes what the page shows
+            self._style_done = {"style": skey, "how": "", "by": ""}
         order = self.speak_order(skey, who)
 
         def one(pid, prov):
@@ -428,7 +429,8 @@ class Speaker:
             langs = sjob.get("languages")
             if langs and (lang or main_lang(text)) not in langs:
                 return None, "it speaks only %s" % ", ".join(langs)
-            self._style_done = {"style": skey, "how": how, "by": pid}
+            if not prebuild:
+                self._style_done = {"style": skey, "how": how, "by": pid}
             r, p = (self.style_steps(rate, pitch, sty) if how == "prosody" else (rate, pitch))
             tag = ("|style=%s:%s" % (skey, how)) if skey else ""   # never replay another manner
             if kind == "local":
@@ -486,6 +488,28 @@ class Speaker:
             else:
                 self._heard = {"natural": False, "why": "this PC's own voice is chosen"}
         return got, why
+
+    def pre_speak(self, text, lang="", clip=None):
+        """Start making the sound of an answer the moment it exists.
+
+        The page asks for it (/say) only after it has the answer and shown it:
+        that round trip, and on a TV its drawing, came before the voice was
+        even asked (2026-12-01). The sound is made with the same voice and
+        cache key /say uses, so /say then finds it ready or waits for this
+        one instead of asking twice. `prebuild` = a guess never spends a
+        service's small daily allowance and never changes what the page
+        reports. tts.preSpeak false = off. True when one was started."""
+        tcfg = self.cfg.get("tts") or {}
+        if clip or not (text or "").strip() or not tcfg.get("enabled") or not tcfg.get("preSpeak"):
+            return False
+
+        def run():
+            try:
+                self.say(text, lang or "", prebuild=True)
+            except Exception as e:                              # noqa: BLE001
+                print("[voice] pre-speak:", e)
+        threading.Thread(target=run, name="pre-speak", daemon=True).start()
+        return True
 
     def styles(self):
         """config/voice_styles.json, re-read when it changes on disk."""

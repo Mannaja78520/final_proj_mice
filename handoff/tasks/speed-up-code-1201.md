@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-PR #296 ready + auto-merge label; waiting for GitHub to merge. PC full QC on f90f9cb: 11094 passed, 2 failed (check_voice_stt also fails on main; check_voice_identify passes alone and on main = parallel-load flake). 7 checks flaky only in the parallel run (video_page, freeze_stop, studio_library_audio, key_clock, gesture_make, safe_path, safe_motion).
+Round 2 (user 2026-12-01 "ไม่เอาแบบเดิมแต่เร็วกว่าเดิมได้ไหม": change the approach). Hear early during the end silence (apps/voice/app.js convRecord) + pre-speak on /ask (speaker.pre_speak). Next: PC measurement with tools/perf_turn.py on a branch helper (port 8777), full QC on the PC.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
