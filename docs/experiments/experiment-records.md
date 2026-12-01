@@ -1019,6 +1019,10 @@ float32 16.3 s (2.0x), exact 5/10, similarity 0.78; int8 vs float32 exact 2/10. 
 | first question after a model load | +4.5-5.8 s | +8.5-10.6 s | - |
 | face /api/look (one look, best case) | 2.0-2.6 s | 4.4-5.5 s | 75 ms |
 
+**The real box (user 2026-12-02): MSI Cubi NUC AI 1UMG-040BTW (Core Ultra 7 155H)**: MSI lists TDP 28 W (below the 40 W NUC 14 Pro used above),
+barebone with 2x DDR5 SO-DIMM (up to 64 GB) and M.2 2280 + 2242. At 28 W take the upper half of the 155H ranges: a spoken turn ~16-20 s.
+Two RAM sticks (dual channel) matter: token writing is memory bound, one stick halves it. 16 GB minimum, 32 GB recommended.
+
 RAM (NUC_H, one sample): Voice 4.6 GB (HF fallback LLM fp32 + Whisper), Ollama 2.6 GB, face 0.65 GB = ~7.9 GB without hub/browser: 16 GB is tight, 32 GB fine.
 
 **Verdict.** A 155H NUC runs every app, one at a time: a conversation turn takes ~14-18 s instead of 2.7 s, almost all of it hearing Thai on the CPU,
