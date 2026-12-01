@@ -38,6 +38,7 @@
   <p id="body">One moment.</p>
   <div class="row">
     <button class="primary" id="openBtn" hidden>Open ↗</button>
+    <button id="anyway" hidden>Try to open anyway</button>
     <button id="again">Check again</button>
   </div>
   <p class="tech mini" id="where"></p>
@@ -57,6 +58,8 @@ var WORDS = {
     "This app runs on this PC or the venue network, so it needs no internet, but it does not answer. Check that the computer running it is on. It opens by itself when it answers."],
   "missing": ["❓", "This app is not on the list",
     "The hub has no online app with this name. Go back to the Hub and open it from there."],
+  "old-browser": ["🧭", "This screen's browser is too old for this app",
+    "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it."],
   "hub": ["⚠️", "The hub did not answer",
     "Check that the hub is still running and this screen is on the same network, then press Check again."]
 };
@@ -71,6 +74,10 @@ class WebAppPage extends Mice.App {
     this.timer = null;
     var self = this;
     this.$("again").onclick = function () { self.check(true); };
+    this.$("anyway").onclick = function () {
+      try { sessionStorage.setItem("mice.webapp.anyway." + self.id, "1"); } catch (e) { /* private mode */ }
+      self.check(false);
+    };
     this.$("openBtn").onclick = function () { if (self.url) location.assign(self.url); };
     window.addEventListener("online", function () { self.check(true); });
     window.addEventListener("offline", function () { self.lost(true); });
@@ -97,12 +104,23 @@ class WebAppPage extends Mice.App {
     document.body.classList.toggle("lost", !!on && this.loaded);
     this.fit();
   }
+  // This screen's Chrome, or 0 when it is not Chrome (then nothing is assumed).
+  chrome() {
+    var m = navigator.userAgent.match(/Chrome\/(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  tooOld(a) {
+    var v = this.chrome(), skip = "";
+    try { skip = sessionStorage.getItem("mice.webapp.anyway." + this.id) || ""; } catch (e) { /* private mode */ }
+    return !skip && v > 0 && a.min_chrome > 0 && v < a.min_chrome;
+  }
   say(kind, tech) {
     var w = WORDS[kind] || WORDS.hub;
     this.$("why").textContent = w[0];
     this.$("head").textContent = w[1];
     this.$("body").textContent = w[2];
     this.$("openBtn").hidden = true;
+    this.$("anyway").hidden = kind !== "old-browser";
     this.status.warn(w[1], tech);
   }
   open(a) {
@@ -139,6 +157,11 @@ class WebAppPage extends Mice.App {
     this.$("where").textContent = [a.url, a.local, a.detail, a.ms != null ? a.ms + " ms" : ""]
       .filter(Boolean).join(" · ");
     var good = ans.ok && (a.state === "ready" || a.state === "local");
+    if (good && !this.loaded && this.tooOld(a)) {
+      // It answers, but this screen cannot run it: say why instead of a blank page.
+      this.say("old-browser", "Chrome " + this.chrome() + " < " + a.min_chrome);
+      return;
+    }
     if (good) this.open(a);
     else if (this.loaded) this.status.warn(WORDS[a.state] ? WORDS[a.state][1] : WORDS.hub[1], a.detail || ans.tech);
     else this.say(ans.status === 404 ? "missing" : (ans.ok ? a.state : "hub"), a.detail || ans.tech);

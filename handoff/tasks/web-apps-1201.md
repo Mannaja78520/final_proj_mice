@@ -1,7 +1,7 @@
 # Open friend's deployed web apps (APOE) from the hub
 
 Owner: claude (thread "Open friend's deployed web apps from hub")
-Updated: 2026-12-01 18:20 +0000
+Updated: 2026-12-01 18:15 +0000
 Branch: claude/project-thread-rwrido
 Last commit: this checkpoint
 Plan: web-apps (added on this branch)
@@ -42,6 +42,7 @@ Baseline: 852fc5a (origin/main)
 - Lang: page text in English is translated by shared/web/mice-lang.js (MutationObserver); keys in shared/web/lang/*.json.
 
 ## Done
+- User 2026-12-02: browser floor Chrome 93. min_chrome in config (default 93); page shows 'browser too old' + 'Try to open anyway' (tested UA Chrome 75 in cloud). Shared memory browser-floor-chrome93.
 - Core, page, tile chip, Help, 4 langs, changelog, check (+sabotage 5/5). check_extensions 'folder paths compare equal' fails on Linux on main too (pre-existing).
 - Friend note: /mnt/project-files/friend_api/apoe_notes_2026-12-01.md (APOE uses ?. and Object.hasOwn: blank on Chrome 75 TV).
 

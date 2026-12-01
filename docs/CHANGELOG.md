@@ -9,7 +9,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Open online apps (like the friend's games site) from the Hub, with a plain no-internet notice — `hub`
   - *Problem:* the friend's newest games site (APOE) is deployed online and updates itself; the Hub could only open apps installed on this PC, and a dead link gave guests a bare browser error.
-  - *Method:* one entry per site in config/web_apps.json; the Hub checks each one and says in plain words (4 languages) "no internet", "the site is not answering" or "the venue app is not answering"; apps that need no internet open as usual; a venue copy is used when the internet drops.
+  - *Method:* one entry per site in config/web_apps.json; the Hub checks each one and says in plain words (4 languages) "no internet", "the site is not answering" or "the venue app is not answering"; apps that need no internet open as usual; a venue copy is used when the internet drops; a screen older than Chrome 93 (new browser floor, user 2026-12-02) is asked to update its browser.
 
 **Improved**
 

@@ -1761,6 +1761,9 @@
   "เว็บของแอปไม่ตอบ": "アプリのサイトが応答しません",
   "แอปไม่ตอบ": "アプリが応答しません",
   "ใช้อินเทอร์เน็ต": "インターネットを使用",
-  "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "お店のウェブゲーム：ルーレット、神経衰弱、クレーン、クイズ。自動で更新されます。"
+  "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "お店のウェブゲーム：ルーレット、神経衰弱、クレーン、クイズ。自動で更新されます。",
+  "This screen's browser is too old for this app": "この画面のブラウザはこのアプリには古すぎます",
+  "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it.": "この画面の Chrome または Android System WebView を更新するか（Play ストア）、別の端末で開いてください。そのまま開いてみることもできます。",
+  "Try to open anyway": "それでも開いてみる"
  }
 }

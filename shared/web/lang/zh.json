@@ -1761,6 +1761,9 @@
   "เว็บของแอปไม่ตอบ": "应用的网站没有响应",
   "แอปไม่ตอบ": "应用没有响应",
   "ใช้อินเทอร์เน็ต": "需要网络",
-  "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "网页上的店内游戏：转盘、配对、抓娃娃和问答，会自动更新。"
+  "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "网页上的店内游戏：转盘、配对、抓娃娃和问答，会自动更新。",
+  "This screen's browser is too old for this app": "此屏幕的浏览器太旧，无法运行此应用",
+  "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it.": "请在此屏幕上更新 Chrome 或 Android System WebView（Play 商店），或在其他设备上打开此应用。也可以仍然尝试打开。",
+  "Try to open anyway": "仍然尝试打开"
  }
 }

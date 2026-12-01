@@ -12,6 +12,7 @@ The hub, not the browser, answers "can it open?", in plain words:
   no-internet  it needs the internet and this PC has none
   site-down    the internet works, their site does not answer
   not-running  a LAN/local address (needs no internet) that does not answer
+The page adds one of its own: this screen's Chrome is older than min_chrome.
 User 2026-12-01: an app that needs no internet must open as usual: an address
 on this PC or the venue LAN never says "no internet" (needs_internet()).
 """
@@ -35,6 +36,9 @@ INTERNET_CHECK = ("https://www.gstatic.com/generate_204",
                   "https://cloudflare.com/cdn-cgi/trace",
                   "https://www.msftconnecttest.com/connecttest.txt")
 OPEN_MODES = ("auto", "frame", "tab")
+# User 2026-12-02: *check everything from Chrome 93 up*. A screen older than an
+# app's min_chrome is told to update its browser instead of showing a blank page.
+MIN_CHROME = 93
 
 
 def is_web_address(url):
@@ -106,7 +110,9 @@ class WebApps:
     def entries(self):
         """{id: entry} for every valid entry; a broken one is left out, not fatal."""
         out = {}
-        for app_id, e in (self.config().get("apps") or {}).items():
+        cfg = self.config()
+        floor = cfg.get("min_chrome", MIN_CHROME)
+        for app_id, e in (cfg.get("apps") or {}).items():
             if not (isinstance(e, dict) and ID.match(str(app_id)) and is_web_address(e.get("url"))):
                 continue
             local = e.get("local") or ""
@@ -115,7 +121,8 @@ class WebApps:
                                local=local if is_web_address(local) else "",
                                needs_internet=bool(needs_internet(e["url"]) if need is None else need),
                                open=e.get("open") if e.get("open") in OPEN_MODES else "auto",
-                               query=e.get("query") if isinstance(e.get("query"), dict) else {})
+                               query=e.get("query") if isinstance(e.get("query"), dict) else {},
+                               min_chrome=e.get("min_chrome", floor) if isinstance(e.get("min_chrome", floor), int) else MIN_CHROME)
         return out
 
     def cards(self):
@@ -160,7 +167,7 @@ class WebApps:
         out = {"ok": True, "id": app_id, "name": e.get("name") or app_id,
                "needs_internet": e["needs_internet"], "internet": online,
                "url": e["url"], "local": e["local"], "open_url": e["url"], "using": "online",
-               "query": e["query"], "ms": ms, "detail": detail, "checked": int(time.time())}
+               "query": e["query"], "min_chrome": e["min_chrome"], "ms": ms, "detail": detail, "checked": int(time.time())}
         if not up and e["local"] and got[1][0]:
             up, frame, out["ms"], out["detail"] = got[1]
             out.update(open_url=e["local"], using="local")

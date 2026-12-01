@@ -15,7 +15,8 @@ Held here, with throwaway local servers and no real internet:
   * X-Frame-Options/CSP decide whether it sits inside our page;
   * a broken entry is left out, never a broken hub list;
   * the shipped APOE entry is the deployed address and needs the internet;
-  * the page stays Chrome 75 safe (Android TV) and keeps the 4 plain notices.
+  * the page keeps its plain notices, incl. "browser too old" below min_chrome
+    (93, user 2026-12-02), and stays old-browser safe so that notice can show.
 """
 import json
 import os
@@ -95,13 +96,15 @@ def run(t):
          "the friend's deployed games site is on the list (read from their Pages workflow)")
     t.ok(W.needs_internet(apoe.get("url")) and "local" not in apoe,
          "APOE needs the internet and has no venue copy yet", apoe)
+    floor = _jsonc(F.CODE / "config" / "web_apps.json").get("min_chrome")
+    t.eq(floor, 93, "the browser floor is Chrome 93 (user 2026-12-02)")
 
     # ---- the states, with throwaway sites --------------------------------------
     up, up_url = _serve()
     noframe, noframe_url = _serve(_NoFrame)
     net, net_url = _serve()            # stands in for "the internet answers"
     dead = _dead()
-    cfg = {"internet_check": [net_url], "apps": {
+    cfg = {"internet_check": [net_url], "min_chrome": 93, "apps": {
         "web-up": {"name": "Up", "url": up_url, "needs_internet": True},
         "web-down": {"name": "Down", "url": dead, "needs_internet": True},
         "web-lan": {"name": "LAN", "url": dead},
@@ -130,6 +133,7 @@ def run(t):
         t.ok(st["web-noframe"]["state"] == "ready" and not st["web-noframe"]["frame"],
              "a site that refuses framing opens in the whole tab", st["web-noframe"])
         t.ok(not st["web-tab"]["frame"], "open: tab is obeyed", st["web-tab"])
+        t.eq(st["web-up"]["min_chrome"], 93, "every app carries the Chrome floor to the page")
         t.ok(set(apps.entries()) == {"web-up", "web-down", "web-lan", "web-copy", "web-noframe", "web-tab"},
              "a bad id or a non-web address is left out, not fatal", sorted(apps.entries()))
         t.ok(not apps.check("nope")["ok"], "an unknown id is a plain error")
@@ -168,6 +172,6 @@ def run(t):
     page = (F.CODE / "main_python" / "web" / "webapp" / "index.html").read_text(encoding="utf-8")
     script = page.split("<script>", 1)[-1]
     t.ok(not re.search(r"\?\.|\?\?", script), "no ?. or ?? (Chrome 75 on the Android TV)")
-    for state in ("no-internet", "site-down", "not-running", "missing"):
+    for state in ("no-internet", "site-down", "not-running", "missing", "old-browser"):
         t.contains(page, '"%s"' % state, "the page has words for " + state)
     t.contains(page, "No internet right now", "no internet is said in plain words")

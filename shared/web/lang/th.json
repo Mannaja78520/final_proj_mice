@@ -1499,6 +1499,9 @@
   "Check that the hub is still running and this screen is on the same network, then press Check again.": "เช็กว่าฮับยังทำงานอยู่ และจอนี้อยู่ในเครือข่ายเดียวกัน แล้วกดเช็กอีกครั้ง",
   "No internet: using this venue's own copy": "ไม่มีเน็ต: ใช้สำเนาในร้านแทน",
   "Ready to open": "พร้อมเปิด",
-  "This app opens in the whole window. Use the browser's back button to return to the Hub.": "แอปนี้เปิดเต็มหน้าต่าง กดปุ่มย้อนกลับของเบราว์เซอร์เพื่อกลับมาที่ฮับ"
+  "This app opens in the whole window. Use the browser's back button to return to the Hub.": "แอปนี้เปิดเต็มหน้าต่าง กดปุ่มย้อนกลับของเบราว์เซอร์เพื่อกลับมาที่ฮับ",
+  "This screen's browser is too old for this app": "เบราว์เซอร์ของจอนี้เก่าเกินไปสำหรับแอปนี้",
+  "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it.": "อัปเดต Chrome หรือ Android System WebView ของจอนี้ (ใน Play Store) หรือเปิดแอปจากเครื่องอื่น ยังลองเปิดดูได้",
+  "Try to open anyway": "ลองเปิดอยู่ดี"
  }
 }

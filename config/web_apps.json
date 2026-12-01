@@ -14,14 +14,19 @@
   //                   a hub on plain http cannot lend them to a framed page)
   //   query           {"lang": "<their param>", "theme": "<their param>"} if
   //                   the site reads the hub's language / theme from the address
+  //   min_chrome      oldest Chrome the site runs on (default: min_chrome below)
   //
   // We never change a friend's site or repo: read only.
+  // User 2026-12-02: *check everything from Chrome 93 up*. An older screen is
+  // asked to update its browser (Chrome / Android System WebView).
+  "min_chrome": 93,
   "apps": {
     "apoe": {
       // Friend's newest games site (repo Kittifirst/APOE, GitHub Pages workflow
       // .github/workflows/pages.yml; address from its UPDATE-GOOGLE-SHEETS.md:45,
       // answered HTTP 200 on 2026-12-01). Its theme preview param works on
-      // localhost only (app/themes.js:114), so no query is passed.
+      // localhost only (app/themes.js:114), so no query is passed. Needs
+      // Chrome 93+ (Object.hasOwn in app/themes.js; ?. needs 80+).
       "name": "A Place on earth",
       "blurb": "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง",
       "icon": "🎡",
