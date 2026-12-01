@@ -37,8 +37,8 @@ Baseline: origin/main 852fc5a
 - Built + quick checks (above). Not run: full QC, real Reconize (PC).
 
 ## Next
-1. Build items above, quick QC (`python qc/run_qc.py --quiet check_partner_launch check_partner_version check_faces_login`), changelog, sabotage-prove.
-2. PC: after NUC benchmark ends, full QC, real friend backend on port 8010 (scratch DB) against our hub, then mark ready + label auto-merge.
+1. PC (after the NUC thread frees it, it will message): push ONLY local branch mice-hub-fields (9bae253) of All-Jao-Games; full QC on this branch; real Face_Regonize on a scratch port with hub env (check watcher /health loggedIn + accountRole); mark PR #299 ready + label auto-merge.
+2. Photobooth (user 2026-12-01 18:50: "edit it if it makes things work together"): code read only, nothing edited. Findings: /api/health already answers with no login (hub uses port 8121; the old 404 was port 8123). Pairing/admin cookies+CSRF are its core: do NOT add Bearer. Real collision = camera: the hub holds `pc:` while our watcher scans it (config/faces.json look), so the booth page's getUserMedia (frontend/src/shared/camera/camera.ts) can find it busy; Photobooth's own opencv reader releases after 20 s idle (modules/screen/opencv.py). Candidate additive change: opt-in camera-from-link (hub /api/dev/cam.stream) in camera.ts + tests, built + e2e on PC, released through their install-main flow (tagged release needed for C:\Photobooth\Main). First measure on the PC whether the collision is real.
 
 ## Blocked
 - Full QC on PC waits for the "Estimate speed on Intel NUC without GPU" thread (about 2 h from 15:30 UTC).
