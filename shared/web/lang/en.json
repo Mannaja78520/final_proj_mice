@@ -280,6 +280,13 @@
   "Cancel — เปิดโปรเจกต์ตามปกติ": "Cancel — open the project as usual",
   "เปิดงานที่ทำไว้ล่าสุด หุ่นเต้นพร้อมเพลง รายงาน และเครื่องมือที่ใช้งาน": "Open the most recent work: robot dances with music, reports and the tools used",
   "ล็อกอินที่ด้านบนของหน้านี้เพื่อดูแอปในเครื่องนี้": "Log in at the top of this page to see the apps on this PC",
-  "ยังโหลดรายการแอปไม่ได้": "The app list could not be loaded yet"
+  "ยังโหลดรายการแอปไม่ได้": "The app list could not be loaded yet",
+  "พร้อมเปิด": "Ready to open",
+  "ไม่มีเน็ต ใช้สำเนาในร้าน": "No internet, using the venue copy",
+  "ตอนนี้ไม่มีอินเทอร์เน็ต": "No internet right now",
+  "เว็บของแอปไม่ตอบ": "The app's website is not answering",
+  "แอปไม่ตอบ": "The app is not answering",
+  "ใช้อินเทอร์เน็ต": "Uses the internet",
+  "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "The shop's games on the web: wheel, matching, claw and quiz. Updates itself."
  }
 }
