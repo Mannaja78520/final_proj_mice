@@ -264,8 +264,9 @@ class ModelsStep(Step):
         started = None
         if not self.http_ok(base + "/api/tags"):
             self.say("models_server")
-            started = self.ctx.run.spawn([str(c.venv_python), str(c.ours / "tools" / "ollama_serve.py")],
-                                         cwd=c.ours, env=env)
+            # the installer's own short-lived server, started straight from the exe with this PC's folders
+            # (not through tools/ollama_serve.py: that one is for the hub and may be older than this installer)
+            started = self.ctx.run.spawn([exe, "serve"], cwd=c.ours, env=env)
             for _ in range(60):
                 if self.http_ok(base + "/api/tags"):
                     break
