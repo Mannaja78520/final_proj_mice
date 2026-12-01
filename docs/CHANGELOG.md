@@ -32,7 +32,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
-- Language check: the online app's name A Place on earth is a brand name, not untranslated text — `qc`
+- Language check passes again: A Place on earth is a brand name; Voice Help shows its two setting names as code — `qc`
 
 ## 2026-11-27
 
