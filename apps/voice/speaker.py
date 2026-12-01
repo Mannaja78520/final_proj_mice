@@ -31,6 +31,7 @@ import itertools                                      # noqa: E402
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
 _VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
+_STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
 EMOJI_RE = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2300-\u23FF\u2B50\u200D\uFE0F]")
 RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
@@ -798,13 +799,13 @@ class Speaker:
                 got = self._cached(path, ident)
                 if got:
                     return got, None
-                self._made.nocache = False
+                _STAND_IN.spoke = False
                 data, why = make()
                 if not data:
                     return None, why
-                if getattr(self._made, "nocache", False):
+                if getattr(_STAND_IN, "spoke", False):
                     # Another voice stood in: never replay it as the chosen one later.
-                    self._made.nocache = False
+                    _STAND_IN.spoke = False
                     return data, None
                 if providers.silent(data):
                     # A header and no sound (the Windows voice on the PC test,
@@ -919,7 +920,7 @@ class Speaker:
             _VOICE_DOWN.pop(voice, None)
         elif got:
             _VOICE_DOWN[voice] = time.time()
-            self._made.nocache = True
+            _STAND_IN.spoke = True
         if got or "NoAudioReceived" not in (why or "") or alt_after:
             return got, why
         # The service answers nothing for one voice while others work (PC,
@@ -931,7 +932,7 @@ class Speaker:
             if alt not in tried:
                 got2, why2 = self._edge_speak(alt, text, rate, pitch, tried)
                 if got2:
-                    self._made.nocache = True
+                    _STAND_IN.spoke = True
                     return got2, None
         return got, why
 
