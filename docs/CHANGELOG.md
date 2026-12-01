@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
   - *Numbers:* hub alone, polls every 0.5 s for 45 s: /api/modules p95 7296 -> 7 ms, /api/cameras p95 7265 -> 4.5 ms, p50 58 -> 2.3 ms. Tested against fakes, not real boards.
 
+**Fixed**
+
+- Language check passes again: A Place on earth is a brand name; Voice Help shows its two setting names as code — `qc`
+
 ## 2026-11-27
 
 **New**
