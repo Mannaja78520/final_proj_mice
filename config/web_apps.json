@@ -1,0 +1,40 @@
+{
+  // APPS THAT LIVE ON THE INTERNET (user 2026-12-01): a site somebody deployed
+  // that updates itself, not a folder on this PC. One entry each = one card on
+  // the hub; no code. main_python/web_apps.py reads this file on every request.
+  //
+  //   url             where it lives (required, http/https)
+  //   name, blurb, icon, image, order, help   the hub card, as in apps/*/app.json
+  //   local           optional venue copy (this PC or LAN) opened when the
+  //                   online one cannot be reached
+  //   needs_internet  leave out: worked out from url (this PC / LAN / one-word
+  //                   name = false). Set only to override.
+  //   open            "auto" (inside the hub page if the site allows it),
+  //                   "frame", or "tab" (whole tab; use for camera/mic apps:
+  //                   a hub on plain http cannot lend them to a framed page)
+  //   query           {"lang": "<their param>", "theme": "<their param>"} if
+  //                   the site reads the hub's language / theme from the address
+  //   min_chrome      oldest Chrome the site runs on (default: min_chrome below)
+  //
+  // We never change a friend's site or repo: read only.
+  // User 2026-12-02: *check everything from Chrome 93 up*. An older screen is
+  // asked to update its browser (Chrome / Android System WebView).
+  "min_chrome": 93,
+  "apps": {
+    "apoe": {
+      // Friend's newest games site (repo Kittifirst/APOE, GitHub Pages workflow
+      // .github/workflows/pages.yml; address from its UPDATE-GOOGLE-SHEETS.md:45,
+      // answered HTTP 200 on 2026-12-01). Its theme preview param works on
+      // localhost only (app/themes.js:114), so no query is passed. Needs
+      // Chrome 93+ (Object.hasOwn in app/themes.js; ?. needs 80+).
+      "name": "A Place on earth",
+      "blurb": "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง",
+      "icon": "🎡",
+      "order": 31,
+      "url": "https://kittifirst.github.io/APOE/",
+      "source": "https://github.com/Kittifirst/APOE",
+      "open": "auto"
+    }
+  }
+  // "internet_check": [...]  optional: addresses that prove this PC is online
+}

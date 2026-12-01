@@ -1063,6 +1063,15 @@
    "file": "hub_api_apps.py"
   },
   {
+   "path": "/api/web-apps",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "fresh"
+   ],
+   "file": "hub_api_apps.py"
+  },
+  {
    "path": "/api/whoami",
    "method": "GET",
    "what": "",

@@ -120,6 +120,7 @@ import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
+import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
 import partner_launch                                      # noqa: E402
@@ -286,6 +287,11 @@ EXT = extensions.Extensions(
     os.environ.get("MICE_EXTENSIONS") or (HERE / "extensions.json"), DATA,
     partners=lambda: _partner_templates(),
     apps=lambda: registry.apps() if registry else [])
+# Online apps (config/web_apps.json, 2026-12-01): one shared page, main_python/web/webapp/.
+WEB_APPS = web_apps.WebApps(
+    lambda: os.environ.get("MICE_WEB_APPS") or asset("config", "web_apps.json"),
+    asset("main_python", "web", "webapp"),
+    load=lambda p, d: registry.load(p, d) if registry else d)
 
 
 def read_partners():
@@ -305,7 +311,7 @@ def read_partners():
 def hub_apps(everything=False, *, partners=None):
     """The shipped apps plus the ones this PC added from other folders.
     Without everything: only those this PC shows (A51-2)."""
-    apps = (registry.apps() if registry else []) + EXT.extra_apps()
+    apps = (registry.apps() if registry else []) + EXT.extra_apps() + WEB_APPS.cards()
     if everything:
         return apps
     if partners is None:

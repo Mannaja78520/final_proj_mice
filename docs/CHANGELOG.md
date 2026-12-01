@@ -7,6 +7,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Open online apps (like the friend's games site) from the Hub, with a plain no-internet notice — `hub`
+  - *Problem:* the friend's newest games site (APOE) is deployed online and updates itself; the Hub could only open apps installed on this PC, and a dead link gave guests a bare browser error.
+  - *Method:* one entry per site in config/web_apps.json; the Hub checks each one and says in plain words (4 languages) "no internet", "the site is not answering" or "the venue app is not answering"; apps that need no internet open as usual; a venue copy is used when the internet drops; a screen older than Chrome 93 (new browser floor, user 2026-12-02) is asked to update its browser.
 - Install MICE on a new Windows PC with one command, with or without a graphics card — `install`
   - *Problem:* a new PC needed Python, Git, Node, Ollama, models and the friend apps installed by hand, in the right order, with the right GPU settings.
   - *Method:* one PowerShell line (install.ps1) gets Git and Python, then tools/install_mice.py does the rest in plain Thai/English: it looks at the GPU (NVIDIA, AMD, Intel or none) and picks the backend, installs a portable Ollama and the Thai model, downloads the hearing models, sets up the friend apps, makes desktop shortcuts and keeps the PC awake. Run it again to repair or update: finished steps are skipped. No internet gives a clear message and changes nothing.
