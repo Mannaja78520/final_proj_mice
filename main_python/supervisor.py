@@ -297,16 +297,19 @@ class Supervisor:
             return
         self.log.note("stopping the hub: %s" % why)
         if p.poll() is None:
+            asked = False
             try:                                           # ask politely first: it stops its helpers itself
                 req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % self.cfg["hubPort"], data=b"{}",
                                              method="POST", headers={"Content-Type": "application/json"})
                 urllib.request.urlopen(req, timeout=5).read()
-            except Exception:                              # noqa: BLE001
+                asked = True
+            except Exception:                              # noqa: BLE001 - not answering: no point waiting for it
                 pass
-            try:
-                p.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                pass
+            if asked:
+                try:
+                    p.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    pass
         if p.poll() is None:
             ProcessTree.kill(p.pid)
             try:
@@ -406,6 +409,15 @@ class Supervisor:
             self.log.close()
 
 
+def console_python(exe=None):
+    """python.exe even when the supervisor itself runs under pythonw.exe (no window, no stdout): the hub it starts
+    needs real standard streams, and the supervisor already hides its window with CREATE_NO_WINDOW."""
+    exe = Path(exe or sys.executable)
+    if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").exists():
+        return str(exe.with_name("python.exe"))
+    return str(exe)
+
+
 def lock_socket(port):
     """One supervisor per PC: the first to bind the port owns it. None when it is taken."""
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -470,7 +482,7 @@ def main(argv=None):
         print("the hub is already kept running by another supervisor on this PC")
         return 0
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1")
-    cmd = a.child or [sys.executable, "-u", str(HERE / "main.py"), "--no-browser"]
+    cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser"]
     opener = None
     if a.open_page:
         import webbrowser

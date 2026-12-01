@@ -32,8 +32,9 @@ if mode == "hang":
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"mice")
-    def do_POST(self):
+    def do_POST(self):                               # /api/quit: answer, then end like the real hub does
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+        import os, threading; threading.Timer(0.1, lambda: os._exit(0)).start()
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
 '''
@@ -206,6 +207,14 @@ def run(t):
     th.join(40)
     t.ok(not th.is_alive() and sup.proc is None, "and both the supervisor and its hub end")
     lock.close()
+
+    # ---- under pythonw (the desktop shortcut) the hub is still started with the console python -------------------
+    fake = box / "py"
+    fake.mkdir()
+    (fake / "pythonw.exe").write_text("x")
+    t.ok(S.console_python(fake / "pythonw.exe") == str(fake / "pythonw.exe"), "no python.exe beside pythonw: it keeps what it has")
+    (fake / "python.exe").write_text("x")
+    t.ok(S.console_python(fake / "pythonw.exe") == str(fake / "python.exe"), "pythonw.exe becomes python.exe for the hub (real stdout, still no window)")
 
     # ---- the hub itself can be started without opening a window -------------------------------------------------
     src = (F.CODE / "main_python" / "main.py").read_text(encoding="utf-8")
