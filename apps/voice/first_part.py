@@ -42,7 +42,7 @@ class FirstSentence:
     def __init__(self, finish, give, particles=(), min_chars=6, voice_of=None):
         self.finish, self.give, self.voice_of = finish, give, voice_of or (lambda first: (True, ""))
         self.particles, self.min_chars = tuple(particles or ()), int(min_chars)
-        self.given, self.over = "", False
+        self.given, self.over, self.looked = "", False, 0
 
     def feed(self, raw):
         if self.given or self.over:
@@ -59,10 +59,14 @@ class FirstSentence:
             if "</think>" not in raw:
                 return
             start = raw.rindex("</think>") + len("</think>")
+        # Looked at only when a sentence end is NEW: finishing runs every guard,
+        # so it is not redone for every few letters the model writes.
+        ends = [i for i in sentence_ends(raw, self.particles) if i > start]
+        if len(ends) <= self.looked:
+            return
+        self.looked = len(ends)
         # The first end that leaves a sentence long enough ("Dr." is not one).
-        for i in sentence_ends(raw, self.particles):
-            if i <= start:
-                continue
+        for i in ends:
             first = self.finish(raw[:i])
             if first and len(first) >= self.min_chars:
                 break
@@ -88,12 +92,14 @@ class FirstParts:
     KEEP = 120
 
     def __init__(self):
-        self._lock = threading.Lock()
+        # _guard, not _lock: this guards a dict, not the GPU (check_job_scheduler
+        # reads a Voice "_lock" attribute as a GPU lock that skips the scheduler).
+        self._guard = threading.Lock()
         self._slots = {}
 
     def _slot(self, rid):
         now = time.time()
-        with self._lock:
+        with self._guard:
             for k in [k for k, v in self._slots.items() if now - v["at"] > self.KEEP]:
                 del self._slots[k]
             return self._slots.setdefault(rid, {"at": now, "text": "", "lang": "", "voice": "",
@@ -112,7 +118,7 @@ class FirstParts:
 
     def given(self, rid):
         """(text, voice) given early for this answer; ("", "") when none."""
-        with self._lock:
+        with self._guard:
             s = self._slots.get(rid) or {}
         return s.get("text") or "", s.get("voice") or ""
 

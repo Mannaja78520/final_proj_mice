@@ -335,6 +335,26 @@ def page_part(t):
          "tts.speakFirstSentence false: the page asks as before", json.dumps(got["off"], ensure_ascii=False))
 
 
+def unit_part(t):
+    """Finishing runs every guard: it must run at a new sentence end, not per piece written."""
+    import sys
+    sys.path.insert(0, str(F.CODE / "apps" / "voice"))
+    import first_part
+    calls, given = [], []
+
+    def finish(raw):            # later words change the start: never settles, keeps looking
+        calls.append(raw)
+        return ("ว่า " if len(raw) > 11 else "") + raw.strip()
+    fs = first_part.FirstSentence(finish, lambda f, v: given.append(f), ("ครับ",), 6)
+    text = "คุณมานะครับ ควรดื่มน้ำให้เพียงพอ อยู่ในที่ร่มและสวมเสื้อผ้าที่ระบายอากาศได้ดีนะครับ"
+    for i in range(1, len(text) + 1):
+        fs.feed(text[:i])
+    t.ok(len(calls) <= 4 and not given,
+         "the finishing steps run at each new sentence end only, not for every letter written",
+         "%d calls for %d pieces, given %r" % (len(calls), len(text), given))
+
+
 def run(t):
+    unit_part(t)
     server_part(t)
     page_part(t)

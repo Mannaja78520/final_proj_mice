@@ -20,6 +20,9 @@ C. First sentence early (round 3, apps/voice/first_part.py). Questions no saved
                 first sentence (or the "before" path when none came early)
    Also: same words both ways, and the pause between the first sentence's end
    (its sound's length) and the rest being ready.
+D. Words only: each question asked plain, plain, early, early, plain. Shows
+   whether a word difference comes from reading the reply as it is written or
+   from the model itself (the first ask of a question reads it cold).
 Raw numbers go to --out; nothing is kept in git.
 """
 import argparse
@@ -213,6 +216,27 @@ def one_c(a, i, lang, q, person):
     return row
 
 
+def part_d(a):
+    rows = []
+    person = NAMES_C[int(time.time()) % len(NAMES_C)]
+    for i, (lang, q) in enumerate(QUESTIONS_C[: a.questions]):
+        got = []
+        for k, early in enumerate((False, False, True, True, False)):
+            body = {"text": q, "lang": lang, "person": person}
+            if early:
+                body["early"] = "words%d%d%d" % (int(time.time() * 1000), i, k)
+            ans, _, took = post(a.voice + "/ask", body)
+            ans = json.loads(ans)
+            got.append({"early": early, "answer": ans.get("answer"), "source": ans.get("source"), "s": took})
+        texts = [g["answer"] for g in got]
+        row = {"question": q, "asks": got, "plain_same": texts[1] == texts[4],
+               "cold_same": texts[0] == texts[1], "early_same": texts[2] == texts[3] == texts[1]}
+        rows.append(row)
+        print("  %-30s cold=warm %s  warm plain=plain %s  early=plain %s"
+              % (q[:30], row["cold_same"], row["plain_same"], row["early_same"]))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--voice", default="http://127.0.0.1:8767")
@@ -226,7 +250,7 @@ def main():
     ap.add_argument("--page-delay", type=float, default=150, help="ms from /ask answer to /say request")
     ap.add_argument("--evict", default="", help='part C: "<ollama url>|<model>" to clear its prompt cache before each ask')
     ap.add_argument("--questions", type=int, default=len(QUESTIONS_C), help="part C: how many questions")
-    ap.add_argument("--only", default="a,b", help="parts to run: a, b, c")
+    ap.add_argument("--only", default="a,b", help="parts to run: a, b, c, d")
     ap.add_argument("--out", default=str(CODE / ".local" / "perf" / "turn.json"))
     a = ap.parse_args()
     out = {"when": time.strftime("%Y-%m-%d %H:%M:%S"), "args": vars(a)}
@@ -252,6 +276,15 @@ def main():
                         "ask_before": summary([r["before"]["ask"] for r in rows]),
                         "ask_after": summary([r["after"]["ask"] for r in rows]),
                         "gap": summary([r["after"]["gap"] for r in rows if "gap" in r["after"]])}
+    if "d" in a.only:
+        print("D. words only")
+        rows = [r for r in part_d(a) if r["asks"][0]["source"] == "model"]
+        out["words"] = {"rows": rows, "cold_same": sum(r["cold_same"] for r in rows),
+                        "plain_same": sum(r["plain_same"] for r in rows),
+                        "early_same": sum(r["early_same"] for r in rows)}
+        print("words: cold=warm %d/%d, warm plain=plain %d/%d, early=plain %d/%d" % (
+            out["words"]["cold_same"], len(rows), out["words"]["plain_same"], len(rows),
+            out["words"]["early_same"], len(rows)))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     if "first" in out:
