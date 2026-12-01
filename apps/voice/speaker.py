@@ -195,6 +195,19 @@ class Speaker:
         name = str(voices[lang]).strip()
         return (name or "<windows default %s>" % lang), name
 
+    def steady_voice(self, lang):
+        """Does every line in `lang` get the same voice, whatever its words?
+
+        A line holding two languages borrows tts.mixedVoice (resolve_voice);
+        if that is a different voice, a first sentence said early could be in
+        one voice and the rest in another. Round 3 (2026-12-01) splits an
+        answer only when this is True."""
+        if self.active_scenario().get("voice") or str((self.cfg.get("tts") or {}).get("oneVoice") or "").strip():
+            return True
+        own, _name = self.resolve_voice(lang)
+        mixed = self.mixed_voice((lang or "").strip() or self.main_language())
+        return bool(own) and (not mixed or mixed == own)
+
     def scenarios(self):
         """The scenarios in the store, as a list. Always data, never code."""
         got = self.cfg.get("scenarios")

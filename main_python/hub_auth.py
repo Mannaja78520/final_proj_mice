@@ -141,6 +141,7 @@ GATED_POST = {
     "/api/voice/start",
     "/api/voice/stop",
     "/api/voice/ask",
+    "/api/voice/first",   # the first sentence of an answer being asked (round 3)
     "/api/voice/transcribe",
     "/api/voice/say",
     # A20-12 settings: reading the voice stores is open, saving them rewrites

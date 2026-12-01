@@ -210,7 +210,9 @@
   "oneVoice": "",
   "mixedVoice": "",
   "style": "friendly",
-  "preSpeak": true
+  "preSpeak": true,
+  "speakFirstSentence": true,
+  "firstSentenceMinChars": 6
  },
  "conversation": {
   "endSilenceMs": 1500,
