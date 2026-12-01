@@ -33,6 +33,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the friend's 2026-12-01 Reconize can use our camera sharing and GPU queue and can match several faces faster, but all three are off until someone sets them, so nothing used them; the Reconize screen also said "updated since tested" since September, and a new Reconize install has no admin/admin123 for our watcher to log in with.
   - *Method:* partners.json `env` is passed to Reconize when the hub starts it (a Windows variable of the same name wins); tested-with moved to their head 46e958b; the watcher reports which account it uses and, when the factory login is refused, says to make their robot-hub account.
   - *Numbers:* not measured on real hardware yet; fakes only (their own measurement with the hub's queue: look p95 665 -> 64 ms, docs/friend/friend_requests_to_send_2026-11-26.md).
+- Prize games say themselves where their result and player name are: a new or changed All-Jao game needs no edit in the hub — `hub`
+  - *Problem:* the hub kept a line per game (where its result is) and guessed which wheel slices give nothing, and the memory game had no player name.
+  - *Method:* the game now serves its own list (games.json at /api/games: result path, name box or field, no-prize ids); the hub reads it and falls back to its own lines; the memory game got a name box. Made on the friend's branch mice-hub-fields with the user's permission (2026-12-01).
+  - *Numbers:* fakes only (check_game_prize in a real browser; the game's 28 own tests pass); not tried with the real game on the PC yet.
 
 ## 2026-11-27
 

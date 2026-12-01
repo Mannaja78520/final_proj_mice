@@ -36,6 +36,8 @@ setTimeout(function () {
   localStorage.setItem("w", JSON.stringify({logs: [{id: "a2", label: "ลองใหม่"}, {id: "a1", label: "ตุ๊กตาหมี"},
                                                     {id: "old", label: "ตุ๊กตาหมี"}]}));
   window.dispatchEvent(new CustomEvent("alljao:win", {detail: {game: "quiz", id: "q1", playerName: "Kim", result: {id: "q1", score: 5}}}));
+  // A game the hub has no line for: its own games.json says where its result is.
+  window.dispatchEvent(new CustomEvent("alljao:win", {detail: {game: "puzzle", id: "z1", playerName: "Zed", result: {id: "z1", points: 7}}}));
   document.getElementById("status").textContent = "เก่งมาก! จับคู่ครบทุกคู่แล้ว";
   window.gameDone = true;
 }, 600);
@@ -50,9 +52,11 @@ def run(t):
     tmp = Path(tempfile.mkdtemp(prefix="mice_game_"))
     (tmp / "games").mkdir()
     (tmp / "games" / "index.html").write_text(GAME, encoding="utf-8")
+    (tmp / "games" / "games.json").write_text(json.dumps({"version": 1, "games": [
+        {"id": "puzzle", "title": "Puzzle", "result": "result.points"}]}), encoding="utf-8")
     (tmp / "partners.json").write_text(json.dumps({"games": {
         "name": "Games", "folder": str(tmp / "games"), "play": {
-            "inject": "/app/all-jao/link.js",
+            "inject": "/app/all-jao/link.js", "games": "/play/games/games.json",
             "watch": [{"game": "wheel", "key": "w", "list": "logs", "id": "id", "result": "label"},
                       {"game": "memory", "text": "status", "match": "ครบทุกคู่", "result": "won"},
                       {"event": "alljao:win", "result": "result", "person": "playerName", "id": "id",
@@ -64,6 +68,7 @@ def run(t):
         "event": {"name": "qc game", "open": True}, "wait_s": 5,
         "games": [{"game": "wheel", "result": "ตุ๊กตา", "item": "keychain", "person": "W"},
                   {"game": "quiz", "result": "^5$", "item": "keychain"},
+                  {"game": "puzzle", "result": "^7$", "item": "keychain"},
                   {"game": "memory", "result": "won", "item": "keychain", "person": "M"}]},
         ensure_ascii=False), encoding="utf-8")
     os.environ["MICE_GACHA_CONFIG"] = str(tmp / "gacha.json")
@@ -81,7 +86,7 @@ def run(t):
 (async function () {
   const f = document.getElementById("f");
   await qcWaitFor(() => f.contentWindow && f.contentWindow.gameDone, 15000);
-  await new Promise(go => setTimeout(go, 4000));      // three prizes, each waits for the turn before
+  await new Promise(go => setTimeout(go, 6000));      // four prizes, each waits for the turn before
   qcMark("done");
 })().catch(qcFail);
 </script>""", base, seconds=40)
@@ -90,7 +95,9 @@ def run(t):
              "a new wheel record gives one prize; the old record and a losing result give none", got)
         t.ok("GDISPENSE Kim" in got, "the game's own win event gives the prize to the player it names", got)
         t.ok("GDISPENSE M" in got, "the memory game's 'won' text gives a prize", got)
-        t.ok(len(got) == 3, "and nothing else turned", got)
+        t.ok("GDISPENSE Zed" in got,
+             "a game the hub has no line for is read through ITS game list (games.json says where the result is)", got)
+        t.ok(len(got) == 4, "and nothing else turned", got)
     finally:
         for k in ("MICE_GACHA_CONFIG", "MICE_GACHA_DATA", "MICE_PARTNERS"):
             os.environ.pop(k, None)

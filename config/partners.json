@@ -44,7 +44,7 @@
       // forwarded to their server.cjs; the root paths are the ones their own
       // scripts call (shared-store.js:16,56, hub-integration.js:23)
       "proxy": "http://127.0.0.1:4173",
-      "proxy_paths": ["/api/state/", "/api/versions", "/api/gacha/events"],
+      "proxy_paths": ["/api/state/", "/api/versions", "/api/gacha/events", "/api/games"],
       "inject": "/app/all-jao/link.js",
       "watch": [
         // The friend fires `alljao:win` in every game since their G1 (2026-11-05,

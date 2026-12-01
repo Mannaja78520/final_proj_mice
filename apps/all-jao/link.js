@@ -99,8 +99,15 @@
   // to a path in detail ("=won" = that word as it is); `result` is the fallback.
   // A page that lies in an iframe of another origin never reaches here: the hub
   // injects this script into the game page itself, so the listener is on its window.
+  // THE GAME LIST (2026-12-02): the game says itself, in its games.json served at
+  // /api/games, where its result is ("result.score", "=won"), so a new or changed
+  // game needs no edit in partners.json. Ours is only the fallback.
+  const gameDefs = {};
+  fetch(P.games || "/api/games").then(r => (r.ok ? r.json() : null)).then(data => {
+    ((data && data.games) || []).forEach(g => { if (g && g.id) gameDefs[g.id] = g; });
+  }).catch(() => {});
   function resultOf(w, d, game) {
-    const path = (w.results && w.results[game]) || w.result || "result";
+    const path = (gameDefs[game] && gameDefs[game].result) || (w.results && w.results[game]) || w.result || "result";
     return path.charAt(0) === "=" ? path.slice(1) : pick(d, path);
   }
   (P.watch || []).filter(w => w.event).forEach(w => {
