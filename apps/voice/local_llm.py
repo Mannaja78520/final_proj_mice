@@ -192,7 +192,7 @@ class LocalLlm:
 
         def _worker():
             self._warm_local_ai(force)
-            if force or self.cfg.get("llm", {}).get("enabled"):
+            if force or (self.cfg.get("llm", {}).get("enabled") and self._llm_worth_preloading()):
                 if not self._llm:
                     self._load_llm()
             if force or self.cfg.get("stt", {}).get("enabled"):
@@ -210,6 +210,19 @@ class LocalLlm:
         self._preload_thread = threading.Thread(target=_worker, daemon=True)
         self._preload_thread.start()
         return True
+
+    def _llm_worth_preloading(self):
+        """Load this PC's own model at boot only when it answers first or would run on a GPU.
+
+        NUC test 2026-12-01: on a CPU-only PC with Ollama first, the preloaded fp32 backup
+        held ~4.6 GB RAM with Whisper and was never the faster answer; it still loads
+        on first use (or with the Load-the-AI button) when the chain reaches it.
+        """
+        chain = self.chain("think")
+        if chain and chain[0] == "local":
+            return True
+        on_gpu = getattr(self, "_local_llm_on_gpu", None)
+        return bool(on_gpu and on_gpu())
 
     def _warm_local_ai(self, force):
         """Load the think model of a local server (Ollama) before the first question.

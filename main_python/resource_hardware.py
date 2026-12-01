@@ -34,7 +34,8 @@ def classify_adapters(names, table=None):
         out.append({"name": name[:100], "vendor": row["id"] if row else "unknown",
                     "cudaRuntime": bool(row and row.get("cudaRuntime")),
                     "ollamaEnv": dict(row.get("ollamaEnv", {})) if row else {},
-                    "sttBackend": row.get("sttBackend", "cpu") if row else "cpu"})
+                    "sttBackend": row.get("sttBackend", "cpu") if row else "cpu",
+                    "integrated": bool(row and any(m in low for m in row.get("integrated", [])))})
     return out
 
 

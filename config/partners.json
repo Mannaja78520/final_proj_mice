@@ -159,6 +159,10 @@
     // WiFi can then reach Reconize - their own login still guards it.
     "addArgs": { "npm run dev": "-- --host 0.0.0.0" },
     "start": "start.bat",
+    // CPU priority of what the hub starts: on a PC with no graphics card face recognition
+    // takes every core and a spoken answer waited 18-37 s instead of 3 (NUC test 2026-12-01).
+    // belowNormal = the Voice and the hub go first, faces use the rest. normal = as before.
+    "priority": "belowNormal",
 
     // What "Open Reconize" starts, hidden. The commands are read from THEIR
     // `start` file on every press, because their app changes often; the list
