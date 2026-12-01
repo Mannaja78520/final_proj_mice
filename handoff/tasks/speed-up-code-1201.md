@@ -10,14 +10,23 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Hub: GET handlers wait for a whole network / USB sweep when the cache expires (cloud: /api/cameras, /api/modules p95 ~7 s). Fix: serve the last answer and refresh in the background (discovery.Finder, hub_probe.probe_usb_all, cam_relay.pc_devices); ask other hubs in parallel (hub_modules.remote_modules).
+Quick QC on the branch, compare its failures with clean main (cloud has no esptool/mujoco), then PR + full QC on the PC.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `main_python/discovery.py` | serve stale + background sweep | pending | not run | uncommitted |
+| `main_python/discovery.py` | Finder serve_stale: last list now, one background sweep | done | check_serve_stale, check_discovery (quick, cloud) | this checkpoint |
+| `main_python/main.py` | MODULES/HUBS serve_stale 60/120 | done | check_serve_stale | this checkpoint |
+| `main_python/hub_probe.py` | probe_usb_all serves stale + background probe | done | check_serve_stale, rs485/bus checks | this checkpoint |
+| `main_python/cam_relay.py` | pc_devices stale-while-refresh, empty list re-read in 5 s | done | check_serve_stale | this checkpoint |
+| `main_python/hub_modules.py` | remote_modules asks other hubs in parallel | done | check_one_module_list | this checkpoint |
+| `apps/voice/faq.py` | prepared questions, per-thread matcher, exact quick_ratio bound | done | check_voice_faq_speed, check_voice_answers, check_voice_fast | this checkpoint |
+| `apps/voice/langs.py` | per-letter script cache | done | 196608 code points equal | this checkpoint |
+| `qc/checks/check_serve_stale.py`, `qc/checks/check_voice_faq_speed.py` | new checks | done | sabotage 4/4 and 4/4 | this checkpoint |
+| `docs/experiments/experiment-records.md`, `docs/experiments/figures/2026-12-01_speed_hub_voice.png` | numbers + chart | done | - | this checkpoint |
+| `docs/changelog/entries/2026-12-01-*.md`, `docs/CHANGELOG.md`, `docs/systems/*.md` | entries, generated | done | changelog check ok | this checkpoint |
 
 ## Facts found
 - main_python/discovery.py:153 Finder.find holds the lock across the whole sweep; every caller after `ttl` waits for it.
@@ -26,6 +35,7 @@ Baseline: 6da5d6a (origin/main)
 - main_python/hub_modules.py:232 remote_modules asks each other hub one after another, 6 s timeout each.
 
 ## Done
+- Hub lists: p95 7.3 s -> 4.5-7 ms (cloud). Voice FAQ match 21/35 -> 2.8/7.6 ms p50/p95, identical results.
 - Cloud baseline (hub alone, no boards): /api/cameras p50 58 / p95 7265 ms; /api/modules p50 1.8 / p95 7296 ms.
 
 ## Next

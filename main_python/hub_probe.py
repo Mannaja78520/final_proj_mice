@@ -348,51 +348,76 @@ def probe_usb_one(port, timeout=8, full=False):
         ex.shutdown(wait=False)
 
 
+# Past the 8 s shelf life, for this long the last answer is returned at once
+# and the cables are asked again in the background. Measured 2026-12-01: every
+# page poll after 8 s otherwise waited the whole probe (3-5 s on real cables).
+USB_SERVE_STALE = 60
+
+
 def probe_usb_all(force=False):
-    # all NON-Bluetooth ports in parallel (Bluetooth phantom ports are known
-    # from the device type and never opened) with a shared watchdog
+    at = _usbscan_cache["at"]
+    if not force and at and 8 <= time.time() - at < 8 + USB_SERVE_STALE:
+        if _usbscan_lock.acquire(blocking=False):      # one probe at a time
+            threading.Thread(target=_usb_refresh, name="usb-probe", daemon=True).start()
+        return _usbscan_cache["usb"]
     with _usbscan_lock:
         if not force and time.time() - _usbscan_cache["at"] < 8:
             return _usbscan_cache["usb"]
-        infos = serial_ports()
-        out = []
-        # A port being flashed is not probed: opening it would fight esptool
-        # for the cable, and the identity is about to change anyway.
-        real = [i["port"] for i in infos
-                if not i["bt"] and i["port"] not in _flash_ports]
-        for i in infos:
-            if i["bt"]:
-                out.append({"port": i["port"], "module": None, "rs485": [],
-                            "error": "Bluetooth port — skipped", "bt": True})
-            elif i["port"] in _flash_ports:
-                out.append({"port": i["port"], "module": None, "rs485": [],
-                            "error": "being flashed right now", "flashing": True})
-        if real:
-            ex = ThreadPoolExecutor(max_workers=len(real))
-            futs = [(p, ex.submit(probe_usb_port, p)) for p in real]
-            # ONE budget for all of them, because they run at the same time -
-            # there is a worker per port, so the wall clock is the slowest port
-            # and not the sum. What it must cover, measured on four real cables
-            # 2026-08-19: an ordinary port answers in about 3 s, and a port with
-            # an RS485 bus behind it takes 4.7 s, because the census waits for
-            # the bus to go quiet and boards stagger their answers by id.
-            #
-            # It was 7 s, which was comfortable until the bus census got its
-            # floor - then a four-cable bench spent 10.8 s and reported 2 boards
-            # of 5, with the bus module among the missing. The ports that lose
-            # are simply the ones waited on last, which is why it looked like a
-            # bus fault and was not one.
-            budget = 20
-            deadline = time.time() + budget
-            for p, f in futs:
-                try:
-                    out.append(f.result(timeout=max(0.1, deadline - time.time())))
-                except FutTimeout:
-                    out.append({"port": p, "module": None, "rs485": [],
-                                "error": "no answer within %d s — skipped. A port "
-                                         "with an RS485 bus behind it is the "
-                                         "slowest thing here" % budget})
-            ex.shutdown(wait=False)
-        out.sort(key=lambda u: u["port"])
-        _usbscan_cache.update(at=time.time(), usb=out)
-        return out
+        return _probe_usb_all_locked()
+
+
+def _usb_refresh():
+    """The background probe; the caller already holds _usbscan_lock."""
+    try:
+        _probe_usb_all_locked()
+    except Exception as e:                                      # noqa: BLE001
+        print("[hub] background usb probe:", e)
+    finally:
+        _usbscan_lock.release()
+
+
+def _probe_usb_all_locked():
+    # all NON-Bluetooth ports in parallel (Bluetooth phantom ports are known
+    # from the device type and never opened) with a shared watchdog
+    infos = serial_ports()
+    out = []
+    # A port being flashed is not probed: opening it would fight esptool
+    # for the cable, and the identity is about to change anyway.
+    real = [i["port"] for i in infos
+            if not i["bt"] and i["port"] not in _flash_ports]
+    for i in infos:
+        if i["bt"]:
+            out.append({"port": i["port"], "module": None, "rs485": [],
+                        "error": "Bluetooth port — skipped", "bt": True})
+        elif i["port"] in _flash_ports:
+            out.append({"port": i["port"], "module": None, "rs485": [],
+                        "error": "being flashed right now", "flashing": True})
+    if real:
+        ex = ThreadPoolExecutor(max_workers=len(real))
+        futs = [(p, ex.submit(probe_usb_port, p)) for p in real]
+        # ONE budget for all of them, because they run at the same time -
+        # there is a worker per port, so the wall clock is the slowest port
+        # and not the sum. What it must cover, measured on four real cables
+        # 2026-08-19: an ordinary port answers in about 3 s, and a port with
+        # an RS485 bus behind it takes 4.7 s, because the census waits for
+        # the bus to go quiet and boards stagger their answers by id.
+        #
+        # It was 7 s, which was comfortable until the bus census got its
+        # floor - then a four-cable bench spent 10.8 s and reported 2 boards
+        # of 5, with the bus module among the missing. The ports that lose
+        # are simply the ones waited on last, which is why it looked like a
+        # bus fault and was not one.
+        budget = 20
+        deadline = time.time() + budget
+        for p, f in futs:
+            try:
+                out.append(f.result(timeout=max(0.1, deadline - time.time())))
+            except FutTimeout:
+                out.append({"port": p, "module": None, "rs485": [],
+                            "error": "no answer within %d s — skipped. A port "
+                                     "with an RS485 bus behind it is the "
+                                     "slowest thing here" % budget})
+        ex.shutdown(wait=False)
+    out.sort(key=lambda u: u["port"])
+    _usbscan_cache.update(at=time.time(), usb=out)
+    return out

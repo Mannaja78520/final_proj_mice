@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 _hub = None           # the main module, set by bind()
 
@@ -235,26 +236,35 @@ def remote_modules(force=False):
     Split out so /api/allmods and the merged list below cannot drift into two
     different ideas of what another hub is offering.
     """
-    out, errs = [], []
-    for h in _hub.scan_hubs(force):
-        ip = h.get("ip")
-        if not ip:
-            continue
+    def ask(ip):
         try:
             with urllib.request.urlopen(
                     "http://%s:%d/api/mine" % (ip, _hub.PORT), timeout=6) as r:
                 d = json.loads(r.read().decode(errors="replace"))
             host = d.get("host") or ip
+            rows = []
             for m in (d.get("modules") or []):
                 m = dict(m)
                 m["dev"] = "hub:%s/%s" % (ip, m["dev"])
                 m["host"] = host
                 m["hostIp"] = ip
-                out.append(m)
+                rows.append(m)
+            return rows, None
         except Exception as e:                                # noqa: BLE001
             # A laptop that has just been closed is normal. Report it per PC
             # rather than failing the whole list.
-            errs.append({"ip": ip, "error": str(e)})
+            return [], {"ip": ip, "error": str(e)}
+
+    # All PCs at once (2026-12-01): one after another, a single closed laptop
+    # cost its whole 6 s timeout before the next PC was even asked.
+    ips = [h.get("ip") for h in _hub.scan_hubs(force) if h.get("ip")]
+    out, errs = [], []
+    if ips:
+        with ThreadPoolExecutor(max_workers=min(16, len(ips))) as ex:
+            for rows, err in ex.map(ask, ips):          # map keeps the PC order
+                out += rows
+                if err:
+                    errs.append(err)
     return out, errs
 
 

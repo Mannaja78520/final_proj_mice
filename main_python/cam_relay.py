@@ -244,9 +244,36 @@ def pc_devices(cfg):
     config/faces.json pcCamera. Virtual ones (cfg `skip`) last. Kept a
     minute: each viewer of "pc:" asked again, one more ffmpeg each time."""
     key = repr(cfg.get("list"))
-    when, names = _found.get(key, (0.0, []))
-    if names and time.time() - when < 60:
-        return list(names)
+    when, names = _found.get(key, (0.0, None))
+    if names is not None:
+        # An empty list is re-checked sooner, so a webcam plugged in shows up.
+        # Past that, the last list is returned at once and re-read behind it
+        # (2026-12-01: /api/cameras waited one ffmpeg run, ~50 ms here and
+        # seconds on Windows, on every call while no webcam was found).
+        age = time.time() - when
+        fresh = PC_LIST_FRESH if names else PC_LIST_EMPTY_FRESH
+        if age < fresh:
+            return list(names)
+        if age < fresh + PC_LIST_SERVE_STALE:
+            if _list_lock.acquire(blocking=False):
+                threading.Thread(target=_relist, args=(cfg, key), daemon=True).start()
+            return list(names)
+    return _list_now(cfg, key)
+
+
+PC_LIST_FRESH, PC_LIST_EMPTY_FRESH, PC_LIST_SERVE_STALE = 60, 5, 600
+_list_lock = threading.Lock()
+
+
+def _relist(cfg, key):
+    try:
+        _list_now(cfg, key)
+    finally:
+        _list_lock.release()
+
+
+def _list_now(cfg, key):
+    """Run the `list` command now and remember what it named."""
     try:
         r = subprocess.run(cfg.get("list") or [], capture_output=True, timeout=10,
                            creationflags=NO_WINDOW)
@@ -265,7 +292,8 @@ def pc_relay(cfg, name=""):
     if not cfg.get("run"):
         return None, "config/faces.json has no pcCamera.run to read this PC's camera with"
     if not name:
-        found = pc_devices(cfg)
+        # A remembered "none" is read again: someone may have just plugged one in.
+        found = pc_devices(cfg) or _list_now(cfg, repr(cfg.get("list")))
         if not found:
             return None, "no camera was found on this PC"
         name = found[0]
