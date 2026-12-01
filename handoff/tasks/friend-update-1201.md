@@ -1,16 +1,16 @@
 # Adapt our side to friend's Dec-1 update
 
 Owner: claude
-Updated: 2026-12-01 16:10 +0000
+Updated: 2026-12-01 16:30 +0000
 Branch: claude/project-thread-haaykk
-Last commit: (this checkpoint)
+Last commit: see git log
 Plan: A59-1
 
 ## Goal
 User 2026-12-01: "เพื่อน update git แล้ว pull มาแล้ว ดูแล้วแก้หน่อย". Make mice_system work with the friend's new Face_Regonize (46e958b), check which items of our friend list got done, list what is still theirs as .md. Never edit friend repos.
 
 ## Doing now
-Reading done. Building: (1) partner_launch `env` support + Reconize env (MICE_HUB_URL, GPU lease, hybrid), (2) partners.json testedWith, (3) robot-hub account notice (/health account role + clearer refusal), (4) friend list 2026-12-01 .md. Full QC on PC waits for the NUC benchmark thread (CPU-only timing, do not disturb).
+Code + docs built and quick-checked in the cloud. Waiting: full QC + real friend backend run on the PC after the NUC benchmark thread finishes.
 
 ## File status
 Baseline: origin/main 852fc5a
@@ -18,6 +18,12 @@ Baseline: origin/main 852fc5a
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/friend-update-1201.md` | this file | done | n/a | this checkpoint |
+| `main_python/partner_launch.py`, `main_python/main.py` | `env` in a partner entry reaches the child (`child_env`, `{hub}`, Windows var wins) | done | check_partner_launch 23 ok, 2 sabotages caught (quick, cloud) | see git log |
+| `config/partners.json` | reconize `env` (MICE_HUB_URL, GPU lease, hybrid) + testedWith 46e958b | done | check_partner_launch/version/partners (quick) | see git log |
+| `apps/faces/service.py` | role from /api/auth/me in /health `accountRole`; factory-login refusal says make robot-hub | done | check_faces_login 26 ok, 3 sabotages caught (quick) | see git log |
+| `qc/checks/check_partner_launch.py`, `qc/checks/check_faces_login.py` | new asserts | done | sabotage-proven | see git log |
+| `docs/changelog/entries/2026-12-01-faces-friend-update.md`, `docs/CHANGELOG.md` | entry | done | changelog check ok | see git log |
+| `docs/friend/friend_update_status_2026-12-01.md` | status of friend list + what is left for friend | done | read vs friend code | see git log |
 
 ## Facts found
 - Only Face_Regonize changed (26129fa..46e958b: 16 commits). All-Jao-Games (863255f) and Photobooth (d11cffa) are only our Help commits.
@@ -28,7 +34,7 @@ Baseline: origin/main 852fc5a
 - Friend left open for us: webhook receiver (P3-13a) - not needed, our watcher already gets events by ws + history.
 
 ## Done
-- nothing yet
+- Built + quick checks (above). Not run: full QC, real Reconize (PC).
 
 ## Next
 1. Build items above, quick QC (`python qc/run_qc.py --quiet check_partner_launch check_partner_version check_faces_login`), changelog, sabotage-prove.
