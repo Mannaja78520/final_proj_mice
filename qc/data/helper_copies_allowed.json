@@ -1,0 +1,20 @@
+{
+  "why": "Same-app function copies that stay on purpose (qc/checks/check_one_helper_copy.py). Each entry says why; names are 'file function', no line numbers.",
+  "groups": [
+    {"why": "5-line swallow-the-error wrappers in two unrelated hub modules; an import between them for this would couple speech and audio streaming",
+     "functions": ["main_python/hub_speak.py _quiet_call", "main_python/stream_audio.py _quiet"]},
+    {"why": "each fake serial port in a check models its own board; a shared base class would tie two unrelated fakes together",
+     "functions": ["qc/checks/check_boot_noise.py read", "qc/checks/check_bus_dongle.py read"]},
+    {"why": "each check's throwaway HTTP test server owns its handler class",
+     "functions": ["qc/checks/check_neutral.py _handler", "qc/checks/check_offset.py _handler",
+                   "qc/checks/check_gacha.py do_POST", "qc/checks/check_gacha_stock.py do_POST",
+                   "qc/checks/check_faces_login.py _send", "qc/checks/check_faces_poll.py _send", "qc/lib/fake_friend.py _send",
+                   "qc/checks/check_friend_api.py _post", "qc/checks/check_voice_identify.py _post"]},
+    {"why": "run() restores MICE_VOICE_CONFIG around _run(); the two checks' entry points look alike by design",
+     "functions": ["qc/checks/check_report_pictures.py run", "qc/checks/check_visual_language.py run"]},
+    {"why": "tools/visual/urdf_fk.py is a stand-alone script under tools/visual that does not put tools/ on its path",
+     "functions": ["tools/urdf_parts.py rpy_mat", "tools/visual/urdf_fk.py _rpy"]},
+    {"why": "a 5-line percentile; importing the live job scheduler into the VRAM bench for it would couple the two",
+     "functions": ["tools/bench_vram.py pctl", "tools/jobsched.py _pct"]}
+  ]
+}
