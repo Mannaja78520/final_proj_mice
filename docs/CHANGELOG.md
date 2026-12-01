@@ -38,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the game now serves its own list (games.json at /api/games: result path, name box or field, no-prize ids); the hub reads it and falls back to its own lines; the memory game got a name box. Made on the friend's branch mice-hub-fields with the user's permission (2026-12-01).
   - *Numbers:* fakes only (check_game_prize in a real browser; the game's 28 own tests pass); not tried with the real game on the PC yet.
 
+**Fixed**
+
+- Language check passes again: A Place on earth is a brand name; Voice Help shows its two setting names as code — `qc`
+
 ## 2026-11-27
 
 **New**
