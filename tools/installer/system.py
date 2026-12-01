@@ -1,0 +1,243 @@
+"""Everything that touches the PC or the internet, so a test can swap each one for a fake."""
+import ctypes
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+from .context import CODE
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
+
+class Result:
+    def __init__(self, code, out):
+        self.code, self.out = code, out
+
+    @property
+    def ok(self):
+        return self.code == 0
+
+
+class Runner:
+    """Runs a program, forwards its lines (a progress line ends in \\r, not \\n) and keeps them all."""
+
+    def __init__(self, log=None):
+        self.log = log                                      # callable(str)
+
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
+        self._note("$ " + " ".join(str(c) for c in cmd))
+        try:
+            p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 creationflags=NO_WINDOW if hidden else 0)
+        except OSError as e:
+            self._note("  could not start: %s" % e)
+            return Result(127, str(e))
+        lines, buf, started = [], b"", time.time()
+        while True:
+            ch = p.stdout.read(1)
+            if not ch:
+                break
+            if ch in (b"\n", b"\r"):
+                if buf:
+                    line = buf.decode("utf-8", "replace").rstrip()
+                    buf = b""
+                    lines.append(line)
+                    self._note("  " + line)
+                    if on_line:
+                        on_line(line)
+            else:
+                buf += ch
+            if timeout and time.time() - started > timeout:
+                p.kill()
+                lines.append("(stopped: took longer than %d s)" % timeout)
+                break
+        if buf:
+            lines.append(buf.decode("utf-8", "replace").rstrip())
+        p.wait()
+        return Result(p.returncode, "\n".join(lines))
+
+    def _note(self, line):
+        if self.log:
+            self.log(line)
+
+    def spawn(self, cmd, cwd=None, env=None):
+        """Start a helper the installer will stop itself (a temporary Ollama server)."""
+        self._note("$ (background) " + " ".join(str(c) for c in cmd))
+        return subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=NO_WINDOW)
+
+    def kill(self, proc):
+        """That helper and everything it started."""
+        sys.path.insert(0, str(CODE / "main_python"))
+        import supervisor
+        supervisor.ProcessTree.kill(proc.pid)
+
+    def start_detached(self, cmd, cwd=None, env=None):
+        """Start a program that keeps running after the installer ends (the hub)."""
+        flags = 0
+        if os.name == "nt":
+            flags = 0x00000008 | 0x00000200 | NO_WINDOW        # DETACHED_PROCESS | NEW_PROCESS_GROUP
+        subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=flags, close_fds=True)
+
+
+class Downloader:
+    """A file from the internet, resumable, kept in a cache folder so a re-run never downloads twice."""
+
+    def __init__(self, cache, progress=None, retries=3):
+        self.cache, self.progress, self.retries = Path(cache), progress, retries
+
+    def fetch(self, url, name=None, label=""):
+        self.cache.mkdir(parents=True, exist_ok=True)
+        name = name or url.rstrip("/").rsplit("/", 1)[-1]
+        dest, part = self.cache / name, self.cache / (name + ".part")
+        if dest.exists() and dest.stat().st_size > 0:
+            return dest
+        last = None
+        for attempt in range(self.retries):
+            try:
+                have = part.stat().st_size if part.exists() else 0
+                req = urllib.request.Request(url, headers={"User-Agent": "mice-installer",
+                                                           **({"Range": "bytes=%d-" % have} if have else {})})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    resumed = r.status == 206
+                    length = int(r.headers.get("Content-Length") or 0) + (have if resumed else 0)
+                    done = have if resumed else 0
+                    with open(part, "ab" if resumed else "wb") as f:
+                        while True:
+                            chunk = r.read(1 << 20)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            done += len(chunk)
+                            if self.progress:
+                                self.progress(label or name, done, length)
+                if length and part.stat().st_size < length:
+                    raise OSError("the download stopped early")
+                part.replace(dest)
+                return dest
+            except (OSError, ValueError) as e:
+                last = e
+                time.sleep(2 * (attempt + 1))
+        raise OSError("could not download %s: %s" % (url, last))
+
+    @staticmethod
+    def unzip(archive, dest, strip_top=False):
+        """Extract; strip_top moves the single top folder's contents up (node-v24-win-x64/...)."""
+        dest = Path(dest)
+        tmp = dest.with_name(dest.name + ".extracting")
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        with zipfile.ZipFile(str(archive)) as z:
+            z.extractall(str(tmp))
+        src = tmp
+        if strip_top:
+            kids = list(tmp.iterdir())
+            if len(kids) == 1 and kids[0].is_dir():
+                src = kids[0]
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.move(str(src), str(dest))
+        shutil.rmtree(tmp, ignore_errors=True)
+        return dest
+
+
+class Net:
+    """Is the internet there? Which of the sites we need can this PC reach?"""
+
+    def __init__(self, timeout=8):
+        self.timeout = timeout
+
+    def unreachable(self, urls):
+        bad = []
+        for u in urls:
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "mice-installer"}, method="GET")
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    r.read(256)
+            except urllib.error.HTTPError:
+                pass                                       # the site answered (403 etc.): it is reachable
+            except Exception:                              # noqa: BLE001 - DNS, timeout, proxy, TLS
+                bad.append(u)
+        return bad
+
+    @staticmethod
+    def get_json(url, timeout=5):
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+
+class Hardware:
+    """What this PC has: CPU, memory, GPU makers. Pure reading; the choice lives in steps.Hardware."""
+
+    def probe(self):
+        gpus = self._gpus()
+        return {"cpu": self._cpu(), "threads": os.cpu_count() or 1, "ramGB": round(self._ram_gb(), 1),
+                "gpus": gpus, "nvidiaSmi": bool(self._nvidia_vram())}
+
+    @staticmethod
+    def _powershell(expr):
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", expr], capture_output=True, text=True,
+                                 timeout=20, creationflags=NO_WINDOW).stdout
+        except (OSError, subprocess.SubprocessError):
+            return []
+        return [l.strip() for l in out.splitlines() if l.strip()]
+
+    def _cpu(self):
+        if os.name == "nt":
+            got = self._powershell("(Get-CimInstance Win32_Processor).Name")
+            if got:
+                return re.sub(r"\s+", " ", got[0])
+        import platform
+        return platform.processor() or platform.machine()
+
+    @staticmethod
+    def _ram_gb():
+        if os.name == "nt":
+            class MEM(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("sullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = MEM()
+            m.dwLength = ctypes.sizeof(MEM)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.ullTotalPhys / 1073741824.0
+        try:
+            return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1073741824.0
+        except (ValueError, OSError, AttributeError):
+            return 0.0
+
+    @staticmethod
+    def _nvidia_vram():
+        exe = shutil.which("nvidia-smi")
+        if not exe:
+            return 0.0
+        try:
+            out = subprocess.run([exe, "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                                 capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW).stdout
+            return max(float(x) for x in out.split()) / 1024.0
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return 0.0
+
+    def _gpus(self):
+        """[{name, vendor}] from the hub's own table (config/gpu_vendors.json): one source of truth."""
+        sys.path.insert(0, str(CODE / "main_python"))
+        import resource_hardware as hw
+        found = hw.classify_adapters(hw.adapter_names(), hw.load_vendors())
+        return [{"name": g["name"], "vendor": g["vendor"], "cudaRuntime": g.get("cudaRuntime", False)} for g in found]
+
+    def vram_nvidia(self):
+        return self._nvidia_vram()

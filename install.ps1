@@ -1,0 +1,164 @@
+# MICE one-command installer (bootstrap). ASCII only on purpose: Thai text is written as
+# \uXXXX escapes so it survives `irm | iex` and any file encoding.
+#
+#   irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex
+#
+# What it does: checks the internet, makes sure Git and Python 3.13 exist (winget, else a
+# direct download), gets the MICE program into <root>\mice_system, then hands over to
+# tools\install_mice.py which does everything else in plain language. Safe to run again.
+# Options are environment variables set BEFORE the command (iex cannot take parameters):
+#   $env:MICE_ROOT = 'D:\Mice'        install folder (default C:\Mice)
+#   $env:MICE_BRANCH = 'main'         which version of the program
+#   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
+& {
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'            # Invoke-WebRequest is 10x faster without its bar
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+    try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
+    $env:PYTHONUTF8 = '1'
+
+    $Repo   = 'Mannaja78520/final_proj_mice'
+    $Branch = if ($env:MICE_BRANCH) { $env:MICE_BRANCH } else { 'main' }
+    $Root   = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\Mice' }
+    $Ours   = Join-Path $Root 'mice_system'
+    $PyUrl  = 'https://www.python.org/ftp/python/3.13.12/python-3.13.12-amd64.exe'
+
+    $M = @{
+    intro = @{ th = [regex]::Unescape('\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e15\u0e23\u0e35\u0e22\u0e21\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07 MICE \u0e1a\u0e19\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e19\u0e35\u0e49...'); en = 'Getting ready to install MICE on this PC...' }
+    net = @{ th = [regex]::Unescape('\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2d\u0e34\u0e19\u0e40\u0e17\u0e2d\u0e23\u0e4c\u0e40\u0e19\u0e47\u0e15: \u0e15\u0e48\u0e2d\u0e2a\u0e32\u0e22\u0e2b\u0e23\u0e37\u0e2d WiFi \u0e41\u0e25\u0e49\u0e27\u0e23\u0e31\u0e19\u0e04\u0e33\u0e2a\u0e31\u0e48\u0e07\u0e40\u0e14\u0e34\u0e21\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07 \u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2d\u0e30\u0e44\u0e23\u0e16\u0e39\u0e01\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19'); en = 'There is no internet: connect a cable or WiFi and run the same command again. Nothing has been changed' }
+    tools = @{ th = [regex]::Unescape('\u0e01\u0e33\u0e25\u0e31\u0e07\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e21\u0e37\u0e2d\u0e17\u0e35\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e43\u0e0a\u0e49 ({what}) \u0e16\u0e49\u0e32\u0e21\u0e35\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07\u0e16\u0e32\u0e21\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c \u0e43\u0e2b\u0e49\u0e01\u0e14\u0e43\u0e0a\u0e48 (Yes)'); en = 'Installing the tools needed ({what}). If a window asks for permission, press Yes' }
+    code = @{ th = [regex]::Unescape('\u0e01\u0e33\u0e25\u0e31\u0e07\u0e14\u0e32\u0e27\u0e19\u0e4c\u0e42\u0e2b\u0e25\u0e14\u0e42\u0e1b\u0e23\u0e41\u0e01\u0e23\u0e21 MICE...'); en = 'Downloading the MICE program...' }
+    nogit = @{ th = [regex]::Unescape('\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07 Git \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 \u0e08\u0e30\u0e14\u0e32\u0e27\u0e19\u0e4c\u0e42\u0e2b\u0e25\u0e14\u0e41\u0e1a\u0e1a\u0e44\u0e1f\u0e25\u0e4c zip \u0e41\u0e17\u0e19 (\u0e2d\u0e31\u0e1b\u0e40\u0e14\u0e15\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34\u0e08\u0e30\u0e43\u0e0a\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49)'); en = 'Git could not be installed, using a zip download instead (automatic update will not work)' }
+    nopy = @{ th = [regex]::Unescape('\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07 Python \u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e25\u0e2d\u0e07\u0e23\u0e31\u0e19\u0e04\u0e33\u0e2a\u0e31\u0e48\u0e07\u0e40\u0e14\u0e34\u0e21\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07 \u0e2b\u0e23\u0e37\u0e2d\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07 Python 3.13 \u0e40\u0e2d\u0e07 \u0e41\u0e25\u0e49\u0e27\u0e23\u0e31\u0e19\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07'); en = 'Python could not be installed. Run the same command again, or install Python 3.13 yourself and run it again' }
+    go = @{ th = [regex]::Unescape('\u0e44\u0e14\u0e49\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e21\u0e37\u0e2d\u0e04\u0e23\u0e1a\u0e41\u0e25\u0e49\u0e27 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e23\u0e34\u0e48\u0e21\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e08\u0e23\u0e34\u0e07...'); en = 'All tools are ready, starting the real install...' }
+    fail = @{ th = [regex]::Unescape('\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e41\u0e15\u0e48\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2d\u0e30\u0e44\u0e23\u0e40\u0e2a\u0e35\u0e22: \u0e23\u0e31\u0e19\u0e04\u0e33\u0e2a\u0e31\u0e48\u0e07\u0e40\u0e14\u0e34\u0e21\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e44\u0e14\u0e49\u0e40\u0e25\u0e22 \u0e21\u0e31\u0e19\u0e08\u0e30\u0e17\u0e33\u0e15\u0e48\u0e2d\u0e08\u0e32\u0e01\u0e17\u0e35\u0e48\u0e04\u0e49\u0e32\u0e07'); en = 'The install did not finish, but nothing is broken: run the same command again, it continues where it stopped' }
+    }
+
+    function Say([string]$key, [string]$what = '') {
+        foreach ($l in 'th', 'en') { Write-Host ('  ' + ($M[$key][$l] -replace '\{what\}', $what)) }
+    }
+    function Refresh-Path {
+        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+    }
+    function Run-Quiet([string]$exe, [string[]]$arguments) {
+        $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+        return $p.ExitCode
+    }
+
+    try {
+    Write-Host ''
+    Say 'intro'
+    if (-not [Environment]::Is64BitOperatingSystem) { throw 'This installer needs 64-bit Windows 10 or 11.' }
+
+    # 1. internet
+    $online = $false
+    foreach ($u in 'https://github.com', 'https://www.python.org') {
+        try { Invoke-WebRequest -Uri $u -UseBasicParsing -Method Head -TimeoutSec 15 | Out-Null; $online = $true; break } catch { }
+    }
+    if (-not $online) { Say 'net'; return }
+
+    New-Item -ItemType Directory -Force -Path $Root | Out-Null
+
+    # 2. Git (optional: without it the program comes as a zip)
+    function Find-Git {
+        $g = Get-Command git -ErrorAction SilentlyContinue
+        if ($g) { return $g.Source }
+        foreach ($p in "$env:ProgramFiles\Git\cmd\git.exe", "${env:ProgramFiles(x86)}\Git\cmd\git.exe",
+                       "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe", "$Root\.tools\git\cmd\git.exe") {
+            if (Test-Path $p) { return $p }
+        }
+        return $null
+    }
+    $git = Find-Git
+    if (-not $git) {
+        Say 'tools' 'Git'
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            try { Run-Quiet 'winget' @('install', '--id', 'Git.Git', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
+            Refresh-Path; $git = Find-Git
+        }
+    }
+    if (-not $git) {                                     # MinGit: a zip, no installer, no admin rights
+        try {
+            $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/git-for-windows/git/releases/latest' -Headers @{ 'User-Agent' = 'mice-installer' }
+            $asset = $rel.assets | Where-Object { $_.name -match '^MinGit-[\d.]+-64-bit\.zip$' } | Select-Object -First 1
+            if ($asset) {
+                $zip = Join-Path $env:TEMP $asset.name
+                Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -UseBasicParsing
+                Expand-Archive -Path $zip -DestinationPath "$Root\.tools\git" -Force
+                $git = Find-Git
+            }
+        } catch { }
+    }
+    if (-not $git) { Say 'nogit' }
+
+    # 3. Python 3.10 - 3.13 (a newer one may lack wheels for the voice packages)
+    function Find-Python {
+        $cands = @()
+        foreach ($v in '3.13', '3.12', '3.11', '3.10') {
+            $py = Get-Command py -ErrorAction SilentlyContinue
+            if ($py) { try { $e = (& $py.Source "-$v" -c 'import sys;print(sys.executable)' 2>$null); if ($e) { $cands += $e } } catch { } }
+        }
+        foreach ($v in '313', '312', '311', '310') {
+            $cands += "$env:LOCALAPPDATA\Programs\Python\Python$v\python.exe", "$env:ProgramFiles\Python$v\python.exe"
+        }
+        $c = Get-Command python -ErrorAction SilentlyContinue
+        if ($c) { $cands += $c.Source }
+        foreach ($p in $cands) {
+            if (-not $p -or $p -match 'WindowsApps' -or -not (Test-Path $p)) { continue }   # skip the Microsoft Store stub
+            try {
+                # no double quotes inside the code: Windows PowerShell 5.1 strips them when it calls a program
+                $ver = (& $p -c 'import sys;print(sys.version_info[0]*100+sys.version_info[1])' 2>$null)
+                if ($ver -match '^3(10|11|12|13)$') { return $p }
+            } catch { }
+        }
+        return $null
+    }
+    $python = Find-Python
+    if (-not $python) {
+        Say 'tools' 'Python 3.13'
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            try { Run-Quiet 'winget' @('install', '--id', 'Python.Python.3.13', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
+            Refresh-Path; $python = Find-Python
+        }
+        if (-not $python) {
+            $exe = Join-Path $env:TEMP 'python-installer.exe'
+            Invoke-WebRequest -Uri $PyUrl -OutFile $exe -UseBasicParsing
+            Run-Quiet $exe @('/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_launcher=1', 'Include_test=0', 'Shortcuts=0') | Out-Null
+            Refresh-Path; $python = Find-Python
+        }
+    }
+    if (-not $python) { Say 'nopy'; return }
+
+    # 4. the program itself
+    Say 'code'
+    if (Test-Path "$Ours\.git") {
+        if ($git) { try { & $git -C $Ours pull --ff-only | Out-Host } catch { Write-Host '  (could not update; using the copy that is here)' } }
+    } elseif ($git) {
+        & $git clone --depth 1 --branch $Branch "https://github.com/$Repo.git" $Ours | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
+    } else {
+        if (Test-Path "$Ours\tools\install_mice.py") {
+            Write-Host '  (using the copy that is here)'
+        } else {
+            $zip = Join-Path $env:TEMP 'mice.zip'
+            $tmp = Join-Path $env:TEMP 'mice_unzip'
+            if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+            Invoke-WebRequest -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $zip -UseBasicParsing
+            Expand-Archive -Path $zip -DestinationPath $tmp -Force
+            Move-Item -Path (Get-ChildItem $tmp | Select-Object -First 1).FullName -Destination $Ours
+        }
+    }
+    if (-not (Test-Path "$Ours\tools\install_mice.py")) { throw 'the program files are missing' }
+
+    # 5. hand over
+    Say 'go'
+    $extra = @()
+    if ($env:MICE_ARGS) { $extra = $env:MICE_ARGS -split '\s+' | Where-Object { $_ } }
+    if ($git) { $env:Path = "$(Split-Path $git -Parent);$env:Path" }
+    & $python "$Ours\tools\install_mice.py" --root $Root @extra
+    if ($LASTEXITCODE -ne 0) { Say 'fail' }
+    } catch {
+        Write-Host ('  ' + $_.Exception.Message)
+        Say 'fail'
+    }
+}

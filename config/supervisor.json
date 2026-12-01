@@ -1,0 +1,45 @@
+{
+  // ALWAYS-ON HUB (user 2026-12-01: the venue PC runs for days; soak test on an
+  // MSI Cubi NUC). Read by main_python/supervisor.py, which starts the hub, brings
+  // it back when it stops or hangs, rotates its log and keeps the disk from filling.
+  // Every number is a setting. 0 or "" turns that guard off.
+
+  "hubPort": 8642,
+  "healthUrl": "http://127.0.0.1:{port}/api/version",
+  "healthEverySeconds": 30,
+  "healthFailsToRestart": 4,
+  "startGraceSeconds": 120,
+
+  // Restart after a stop: wait 2 s, then 4, 8 ... up to the cap. A hub that ran
+  // stableSeconds in a row starts the count again (a crash loop never spins fast).
+  "backoffStartSeconds": 2,
+  "backoffMaxSeconds": 60,
+  "stableSeconds": 600,
+
+  // Memory: a hub (and its helpers) that grows past this for several checks in a
+  // row is restarted on purpose before Windows starts swapping. MB.
+  "maxMemoryMB": 4096,
+  "memoryChecksToRestart": 3,
+
+  // One planned restart a day at a quiet hour ("HH:MM" local time), a cheap guard
+  // against slow leaks in a PC that is never switched off. "" = never.
+  "dailyRestartAt": "04:30",
+
+  // Log: the hub's own output, rotated by size. Files: hub.log, hub.log.1 ...
+  "logFolder": ".local/logs",
+  "logMaxMB": 5,
+  "logKeep": 8,
+
+  // Disk: when the drive has less than this free, old logs and temp files are removed.
+  // Only the folders below are touched; projects, sequences, shows and databases never are.
+  "minFreeGB": 3,
+  "pruneEveryMinutes": 30,
+  "prune": [
+    { "folder": ".local/logs", "match": "*.log*", "olderThanDays": 14 },
+    { "folder": ".local/tmp", "match": "*", "olderThanDays": 2 },
+    { "folder": "_out", "match": "*", "olderThanDays": 14 }
+  ],
+
+  // A small status file the Help page and a person can read.
+  "statusFile": ".local/logs/supervisor_status.json"
+}

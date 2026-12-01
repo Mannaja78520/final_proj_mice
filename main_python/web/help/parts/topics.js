@@ -8,7 +8,7 @@ const HELP_GROUPS = [
   {id: "use", label: "Use it", topics: [
     ["hub", "MICE Hub"], ["modsite", "A module's own page"], ["accounts", "Accounts"]]},
   {id: "build", label: "Build and set up", topics: [
-    ["firmware", "Board setup"], ["lift", "Lift module"], ["nong", "Nong module"]]},
+    ["install", "Install on a new PC"], ["firmware", "Board setup"], ["lift", "Lift module"], ["nong", "Nong module"]]},
   {id: "wrong", label: "When something is wrong", topics: [
     ["qc", "Check the system"], ["transports", "Connections"], ["commands", "Robot commands"],
     ["files", "Files & formats"]]},
