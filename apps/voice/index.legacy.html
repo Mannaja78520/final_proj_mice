@@ -1214,14 +1214,33 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
       clearTimeout(timer);
       if (rec.state === "recording") rec.stop();
     };
+    const conv = this.cfg && this.cfg.conversation || {};
+    const endMs = Number(conv.endSilenceMs) > 0 ? Number(conv.endSilenceMs) : 1500;
+    const earlyMs = conv.earlyHearMs === void 0 ? 500 : Number(conv.earlyHearMs) || 0;
+    let early = null, wantEarly = null;
+    const dropEarly = () => {
+      if (early) {
+        early.stop.abort();
+        early = null;
+      }
+    };
     rec.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
+      if (wantEarly === null) return;
+      const asked = wantEarly;
+      wantEarly = null;
+      if (settled || asked !== lastSpeech || !chunks.length) return;
+      const stop = new AbortController();
+      early = { speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal) };
     };
     rec.onstop = () => {
       if (settled) return;
       settled = true;
       clean();
-      resolve(new Blob(discarded || firstSpeech === null ? [] : chunks));
+      const keep = !(discarded || firstSpeech === null);
+      if (keep && early) this.convEarly = early;
+      else dropEarly();
+      resolve(new Blob(keep ? chunks : []));
     };
     rec.onerror = (e) => {
       if (settled) return;
@@ -1246,12 +1265,30 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
       if (!this.convRms(analyser)) {
         if (firstSpeech === null) firstSpeech = now;
         lastSpeech = now;
+        if (early && early.speech !== lastSpeech) dropEarly();
       }
-      if (firstSpeech === null ? now - opened >= 1e4 : now - firstSpeech >= durationMs || now - lastSpeech >= 1500) return finish();
+      if (firstSpeech === null ? now - opened >= 1e4 : now - firstSpeech >= durationMs || now - lastSpeech >= endMs) return finish();
+      if (earlyMs > 0 && lastSpeech !== null && !early && wantEarly === null && rec.requestData && now - lastSpeech >= earlyMs) {
+        wantEarly = lastSpeech;
+        try {
+          rec.requestData();
+        } catch (e) {
+          wantEarly = null;
+        }
+      }
       timer = setTimeout(tick, 100);
     };
     tick();
     return result;
+  }
+  // One clip to the helper: its answer as JSON. Used for the early hearing,
+  // which may be thrown away, so it never shows anything itself.
+  hearClip(blob, signal) {
+    const langParam = this.autoDetect ? "auto" : this.askLang;
+    return fetch(
+      "/api/voice/transcribe?lang=" + encodeURIComponent(langParam),
+      { method: "POST", body: blob, signal }
+    ).then((r) => r.json());
   }
   async convListenOnce() {
     let stream, ctx, analyser, source;
@@ -1305,13 +1342,18 @@ const _VoiceApp = class _VoiceApp extends (typeof Mice !== "undefined" && Mice.A
         }
         this.$("wait").textContent = "listening…";
         let r;
+        const early = this.convEarly;
+        this.convEarly = null;
+        if (early) {
+          const stopEarly = () => early.stop.abort();
+          signal.addEventListener("abort", stopEarly, { once: true });
+          r = await early.heard.catch(() => null);
+          signal.removeEventListener("abort", stopEarly);
+          if (signal.aborted) break;
+          if (r && !r.ok) r = null;
+        }
         try {
-          const langParam = this.autoDetect ? "auto" : this.askLang;
-          r = await fetch("/api/voice/transcribe?lang=" + encodeURIComponent(langParam), {
-            method: "POST",
-            body: blob,
-            signal
-          }).then((r2) => r2.json());
+          if (!r) r = await this.hearClip(blob, signal);
         } catch (e) {
           if (e.name === "AbortError") break;
           this.say("The voice helper stopped answering.");

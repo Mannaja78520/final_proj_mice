@@ -587,6 +587,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _answer(self, out):
+        """An /ask answer: its sound starts now (Brain.pre_speak), then the JSON goes."""
+        self.brain.pre_speak(out.get("answer"), out.get("lang") or "", out.get("audio"))
+        return self._json(out)
+
     def refuse_web(self):
         """True when the request was refused (and answered)."""
         why = web_page_refused(self.headers)
@@ -857,7 +862,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                        "lang": asked_lang or (detect_lang(read_target) if auto_detect else eff_lang)}
                 if person:
                     out["person"] = person
-                return self._json(out)
+                return self._answer(out)
             # A NEW verse skips the saved answers: the saved poem used to win
             # on the word "กลอน", and the model's greeting was spoken as one.
             if intents.wants_new_verse(text):
@@ -869,7 +874,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 out = {"ok": True, "answer": reply, "source": "verse", "lang": eff_lang}
                 if person:
                     out["person"] = person
-                return self._json(out)
+                return self._answer(out)
 
             hit, score = self.brain.match_faq(question, lang=eff_lang)
             if hit:
@@ -891,7 +896,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                         out[k] = hit[k]
                 if getattr(self.brain, "profiles", None):
                     out["profile"] = self.brain.profiles.active
-                return self._json(out)
+                return self._answer(out)
             # Grey zone: close enough to suspect, not close enough to trust.
             # Asking again beats a confident wrong answer to a visitor.
             again = float(self.brain.cfg.get("faqAskAgain", 0))
@@ -909,7 +914,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                    "lang": eff_lang}
             if person:
                 out["person"] = person
-            return self._json(out)
+            return self._answer(out)
         except Exception as e:                      # noqa: BLE001
             return self._json({"ok": False,
                                "error": "the answer failed: %s: %s"

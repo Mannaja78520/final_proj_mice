@@ -964,11 +964,33 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     clearTimeout(timer);
     if (rec.state === "recording") rec.stop();
   };
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  // HEAR EARLY (2026-12-01): the end of a question is only known after
+  // endSilenceMs of quiet, and hearing used to start after that. Now the
+  // words so far go to the helper once the quiet reaches earlyHearMs; if the
+  // visitor speaks again that guess is thrown away, so only a clip that ends
+  // in the same silence is ever used. conversation.earlyHearMs 0 = off.
+  const conv = (this.cfg && this.cfg.conversation) || {};
+  const endMs = Number(conv.endSilenceMs) > 0 ? Number(conv.endSilenceMs) : 1500;
+  const earlyMs = conv.earlyHearMs === undefined ? 500 : Number(conv.earlyHearMs) || 0;
+  let early = null, wantEarly = null;     // wantEarly = the last speech it was asked after
+  const dropEarly = () => { if (early) { early.stop.abort(); early = null; } };
+  rec.ondataavailable = e => {
+    if (e.data.size) chunks.push(e.data);
+    if (wantEarly === null) return;
+    const asked = wantEarly;
+    wantEarly = null;
+    // Spoken again since it was asked: these chunks miss words, never send them.
+    if (settled || asked !== lastSpeech || !chunks.length) return;
+    const stop = new AbortController();
+    early = {speech: asked, stop, heard: this.hearClip(new Blob(chunks.slice()), stop.signal)};
+  };
   rec.onstop = () => {
     if (settled) return;
     settled = true; clean();
-    resolve(new Blob(discarded || firstSpeech === null ? [] : chunks));
+    const keep = !(discarded || firstSpeech === null);
+    if (keep && early) this.convEarly = early;     // the tick drops any guess spoken over
+    else dropEarly();
+    resolve(new Blob(keep ? chunks : []));
   };
   rec.onerror = e => {
     if (settled) return;
@@ -984,13 +1006,27 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     if (!this.convRms(analyser)) {
       if (firstSpeech === null) firstSpeech = now;
       lastSpeech = now;
+      if (early && early.speech !== lastSpeech) dropEarly();   // they went on talking
     }
     if (firstSpeech === null ? now - opened >= 10000
-        : now - firstSpeech >= durationMs || now - lastSpeech >= 1500) return finish();
+        : now - firstSpeech >= durationMs || now - lastSpeech >= endMs) return finish();
+    if (earlyMs > 0 && lastSpeech !== null && !early && wantEarly === null && rec.requestData
+        && now - lastSpeech >= earlyMs) {
+      wantEarly = lastSpeech;
+      try { rec.requestData(); } catch (e) { wantEarly = null; }
+    }
     timer = setTimeout(tick, 100);
   };
   tick();
   return result;
+}
+
+// One clip to the helper: its answer as JSON. Used for the early hearing,
+// which may be thrown away, so it never shows anything itself.
+  hearClip(blob, signal){
+  const langParam = this.autoDetect ? "auto" : this.askLang;
+  return fetch("/api/voice/transcribe?lang=" + encodeURIComponent(langParam),
+               {method: "POST", body: blob, signal}).then(r => r.json());
 }
 
   async convListenOnce(){
@@ -1046,13 +1082,21 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       continue;
     }
 
-    // 1. Transcribe
+    // 1. Transcribe (or take the early hearing of the same words, if it held)
     this.$("wait").textContent = "listening…";
     let r;
+    const early = this.convEarly;
+    this.convEarly = null;
+    if (early) {
+      const stopEarly = () => early.stop.abort();
+      signal.addEventListener("abort", stopEarly, {once: true});
+      r = await early.heard.catch(() => null);
+      signal.removeEventListener("abort", stopEarly);
+      if (signal.aborted) break;
+      if (r && !r.ok) r = null;            // a failed guess: hear the whole clip
+    }
     try {
-      const langParam = this.autoDetect ? "auto" : this.askLang;
-      r = await fetch("/api/voice/transcribe?lang=" + encodeURIComponent(langParam), {
-              method:"POST", body:blob, signal}).then(r=>r.json());
+      if (!r) r = await this.hearClip(blob, signal);
     } catch(e) {
       if (e.name === "AbortError") break;
       this.say("The voice helper stopped answering.");

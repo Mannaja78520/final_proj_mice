@@ -30,6 +30,11 @@ import itertools                                      # noqa: E402
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 _tmp_seq = itertools.count()                        # one temp name per writer
+_VOICE_DOWN = {}      # Edge voice -> when a stand-in last had to speak for it
+_STAND_IN = threading.local()   # .spoke: this thread's last line was a stand-in's
+# A stand-in's line is not cached as the chosen voice, but kept here briefly:
+# /say right after /ask's pre-speak made it twice without this (2026-12-01).
+_RECENT, RECENT_SECONDS = {}, 120
 EMOJI_RE = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2300-\u23FF\u2B50\u200D\uFE0F]")
 RATE_RE = re.compile(r"^[+-]\d{1,3}%$")
 PITCH_RE = re.compile(r"^[+-]\d{1,3}Hz$")
@@ -120,6 +125,12 @@ def voice_lang(name):
     m = re.match(r"^([a-z]{2,3})-[A-Za-z]{2,4}-", str(name or ""))
     return m.group(1) if m else ""
 
+
+
+def _recent(path):
+    """A stand-in's line made in the last RECENT_SECONDS, else None."""
+    got = _RECENT.get(str(path))
+    return got[1] if got and time.time() - got[0] < RECENT_SECONDS else None
 
 class Speaker:
     """Which voice, in which manner, made once and cached; plus the scenario that picks them."""
@@ -415,7 +426,8 @@ class Speaker:
         # The speaking manner (A45-25): what it changes depends on the
         # service, read from its `styles` capability - never assumed.
         skey, sty = self.style_choice(style)
-        self._style_done = {"style": skey, "how": "", "by": ""}
+        if not prebuild:                    # a sweep or pre-speak never changes what the page shows
+            self._style_done = {"style": skey, "how": "", "by": ""}
         order = self.speak_order(skey, who)
 
         def one(pid, prov):
@@ -428,7 +440,8 @@ class Speaker:
             langs = sjob.get("languages")
             if langs and (lang or main_lang(text)) not in langs:
                 return None, "it speaks only %s" % ", ".join(langs)
-            self._style_done = {"style": skey, "how": how, "by": pid}
+            if not prebuild:
+                self._style_done = {"style": skey, "how": how, "by": pid}
             r, p = (self.style_steps(rate, pitch, sty) if how == "prosody" else (rate, pitch))
             tag = ("|style=%s:%s" % (skey, how)) if skey else ""   # never replay another manner
             if kind == "local":
@@ -486,6 +499,28 @@ class Speaker:
             else:
                 self._heard = {"natural": False, "why": "this PC's own voice is chosen"}
         return got, why
+
+    def pre_speak(self, text, lang="", clip=None):
+        """Start making the sound of an answer the moment it exists.
+
+        The page asks for it (/say) only after it has the answer and shown it:
+        that round trip, and on a TV its drawing, came before the voice was
+        even asked (2026-12-01). The sound is made with the same voice and
+        cache key /say uses, so /say then finds it ready or waits for this
+        one instead of asking twice. `prebuild` = a guess never spends a
+        service's small daily allowance and never changes what the page
+        reports. tts.preSpeak false = off. True when one was started."""
+        tcfg = self.cfg.get("tts") or {}
+        if clip or not (text or "").strip() or not tcfg.get("enabled") or not tcfg.get("preSpeak"):
+            return False
+
+        def run():
+            try:
+                self.say(text, lang or "", prebuild=True)
+            except Exception as e:                              # noqa: BLE001
+                print("[voice] pre-speak:", e)
+        threading.Thread(target=run, name="pre-speak", daemon=True).start()
+        return True
 
     def styles(self):
         """config/voice_styles.json, re-read when it changes on disk."""
@@ -759,7 +794,7 @@ class Speaker:
         keep it. A background line leaves one slot for a visitor."""
         path = self._cache_path(ident, text, rate=rate, pitch=pitch)
         self._made.path = path               # what the saved-answer sweep keeps
-        got = self._cached(path, ident)
+        got = self._cached(path, ident) or _recent(path)
         if got:
             return got, None
         with self._tts_lock:
@@ -770,12 +805,21 @@ class Speaker:
             entry[1] += 1
         try:
             with entry[0], self._tts_slots:
-                got = self._cached(path, ident)
+                got = self._cached(path, ident) or _recent(path)
                 if got:
                     return got, None
+                _STAND_IN.spoke = False
                 data, why = make()
                 if not data:
                     return None, why
+                if getattr(_STAND_IN, "spoke", False):
+                    # Another voice stood in: never replay it as the chosen one later.
+                    _STAND_IN.spoke = False
+                    now = time.time()
+                    for k in [k for k, (t, _) in _RECENT.items() if now - t > RECENT_SECONDS]:
+                        _RECENT.pop(k, None)
+                    _RECENT[str(path)] = (now, data)
+                    return data, None
                 if providers.silent(data):
                     # A header and no sound (the Windows voice on the PC test,
                     # 2026-10-19: 46 bytes, sent as "spoken"). Silence is a
@@ -801,6 +845,17 @@ class Speaker:
         pitch go as arguments, so the old "--rate -10%" trap (A42-1) cannot
         come back. A bounded spare request shortens stalls before audio
         arrives; both timings are provider settings.
+
+        A VOICE THAT STOPPED ANSWERING (2026-12-01): th-TH-PremwadeeNeural
+        failed 7 of 8 requests (ConnectionClosedBeforeAudio after 16.6 s;
+        cloud and PC alike) while th-TH-NiwatNeural answered 8 of 8 in
+        0.7-1.3 s. Each Thai line waited for the 10 s timeout and then the
+        flat Windows voice spoke it (PC: /say p50 7.3 s, p95 10.9 s). Now the
+        language's fallbackVoices voice joins the race after
+        fallbackAfterSeconds, or at once when the chosen voice fails; a voice
+        beaten that way is skipped for voiceDownSeconds, then tried again,
+        so the chosen voice comes back by itself. A stand-in's line is not
+        cached under the chosen voice.
         """
         try:
             import asyncio
@@ -815,66 +870,82 @@ class Speaker:
         if pitch:
             kw["pitch"] = pitch
 
-        async def go():
+        async def go(v):
             out = bytearray()
-            async for ch in edge_tts.Communicate(clean, voice, **kw).stream():
+            async for ch in edge_tts.Communicate(clean, v, **kw).stream():
                 if ch.get("type") == "audio":
                     out += ch.get("data") or b""
             return bytes(out)
         job = self.service("edge")["jobs"]["speak"]
         hedge = max(0.001, float(job["hedgeSeconds"]))
         timeout = max(hedge, float(job["timeoutSeconds"]))
+        alt_after = float(job.get("fallbackAfterSeconds") or 0)
+        down_for = float(job.get("voiceDownSeconds") or 0)
+        alts = (self.cfg.get("tts") or {}).get("fallbackVoices") or {}
+        alt = next((v for v in alts.get(voice.split("-")[0], ()) if v != voice and v not in _tried), None)
+        down = bool(alt and down_for and time.time() - _VOICE_DOWN.get(voice, -1e18) < down_for)
+        # (start after s, voice): the chosen voice and one spare of it, then the stand-in.
+        if not alt or not alt_after:
+            plan = [(0.0, voice), (hedge, voice)]
+        elif down:
+            plan = [(0.0, alt), (hedge, alt), (hedge * 2, voice)]
+        else:
+            plan = [(0.0, voice), (hedge, voice), (alt_after, alt)]
 
         async def race():
-            # Some Edge requests stall before their first byte. Start at most
-            # one spare after the configured wait, or immediately on failure.
-            # Only a complete, nonempty response wins; always close the loser.
-            pending = {asyncio.create_task(go())}
-            tasks = set(pending)
+            # Only a complete, nonempty response wins; always close the losers.
             loop = asyncio.get_running_loop()
             started = loop.time()
-            spare = False
+            todo = list(plan)
+            tasks, pending, who = set(), set(), {}
             err = "no sound came back"
             try:
-                while pending:
-                    left = timeout - (loop.time() - started)
-                    if left <= 0:
-                        return None, "the natural voice timed out"
-                    wait = left if spare else min(left, max(0, hedge - (loop.time() - started)))
-                    done, pending = await asyncio.wait(pending, timeout=wait,
+                while todo or pending:
+                    now = loop.time() - started
+                    if now >= timeout:
+                        return None, None, "the natural voice timed out"
+                    # Everything running failed: start the next one now, not on its clock.
+                    while todo and (todo[0][0] <= now or not pending):
+                        _, v = todo.pop(0)
+                        task = asyncio.create_task(go(v))
+                        who[task] = v
+                        tasks.add(task)
+                        pending.add(task)
+                    nxt = (todo[0][0] - now) if todo else timeout - now
+                    done, pending = await asyncio.wait(pending, timeout=max(0.0, min(nxt, timeout - now)),
                                                        return_when=asyncio.FIRST_COMPLETED)
                     for task in done:
                         try:
                             got = task.result()
                             if not providers.silent(got):
-                                return got, None
+                                return got, who[task], None
                         except Exception as e:                      # noqa: BLE001
                             err = "%s: %s" % (e.__class__.__name__, e)
-                    if not spare:
-                        task = asyncio.create_task(go())
-                        pending.add(task)
-                        tasks.add(task)
-                        spare = True
-                return None, err
+                return None, None, err
             finally:
                 for task in tasks:
                     if not task.done():
                         task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
 
-        got, why = asyncio.run(race())
-        if got or "NoAudioReceived" not in (why or ""):
+        got, by, why = asyncio.run(race())
+        if got and by == voice:
+            _VOICE_DOWN.pop(voice, None)
+        elif got:
+            _VOICE_DOWN[voice] = time.time()
+            _STAND_IN.spoke = True
+        if got or "NoAudioReceived" not in (why or "") or alt_after:
             return got, why
         # The service answers nothing for one voice while others work (PC,
         # 2026-11-21: th-TH-PremwadeeNeural failed, th-TH-NiwatNeural did with
         # the same text and edge-tts 7.3.1). A line in another voice of the same
         # language beats silence; the list is data (config/voice.json tts.fallbackVoices).
         tried = tuple(_tried) + (voice,)
-        alts = (self.cfg.get("tts") or {}).get("fallbackVoices") or {}
         for alt in alts.get(voice.split("-")[0], ()):
             if alt not in tried:
                 got2, why2 = self._edge_speak(alt, text, rate, pitch, tried)
                 if got2:
+                    _STAND_IN.spoke = True
                     return got2, None
         return got, why
 

@@ -209,7 +209,12 @@
   },
   "oneVoice": "",
   "mixedVoice": "",
-  "style": "friendly"
+  "style": "friendly",
+  "preSpeak": true
+ },
+ "conversation": {
+  "endSilenceMs": 1500,
+  "earlyHearMs": 500
  },
  "face": {
   "on": true,

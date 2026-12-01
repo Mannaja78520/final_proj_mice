@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-PR #296 ready + auto-merge label; waiting for GitHub to merge. PC full QC on f90f9cb: 11094 passed, 2 failed (check_voice_stt also fails on main; check_voice_identify passes alone and on main = parallel-load flake). 7 checks flaky only in the parallel run (video_page, freeze_stop, studio_library_audio, key_clock, gesture_make, safe_path, safe_motion).
+Round 2 PR #297 done: PC full QC 11193 passed on 71cdb36; ready + auto-merge. Next idea (not started): stream the local model's answer sentence by sentence into speech (biggest remaining tail: model answers p95 ~7 s, 2026-11-27 KV records).
 
 ## File status
 Baseline: 6da5d6a (origin/main)
