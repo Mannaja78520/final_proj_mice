@@ -239,6 +239,10 @@ class OllamaStep(Step):
         path = self.ctx.local / "local_ai.json"
         cur = self.ctx.read_json(path)
         cur["modelsDir"] = str(models)
+        host = self.cfg["ollama"]["host"]
+        import registry
+        if host != registry.load(CODE / "config" / "local_ai.json").get("host"):   # only when this PC uses another port (tests)
+            cur["host"] = host
         models.mkdir(parents=True, exist_ok=True)
         self.ctx.save_json(path, cur)
 

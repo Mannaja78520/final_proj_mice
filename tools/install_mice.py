@@ -6,7 +6,7 @@
     python tools/install_mice.py --dry-run          show the steps only
     python tools/install_mice.py --only models      run only these steps (comma list); --skip x,y leaves some out
     python tools/install_mice.py --lang en          English words (default Thai)
-    --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start
+    --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
 
 Safe to run again at any time: every step checks the disk first and skips what is done.
 Design and the list of steps: docs/INSTALL.md, tools/installer/.
@@ -30,10 +30,13 @@ def build(argv=None):
     ap.add_argument("--only", default="")
     ap.add_argument("--skip", default="")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--ollama-host", default="", help="host:port for this PC's Ollama (default from config/install.json)")
     for flag in ("autostart", "keep-awake", "friend-apps", "models", "start"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
     config = registry.load(CODE / "config" / "install.json")
+    if a.ollama_host:
+        config["ollama"]["host"] = a.ollama_host
     opt = Options(lang=a.lang, only=[s for s in a.only.split(",") if s], skip=[s for s in a.skip.split(",") if s],
                   dry_run=a.dry_run, autostart=not a.no_autostart, keep_awake=not a.no_keep_awake,
                   friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start)
