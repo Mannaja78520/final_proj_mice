@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Quick QC on the branch, compare its failures with clean main (cloud has no esptool/mujoco), then PR + full QC on the PC.
+PR #296 ready + auto-merge label; waiting for GitHub to merge. PC full QC on f90f9cb: 11094 passed, 2 failed (check_voice_stt also fails on main; check_voice_identify passes alone and on main = parallel-load flake). 7 checks flaky only in the parallel run (video_page, freeze_stop, studio_library_audio, key_clock, gesture_make, safe_path, safe_motion).
 
 ## File status
 Baseline: 6da5d6a (origin/main)
@@ -39,4 +39,4 @@ Baseline: 6da5d6a (origin/main)
 - Cloud baseline (hub alone, no boards): /api/cameras p50 58 / p95 7265 ms; /api/modules p50 1.8 / p95 7296 ms.
 
 ## Next
-1. Hub fix + QC check + numbers. 2. Voice /ask and /transcribe under load.
+1. Re-measure hub lists on the PC with real boards (lab session). 2. Voice /ask and /transcribe under load (GPU-bound; scheduler already in).
