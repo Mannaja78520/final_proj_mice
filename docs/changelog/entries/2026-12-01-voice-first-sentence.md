@@ -1,7 +1,7 @@
 ---
 date: 2026-12-01
 kind: improved
-prs: -
+prs: 298
 area: voice
 title: The robot starts saying an AI answer's first sentence while the AI is still writing the rest
 ---
