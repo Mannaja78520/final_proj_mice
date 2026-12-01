@@ -3195,6 +3195,9 @@ def open_target(argv):
     than silently opening the hub: a desktop icon pointing at a renamed app
     should say so.
     """
+    if "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1":
+        # always-on starts (main_python/supervisor.py): a restart must not pop a window
+        return "/", (lambda _url: None)
     want = app_window.open_arg(argv)
     if not want:
         return "/", webbrowser.open
