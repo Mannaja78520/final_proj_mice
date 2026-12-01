@@ -1,7 +1,7 @@
 ---
 date: 2026-12-01
 kind: improved
-prs: -
+prs: 296
 area: hub
 title: Hub pages no longer freeze for seconds while boards, cables and webcams are re-scanned
 ---

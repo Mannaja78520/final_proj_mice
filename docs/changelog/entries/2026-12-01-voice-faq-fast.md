@@ -1,7 +1,7 @@
 ---
 date: 2026-12-01
 kind: improved
-prs: -
+prs: 296
 area: voice
 title: Voice finds the saved answer about 7 times faster, with exactly the same answers
 ---
