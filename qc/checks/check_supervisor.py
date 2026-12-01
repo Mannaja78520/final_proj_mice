@@ -208,6 +208,30 @@ def run(t):
     t.ok(not th.is_alive() and sup.proc is None, "and both the supervisor and its hub end")
     lock.close()
 
+    # ---- a hub is already on the port: ours leaves with exit 0 and must NOT be restarted in a loop ----------------
+    other, _ = make("ok")
+    other_port = other.cfg["hubPort"]
+    holder = __import__("subprocess").Popen([sys.executable, "-u", str(child), "ok", str(other_port)])
+    sup, root = make("ok", hubPort=other_port, healthEverySeconds=0.2, healthFailsToRestart=2)
+    sup.cmd = [sys.executable, "-c", "print('a hub is already running on port')"]
+    try:
+        t.ok(wait_for(lambda: S.HealthProbe("http://127.0.0.1:%d/" % other_port).ok(), 20), "(the other hub is up)")
+        sup.start_child()
+        sup.proc.wait(10)
+        t.ok(sup.check() == "adopted" and sup.restarts == 0 and sup.state == "watching another hub",
+             "a hub that leaves because one already answers is watched, not restarted", "%s %d" % (sup.state, sup.restarts))
+        for _ in range(3):
+            time.sleep(0.25)
+            sup.check()
+        t.ok(sup.restarts == 0 and sup.proc is None, "and it stays that way while the other hub answers")
+        holder.kill()
+        holder.wait(10)
+        sup.cmd = [sys.executable, "-u", str(child), "ok", str(other_port)]
+        t.ok(wait_for(lambda: sup.check() == "taken-over" or sup.proc is not None, 20), "when the other hub is gone, ours is started")
+    finally:
+        holder.kill()
+        sup.stop_child("test end")
+
     # ---- under pythonw (the desktop shortcut) the hub is still started with the console python -------------------
     fake = box / "py"
     fake.mkdir()
@@ -219,3 +243,5 @@ def run(t):
     # ---- the hub itself can be started without opening a window -------------------------------------------------
     src = (F.CODE / "main_python" / "main.py").read_text(encoding="utf-8")
     t.ok('"--no-browser" in argv' in src and "MICE_NO_BROWSER" in src, "main.py takes --no-browser so a restart never pops a window")
+    t.ok('alone.arg(sys.argv[1:], "port")' in src and "supervisor.py passes it" in (F.CODE / "main_python" / "supervisor.py").read_text(encoding="utf-8") or '"--port", str(cfg["hubPort"])' in (F.CODE / "main_python" / "supervisor.py").read_text(encoding="utf-8"),
+         "the hub takes --port and the supervisor passes its configured port, so a side-port hub never meets the real one")

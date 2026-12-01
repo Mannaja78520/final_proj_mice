@@ -142,6 +142,10 @@ class Context:
     def hub_port(self):
         return int(self.opt.hub_port or self.config.get("hubPort", 8642))
 
+    def port_args(self):
+        """['--port', 'N'] for the supervisor when this install uses another hub port than the default."""
+        return ["--port", str(self.opt.hub_port)] if self.opt.hub_port else []
+
     def path_env(self, extra_dirs=()):
         """os.environ with our tool folders first on PATH (Node, Ollama), so friend setups find them."""
         env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")

@@ -3330,6 +3330,11 @@ def main():
     ALONE[0] = mode
     if mode:
         PORT = mode.port
+    elif alone.arg(sys.argv[1:], "port"):
+        try:                                # a second hub on a side port (tests, the supervisor's --port)
+            PORT = int(alone.arg(sys.argv[1:], "port"))
+        except ValueError:
+            raise SystemExit("--port must be a number") from None
     path, show = open_target(sys.argv[1:])
     if mode:
         path, show = mode.app["path"], webbrowser.open

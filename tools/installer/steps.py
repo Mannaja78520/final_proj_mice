@@ -285,7 +285,11 @@ class ModelsStep(Step):
                 if not res.ok:
                     raise Abort("model_failed", tag=m["tag"], why=self.tail(res))
                 if m["from"] != m["tag"]:
-                    res = self.sh([exe, "cp", m["from"], m["tag"]], env=env)
+                    # tag it with the settings the voice app was tuned with (plain chat template, no thinking, temperature 0)
+                    mf = c.local / "tmp" / ("%s.Modelfile" % m["tag"])
+                    mf.parent.mkdir(parents=True, exist_ok=True)
+                    mf.write_text("\n".join(["FROM " + m["from"]] + m.get("modelfile", [])) + "\n", encoding="utf-8")
+                    res = self.sh([exe, "create", m["tag"], "-f", str(mf)], env=env)
                     if not res.ok:
                         raise Abort("model_failed", tag=m["tag"], why=self.tail(res))
             self.smoke_test(base, oc["models"][0]["tag"])
@@ -433,9 +437,9 @@ class Launchers(Step):
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
         items = [
-            (sc["hub"], pyw, '"%s" --open-page' % sup, str(c.ours / "main_python")),
+            (sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python")),
             (sc["page"], None, "http://127.0.0.1:%d/" % c.hub_port, ""),
-            (sc["stop"], pyw, '"%s" --stop' % sup, str(c.ours / "main_python")),
+            (sc["stop"], pyw, " ".join(['"%s"' % sup, "--stop"] + c.port_args()), str(c.ours / "main_python")),
             (sc["update"], str(c.root / "Update MICE.bat"), "", str(c.root)),
         ]
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
@@ -450,7 +454,7 @@ class Launchers(Step):
         c = self.ctx
         lines = ["@echo off", "title MICE update", "chcp 65001 >nul",
                  'echo Updating MICE. Please wait...',
-                 '"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py"),
+                 " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
                  'git -C "%s" pull --ff-only' % c.ours,
                  '"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root),
                  "pause"]
@@ -500,7 +504,7 @@ class Autostart(Step):
         sup = c.ours / "main_python" / "supervisor.py"
         ps = c.local / "tmp" / "autostart.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
-        ps.write_text(self.ps_script(a["taskName"], str(c.venv_pythonw), '"%s"' % sup, str(c.ours / "main_python"), a["delaySeconds"]),
+        ps.write_text(self.ps_script(a["taskName"], str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"), a["delaySeconds"]),
                       encoding="utf-8-sig")
         res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
         if not res.ok:
@@ -539,7 +543,7 @@ class FirstStart(Step):
         else:
             self.say("hub_starting")
             sup = c.ours / "main_python" / "supervisor.py"
-            c.run.start_detached([str(c.venv_pythonw if c.is_windows else c.venv_python), str(sup), "--open-page"],
+            c.run.start_detached([str(c.venv_pythonw if c.is_windows else c.venv_python), str(sup), "--open-page"] + c.port_args(),
                                  cwd=c.ours / "main_python", env=c.path_env())
             for _ in range(180):
                 if self.http_ok(url):

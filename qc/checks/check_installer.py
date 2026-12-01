@@ -209,7 +209,7 @@ def run(t):
         runner = FakeRunner(box_ctx, fail)
         say = Messenger("th", out=out)
         dl = FakeDownloader()
-        o = Options(hub_port=hub_srv.port, allow_non_windows=True, **(opt or {}))
+        o = Options(**{"hub_port": hub_srv.port, "allow_non_windows": True, **(opt or {})})
         ctx = Context(root, cfg, o, say, runner, dl, FakeNet(down), FakeHardware(vendor, vram=vram), python="/usr/bin/python3",
                       is_windows=False)
         box_ctx[0] = ctx
@@ -231,8 +231,11 @@ def run(t):
              "the models folder is this PC's own (.local/local_ai.json), not a D: drive")
         t.ok("igpu" in json.dumps(json.loads((ctx.local / "install_hardware.json").read_text())), "the hardware choice is saved")
         flat = [" ".join(c) for c in runner.cmds]
-        t.ok(any("pull hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf" in c for c in flat) and any(" cp " in c for c in flat),
+        t.ok(any("pull hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf" in c for c in flat) and any(" create typhoon25-4b -f " in c for c in flat),
              "the Thai model is pulled and tagged typhoon25-4b")
+        mf = (ctx.local / "tmp" / "typhoon25-4b.Modelfile").read_text(encoding="utf-8")
+        t.ok(mf.startswith("FROM hf.co/typhoon-ai/") and "<|im_start|>" in mf and "PARAMETER temperature 0" in mf and "num_ctx 2048" in mf,
+             "it gets the same plain chat template and settings as the PC the voice app was tuned on", mf)
         t.ok(any("fetch_speech.py" in c and "Thaweewat" in c for c in flat), "the Thai hearing model is fetched ahead of time")
         t.ok(any("-Mode cpu" in c for c in flat), "Reconize is set up in CPU mode without an NVIDIA card")
         t.ok("MICE พร้อมแล้ว" in said or "MICE เปิดอยู่แล้ว" in said, "the hub is reported running", said[-500:])
@@ -252,7 +255,7 @@ def run(t):
         flat2 = [" ".join(c) for c in runner.cmds[n_before:]]
         t.ok(code2 == 0, "running the installer again finishes", out2.getvalue()[-500:])
         t.ok(len(dl.fetched) == f_before, "second run: nothing is downloaded again")
-        t.ok(not any(" pull hf.co" in c or " cp " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c for c in flat2),
+        t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c for c in flat2),
              "second run: no model pulled, no packages reinstalled, no friend setup repeated for the same version", "\n".join(flat2))
 
         # NVIDIA: GPU libraries for Whisper, Reconize in GPU mode
@@ -295,6 +298,13 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 1 and "typhoon25-4b" in out.getvalue() and "continues" in out.getvalue(), "a failed model download stops with a message that says it resumes",
              out.getvalue()[-400:])
+
+        # another hub port (tests, side installs): the shortcuts and auto-start carry it, so "MICE stop" never stops the real hub
+        ctx, runner, dl, out = setup("sideport", opt={"hub_port": hub_srv.port})
+        t.ok(ctx.port_args() == ["--port", str(hub_srv.port)], "a non-default hub port is passed to the supervisor")
+        ctx, runner, dl, out = setup("defaultport")
+        ctx.opt.hub_port = None
+        t.ok(ctx.port_args() == [], "the default hub port adds nothing")
 
         # dry run changes nothing
         ctx, runner, dl, out = setup("dry", opt={"dry_run": True})

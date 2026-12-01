@@ -52,6 +52,12 @@
     "host": "127.0.0.1:11435",
     "models": [
       { "tag": "typhoon25-4b", "from": "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M",
+        // Same chat template and settings as the PC the voice app was tuned on (ollama show typhoon25-4b, 2026-12-01):
+        // plain ChatML without the model's own thinking template, short context, temperature 0.
+        "modelfile": [
+          "TEMPLATE \"\"\"{{- range .Messages }}<|im_start|>{{ .Role }}\n{{ .Content }}<|im_end|>\n{{ end }}<|im_start|>assistant\n\"\"\"",
+          "PARAMETER num_ctx 2048", "PARAMETER stop <|im_end|>", "PARAMETER stop <|im_start|>", "PARAMETER temperature 0"
+        ],
         "approxGB": 2.5, "why": "Thai answers on every PC (measured 2026-11-04: Thai 24/30 vs 10/30 for Qwen 0.5B)" }
     ]
   },

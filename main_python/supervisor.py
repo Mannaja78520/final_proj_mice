@@ -338,9 +338,25 @@ class Supervisor:
         """One look at the hub. Returns the reason it was restarted, or ''."""
         cfg, p = self.cfg, self.proc
         if p is None:
+            if self.state == "watching another hub" and time.time() - self.last_health_check >= float(cfg["healthEverySeconds"]):
+                self.last_health_check = time.time()
+                self.last_health = self.probe.ok()
+                self.misses = 0 if self.last_health else self.misses + 1
+                if self.misses >= int(cfg["healthFailsToRestart"]):
+                    self.log.note("the other hub is gone: starting our own")
+                    self.start_child()
+                    return "taken-over"
             return ""
         code = p.poll()
         if code is not None:
+            if code == 0 and self.probe.ok():
+                # the hub we started found another hub already on this port and left (exit 0): do not fight it in a
+                # restart loop (found 2026-12-01 on the user's PC); watch, and start our own when that one is gone
+                self.log.note("another hub already answers on port %s: watching it instead" % self.cfg["hubPort"])
+                self.proc = None
+                self.state = "watching another hub"
+                self.misses = 0
+                return "adopted"
             self.restart("the hub stopped by itself (exit code %s)" % code)
             return "exited"
         age = time.time() - self.started_at
@@ -456,9 +472,13 @@ def main(argv=None):
     ap.add_argument("--stop", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--root", default=str(ROOT))
+    ap.add_argument("--port", type=int, default=0, help="a hub on another port than config/supervisor.json says (tests)")
     ap.add_argument("--child", nargs=argparse.REMAINDER, help="run this command instead of the hub (tests)")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    if a.port:
+        cfg["hubPort"] = a.port
+        cfg["lockPort"] = 0                                   # derived from the hub port again
     root = Path(a.root)
     lock_port = int(cfg["lockPort"] or (int(cfg["hubPort"]) - 2))
     if a.status:
@@ -482,7 +502,7 @@ def main(argv=None):
         print("the hub is already kept running by another supervisor on this PC")
         return 0
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1")
-    cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser"]
+    cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]
     opener = None
     if a.open_page:
         import webbrowser

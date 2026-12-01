@@ -30,6 +30,7 @@ def build(argv=None):
     ap.add_argument("--only", default="")
     ap.add_argument("--skip", default="")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--hub-port", type=int, default=0, help="the hub's port when not 8642 (tests); shortcuts and auto-start carry it")
     ap.add_argument("--ollama-host", default="", help="host:port for this PC's Ollama (default from config/install.json)")
     for flag in ("autostart", "keep-awake", "friend-apps", "models", "start"):
         ap.add_argument("--no-" + flag, action="store_true")
@@ -39,7 +40,8 @@ def build(argv=None):
         config["ollama"]["host"] = a.ollama_host
     opt = Options(lang=a.lang, only=[s for s in a.only.split(",") if s], skip=[s for s in a.skip.split(",") if s],
                   dry_run=a.dry_run, autostart=not a.no_autostart, keep_awake=not a.no_keep_awake,
-                  friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start)
+                  friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start,
+                  hub_port=a.hub_port or None)
     # the code lives in <root>\mice_system; run from somewhere else (a checkout) and its parent is the root
     root = Path(a.root) if a.root else (CODE.parent if CODE.name == config["ourFolder"] else Path(config["defaultRoot"]))
     # installing from a checkout that is not <root>\\mice_system: that checkout IS our folder
