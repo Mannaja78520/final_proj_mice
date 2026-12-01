@@ -32,7 +32,7 @@
 4. **ลิงก์ภาษา:** hub แนบ `?lang=` ให้อยู่แล้ว
 
 ## เหลือให้เพื่อนทำ (ยังไม่มีการเปลี่ยนแปลงในโค้ดเพื่อน)
-**All-Jao-Games** (ฉบับ 2026-11-26): ข้อ 4 `result.total` / `result.noPrize` / `playerName` ของเกมจับคู่ / ป้ายช่องชื่อ; ข้อ 11 รายการเกมเดียวกันกับ admin + `GET /api/games`, admin `1234` ในเบราว์เซอร์, ที่อยู่ hub จากค่าตั้ง; ข้อ 15 server เปิดเอง + หยุดวาดเมื่อ `document.hidden`
+**All-Jao-Games** (ฉบับ 2026-11-26): ข้อ 4 — **เราแก้ให้แล้ว** (user อนุญาตให้แก้เล็กน้อยที่ไม่กระทบระบบหลัก) บน branch `mice-hub-fields` commit `9bae253` (ยังไม่ merge เข้า main ของเพื่อน): quiz ส่ง `result.total`, วงล้อส่ง `result.noPrize` (ช่อง `try-again`), ป้ายชื่อผู้เล่นอ่านได้ (4 ไฟล์ 7 บรรทัด เพิ่มฟิลด์ในอีเวนต์เท่านั้น ข้อมูลที่เก็บไม่เปลี่ยน; ทดสอบ node --test 35/35) ยังเหลือ `playerName` ของเกมจับคู่ (เกมนั้นไม่มีช่องกรอกชื่อ ต้องเพิ่ม UI); ข้อ 11 รายการเกมเดียวกันกับ admin + `GET /api/games`, admin `1234` ในเบราว์เซอร์, ที่อยู่ hub จากค่าตั้ง; ข้อ 15 server เปิดเอง + หยุดวาดเมื่อ `document.hidden`
 **Photobooth:** ข้อ 2 รับกล้องเป็นลิงก์ MJPEG ของ hub (+ `h264_nvenc`); ข้อ 5 รับ Bearer ที่ localhost / บอกขั้นตอนจับคู่ / ส่ง event `session.finished`; ข้อ 12 `/api/health` ไม่ต้อง login; ข้อ 14 ชื่อจาก Reconize, frame-ancestors สำหรับ hub, endpoint อ่านอย่างเดียว
 **Face_Regonize (P3 ที่เพื่อนเลื่อน):** `want=persons`, โหลดโมเดลตอนใช้ครั้งแรกแล้วปล่อยเมื่อว่าง, TensorRT/DirectML — ทำเมื่อพร้อม ไม่เร่ง
 
