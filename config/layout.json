@@ -58,6 +58,7 @@
       "CLAUDE.md": "Claude's short rules (read on every turn)",
       "AGENTS.md": "Codex/GPT's rules",
       "GEMINI.md": "Gemini's rules",
+      "install.ps1": "the one-command Windows installer (irm ... | iex); docs/INSTALL.md",
       "promote.py": "staging -> real tree, only when QC is green",
       "MiceHub.spec": "the ONE way to build MiceHub.exe",
       "requirements.txt": "Python packages",

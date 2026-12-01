@@ -51,4 +51,6 @@ Generated from `docs/systems.json` by `tools/systems.py build`.
 | [agents](agents.md) | Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files. |
 | [bench](bench.md) | Scripts for real boards on the bench. |
 | [docs](docs.md) | Plan, references, thesis sources, architecture notes, panel reports. |
+| [installer](installer.md) | One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words. |
+| [hub-always-on](hub-always-on.md) | Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status. |
 | [misc](misc.md) | One-off scripts and experiments kept for reference, and any loose file at the top of the tree. Move a file out of here when it becomes part of a system. |
