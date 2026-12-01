@@ -914,3 +914,30 @@ vs 1.69 s without (one outlier 4.13 s with); Edge asked once per line (was twice
 PC after the fix (71cdb36, 12 unique Thai lines x 2 runs, helper on 8777): sound ready after the answer, before (plain /say) vs after (pre-speak):
 run 1 p50 2.55 -> 2.25 s, p95 4.52 -> 5.35 s; run 2 p50 3.15 -> 2.61 s, p95 4.97 -> 4.82 s; faster on 8 of 12 lines in each run. p50 gain 0.3-0.5 s; p95 within noise.
 Raw: PC .local/perf/turn_speak_r2c_run1.json, turn_speak_r2c_run2.json.
+
+## 2026-12-01 Speed round 3: say a model answer's first sentence while the model writes the rest
+
+![round 3](figures/2026-12-01_speed_round3.png)
+
+Coordinator go 2026-12-01 13:06Z. `apps/voice/first_part.py`, `providers._stream_text`, `/first`, `app.js` askEarly; `tts.speakFirstSentence`.
+Same words by construction: the early sentence goes through the same finishing steps as the whole reply and is given only if later words leave it unchanged.
+
+**Cloud, real model** (PC offline at the time). 4 vCPU, no GPU, Ollama (2026 build) + `typhoon-ai/typhoon2.5-qwen3-4b-gguf` Q4_K_M (the PC's model, CPU only),
+flash attention + q8_0 KV, real Edge voices (Premwadee down, Niwat stands in), branch helper on 8777 with a 180 s think timeout (the shipped 20 s is too short
+for a CPU), `tools/perf_turn.py --only c --evict` (model unloaded and reloaded before every ask, so neither way finds the question already read; without it
+whichever way went second was ~10 s faster). 15 questions no saved answer fits (10 th, 5 en), each asked both ways, order alternating; a visitor name is set.
+
+| run | answers by the model | same words | given early | first sound before p50 / p95 s | after p50 / p95 s |
+|---|---|---|---|---|---|
+| 1 (voice guard: steady voices only) | 14 | 14 / 14 | 2 | 23.95 / 34.14 | 20.39 / 39.30 |
+| 2 (+ mixed first sentence pins its voice) | 14 | 14 / 14 | 5 | 21.28 / 31.97 | 20.72 / 34.59 |
+
+First sound p50/p95 here are dominated by CPU prompt reading (17-30 s per ask, +-5 s between identical asks), not by this change: within noise.
+The clean measure is inside the same request: first sentence given vs whole answer written, for the 7 answers split (chart): 0.4-10.8 s sooner, median 4.5 s.
+Pause between the first sentence's end and the rest being ready: 0.0 / 0.6 / 0.8 / 1.8 s, and 4.8 / 5.5 / 9.3 s where the CPU writes slower than the voice speaks
+(the rest of the answer was simply not written yet; the visitor heard the first sentence that much earlier).
+Only answers of 2+ sentences can be split: typhoon 4B answers Thai mostly in ONE sentence (one particle at the end), so 3-5 of 9 Thai and 1-2 of 5 English split.
+English answers start "Hello <Thai name>, ...": a mixed line takes a multilingual voice, so the rest is said in the first sentence's voice (`earlyVoice`).
+Found: on a CPU the plain (old) path times out at 20 s for most of these answers; the streamed path reads as the model writes.
+Not measured yet: the PC (GPU 169 tok/s, so the rest should be written well before the first sentence ends), with all apps running.
+Raw: /mnt/project-files/experiments/2026-12-01_r3_cloud_run1.json, _run2.json.

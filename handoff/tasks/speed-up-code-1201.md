@@ -10,7 +10,7 @@ Plan: user 2026-12-01 "มีการเพิ่มความเร็วโ
 Profile our apps (hub, voice), fix the biggest real-time hot spots (p95/p99 first), record before/after numbers. Never reduce quality. Friend repos untouched.
 
 ## Doing now
-Round 3 coded + QC (check_voice_first_sentence 21/21, 11 sabotages caught, voice checks 994 pass). PC offline 13:30Z, so measuring in the cloud with real Ollama CPU (typhoon2.5-qwen3-4b q4_k_m) via tools/perf_turn.py --only c. Next: records + chart, then PC measure + full QC when PC is back.
+Round 3 PR #298 (draft, CI quick-qc green). Cloud measured (records 2026-12-01 round 3). Waiting for the PC (offline since ~03:09Z): pull main, restart Voice; then on PC: branch helper on 8777 + `python tools/perf_turn.py --voice http://127.0.0.1:8777 --only c` idle and with perf_load --real; then full QC; then ready + auto-merge.
 
 ## File status
 Baseline: 6da5d6a (origin/main)
@@ -27,6 +27,11 @@ Baseline: 6da5d6a (origin/main)
 | `qc/checks/check_serve_stale.py`, `qc/checks/check_voice_faq_speed.py` | new checks | done | sabotage 4/4 and 4/4 | this checkpoint |
 | `docs/experiments/experiment-records.md`, `docs/experiments/figures/2026-12-01_speed_hub_voice.png` | numbers + chart | done | - | this checkpoint |
 | `docs/changelog/entries/2026-12-01-*.md`, `docs/CHANGELOG.md`, `docs/systems/*.md` | entries, generated | done | changelog check ok | this checkpoint |
+| `apps/voice/first_part.py` (new), `apps/voice/providers.py`, `apps/voice/answerer.py`, `apps/voice/speaker.py`, `apps/voice/service.py` | round 3: stream, first sentence early, one voice | done | check_voice_first_sentence 23/23, 14 sabotages caught, voice checks pass (cloud) | PR #298 |
+| `apps/voice/app.js`, `apps/voice/index*.html` (built) | conv loop says first sentence then rest | done | check_voice_first_sentence page part | PR #298 |
+| `config/voice.json`, `main_python/hub_auth.py`, `apps/voice/help/*.html` | switch, /api/voice/first gated, Help 4 langs | done | check_hub_auth, voice checks | PR #298 |
+| `tools/perf_turn.py`, `docs/experiments/*`, changelog, `docs/systems/*` | part C, cloud numbers + chart | done | cloud run 1-2 | PR #298 |
+| PC measurement + full QC | - | not run (PC offline) | - | - |
 
 ## Facts found
 - main_python/discovery.py:153 Finder.find holds the lock across the whole sweep; every caller after `ttl` waits for it.
