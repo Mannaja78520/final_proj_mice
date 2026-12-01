@@ -1,7 +1,7 @@
 ---
 date: 2026-12-01
 kind: improved
-prs: -
+prs: 295
 area: code
 title: Helpers that were written again inside one app now exist once, and QC stops new copies
 ---
