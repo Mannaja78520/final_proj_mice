@@ -687,10 +687,12 @@ def _probe_patiently(ip):
 # its own hotspot and is the likelier of the two to answer late.
 HUBS = discovery.Finder("hubs", lambda ip: probe_hub(ip),
                         patient=lambda ip: probe_hub(ip, timeout=5.0),
-                        ttl=20, skip_self=True, grace=90)
+                        ttl=20, skip_self=True, grace=90, serve_stale=120)
+# serve_stale (2026-12-01): a page poll past `ttl` gets the last list at once
+# and the sweep runs behind it; only a page idle longer than that waits.
 MODULES = discovery.Finder("modules", lambda ip: probe_module(ip),
                            patient=lambda ip: _probe_patiently(ip),
-                           ttl=10, key=lambda m: m["id"], grace=45)
+                           ttl=10, key=lambda m: m["id"], grace=45, serve_stale=60)
 
 
 def lan_ips():

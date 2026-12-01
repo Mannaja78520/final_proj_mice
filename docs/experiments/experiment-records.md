@@ -845,3 +845,38 @@ Raw (PC only): .local/kv2_2026-11-27/ (res_*_face.json, usage.jsonl); harness .l
   outliers; Ollama's q4_0 uses one scale per block of values, which is the simple scheme, and here it visibly hurts a 4B Thai model. That matches our result;
   it does not contradict the papers. Not checked: any Ollama build with per-channel key quantization.
 - Not measured: real camera images through the friend's HTTP API, real speech in, other models loaded at the same time as the LLM, f16 vs q8_0 again (done 2026-11-05).
+
+## 2026-12-01 Speed pass: hub lists and Voice saved-answer matching
+
+![before / after](figures/2026-12-01_speed_hub_voice.png)
+
+Machine: cloud Linux box, hub alone, no boards, no webcam (tested against fakes, NOT on the PC or real boards).
+Rule: never lower quality; 3 rounds max, stop under 2 % gain.
+
+**Hub lists** (`main_python/discovery.py`, `hub_probe.py`, `cam_relay.py`, `hub_modules.py`). A page polls every 0.5 s for 45 s, 4 endpoints at once.
+Before, the first poll after a list's shelf life (boards 10 s, cables 8 s, webcams 60 s) ran the whole re-scan inside the request.
+After: the last list is returned at once and ONE re-scan runs behind it (only a list idle longer than 60-120 s past its shelf life, a cold start, or `force` waits).
+
+| endpoint | before p50 / p95 / p99 ms (n) | after p50 / p95 / p99 ms (n) |
+|---|---|---|
+| /api/modules | 1.8 / 7296 / 9072 (36) | 1.7 / 7.3 / 7275 (76) |
+| /api/cameras | 58.2 / 7265 / 7356 (34) | 2.3 / 4.5 / 7322 (75) |
+| /api/allmods | 1.7 / 3.6 / 2203 (81) | 1.8 / 3.2 / 2155 (86) |
+
+The remaining p99 is the cold first call while the start-up scan runs (unchanged on purpose). The cloud sweep is slower than the PC's
+(~3 s for 254 addresses, 3-5 s for real cables, measured 2026-08-19), so on the PC the before p95 should be ~3-5 s; not re-measured there yet.
+Other PCs' hubs (`remote_modules`) are now asked in parallel: a closed laptop cost 6 s per PC in turn before.
+
+**Voice saved answers** (`apps/voice/faq.py`, `langs.py`). shipped qa_data.json, 24 entries / 362 questions, 8 questions x 5 rounds.
+Profile before: 37 % language of each saved question (letter-by-letter range walk), 21 % loanword table re-applied per saved question,
+~26 % SequenceMatcher re-indexing the same question.
+
+| round | change | p50 / p95 ms | gain |
+|---|---|---|---|
+| 0 | before | 21.1 / 34.6 | |
+| 1 | remember each saved question's prepared form; per-thread indexed matcher; per-letter script cache | 7.3 / 11.6 | 2.9x |
+| 2 | skip full ratio() when quick_ratio() <= best so far (an upper bound, so the winner cannot change) | 2.8 / 7.6 | 2.6x more |
+
+Equivalence: 2147 inputs (every saved question, halves, polite wrappers, upper case, shuffles, 300 random splices) give the same best
+score and the same entry as the old code; `scripts_in` equal on all 196,608 code points 0-0x2FFFF. Check: `check_voice_faq_speed`.
+Paper comparison: none needed (exact algorithmic caching; the bound is difflib's own documented `quick_ratio() >= ratio()`).

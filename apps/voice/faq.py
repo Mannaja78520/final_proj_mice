@@ -22,6 +22,57 @@ from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in, drop_gho
 CODE = Path(__file__).resolve().parents[2]
 
 
+def _short(v):
+    """Letters only: no spaces, no punctuation (the wholeQuestion length rule)."""
+    return "".join(c for c in v if not c.isspace() and not unicodedata.category(c).startswith("P"))
+
+
+# Per saved question, what faq_best needs and never changes between calls:
+# measured 2026-12-01 (24 entries, 362 questions) 21 ms p50 / 35 ms p95 per
+# question asked, most of it re-reading the same 362 questions (language,
+# loanwords, SequenceMatcher's index of the question). Keyed by the text and
+# the loanword table it was made with, so an edited table is used at once.
+_PREP = {"table": None, "q": {}}
+_LOCAL = threading.local()
+
+
+def _prepared(q):
+    rules = intents.table()
+    words = rules.get("loanwords") if isinstance(rules, dict) else None
+    if _PREP["table"] is not words or len(_PREP["q"]) > 20000:
+        _PREP.update(table=words, q={})
+    got = _PREP["q"].get(q)
+    if got is None:
+        qc = intents.loanwords(q.strip().lower())
+        got = (qc, detect_lang(qc) in ("th", "ja", "zh", "ko"), _short(qc))
+        _PREP["q"][q] = got
+    return got
+
+
+def _matcher(qc):
+    """A SequenceMatcher already indexed on `qc` (seq2), one set per thread:
+    set_seq1 then ratio() gives exactly SequenceMatcher(None, a, qc).ratio()."""
+    cache = getattr(_LOCAL, "m", None)
+    if cache is None or len(cache) > 20000:
+        cache = _LOCAL.m = {}
+    m = cache.get(qc)
+    if m is None:
+        m = cache[qc] = SequenceMatcher(None, "", qc)
+    return m
+
+
+def _ratio_above(m, a, floor):
+    """m's ratio() against `a`, or 0.0 when even its upper bounds are <= floor.
+
+    Exact for faq_best: a question only wins with a score ABOVE the best so
+    far, and quick_ratio() is never below ratio(), so a skipped ratio could
+    never have won (and the other scores are still taken in full)."""
+    m.set_seq1(a)
+    if m.real_quick_ratio() <= floor or m.quick_ratio() <= floor:
+        return 0.0
+    return m.ratio()
+
+
 class Faq:
     """The saved answers: reading qa_data.json and finding the nearest one."""
 
@@ -61,17 +112,19 @@ class Faq:
         stops |= {intents.loanwords(w.lower()) for w in stops}
         norm_got = re.sub(r'^(ช่วยบอกหน่อย|รบกวนถามหน่อย|อยากทราบว่า|อยากรู้ว่า|ขอถามหน่อย|สอบถามหน่อย|ช่วยแนะนำหน่อย|please tell me |can you tell me |could you tell me )', '', got)
         norm_got = re.sub(r'(ครับ|ค่ะ|คะ|หน่อยครับ|หน่อยค่ะ|หน่อย|จ้า|จ๊ะ| please)[.!?]*$', '', norm_got).strip()
+        ng = None
         for item in self.faqs():
             for q in item.get("questions", []):
-                qc = intents.loanwords(q.strip().lower())
+                qc, q_cjk, nq = _prepared(q)
                 if item.get("wholeQuestion"):
-                    short = lambda v: "".join(c for c in v if not c.isspace() and not unicodedata.category(c).startswith("P"))
-                    nq, ng = short(qc), short(norm_got)
+                    if ng is None:
+                        ng = _short(norm_got)
                     coverage = min(len(ng), len(nq)) / max(len(ng), len(nq), 1)
                     if coverage < 0.8:
                         continue
-                s1 = SequenceMatcher(None, got, qc).ratio()
-                s2 = SequenceMatcher(None, norm_got, qc).ratio() if norm_got else 0.0
+                m = _matcher(qc)
+                s1 = _ratio_above(m, got, best)
+                s2 = _ratio_above(m, norm_got, best) if norm_got else 0.0
                 score = max(s1, s2)
                 if len(qc) >= 6:
                     if qc in got or (norm_got and qc in norm_got):
@@ -82,7 +135,7 @@ class Faq:
                         coverage = max(len(got), len(norm_got)) / max(len(qc), 1)
                         sub_score = 0.75 + 0.15 * min(1.0, coverage)
                         score = max(score, sub_score)
-                elif len(qc) >= 3 and detect_lang(qc) in ("th", "ja", "zh", "ko"):
+                elif len(qc) >= 3 and q_cjk:
                     if qc in got or (norm_got and qc in norm_got):
                         coverage = len(qc) / max(len(got), 1)
                         sub_score = 0.80 + 0.15 * min(1.0, coverage)
@@ -96,7 +149,7 @@ class Faq:
                 # "ไป" would match half the store. A quarter, because a saved
                 # question is often long: "ไวไฟ" is 4 of the 14 in
                 # "รหัสไวไฟคืออะไร".
-                if (detect_lang(qc) in ("th", "ja", "zh", "ko") and len(got) >= 3
+                if (q_cjk and len(got) >= 3
                         and got not in stops
                         and got in qc and len(got) / max(len(qc), 1) >= 0.25):
                     score = max(score, 0.76 + 0.15 * (len(got) / max(len(qc), 1)))

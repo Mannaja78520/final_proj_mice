@@ -98,11 +98,16 @@ class Finder:
     """
 
     def __init__(self, name, probe, ttl, patient=None, skip_self=False,
-                 key=None, sweep=None, grace=0):
+                 key=None, sweep=None, grace=0, serve_stale=0):
         self.name = name
         self.probe = probe
         self.ttl = ttl
         self.grace = grace
+        # serve_stale: for this many seconds past `ttl` the last answer is
+        # returned AT ONCE and one sweep runs in the background. Measured
+        # 2026-12-01: with 0, every page poll after `ttl` waited the whole
+        # sweep (/api/modules p95 7.3 s). 0 keeps the old wait-for-it rule.
+        self.serve_stale = serve_stale
         self._seen = {}                     # ip -> (record, when it answered)
         self.patient = patient
         self.skip_self = skip_self
@@ -145,60 +150,80 @@ class Finder:
         a cable, say — which the sweep may not reach.
         """
         # The lock is held across the whole sweep, three seconds of waiting on
-        # the network, and that is deliberate — it is what the two hand-rolled
-        # scans did too. It means one sweep at a time: a second caller waits
-        # for the answer instead of starting a competing sweep of the same 254
-        # addresses. Do not narrow it to just the cache read without deciding
-        # what should happen when two pages ask at once.
+        # the network: one sweep at a time, never two competing sweeps of the
+        # same 254 addresses. With `serve_stale` a second caller gets the last
+        # answer instead of waiting; without it (or with no answer yet) it waits.
+        age = time.time() - self._at if self._at else None
+        if (not force and age is not None and self.serve_stale
+                and age < self.ttl + self.serve_stale):
+            # Old enough to re-check, young enough to show: the reader gets the
+            # last answer now, and ONE sweep (whoever takes the lock) refreshes
+            # it. Two pages asking at once still start one sweep, not two.
+            if age >= self.ttl and self._lock.acquire(blocking=False):
+                threading.Thread(target=self._refresh, args=(my_ip, also_ask),
+                                 name="sweep-" + self.name, daemon=True).start()
+            return list(self._found)
         with self._lock:
             if not force and self._at and time.time() - self._at < self.ttl:
                 # A copy, not the list itself: a caller that mutated what it
                 # got back would be editing the cache everyone else reads.
                 return list(self._found)
+            return self._sweep(my_ip, also_ask)
 
-            found = self.sweep.run(self.probe, my_ip, self.skip_self)
+    def _refresh(self, my_ip, also_ask):
+        """The background sweep; the caller already holds the lock."""
+        try:
+            self._sweep(my_ip, also_ask)
+        except Exception as e:                                  # noqa: BLE001
+            print("[%s] background sweep: %s" % (self.name, e))
+        finally:
+            self._lock.release()
 
-            # Addresses the caller NAMED are always asked, whether or not
-            # this finder has a patient second pass. They are not a guess: the
-            # caller learned them from somewhere the sweep cannot see - a
-            # cable, or a person who typed one because the other PC is on a
-            # different subnet entirely. Asking only when `patient` was set
-            # meant a hub could be added, remembered, listed as known, and
-            # never once contacted.
-            #
-            # The patient probe is used when there is one, because that is the
-            # slower, more forgiving ask; otherwise the ordinary probe does.
-            ask = self.patient or self.probe
-            seen = {r["ip"] for r in found if r.get("ip")}
-            known = [r["ip"] for r in self._found if r.get("ip")] if self.patient else []
-            known += [ip for ip in also_ask if ip]
-            missing = [ip for ip in dict.fromkeys(known) if ip not in seen]
-            if missing:
-                with ThreadPoolExecutor(max_workers=8) as ex:
-                    found += [r for r in ex.map(ask, missing) if r]
+    def _sweep(self, my_ip, also_ask):
+        """One sweep and the bookkeeping after it. Call with the lock held."""
+        found = self.sweep.run(self.probe, my_ip, self.skip_self)
 
-            now = time.time()
-            for r in found:
-                if r.get("ip"):
-                    self._seen[r["ip"]] = (dict(r), now)
+        # Addresses the caller NAMED are always asked, whether or not
+        # this finder has a patient second pass. They are not a guess: the
+        # caller learned them from somewhere the sweep cannot see - a
+        # cable, or a person who typed one because the other PC is on a
+        # different subnet entirely. Asking only when `patient` was set
+        # meant a hub could be added, remembered, listed as known, and
+        # never once contacted.
+        #
+        # The patient probe is used when there is one, because that is the
+        # slower, more forgiving ask; otherwise the ordinary probe does.
+        ask = self.patient or self.probe
+        seen = {r["ip"] for r in found if r.get("ip")}
+        known = [r["ip"] for r in self._found if r.get("ip")] if self.patient else []
+        known += [ip for ip in also_ask if ip]
+        missing = [ip for ip in dict.fromkeys(known) if ip not in seen]
+        if missing:
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                found += [r for r in ex.map(ask, missing) if r]
 
-            # Anything that answered recently but not THIS time is late, not
-            # gone. It comes back marked, so a screen can grey it out and say
-            # when it was last heard from instead of silently dropping a row.
-            if self.grace:
-                here = {r.get("ip") for r in found}
-                for ip, (rec, when) in list(self._seen.items()):
-                    if ip in here:
-                        continue
-                    if now - when > self.grace:
-                        del self._seen[ip]
-                        continue
-                    late = dict(rec)
-                    late["stale"] = True
-                    late["lastSeen"] = int(now - when)
-                    found.append(late)
+        now = time.time()
+        for r in found:
+            if r.get("ip"):
+                self._seen[r["ip"]] = (dict(r), now)
 
-            if self.key:
-                found.sort(key=self.key)
-            self._at, self._found = now, found
-            return list(found)
+        # Anything that answered recently but not THIS time is late, not
+        # gone. It comes back marked, so a screen can grey it out and say
+        # when it was last heard from instead of silently dropping a row.
+        if self.grace:
+            here = {r.get("ip") for r in found}
+            for ip, (rec, when) in list(self._seen.items()):
+                if ip in here:
+                    continue
+                if now - when > self.grace:
+                    del self._seen[ip]
+                    continue
+                late = dict(rec)
+                late["stale"] = True
+                late["lastSeen"] = int(now - when)
+                found.append(late)
+
+        if self.key:
+            found.sort(key=self.key)
+        self._at, self._found = now, found
+        return list(found)

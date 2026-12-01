@@ -37,12 +37,13 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 
 - nothing
 
-## Checks that test it (5)
+## Checks that test it (6)
 
 - `check_qc_parallel`
 - `check_robot_pose`
 - `check_robot_pose_lab`
 - `check_robot_pose_render`
 - `check_voice_bench`
+- `check_voice_faq_speed`
 
-Run them: `python qc/run_qc.py --no-build check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_voice_bench`
+Run them: `python qc/run_qc.py --no-build check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_voice_bench check_voice_faq_speed`

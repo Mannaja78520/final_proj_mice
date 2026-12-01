@@ -1,5 +1,6 @@
 """Which language a line is written in, and clean-up of heard text (moved out of service.py 2026-11-21)."""
 
+import functools
 import re
 
 
@@ -15,29 +16,41 @@ def scripts_in(text):
     katakana, CJK extension A, Arabic presentation forms, Vietnamese letters
     and full-width Latin all count (apps/voice/app.js askLang mirrors them).
     """
-    ranges = (
-        ("th", ((0x0E00, 0x0E7F),)),
-        ("ko", ((0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0xA960, 0xA97F),
-                (0xD7B0, 0xD7FF), (0xFFA0, 0xFFDC))),
-        ("ja", ((0x3040, 0x309F), (0x30A0, 0x30FF), (0x31F0, 0x31FF), (0xFF66, 0xFF9F))),
-        ("zh", ((0x4E00, 0x9FFF), (0x3400, 0x4DBF), (0xF900, 0xFAFF), (0x20000, 0x3134F))),
-        ("ru", ((0x0400, 0x052F), (0x2DE0, 0x2DFF), (0xA640, 0xA69F))),
-        ("ar", ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF),
-                (0xFE70, 0xFEFF))),
-        ("hi", ((0x0900, 0x097F), (0xA8E0, 0xA8FF))),
-        ("en", ((0x41, 0x5A), (0x61, 0x7A), (0x00C0, 0x024F), (0x1E00, 0x1EFF),
-                (0xFF21, 0xFF3A), (0xFF41, 0xFF5A))),
-    )
     found = set()
     for ch in text or "":
-        cp = ord(ch)
-        if cp == 0xD7 or cp == 0xF7:          # × and ÷ sit inside Latin-1
-            continue
-        for lang, spans in ranges:
-            if any(a <= cp <= b for a, b in spans):
-                found.add(lang)
-                break
+        lang = _script_of(ch)
+        if lang:
+            found.add(lang)
     return found
+
+
+_RANGES = (
+    ("th", ((0x0E00, 0x0E7F),)),
+    ("ko", ((0xAC00, 0xD7AF), (0x1100, 0x11FF), (0x3130, 0x318F), (0xA960, 0xA97F),
+            (0xD7B0, 0xD7FF), (0xFFA0, 0xFFDC))),
+    ("ja", ((0x3040, 0x309F), (0x30A0, 0x30FF), (0x31F0, 0x31FF), (0xFF66, 0xFF9F))),
+    ("zh", ((0x4E00, 0x9FFF), (0x3400, 0x4DBF), (0xF900, 0xFAFF), (0x20000, 0x3134F))),
+    ("ru", ((0x0400, 0x052F), (0x2DE0, 0x2DFF), (0xA640, 0xA69F))),
+    ("ar", ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0xFB50, 0xFDFF),
+            (0xFE70, 0xFEFF))),
+    ("hi", ((0x0900, 0x097F), (0xA8E0, 0xA8FF))),
+    ("en", ((0x41, 0x5A), (0x61, 0x7A), (0x00C0, 0x024F), (0x1E00, 0x1EFF),
+            (0xFF21, 0xFF3A), (0xFF41, 0xFF5A))),
+)
+
+
+@functools.lru_cache(maxsize=8192)
+def _script_of(ch):
+    """The script one character belongs to, or None. Cached per character:
+    the range walk was 37% of matching a question to the saved answers
+    (profiled 2026-12-01), and a conversation reuses the same few letters."""
+    cp = ord(ch)
+    if cp == 0xD7 or cp == 0xF7:          # × and ÷ sit inside Latin-1
+        return None
+    for lang, spans in _RANGES:
+        if any(a <= cp <= b for a, b in spans):
+            return lang
+    return None
 
 
 def detect_lang(text):
