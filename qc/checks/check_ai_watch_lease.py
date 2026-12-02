@@ -197,7 +197,8 @@ def _check_reassign_and_return(t, reg, ResetClock):
 
         pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=ping_popen, event_fn=events.append)
         disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
-                               session_alive_fn=lambda cid: False, event_fn=events.append)
+                               session_alive_fn=lambda cid: False, event_fn=events.append,
+                               reserve_conversation_fn=lambda aid, task: aid + " test-conversation-id")
 
         # A limited provider does not cancel another owner's live lease.
         pinger.tick()
@@ -226,7 +227,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         actions = disp.tick()
         body = task_path.read_text(encoding="utf-8")
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
-        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
+        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex test-conversation-id" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
         t.ok(len(dispatched) == 1 and "tools/codex_dispatch.py" in dispatched[0],
              "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))

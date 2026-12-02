@@ -57,7 +57,8 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
-                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None):
+                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None,
+                 reserve_conversation_fn=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -68,6 +69,7 @@ class LeaseDispatcher:
         self.git_fn = git_fn or self._default_git
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
+        self.reserve_conversation_fn = reserve_conversation_fn
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
@@ -165,7 +167,7 @@ class LeaseDispatcher:
         return self.popen_fn(argv, **kwargs)
 
     def _try_reassign(self, path, task, owner_agent, now):
-        if self.pinger.is_available(owner_agent, now):
+        if self.pinger.is_available(owner_agent, now) or task.live(now):
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
                       if self.pinger.is_available(c, now)]
@@ -174,7 +176,13 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        if not self.reserve_conversation_fn:
+            self.event("WAIT %s: no verified conversation reservation" % task.name)
+            return False
+        conv = self.reserve_conversation_fn(target, task)
+        if not conv or conv.strip().lower().endswith(" dispatch"):
+            self.event("WAIT %s: conversation id unavailable" % task.name)
+            return False
         ok, why = self._claim_and_push(path, new_owner, conv, now)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
@@ -203,7 +211,13 @@ class LeaseDispatcher:
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
         new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
-        conv = "%s %s" % (self.registry.get(orig).get("cli", orig), "dispatch")
+        if not self.reserve_conversation_fn:
+            self.event("WAIT %s: no verified conversation reservation" % task.name)
+            return False
+        conv = self.reserve_conversation_fn(orig, task)
+        if not conv or conv.strip().lower().endswith(" dispatch"):
+            self.event("WAIT %s: conversation id unavailable" % task.name)
+            return False
         ok, why = self._claim_and_push(path, new_owner, conv, now)
         if not ok:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
