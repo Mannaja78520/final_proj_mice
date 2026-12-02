@@ -9,7 +9,7 @@ Measured 2026-12-02: headless `agy -p` in its DEFAULT mode with --add-dir <workt
   --project mice   the conversation is saved in the agy project "mice"; `agy conversations list`, `agy -r <id>` or
                    `agy --continue` resume it (the Gemini counterpart of the Codex app list)
   --add-dir <cwd>  scopes the workspace to the task worktree
-  --tier simple|hard  reads model/effort from config/ai_model_tiers.json (simple=gemini-4-carbon-low, hard=gemini-4-neon-medium)
+  --tier simple|hard  reads model/effort from config/ai_model_tiers.json (simple=gemini-4-hydrogen-low, hard=gemini-4-neon-medium)
 The prompt may not hold a double quote (agy truncates it silently): they are turned into single quotes here.
 Run it detached. Standard library only. Safety rules stay in the prompt text (CLAUDE.md).
 """
