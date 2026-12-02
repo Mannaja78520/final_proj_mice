@@ -237,5 +237,6 @@
   }
  },
  "active_lock": ".local/ai_active.lock",
- "handback_on_reset": true
+ "handback_on_reset": true,
+ "agents_config": "config/ai_agents.json"
 }

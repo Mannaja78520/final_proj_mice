@@ -86,6 +86,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
   - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.
   - *Numbers:* 8 PRs all good 8 runs -> 1; one bad PR in 16: 16 runs -> 7; 3/3 sabotages caught (modelled with T=406 s, fakes only).
+- AI watcher: lease-aware reassign, cheap periodic pings, return after reset, and same-conversation status checks — `tools`
+  - *Problem:* ai_watch handed off tasks from log scrapes without checking per-AI availability pings, lease locks, return-after-reset safety, or live-session status checks.
+  - *Method:* Added config/ai_agents.json and small OOP classes (AgentRegistry, AgentPinger, LeaseDispatcher) on top of tools/handoff_lease.py, wired into Watcher.tick() and covered by check_ai_watch_lease.
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.

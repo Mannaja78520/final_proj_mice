@@ -1,0 +1,100 @@
+"""Config-driven AI agent registry (config/ai_agents.json, user 2026-12-02).
+
+One data source for agent ids, vendors, CLIs, work/cheap models, ping commands,
+dispatch commands and same-conversation status queries. Adding a new AI is one
+entry in config/ai_agents.json; no code edit.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+
+
+class AgentRegistry:
+    def __init__(self, cfg):
+        self.cfg = cfg or {}
+        self.agents = {k: v for k, v in self.cfg.get("agents", {}).items() if not k.startswith("_")}
+        self._limit_re = {
+            aid: [re.compile(p) for p in a.get("limit_patterns", [])]
+            for aid, a in self.agents.items()
+        }
+
+    @classmethod
+    def load(cls, path):
+        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def ids(self):
+        return list(self.agents.keys())
+
+    def get(self, agent_id):
+        return self.agents.get(agent_id)
+
+    def resolve(self, owner_or_id):
+        """Map an Owner string ('codex:123', 'gemini', 'agy') to a canonical agent id."""
+        if not owner_or_id:
+            return None
+        head = owner_or_id.split(":", 1)[0].strip().lower()
+        if head in self.agents:
+            return head
+        for aid, spec in self.agents.items():
+            if head in (spec.get("vendor", "").lower(), spec.get("cli", "").lower()):
+                return aid
+        for aid in self.agents:
+            if head.startswith(aid + "_"):
+                return aid
+        return None
+
+    def fallback_candidates(self, exclude=()):
+        skip = set(exclude)
+        order = self.cfg.get("fallback_order") or list(self.agents.keys())
+        return [aid for aid in order if aid in self.agents and aid not in skip]
+
+    def is_limit(self, agent_id, text):
+        return any(p.search(text or "") for p in self._limit_re.get(agent_id, []))
+
+    def prompt(self, key, **values):
+        tpl = self.cfg.get("prompts", {}).get(key, "")
+        return PLACEHOLDER.sub(lambda m: str(values.get(m.group(1), m.group(0))), tpl)
+
+    def format_argv(self, agent_id, section, **values):
+        spec = self.agents[agent_id]
+        models = spec.get("models", {})
+        fill = {
+            "python": sys.executable,
+            "work_model": models.get("work", ""),
+            "cheap_model": models.get("cheap", ""),
+            "cli": spec.get("cli", ""),
+        }
+        fill.update(values)
+        raw = spec.get(section, {}).get("argv", [])
+        return [PLACEHOLDER.sub(lambda m: str(fill.get(m.group(1), m.group(0))), part) for part in raw]
+
+    @property
+    def ping_interval(self):
+        return int(self.cfg.get("ping_interval_seconds", 300))
+
+    @property
+    def ping_timeout(self):
+        return int(self.cfg.get("ping_timeout_seconds", 30))
+
+    @property
+    def ping_log(self):
+        return self.cfg.get("ping_log", ".local/ai_watch/ping.log")
+
+    @property
+    def unknown_retry_minutes(self):
+        return int(self.cfg.get("unknown_reset_retry_minutes", 30))
+
+    @property
+    def unclear_heartbeat_minutes(self):
+        return int(self.cfg.get("unclear_heartbeat_minutes", 20))
+
+    @property
+    def unclear_cooldown_minutes(self):
+        return int(self.cfg.get("unclear_cooldown_minutes", 15))
+
+    @property
+    def lease_minutes(self):
+        return int(self.cfg.get("lease_minutes", 45))
