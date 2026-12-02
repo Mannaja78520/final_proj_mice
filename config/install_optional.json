@@ -9,5 +9,21 @@
   //            "imports": ["module", ...],       // checked on a re-run; missing = installed again
   //            "windowsOnly": true }
   // Adding a group is an edit here only; words for the step are in config/install_text.json.
-  "groups": []
+  "groups": [
+    // Camera extras (measured on a real Logitech BRIO + a laptop IR camera 2026-12-02):
+    //   comtypes + pygrabber       -> DirectShow UVC controls and the BRIO field-of-view extension unit (main_python/cam_uvc.py, cam_xu.py)
+    //   winrt-Windows.* (the list) -> IR camera frames (main_python/cam_ir.py); Graphics.Imaging was the one missing:
+    //                                 without it the IR source opened but no frame could be read.
+    // No winget item: the BRIO field of view works with no Logitech software.
+    {
+      "id": "camera-extras",
+      "name": "Camera extras (BRIO field of view, IR camera)",
+      "pip": ["comtypes", "pygrabber", "winrt-runtime", "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections",
+              "winrt-Windows.Devices.Enumeration", "winrt-Windows.Media.Capture", "winrt-Windows.Media.Capture.Frames",
+              "winrt-Windows.Storage.Streams", "winrt-Windows.Graphics.Imaging"],
+      "winget": [],
+      "imports": ["comtypes", "pygrabber.dshow_graph", "winrt.windows.media.capture.frames", "winrt.windows.graphics.imaging"],
+      "windowsOnly": true
+    }
+  ]
 }
