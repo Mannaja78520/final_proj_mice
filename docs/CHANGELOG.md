@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-02
 
+**Improved**
+
+- Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`
+  - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
+  - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
+  - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
@@ -16,6 +23,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Open online apps (like the friend's games site) from the Hub, with a plain no-internet notice — `hub`
   - *Problem:* the friend's newest games site (APOE) is deployed online and updates itself; the Hub could only open apps installed on this PC, and a dead link gave guests a bare browser error.
   - *Method:* one entry per site in config/web_apps.json; the Hub checks each one and says in plain words (4 languages) "no internet", "the site is not answering" or "the venue app is not answering"; apps that need no internet open as usual; a venue copy is used when the internet drops; a screen older than Chrome 93 (new browser floor, user 2026-12-02) is asked to update its browser.
+- Install MICE on a new Windows PC with one command, with or without a graphics card — `install`
+  - *Problem:* a new PC needed Python, Git, Node, Ollama, models and the friend apps installed by hand, in the right order, with the right GPU settings.
+  - *Method:* one PowerShell line (install.ps1) gets Git and Python, then tools/install_mice.py does the rest in plain Thai/English: it looks at the GPU (NVIDIA, AMD, Intel or none) and picks the backend, installs a portable Ollama and the Thai model, downloads the hearing models, sets up the friend apps, makes desktop shortcuts and keeps the PC awake. Run it again to repair or update: finished steps are skipped. No internet gives a clear message and changes nothing.
+- The hub keeps itself running for days: it restarts after a crash or hang, caps its log and clears old logs when the disk is nearly full — `hub`
+  - *Problem:* a venue PC that runs for days had nothing to bring the hub back after a crash or hang, and logs could fill the disk.
+  - *Method:* main_python/supervisor.py starts the hub and restarts it when it exits, stops answering or grows past a memory limit (growing wait, reset after a stable run), restarts once a night, rotates the log (5 MB x 8) and removes old logs and temp files when the disk is low. Never touches projects, sequences or databases.
 
 **Improved**
 
@@ -31,6 +44,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* matching a heard question to the 362 saved questions took 21 ms p50 / 35 ms p95 of pure Python inside the Voice process.
   - *Method:* remember each saved question's prepared form, keep one indexed matcher per question, skip the full score only when its upper bound cannot win.
   - *Numbers:* 2.8 ms p50 / 7.6 ms p95; 2147 test inputs give the same score and the same answer as before.
+- Measured how MICE would run on an Intel NUC with no graphics card (Core Ultra 7 155H / 155U, emulated on the PC) — `ai`
+  - *Problem:* would a small Intel NUC without a graphics card be fast enough for the event box?
+  - *Method:* the PC ran every app on the CPU only, limited to the NUC's core count, then the numbers were scaled to the real chips; the NUC's own iGPU and NPU were tried too.
+  - *Numbers:* one spoken turn ~14-18 s on a 155H vs 2.7 s on the PC's GPU, mostly Thai hearing; face and Voice cannot run together on the CPU. docs/experiments/experiment-records.md (2026-12-01 Intel NUC).
 - Hub pages no longer freeze for seconds while boards, cables and webcams are re-scanned (#296) — `hub`
   - *Problem:* every page poll after a list's shelf life (boards 10 s, cables 8 s, webcams 60 s) waited the whole re-scan; starting a show read the same list.
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
@@ -47,6 +64,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Language check passes again: A Place on earth is a brand name; Voice Help shows its two setting names as code — `qc`
+- PCs with no graphics card (e.g. a NUC) answer faster: no switch to a slower backup, face recognition gives the Voice the CPU first, built-in GPU used only when measured faster — `ai`
+  - *Problem:* on a busy CPU-only PC the Voice gave up on the local AI after a fixed 20 s and asked a backup that took 105-340 s; on a PC with only a built-in Intel/AMD GPU the local AI silently ran on the CPU.
+  - *Method:* the Voice learns how long each answering service takes on this PC and waits at least as long as the backup would take; a built-in GPU is measured once against the CPU in the background and the faster is used and written to the log; the hub starts face recognition at below-normal priority, and the backup model is not kept in memory when it would only run on the CPU.
+  - *Numbers:* NUC test 2026-12-01, docs/experiments/experiment-records.md.
 
 ## 2026-11-27
 

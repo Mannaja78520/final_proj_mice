@@ -1,0 +1,174 @@
+"""What every step shares: the folder, the options, the words, and the way it talks to the PC."""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent.parent
+CODE = TOOLS.parent
+sys.path.insert(0, str(TOOLS))
+import registry  # noqa: E402
+
+TEXT = CODE / "config" / "install_text.json"
+
+
+class Abort(Exception):
+    """The install cannot go on. `key` is a message in config/install_text.json."""
+
+    def __init__(self, key, **words):
+        super().__init__(key)
+        self.key, self.words = key, words
+
+
+class Skip(Exception):
+    """A step has nothing to do on this PC (says why, in plain words)."""
+
+    def __init__(self, key="skip_done", **words):
+        super().__init__(key)
+        self.key, self.words = key, words
+
+
+class Messenger:
+    """Plain-language lines in Thai or English. `warn` and `fail` print BOTH so nobody is left guessing."""
+
+    def __init__(self, lang="th", out=None, log=None, text_path=TEXT):
+        self.table = registry.load(text_path)
+        self.lang = lang if lang in self.table else "th"
+        self.out = out or sys.stdout
+        self.log = log                                     # a callable(str) that also keeps the line
+        self._last_bar = 0.0
+
+    def text(self, key, lang=None, **words):
+        row = self.table.get(lang or self.lang, {})
+        s = row.get(key) or self.table.get("en", {}).get(key) or key
+        try:
+            return s.format(**words)
+        except (KeyError, IndexError):
+            return s
+
+    def _emit(self, line):
+        try:
+            print(line, file=self.out, flush=True)
+        except UnicodeEncodeError:
+            print(line.encode("ascii", "replace").decode("ascii"), file=self.out, flush=True)
+        if self.log:
+            self.log(line)
+
+    def say(self, key, **words):
+        self._emit(self.text(key, **words))
+
+    def step(self, n, total, key, **words):
+        self._emit("")
+        self._emit("[%d/%d] %s" % (n, total, self.text(key, **words)))
+
+    def warn(self, key, **words):
+        self._emit("  ! " + self.text(key, **words))
+
+    def both(self, key, **words):
+        """Thai then English (errors, the final summary)."""
+        for lang in ("th", "en"):
+            self._emit("  " + self.text(key, lang=lang, **words))
+
+    def raw(self, line):
+        self._emit("    " + line)
+
+    def progress(self, label, done, total):
+        """One updating line for a download; at most 4 updates a second."""
+        now = time.time()
+        if done < total and now - self._last_bar < 0.25:
+            return
+        self._last_bar = now
+        pct = int(done * 100 / total) if total else 0
+        mb = done / 1048576.0
+        line = "    %s  %d%%  (%.0f MB)" % (label, pct, mb) if total else "    %s  %.0f MB" % (label, mb)
+        try:
+            self.out.write("\r" + line + (" " * 8) + ("\n" if total and done >= total else ""))
+            self.out.flush()
+        except (OSError, ValueError, UnicodeEncodeError):
+            pass
+        if self.log and (done >= total or not total):
+            self.log(line)
+
+
+class Options:
+    """What the person (or a test) asked for on the command line."""
+
+    def __init__(self, **kw):
+        self.lang = kw.get("lang", "th")
+        self.only = kw.get("only") or []
+        self.skip = kw.get("skip") or []
+        self.dry_run = bool(kw.get("dry_run"))
+        self.autostart = kw.get("autostart", True)
+        self.keep_awake = kw.get("keep_awake", True)
+        self.friend_apps = kw.get("friend_apps", True)
+        self.models = kw.get("models", True)
+        self.start_hub = kw.get("start_hub", True)
+        self.allow_non_windows = bool(kw.get("allow_non_windows"))
+        self.task_name = kw.get("task_name") or ""
+        self.hub_port = kw.get("hub_port")                 # tests: a spare port
+
+
+class Context:
+    """Paths + config + the doers. A test builds one with fakes for runner, downloader and net."""
+
+    def __init__(self, root, config, options, say, runner, downloader, net, hardware, python=None, is_windows=None, ours=None):
+        self.root = Path(root)
+        self.config = config
+        self.opt = options
+        self.say = say
+        self.run = runner
+        self.dl = downloader
+        self.net = net
+        self.hw = hardware
+        self.python = python or sys.executable          # the Python that started the installer
+        self.is_windows = (os.name == "nt") if is_windows is None else is_windows
+        self.ours = Path(ours) if ours else self.root / config["ourFolder"]
+        self.local = self.ours / ".local"
+        self.logs = self.local / "logs"
+        self.venv = self.local / "venv"
+        self.facts = {}                                    # what earlier steps learned (hardware, node dir ...)
+        self.notes = []                                    # lines for the final summary (passwords, skipped apps)
+
+    # ---- paths used by several steps ----------------------------------------------------------
+    @property
+    def venv_python(self):
+        return self.venv / ("Scripts/python.exe" if self.is_windows else "bin/python")
+
+    @property
+    def venv_pythonw(self):
+        return self.venv / ("Scripts/pythonw.exe" if self.is_windows else "bin/python")
+
+    @property
+    def hub_port(self):
+        return int(self.opt.hub_port or self.config.get("hubPort", 8642))
+
+    def port_args(self):
+        """['--port', 'N'] for the supervisor when this install uses another hub port than the default."""
+        return ["--port", str(self.opt.hub_port)] if self.opt.hub_port else []
+
+    def repeat_args(self):
+        """The options that make THIS install different from the default, for the Update MICE.bat that runs it again."""
+        args = self.port_args()
+        default = registry.load(CODE / "config" / "local_ai.json").get("host")
+        if self.config["ollama"]["host"] != default:
+            args += ["--ollama-host", self.config["ollama"]["host"]]
+        return args
+
+    def path_env(self, extra_dirs=()):
+        """os.environ with our tool folders first on PATH (Node, Ollama), so friend setups find them."""
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        dirs = [str(d) for d in extra_dirs] + [str(d) for d in self.facts.get("pathDirs", [])]
+        env["PATH"] = os.pathsep.join(dirs + [env.get("PATH", "")])
+        return env
+
+    def save_json(self, path, data):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    def read_json(self, path, default=None):
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {} if default is None else default

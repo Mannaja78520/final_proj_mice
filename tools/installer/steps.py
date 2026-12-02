@@ -1,0 +1,571 @@
+"""One class per install step. config/install.json lists the steps and their order.
+
+A step looks at the disk FIRST: a finished step raises Skip, so running the installer again
+(to repair, or to update) only does what is missing. A step raises Abort when the install
+cannot go on, with a message key from config/install_text.json. Steps named in
+config "optionalSteps" only warn when they fail (a friend app that cannot be cloned must
+not stop the hub from being installed).
+"""
+import json
+import os
+import re
+import shutil
+import socket
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from .context import Abort, Skip, CODE
+
+REGISTRY = {}
+
+
+def step(cls):
+    REGISTRY[cls.name] = cls
+    return cls
+
+
+class Step:
+    name = ""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.cfg = ctx.config
+
+    def run(self):
+        raise NotImplementedError
+
+    # small helpers every step uses --------------------------------------------------------
+    def say(self, key, **w):
+        self.ctx.say.say(key, **w)
+
+    def warn(self, key, **w):
+        self.ctx.say.warn(key, **w)
+
+    def sh(self, cmd, **kw):
+        return self.ctx.run.run(cmd, on_line=kw.pop("on_line", None), **kw)
+
+    def tail(self, res, n=6):
+        return "\n".join(res.out.splitlines()[-n:])
+
+    def http_ok(self, url, timeout=3):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as r:
+                return 200 <= r.status < 500
+        except Exception:                                  # noqa: BLE001
+            return False
+
+
+@step
+class Preflight(Step):
+    name = "preflight"
+
+    def run(self):
+        c = self.ctx
+        if not c.is_windows and not c.opt.allow_non_windows:
+            raise Abort("not_windows")
+        if c.is_windows and os.environ.get("PROCESSOR_ARCHITECTURE", "AMD64").upper() == "ARM64":
+            raise Abort("arm_windows")
+        net = self.cfg["net"]
+        bad = c.net.unreachable(net["hosts"])
+        if len(bad) == len(net["hosts"]):
+            raise Abort("no_internet")
+        if bad:
+            raise Abort("site_blocked", sites=", ".join(b.split("//")[-1] for b in bad))
+        self.say("net_ok")
+        c.root.mkdir(parents=True, exist_ok=True)
+        probe = c.root / ".write_test"
+        try:
+            probe.write_text("x")
+            probe.unlink()
+        except OSError:
+            raise Abort("folder_locked", folder=str(c.root))
+
+
+@step
+class HardwareStep(Step):
+    name = "hardware"
+
+    def run(self):
+        c = self.ctx
+        info = c.hw.probe()
+        vendors = [g["vendor"] for g in info["gpus"]]
+        vendor = next((v for v in ("nvidia", "amd", "intel") if v in vendors), "none")
+        vram = c.hw.vram_nvidia() if vendor == "nvidia" else 0.0
+        tier = {"nvidia": "gpu", "amd": "gpu-other", "intel": "igpu", "none": "cpu"}[vendor]
+        # a card too small for the model runs it on the CPU anyway
+        if vendor == "nvidia" and vram and vram < 4:
+            tier = "cpu"
+        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1),
+                     "faceMode": "gpu" if tier == "gpu" else "cpu"})
+        c.facts["hardware"] = info
+        gpu_text = ", ".join(g["name"] for g in info["gpus"]) or {"th": "ไม่มี", "en": "none"}[c.say.lang]
+        self.say("hw_found", cpu=info["cpu"], ram=info["ramGB"], gpu=gpu_text)
+        self.say("hw_plan_" + tier)
+        need = self.need_gb(tier)
+        probe_dir = c.root if c.root.exists() else c.root.parent
+        free = shutil.disk_usage(str(probe_dir)).free / 1073741824.0
+        if free < need:
+            raise Abort("disk_low", need=round(need), free=round(free, 1), drive=str(probe_dir.anchor or probe_dir))
+        self.say("disk_ok", need=round(need), free=round(free))
+        c.save_json(c.local / "install_hardware.json", info)
+
+    def need_gb(self, tier):
+        d, o = self.cfg["diskGB"], self.cfg["ollama"]
+        need = d["base"] + (d["ollamaGpu"] if tier in ("gpu", "gpu-other") else d["ollamaCpu"])
+        if self.ctx.opt.friend_apps:
+            need += d["friendApps"]
+        if self.ctx.opt.models:
+            need += sum(m.get("approxGB", 3) for m in o["models"]) + self.cfg["speech"].get("approxGB", 0)
+        return need
+
+
+@step
+class NodeStep(Step):
+    name = "node"
+
+    def run(self):
+        c = self.ctx
+        node_dir = c.local / "node"
+        exe = node_dir / ("node.exe" if c.is_windows else "bin/node")
+        want = self.cfg["downloads"]["node"]
+        sysnode = shutil.which("node")
+        if sysnode and self.major(sysnode) >= want["minMajor"]:
+            c.facts["node"] = str(Path(sysnode).parent)
+            c.facts.setdefault("pathDirs", []).append(c.facts["node"])
+            raise Skip("skip_have", what="Node.js")
+        if exe.exists() and self.major(str(exe)) >= want["minMajor"]:
+            c.facts["node"] = str(exe.parent)
+            c.facts.setdefault("pathDirs", []).append(str(exe.parent))
+            raise Skip("skip_have", what="Node.js")
+        if not c.opt.friend_apps:
+            raise Skip("skip_not_needed")
+        self.say("node_get")
+        z = c.dl.fetch(want["url"], label="Node.js")
+        c.dl.unzip(z, node_dir, strip_top=True)
+        c.facts["node"] = str(exe.parent)
+        c.facts.setdefault("pathDirs", []).append(str(exe.parent))
+        if self.major(str(exe)) < want["minMajor"]:
+            raise Abort("tool_broken", what="Node.js")
+
+    def major(self, exe):
+        res = self.sh([exe, "--version"])
+        m = re.match(r"v(\d+)", res.out.strip())
+        return int(m.group(1)) if res.ok and m else 0
+
+
+@step
+class PythonEnv(Step):
+    name = "python_env"
+
+    def run(self):
+        c = self.ctx
+        if not c.venv_python.exists():
+            self.say("py_make")
+            res = self.sh([c.python, "-m", "venv", str(c.venv)])
+            if not res.ok or not c.venv_python.exists():
+                raise Abort("py_failed", why=self.tail(res))
+        req = self.requirements()
+        stamp = c.local / "install_requirements.txt"
+        if stamp.exists() and stamp.read_text(encoding="utf-8") == req and self.imports_ok():
+            raise Skip("skip_have", what="Python packages")
+        self.say("py_install")
+        self.sh([str(c.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--upgrade", "pip"])
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(req, encoding="utf-8")
+        res = self.sh([str(c.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5",
+                       "-r", str(stamp)], on_line=self.pip_line)
+        if not res.ok:
+            stamp.unlink()
+            raise Abort("py_failed", why=self.tail(res))
+        if not self.imports_ok():
+            stamp.unlink()
+            raise Abort("tool_broken", what="Python packages")
+
+    def pip_line(self, line):
+        if line.startswith(("Collecting", "Installing collected", "Successfully")):
+            self.ctx.say.raw(line[:100])
+
+    def requirements(self):
+        """requirements.txt without the packages config says to skip, plus this GPU vendor's extras."""
+        pip = self.cfg["pip"]
+        skip = {s.lower() for s in pip["skip"]}
+        keep = []
+        for raw in (self.ctx.ours / pip["requirements"]).read_text(encoding="utf-8").splitlines():
+            line = raw.split("#")[0].strip()
+            m = re.match(r"[A-Za-z0-9_.\-]+", line)
+            if m and m.group(0).lower() not in skip:
+                keep.append(line)
+        vendor = self.ctx.facts.get("hardware", {}).get("vendor", "none")
+        keep += pip.get("byVendor", {}).get(vendor, [])
+        return "\n".join(keep) + "\n"
+
+    def imports_ok(self):
+        res = self.sh([str(self.ctx.venv_python), "-c", "import serial, requests, numpy, faster_whisper, edge_tts"])
+        return res.ok
+
+
+@step
+class OllamaStep(Step):
+    name = "ollama"
+
+    def run(self):
+        c = self.ctx
+        oc = self.cfg["ollama"]
+        folder = c.ours / oc["folder"]
+        exe = folder / ("ollama.exe" if c.is_windows else "ollama")
+        models = c.ours / oc["modelsFolder"]
+        self.write_override(models)
+        c.facts["ollamaExe"] = str(exe)
+        c.facts.setdefault("pathDirs", []).append(str(folder))
+        if exe.exists() and self.sh([str(exe), "--version"]).ok:
+            raise Skip("skip_have", what="Ollama")
+        self.say("ollama_get")
+        dl = self.cfg["downloads"]
+        z = c.dl.fetch(dl["ollama"]["url"], label="Ollama")
+        c.dl.unzip(z, folder)
+        if c.facts.get("hardware", {}).get("vendor") == "amd" and "ollamaAmd" in dl:
+            z2 = c.dl.fetch(dl["ollamaAmd"]["url"], label="Ollama (AMD)")
+            import zipfile
+            with zipfile.ZipFile(str(z2)) as zf:
+                zf.extractall(str(folder))
+        if not self.sh([str(exe), "--version"]).ok:
+            raise Abort("tool_broken", what="Ollama")
+
+    def write_override(self, models):
+        """This PC's own settings over config/local_ai.json (git-ignored): where the models live.
+        Other keys a person set there are kept."""
+        path = self.ctx.local / "local_ai.json"
+        cur = self.ctx.read_json(path)
+        cur["modelsDir"] = str(models)
+        host = self.cfg["ollama"]["host"]
+        import registry
+        if host != registry.load(CODE / "config" / "local_ai.json").get("host"):   # only when this PC uses another port (tests)
+            cur["host"] = host
+        models.mkdir(parents=True, exist_ok=True)
+        self.ctx.save_json(path, cur)
+
+
+@step
+class ModelsStep(Step):
+    name = "models"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.models:
+            raise Skip("skip_not_needed")
+        oc = self.cfg["ollama"]
+        host = oc["host"]
+        env = c.path_env()
+        env.update(OLLAMA_HOST=host, OLLAMA_MODELS=str(self.ctx.ours / oc["modelsFolder"]))
+        exe = c.facts["ollamaExe"]
+        base = "http://" + host
+        started = None
+        if not self.http_ok(base + "/api/tags"):
+            self.say("models_server")
+            # the installer's own short-lived server, started straight from the exe with this PC's folders
+            # (not through tools/ollama_serve.py: that one is for the hub and may be older than this installer)
+            started = self.ctx.run.spawn([exe, "serve"], cwd=c.ours, env=env)
+            for _ in range(60):
+                if self.http_ok(base + "/api/tags"):
+                    break
+                time.sleep(1)
+            else:
+                self.ctx.run.kill(started)
+                raise Abort("ollama_down", host=host)
+        try:
+            have = self.tags(base)
+            for m in oc["models"]:
+                if any(t == m["tag"] or t.startswith(m["tag"] + ":") for t in have):
+                    self.say("skip_have", what=m["tag"])
+                    continue
+                self.say("model_get", tag=m["tag"], gb=m.get("approxGB", 3))
+                res = self.sh([exe, "pull", m["from"]], env=env, on_line=self.pull_line)
+                if not res.ok:
+                    raise Abort("model_failed", tag=m["tag"], why=self.tail(res))
+                if m["from"] != m["tag"]:
+                    # tag it with the settings the voice app was tuned with (plain chat template, no thinking, temperature 0)
+                    mf = c.local / "tmp" / ("%s.Modelfile" % m["tag"])
+                    mf.parent.mkdir(parents=True, exist_ok=True)
+                    mf.write_text("\n".join(["FROM " + m["from"]] + m.get("modelfile", [])) + "\n", encoding="utf-8")
+                    res = self.sh([exe, "create", m["tag"], "-f", str(mf)], env=env)
+                    if not res.ok:
+                        raise Abort("model_failed", tag=m["tag"], why=self.tail(res))
+            self.smoke_test(base, oc["models"][0]["tag"])
+            self.pick_backend(env)
+        finally:
+            if started is not None:
+                self.ctx.run.kill(started)
+
+    def tags(self, base):
+        try:
+            with urllib.request.urlopen(base + "/api/tags", timeout=5) as r:
+                return [m["name"] for m in json.loads(r.read().decode("utf-8")).get("models", [])]
+        except Exception:                                  # noqa: BLE001
+            return []
+
+    def pull_line(self, line):
+        m = re.search(r"(\d+)%", line)
+        if m and int(m.group(1)) % 10 == 0 or "success" in line.lower():
+            self.ctx.say.raw(line[:90])
+
+    def smoke_test(self, base, tag):
+        """One short real answer: proves the model loads on THIS PC and tells how long the first one takes."""
+        body = json.dumps({"model": tag, "prompt": "สวัสดี", "stream": False, "options": {"num_predict": 8}}).encode()
+        t0 = time.time()
+        try:
+            req = urllib.request.Request(base + "/api/generate", data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                ok = bool(json.loads(r.read().decode("utf-8")).get("response"))
+        except Exception:                                  # noqa: BLE001
+            ok = False
+        secs = round(time.time() - t0, 1)
+        info = self.ctx.facts.get("hardware", {})
+        info["firstAnswerSeconds"] = secs
+        self.ctx.save_json(self.ctx.local / "install_hardware.json", info)
+        if not ok:
+            raise Abort("model_failed", tag=tag, why="no answer in %s s" % secs)
+        self.say("model_ok", secs=secs)
+
+    def pick_backend(self, env):
+        """On a PC with only a built-in GPU, let tools/ollama_serve.py measure iGPU vs CPU once.
+        Best effort: only when that script knows --bench."""
+        script = self.ctx.ours / "tools" / "ollama_serve.py"
+        try:
+            if "--bench" not in script.read_text(encoding="utf-8"):
+                return
+        except OSError:
+            return
+        if self.ctx.facts.get("hardware", {}).get("tier") != "igpu":
+            return
+        self.say("bench_run")
+        self.sh([str(self.ctx.venv_python), str(script), "--bench"], env=env, cwd=self.ctx.ours, timeout=1500)
+
+
+@step
+class SpeechModels(Step):
+    name = "speech_model"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.models:
+            raise Skip("skip_not_needed")
+        names = self.cfg["speech"]["models"]
+        self.say("speech_get", gb=self.cfg["speech"].get("approxGB", 3))
+        res = self.sh([str(c.venv_python), str(Path(__file__).with_name("fetch_speech.py"))] + names,
+                      on_line=lambda l: self.ctx.say.raw(l[:90]) if l.startswith(("ok", "get")) else None)
+        if not res.ok or res.out.count("ok ") < len(names):
+            raise Abort("speech_failed", why=self.tail(res))
+
+
+@step
+class FriendApps(Step):
+    name = "friend_apps"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.friend_apps:
+            raise Skip("skip_not_needed")
+        env = c.path_env()
+        done, failed = [], []
+        for app in self.cfg["friendApps"]:
+            try:
+                self.one(app, env)
+                done.append(app["name"])
+            except Abort as e:
+                failed.append(app["name"])
+                self.warn(e.key, **e.words)
+        if failed:
+            c.notes.append(("friend_skipped", {"apps": ", ".join(failed)}))
+        if not done and failed:
+            raise Skip("skip_none")
+
+    def one(self, app, env):
+        c = self.ctx
+        folder = c.root / app["folder"]
+        git = shutil.which("git")
+        if not git:
+            raise Abort("friend_nogit", app=app["name"])
+        self.say("friend_get", app=app["name"])
+        if (folder / ".git").exists():
+            self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
+        else:
+            res = self.sh([git, "clone", "--depth", "1", app["repo"], str(folder)], env=dict(env, GIT_TERMINAL_PROMPT="1"), timeout=900)
+            if not res.ok:
+                raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3))
+        if "node" in app.get("needs", []) and "node" not in c.facts:
+            raise Abort("friend_nonode", app=app["name"])
+        sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
+        stamp = c.local / ("friend_%s.stamp" % app["id"])
+        if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
+            self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
+            return
+        # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
+        hw = c.facts.get("hardware") or c.read_json(c.local / "install_hardware.json")
+        words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
+        cmd = [w.format(**words) for w in app["setup"]]
+        script = next((w for w in cmd if w.endswith(".ps1")), None)
+        if script and not (folder / script.replace("\\", "/")).exists():
+            raise Abort("friend_nosetup", app=app["name"], file=script)
+        seen = []
+        res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
+                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l))
+        if not res.ok:
+            raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
+        if sha:
+            stamp.write_text(sha + "\n", encoding="utf-8")
+        if app.get("secretNote"):
+            keep = [l for l in seen if re.search(r"password|รหัส", l, re.I)]
+            if keep:
+                note = c.local / ("%s_first_login.txt" % app["id"])
+                note.write_text("\n".join(keep) + "\n", encoding="utf-8")
+                c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    @staticmethod
+    def interesting(line):
+        return bool(re.search(r"^(==>|\[|OK|Done|Creating|Installing|password)", line, re.I))
+
+
+@step
+class Launchers(Step):
+    name = "launchers"
+
+    def run(self):
+        c = self.ctx
+        if not c.is_windows:
+            raise Skip("skip_not_needed")
+        sup = c.ours / "main_python" / "supervisor.py"
+        pyw, py = str(c.venv_pythonw), str(c.venv_python)
+        sc = self.cfg["shortcuts"]
+        items = [
+            (sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python")),
+            (sc["page"], None, "http://127.0.0.1:%d/" % c.hub_port, ""),
+            (sc["stop"], pyw, " ".join(['"%s"' % sup, "--stop"] + c.port_args()), str(c.ours / "main_python")),
+            (sc["update"], str(c.root / "Update MICE.bat"), "", str(c.root)),
+        ]
+        (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
+        ps = c.local / "tmp" / "make_shortcuts.ps1"
+        ps.parent.mkdir(parents=True, exist_ok=True)
+        ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico")), encoding="utf-8-sig")
+        res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
+        if not res.ok:
+            raise Abort("shortcut_failed", why=self.tail(res))
+
+    def update_bat(self):
+        c = self.ctx
+        lines = ["@echo off", "title MICE update", "chcp 65001 >nul",
+                 'echo Updating MICE. Please wait...',
+                 " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
+                 'git -C "%s" pull --ff-only' % c.ours,
+                 " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
+                 "pause"]
+        return "\r\n".join(lines) + "\r\n"
+
+    @staticmethod
+    def ps_script(items, icon):
+        q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
+        out = ["$ErrorActionPreference = 'Stop'", "$sh = New-Object -ComObject WScript.Shell",
+               "$desk = [Environment]::GetFolderPath('Desktop')"]
+        for name, target, args, wd in items:
+            if target is None:                                   # an internet shortcut
+                out.append("Set-Content -Path (Join-Path $desk %s) -Value ('[InternetShortcut]' + [Environment]::NewLine + 'URL=' + %s) -Encoding ASCII"
+                           % (q(name + ".url"), q(args)))
+                continue
+            out += ["$l = $sh.CreateShortcut((Join-Path $desk %s))" % q(name + ".lnk"),
+                    "$l.TargetPath = %s" % q(target), "$l.Arguments = %s" % q(args),
+                    "$l.WorkingDirectory = %s" % q(wd or str(Path(target).parent)),
+                    "$l.IconLocation = %s" % q(icon), "$l.Save()"]
+        return "\r\n".join(out) + "\r\n"
+
+
+@step
+class KeepAwake(Step):
+    name = "keep_awake"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.keep_awake or not c.is_windows:
+            raise Skip("skip_not_needed")
+        ka = self.cfg["keepAwake"]
+        for setting, key in (("standby-timeout-ac", "standbyMinutesAc"), ("hibernate-timeout-ac", "hibernateMinutesAc"),
+                             ("monitor-timeout-ac", "monitorMinutesAc")):
+            self.sh(["powercfg", "/change", setting, str(ka[key])])
+        self.say("awake_ok")
+
+
+@step
+class Autostart(Step):
+    name = "autostart"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.autostart or not c.is_windows:
+            raise Skip("skip_not_needed")
+        a = self.cfg["autostart"]
+        sup = c.ours / "main_python" / "supervisor.py"
+        ps = c.local / "tmp" / "autostart.ps1"
+        ps.parent.mkdir(parents=True, exist_ok=True)
+        ps.write_text(self.ps_script(c.opt.task_name or a["taskName"], str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"), a["delaySeconds"]),
+                      encoding="utf-8-sig")
+        res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
+        if not res.ok:
+            raise Abort("autostart_failed", why=self.tail(res))
+        self.say("autostart_ok")
+
+    @staticmethod
+    def ps_script(task, exe, args, wd, delay):
+        q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
+        return "\r\n".join([
+            "$ErrorActionPreference = 'Stop'",
+            "$act = New-ScheduledTaskAction -Execute %s -Argument %s -WorkingDirectory %s" % (q(exe), q(args), q(wd)),
+            "$trg = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME",
+            "$trg.Delay = 'PT%dS'" % int(delay),
+            # a hub that stops is brought back by the supervisor; if the supervisor itself dies, Windows restarts it
+            "$set = New-ScheduledTaskSettingsSet -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1) "
+            "-ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable "
+            "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries",
+            "$pri = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited",
+            "Register-ScheduledTask -TaskName %s -Action $act -Trigger $trg -Settings $set -Principal $pri -Force | Out-Null" % q(task),
+        ]) + "\r\n"
+
+
+@step
+class FirstStart(Step):
+    name = "first_start"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.start_hub:
+            raise Skip("skip_not_needed")
+        port = c.hub_port
+        url = "http://127.0.0.1:%d/api/version" % port
+        if self.http_ok(url):
+            self.say("hub_already")
+        else:
+            self.say("hub_starting")
+            sup = c.ours / "main_python" / "supervisor.py"
+            c.run.start_detached([str(c.venv_pythonw if c.is_windows else c.venv_python), str(sup), "--open-page"] + c.port_args(),
+                                 cwd=c.ours / "main_python", env=c.path_env())
+            for _ in range(180):
+                if self.http_ok(url):
+                    break
+                time.sleep(1)
+            else:
+                raise Abort("hub_no_answer", log=str(c.logs / "hub.log"))
+        self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan_ip(), port))
+        for app in self.cfg["friendApps"]:                  # tell the hub where the friend apps are (best effort)
+            folder = c.root / app["folder"]
+            if folder.is_dir():
+                c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()

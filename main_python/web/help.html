@@ -76,6 +76,8 @@
        border-radius:4px;padding:1.5px 5px;overflow-wrap:anywhere}
   td code,th code{white-space:nowrap}
   .f p code{color:var(--txt)}
+  /* A command box (install line) wraps too: a long URL made /help 297-367 px wider than a phone (full QC 2026-12-01). */
+  .f pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
   .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:1px 6px;
        border-radius:4px;margin-left:7px;vertical-align:1.5px;white-space:nowrap}
   .t-new,.t-opt{background:var(--sunk);color:var(--mut)}
@@ -406,8 +408,8 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
       <p><a href="#transports">Connections</a> ·
          <a href="#modsite">Module website</a></p></div>
     <div class="f"><h3>Run the robot</h3>
-      <p>Day to day: find the modules, drive them, flash new firmware.</p>
-      <p><a href="#hub">MICE Hub</a></p></div>
+      <p>Day to day: find the modules, drive them, flash new firmware. A new PC takes one command.</p>
+      <p><a href="#hub">MICE Hub</a> · <a href="#install">Install on a new PC</a></p></div>
     <div class="f"><h3>Manage sign-ins</h3>
       <p>Set up user accounts and passwords for the Hub.</p>
       <p><a href="#accounts">Accounts and passwords</a></p></div>
@@ -796,6 +798,33 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
        rights, pick <b>super_admin</b> beside Add when you create their account.</p></div>
 </section>
 <span data-help-group="use" hidden></span>
+
+<section id="install">
+  <div class="shead">
+    <span class="where">a new PC · the desktop shortcuts</span>
+    <h2>💾 Install MICE on a new PC</h2>
+    <p>One command installs the hub, the voice AI and the apps on any Windows 10 or 11 PC or laptop, with an NVIDIA, AMD or Intel graphics card or none at all.</p>
+  </div>
+  <div class="f"><h3>Install with one command<span class="tag t-new">new</span></h3>
+    <p>Open PowerShell on the new PC, paste this one line and press Enter. The first install takes about 20 to 40 minutes, so keep the window open.</p>
+    <pre><code>irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
+    <p>A window may ask for permission while Git or Python is installed. Press Yes. If the install stops halfway or the internet drops, run the same line again. It continues where it stopped and skips what is done.</p></div>
+  <div class="f"><h3>What it chooses for your PC<span class="tag t-new">new</span></h3>
+    <p>The installer looks at the memory and the graphics card and chooses by itself. With an NVIDIA card, the voice and the AI use the card. With an AMD card, the AI uses the card and hearing runs on the processor. With only the graphics built into the processor, or no graphics card, everything runs on the processor: the quality is the same, but each answer takes longer.</p></div>
+  <div class="f"><h3>No internet?<span class="tag t-new">new</span></h3>
+    <p>The installer says so in Thai and English and changes nothing. Connect a cable or WiFi and run the same line again. If only some websites are blocked, it names them so the network administrator can open them.</p></div>
+  <div class="f"><h3>Repair or update<span class="tag t-new">new</span></h3>
+    <p>Run the same line again to repair a broken install or to update MICE. You can also press MICE update on the desktop. Your projects, sequences, shows and passwords are kept.</p></div>
+  <div class="f"><h3>Left running for days<span class="tag t-new">new</span></h3>
+    <p>MICE starts by itself when Windows starts. If it stops, hangs or uses too much memory, it is brought back within a minute or two, and it restarts once a night. Its log never grows without limit, and old logs are removed when the disk is nearly full. Your own files are never removed.</p>
+    <p>For a PC that must come back after a power cut, also set Windows to sign in by itself and set the PC to switch on when the power returns.</p>
+    <p>Desktop shortcuts: MICE Hub opens it, MICE stop stops it, MICE update updates it, and MICE Hub page opens the page.</p></div>
+  <div class="f"><h3>The friend apps<span class="tag t-new">new</span></h3>
+    <p>Reconize and All-Jao are downloaded and set up with their own installers. If one cannot be downloaded, for example because it needs a GitHub sign-in, the installer says which one and carries on. Its tile stays hidden in the hub until you run the line again. Reconize shows its first admin password only once, so the installer saves it in a file and tells you where.</p></div>
+  <div class="f"><h3>Where things are<span class="tag t-new">new</span></h3>
+    <p>Everything is in one folder. Choose another folder or drive with the install options if C: is small.</p>
+    <p class="tech">Technical: all the options, the paths of the logs and the settings files are in docs/INSTALL.md.</p></div>
+</section>
 
 <!-- ===================== FIRMWARE CORE ===================== -->
 <section id="firmware">
@@ -1831,7 +1860,7 @@ const HELP_GROUPS = [
   {id: "use", label: "Use it", topics: [
     ["hub", "MICE Hub"], ["modsite", "A module's own page"], ["accounts", "Accounts"]]},
   {id: "build", label: "Build and set up", topics: [
-    ["firmware", "Board setup"], ["lift", "Lift module"], ["nong", "Nong module"]]},
+    ["install", "Install on a new PC"], ["firmware", "Board setup"], ["lift", "Lift module"], ["nong", "Nong module"]]},
   {id: "wrong", label: "When something is wrong", topics: [
     ["qc", "Check the system"], ["transports", "Connections"], ["commands", "Robot commands"],
     ["files", "Files & formats"]]},

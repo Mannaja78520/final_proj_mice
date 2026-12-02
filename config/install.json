@@ -1,0 +1,100 @@
+{
+  // WHAT THE ONE-COMMAND INSTALLER PUTS ON A NEW WINDOWS PC (user 2026-12-01: one
+  // command on a fresh PC or laptop, any GPU or none; first real test on an MSI
+  // Cubi NUC with an Intel Core Ultra 7 155H and no separate GPU).
+  // Read by tools/installer/ (run via install.ps1 -> tools/install_mice.py).
+  // Everything a person may want to change is DATA here: a new download, a new
+  // model, a new friend app or a new step order is an edit in this file.
+  // Public repo: no keys, no passwords. Re-running is always safe.
+
+  // Folder everything goes in; the user may choose another one (install.ps1 -Root / MICE_ROOT).
+  "defaultRoot": "C:\\Mice",
+  "ourFolder": "mice_system",
+
+  // Order the steps run in. Each name is a class in tools/installer/steps.py.
+  // A step first looks at the disk, so a finished one is skipped (safe to re-run).
+  "steps": ["preflight", "hardware", "node", "python_env", "ollama", "models",
+            "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start"],
+  // These only warn when they fail: the hub is still installed and usable without them.
+  "optionalSteps": ["friend_apps", "launchers", "keep_awake", "autostart"],
+
+  // Where every download comes from. Pinned where a version matters.
+  "downloads": {
+    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "minMajor": 20 },
+    "ollama":    { "url": "https://ollama.com/download/ollama-windows-amd64.zip" },
+    "ollamaAmd": { "url": "https://ollama.com/download/ollama-windows-amd64-rocm.zip" }
+  },
+
+  // Internet check: any ONE of the first group and ALL of the second must answer.
+  "net": {
+    "hosts": ["https://github.com", "https://pypi.org", "https://ollama.com", "https://huggingface.co"],
+    "timeoutSeconds": 8
+  },
+
+  // Disk the install needs, in GB (checked before anything is downloaded).
+  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 4 },
+
+  // Python packages: the hub's own requirements.txt minus the huge optional ones
+  // (the local model runs in Ollama; torch is only a fallback nobody needs on a fresh PC).
+  "pip": {
+    "requirements": "requirements.txt",
+    "skip": ["torch", "transformers", "accelerate"],
+    // extra packages by GPU vendor (config/gpu_vendors.json ids): Whisper needs the
+    // CUDA libraries on an NVIDIA card; apps/voice/service.py finds them in site-packages.
+    // Intel (built-in GPU/NPU, e.g. the NUC): the OpenVINO runtime, so the Voice can measure
+    // Thai hearing there and use it where it is as accurate (config/stt_openvino.json).
+    "byVendor": { "nvidia": ["nvidia-cublas-cu12", "nvidia-cudnn-cu12"],
+                  "intel": ["openvino==2026.5.0", "openvino-genai==2026.5.0.0", "openvino-tokenizers==2026.5.0.0"] }
+  },
+
+  // Local AI: one Ollama beside the hub (never the Windows tray app, so nothing
+  // else starts at logon). The model tag is the one the voice app asks for.
+  "ollama": {
+    "folder": ".local/ollama",
+    "modelsFolder": ".local/ollama-models",
+    "host": "127.0.0.1:11435",
+    "models": [
+      { "tag": "typhoon25-4b", "from": "hf.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf:Q4_K_M",
+        // Same chat template and settings as the PC the voice app was tuned on (ollama show typhoon25-4b, 2026-12-01):
+        // plain ChatML without the model's own thinking template, short context, temperature 0.
+        "modelfile": [
+          "TEMPLATE \"\"\"{{- range .Messages }}<|im_start|>{{ .Role }}\n{{ .Content }}<|im_end|>\n{{ end }}<|im_start|>assistant\n\"\"\"",
+          "PARAMETER num_ctx 2048", "PARAMETER stop <|im_end|>", "PARAMETER stop <|im_start|>", "PARAMETER temperature 0"
+        ],
+        "approxGB": 2.5, "why": "Thai answers on every PC (measured 2026-11-04: Thai 24/30 vs 10/30 for Qwen 0.5B)" }
+    ]
+  },
+
+  // Voice hearing models fetched ahead of time (config/voice_providers.json says which
+  // ones a language uses; these are the names, downloaded with faster-whisper).
+  "speech": {
+    "models": ["Thaweewat/whisper-th-medium-ct2", "medium", "small"],
+    "approxGB": 2.6
+  },
+
+  // Friend apps. A friend's folder is never edited; we only clone and run THEIR setup.
+  // "private" repos ask for a GitHub sign-in the first time (Git Credential Manager).
+  // A failed one is skipped with a plain message; the hub hides its tile.
+  "friendApps": [
+    { "id": "reconize", "name": "Reconize", "repo": "https://github.com/ChocolateOwO/Face_Regonize.git",
+      "folder": "Face_Regonize", "needs": ["python", "node"],
+      "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-windows.ps1",
+                "-Mode", "{faceMode}"],
+      "approxGB": 2.0, "secretNote": "Reconize prints its new admin password ONCE during setup" },
+    { "id": "all-jao", "name": "All-Jao Games", "repo": "https://github.com/Kittifirst/All-Jao-Games.git",
+      "folder": "All-Jao-Games", "needs": ["node"],
+      "setup": ["{npm}", "ci"], "approxGB": 0.3 }
+  ],
+
+  // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
+  "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },
+
+  // Start the hub at Windows sign-in and bring it back if it ever stops.
+  "autostart": { "taskName": "MICE Hub", "delaySeconds": 30 },
+
+  // Shortcuts (names are what a person sees).
+  "shortcuts": { "hub": "MICE Hub", "page": "MICE Hub page", "stop": "MICE stop", "update": "MICE update" },
+
+  // Ports the first-start check looks at.
+  "hubPort": 8642
+}

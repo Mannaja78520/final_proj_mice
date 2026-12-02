@@ -188,6 +188,18 @@ def resume(pid, entry):
     return start(pid, entry)
 
 
+PRIORITY = {"belowNormal": (0x00004000, 10), "idle": (0x00000040, 19), "normal": (0, 0)}   # Windows class, nice
+
+
+def with_priority(name, flags, cmd):
+    """(creationflags, command line) for the partner's `priority` (config/partners.json).
+    Windows children (cmd /c, uvicorn, node) inherit the class; elsewhere `nice`."""
+    win, nice = PRIORITY.get(name or "normal", (0, 0))
+    if sys.platform == "win32":
+        return flags | win, cmd
+    return flags, ("nice -n %d %s" % (nice, cmd)) if nice else cmd
+
+
 def start(pid, entry):
     """Start whatever part is silent. Returns {ok, up, starting, ready, open, ...}."""
     name = entry.get("name") or pid
@@ -234,10 +246,11 @@ def start(pid, entry):
             flags = 0
             if sys.platform == "win32":
                 flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+            flags, line = with_priority(entry.get("priority"), flags, cmd)
             try:
                 out = open(log, "wb")
                 _procs[key] = subprocess.Popen(
-                    "cmd /c " + cmd if sys.platform == "win32" else cmd,
+                    "cmd /c " + line if sys.platform == "win32" else line,
                     shell=sys.platform != "win32", cwd=str(folder / cwd),
                     stdout=out, stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL, creationflags=flags,

@@ -44,8 +44,10 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 | `MiceHub.spec` | the ONE way to build MiceHub.exe |
 | `PATCHES.md` | index of the numbered code patches (tools/save_code_patch.py) |
 | `README.md` | what this project is, how to start |
+| `install.ps1` | the one-command Windows installer (irm ... | iex); docs/INSTALL.md |
 | `promote.py` | staging -> real tree, only when QC is green |
 | `promt.md` | the user's prompt log, written by the .claude hook |
+| `requirements-openvino-export.txt` | Python packages for the one-time Thai hearing export to OpenVINO (own throw-away venv) |
 | `requirements-torch-cuda.txt` | Python packages for the GPU (CUDA) build of torch |
 | `requirements.txt` | Python packages |
 

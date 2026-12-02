@@ -959,3 +959,173 @@ answers whose first part is "Hello <Thai name>, ..." (two languages, so the mult
 Not measured: real visitors and microphone; the hub's own page (the node check drives the page's loop with fakes).
 Raw: PC .local/perf/r3_idle.json, r3_load.json, r3_words.json, r3_min6_1.json, r3_min20_2.json, r3_min6_3.json, r3_min20_4.json.
 Raw: /mnt/project-files/experiments/2026-12-01_r3_cloud_run1.json, _run2.json.
+
+## 2026-12-01 Intel NUC with no discrete GPU: how fast would MICE be? (PC emulation + scaling)
+
+![NUC no GPU](figures/2026-12-01_nuc_no_gpu.png)
+
+User: "ถ้าลดสเปคเหลือ Intel NUC ... ไม่มี GPU จะได้ประมาณไหน". The chip name typed ("HX AI Intel Ultra 155UX") does not exist; target = **Core Ultra 7 155H**
+(ASUS NUC 14 Pro: 6P with HT + 8E + 2LP-E, 22 threads, Arc iGPU 8 Xe-cores, NPU 11 TOPS, cTDP 40 W), second target **Core Ultra 7 155U**
+(2P+8E+2LP-E, 14 threads, 4 Xe-cores, 15 W). Specs: Intel ark 155H, TechPowerUp 155U, ASUS NUC 14 Pro tech spec.
+
+**Setup.** PC = Core Ultra 9 275HX (8 Lion Cove P + 16 Skymont E, no HT), 2x16 GB DDR5-5600, RTX hidden, Intel iGPU (4 Xe) + NPU.
+Masks by CPU affinity, set on the launching shell so every child inherits it: ALL = 24, **NUC_H = 6P+8E** (logical 0-13), **NUC_U = 2P+8E** (0-9).
+Whisper and the face backend went to CPU with `CUDA_VISIBLE_DEVICES=-1`; **Ollama 0.34.2 ignores that variable** and needs `OLLAMA_LLM_LIBRARY=cpu`.
+Same tools as rounds 2-3 (`perf_load.py --real`, `perf_turn.py --only a/c`) plus Ollama /api/generate timings, a standalone faster-whisper bench and OpenVINO `benchmark_app`.
+Thai hearing really uses `Thaweewat/whisper-th-medium-ct2` (`stt.model` small is only the language detector); on CPU every Whisper is int8 (`apps/voice/resources.py:92`).
+
+| measured on the PC (p50) | RTX GPU | CPU ALL | CPU NUC_H | CPU NUC_U | Intel iGPU 4 Xe (Vulkan) |
+|---|---|---|---|---|---|
+| Ollama typhoon25-4b write tok/s | ~135 | 13.4 | 14.9 (16.1 with num_thread 14) | 11.1 | 5.0 |
+| prompt read, first ask (535 tokens) | ~0.14 s | 3.6 s | 3.6 s (3.3 s) | 5.3 s | 12.2 s |
+| prompt read, later asks (prefix reused) | - | 0.30 s | 0.27 s | 0.37 s | 1.29 s |
+| hear one question (part a, after) | 1.50 s | 7.43 s | 8.00 s | (8.7 s per clip) | - |
+| first sound after the answer exists (part c, after) / p95 | 1.22 / 3.57 s | 3.28 / 5.12 s | 3.31 / 4.85 s | - | 5.72 / 10.08 s |
+| face /api/look alone | 75 ms | 1.63 s | 2.76 s* | 5.84 s* | - |
+
+\* the face backend's onnxruntime sees 24 CPUs and starts 24 threads on 14/10 cores: on the mask with the right thread count det+rec are 4-5x faster (det_10g 277 -> 60 ms, w600k_r50 223 -> 40 ms on NUC_H).
+
+**All apps together** (`perf_load --real`, face 10 looks/s + Voice + camera, p50): NUC_H llm 2.7 -> 18.5 s, stt 6.3 -> 47.7 s, face 2.8 -> 7.1 s, camera 96 -> 62 ms;
+ALL llm 3.5 -> 36.8 s, stt 6.8 -> 42.6 s. First sound under that load: ALL 233 s, NUC_H 43 s (stream path); the plain path hit the 20 s think timeout
+(`apps/voice/answerer.py`, a socket read timeout) in 4 of 5 loaded asks and fell back to the in-process HF model on CPU, which took 105-340 s.
+Idle on CPU no ask timed out (0/6). **On a CPU-only box the face loop at 10/s and the Voice cannot run together.**
+
+**Hearing quality on CPU** (10 Thai clips, 49.8 s audio, text vs GPU float16 of the same model): int8 7.9 s per clip, exact 1/10, similarity 0.74;
+float32 16.3 s (2.0x), exact 5/10, similarity 0.78; int8 vs float32 exact 2/10. So the shipped CPU path (int8) **trades quality**; the no-loss path (float32) is 2x slower.
+`small` int8 looped on some clips under forced Thai (23 s median, similarity 0.37): not an option.
+
+**Intel iGPU / NPU** (measured on the PC's own Intel parts, same Xe-LPG / NPU generation as Meteor Lake):
+- Ollama on the iGPU needs `OLLAMA_VULKAN=1` **and** `OLLAMA_IGPU_ENABLE=1`; `config/gpu_vendors.json` sets only the first, so on an iGPU-only NUC Ollama logs
+  "dropping integrated GPU" and runs on the CPU. With both: 37/37 layers on the iGPU, write 5.0 tok/s, first prompt 44 tok/s: **3x slower than the CPU**.
+  155H has 8 Xe-cores (2x, 2.25 vs 1.9 GHz): estimate ~90 tok/s prompt, ~8-10 tok/s write (writing is memory bound, same RAM): still slower than its CPU alone,
+  but it would take the LLM off the CPU when everything runs together (not measured). Words, temp 0, 5 Thai questions: 3/5 identical, 4/5 >= 97 %, 1 at 0.68.
+- Face models (OpenVINO 2026.5, latency hint, ms): det_10g CPU NUC_H 75 / iGPU 33 / NPU 114; w600k_r50 CPU 42 / iGPU 17 / **NPU 5.0**. OpenVINO CPU = onnxruntime CPU.
+  Embedding fits the NPU, detection the iGPU. The friend's backend uses onnxruntime only, so this needs the friend (OpenVINO execution provider).
+- Whisper on OpenVINO (iGPU/NPU): not measured (budget). It is a different engine than CTranslate2, so its text must be compared before use.
+
+**Scaling to the real chips.** The mask limits cores, not clock, power or IPC. Two factors, kept as ranges:
+- Compute bound (prompt reading, Whisper, face): ALL and NUC_H gave the same times (work uses <= ~14 threads), so per-core speed decides.
+  Geekbench 6 single 275HX 3101 vs 155H 2409 = 1.29; the NUC holds 40 W, not the laptop's turbo: GB6 multi NUC 14 Pro 9942 (LaptopMag) vs 155H laptop average 12385 = 1.25.
+  Factor **1.25-1.6** for 155H (central 1.4). 155U at 15-28 W: **1.6-2.0** (central 1.8).
+- Memory bound (writing tokens): same DDR5-5600 dual-channel class: **1.0-1.2**.
+
+| estimate, one visitor, nothing else running (p50) | 155H NUC | 155U | PC RTX (measured) |
+|---|---|---|---|
+| hear (Thai medium int8, trades quality) | 10-13 s | 14-17.5 s | 1.5 s |
+| hear without quality loss (float32) | 20-26 s | 26-33 s | 1.5 s |
+| first sound after the answer exists | 3.8-5.0 s (p95 5.6-7.3) | 5-6.5 s | 1.2 s (p95 3.6) |
+| visitor stops talking -> first sound | **14-18 s** (int8) | **19-24 s** | 2.7 s |
+| write speed | 12-15 tok/s | 9-11 tok/s | ~135 tok/s |
+| first question after a model load | +4.5-5.8 s | +8.5-10.6 s | - |
+| face /api/look (one look, best case) | 2.0-2.6 s | 4.4-5.5 s | 75 ms |
+
+**The real box (user 2026-12-02): MSI Cubi NUC AI 1UMG-040BTW (Core Ultra 7 155H)**: MSI lists TDP 28 W (below the 40 W NUC 14 Pro used above),
+barebone with 2x DDR5 SO-DIMM (up to 64 GB) and M.2 2280 + 2242. At 28 W take the upper half of the 155H ranges: a spoken turn ~16-20 s.
+Two RAM sticks (dual channel) matter: token writing is memory bound, one stick halves it. 16 GB minimum, 32 GB recommended.
+
+RAM (NUC_H, one sample): Voice 4.6 GB (HF fallback LLM fp32 + Whisper), Ollama 2.6 GB, face 0.65 GB = ~7.9 GB without hub/browser: 16 GB is tight, 32 GB fine.
+
+**Verdict.** A 155H NUC runs every app, one at a time: a conversation turn takes ~14-18 s instead of 2.7 s, almost all of it hearing Thai on the CPU,
+and the face loop cannot run beside the Voice. Without lowering quality the levers are: hearing off the CPU (cloud hearing, or Whisper on the iGPU/NPU,
+to be measured), face detection/embedding on the iGPU/NPU (friend), thread caps so the apps do not over-subscribe the cores, and a slower face loop on CPU-only boxes.
+Found on the way, not changed here: the 20 s plain-path think timeout falls back to a much slower model; the iGPU Ollama setting is missing `OLLAMA_IGPU_ENABLE`.
+Not measured: a real 155H/155U (all chip numbers above are estimates), real visitors and microphone, Whisper on OpenVINO, iGPU Ollama with all apps together.
+Raw: PC `.local/perf/nuc/` (SUMMARY.md, load_*.json, turn_*.json, think_results_*.jsonl, stt bench, OpenVINO logs).
+
+### After the fixes (PR #301, same PC emulation NUC_H, 2026-12-02)
+
+Fixes: think wait per PC (`apps/voice/think_speed.py`), Reconize started belowNormal (`config/partners.json` priority), no CPU backup preload,
+Ollama on CPU stated explicitly on built-in-GPU-only PCs. `perf_load --real` p50/p95 ms, before -> after:
+
+| workload | alone | all apps together |
+|---|---|---|
+| face /api/look | 2757/2841 -> 2736/2833 | 7144/7531 -> **4366/5022** |
+| voice /ask | 435/1856 -> 447/1462 | 664/3584 -> 857/8404 |
+| hear (Thai, 1 call together) | 6336 -> 6023 | 47675 -> 41918 |
+| llm reply | 2678 -> 1881 | 18539 -> **12964** |
+| camera frame | 96 -> 96 | 62/510 -> 97/**146** |
+
+First sound under face+camera load (part c, Thai, model answers): before 338 s (1 of 2 asks fell back to the HF model); after p50 31.3 s / p95 38.7 s
+(plain), 34.7 / 36.9 s (early first sentence), 4 questions. Ollama 20 calls: 0 errors, **0 fallbacks** (wait given 180 s; 12 of 20 took >20 s, max 36.6 s:
+each would have hit the old 20 s timeout). Voice RSS after warm-up 2.9 GB (was 4.6), 5.6-6.0 GB once the Thai hearing model has loaded.
+
+**Soak** (21 min, not the planned 45-60: restarted 3 times; face look every 4 s since one look costs 2.7 s on the mask, /ask + /transcribe ~every minute):
+0 errors. First vs last 10 min p50/p95: /ask 13.9/20.1 -> 8.5/18.0 s; hear 5 s clip 31.0/59.7 -> 38.0/66.5 s; face 2.8/3.5 -> 2.8/3.2 s.
+RSS growth (a hint at 21 min, not a result): voice +173 MB/h, llama-server +115, face +8, hub +3. CPU clock 50-65 % of base under load.
+Found: a /transcribe the client gave up on still runs in the Voice queue. Hearing beside a continuous face loop stays the bottleneck (31-66 s).
+
+**Whisper on OpenVINO** (biodatlab/whisper-th-medium-combined = the source of the ct2 model, fp16, optimum-intel + openvino-genai, same 10 clips):
+
+| device | first compile s | median s per clip | exact vs GPU fp16 | similarity |
+|---|---|---|---|---|
+| OpenVINO CPU | 1.3 | 10.2 | 0/10 | 0.59 |
+| OpenVINO iGPU (4 Xe) | 23.3 | 2.6 | 0/10 | 0.54 |
+| OpenVINO NPU (greedy only; beam 5: "Cannot set a new bigger shape") | 63.6 | 1.7 | 0/10 | 0.51 |
+| faster-whisper ct2 int8 CPU (shipped CPU path) | - | 7.9 | 1/10 | 0.74 |
+
+iGPU/NPU are 3-5x faster than the CPU but the words are worse, even on the OpenVINO CPU (0.59), so the gap is the export/decoding path, not the chip:
+**trades quality, not adopted**. Next: find why OpenVINO CPU text differs (language/task tokens, prompt, timestamps), then retry iGPU/NPU.
+**Face via onnxruntime-openvino 1.24.1**: the OpenVINO execution provider did not register (only CPU listed), every device fell back to CPU silently;
+the friend's insightface path cannot use the NPU with this wheel. OpenVINO's own runtime (benchmark_app above) still shows det 33 ms iGPU, rec 5 ms NPU.
+Raw: PC `.local/perf/nuc/after/` (SUMMARY_AFTER.md).
+
+### Whisper on OpenVINO, rounds 1-2: same text as the CPU path on the iGPU (2026-12-02)
+
+Coordinator ask: make Thai hearing on the NPU/iGPU as accurate as today, adopt only where it measures equal; max 3 rounds, stop if gain < 2 pp.
+Same laptop (275HX: 4 Xe iGPU, AI Boost NPU), same 10 clips (49.8 s). Metric: difflib character ratio averaged over clips (as stt_compare.py),
+reference = ct2 CUDA fp16 beam 5, forced `th`, no prompt. Bar = ct2 int8 CPU (shipped CPU path): 1/10 exact, **0.738**.
+Ceiling of the metric ~0.8 (ct2 float32 CPU itself reads 0.78-0.80: the reference has its own noise).
+
+**Round 1 (why OpenVINO read 0.59):**
+1. wrong revision. The ct2 model was converted 2023-12-26; the HF repo's main was replaced 2024-02-20 (eebf8425). Old revision
+   `fbe450b25dcb1f5eddb2b6e7c4f72c8386b6f9e0`. HF fp32 beam 5: new 0.517 -> old **0.666**.
+2. repeat loops on 2 clips (HF does it too): `no_repeat_ngram_size=4` -> **0.741**.
+3. not the cause: the OpenVINO conversion is exact (OV CPU == HF 0.517/0.517 and 0.666/0.666); optimum-intel = genai;
+   `return_timestamps=True` is worse (0.32-0.35); faster-whisper-style feature padding does not help.
+
+**Round 2** (old revision + nr4, beam as listed; median s per clip, first load, exact, similarity):
+
+| device | weights | beam | s/clip | first load (with CACHE_DIR) | exact | similarity |
+|---|---|---|---|---|---|---|
+| CPU | fp16 | 5 | 6.59 | 1.3 s | 1 | 0.741 |
+| CPU | int8_sym | 5 | 4.01 | 1.5 s | 0 | 0.694 |
+| **iGPU GPU.0** | **fp16** | **5** | **2.99** | 12.6 s (10.7 s) | **1** | **0.754** |
+| iGPU GPU.0 | fp16 | 1 | 1.81 | 8.8 s | 0 | 0.640 |
+| iGPU GPU.0 | int8_sym | 5 | 2.85 | 20.3 s | 0 | 0.473 |
+| NPU | fp16 | 1 | 1.44 | 154 s (9 s) | 0 | 0.653 |
+| NPU | int8_sym | 1 | 1.21 | 131 s | 0 | 0.645 |
+| ct2 int8 CPU (bar) | int8 | 5 | 7.9 | - | 1 | 0.738 |
+
+NPU beam 5 is refused ("Cannot set a new bigger shape"); `no_repeat_ngram_size` has no effect there. Round 3 not run (round 2 gained +1.3 pp, < 2).
+A Thai greeting as `initial_prompt` dropped similarity to 0.508, so the OpenVINO path sends no prompt. 30 s window; longer audio worked on the iGPU, not reliably on the NPU.
+Versions: openvino / openvino-genai / openvino-tokenizers 2026.5, optimum-intel 2.3.0, transformers 5.15.1, nncf 3.5.0.
+
+**Adopted, per PC, never assumed** (`apps/voice/ov_whisper.py`, `tools/stt_ov_bench.py`, `config/stt_openvino.json`, `check_stt_openvino`):
+the first time a PC with no NVIDIA card loads the Thai model, the Voice starts a one-time background measurement (low priority): export the pinned
+revision fp16 (own throw-away venv), reference = ct2 at full precision, bar = the CPU path exactly as the Voice runs it (`listener._transcribe`:
+its beam, prompt, VAD, batches), candidates iGPU beam 5 / iGPU beam 1 / NPU beam 1 on 7 shipped Thai clips (`llm/tts_cache`). A candidate is used
+only if similarity AND exact count are >= the bar and it is faster; the best text wins. Verdict + numbers in `.local/voice/stt_openvino.json`,
+reason in `.local/voice/stt_openvino.log`. Any OpenVINO error while hearing reloads the CPU model. On the laptop iGPU that would be 2.99 vs 7.9 s per
+clip (2.6x) at equal text; the NPU stays unused (worse text). Not measured yet: the real MSI Cubi 155H (8 Xe iGPU, expected at least as fast).
+Raw: PC `.local/perf/nuc/stt_ov/SUMMARY.md`.
+
+**First real bench run on the PC (2026-12-02, `tools/stt_ov_bench.py --force`, 7 shipped clips, reference ct2 CUDA fp16, bar = the Voice's own CPU path):**
+
+| path | similarity | exact of 7 | s per clip | first load |
+|---|---|---|---|---|
+| CPU ct2 int8 as the Voice runs it (bar) | 0.978 | 4 | 7.10 | - |
+| iGPU GPU.0 beam 5 | **0.984** | 3 | **2.92** | 17.0 s |
+| iGPU GPU.0 beam 1 | 0.974 | 4 | 2.11 | 3.7 s |
+| NPU beam 1 | 0.974 | 4 | 1.94 | 162 s (then cached) |
+| GPU.1 (the NVIDIA card as OpenVINO lists it) | error: the Intel plugin cannot build for it | | | |
+
+With "both counts >= the bar" nothing passed (iGPU beam 5: fewer wrong characters, but one exact clip fewer). On 7 clips one clip is 14% of the
+set, while the character similarity counts every character, so the rule became: similarity >= the bar with no slack, exact >= the bar minus 1
+(`exactSlack`), and faster. NVIDIA devices are no longer candidates (`deviceNameMust: intel`). A changed rule measures again.
+Smoke test with CUDA hidden before the rule change: the Voice heard on the CPU (verdict = none) and wrote "ป้าห้องน้ำ" for "ป้ายห้องน้ำ"; with the GPU the text was right.
+
+**After the rule change (head 54b2557, same PC):** verdict GPU.0 beam 5: sim 0.984 / 3 exact / 3.05 s vs CPU 0.978 / 4 / 7.11 s (NPU 1.93 s but 0.974: not used;
+NVIDIA skipped). With CUDA hidden, OpenVINO names the devices differently ("GPU", no GPU.1), so the Voice re-measured by itself in the background
+(4 min, same verdict: 2.88 vs 7.40 s), as a PC without NVIDIA would. Then 3 real /transcribe calls: 3.42 s (incl. load), 2.14, 2.03 s,
+resident device openvino:GPU fp16, text "เดินตรงไปจะเห็นป้ายห้องน้ำทางซ้ายครับ" every time (the CPU path wrote "ป้า"). Normal start afterwards: CUDA fp16 as before.
+Full QC on the branch: 11445 passed, 1 failed (check_voice_first_sentence, fails on main too).

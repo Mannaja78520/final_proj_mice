@@ -178,7 +178,7 @@ class Listener:
                 from faster_whisper import BatchedInferencePipeline
             except ImportError:
                 BatchedInferencePipeline = None
-            if BatchedInferencePipeline is not None:
+            if BatchedInferencePipeline is not None and getattr(model, "batched", True):
                 batches = getattr(self, "_stt_batches", None)
                 if batches is None:
                     batches = self._stt_batches = {}
@@ -267,10 +267,11 @@ class Listener:
                     text, info = self._whisper(path, resolved, scfg)
                 except Exception as e:
                     err_s = str(e).lower()
-                    if not ("cublas" in err_s or "cuda" in err_s
+                    if not ("cublas" in err_s or "cuda" in err_s or "openvino" in err_s
                             or "not found" in err_s or "driver" in err_s):
                         raise
-                    # The graphics card's libraries are missing: the CPU hears.
+                    # The graphics card's libraries are missing (or the built-in GPU's
+                    # OpenVINO run failed, ov_whisper.py): the CPU hears.
                     from faster_whisper import WhisperModel
                     mid = getattr(self, "_stt_attempt", None) or scfg.get("model", "small")
                     failed = getattr(self, "_stt_attempt_model", self._stt)

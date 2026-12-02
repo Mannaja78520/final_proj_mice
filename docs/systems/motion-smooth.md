@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (213)
+## Checks that test it (218)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -100,6 +100,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_hub_users`
 - `check_id3_skip`
 - `check_identity`
+- `check_installer`
 - `check_job_scheduler`
 - `check_joint_select`
 - `check_key_click`
@@ -129,6 +130,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_neutral`
 - `check_no_console_window`
 - `check_no_data_loss`
+- `check_no_gpu_priorities`
 - `check_no_ignored_secrets`
 - `check_no_orphans`
 - `check_no_shift`
@@ -196,10 +198,12 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_stale_build`
 - `check_stale_pose`
 - `check_stream_audio`
+- `check_stt_openvino`
 - `check_studio_freeze_watch`
 - `check_studio_login_resume`
 - `check_studio_notice`
 - `check_studio_resume`
+- `check_supervisor`
 - `check_sweep_keeps_live`
 - `check_tabs`
 - `check_thai_names`
@@ -235,6 +239,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_source`
 - `check_voice_stt`
 - `check_voice_styles`
+- `check_voice_think_wait`
 - `check_voice_tts`
 - `check_web_apps`
 - `check_wifi_ssid`
