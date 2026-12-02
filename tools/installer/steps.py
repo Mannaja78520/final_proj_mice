@@ -97,13 +97,17 @@ class HardwareStep(Step):
         # a card too small for the model runs it on the CPU anyway
         if vendor == "nvidia" and vram and vram < 4:
             tier = "cpu"
-        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1),
-                     "faceMode": "gpu" if tier == "gpu" else "cpu"})
-        c.facts["hardware"] = info
+        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor})
         gpu_text = ", ".join(g["name"] for g in info["gpus"]) or {"th": "ไม่มี", "en": "none"}[c.say.lang]
         self.say("hw_found", cpu=info["cpu"], ram=info["ramGB"], gpu=gpu_text)
+        # the kind of PC: the person's choice (flag, menu, or last time's), else what was detected
+        p = self.choose_profile(c.profiles.suggest(vendor, tier), vendor)
+        c.profile = p
+        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"]})
+        c.facts["hardware"] = info
+        tier = p["tier"]
         self.say("hw_plan_" + tier)
-        need = self.need_gb(tier)
+        need = self.need_gb(p)
         probe_dir = c.root if c.root.exists() else c.root.parent
         free = shutil.disk_usage(str(probe_dir)).free / 1073741824.0
         if free < need:
@@ -111,9 +115,56 @@ class HardwareStep(Step):
         self.say("disk_ok", need=round(need), free=round(free))
         c.save_json(c.local / "install_hardware.json", info)
 
-    def need_gb(self, tier):
+    def choose_profile(self, suggested, vendor):
+        """--profile wins, then a menu for a person at the keyboard (Enter takes the suggestion, no answer
+        takes it after askSeconds), then the choice saved last time; with nobody there, the suggestion."""
+        c, pf = self.ctx, self.ctx.profiles
+        want = (c.opt.profile or "").strip().lower()
+        if want and want != "auto" and want not in pf.items:
+            raise Abort("profile_unknown", id=want, ids=", ".join(pf.ids()))
+        if want and want != "auto":
+            pid, how = want, "flag"
+        elif want == "auto":
+            pid, how = suggested, "auto"
+        elif pf.saved() and not c.opt.ask_profile:
+            pid, how = pf.saved(), "saved"
+        elif c.chooser and c.chooser.interactive():
+            pid, how = self.menu(suggested), "menu"
+        else:
+            pid, how = suggested, "auto"
+        if how == "saved":
+            self.say("profile_saved", name=self.pname(pid))
+        elif how in ("flag", "menu") and not pf.fits(pid, vendor):
+            c.say.warn("profile_mismatch", name=self.pname(pid))
+        if not c.opt.dry_run:
+            pf.save(pid, how)
+        self.say("profile_chosen", name=self.pname(pid), how=c.say.text("profile_how_" + how))
+        if pf.get(pid).get("untested"):                    # said again in the final summary, so it is not missed
+            c.say.warn("profile_untested", name=self.pname(pid))
+            c.notes.append(("profile_untested", {"name": self.pname(pid)}))
+        return pf.get(pid)
+
+    def pname(self, pid):
+        return self.ctx.say.text("profile_%s_name" % pid)
+
+    def menu(self, suggested):
+        c, pf = self.ctx, self.ctx.profiles
+        ids = pf.ids()
+        self.say("profile_menu_title")
+        for n, pid in enumerate(ids, 1):
+            mark = c.say.text("profile_suggested") if pid == suggested else ""
+            tag = c.say.text("profile_untested_tag") if pf.get(pid).get("untested") else ""
+            c.say.raw("%d. %s%s%s" % (n, self.pname(pid), tag, mark))
+            c.say.raw("     " + c.say.text("profile_%s_for" % pid))
+            c.say.raw("     " + c.say.text("profile_%s_gets" % pid))
+        self.say("profile_prompt", n=ids.index(suggested) + 1, secs=pf.ask_seconds)
+        got = c.chooser.pick(len(ids), ids.index(suggested), pf.ask_seconds)
+        print(flush=True)
+        return ids[got]
+
+    def need_gb(self, profile):
         d, o = self.cfg["diskGB"], self.cfg["ollama"]
-        need = d["base"] + (d["ollamaGpu"] if tier in ("gpu", "gpu-other") else d["ollamaCpu"])
+        need = d["base"] + d[profile.get("diskKey", "ollamaCpu")] + profile.get("approxGB", 0)
         if self.ctx.opt.friend_apps:
             need += d["friendApps"]
         if self.ctx.opt.models:
@@ -131,11 +182,12 @@ class NodeStep(Step):
         exe = node_dir / ("node.exe" if c.is_windows else "bin/node")
         want = self.cfg["downloads"]["node"]
         sysnode = shutil.which("node")
-        if sysnode and self.major(sysnode) >= want["minMajor"]:
+        need = tuple(want["minVersion"])
+        if sysnode and self.version(sysnode) >= need:
             c.facts["node"] = str(Path(sysnode).parent)
             c.facts.setdefault("pathDirs", []).append(c.facts["node"])
             raise Skip("skip_have", what="Node.js")
-        if exe.exists() and self.major(str(exe)) >= want["minMajor"]:
+        if exe.exists() and self.version(str(exe)) >= need:
             c.facts["node"] = str(exe.parent)
             c.facts.setdefault("pathDirs", []).append(str(exe.parent))
             raise Skip("skip_have", what="Node.js")
@@ -146,13 +198,14 @@ class NodeStep(Step):
         c.dl.unzip(z, node_dir, strip_top=True)
         c.facts["node"] = str(exe.parent)
         c.facts.setdefault("pathDirs", []).append(str(exe.parent))
-        if self.major(str(exe)) < want["minMajor"]:
+        if self.version(str(exe)) < need:
             raise Abort("tool_broken", what="Node.js")
 
-    def major(self, exe):
+    def version(self, exe):
+        """(major, minor) of a node.exe, (0, 0) when it does not run."""
         res = self.sh([exe, "--version"])
-        m = re.match(r"v(\d+)", res.out.strip())
-        return int(m.group(1)) if res.ok and m else 0
+        m = re.match(r"v(\d+)\.(\d+)", res.out.strip())
+        return (int(m.group(1)), int(m.group(2))) if res.ok and m else (0, 0)
 
 
 @step
@@ -197,13 +250,67 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
-        vendor = self.ctx.facts.get("hardware", {}).get("vendor", "none")
-        keep += pip.get("byVendor", {}).get(vendor, [])
+        prof = self.ctx.current_profile() or {}
+        keep += prof.get("pipExtras", [])              # what this kind of PC adds (CUDA libraries, OpenVINO ...)
         return "\n".join(keep) + "\n"
 
     def imports_ok(self):
         res = self.sh([str(self.ctx.venv_python), "-c", "import serial, requests, numpy, faster_whisper, edge_tts"])
         return res.ok
+
+
+@step
+class OptionalPackages(Step):
+    name = "optional_packages"
+
+    def run(self):
+        """Add-ons from config/install_optional.json (camera control, IR ...): each group is tried alone and only warns."""
+        c = self.ctx
+        groups = self.cfg.get("optionalPackages")
+        if groups is None:
+            groups = registry.load(CODE / "config" / "install_optional.json").get("groups", [])
+        groups = [g for g in groups if c.is_windows or not g.get("windowsOnly")]
+        if not groups:
+            raise Skip("opt_none")
+        stamp = c.local / "install_optional.json"
+        done = set()
+        try:
+            done = set(json.loads(stamp.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        failed = []
+        for g in groups:
+            key = json.dumps(g, sort_keys=True)
+            if key in done and self.imports_ok(g):
+                continue
+            self.say("opt_install", name=g.get("name", g["id"]))
+            if self.install_group(g):
+                done.add(key)
+            else:
+                failed.append(g.get("name", g["id"]))
+                self.warn("opt_failed", name=g.get("name", g["id"]))
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(json.dumps(sorted(done)), encoding="utf-8")
+        if failed:
+            raise Abort("opt_some_failed", what=", ".join(failed))
+
+    def install_group(self, g):
+        ok = True
+        pip = [str(self.ctx.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5"]
+        pkgs = g.get("pip", [])
+        if pkgs and not self.sh(pip + pkgs).ok:
+            ok = all(self.sh(pip + [p]).ok for p in pkgs)        # one broken package must not hide the others
+        for w in g.get("winget", []):
+            if shutil.which("winget") and not shutil.which(w.get("exe", "")):
+                ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
+                              "--accept-source-agreements"], timeout=900).ok and ok
+        return ok
+
+    def imports_ok(self, g):
+        mods = g.get("imports", [])
+        if not mods:
+            return True
+        return self.sh([str(self.ctx.venv_python), "-c", "import " + ", ".join(mods)]).ok
 
 
 @step
@@ -225,11 +332,12 @@ class OllamaStep(Step):
         dl = self.cfg["downloads"]
         z = c.dl.fetch(dl["ollama"]["url"], label="Ollama")
         c.dl.unzip(z, folder)
-        if c.facts.get("hardware", {}).get("vendor") == "amd" and "ollamaAmd" in dl:
-            z2 = c.dl.fetch(dl["ollamaAmd"]["url"], label="Ollama (AMD)")
-            import zipfile
-            with zipfile.ZipFile(str(z2)) as zf:
-                zf.extractall(str(folder))
+        for extra in (c.current_profile() or {}).get("ollamaPacks", ["ollama"])[1:]:     # e.g. the AMD ROCm files on top
+            if extra in dl:
+                z2 = c.dl.fetch(dl[extra]["url"], label="Ollama (%s)" % extra)
+                import zipfile
+                with zipfile.ZipFile(str(z2)) as zf:
+                    zf.extractall(str(folder))
         if not self.sh([str(exe), "--version"]).ok:
             raise Abort("tool_broken", what="Ollama")
 
@@ -391,9 +499,7 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
-            res = self.sh([git, "clone", "--depth", "1", app["repo"], str(folder)], env=dict(env, GIT_TERMINAL_PROMPT="1"), timeout=900)
-            if not res.ok:
-                raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3))
+            self.clone(git, app, folder, env)
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
@@ -404,6 +510,8 @@ class FriendApps(Step):
         # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
         hw = c.facts.get("hardware") or c.read_json(c.local / "install_hardware.json")
         words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
+        if app.get("needsPython"):
+            self.ensure_python(app, env)
         cmd = [w.format(**words) for w in app["setup"]]
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
@@ -421,6 +529,44 @@ class FriendApps(Step):
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    def clone(self, git, app, folder, env):
+        """A clone that cannot hang: no hidden sign-in window or prompt (the NUC waited 18 minutes for one,
+        2026-12-02), a stalled link ends after lowSpeedSeconds, and a few tries ride over a network blip."""
+        g = self.cfg["friendGit"]
+        cmd = [git, "-c", "http.lowSpeedLimit=%d" % g["lowSpeedBytes"], "-c", "http.lowSpeedTime=%d" % g["lowSpeedSeconds"],
+               "clone", "--depth", "1", app["repo"], str(folder)]
+        env = dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+        res = None
+        for n in range(1, g["tries"] + 1):
+            res = self.sh(cmd, env=env, timeout=g["cloneSeconds"])
+            if res.ok:
+                return
+            if n < g["tries"]:
+                self.ctx.say.raw(self.ctx.say.text("friend_retry", n=n + 1, tries=g["tries"]))
+                time.sleep(g["retrySeconds"])
+        raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+
+    def ensure_python(self, app, env):
+        """Reconize's own setup looks for `py -3.13` (64-bit) only; put that Python there when it is missing."""
+        ver = app["needsPython"]
+        probe = lambda: self.sh(["py", "-" + ver, "-c", "import sys"], env=env).ok         # noqa: E731
+        if not self.ctx.is_windows or probe():
+            return
+        self.say("friend_getpython", app=app["name"], ver=ver)
+        key = "python" + ver.replace(".", "")
+        if shutil.which("winget"):
+            self.sh(["winget", "install", "--id", "Python.Python." + ver, "-e", "--silent", "--accept-package-agreements",
+                     "--accept-source-agreements"], env=env, timeout=900)
+        if not probe():
+            exe = self.ctx.dl.fetch(self.cfg["downloads"][key]["url"], label="Python " + ver)
+            self.sh([str(exe), "/quiet", "InstallAllUsers=0", "PrependPath=0", "Include_launcher=1", "Include_test=0", "Shortcuts=0"],
+                    env=env, timeout=900)
+        local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python" / "Launcher"    # a per-user launcher is not on this run's PATH yet
+        if local.is_dir():
+            env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
+        if not probe():
+            raise Abort("friend_nopython", app=app["name"], ver=ver)
 
     @staticmethod
     def interesting(line):
@@ -553,10 +699,15 @@ class FirstStart(Step):
                 time.sleep(1)
             else:
                 raise Abort("hub_no_answer", log=str(c.logs / "hub.log"))
-        self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan_ip(), port))
+        lan = lan_ip()
+        if lan.startswith("127."):                          # no network at the moment: do not print the same address twice
+            self.say("hub_up_local", url="http://127.0.0.1:%d/" % port)
+        else:
+            self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan, port))
         for app in self.cfg["friendApps"]:                  # tell the hub where the friend apps are (best effort)
             folder = c.root / app["folder"]
-            if folder.is_dir():
+            # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
+            if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
                 c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
 
 

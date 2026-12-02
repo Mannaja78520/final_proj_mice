@@ -99,11 +99,18 @@ class FakeRunner:
 
     def __init__(self, ctx_box, fail=()):
         self.cmds, self.ctx_box, self.fail, self.log = [], ctx_box, fail, None
+        self.envs, self.node_version = [], "v24.22.3"
+        self.py_installed, self.install_works = False, True          # `py -3.13` answers once winget or the installer ran
 
     def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
         cmd = [str(c) for c in cmd]
         self.cmds.append(cmd)
+        self.envs.append(env)
         text = " ".join(cmd)
+        if cmd[0] == "py":
+            return type("R", (), {"code": 0 if self.py_installed else 1, "out": "", "ok": self.py_installed})()
+        if self.install_works and (cmd[0] == "winget" or "/quiet" in cmd):
+            self.py_installed = True
         for bad in self.fail:
             if bad in text:
                 return type("R", (), {"code": 1, "out": "boom: " + bad, "ok": False})()
@@ -120,7 +127,7 @@ class FakeRunner:
             c.venv_python.parent.mkdir(parents=True, exist_ok=True)
             c.venv_python.write_text("py")
         elif cmd[-1] == "--version":
-            out = "v24.22.3" if "node" in cmd[0] else "ollama version 0.40"
+            out = self.node_version if "node" in cmd[0] else "ollama version 0.40"
         elif "fetch_speech.py" in text:
             out = "\n".join("ok " + n for n in cmd[2:])
         elif "-Mode" in cmd:
@@ -147,6 +154,8 @@ def run(t):
     from installer import steps as S
     from installer.context import Context, Messenger, Options
     from installer.runner import Installer
+    from installer.profiles import Profiles
+    from installer.system import Chooser
     import registry
 
     base_cfg = registry.load(F.CODE / "config" / "install.json")
@@ -193,7 +202,7 @@ def run(t):
     servers = FakeServer(), FakeServer()
     ollama_srv, hub_srv = servers
 
-    def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None):
+    def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None):
         root = box / name
         ours = root / "mice_system"
         (ours / "tools").mkdir(parents=True)
@@ -202,6 +211,7 @@ def run(t):
             shutil.copy(str(F.CODE / "tools" / n), str(ours / "tools" / n))
         cfg = json.loads(json.dumps(base_cfg))
         cfg["ollama"]["host"] = "127.0.0.1:%d" % ollama_srv.port
+        cfg["friendGit"]["retrySeconds"] = 0
         if diskGB is not None:
             cfg["diskGB"]["base"] = diskGB
         out = io.StringIO()
@@ -211,7 +221,7 @@ def run(t):
         dl = FakeDownloader()
         o = Options(**{"hub_port": hub_srv.port, "allow_non_windows": True, **(opt or {})})
         ctx = Context(root, cfg, o, say, runner, dl, FakeNet(down), FakeHardware(vendor, vram=vram), python="/usr/bin/python3",
-                      is_windows=False)
+                      is_windows=False, chooser=chooser)
         box_ctx[0] = ctx
         ollama_srv.models = []
         return ctx, runner, dl, out
@@ -272,6 +282,115 @@ def run(t):
         Installer(ctx).run()
         t.ok(any("rocm" in u for u in dl.fetched), "AMD: the ROCm Ollama pack is added")
 
+        # ---- kinds of PC (user 2026-12-02): the person can choose; only what that kind needs is installed -------------
+        profs = registry.load(F.CODE / "config" / "install_profiles.json")["profiles"]
+        ids = [p["id"] for p in profs]
+        t.ok(ids == ["nvidia", "amd", "intel-nuc", "cpu"] and len(set(ids)) == len(ids), "the kinds of PC are nvidia, amd, intel-nuc, cpu", repr(ids))
+        t.ok(all(all(texts[l].get("profile_%s_%s" % (i, k)) for l in ("th", "en") for k in ("name", "for", "gets")) for i in ids),
+             "every kind of PC has its name, who it is for and what it installs in Thai and English")
+        t.ok(all(p["ollamaPacks"][0] in base_cfg["downloads"] and set(p["ollamaPacks"]) <= set(base_cfg["downloads"]) and p["diskKey"] in base_cfg["diskGB"]
+                 for p in profs), "every kind of PC names downloads and a disk size that exist in config/install.json")
+        pf = Profiles(F.CODE, box / "none.json")
+        t.ok([pf.suggest("nvidia", "gpu"), pf.suggest("amd", "gpu-other"), pf.suggest("intel", "igpu"), pf.suggest("none", "cpu"), pf.suggest("nvidia", "cpu")]
+             == ["nvidia", "amd", "intel-nuc", "cpu", "cpu"], "the detected hardware suggests the matching kind (a small NVIDIA card suggests cpu)")
+        t.ok(pf.get("amd").get("untested") and not pf.get("nvidia").get("untested"), "AMD is marked as not tested on real hardware")
+
+        class Asker:
+            """A person at the keyboard: answers `idx` (None = just Enter) and remembers what was shown."""
+            def __init__(self, idx=None, interactive=True):
+                self.idx, self.asked, self.is_tty = idx, [], interactive
+
+            def interactive(self):
+                return self.is_tty
+
+            def pick(self, count, default, seconds):
+                self.asked.append((count, default, seconds))
+                return default if self.idx is None else self.idx
+
+        # NVIDIA PC, the person chooses 'cpu': no CUDA libraries, Reconize on the processor
+        asker = Asker(idx=3)
+        ctx, runner, dl, out = setup("nv_cpu", vendor="nvidia", vram=12.0, chooser=asker)
+        code = Installer(ctx).run()
+        said = out.getvalue()
+        reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
+        t.ok(code == 0 and asker.asked == [(4, 0, 60)] and "nvidia-cublas" not in reqs and any("-Mode cpu" in " ".join(c) for c in runner.cmds)
+             and not any("-Mode gpu" in " ".join(c) for c in runner.cmds), "an NVIDIA PC where the person chose CPU-only gets none of the CUDA pieces", said[-500:])
+        t.ok(all(x in said for x in ("1. NVIDIA", "2. AMD", "3. Intel", "4. ")) and "แนะนำสำหรับเครื่องนี้" in said.split("2. AMD")[0].split("1. NVIDIA")[1],
+             "the menu lists the four kinds and marks the suggested one", said[:900])
+        t.ok(json.loads((ctx.local / "install_profile.json").read_text())["id"] == "cpu", "the choice is saved")
+        # run again: nobody is asked, last time's choice is used and said
+        asker2 = Asker(idx=0)
+        ctx.chooser = asker2
+        ctx.say.out = io.StringIO()
+        Installer(ctx).run()
+        t.ok(not asker2.asked and "เลือกไว้ครั้งก่อน" in ctx.say.out.getvalue(), "the second run does not ask again and says it uses the saved choice", ctx.say.out.getvalue()[:400])
+        # --ask-profile shows the menu again and the new choice wins
+        ctx3 = ctx
+        ctx3.profile = None
+        ctx3.opt.ask_profile = True
+        asker3 = Asker(idx=0)
+        ctx3.chooser = asker3
+        ctx3.say.out = io.StringIO()
+        Installer(ctx3).run()
+        t.ok(len(asker3.asked) == 1 and json.loads((ctx3.local / "install_profile.json").read_text())["id"] == "nvidia",
+             "--ask-profile asks again and the new choice is saved")
+
+        # nobody at the keyboard (a pipe, a scheduled task): the suggestion is taken, nothing is asked
+        asker4 = Asker(interactive=False)
+        ctx, runner, dl, out = setup("nobody", vendor="intel", chooser=asker4)
+        code = Installer(ctx).run()
+        reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
+        t.ok(code == 0 and not asker4.asked and "openvino==" in reqs and "openvino-genai" in reqs and "nvidia-cublas" not in reqs
+             and json.loads((ctx.local / "install_profile.json").read_text())["id"] == "intel-nuc",
+             "with nobody to ask, an Intel-only PC gets the Intel NUC kind (OpenVINO, no CUDA)", reqs)
+        ctx, runner, dl, out = setup("cpuonly", vendor="none")
+        Installer(ctx).run()
+        reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
+        t.ok("openvino" not in reqs and "nvidia" not in reqs, "the processor-only kind installs nothing extra", reqs)
+
+        # the flag: --profile amd on a PC with no card; says it is untested, warns about the card, takes the AMD files
+        ctx, runner, dl, out = setup("flagamd", vendor="none", opt={"profile": "amd"}, chooser=Asker(idx=0))
+        code = Installer(ctx).run()
+        said = out.getvalue()
+        t.ok(code == 0 and any("rocm" in u for u in dl.fetched) and said.count("ยังไม่ได้ทดสอบกับเครื่องจริง") >= 2 and "ไม่พบการ์ดจอ" in said,
+             "--profile amd: the ROCm files, a plain 'not tested on real hardware' (twice: when chosen and in the summary), and a note that no AMD card shows", said[-700:])
+        ctx, runner, dl, out = setup("autoprof", vendor="nvidia", vram=8.0, opt={"profile": "auto"}, chooser=Asker(idx=3))
+        Installer(ctx).run()
+        t.ok(json.loads((ctx.local / "install_profile.json").read_text())["id"] == "nvidia", "--profile auto takes the suggestion and does not ask")
+        ctx, runner, dl, out = setup("badprof", vendor="nvidia", vram=8.0, opt={"profile": "quantum"})
+        code = Installer(ctx).run()
+        t.ok(code == 1 and "quantum" in out.getvalue() and "intel-nuc" in out.getvalue() and not runner.cmds and not dl.fetched,
+             "an unknown kind of PC stops at once, names the real ones, and installs nothing", out.getvalue()[-400:])
+
+        # the person's answer is read with a time limit; no answer takes the suggestion
+        ch = Chooser()
+        keys = iter(list("7\n") + list("2\n"))
+        with mock.patch.object(ch, "_key", lambda wait: next(keys)):
+            t.ok(ch.pick(4, 0, 30) == 1, "a wrong number asks again; a right one is taken")
+        with mock.patch.object(ch, "_key", lambda wait: None):
+            t.ok(ch.pick(4, 2, 0) == 2, "no answer in time takes the suggestion")
+
+        # the hardware thread's file wins over ours for what the hardware needs (one source), ids it lacks are left alone
+        tmp = Path(tempfile.mkdtemp(prefix="qc_prof_"))
+        (tmp / "config").mkdir()
+        shutil.copy(str(F.CODE / "config" / "install_profiles.json"), str(tmp / "config" / "install_profiles.json"))
+        (tmp / "config" / "hardware_profiles.json").write_text(json.dumps(
+            {"profiles": [{"id": "intel-nuc", "pipExtras": ["openvino==9.9"], "runtimes": ["openvino", "x"]}, {"id": "nope", "pipExtras": ["z"]}]}), encoding="utf-8")
+        merged = Profiles(tmp, tmp / "p.json")
+        t.ok(merged.get("intel-nuc")["pipExtras"] == ["openvino==9.9"] and merged.get("intel-nuc")["ollamaPacks"] == ["ollama"]
+             and merged.get("cpu")["pipExtras"] == [] and merged.ids() == ids,
+             "config/hardware_profiles.json overrides pipExtras/runtimes per id; the installer keeps its own packaging; unknown ids are ignored")
+        # the real file's shape (a dict by id, its own match tiers 'any'/'integrated'/'none'): the suggestion must still work
+        (tmp / "config" / "hardware_profiles.json").write_text(json.dumps({
+            "nvidia": {"id": "nvidia", "match": {"vendor": "nvidia", "tier": "any"}, "pipExtras": ["x"]},
+            "intel-nuc": {"id": "intel-nuc", "match": {"vendor": "intel", "tier": "integrated"}},
+            "cpu": {"id": "cpu", "match": {"vendor": "none", "tier": "none"}}}), encoding="utf-8")
+        merged = Profiles(tmp, tmp / "p.json")
+        t.ok([merged.suggest("nvidia", "gpu"), merged.suggest("intel", "igpu"), merged.suggest("none", "cpu")] == ["nvidia", "intel-nuc", "cpu"]
+             and merged.get("nvidia")["pipExtras"] == ["x"],
+             "a hardware file keyed by id with its own match tiers still merges, and the suggestion still picks the right kind")
+        shutil.rmtree(str(tmp), ignore_errors=True)
+
         # no internet: a clear message in BOTH languages, nothing touched
         ctx, runner, dl, out = setup("offline", down=["*"])
         code = Installer(ctx).run()
@@ -288,10 +407,80 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 1 and "GB" in out.getvalue() and not runner.cmds, "too little disk: stops before downloading anything", out.getvalue()[-300:])
 
-        # a friend app that cannot be cloned must not stop the install
-        ctx, runner, dl, out = setup("privatefriend", fail=("git clone",))
+        # a friend app that cannot be cloned must not stop the install, and must not wait on a hidden sign-in (NUC 2026-12-02)
+        ctx, runner, dl, out = setup("privatefriend", fail=(" clone ",))
         code = Installer(ctx).run()
-        t.ok(code == 0 and "Reconize" in out.getvalue(), "a friend repo that cannot be cloned is skipped and named; the hub still installs", out.getvalue()[-500:])
+        said = out.getvalue()
+        clones = [(c, e) for c, e in zip(runner.cmds, runner.envs) if "clone" in c]
+        t.ok(code == 0 and len(clones) == 2 * base_cfg["friendGit"]["tries"] and "Reconize" in said and "All-Jao" in said,
+             "a friend repo that cannot be cloned is tried a few times, then skipped and named; the hub still installs", said[-500:])
+        t.ok(all(e.get("GIT_TERMINAL_PROMPT") == "0" and e.get("GCM_INTERACTIVE") == "never" for _, e in clones),
+             "a clone never waits for a sign-in prompt or window nobody sees (the NUC waited 18 minutes)")
+        t.ok(all(any(a.startswith("http.lowSpeedTime=") for a in c) for c, _ in clones), "a stalled link ends a clone after seconds, not 15 minutes")
+        t.ok("git clone https://github.com/ChocolateOwO/Face_Regonize.git" in said, "the message tells how to sign in once by cloning it yourself", said[-900:])
+        t.ok(not any("add_app.py" in " ".join(c) for c in runner.cmds), "an app that was not installed is not added to the hub")
+        # setup fails after a good clone: still no hub tile for it
+        ctx, runner, dl, out = setup("setupfail", fail=("-Mode",))
+        Installer(ctx).run()
+        t.ok(not any("add_app.py" in " ".join(c) and "Face_Regonize" in " ".join(c) for c in runner.cmds),
+             "a friend app whose setup failed gets no hub tile (a half-installed Reconize showed a broken tile)")
+
+        # add-ons (config/install_optional.json, camera control): one broken package must not hide the others or stop the install
+        ctx, runner, dl, out = setup("addons", fail=("badpkg",), opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = [{"id": "cam", "name": "Camera control", "pip": ["goodpkg", "badpkg"]},
+                                          {"id": "ir", "name": "IR", "pip": ["irpkg"]}]
+        code = Installer(ctx).run()
+        pips = [c[-1] for c in runner.cmds if "pip" in c and "install" in c]
+        t.ok(code == 0 and "badpkg" in pips and "goodpkg" in pips and "irpkg" in pips,
+             "an add-on package that fails is retried alone, the next group still installs, and the install still ends well", repr(pips) + out.getvalue()[-300:])
+        t.ok("Camera control" in out.getvalue() and "IR" in out.getvalue().split("Camera control", 1)[1],
+             "the failed add-on is named in plain words", out.getvalue()[-400:])
+        runner.cmds.clear()
+        Installer(ctx).run()
+        t.ok(not any("irpkg" in " ".join(c) for c in runner.cmds), "a finished add-on is not installed again on a re-run")
+        ctx, runner, dl, out = setup("noaddons", opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = []
+        Installer(ctx).run()
+        t.ok(not any("pip" in c for c in runner.cmds), "with no add-ons listed the step installs nothing")
+
+        # Node: Reconize's frontend build needs 22.12+, so an older system Node is not enough (checked on its setup script 2026-12-02)
+        which_node = lambda n: "/usr/bin/" + n if n in ("git", "node") else None             # noqa: E731
+        for ver, portable in (("v20.18.0", True), ("v22.11.9", True), ("v22.12.0", False), ("v24.19.0", False)):
+            with mock.patch.object(S.shutil, "which", which_node):
+                ctx, runner, dl, out = setup("node" + ver)
+                runner.node_version = ver                       # the fake keeps saying this one, so a download then ends in tool_broken: fine here
+                try:
+                    S.NodeStep(ctx).run()
+                except Exception:                               # noqa: BLE001 - Skip when it was enough, Abort when the fake stays old
+                    pass
+            t.ok(any("nodejs.org" in u for u in dl.fetched) == portable,
+                 "Node %s: %s" % (ver, "too old for Reconize, the portable Node is downloaded" if portable else "is enough, nothing downloaded"), repr(dl.fetched))
+
+        # Python 3.13 for Reconize: installed when `py -3.13` is missing (winget first, else python.org), a plain stop when that fails
+        app = base_cfg["friendApps"][0]
+        for label, have_winget, works in (("winget", True, True), ("python.org", False, True), ("nothing works", False, False)):
+            which_w = lambda n, w=have_winget: "/usr/bin/" + n if n == "git" or (n == "winget" and w) else None    # noqa: E731
+            with mock.patch.object(S.shutil, "which", which_w):
+                ctx, runner, dl, out = setup("py313_" + label.replace(" ", "_").replace(".", ""))
+                runner.install_works = works
+                ctx.is_windows = True
+                step_obj = S.FriendApps(ctx)
+                try:
+                    step_obj.ensure_python(app, {})
+                    err = None
+                except Exception as e:                                                        # noqa: BLE001
+                    err = e
+            flat_p = [" ".join(c) for c in runner.cmds]
+            if works:
+                t.ok(err is None and any("winget install --id Python.Python.3.13" in c for c in flat_p) == have_winget
+                     and any("python-3.13" in u for u in dl.fetched) == (not have_winget),
+                     "Python 3.13 for Reconize is installed through %s when `py -3.13` is missing" % label, repr((err, flat_p, dl.fetched)))
+            else:
+                t.ok(getattr(err, "key", "") == "friend_nopython", "when Python 3.13 cannot be installed Reconize is skipped with a plain message", repr(err))
+        ctx, runner, dl, out = setup("py313_have")
+        runner.py_installed, ctx.is_windows = True, True
+        S.FriendApps(ctx).ensure_python(app, {})
+        t.ok([c for c in runner.cmds if c[0] != "py"] == [] and not dl.fetched, "Python 3.13 already there: nothing is installed")
 
         # --only node,friend_apps skips the hardware step: it crashed on a missing 'hardware' fact (real PC run 2026-12-01)
         ctx, runner, dl, out = setup("onlyfriend", opt={"only": ["node", "friend_apps"]})

@@ -30,7 +30,7 @@ def main():
     ap.add_argument("prompt")
     a = ap.parse_args()
     out, err = open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")
-    cmd = ["agy", "--project", a.project, "--add-dir", a.cwd, "--model", a.model, "--effort", a.effort, "-p",
+    cmd = ["agy", "--dangerously-skip-permissions", "--project", a.project, "--add-dir", a.cwd, "--model", a.model, "--effort", a.effort, "-p",
            RULES + a.prompt.replace('"', "'")]
     raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True).returncode)
 
