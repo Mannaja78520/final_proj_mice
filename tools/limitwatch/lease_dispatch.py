@@ -7,9 +7,8 @@ Implements the watcher's four lease actions on top of tools/handoff_lease.py:
   update the board, and dispatch the next available AI with a short prompt.
 - RETURN: when the original AI is back and nobody holds a live lease, hand the
   task back the same way (never while a live lease exists).
-- UNCLEAR: when heartbeat is stale but the owner's conversation process is alive,
-  ask one short status question inside the SAME conversation at cheapest effort
-  and write the answer into the task file instead of guessing.
+- UNCLEAR: use an injected read-only status probe, without resuming the chat
+  or editing the live owner's task. Without a probe, wait.
 """
 import datetime as dt
 import os

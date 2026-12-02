@@ -8,14 +8,13 @@ reached Popen:
   reset times via ResetClock, logs to .local/ai_watch/ping.log, and flips
   available when the reset passes and ping succeeds.
 - REASSIGN: when a task's owner AI is unavailable, claims via create-exclusive
-  lock + git push (refused push or held lock backs off and restores the task
-  file), writes Owner/Conversation + board, and dispatches the next available
+  lock + git push (a refused push retains local evidence; a held lock backs
+  off), writes Owner/Conversation + board, and dispatches the next available
   AI from fallback_order with a short prompt pointing at the task file.
 - RETURN: when the original AI is back, waits until no live lease exists, then
   claims, pushes, and dispatches the original AI.
-- UNCLEAR: stale Updated heartbeat with a live conversation asks one short
-  status question inside the SAME conversation at cheapest effort and writes
-  the answer into the task file.
+- UNCLEAR: a stale heartbeat uses only an injected read-only status probe;
+  no chat is resumed and the live owner's task file is not changed.
 - DONE: trusted only when Last commit is on origin (handoff_lease.on_origin),
   never on a self-reported Status: done alone.
 """
