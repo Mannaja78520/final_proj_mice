@@ -1,9 +1,12 @@
 # moe-round2-1202 — Make the Thai MoE (Typhoon 2.5 30B-A3B) good enough, or keep Typhoon 4B
 
 Owner: codex
-Updated: 2026-12-02 16:47 +0700
+Branch: claude/moe-round2-1202
+Plan: A58-4
+Last commit: 14085f6d
+Updated: 2026-12-02 17:08 +0700
 Status: doing
-Lease-until: 2026-12-02 17:32 +0700
+Lease-until: 2026-12-02 17:53 +0700
 Conversation: 01a23625-faf1-7d63-9c93-3e232a2111bc
 
 Round 2 of PR #305 (docs/experiments/experiment-records.md section 2026-12-02 CPU-only MoE). Same setup: Ollama via tools/ollama_serve.py with OLLAMA_LLM_LIBRARY=cpu, NUC_H mask 0x3FFF, same 15 Thai quality questions + 5 turn questions, same grade rubric.
