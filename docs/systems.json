@@ -243,6 +243,7 @@
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
+               "tools/build_ai_rules.py", "docs/ai_rules/",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/memory.py", "HANDOFF.md", "handoff/"],
      "depends": []},

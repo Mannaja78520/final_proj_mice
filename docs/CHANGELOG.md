@@ -41,6 +41,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
+  - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
+  - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
+  - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
 
 **Fixed**
 
