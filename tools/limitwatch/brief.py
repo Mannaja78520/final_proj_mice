@@ -127,15 +127,12 @@ def session_task(repo, session, provider, source=""):
 
 
 def resumable_cli_source(provider, path):
-    """Desktop activity is not observable through the CLI process scan."""
-    if provider != "codex":
-        return True
-    try:
-        with open(path, encoding="utf-8") as f:
-            payload = json.loads(f.readline()).get("payload") or {}
-    except (OSError, ValueError, TypeError):
-        return False
-    return payload.get("originator") == "codex_cli_rs" and payload.get("source") == "cli"
+    """Fail closed until provider session activity can be verified reliably.
+
+    A command-line process scan cannot identify every running Desktop or
+    freshly started session. Tests can inject a verifier; production waits.
+    """
+    return False
 
 
 def remote_head_matches(root, branch):
