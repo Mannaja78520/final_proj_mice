@@ -264,9 +264,9 @@
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 
     {"id": "hub-always-on", "summary": "Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status.",
-     "files": ["main_python/supervisor.py", "config/supervisor.json"],
-     "names": ["Supervisor", "RotatingLog", "DiskGuard", "--no-browser", "MICE_NO_BROWSER"],
-     "checks": ["check_supervisor"], "depends": ["hub"]},
+     "files": ["main_python/supervisor.py", "main_python/hub_lifecycle.py", "config/supervisor.json"],
+     "names": ["Supervisor", "RotatingLog", "DiskGuard", "--no-browser", "MICE_NO_BROWSER", "Lifecycle", "api/lifecycle"],
+     "checks": ["check_supervisor", "check_hub_lifecycle"], "depends": ["hub"]},
 
     {"id": "misc", "summary": "One-off scripts and experiments kept for reference, and any loose file at the top of the tree. Move a file out of here when it becomes part of a system.",
      "listFiles": false,

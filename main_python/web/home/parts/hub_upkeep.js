@@ -105,3 +105,29 @@ async function copyDiag(){
   }
 }
 
+
+// ---- stopping and updating this install from the hub (hub_lifecycle.py) ----
+// The desktop has ONE icon; these two buttons replace the extra ones. Only the hub's own PC is offered them, and only
+// when this install can do it (a hub run from source has no Update MICE.bat).
+let lifeArmed = '';
+async function paintLifecycle(){
+  const local = ['127.0.0.1', 'localhost', '[::1]'].indexOf(location.hostname) >= 0;
+  let d = {};
+  try{ if (local) d = await fetch('/api/lifecycle').then(r => r.json()); }catch(e){ d = {}; }
+  $('updMiceBtn').hidden = !d.canUpdate;
+  $('stopMiceBtn').hidden = !d.canStop;
+}
+async function lifeAsk(kind){
+  const say = $('lifeSay'), word = kind === 'stop' ? 'Stop' : 'Update';
+  if (lifeArmed !== kind){
+    lifeArmed = kind;
+    say.textContent = $('lifeAsk' + word).textContent;
+    setTimeout(function(){ if (lifeArmed === kind){ lifeArmed = ''; say.textContent = ''; } }, 8000);
+    return;
+  }
+  lifeArmed = '';
+  let r = {};
+  try{ r = await fetch('/api/lifecycle/' + kind, {method: 'POST'}).then(x => x.json()); }catch(e){ r = {}; }
+  say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
+}
+onTab('settings', paintLifecycle);

@@ -642,16 +642,11 @@ class Launchers(Step):
         sup = c.ours / "main_python" / "supervisor.py"
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
-        items = [
-            (sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python")),
-            (sc["page"], None, "http://127.0.0.1:%d/" % c.hub_port, ""),
-            (sc["stop"], pyw, " ".join(['"%s"' % sup, "--stop"] + c.port_args()), str(c.ours / "main_python")),
-            (sc["update"], str(c.root / "Update MICE.bat"), "", str(c.root)),
-        ]
+        items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
-        ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico")), encoding="utf-8-sig")
+        ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")
         res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
         if not res.ok:
             raise Abort("shortcut_failed", why=self.tail(res))
@@ -667,10 +662,12 @@ class Launchers(Step):
         return "\r\n".join(lines) + "\r\n"
 
     @staticmethod
-    def ps_script(items, icon):
+    def ps_script(items, icon, remove=()):
         q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
         out = ["$ErrorActionPreference = 'Stop'", "$sh = New-Object -ComObject WScript.Shell",
                "$desk = [Environment]::GetFolderPath('Desktop')"]
+        for old in remove:                                       # icons an older install made; never anything else
+            out.append("Remove-Item -LiteralPath (Join-Path $desk %s) -ErrorAction SilentlyContinue" % q(old))
         for name, target, args, wd in items:
             if target is None:                                   # an internet shortcut
                 out.append("Set-Content -Path (Join-Path $desk %s) -Value ('[InternetShortcut]' + [Environment]::NewLine + 'URL=' + %s) -Encoding ASCII"

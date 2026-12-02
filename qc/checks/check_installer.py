@@ -655,6 +655,15 @@ def run(t):
         bat = S.Launchers(ctx).update_bat()
         t.ok("--port %d" % hub_srv.port in bat and "--ollama-host 127.0.0.1:%d" % ollama_srv.port in bat and "\r\n" in bat,
              "Update MICE.bat runs the installer again with the same port and Ollama options", bat)
+        # ONE desktop icon (user 2026-12-02); the icons older installs made are removed again, by their exact names only
+        sc = base_cfg["shortcuts"]
+        script = S.Launchers.ps_script([(sc["hub"], "pyw", "a", "wd")], "ico", sc["remove"])
+        t.ok(script.count("CreateShortcut") == 1 and "MICE Hub.lnk" in script and "MICE stop" not in script.split("Remove-Item")[0]
+             and "MICE update" not in script.split("Remove-Item")[0] and ".url" not in script.split("CreateShortcut")[0].split("Remove-Item", 1)[0],
+             "the installer makes ONE desktop shortcut, MICE Hub", script)
+        t.ok(all("Remove-Item -LiteralPath (Join-Path $desk '%s')" % n in script for n in sc["remove"]) and "-Recurse" not in script
+             and set(sc["remove"]) == {"MICE Hub page.url", "MICE stop.lnk", "MICE update.lnk"},
+             "the three icons older installs made are removed again, those exact files on the Desktop only")
         ctx, runner, dl, out = setup("defaultport")
         ctx.opt.hub_port = None
         t.ok(ctx.port_args() == [], "the default hub port adds nothing")

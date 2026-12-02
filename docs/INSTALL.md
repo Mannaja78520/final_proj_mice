@@ -31,7 +31,7 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | Ollama + โมเดลไทย | Ollama แบบ zip ใน `.local\ollama` (ไม่ใช่ตัวถาดของ Windows จึงไม่เปิดเอง) แล้วโหลด `typhoon25-4b` และทดสอบตอบ 1 ครั้ง |
 | โมเดลฟังเสียง | `Thaweewat/whisper-th-medium-ct2`, `medium`, `small` โหลดไว้ก่อน |
 | แอปของเพื่อน | Reconize และ All-Jao: clone แล้วรันชุดติดตั้งของเขาเอง (รหัสผ่านแรกของ Reconize บันทึกที่ `.local\reconize_first_login.txt`) ถ้าโหลดไม่ได้ (เช่นเป็น repo ส่วนตัว ต้องล็อกอิน GitHub) จะข้ามและบอกชื่อ ระบบหลักยังใช้ได้ |
-| ทางลัดบนหน้าจอ | MICE Hub, MICE Hub page, MICE stop, MICE update |
+| ทางลัดบนหน้าจอ | MICE Hub อันเดียว (ปุ่มอัปเดตและหยุด MICE อยู่ในหน้า ตั้งค่า ของฮับ) |
 | เปิดเครื่องไว้นานๆ | ไม่ให้เครื่องหลับตอนเสียบไฟ, ตั้งให้ MICE เปิดเองเมื่อเข้า Windows (Task Scheduler ชื่อ `MICE Hub`) |
 | เปิดครั้งแรก | เปิดฮับผ่าน `main_python/supervisor.py` แล้วเช็คว่าตอบ |
 

@@ -1764,6 +1764,13 @@
   "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง": "网页上的店内游戏：转盘、配对、抓娃娃和问答，会自动更新。",
   "This screen's browser is too old for this app": "此屏幕的浏览器太旧，无法运行此应用",
   "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it.": "请在此屏幕上更新 Chrome 或 Android System WebView（Play 商店），或在其他设备上打开此应用。也可以仍然尝试打开。",
-  "Try to open anyway": "仍然尝试打开"
+  "Try to open anyway": "仍然尝试打开",
+  "⭳ Update MICE": "⭳ 更新 MICE",
+  "■ Stop MICE": "■ 停止 MICE",
+  "Press Stop MICE again to stop the hub and everything it started.": "再按一次“停止 MICE”，即可停止中心及其启动的所有程序。",
+  "Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.": "再按一次“更新 MICE”：MICE 会关闭，从 GitHub 自行更新后再次启动，需要几分钟。",
+  "MICE is stopping. Use the MICE Hub icon on the desktop to start it again.": "MICE 正在停止。要再次启动，请使用桌面上的 MICE Hub 图标。",
+  "The update window is open. This page reconnects when MICE is back.": "更新窗口已打开。MICE 恢复后，此页面会重新连接。",
+  "That did not work. Stopping and updating only work on the PC where MICE runs.": "没有成功。只有在运行 MICE 的电脑上才能停止和更新。"
  }
 }

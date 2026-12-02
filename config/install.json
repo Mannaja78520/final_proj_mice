@@ -104,7 +104,9 @@
   "autostart": { "taskName": "MICE Hub", "delaySeconds": 30 },
 
   // Shortcuts (names are what a person sees).
-  "shortcuts": { "hub": "MICE Hub", "page": "MICE Hub page", "stop": "MICE stop", "update": "MICE update" },
+  // ONE desktop icon (user 2026-12-02: three looked cluttered); Update and Stop MICE are buttons in the hub's Settings.
+  // "remove": the icons older installs made, deleted again on a re-run (these exact names on the Desktop only).
+  "shortcuts": { "hub": "MICE Hub", "remove": ["MICE Hub page.url", "MICE stop.lnk", "MICE update.lnk"] },
 
   // Ports the first-start check looks at.
   "hubPort": 8642
