@@ -7,6 +7,7 @@ Status: doing
 Branch: task/rl-video-1203
 Baseline: 40bcd8ac
 Plan: rl-video-1203 (system)
+Last commit: this checkpoint
 
 ## Goal
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
