@@ -1,7 +1,7 @@
 # Camera capabilities: use every camera to its best
 
 Owner: claude:camcaps-1202 (cloud thread "Get the most from each camera for face reg")
-Updated: 2026-12-02 22:26
+Updated: 2026-12-02 22:54
 Branch: claude/project-thread-db4sdd   Worktree: E:/final_proj/mice/wt_camcaps (never switch branches in E:/final_proj/mice/mice_system)
 Last commit: 50e9c13e
 Plan: A64-1 (system)
@@ -10,7 +10,7 @@ config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemin
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Gemini job G (gemini:camcaps-g): Step 4 — write `qc/checks/check_cam_lab.py` (fake frames/gallery/UVC/XU/IR/liveness + lab_menu + optional shortcut tests), run targeted QC (`check_cam_lab`, `check_installer`, `check_alone_apps`, `check_cam_liveness`), and prove with `tools/sabotage.py`.
+Gemini job G (gemini:camcaps-g): Step 5 — update 4-language Help (`th`/`en`/`zh`/`ja`) for liveness + lab runner / lab menu, rebuild `main_python/web/help.html`, register new files in `docs/systems.json`, add changelog entry, and verify targeted Help/systems/changelog QC.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -50,6 +50,7 @@ Codex A: codex:12021226-5883. Gemini B: gemini:camcaps-1202 (camcaps: IR + photo
 - Gemini G step 1: fixed `_FakeXuBackend` stuck-readback + multi-node scan in `check_cam_uvc` (sabotage 2/2 caught), fixed `2026-12-02-brio-desk.md` placeholders, registered `tools/cam_mode_bench.py` in `docs/systems.json` (`check_cam_uvc`+`check_systems`+`check_changelog`+`check_handoff_first` 248/0).
 - Gemini G step 2: wrote `config/cam_lab.json` + `tools/cam_lab.py` (OOP guided Thai/English runner, preflight verified on PC: 12/12 packages + buffalo_l + 126 enrolled gallery read-only, BRIO absent warn -> FHD Camera fallback).
 - Gemini G step 3: wrote `config/lab_tests.json` + `tools/lab_menu.py`, generated `main_python/launchers/MICE Lab Test.bat` via `config/extra_launchers.json` + `make_launchers.py`, wired data-driven `shortcuts` in `config/install_optional.json` + `tools/installer/steps.py`.
+- Gemini G step 4: fixed `CameraMode` 8-arg + `build_input_args` in `tools/cam_lab.py`; wrote `qc/checks/check_cam_lab.py` (31/31 pass + `sabotage.py` 5/5 caught; `check_installer`+`check_alone_apps`+`check_cam_liveness`+`check_no_console_window` 177/0, simulated fakes).
 
 ## Next
 - Gemini job G 'camcaps: lab runner' (user 2026-12-02: finish everything except the real-camera lab test, which is tomorrow; starts after job F exits): new tools/cam_lab.py + config/cam_lab.json (all lists in config): guided lab runner for non-engineers, Thai prompts (th/en). `python tools/cam_lab.py` asks session name; per person (registered or not) and per distance in config [1,2,3,4,5,6,8,10,12,15] m says 'ไปยืนที่ X เมตร หันหน้าเข้ากล้อง แล้วกด Enter', waits for a face (timeout, skip allowed), captures per config mode list (BRIO 1080p30, 4K30 with 2x2 ROI, FOV 65/78/90 via cam_uvc XU; skip modes the camera lacks), runs detect + identify via existing modules (OvSession per-PC verdict, detSize from config/face_openvino.json, Face_Regonize gallery READ-ONLY), records face px, detected, top match + score + margin, latency; then 'ย้ายจุดถัดไปได้'. Then spoof section (phone photo, printout, real face at 0.5-1 m, liveness on via cam_liveness, IR when present) and lighting section (normal / backlight / dim at 2 m, backlight comp + exposure on/off). Saves raw JSON + markdown summary table + chart PNG under .local/cam_lab/<session>/ (never commit images or names; public docs use person A/B). Resume-able. QC check with fakes (fake camera frames + fake gallery), proven by sabotage. Then the rest of open items here: 2 silent XU sabotage cases, check_cam_liveness + sabotage, Help in 4 languages for liveness + lab runner, ONE full QC at the end, draft PR (body starts with the two attribution lines from the earlier task), mark ready + label auto-merge when full QC passes.
@@ -110,12 +111,12 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | qc/checks/check_cam_liveness.py | Job F fake-only liveness QC check + sabotage | done | 44/44 pass + sabotage 6/6 caught (simulated) | bef00dc0 |
 | docs/changelog/entries/2026-12-02-cam-liveness.md | Job F changelog entry | done | changelog.py build ok; valid entry | 50e9c13e |
 | docs/changelog/entries/2026-12-02-brio-desk.md | Job G fill real Problem/Method/Numbers (was template) | done | check_changelog pass (248/0) | this checkpoint |
-| config/cam_lab.json | Job G guided lab runner config | done | preflight-only smoke ok (QC pending) | this checkpoint |
-| tools/cam_lab.py | Job G guided camera lab runner (preflight/replay/live) | done | preflight-only smoke ok (QC pending) | this checkpoint |
-| config/lab_tests.json | Job G generic lab test menu config | done | lab_menu --list ok (QC pending) | this checkpoint |
-| tools/lab_menu.py | Job G generic lab menu launcher + shortcut helper | done | lab_menu --list ok (QC pending) | this checkpoint |
-| config/extra_launchers.json | Job G add MICE Lab Test.bat entry | done | make_launchers --check ok | this checkpoint |
-| main_python/launchers/MICE Lab Test.bat | Job G generated launcher via make_launchers.py | done | make_launchers --check ok | this checkpoint |
-| config/install_optional.json | Job G optional shortcuts list (MICE Lab Test) | done | check_installer pending | this checkpoint |
-| tools/installer/steps.py | Job G read optional shortcuts from install_optional.json | done | check_installer pending | this checkpoint |
-| qc/checks/check_cam_lab.py | Job G fake-frame/gallery QC for cam_lab + lab_menu | pending | not run | uncommitted |
+| config/cam_lab.json | Job G guided lab runner config | done | check_cam_lab 31/31 + sabotage 5/5 (simulated) | this checkpoint |
+| tools/cam_lab.py | Job G guided camera lab runner (preflight/replay/live) | done | check_cam_lab 31/31 + sabotage 5/5 (simulated) | this checkpoint |
+| config/lab_tests.json | Job G generic lab test menu config | done | check_cam_lab 31/31 + sabotage 5/5 (simulated) | db9f860d |
+| tools/lab_menu.py | Job G generic lab menu launcher + shortcut helper | done | check_cam_lab 31/31 + sabotage 5/5 (simulated) | db9f860d |
+| config/extra_launchers.json | Job G add MICE Lab Test.bat entry | done | check_alone_apps pass | db9f860d |
+| main_python/launchers/MICE Lab Test.bat | Job G generated launcher via make_launchers.py | done | check_alone_apps + check_cam_lab pass | db9f860d |
+| config/install_optional.json | Job G optional shortcuts list (MICE Lab Test) | done | check_installer + check_cam_lab pass | db9f860d |
+| tools/installer/steps.py | Job G read optional shortcuts from install_optional.json | done | check_installer pass | db9f860d |
+| qc/checks/check_cam_lab.py | Job G fake-frame/gallery QC for cam_lab + lab_menu | done | 31/31 pass + sabotage 5/5 caught (simulated) | this checkpoint |

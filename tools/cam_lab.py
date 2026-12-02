@@ -323,9 +323,9 @@ class ReplayFrameSource(FrameSource):
             m = re.match(r"(\d+)x(\d+)_(\d+)", sub.name)
             if m:
                 w, h, fps = int(m.group(1)), int(m.group(2)), float(m.group(3))
-                found.append(cam_caps.CameraMode("vcodec", "mjpeg", w, h, fps, fps))
+                found.append(cam_caps.CameraMode("vcodec", "mjpeg", w, h, fps, w, h, fps))
         if not found:
-            found.append(cam_caps.CameraMode("vcodec", "mjpeg", 1920, 1080, 30.0, 30.0))
+            found.append(cam_caps.CameraMode("vcodec", "mjpeg", 1920, 1080, 30.0, 1920, 1080, 30.0))
         return found
 
     def list_modes(self):
@@ -437,7 +437,7 @@ class LiveCameraSource(FrameSource):
         exact = [m for m in modes if int(m.width) == want_w and int(m.height) == want_h]
         chosen = None
         for m in exact:
-            if str(m.fmt).lower() == want_codec:
+            if str(getattr(m, "codec", "")).lower() == want_codec:
                 chosen = m
                 break
         if chosen is None and exact:
@@ -446,8 +446,8 @@ class LiveCameraSource(FrameSource):
             chosen = max(modes, key=lambda m: (int(m.width) * int(m.height), float(m.max_fps)))
         if chosen is None:
             return []
-        fps = min(want_fps, float(chosen.max_fps)) if chosen.max_fps > 0 else want_fps
-        return chosen.ffmpeg_input_args(fps)
+        fps = chosen.choose_fps(want_fps, prefer_max_fps=False)
+        return self._caps.profiles.build_input_args(chosen, fps)
 
     def capture_frames(self, mode_cfg, count=1, timeout_s=10.0):
         """Capture N frames cleanly via ffmpeg DirectShow into memory (CREATE_NO_WINDOW)."""
