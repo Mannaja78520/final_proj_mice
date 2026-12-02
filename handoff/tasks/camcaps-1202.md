@@ -9,6 +9,9 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 ## Doing now
 Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 
+### Codex job A
+Inspect DirectShow command, packaging, and QC contracts. Plan and claim job A paths.
+
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
   `ffmpeg -list_options` output), config/camera_profiles.json (per-job mode preference), hub pcCamera mode choice in
@@ -33,7 +36,12 @@ Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 - Timing lock: plan.py RUNNING AND file .local/perf/BENCH_LOCK (held 2026-12-02 by codex llm-runtimes-intel-1202).
 
 ## Sessions
-(filled when dispatched)
+Codex A: codex:12021226-5883. Claude retains task ownership and integration.
+
+## Done
+
+### Codex job A
+Read handoff and scoped job A. Baseline cb2af438.
 
 ## Next
 Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full QC once, PR ready + label auto-merge.
@@ -41,4 +49,9 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| handoff/tasks/camcaps-1202.md | new | uncommitted | n/a | - |
+| handoff/tasks/camcaps-1202.md | Job A checkpoints | done | scope checked | this checkpoint |
+| main_python/cam_caps.py | Job A | pending | not run | - |
+| main_python/cam_relay.py | Job A | pending | not run | - |
+| config/camera_profiles.json | Job A | pending | not run | - |
+| config/faces.json | Job A | pending | not run | - |
+| qc/checks/check_cam_caps.py | Job A | pending | not run | - |
