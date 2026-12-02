@@ -8,6 +8,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Optional Windows IR camera reader, opt-in 24 MP offline photo mode, and per-app realtime/offline mode registry — `hub`
+  - *Method:* added WinRT MediaFrameSourceGroup IR reader (main_python/cam_ir.py), config-driven tiled multi-scale photo mode reusing apps/faces wrappers (config/photo_mode.json, main_python/photo_mode.py), and per-app mode registry (config/app_modes.json, main_python/app_modes.py) keeping partner realtime defaults unchanged.
+- Probe PC webcam capabilities once and pick the best mode from config — `hub`
+  - *Problem:* Every PC webcam opened with default DirectShow settings, ignoring higher resolution, frame rate, MJPEG, and optional UVC/ROI features on better cameras.
+  - *Method:* Added `main_python/cam_caps.py` (`CamCaps`) and `config/camera_profiles.json` to probe `ffmpeg -list_options` once per camera (keyed by name + USB id), pick the best mode per job, skip absent features silently, and wire chosen input flags into `main_python/cam_relay.py` and `config/faces.json` with fallback to the baseline command.
 
 **Improved**
 

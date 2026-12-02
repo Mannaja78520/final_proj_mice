@@ -74,10 +74,11 @@
 
     {"id": "hub-apps", "summary": "The hub's routes for the app launcher, page access, partner programs and the voice helper.",
      "files": ["main_python/hub_api_apps.py", "main_python/ai_status.py", "config/ai_status.json", "apps/ai-status/",
-               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/"],
+               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/",
+               "main_python/app_modes.py", "config/app_modes.json"],
      "names": ["/api/apps", "/api/ai-status", "/api/access", "/api/partners", "/api/voice", "/api/all-jao", "/api/reconize",
-               "/api/web-apps", "WebApps", "web_apps.json"],
-     "checks": ["check_ai_status", "check_web_apps"],
+               "/api/web-apps", "WebApps", "web_apps.json", "AppModesRegistry", "app_modes.json"],
+     "checks": ["check_ai_status", "check_web_apps", "check_app_modes"],
      "depends": []},
 
     {"id": "hub-support", "summary": "Self-update, the diagnostics text and problem reports.",
@@ -114,9 +115,12 @@
      "depends": []},
 
     {"id": "hub-media", "summary": "Camera relay, camera board pinouts, and audio streaming to boards.",
-     "files": ["main_python/cam_relay.py", "main_python/stream_audio.py", "main_python/hub_cam.py",
-               "main_python/cam_sources.py", "main_python/hub_api_cameras.py", "config/cameras.json"],
-     "names": ["cam_pinout", "cam_boards", "/api/pinout", "/api/cameras", "cam_sources"],
+     "files": ["main_python/cam_relay.py", "main_python/cam_caps.py", "config/camera_profiles.json",
+               "main_python/stream_audio.py", "main_python/hub_cam.py",
+               "main_python/cam_sources.py", "main_python/hub_api_cameras.py", "config/cameras.json",
+               "main_python/cam_ir.py"],
+     "names": ["cam_pinout", "cam_boards", "/api/pinout", "/api/cameras", "cam_sources",
+               "CamCaps", "camera_profiles.json", "IrCameraReader"],
      "checks": ["check_cam*", "check_pinout*"],
      "depends": []},
 
@@ -174,7 +178,8 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py"],
+               "tools/face_photo_test.py", "main_python/photo_mode.py", "config/photo_mode.json"],
+     "checks": ["check_photo_mode"],
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
