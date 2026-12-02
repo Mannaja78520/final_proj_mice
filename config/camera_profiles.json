@@ -1,0 +1,172 @@
+{
+  // Camera capability profiles (data only; no hardcoded modes in Python).
+  // Edit this file to add a new job, mode preset, codec order, or UVC control.
+  // Loaded by main_python/cam_caps.py (ProfileCatalog / CamCaps).
+  //
+  // Rule: for each job, preferred mode list = highest resolution whose
+  // fps >= targetFps; mjpeg preferred at high resolution; fall back to the
+  // default pcCamera command when probing fails or the camera lacks a feature.
+  // BRIO-style features (4K30/1080p60/720p90, ROI tiling, wide FOV/zoom/pan,
+  // HDR, backlight, exposure) are applied only when the camera reports them
+  // and skipped silently otherwise.
+
+  "defaultJob": "preview",
+
+  "probe": {
+    "command": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
+    "timeoutSeconds": 8,
+    "inputFlags": {
+      "size": "-video_size",
+      "fps": "-framerate",
+      "vcodec": "-vcodec",
+      "pixel_format": "-pixel_format"
+    }
+  },
+
+  "codecPreference": {
+    "highResMinWidth": 1280,
+    "highRes": ["mjpeg", "h264", "yuyv422", "nv12"],
+    "lowRes": ["yuyv422", "nv12", "mjpeg"]
+  },
+
+  "modePresets": {
+    "4k30": {"width": 3840, "height": 2160, "targetFps": 30},
+    "1080p60": {"width": 1920, "height": 1080, "targetFps": 60},
+    "720p90": {"width": 1280, "height": 720, "targetFps": 90},
+    "1080p30": {"width": 1920, "height": 1080, "targetFps": 30},
+    "720p30": {"width": 1280, "height": 720, "targetFps": 30}
+  },
+
+  "jobs": {
+    "realtime_face": {
+      "description": "Real-time face recognition: highest resolution at >= 30 fps, optional 4K ROI tiling for far faces.",
+      "targetFps": 30,
+      "maxWidth": null,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["4k30", "1080p60", "720p90"],
+      "features": {
+        "roiTiling": {
+          "enabled": true,
+          "minWidth": 2560,
+          "minHeight": 1440,
+          "grid": [2, 2],
+          "overlap": 0.15,
+          "purpose": "far faces"
+        },
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"}
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "hdr",
+          "uvcValue": {"enabled": true}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    "realtime_face_60": {
+      "description": "High-frame-rate face tracking (1080p60 on BRIO-class cameras).",
+      "targetFps": 60,
+      "maxWidth": null,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["1080p60", "720p90"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"}
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "hdr",
+          "uvcValue": {"enabled": true}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    "realtime_face_90": {
+      "description": "Ultra-low-latency motion/face capture (720p90 on BRIO-class cameras).",
+      "targetFps": 90,
+      "maxWidth": null,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["720p90"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"}
+        },
+        "hdr": {"enabled": false},
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    "preview": {
+      "description": "Shared hub live preview stream (capped at 720p input before scale=640:-2,fps=10 output).",
+      "targetFps": 30,
+      "maxWidth": 1280,
+      "maxHeight": 720,
+      "maxFps": 30,
+      "preferMaxFps": false,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["720p90", "720p30"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"}
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "hdr",
+          "uvcValue": {"enabled": true}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    }
+  }
+}
