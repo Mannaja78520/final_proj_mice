@@ -240,6 +240,26 @@ def run(t):
     (fake / "python.exe").write_text("x")
     t.ok(S.console_python(fake / "pythonw.exe") == str(fake / "python.exe"), "pythonw.exe becomes python.exe for the hub (real stdout, still no window)")
 
+    # ---- clicking MICE Hub (--open-page) while already running opens the web page instead of doing nothing ------
+    reopen_lock_port = free_port()
+    reopen_hub_port = free_port()
+    reopen_lock = S.lock_socket(reopen_lock_port)
+    try:
+        reopen_cfg = box / "sup_reopen.json"
+        reopen_cfg.write_text('{"lockPort": %d, "hubPort": %d}' % (reopen_lock_port, reopen_hub_port), encoding="utf-8")
+        opened_urls = []
+        t.eq(S.main(["--open-page", "--config", str(reopen_cfg), "--root", str(root)], open_page=opened_urls.append), 0,
+             "--open-page exits 0 when another supervisor already holds the lock")
+        t.eq(opened_urls, ["http://127.0.0.1:%d/" % reopen_hub_port],
+             "clicking MICE Hub while already running opens the hub page in the browser")
+        silent_urls = []
+        t.eq(S.main(["--config", str(reopen_cfg), "--root", str(root)], open_page=silent_urls.append), 0,
+             "without --open-page exits 0 silently when already running")
+        t.eq(silent_urls, [], "without --open-page does not open a browser window")
+    finally:
+        if reopen_lock:
+            reopen_lock.close()
+
     # ---- the hub itself can be started without opening a window -------------------------------------------------
     src = (F.CODE / "main_python" / "main.py").read_text(encoding="utf-8")
     t.ok('"--no-browser" in argv' in src and "MICE_NO_BROWSER" in src, "main.py takes --no-browser so a restart never pops a window")

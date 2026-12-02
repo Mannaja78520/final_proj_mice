@@ -49,6 +49,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Clicking MICE Hub while already running opens the Hub web page — `hub`
+  - *Problem:* Clicking the MICE Hub desktop shortcut while the supervisor was already running exited silently without opening the browser, so users who closed the tab could not reopen the Hub from the shortcut.
+  - *Method:* Updated main_python/supervisor.py --open-page to open http://127.0.0.1:<hubPort>/ when another supervisor already holds the lock, and verified in qc/checks/check_supervisor.py.
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
