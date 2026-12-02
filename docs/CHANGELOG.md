@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
   - *Numbers:* docs/experiments/experiment-records.md "Face on the NPU".
+- Offline measurement tool for higher-resolution face crops (1280/1920 vs 640) on small and far faces — `faces`
+  - *Problem:* small or far faces in 640-wide hub camera frames lose detail (especially after MJPEG -q:v 6 compression) before the 112x112 face crop is taken.
+  - *Method:* added tools/face_hires_test.py to test detecting at 320/640 while cropping the aligned 112x112 face from matched 640, 1280, or 1920 frames on CUDA and OpenVINO GPU.0+NPU (offline stills only; shipped camera defaults unchanged).
+  - *Numbers:* under MJPEG -q:v 6 (125 people, det 640), cropping from 1280x720 lifts 12 px identity from 4.8% to 66.4% (+61.6 pp) and 16 px from 58.4% to 85.6% (+27.2 pp) with ~0 ms extra warp time and 18.4 KB/frame; full tables in docs/experiments/experiment-records.md "Face on the NPU".
 
 **Improved**
 
