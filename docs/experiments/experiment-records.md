@@ -2441,3 +2441,14 @@ Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = 
 
 Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
 Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
+
+
+### 2026-12-03 — rl-video-1203 isolated preflight (simulation only)
+
+Setup: branch `task/rl-video-1203`; private audio under `E:/final_proj/mice/video`; no production Voice, GPU models, or robot motion. Header-only `ffprobe` succeeded on 30/30 clips; all 30 had 48 kHz stereo AAC audio, approximately 84.9 minutes total. File hashes have not been recomputed. Private raw evidence: `_out/rl-video-1203/ffprobe.json`.
+
+Synthetic tests: a one-second generated audio clip passed 1/1 manifest SHA-256 verification, extraction and upload to a fake HTTP recognizer; no real speech was transcribed. Audio alignment recovered +4.0 s and -7.0 s offsets on independently generated shifted feature arrays; real-camera alignment is not yet measured.
+
+An isolated MICE `/ask` server with one invented English FAQ returned the exact FAQ at score 1.00, rejected an empty question with HTTP 400, and returned a disabled-model error for an unrelated question. It also returned the blue-room answer to incomplete `where is` (0.80) and to a red-room question (0.88), showing unsafe approximate matches in this fixture. These results do not establish performance on Thai speech or the actual clip-derived FAQ. Private responses: `_out/rl-video-1203/voice-isolated/faq-preflight.json` and `faq-incomplete-preflight.json`.
+
+PR #329 head `8e0ab74a`: mocked owner-unavailable/live-lease case attempted a forced claim; an expired short-limit event created a past-due resume job. Synthetic task discovery found the task from its worktree but not from the main checkout. The probes stubbed side effects; no lease was taken or chat launched. Evidence: `_out/rl-video-1203/watcher-probe/`. Verdict: keep watcher off; reconciliation and tests against the final watcher remain required.
