@@ -361,6 +361,27 @@ def _check_unclear_and_done(t, reg, ResetClock):
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
 
 
+def _check_claim_race(t, reg):
+    from unittest.mock import patch
+    import handoff_lease as L
+    import limitwatch.lease_dispatch as D
+    now = dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        path = Path(d) / "race.md"
+        path.write_text(_task_text(owner="codex:original", lease=L.stamp(now - dt.timedelta(minutes=2))), encoding="utf-8")
+        calls = []
+        original_open = D.os.open
+        def acquire(*args, **kwargs):
+            fd = original_open(*args, **kwargs)
+            path.write_text(_task_text(owner="codex:original", lease=L.stamp(now + dt.timedelta(minutes=20))), encoding="utf-8")
+            return fd
+        disp = D.LeaseDispatcher(reg, None, d, {}, git_fn=lambda *a: (calls.append(a) or (0, "", "")))
+        with patch.object(D.os, "open", side_effect=acquire):
+            ok, reason = disp._claim_and_push(path, "gemini:other", "simulated-id", now)
+        t.ok(not ok and "live lease" in reason and not calls,
+             "claim rereads lease under lock and refuses a newly live owner", repr((ok, reason, calls)))
+
+
 def _check_queued_resume_guards(t):
     from unittest.mock import patch
     import handoff_lease as L
@@ -429,3 +450,4 @@ def run(t):
     _check_reassign_and_return(t, reg, ResetClock)
     _check_unclear_and_done(t, reg, ResetClock)
     _check_queued_resume_guards(t)
+    _check_claim_race(t, reg)

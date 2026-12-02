@@ -76,6 +76,8 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 
 - Local Git fixture verified clean published HEAD accepted; dirty and unpushed commits refused. Ambiguous duplicate conversation/worktree matches refused; synthetic future limit resolved the correct task/worktree without launching. All provider activity verifiers currently fail closed; not production-ready.
 
+- Fake lock-race test: lease turned live during lock acquisition was refused with zero git calls. Added corresponding QC assertion; shared QC and sabotage remain unrun.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
