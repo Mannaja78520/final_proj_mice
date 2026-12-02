@@ -2,11 +2,12 @@
 
 - Read `CLAUDE.md` once per session for the full project workflow; use the current request to determine scope. Reusable communication skills live in `~/.codex/skills` or `~/.claude/skills` (`caveman`, `plain-speak`, `token-thrift`); preserve Caveman **full** mode.
 - Provider-limit and resume: follow `docs/COORDINATION.md` (Codex helps first; fallback only when unavailable). Agent instruction and skill setup may be edited directly in this tree and verified without promoting unrelated source work.
-- Automatic model routing (do not ask the user to pick a model per step; primary chat model unchanged):
-  - Keep complex diagnosis, algorithm design, cross-system fixes, conflicting evidence, and safety decisions with GPT-6.1 Sol (work directly if primary is already Sol).
-  - Delegate a bounded batch of clear checks, specified QC commands, file/link/SHA verification, or report extraction to one GPT-6 Luna worker (`fork_turns="none"`, compact brief, exact paths, stop rules; low effort for mechanical extraction, medium for explicit-criteria checks; reuse for the same batch).
+- Automatic model routing (`config/ai_model_tiers.json`, user 2026-12-02; do not ask the user to pick a model per step; primary chat model unchanged):
+  - Keep complex diagnosis, algorithm design, cross-system fixes, conflicting evidence, and safety decisions on `gpt-6.2-sol` (`--tier hard`, effort `medium`; never default to `high`/`xhigh`).
+  - Route simple/routine work (reading logs, status checks, docs, small edits, specified scoped QC checks, file/link/SHA verification) to `gpt-6.2-terra` (`--tier simple`, effort `low` for mechanical work or `medium` for explicit-criteria checks).
+  - Take small scoped tasks one task file at a time and run only scoped QC for touched checks; leave full QC for the single pre-merge pass.
   - Run tiny deterministic checks and blocking job waits with scripts directly — never spawn a worker just to wait, poll, or validate these rules.
-  - Escalate an ambiguous failure to Sol once; never have Luna guess a safety waiver, weaken tests, or repeat experiments. All ownership, mutex, QC-driver, review, and safety rules still apply.
+  - Escalate an ambiguous failure to `gpt-6.2-sol` (`medium`) once; never have a light worker guess a safety waiver, weaken tests, or repeat experiments. All ownership, mutex, QC-driver, review, and safety rules still apply.
 
 <!-- restored verbatim from the pre-generator AGENTS.md so no rule is lost -->
 
