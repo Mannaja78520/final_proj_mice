@@ -322,7 +322,6 @@
   "^nong-far$",
   "^(Kooo|Looo+ng\\w*|NONO|NookYung|SeiyngSung|VongSungKhwa|WonderWomen|all|all\\.yaml|all move|hello|my move|tangVongSungLeft|yakyai)$",
   "^this PC$",
-  "^(Logitech BRIO|FHD Camera|FHD IR Camera)$",
   "^(or use the|view buttons|stays|pause|only where you want the robot to stand still\\.|monitor|live)$",
   "\\.yaml$",
   "(Nong Studio|All-Jao Games|Photobooth|A Place on earth|Google Sheet)$",
