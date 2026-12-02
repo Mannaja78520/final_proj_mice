@@ -357,6 +357,57 @@ def _check_unclear_and_done(t, reg, ResetClock):
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
 
 
+def _check_queued_resume_guards(t):
+    from unittest.mock import patch
+    import handoff_lease as L
+    import limitwatch.watcher as W
+    now = dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        task = root / "demo.md"
+        def save(minutes):
+            task.write_text(_task_text(owner="codex:one", conv="codex example", branch="task/demo",
+                                       lease=L.stamp(now + dt.timedelta(minutes=minutes))), encoding="utf-8")
+        def job(name, bound=True):
+            row = {"id": name, "status": "pending", "due": (now - dt.timedelta(seconds=1)).isoformat(),
+                   "kind": "resume", "provider": "codex", "session": "example"}
+            if bound:
+                row["task_file"] = str(task)
+            return row
+        class Launcher:
+            def __init__(self):
+                self.calls = []
+            def start(self, row):
+                self.calls.append(row["id"])
+                row.update(pid=0, log="fake")
+        w = object.__new__(W.Watcher)
+        w.repo_root, w.out, w.launcher = str(root), root, Launcher()
+        w.event = lambda text: None
+        w._editing_other = lambda row: None
+        w._lock_sync = lambda: None
+        with patch.object(W.brief, "session_task", return_value=(str(root), str(task))), \
+             patch.object(W.brief, "remote_head_matches", return_value=True), \
+             patch.object(W, "session_running", return_value=False):
+            old, live = job("old", False), job("live")
+            save(10)
+            w.state = {"jobs": [old, live]}
+            w._fire_due(now)
+            t.ok(old["status"] == "skipped" and live["status"] == "pending" and not w.launcher.calls,
+                 "old unbound resume is skipped and live lease waits", repr(w.state))
+            save(-10)
+            desktop, ready = job("desktop"), job("ready")
+            with patch.object(W.brief, "resumable_cli_source", return_value=False):
+                w.state = {"jobs": [desktop]}
+                w._fire_due(now)
+            t.ok(desktop["status"] == "pending" and not w.launcher.calls,
+                 "desktop or unknown session waits when activity cannot be verified", repr(desktop))
+            with patch.object(W.brief, "resumable_cli_source", return_value=True):
+                w.state = {"jobs": [ready]}
+                w._fire_due(now)
+            t.ok(ready["status"] == "running" and w.launcher.calls == ["ready"],
+                 "verified eligible CLI resume reaches only fake launcher", repr(ready))
+
+
 def run(t):
     from limitwatch.agents import AgentRegistry
     from limitwatch.reset_time import ResetClock
@@ -365,3 +416,4 @@ def run(t):
     _check_ping(t, reg, ResetClock)
     _check_reassign_and_return(t, reg, ResetClock)
     _check_unclear_and_done(t, reg, ResetClock)
+    _check_queued_resume_guards(t)

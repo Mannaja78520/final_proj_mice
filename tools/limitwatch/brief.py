@@ -124,3 +124,33 @@ def session_task(repo, session, provider, source=""):
             if task.branch == branch:
                 matches.append((os.path.normpath(root), os.path.normpath(path)))
     return matches[0] if len(matches) == 1 else None
+
+
+def resumable_cli_source(provider, path):
+    """Desktop activity is not observable through the CLI process scan."""
+    if provider != "codex":
+        return True
+    try:
+        with open(path, encoding="utf-8") as f:
+            payload = json.loads(f.readline()).get("payload") or {}
+    except (OSError, ValueError, TypeError):
+        return False
+    return payload.get("originator") == "codex_cli_rs" and payload.get("source") == "cli"
+
+
+def remote_head_matches(root, branch):
+    """A resume must not run on stale or dirty work; failure means wait."""
+    if not branch or branch.startswith("-"):
+        return False
+    try:
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+        def git(*args):
+            return subprocess.run(["git", "-C", root, *args], capture_output=True,
+                                  text=True, timeout=15, check=True, env=env).stdout.strip()
+        if git("status", "--porcelain", "--untracked-files=normal"):
+            return False
+        head = git("rev-parse", "HEAD")
+        remote = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch)
+        return remote.split()[0] == head
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return False

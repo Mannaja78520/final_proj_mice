@@ -142,17 +142,21 @@ class Watcher:
             self.event("  limit already over, nothing to do")
             return
         if long:
-            if self._handoff(hit, reset, goal, now):
-                return
-            self.event("  no free AI to hand off to; waiting for the reset instead")
+            # The old handoff path launches without an atomic task claim.
+            self.event("  long-limit handoff requires lease-aware dispatch")
+            return
         if p.get("auto_resume"):
             self.event("  %s resumes by itself" % hit.provider)
+            return
+        match = brief.session_task(self.repo_root, hit.session, hit.provider, hit.source)
+        if not match:
+            self.event("  no unique task for this conversation; not scheduling a resume")
             return
         due = (reset + dt.timedelta(seconds=self.cfg["resume_delay_seconds"])) if reset else \
             now + dt.timedelta(minutes=self.cfg["unknown_reset_retry_minutes"])
         prompt = self.cfg["prompts"]["resume"]
-        job = self._job("resume", hit.provider, p["resume"], hit.cwd or (goal or {}).get("repo", ""),
-                        hit.session, prompt, due)
+        job = self._job("resume", hit.provider, p["resume"], match[0], hit.session, prompt, due)
+        job["task_file"] = match[1]
         job["guard"] = {"path": hit.source, "size": hit.size_after}
         job["goal"] = goal and goal["id"]
         self.state["jobs"].append(job)
@@ -220,7 +224,29 @@ class Watcher:
         for job in self.state["jobs"]:
             if job["status"] != "pending" or _t(job["due"]) > now:
                 continue
+            task_file = job.get("task_file")
+            if job["kind"] != "resume" or not task_file:
+                job["status"] = "skipped"
+                self.event("SKIP %s: old job has no verified task binding" % job["id"])
+                continue
             g = job.get("guard")
+            match = brief.session_task(self.repo_root, job.get("session", ""), job.get("provider", ""),
+                                       (g or {}).get("path", ""))
+            if not match or os.path.normcase(match[1]) != os.path.normcase(task_file):
+                job["status"] = "skipped"
+                self.event("SKIP %s: conversation or task no longer matches" % job["id"])
+                continue
+            from handoff_lease import Task
+            task = Task(Path(task_file).stem, Path(task_file).read_text(encoding="utf-8"))
+            if task.live(now):
+                self.event("WAIT %s: task has a live lease" % job["id"])
+                continue
+            if not brief.resumable_cli_source(job.get("provider", ""), (g or {}).get("path", "")):
+                self.event("WAIT %s: desktop or unknown session activity cannot be verified" % job["id"])
+                continue
+            if not brief.remote_head_matches(match[0], task.branch):
+                self.event("WAIT %s: branch is dirty, stale, or its remote is unavailable" % job["id"])
+                continue
             if g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64 \
                     and not g["path"].startswith(str(self.out)):
                 job["status"] = "skipped"
