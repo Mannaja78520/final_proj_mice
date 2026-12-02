@@ -20,6 +20,7 @@ Prepare an isolated RL frame-extraction adapter around the old detector; do not 
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
+| _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
@@ -48,9 +49,11 @@ Prepare an isolated RL frame-extraction adapter around the old detector; do not 
 - Isolated /ask preflight with a synthetic English FAQ: exact match returned FAQ (score 1.0), unrelated question returned local-model-disabled error, empty question HTTP 400. No audio or model used; _out/rl-video-1203/voice-isolated/faq-preflight.json. This is not the requested clip-derived FAQ test.
 - branch discovery synthetic test: repo-root find_tasks did not find this task and returned six other files; worktree found the named task. _out/rl-video-1203/watcher-probe/task-discovery-probe.json.
 
-- Private audio harness syntax-checked, then 1 synthetic clip hash/extract/HTTP upload passed with a fake recognizer. Candidate alignment recovered +4.0 s on synthetic shifted features; actual clips still unprocessed. Six other_short_clips excluded from camera alignment because they are not established synchronized takes.
+- Private audio harness syntax-checked, then 1 synthetic clip hash/extract/HTTP upload passed with a fake recognizer. Candidate alignment recovered +4.0 s and -7.0 s on synthetic shifted features; actual clips still unprocessed. Six other_short_clips excluded from camera alignment because they are not established synchronized takes.
 
 - Synthetic FAQ risk: English blue-room FAQ answered "where is" at 0.80 and "where is the red room" at 0.88 with blue-room answer; "where is the blue" 0.87 also answered. This is fixture evidence, not measured Thai clip performance. PR #334 FAQ-strict remains OPEN (head 15510a3e); evaluate its scope without taking its files.
+
+- Old pose extractor .local/cheer_rig_1027/extract_raw.py uses fixed image-position anchors from earlier footage; must evaluate on new footage rather than assume identities transfer. New per-camera adapter is syntax checked only; do not fuse or train before alignment/identity review.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
