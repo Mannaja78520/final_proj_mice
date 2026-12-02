@@ -4,8 +4,8 @@
 
 - **Start:** double-click **MICE Hub** on the desktop. It also starts by itself when Windows starts, and is
   brought back if it stops, hangs or uses too much memory (it restarts once a night at 04:30).
-- **Open the page:** **MICE Hub page** on the desktop, or <http://localhost:8642>.
-- **Stop:** **MICE stop**. **Update:** **MICE update** (or run the install line again: it repairs and updates,
+- **Open the page:** **MICE Hub** opens it, or go to <http://localhost:8642>. There is only this one icon.
+- **Stop / Update:** buttons **Stop MICE** and **Update MICE** in the hub's **Settings** (on the PC where MICE runs; press twice). Or run the install line again: it repairs and updates,
   and keeps your projects, sequences, shows and passwords).
 - **Where it lives:** `C:\Mice` (the install line with `$env:MICE_ROOT='D:\Mice'` in front uses another folder).
   The program is in `C:\Mice\mice_system`, the friend apps beside it.

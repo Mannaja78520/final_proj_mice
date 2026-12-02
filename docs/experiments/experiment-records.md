@@ -2428,3 +2428,16 @@ Warm-up 4.014599 s first token, 4.519342 s total, 7 tokens, 13.889220 tok/s.
 - Setup: main + tools/lab_noncam.py --dry-run, tools/lab_tests/fake.py (virtual clock, pretend nong #67, gacha #5, 3 RS485 boards, mesh B).
 - Result: OTA, RS485, mesh, gacha, dance, TV, net-drop all reach a verdict, 0 FAIL; QC `check_lab_noncam` green, sabotage 1/1 caught (slot flip removed from the fake).
 - Verdict: proves prompts, pre-flight, bookkeeping only. Real numbers come from the lab run on 2026-12-03 (appended here by the tool).
+## 2026-12-02 Batch full QC with bisect (batch-qc-1202)
+
+Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = script failing on a marker file; `qc/checks/check_batch_land.py`, 9 assertions PASS). Counts are full-QC runs; wall time is modelled with T = 406 s (the measured PC full QC, 2026-11-26 final summary above), not measured on the PC. Tested against fakes only.
+
+| Batch | Old way (1 full QC per PR) | Batch way | Raw runs |
+|---|---|---|---|
+| 8 PRs, all good | 8 runs = 3248 s | 1 run = 406 s (-87.5%) | 1 |
+| 8 PRs, PR 6 bad | 8 runs = 3248 s | 6 runs = 2436 s (-25%) | 6 |
+| 16 PRs, PR 7 bad | 16 runs = 6496 s | 7 runs = 2842 s (-56%) | 7 |
+| 32 PRs, PR 20 bad | 32 runs = 12992 s | 8 runs = 3248 s (-75%) | 8 |
+
+Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
+Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
