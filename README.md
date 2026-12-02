@@ -1,8 +1,92 @@
-# final_proj_mice — code
+# MICE — code
 
-All the software for the **mice** installation: the ESP32 firmware every module
-board runs, the PC hub that finds and controls them, the humanoid pose editor,
+Software for the **MICE** event installation (Meetings, Incentives, Conferences, Exhibitions): the ESP32 firmware
+every module board runs, the PC hub that finds and controls them, the voice and face apps, the humanoid pose editor,
 and the experiment plan used to test the whole thing.
+
+## Contents
+
+- [Installation](#installation): [Requirements](#requirements) · [Quick install](#quick-install) · [What gets installed](#what-gets-installed) · [Choose your hardware](#choose-your-hardware) · [Recommended hardware](#recommended-hardware) · [After the install](#after-the-install) · [Troubleshooting](#troubleshooting)
+- [About the system](#about-the-system)
+- [Folders](#folders)
+
+## Installation
+
+ติดตั้งด้วยคำสั่งเดียวบน Windows: เปิด PowerShell, วางบรรทัดข้างล่าง, กด Enter.
+
+### Requirements
+
+- Windows 10 or 11, 64-bit (Windows on ARM is not supported)
+- An internet connection during the install
+- About 15 GB of free disk space
+- 16 GB of memory is enough (the voice, the local AI and face recognition use about 8 GB between them, before the hub and a browser); 32 GB gives more room when the cameras run too
+- A graphics card is **not** required. An NVIDIA card makes the voice and AI much faster; every other PC works on the processor
+
+### Quick install
+
+Open **PowerShell**, paste this line and press **Enter**:
+
+```powershell
+irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex
+```
+
+The first install takes about 20 to 40 minutes. Keep the window open. A window may ask for permission while Git
+or Python is installed: press **Yes**. If it stops or the internet drops, paste the same line again: it continues
+where it stopped and skips what is done. With no internet it says so in Thai and English and changes nothing.
+
+### What gets installed
+
+| Step | What happens |
+|---|---|
+| Check | Windows, internet and disk space |
+| Tools | Git, Python 3.13 and Node.js if they are missing |
+| MICE | The program, in `C:\Mice\mice_system` |
+| Python packages | In their own environment (`.local\venv`), nothing system-wide |
+| Local AI | Ollama and the Thai model `typhoon25-4b`, which run on this PC without internet |
+| Voice | The Thai speech-hearing models, downloaded ahead of time |
+| Friend apps | Reconize (faces) and All-Jao (games), set up with their own installers |
+| Desktop | Shortcuts MICE Hub, MICE Hub page, MICE stop and MICE update |
+| Always on | The PC stays awake on mains power, and MICE starts by itself at Windows sign-in and is restarted if it stops |
+
+### Choose your hardware
+
+The install line looks at your PC, **suggests** a kind and asks; press Enter to take the suggestion
+(no answer within a minute takes it too). If you already know your kind, put its text in front of the install line:
+it asks nothing and installs only what that kind needs.
+
+| Kind | For | Put in front of the install line |
+|---|---|---|
+| `nvidia` | GeForce or RTX card with 4 GB of video memory or more | `$env:MICE_PROFILE='nvidia'; ` |
+| `intel-nuc` | Intel Core Ultra mini PC or laptop with built-in graphics and NPU, no separate card (adds OpenVINO) | `$env:MICE_PROFILE='intel-nuc'; ` |
+| `amd` | Radeon card. **Not tested on real AMD hardware yet** | `$env:MICE_PROFILE='amd'; ` |
+| `cpu` | Any other PC. Works everywhere, same quality, slower answers | `$env:MICE_PROFILE='cpu'; ` |
+
+Details, how to tell which kind you have, and how to change it later: [Choose your kind of PC](docs/install/choose-your-pc.md).
+
+### Recommended hardware
+
+| Option | Spoken answer | Notes |
+|---|---|---|
+| **PC or laptop with an NVIDIA card** (12 GB RTX laptop measured) | about 2.7 s | Fastest; voice, faces and cameras run together on the card. Install kind `nvidia` |
+| **MSI Cubi NUC AI** (Core Ultra 7 155H, model 1UMG-040BTW), no separate card | about 16 to 20 s (estimate) | Small, quiet and low power for an event box. 16 GB of memory is enough: it holds the voice, the AI and face recognition (about 8 GB) with room for the hub, but not much to spare, and the built-in graphics shares that memory when it is used. Two memory sticks (dual channel) matter for speed. Install kind `intel-nuc`. Estimated from a test that emulated the chip on a PC (the estimate does not depend on the memory size); measurement on the real unit is still to come |
+| Any other PC, processor only | slower than the NUC | Install kind `cpu`. Works, but the answers take longer |
+
+The measurements behind these numbers are in [docs/experiments/experiment-records.md](docs/experiments/experiment-records.md).
+
+### After the install
+
+Double-click **MICE Hub** on the desktop (it also starts by itself when Windows starts). **MICE Hub page** opens
+<http://localhost:8642>, **MICE stop** stops it and **MICE update** updates it. To repair or update, run the install line again.
+Everything is in `C:\Mice` (another folder: `$env:MICE_ROOT='D:\Mice'` in front of the install line).
+More: [After the install](docs/install/after-install.md).
+
+### Troubleshooting
+
+Run the same install line again first: most stops are fixed that way. Still stuck? Send the log file
+`C:\Mice\mice_system\.local\logs\install.log` to the maintainer. More: [Troubleshooting](docs/install/troubleshooting.md)
+and the [full install guide](docs/INSTALL.md) (every option, other ways to install, the always-on setup).
+
+## About the system
 
 The installation is a set of **modules**. A module is one ESP32 board with its
 own ID, name and type, its own website, an SD card, and two links to the world

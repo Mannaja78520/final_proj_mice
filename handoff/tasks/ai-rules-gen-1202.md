@@ -1,9 +1,9 @@
 # ai-rules-gen-1202 — ONE shared source for the rules every AI follows
 
-Owner: gemini
-Updated: 2026-12-02 16:43 +0700
-Status: doing
-Lease-until: 2026-12-02 17:28 +0700
+Owner:
+Updated: 2026-12-02 17:01 +0700
+Status: done
+Lease-until:
 Conversation: 1e2102be-7da2-4f84-8f14-44e696a6d554
 Branch: claude/ai-rules-gen-1202
 Last commit: this checkpoint
