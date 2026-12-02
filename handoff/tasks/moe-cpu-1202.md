@@ -21,17 +21,18 @@ Max 3 rounds. Do NOT change the shipped default unless the MoE is BOTH faster AN
 ## Result`.
 
 ## Doing now
-Round 1 after Ollama import: run the three frozen models once in order (4B, LFM2, 30B IQ2_XXS). Acquire main-repo BENCH_LOCK exclusively, confirm owner before and after every measured request, and release after the isolated server stops.
+Write the experiment record and build the changelog. Grade the fixed quality set, save raw row metrics and derive 28 W estimates. No runtime changes.
 ## Done
 - Preflight: A58-3 in the live system plan; 275HX / 24 logical CPUs, 31.4 GiB RAM, 7.6-8.2 GiB available. Shared Ollama 0.34.2 on 127.0.0.1:11435; no CPU override found. Cached Thai 30B MoEs each have 17.3 GiB weights. Claude held BENCH_LOCK.
 - Runner compiles and starts isolated CPU Ollama 0.34.2 in BelowNormal on 127.0.0.2:11435 with NUC_H inherited. LFM2 download started. Matched the existing 15 Thai prompts and original NUC perf_turn inputs.
 - LFM2 Ollama pull produced HTTP 200 after 2m43s. Thai GGUF GET returned 206 with the expected 8,181,261,280 byte object. No inference yet.
 - The Hugging Face client stalled after 1,163,919,360 bytes. A pinned 4 MiB request returned the expected 206 range.
 - Both candidate files acquired. Typhoon GGUF 8,181,261,280 bytes and full SHA-256 ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8 verified. Isolated import in progress. Scratch lock cleanup checks 3/3.
+- Round 1: 60 timed first-pass answers, zero retries, one model at a time, lock released on exit. The two endpoint-specific model folders remained isolated from the default service. Evidence: .local/perf/moe-cpu-1202/r1.jsonl and r1-ollama.log (private, no raw credentials in Git).
 ## Next
-Round 1: same 15 Thai quality prompts plus the five Thai perf_turn prompts used by ollama_raw.py. Temp 0, think=false, context 2048, 14 threads, no GPU. 7 min/model plus warm-up; stop if available RAM is below model bytes + 1.5 GiB at load or under 1 GiB while running. Only advance if a candidate matches the quality rubric and improves speed by at least 2%.
+Review records and exact diff; run targeted and full QC under the shared lock, then publish the ready PR if green.
 ## Last commit
-948e2b2a (range recovery); frozen round start in this checkpoint.
+1a609097 (round start); round evidence and decision in this checkpoint.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
@@ -40,3 +41,5 @@ Round 1: same 15 Thai quality prompts plus the five Thai perf_turn prompts used 
 | docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Pending | not run | uncommitted |
 | docs/CHANGELOG.md | Generated changelog | Pending | not run | uncommitted |
 ## Result
+- Typhoon 4B / LFM2 8B / Typhoon 30B IQ2: 15-question p50 TTFT 0.31 / 2.79 / 0.32 s, decode 7.61 / 25.71 / 21.70 tok/s, answer 2.37 / 6.39 / 1.15 s; llama CPU buffers 2.55 / 4.76 / 7.80 GiB.
+- Thai quality 22 / 5 / 16 out of 30, exact FAQ 5 / 3 / 4 out of 5, polite ending 15 / 4 / 14 out of 15. Typhoon 30B is 51% quicker to finish with worse Thai facts. One round is sufficient to reject both candidates; keep Typhoon 4B.
