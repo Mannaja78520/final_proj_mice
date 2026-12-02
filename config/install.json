@@ -16,6 +16,10 @@
   "steps": ["preflight", "hardware", "node", "python_env", "optional_packages", "ollama", "models",
             "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start"],
   // These only warn when they fail: the hub is still installed and usable without them.
+  // a step that ends with one of these words is shown as "already installed (checked)", not as skipped (user 2026-12-02: "skipped" read as "not done")
+  "haveKeys": ["skip_have", "skip_done"],
+  "warnKeys": ["skip_none"],           // ended without doing the work (no friend app could be installed): shown as a warning
+  "optionalAskSeconds": 30,   // the add-on checklist waits this long for a key, then takes the recommended ones (unattended installs)
   "optionalSteps": ["optional_packages", "friend_apps", "launchers", "keep_awake", "autostart"],
 
   // Where every download comes from. Pinned where a version matters.
@@ -93,7 +97,14 @@
 
   // Cloning a friend's repo (public or private): never wait on a hidden sign-in window (a NUC waited 18 minutes,
   // 2026-12-02), end a stalled link after lowSpeedSeconds, try a few times for a network blip.
-  "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30 },
+  "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30,
+                 // a private repo answers 401/403, "Repository not found" or asks for a user name: then this PC makes its OWN SSH key, once, after the public apps (user 2026-12-02: never copy the personal key)
+                 "authPattern": "401|403|could not read (Username|Password)|Authentication failed|Repository not found|terminal prompts disabled",
+                 "signInSeconds": 600,         // one browser sign-in (Git Credential Manager) before a key is made
+                 "ssh": { "dropFolder": "mice_keys",   // a USB stick with this folder (id_ed25519 + .pub) is copied to ~/.ssh
+                          "passphraseTries": 3, "askWord": "Passphrase of the key on the stick (typing is hidden, Enter to skip): ",
+                          // the read-only deploy key made for All-Jao-Games first (user 2026-12-02), then the usual personal keys
+                          "tryKeys": ["mice_deploy_alljao", "id_ed25519", "id_rsa", "id_ecdsa"], "keyName": "id_ed25519_mice", "newKeyUrl": "https://github.com/settings/ssh/new", "waitSeconds": 900, "pollSeconds": 10 } },
 
   // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },
@@ -102,7 +113,9 @@
   "autostart": { "taskName": "MICE Hub", "delaySeconds": 30 },
 
   // Shortcuts (names are what a person sees).
-  "shortcuts": { "hub": "MICE Hub", "page": "MICE Hub page", "stop": "MICE stop", "update": "MICE update" },
+  // ONE desktop icon (user 2026-12-02: three looked cluttered); Update and Stop MICE are buttons in the hub's Settings.
+  // "remove": the icons older installs made, deleted again on a re-run (these exact names on the Desktop only).
+  "shortcuts": { "hub": "MICE Hub", "remove": ["MICE Hub page.url", "MICE stop.lnk", "MICE update.lnk"] },
 
   // Ports the first-start check looks at.
   "hubPort": 8642

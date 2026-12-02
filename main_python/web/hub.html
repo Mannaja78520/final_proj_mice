@@ -538,6 +538,10 @@
            Placed here by Gemini Pro, 2026-08-20. -->
       <button id="diagBtn" onclick="copyDiag()">📋 Copy diagnostics</button>
       <button id="updBtn" onclick="checkUpdate()">⭳ Check for an update</button>
+      <!-- The desktop has ONE MICE Hub icon (user 2026-12-02); updating and stopping live here. Shown only on the hub's
+           own PC when this install has them (hub_lifecycle.py). Two presses, like replacing the hub. -->
+      <button id="updMiceBtn" onclick="lifeAsk('update')" hidden>⭳ Update MICE</button>
+      <button id="stopMiceBtn" class="danger" onclick="lifeAsk('stop')" hidden>■ Stop MICE</button>
       <!-- For the PC that just opened this page over WiFi. A browser cannot
            reach that machine's serial ports at ANY address, so the only way it
            drives its own cables is to run this. Asked 2026-08-21. -->
@@ -561,6 +565,15 @@
            font-size:12px;max-height:280px;overflow:auto"></pre>
     </div>
     <div class="mini" id="updSay" aria-live="polite"></div>
+    <div class="mini" id="lifeSay" aria-live="polite"></div>
+    <!-- Words the buttons above say; kept as page text so they are translated like the rest. -->
+    <div hidden>
+      <span id="lifeAskStop">Press Stop MICE again to stop the hub and everything it started.</span>
+      <span id="lifeAskUpdate">Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.</span>
+      <span id="lifeDoneStop">MICE is stopping. Use the MICE Hub icon on the desktop to start it again.</span>
+      <span id="lifeDoneUpdate">The update window is open. This page reconnects when MICE is back.</span>
+      <span id="lifeFail">That did not work. Stopping and updating only work on the PC where MICE runs.</span>
+    </div>
     <!-- NOT an edge case: navigator.clipboard exists only in a SECURE context
          - https, or localhost. This hub is plain http on a LAN address, so on
          a phone at 192.168.x.x there is no clipboard at all and this textarea
@@ -3339,6 +3352,33 @@ async function copyDiag(){
     say.textContent = 'Ready to copy by hand:';
   }
 }
+
+
+// ---- stopping and updating this install from the hub (hub_lifecycle.py) ----
+// The desktop has ONE icon; these two buttons replace the extra ones. Only the hub's own PC is offered them, and only
+// when this install can do it (a hub run from source has no Update MICE.bat).
+let lifeArmed = '';
+async function paintLifecycle(){
+  const local = ['127.0.0.1', 'localhost', '[::1]'].indexOf(location.hostname) >= 0;
+  let d = {};
+  try{ if (local) d = await fetch('/api/lifecycle').then(r => r.json()); }catch(e){ d = {}; }
+  $('updMiceBtn').hidden = !d.canUpdate;
+  $('stopMiceBtn').hidden = !d.canStop;
+}
+async function lifeAsk(kind){
+  const say = $('lifeSay'), word = kind === 'stop' ? 'Stop' : 'Update';
+  if (lifeArmed !== kind){
+    lifeArmed = kind;
+    say.textContent = $('lifeAsk' + word).textContent;
+    setTimeout(function(){ if (lifeArmed === kind){ lifeArmed = ''; say.textContent = ''; } }, 8000);
+    return;
+  }
+  lifeArmed = '';
+  let r = {};
+  try{ r = await fetch('/api/lifecycle/' + kind, {method: 'POST'}).then(x => x.json()); }catch(e){ r = {}; }
+  say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
+}
+onTab('settings', paintLifecycle);
 
 // ---- Home, Firmware, Settings ---------------------------------------
 // Home does not fetch anything of its own. It reads what the scans already
