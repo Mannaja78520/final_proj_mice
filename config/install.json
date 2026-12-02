@@ -19,6 +19,7 @@
   // a step that ends with one of these words is shown as "already installed (checked)", not as skipped (user 2026-12-02: "skipped" read as "not done")
   "haveKeys": ["skip_have", "skip_done"],
   "warnKeys": ["skip_none"],           // ended without doing the work (no friend app could be installed): shown as a warning
+  "optionalAskSeconds": 30,   // the add-on checklist waits this long for a key, then takes the recommended ones (unattended installs)
   "optionalSteps": ["optional_packages", "friend_apps", "launchers", "keep_awake", "autostart"],
 
   // Where every download comes from. Pinned where a version matters.

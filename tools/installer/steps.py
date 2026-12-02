@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .context import Abort, Skip, CODE
 import registry  # noqa: E402  (context puts tools/ on the path)
+from .addons import AddonPicker, loc
 from .gitkey import GithubKey
 
 REGISTRY = {}
@@ -274,6 +275,9 @@ class OptionalPackages(Step):
         groups = [g for g in groups if c.is_windows or not g.get("windowsOnly")]
         if not groups:
             raise Skip("opt_none")
+        groups = self.pick(groups)
+        if not groups:
+            raise Skip("opt_unchosen")
         stamp = c.local / "install_optional.json"
         done = set()
         try:
@@ -285,16 +289,31 @@ class OptionalPackages(Step):
             key = json.dumps(g, sort_keys=True)
             if key in done and self.imports_ok(g):
                 continue
-            self.say("opt_install", name=g.get("name", g["id"]))
+            self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             if self.install_group(g):
                 done.add(key)
             else:
-                failed.append(g.get("name", g["id"]))
-                self.warn("opt_failed", name=g.get("name", g["id"]))
+                failed.append(loc(g.get("name", g["id"]), self.ctx.say.lang))
+                self.warn("opt_failed", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
         stamp.parent.mkdir(parents=True, exist_ok=True)
         stamp.write_text(json.dumps(sorted(done)), encoding="utf-8")
         if failed:
             raise Abort("opt_some_failed", what=", ".join(failed))
+
+    def pick(self, groups):
+        """The add-ons the person (or MICE_OPTIONAL, or the recommendation) wants; see addons.py."""
+        c = self.ctx
+        hw = c.hw
+        cams = hw.cameras() if hasattr(hw, "cameras") else []
+        vendor = (c.facts.get("hardware") or {}).get("vendor", "")
+        seconds = int(self.cfg.get("optionalAskSeconds", 30))
+        picker = AddonPicker(groups, c.say, c.chooser, c.say.lang, cams, vendor, c.local / "install_optional_choice.json",
+                             option=c.opt.optional, ask_again=c.opt.ask_optional, seconds=seconds)
+        chosen = picker.choose()
+        names = [loc(g.get("name", g["id"]), c.say.lang) for g in chosen]
+        if chosen:
+            c.say.say("addon_chosen", names=", ".join(names))
+        return chosen
 
     def install_group(self, g):
         ok = True

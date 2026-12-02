@@ -94,6 +94,9 @@ class FakeHardware:
     def vram_nvidia(self):
         return self.vram
 
+    def cameras(self):
+        return list(getattr(self, "cams", []))
+
 
 class FakeRunner:
     """Records every command; does what the real program would do to the disk, nothing else."""
@@ -593,6 +596,62 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 0 and "NameError" not in (ctx.local / "logs" / "install.log").read_text(encoding="utf-8"),
              "the add-on step reads the real config/install_optional.json without crashing", out.getvalue()[-300:])
+        # the add-on checklist (user 2026-12-02: the step should ASK, recommended ones ticked, Enter takes them)
+        groups = [{"id": "camera-extras", "name": {"th": "ส่วนเสริมกล้อง", "en": "Camera extras"}, "about": {"en": "BRIO field of view and IR"},
+                   "pip": ["campkg"], "recommendWhen": {"camera": "BRIO|IR"}},
+                  {"id": "other", "name": "Other", "pip": ["otherpkg"], "recommended": False}]
+
+        class Asker(Chooser2):
+            def __init__(self, answer):
+                super().__init__(True)
+                self.answer, self.shown = answer, 0
+
+            def checklist(self, count, default, seconds):
+                self.shown += 1
+                self.default = set(default)
+                return set(self.answer) if self.answer is not None else set(default)
+
+        def addons_run(name, answer=None, cams=(), chooser=None, opt=None, reuse=None):
+            ctx, runner, dl, out = reuse or setup(name, chooser=chooser if chooser is not None else Asker(answer),
+                                                  opt=dict({"only": ["optional_packages"]}, **(opt or {})))
+            ctx.config["optionalPackages"] = groups
+            if not reuse:
+                ctx.hw.cams = list(cams)
+            Installer(ctx).run()
+            return ctx, runner, [c[-1] for c in runner.cmds if "pip" in c and "install" in c], out.getvalue()
+
+        ctx, runner, pips, said = addons_run("addonrec", cams=("Logitech BRIO Ultra HD Pro",))
+        t.ok(ctx.chooser.default == {0} and pips == ["campkg"],
+             "a camera add-on is ticked when a BRIO is plugged in, Enter (no change) installs just that one", repr((ctx.chooser.default, pips)))
+        t.ok("(แนะนำ)" in said and "ส่วนเสริมกล้อง" in said and "BRIO" in said, "the list shows each add-on's name and what it is for, the recommended one marked", said[:600])
+        ctx, runner, pips, said = addons_run("addonnocam", cams=())
+        t.ok(ctx.chooser.default == set() and pips == [], "no BRIO: nothing is ticked, nothing is installed, no questions about it later", repr(pips))
+        ctx, runner, pips, said = addons_run("addonpick", answer={1})
+        t.ok(pips == ["otherpkg"], "what the person ticks is what gets installed", repr(pips))
+        ctx.chooser.shown = 0
+        runner.cmds.clear()
+        Installer(ctx).run()
+        t.ok(ctx.chooser.shown == 0 and not any("pip" in c and "install" in c and "otherpkg" in c for c in runner.cmds),
+             "the answer is remembered: a re-run does not ask again and does not install it twice")
+        ctx.opt.ask_optional = True
+        Installer(ctx).run()
+        t.ok(ctx.chooser.shown == 1, "--ask-optional asks again")
+        for value, want in (("all", ["campkg", "otherpkg"]), ("none", []), ("other", ["otherpkg"]), ("camera-extras,other", ["campkg", "otherpkg"])):
+            ctx, runner, pips, said = addons_run("addonenv_" + value.replace(",", "_"), opt={"optional": value}, chooser=Asker(None))
+            t.ok(pips == want and ctx.chooser.shown == 0, "MICE_OPTIONAL=%s installs %s without asking" % (value, want), repr(pips))
+        ctx, runner, pips, said = addons_run("addonquiet", cams=("Laptop IR camera",), chooser=Chooser2(False))
+        t.ok(pips == ["campkg"], "nobody at the screen: the recommended add-ons are installed, the install is not held up", repr(pips))
+        from installer.system import Chooser as RealChooser
+        keys = iter(list("1 3\n"))
+        RealChooser._key = staticmethod(lambda wait: next(keys, None))
+        keys = iter(list("1 3\n"))
+        t.ok(RealChooser().checklist(3, {0}, 5) == {2}, "typing numbers toggles them on the recommended ones (1 untick, 3 tick)")
+        keys = iter(list("a\n"))
+        t.ok(RealChooser().checklist(3, {0}, 5) == {0, 1, 2}, "a ticks all")
+        keys = iter(list("\n"))
+        t.ok(RealChooser().checklist(3, {1}, 5) == {1}, "Enter alone keeps the recommended ones")
+        keys = iter([])
+        t.ok(RealChooser().checklist(3, {1}, 0.3) == {1}, "no answer in time keeps the recommended ones")
         ctx, runner, dl, out = setup("noaddons", opt={"only": ["optional_packages"]})
         ctx.config["optionalPackages"] = []
         Installer(ctx).run()

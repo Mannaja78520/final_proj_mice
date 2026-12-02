@@ -110,6 +110,8 @@ class Options:
         self.hub_port = kw.get("hub_port")                 # tests: a spare port
         self.profile = kw.get("profile") or ""             # a profile id, or "auto"/"" to take the suggestion
         self.ask_profile = bool(kw.get("ask_profile"))     # show the menu again even if a choice was saved
+        self.optional = kw.get("optional") or ""            # add-ons: "all", "none" or ids with commas; empty = ask / recommended
+        self.ask_optional = bool(kw.get("ask_optional"))    # ask again even if an earlier answer was saved
         self.forget_key = bool(kw.get("forget_key"))        # remove a key this run copied to ~/.ssh once the clone is done
         self.signin = kw.get("signin", True)               # a private friend repo may open ONE browser sign-in (never when nobody is there)
 
