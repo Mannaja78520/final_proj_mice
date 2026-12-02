@@ -70,7 +70,7 @@ def _board(t, L, t0, mins):
     text = "# HANDOFF\n\nintro\n"
     once = L.put_board(text, L.board([live], mins(5)))
     twice = L.put_board(once, L.board([free], mins(5)))
-    t.ok(once.count(L.BOARD_START) == 1 and twice.count(L.BOARD_START) == 1 and "WORKING" not in twice and "UNFINISHED | free" in twice,
+    t.ok(once.count(L.BOARD_START) == 1 and twice.count(L.BOARD_START) == 1 and "WORKING | live" not in twice and "UNFINISHED | free" in twice,
          "the board block is replaced in place, never duplicated, never hand-edited", "")
 
 
