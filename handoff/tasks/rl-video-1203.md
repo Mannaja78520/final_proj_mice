@@ -8,7 +8,7 @@ Branch: task/rl-video-1203
 Baseline: 40bcd8ac
 
 ## Goal
-Use existing MICE speech recognition on all clips; compare synchronized camera audio, assess recognition, build source-grounded simulated FAQ with timestamps and uncertainty; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
+Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
 Investigate and safely verify the existing three-AI watcher, including stale limits, desktop resume and branch-aware task discovery. QC is active elsewhere: avoid heavy GPU/disk experiments. Do not move robot or disturb Voice.
