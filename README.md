@@ -19,7 +19,7 @@ and the experiment plan used to test the whole thing.
 - Windows 10 or 11, 64-bit (Windows on ARM is not supported)
 - An internet connection during the install
 - About 15 GB of free disk space
-- 16 GB of memory is the minimum (tight when the voice, face recognition and cameras all run); 32 GB is recommended
+- 16 GB of memory is enough (the voice, the local AI and face recognition use about 8 GB between them, before the hub and a browser); 32 GB gives more room when the cameras run too
 - A graphics card is **not** required. An NVIDIA card makes the voice and AI much faster; every other PC works on the processor
 
 ### Quick install
@@ -68,7 +68,7 @@ Details, how to tell which kind you have, and how to change it later: [Choose yo
 | Option | Spoken answer | Notes |
 |---|---|---|
 | **PC or laptop with an NVIDIA card** (12 GB RTX laptop measured) | about 2.7 s | Fastest; voice, faces and cameras run together on the card. Install kind `nvidia` |
-| **MSI Cubi NUC AI** (Core Ultra 7 155H, model 1UMG-040BTW), no separate card | about 16 to 20 s (estimate) | Small, quiet and low power for an event box. A barebone: add 2 DDR5 SO-DIMM (32 GB recommended) and an M.2 SSD. Install kind `intel-nuc`. Estimated from a test that emulated the chip on a PC; measurement on the real unit is still to come |
+| **MSI Cubi NUC AI** (Core Ultra 7 155H, model 1UMG-040BTW), no separate card | about 16 to 20 s (estimate) | Small, quiet and low power for an event box. 16 GB of memory is enough: it holds the voice, the AI and face recognition (about 8 GB) with room for the hub, but not much to spare, and the built-in graphics shares that memory when it is used. Two memory sticks (dual channel) matter for speed. Install kind `intel-nuc`. Estimated from a test that emulated the chip on a PC (the estimate does not depend on the memory size); measurement on the real unit is still to come |
 | Any other PC, processor only | slower than the NUC | Install kind `cpu`. Works, but the answers take longer |
 
 The measurements behind these numbers are in [docs/experiments/experiment-records.md](docs/experiments/experiment-records.md).

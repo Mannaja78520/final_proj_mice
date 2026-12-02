@@ -38,6 +38,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- README: the NUC entry says 16 GB is enough — `docs`
+  - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
+  - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
