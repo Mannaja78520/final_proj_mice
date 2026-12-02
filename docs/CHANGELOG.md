@@ -22,6 +22,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
+  - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
+  - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
 
 ## 2026-12-01
 

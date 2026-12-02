@@ -8,8 +8,10 @@ from pathlib import Path
 
 import registry
 
-# keys the hardware file may override (it owns what the hardware needs; we own the packaging)
-SHARED_KEYS = ("match", "runtimes", "pipExtras", "drivers", "approxGB")
+# keys the hardware file may override (it owns what the hardware needs; we own the packaging).
+# NOT "match": its tiers (any, integrated, none) are the hardware thread's words; the installer's
+# detection tiers (gpu, gpu-other, igpu, cpu) decide the suggestion, and mixing them made every PC suggest cpu.
+SHARED_KEYS = ("runtimes", "pipExtras", "drivers", "approxGB")
 
 
 class Profiles:

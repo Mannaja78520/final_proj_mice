@@ -372,6 +372,15 @@ def run(t):
         t.ok(merged.get("intel-nuc")["pipExtras"] == ["openvino==9.9"] and merged.get("intel-nuc")["ollamaPacks"] == ["ollama"]
              and merged.get("cpu")["pipExtras"] == [] and merged.ids() == ids,
              "config/hardware_profiles.json overrides pipExtras/runtimes per id; the installer keeps its own packaging; unknown ids are ignored")
+        # the real file's shape (a dict by id, its own match tiers 'any'/'integrated'/'none'): the suggestion must still work
+        (tmp / "config" / "hardware_profiles.json").write_text(json.dumps({
+            "nvidia": {"id": "nvidia", "match": {"vendor": "nvidia", "tier": "any"}, "pipExtras": ["x"]},
+            "intel-nuc": {"id": "intel-nuc", "match": {"vendor": "intel", "tier": "integrated"}},
+            "cpu": {"id": "cpu", "match": {"vendor": "none", "tier": "none"}}}), encoding="utf-8")
+        merged = Profiles(tmp, tmp / "p.json")
+        t.ok([merged.suggest("nvidia", "gpu"), merged.suggest("intel", "igpu"), merged.suggest("none", "cpu")] == ["nvidia", "intel-nuc", "cpu"]
+             and merged.get("nvidia")["pipExtras"] == ["x"],
+             "a hardware file keyed by id with its own match tiers still merges, and the suggestion still picks the right kind")
         shutil.rmtree(str(tmp), ignore_errors=True)
 
         # no internet: a clear message in BOTH languages, nothing touched
