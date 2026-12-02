@@ -9,6 +9,7 @@ A pass says nothing about real boards: the fake only proves the script, prompts 
 bookkeeping work.
 """
 import json
+import os
 import subprocess
 import sys
 
@@ -27,7 +28,7 @@ def run(t):
     rec = root / cfg["records"]
     before = rec.read_bytes()
     r = subprocess.run([sys.executable, str(root / "tools" / "lab_noncam.py"), "--dry-run"],
-                       capture_output=True, text=True, timeout=120, cwd=root)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, cwd=root)
     t.ok(r.returncode == 0, "every test passes in the pretend lab",
          "\n".join(l for l in r.stdout.splitlines() if "FAIL" in l) or r.stderr[-300:])
     for i in ids:
@@ -37,6 +38,13 @@ def run(t):
     t.ok({m["id"] for m in menu} == {"noncam." + i for i in ids}, "menu entries match the tests, one each")
     t.ok(all(m["command"].endswith(m["id"].split(".")[1]) for m in menu), "each entry runs its own test")
     r2 = subprocess.run([sys.executable, str(root / "tools" / "lab_noncam.py"), "rs485", "--hub", "http://127.0.0.1:9"],
-                        capture_output=True, text=True, timeout=120, cwd=root)
+                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, cwd=root)
     t.ok("Traceback" not in r2.stderr and r2.returncode == 1 and "!!" in r2.stdout,
          "a dead hub is a plain pre-flight answer, not a traceback", r2.stderr[-200:])
+
+    # A Windows console is cp1252; Thai prompts must not crash it (found on the PC 2026-12-02).
+    env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+    r3 = subprocess.run([sys.executable, str(root / "tools" / "lab_noncam.py"), "rs485", "--hub", "http://127.0.0.1:9"],
+                        capture_output=True, timeout=120, cwd=root, env=env)
+    t.ok(b"Traceback" not in r3.stderr and r3.returncode == 1,
+         "Thai text prints on a cp1252 console without a traceback", r3.stderr[-200:].decode("utf-8", "replace"))

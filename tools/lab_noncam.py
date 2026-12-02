@@ -89,6 +89,10 @@ def main(argv=None):
     ap.add_argument("--ready", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    # Thai prompts crash a cp1252 Windows console (found 2026-12-02 on the PC).
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     cfg = load_cfg()
     if a.dry_run:
         from tools.lab_tests import fake
