@@ -1,0 +1,35 @@
+{
+  "codex": {
+    "default_tier": "hard",
+    "tiers": {
+      "simple": {
+        "model": "gpt-6.2-terra",
+        "effort": "low",
+        "alt_effort": "medium",
+        "use_for": "reading logs, status checks, docs, small edits, scoped QC"
+      },
+      "hard": {
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "use_for": "architecture, multi-file debugging, complex fixes, safety decisions"
+      }
+    }
+  },
+  "gemini": {
+    "default_tier": "hard",
+    "tiers": {
+      "simple": {
+        "model": "gemini-4-carbon-low",
+        "effort": "low",
+        "alt_model": "gemini-4-carbon-medium",
+        "alt_effort": "medium",
+        "use_for": "reading logs, status checks, docs, small edits, scoped QC"
+      },
+      "hard": {
+        "model": "gemini-4-neon-medium",
+        "effort": "medium",
+        "use_for": "architecture, multi-file debugging, complex fixes, safety decisions"
+      }
+    }
+  }
+}
