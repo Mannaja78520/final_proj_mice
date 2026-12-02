@@ -8,6 +8,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Compare Intel answer runtimes with scored Thai evidence — `voice`
 
 **Improved**
 

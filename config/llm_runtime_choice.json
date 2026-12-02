@@ -1,0 +1,10 @@
+{
+  "protocol": "thai-voice-pr305",
+  "qualityQuestions": 15,
+  "exactFactQuestions": 5,
+  "turnQuestions": 5,
+  "minimumGain": 0.02,
+  "fallback": "ollama-cpu",
+  "ollamaRuntimes": ["ollama-cpu", "ollama-vulkan"],
+  "candidates": ["ov-cpu", "ov-gpu", "ov-npu", "ipex", "vulkan"]
+}
