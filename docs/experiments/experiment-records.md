@@ -1339,7 +1339,7 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. The selector replayed the scored full-PC evidence and chose Ollama CPU. OpenVINO CPU scored 23/30 alone but ran slower than Ollama CPU. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
+**Verdict.** Round 3 is in progress. The selector replayed the scored full-PC evidence and chose Ollama CPU. OpenVINO CPU scored 23/30 in both phases but ran slower than Ollama CPU. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
@@ -1384,6 +1384,7 @@ Partial phases are retained below and excluded from this table. Load is complete
 | Ollama Intel Vulkan | ALL | alone | 0.54 / 0.57 / 12.94 / 1.69 / 4.30 | 0.56 / 7.09 / 12.42 / 4.14 / 9.31 | 3.17 / 10.99 | 2.54 allocated | — |
 | Ollama Intel Vulkan | NUC_H | alone | 0.52 / 0.56 / 12.97 / 1.67 / 4.27 | 0.57 / 3.69 / 12.55 / 4.09 / 5.89 | 3.15 / 11.16 | 0.00 / 2.89 | — |
 | OpenVINO CPU | ALL | alone | 0.90 / 0.98 / 10.79 / 1.91 / 4.10 | 0.95 / 4.70 / 10.80 / 3.93 / 7.34 | 6.86 / 6.31 | 0.00 / 0.01 | — |
+| OpenVINO CPU | ALL | loaded | 6.57 / 21.75 / 0.98 / 17.69 / 42.82 | 6.68 / 19.95 / 1.00 / 40.30 / 49.17 | 8.66 / 4.81 | 0.00 / 0.01 | 1.58 / 0.01 |
 | OpenVINO GPU.0 | ALL | alone | 0.52 / 0.62 / 14.48 / 1.35 / 3.21 | 0.52 / 2.51 / 14.60 / 3.48 / 4.01 | 4.41 / 7.97 | 0.00 / 3.50 | — |
 | OpenVINO GPU.0 | ALL | loaded | 0.69 / 2.86 / 11.42 / 1.51 / 4.09 | 0.73 / 3.73 / 12.53 / 4.06 / 5.46 | 5.75 / 7.37 | 0.00 / 3.51 | 1.43 / 0.02 |
 | IPEX-LLM SYCL | ALL | alone | 0.80 / 0.94 / 14.32 / 7.49 / 7.82 | 0.82 / 2.50 / 14.78 / 7.33 / 9.00 | 6.68 / 3.99 | 0.00 / 4.03 | — |
@@ -1403,6 +1404,7 @@ Automatic approval review blocked the fresh blind judging request. Selection req
 | Ollama Intel Vulkan | ALL | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | Ollama Intel Vulkan | NUC_H | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | OpenVINO CPU | ALL | alone | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
+| OpenVINO CPU | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
 | OpenVINO GPU.0 | ALL | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
 | OpenVINO GPU.0 | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
 | IPEX-LLM SYCL | ALL | alone | 0 | 2 | 0 | 0 / 0 | 0 | 0/0 |
@@ -1775,6 +1777,8 @@ Warm-up 2.364762 s first token, 5.872854 s total, 16 tokens, 4.564367 tok/s.
 Raw stream [r3-recovered-ov-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ov-cpu-all.jsonl). Mask all, 24 threads, 14018924544 bytes free before start, KV q8_0.
 Warm-up 7.875162 s first token, 8.962582 s total, 16 tokens, 10.870314 tok/s.
 - alone GPU bytes: `{"dedicated": 0, "shared": 11296768}`.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 11296768}`.
+- Loaded: face 794 calls in 501.703 s, hearing 7 calls in 510.406 s. Worker errors: none.
 
 | Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -1810,6 +1814,14 @@ Warm-up 7.875162 s first token, 8.962582 s total, 16 tokens, 10.870314 tok/s.
 | loaded | th10 | 6.614271 | 0.988125 | 21.797301 | 19 | 9180876800 | 5297881088 |
 | loaded | th11 | 6.457885 | 1.010859 | 9.435917 | 7 | 8890015744 | 5612896256 |
 | loaded | th12 | 6.872218 | 0.968097 | 8.924126 | 6 | 8886046720 | 5566308352 |
+| loaded | th13 | 6.983794 | 0.968998 | 11.080977 | 8 | 9141170176 | 5354352640 |
+| loaded | th14 | 6.745569 | 0.980886 | 8.721562 | 6 | 9146580992 | 5367382016 |
+| loaded | th15 | 6.439492 | 1.004598 | 34.226032 | 32 | 8872439808 | 5645828096 |
+| loaded | turn01 | 19.950485 | 0.992055 | 49.169397 | 33 | 8976359424 | 5484785664 |
+| loaded | turn02 | 6.859114 | 0.998128 | 37.763160 | 35 | 9147867136 | 5404184576 |
+| loaded | turn03 | 6.501229 | 0.996342 | 46.676809 | 44 | 8968388608 | 5500620800 |
+| loaded | turn04 | 6.421265 | 0.999661 | 35.470437 | 33 | 8877826048 | 5601472512 |
+| loaded | turn05 | 6.684230 | 0.980097 | 40.300268 | 37 | 9024065536 | 5503074304 |
 
 </details>
 
