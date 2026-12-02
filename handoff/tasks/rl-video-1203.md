@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 03:11 +0700
-Lease-until: 2026-12-03 03:56 +0700
+Updated: 2026-12-03 03:22 +0700
+Lease-until: 2026-12-03 04:07 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -60,11 +60,11 @@ Wait for shared QC release while preparing next safe step; do not combine identi
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Evaluate MICE speech recognition and create simulated FAQ from the synchronized four-angle recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. Once QC is explicitly released and free RAM permits, run private voice-isolated/batch_voice.py verify, then extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
 
 ## Blocked
-- 2026-12-03: QC drivers 62216 and 21572 exited; 63568 remains active in installer-disk-1202/.local/batch_qc/wt, log says free RAM 4.2-4.3 GB below 6 GB threshold. Wait for explicit QC release before heavy processing. No training or transcription has run for these inputs yet.
+- 2026-12-03: QC drivers 62216 and 21572 exited; 63568 remains active in installer-disk-1202/.local/batch_qc/wt, log says free RAM 4.2-4.3 GB below 6 GB threshold. Wait for explicit QC release before heavy processing. A live VBoxManage guestcontrol install was observed in mice-win11-test; do not stop or save that VM while another task uses it. No training or transcription has run for these inputs yet.
 - AI Watch was OFF. Starting main watcher 2026-12-03 02:41 read expired historical limits and started two unwanted old resumes; stopped watcher and our spawned jobs. Logs _out/ai_watch/events.log and logs/codex-12030241-*.log. One failed app runtime provisioning. Check no collateral changes. Watcher remains OFF; task on task/rl-video-1203, not main, so fallback task discovery may miss it. Another agent owns ai-watch-lease-1202 PR #329; coordinate without modifying its files. Desktop rollout metadata cwd is E:/final_proj/mice (not repo); validate long-handoff discovery and actual desktop CLI resume before relying on it.
