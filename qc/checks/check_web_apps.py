@@ -175,3 +175,5 @@ def run(t):
     for state in ("no-internet", "site-down", "not-running", "missing", "old-browser"):
         t.contains(page, '"%s"' % state, "the page has words for " + state)
     t.contains(page, "No internet right now", "no internet is said in plain words")
+    t.ok('id="siteContainer"' in page and 'id="openBtn"' in page and "Open in a new tab" in page,
+         "online app page uses the same card + embedded box + Open in a new tab button as All-Jao Games")

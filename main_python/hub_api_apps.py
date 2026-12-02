@@ -73,7 +73,7 @@ class AppRoutes:
                 # partner is not installed here are left out
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
-                                              "needs_internet")}
+                                              "needs_internet", "tech")}
                        for a in _hub.hub_apps() if a.get("show", True)]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
