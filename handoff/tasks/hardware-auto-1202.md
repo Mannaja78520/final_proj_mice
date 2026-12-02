@@ -1,8 +1,11 @@
 # hardware-auto-1202 — New machine: everything picks itself (hardware detect + one registry + installer + status line)
 
-Owner: codex:12021146-b9c4
+Owner: codex
+Status: doing
+Lease-until: 2026-12-02 17:32 +0700
+Conversation: 01a23625-faf1-7271-924f-52d9d1cc9838
 Branch: claude/hardware-auto-1202
-Updated: 2026-12-02T12:21:18+07:00
+Updated: 2026-12-02 16:47 +0700
 Last commit: this checkpoint
 Plan: A60-1202 (system)
 
