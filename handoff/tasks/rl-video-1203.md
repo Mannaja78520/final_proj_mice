@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 03:40 +0700
-Lease-until: 2026-12-03 04:25 +0700
+Updated: 2026-12-03 03:45 +0700
+Lease-until: 2026-12-03 04:30 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -26,7 +26,7 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | uncommitted |
 | docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | uncommitted |
 | docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | uncommitted |
-| docs/experiments/experiment-records.md | isolated preflight and queued-resume probe | done | raw simulated evidence linked | 34fe3326 |
+| docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | uncommitted |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
@@ -71,6 +71,8 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 - Added session_task lookup over checked-out worktrees using exact conversation, provider, task status and checked-out branch. Real read-only probe located this worktree and returned none for an unknown conversation. Not yet connected to dispatch; ambiguity and stale remote checks remain.
 
 - WIP only: watcher refuses unbound queued jobs and waits for live leases, unknown/Desktop activity, dirty or stale/unreachable remote. Fake CLI launch 1/1; real Desktop activity cannot yet be verified, so Desktop resume deliberately waits. Legacy long handoff is temporarily blocked pending a safe replacement; do not enable or promote. Existing check_ai_watch expects old behavior and requires reconciliation; no checks disabled or claimed passed. PR #329 wrote placeholder Conversation IDs for dispatched workers; WIP now refuses reassign/return without an injected reservation function. Real provider-backed reservation/capture still needs design and verification before takeover. A refused push now retains the local claim for reconciliation without git reset; fake probe passed.
+
+- Provider availability: `agy` and `codex` are on PowerShell PATH; `claude` and `gemini` commands are not. Desktop session metadata says source vscode / originator Codex Desktop; local app-server daemon control socket could not be reached. Treat Desktop activity as unknown, not idle.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.

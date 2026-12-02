@@ -266,7 +266,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         dispatched.clear()
         ping_resp["claude"] = (1, "usage limit reached")
         ping_resp["codex"] = (1, "usage_limit_exceeded")
-        clk.advance(minutes=10)
+        clk.advance(minutes=50)  # let the returned Claude lease expire
         pinger.tick()
         actions = disp.tick()
         t.ok(actions == [("reassign", "demo")] and len(dispatched) == 1
