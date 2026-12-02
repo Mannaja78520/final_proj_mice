@@ -2415,3 +2415,9 @@ Warm-up 4.014599 s first token, 4.519342 s total, 7 tokens, 13.889220 tok/s.
 | loaded | turn05 | 0.588273 | 11.062935 | 4.385549 | 42 | 5470232576 | 6317846528 |
 
 </details>
+
+## fresh-resume-1202: Input tokens per resume (2026-12-02)
+- Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
+- Old (resumed transcript): 83,974 chars (~20,993 tokens).
+- New (board line + task file + `tools/ai_brief.txt`): 8,209 chars (~2,052 tokens).
+- Verdict: 90.2% input-token reduction (~10.2x smaller) on resume.

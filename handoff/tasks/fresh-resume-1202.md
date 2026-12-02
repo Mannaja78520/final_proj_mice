@@ -27,11 +27,28 @@ Spec:
 9. QC (sabotage-proven): simulate a limit reset with a FAKE CLOCK and a FAKE agent registry: a Codex job was waiting on a limit that resets at T; advance the clock past T; assert that a dispatch command reached the fake Popen for the next queued task, with the task's tier model and a fresh prompt, with ZERO human action; assert idle-AI dispatch the same way; assert nothing is dispatched for DONE tasks or tasks under a live lease of another AI, and that the max_parallel cap holds. Prove with tools/sabotage.py that removing the auto-dispatch (or the tier lookup) makes the check fail. Record the simulated result in docs/experiments/experiment-records.md.
 
 ## Doing now
-(not started)
+(done; opening draft PR)
 ## Done
+- Merged `origin/claude/ai-watch-lease-1202` (PR #329) into `claude/fresh-resume-1202`
+- Added `fresh_resume: true`, `fresh_resume` prompt, and `claude.fresh_dispatch` (`cheap_model`) in `config/ai_agents.json`
+- Added `AgentRegistry.fresh_resume` in `tools/limitwatch/agents.py`
+- Added `LeaseDispatcher.fresh_resume_board()` in `tools/limitwatch/lease_dispatch.py` and `fresh_resume` support in `tools/limitwatch/watcher.py`
+- Added `qc/checks/check_fresh_resume.py` (107/107 QC passed) and proved with `tools/sabotage.py` (1/1 caught)
+- Measured input tokens (83,974 chars / ~20,993 tok -> 8,209 chars / ~2,052 tok, -90.2%) in `docs/experiments/experiment-records.md`
+- Added changelog `docs/changelog/entries/2026-12-02-fresh-resume.md` and rebuilt `docs/CHANGELOG.md`
 ## Next
+- Claude runs full QC once and marks PR ready + `auto-merge`
 ## Last commit
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
+| `config/ai_agents.json` | `fresh_resume: true`, prompt, `claude.fresh_dispatch` | uncommitted | `fresh_resume`, `ai_watch_lease` | - |
+| `tools/limitwatch/agents.py` | `fresh_resume` property | uncommitted | `fresh_resume` | - |
+| `tools/limitwatch/lease_dispatch.py` | `fresh_resume_board()` | uncommitted | `fresh_resume`, `sabotage.py` | - |
+| `tools/limitwatch/watcher.py` | `fresh_resume` flag support | uncommitted | `ai_watch` | - |
+| `qc/checks/check_fresh_resume.py` | new QC check | uncommitted | `107 passed, 0 failed` | - |
+| `docs/experiments/experiment-records.md` | token measurement | uncommitted | - | - |
+| `docs/changelog/entries/2026-12-02-fresh-resume.md` | changelog entry | uncommitted | `changelog.py build` | - |
+| `docs/CHANGELOG.md` | rebuilt changelog | uncommitted | `changelog.py build` | - |
 ## Result
+Fresh-resume implemented, QC green (107/107), sabotage 1/1 caught, 90.2% input-token reduction recorded.

@@ -54,6 +54,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Fresh lean sessions on limit reset — `tools`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
 - AI watcher: lease-aware reassign, cheap periodic pings, return after reset, and same-conversation status checks — `tools`
   - *Problem:* ai_watch handed off tasks from log scrapes without checking per-AI availability pings, lease locks, return-after-reset safety, or live-session status checks.
   - *Method:* Added config/ai_agents.json and small OOP classes (AgentRegistry, AgentPinger, LeaseDispatcher) on top of tools/handoff_lease.py, wired into Watcher.tick() and covered by check_ai_watch_lease.

@@ -148,11 +148,11 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
-    def _launch(self, agent_id, task_name, prompt):
+    def _launch(self, agent_id, task_name, prompt, section="dispatch"):
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         argv = self.registry.format_argv(
-            agent_id, "dispatch",
+            agent_id, section,
             cwd=str(self.repo_root), log=log, prompt=prompt,
         )
         kwargs = {
@@ -251,3 +251,35 @@ class LeaseDispatcher:
         path.write_bytes(_append_status_note(text, L.stamp(now), owner_agent, answer).encode("utf-8"))
         self.event("UNCLEAR %s: asked %s (%s)" % (task.name, owner_agent, cid))
         return True
+
+    def fresh_resume_board(self, now=None):
+        """After a reset, start a fresh lean session for every unfinished/lost task."""
+        if not self.registry.fresh_resume or not self.tasks_dir.exists():
+            return []
+        now = now or self.now()
+        actions = []
+        for path in sorted(self.tasks_dir.glob("*.md")):
+            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+            if self.is_done(task) or task.live(now):
+                continue
+            owner_agent = self.registry.resolve(task.owner)
+            if owner_agent and self.pinger.is_available(owner_agent, now):
+                target = owner_agent
+            else:
+                cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
+                         if self.pinger.is_available(c, now)]
+                if not cands:
+                    continue
+                target = cands[0]
+            board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
+            rel = "handoff/tasks/%s.md" % task.name
+            prompt = self.registry.prompt(
+                "fresh_resume", task=task.name, task_file=rel,
+                board_line=board_line, agent=target, head=task.last_commit or "HEAD",
+            )
+            spec = self.registry.get(target) or {}
+            section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
+            self._launch(target, task.name, prompt, section=section)
+            actions.append(("fresh_resume", task.name, target))
+            self.event("FRESH_RESUME %s -> %s" % (task.name, target))
+        return actions
