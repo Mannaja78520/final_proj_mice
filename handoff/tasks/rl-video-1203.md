@@ -11,7 +11,7 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Wait for shared QC release; do not combine identities or train until audio synchronization and visual checks establish usable references. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
+Reconcile merged PR #329 from origin/main in this worktree, then design watcher fixes and isolated regression cases for stale limits, live leases, queued resumes, and branch discovery. Do not run shared QC or heavy media while QC is active; keep AI Watch OFF.
 
 ## File status
 | File | Change | State | Verification | Commit |
