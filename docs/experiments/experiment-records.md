@@ -2523,3 +2523,11 @@ Each cell gives standard / strict. Tokens are prompt → output for the primary 
 | ko05 | 0.186 / 1.580 | 1.328 / 2.819 | 268 → 26 / 338 → 28 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
 
 </details>
+
+### Verification on 2026-12-02
+
+The initial scoped QC had 58 passes and 2 format failures, a JSON comment and unused changelog placeholders. The corrected config loaded with the standard JSON parser and matched the replay's parsed config. A reconciled-tree audit matched 46/46 raw pairs and 10/10 language summary rows, and the changelog check passed. Two attempts expired after 120 s and 600 s in the shared QC queue and started zero checks. Two queued jobs were withdrawn before starting to reconcile main and regenerate the subsystem index.
+
+Final scoped QC passed 81 assertions with 0 failures in 4.3 s on `1cec5d2d`. `tools/sabotage.py --check voice_answers --spec -` caught 3/3 mutations and the restored check passed. The mutations removed the enabled branch, applied strict text when disabled, and applied strict text to verse. GitHub light QC first passed 454 assertions and failed 1 stale subsystem index check. After regenerating the index, it passed 455 assertions with 0 failures in 6.2 s. [GitHub run](https://github.com/Mannaja78520/final_proj_mice/actions/runs/46916507069)
+
+An initial isolated package attempt was cancelled during analysis after QC found a config format error. The final isolated PyInstaller build timed out after 240 s while analyzing dependencies, before producing MiceHub.exe. The package is pending for release.
