@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 from .context import Abort, Skip, CODE
+import registry  # noqa: E402  (context puts tools/ on the path)
 from .gitkey import GithubKey
 
 REGISTRY = {}
@@ -349,7 +350,6 @@ class OllamaStep(Step):
         cur = self.ctx.read_json(path)
         cur["modelsDir"] = str(models)
         host = self.cfg["ollama"]["host"]
-        import registry
         if host != registry.load(CODE / "config" / "local_ai.json").get("host"):   # only when this PC uses another port (tests)
             cur["host"] = host
         models.mkdir(parents=True, exist_ok=True)
@@ -493,8 +493,6 @@ class FriendApps(Step):
                 self.warn(e.key, **e.words)
         for app, first in private:
             try:
-                if not self.can_signin():
-                    raise first
                 self.one(app, env, signin=True, first=first)
                 done.append(app["name"])
             except Abort as e:
@@ -506,7 +504,7 @@ class FriendApps(Step):
             raise Skip("skip_none")
 
     def can_signin(self):
-        """Adding a key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
+        """Adding a new key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
         chooser = self.ctx.chooser
         return bool(self.ctx.opt.signin and chooser and chooser.interactive())
 
@@ -577,9 +575,15 @@ class FriendApps(Step):
         url = key.ssh_url(app["repo"])
         if not url:
             raise first
-        if not key.make():
+        if key.use_existing() or (key.import_from_drives(getattr(self.ctx.chooser, "secret", None)) and key.use_existing()):    # needs nobody at the screen
+            self.say("friend_sshown", app=app["name"], name=key.key.name)
+        elif not self.can_signin():                        # signing in or adding a key needs a person
+            raise first
+        elif self.browser_signin(git, app, folder, env):
+            return
+        elif not key.make():
             raise Abort("friend_nossh", app=app["name"])
-        if not key.accepted():
+        elif not key.accepted():
             self.say("friend_sshkey", app=app["name"], url=g["ssh"]["newKeyUrl"], pub=key.public(),
                      host=socket.gethostname(), minutes=max(1, g["ssh"]["waitSeconds"] // 60))
             key.open_page()
@@ -590,6 +594,16 @@ class FriendApps(Step):
         res = self.sh(cmd, env=dict(env, GIT_TERMINAL_PROMPT="0"), timeout=g["cloneSeconds"])
         if not res.ok:
             raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+        if self.ctx.opt.forget_key:                        # "install, then delete the key" (user 2026-12-02)
+            key.forget()
+
+    def browser_signin(self, git, app, folder, env):
+        """One browser sign-in through Git Credential Manager (the NUC showed it works): the person only logs in, then the
+        clone goes over https. True when the repo is cloned; False sends the caller on to the key-on-GitHub way."""
+        g = self.cfg["friendGit"]
+        self.say("friend_signin", app=app["name"], minutes=max(1, g["signInSeconds"] // 60))
+        cmd = [git, "clone", "--depth", "1", app["repo"], str(folder)]
+        return self.sh(cmd, env=dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="always"), timeout=g["signInSeconds"]).ok     # always: not inherited "never"
 
     def ensure_python(self, app, env):
         """Reconize's own setup looks for `py -3.13` (64-bit) only; put that Python there when it is missing."""

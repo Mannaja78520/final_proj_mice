@@ -88,7 +88,10 @@
   "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30,
                  // a private repo answers 401/403, "Repository not found" or asks for a user name: then this PC makes its OWN SSH key, once, after the public apps (user 2026-12-02: never copy the personal key)
                  "authPattern": "401|403|could not read (Username|Password)|Authentication failed|Repository not found|terminal prompts disabled",
-                 "ssh": { "keyName": "id_ed25519_mice", "newKeyUrl": "https://github.com/settings/ssh/new", "waitSeconds": 900, "pollSeconds": 10 } },
+                 "signInSeconds": 600,         // one browser sign-in (Git Credential Manager) before a key is made
+                 "ssh": { "dropFolder": "mice_keys",   // a USB stick with this folder (id_ed25519 + .pub) is copied to ~/.ssh
+                          "passphraseTries": 3, "askWord": "Passphrase of the key on the stick (typing is hidden, Enter to skip): ",
+                          "tryKeys": ["mice_deploy_alljao", "id_ed25519", "id_rsa", "id_ecdsa"]   // the read-only deploy key made for All-Jao-Games first (user 2026-12-02), then the usual personal keys, "keyName": "id_ed25519_mice", "newKeyUrl": "https://github.com/settings/ssh/new", "waitSeconds": 900, "pollSeconds": 10 } },
 
   // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },

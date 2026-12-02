@@ -31,7 +31,9 @@ class Runner:
     def __init__(self, log=None):
         self.log = log                                      # callable(str)
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, hide=()):
+        """hide: words (a passphrase) that never reach the log."""
+        self._hide = [h for h in hide if h]
         self._note("$ " + " ".join(str(c) for c in cmd))
         try:
             p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
@@ -65,6 +67,8 @@ class Runner:
         return Result(p.returncode, "\n".join(lines))
 
     def _note(self, line):
+        for h in getattr(self, "_hide", []):
+            line = line.replace(h, "****")
         if self.log:
             self.log(line)
 
@@ -253,6 +257,16 @@ class Chooser:
             return bool(sys.stdin and sys.stdin.isatty() and sys.stdout.isatty())
         except (OSError, ValueError):
             return False
+
+    def secret(self, prompt):
+        """A typed secret that is not shown on screen; "" when nobody can type."""
+        if not self.interactive():
+            return ""
+        import getpass
+        try:
+            return getpass.getpass(prompt)
+        except (EOFError, KeyboardInterrupt):
+            return ""
 
     def pick(self, count, default, seconds):
         """Returns a 0-based index. Enter takes the default; a bad answer asks again."""
