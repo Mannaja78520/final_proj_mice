@@ -1,0 +1,15 @@
+# hires-crop-1202 — Does a higher-resolution face crop help small/far faces?
+
+Owner: gemini (Gemini 4 Neon High via tools/gemini_dispatch.py). Coordinator: Claude. Read CLAUDE.md, HANDOFF.md, tools/ai_brief.txt first. Keep THIS file current at every step (## Doing now / Done / Next / Last commit / File status) and push a WIP commit around every step. Standing user approvals: run anything, install into separate venvs (heavy files on D:\), delete only your own temp files, PR with label auto-merge after full QC green. NEVER run two timing benchmarks at once: before any timed run wait until E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK does not exist, create it (name+time), delete it after (also on failure), and ALSO check python tools/plan.py show for a RUNNING camcaps timing line. Low priority for heavy jobs. Do not touch friend repos or shipped defaults. Records: docs/experiments/experiment-records.md; changelog: python tools/changelog.py new <slug> "<title>" --kind new --area <area>, then build. Max 3 rounds, stop if gain < 2%. Report in ## Result.
+
+Branch is off claude/project-thread-cf5kru; read tools/face_ov_bench.py (scenes(), size_test(), build(), step()) and apps/faces/ov_session.py. Run with the friend's python E:/final_proj/mice/Face_Regonize/backend/.venv/Scripts/python.exe and PYTHONPATH=D:/mice_tmp/ovpkg (openvino). Question (user): w600k_r50 is fixed at 112x112 (aligned 5-landmark crop). The real lever: run detection on the downscaled frame (det 320 / 640) but take the aligned 112 crop from a HIGHER-resolution frame (camera 1280 or 1920 wide instead of the hub 640). Write tools/face_hires_test.py (new file; do not edit the bench files): for the 125 registered people (gallery(): their profile photos; real people: print only counts and numbers, never names/photos, nothing in git) build scenes where the face is 12, 16, 20, 24, 32 px wide in a 640x360 frame AND the same scene at 1280x720 and 1920x1080 (face 2x / 3x bigger in px). Paths: (A) today: det on the 640 frame, align + embed from the 640 frame; (B) det on the 640-downscaled frame, align + embed from the 1280 frame (landmarks scaled up); (C) same from 1920; (D) det directly on 1280/1920 frame (det 640). Per path and face size: found, correct identity (cosine vs stored embedding >= 0.45), wrong-person count, extra ms per frame (resize + larger warp), and bytes per frame (JPEG q6 sizes at 640/1280/1920). Engines: ort_cuda and ov GPU.0 det + NPU rec. Optionally list whether any 112+ input ArcFace/AdaFace model exists in the insightface packs (do NOT adopt one: registered faces would need re-enrolling). Offline stills only: do not change what resolution the hub/cameras deliver (another thread, claude/project-thread-db4sdd, owns camera capture). Add the numbers to docs/experiments/experiment-records.md section 'Face on the NPU' (create it if missing, append a sub-section), changelog entry kind new area faces. Table to the coordinator.
+
+## Doing now
+(not started)
+## Done
+## Next
+## Last commit
+## File status
+| File | Change | State | Verification | Commit |
+|---|---|---|---|---|
+## Result
