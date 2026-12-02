@@ -43,4 +43,5 @@ Full QC for draft PR #317, queued behind the shared QC slot. Freeze the input tr
 | docs/experiments/experiment-records.md | Round 1?3 results, scoring and raw counters | Ready for QC | scoring recalculated, full QC pending | 901decaa |
 | docs/CHANGELOG.md | Generated report entry | Ready for QC | changelog check passed, full QC pending | this checkpoint |
 | docs/changelog/entries/2026-12-02-thai-voice-moe-followup.md | Report entry | Ready for QC | changelog check passed, full QC pending | this checkpoint |
+| docs/systems/agents.md | Regenerate handoff inventory | Ready for QC | systems verify passed | this checkpoint |
 ## Result
