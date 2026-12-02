@@ -84,6 +84,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 
 - WIP status checks now require an injected read-only probe and never resume the live conversation or write its task. Simulated callback used exact ID, launched nothing and preserved task bytes. A real external status adapter is still missing.
 
+- Local Codex app-server schema in _out/rl-video-1203/app-server-schema: thread/start returns a generated thread ID before separate turn/start, and thread/read exposes active/idle. This is schema evidence only: Desktop server socket access, persistence, exact activity semantics, lease atomicity and other providers are unverified. App connector read_thread reported this conversation active without messaging; external watcher cannot yet use that connector.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
