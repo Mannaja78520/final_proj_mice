@@ -1339,7 +1339,7 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
+**Verdict.** Round 3 is in progress. IPEX SYCL with FP16 KV finished the full-PC alone phase, but its Thai answers were corrupted (0/30). Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
@@ -1358,10 +1358,13 @@ GiB when available, or model-allocation estimates where labeled. BENCH_LOCK seri
 OpenVINO 2026.5.0 selected the Intel NPU. The GGUF legacy path failed at Broadcast_196 (zero sequence dimension).
 The static 1024-token frontend retry returned `ZE_RESULT_ERROR_INVALID_NULL_POINTER` from the Level Zero compiler
 with a 96-token response bound. The two trials establish a Typhoon 4B compatibility failure on this driver and format.
-They do not establish a general NPU model-size limit.
+OpenVINO documents symmetric INT4 IR export, including 128-weight groups for roughly 4B?5B models,
+channel-wise INT4 examples at 8B, and channel-wise NF4 for supported NPU generations. Its default
+static prompt cap is 1024 tokens and it also offers chunked prefill. This experiment tested the
+existing GGUF checkpoint. [OpenVINO NPU documentation](https://docs.openvino.ai/2026/openvino-workflow-generative/inference-with-genai/inference-with-genai-on-npu.html#llm-inference-on-npu).
 Ten interrupted resume preflights ended before inference because the old PR #305 worktree had been removed.
 The recovered PR #305 driver was copied from the A58-4 workspace (SHA-256
-`89b0631743d9061d95cafdbE51f1030aa47c33a6945b40913307f85cc96f9879`).
+`89b0631743d9061d95cafdbe51f1030aa47c33a6945b40913307f85cc96f9879`).
 
 ### Timing and memory
 
@@ -1378,12 +1381,13 @@ Partial phases are retained below and excluded from this table. Load is complete
 | Ollama Intel Vulkan | NUC_H | alone | 0.52 / 0.56 / 12.97 / 1.67 / 4.27 | 0.57 / 3.69 / 12.55 / 4.09 / 5.89 | 3.15 / 11.16 | 0.00 / 2.89 | — |
 | OpenVINO GPU.0 | ALL | alone | 0.52 / 0.62 / 14.48 / 1.35 / 3.21 | 0.52 / 2.51 / 14.60 / 3.48 / 4.01 | 4.41 / 7.97 | 0.00 / 3.50 | — |
 | OpenVINO GPU.0 | ALL | loaded | 0.69 / 2.86 / 11.42 / 1.51 / 4.09 | 0.73 / 3.73 / 12.53 / 4.06 / 5.46 | 5.75 / 7.37 | 0.00 / 3.51 | 1.43 / 0.02 |
+| IPEX-LLM SYCL | ALL | alone | 0.80 / 0.94 / 14.32 / 7.49 / 7.82 | 0.82 / 2.50 / 14.78 / 7.33 / 9.00 | 6.68 / 3.99 | 0.00 / 4.03 | — |
 
 ### Thai quality
 
 Manual review follows the PR #305 0–2 rubric. The rules column is the A58-4 fixed rule score.
 Partial blind coverage reuses exact matching answers from A58-4, so compare coverage only.
-A fresh blind pass was blocked by automatic approval review. An unscored answer cannot qualify for selection.
+Automatic approval review blocked the fresh blind judging request. Selection requires fully scored answers.
 
 | Runtime | Mask | Phase | Manual /30 | Rules /30 | Exact facts /5 | Invented facts (answers / turns) | Polite turns /5 | Matched blind score / graded max |
 |---|---|---|---|---|---|---|---|---|
@@ -1395,6 +1399,7 @@ A fresh blind pass was blocked by automatic approval review. An unscored answer 
 | Ollama Intel Vulkan | NUC_H | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | OpenVINO GPU.0 | ALL | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
 | OpenVINO GPU.0 | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
+| IPEX-LLM SYCL | ALL | alone | 0 | 2 | 0 | 0 / 0 | 0 | 0/0 |
 
 ### 155H NUC projection
 
@@ -1722,5 +1727,37 @@ Warm-up 3.615208 s first token, 3.931891 s total, 7 tokens, 9.750220 tok/s.
 Raw stream [r3-ov-npu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-ov-npu-all.jsonl). Mask all, 24 threads, 14990729216 bytes free before start, KV q8_0.
 GGUF reader FRONTEND, NPU prompt limit 1024 tokens.
 - startup: OpenVINO worker exited 1; see r3-ov-npu-all.log
+
+</details>
+
+<details>
+<summary>r3-recovered-ipex-all</summary>
+
+Raw stream [r3-recovered-ipex-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ipex-all.jsonl). Mask all, 24 threads, 11300777984 bytes free before start, KV f16.
+Warm-up 2.364762 s first token, 5.872854 s total, 16 tokens, 4.564367 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 4329988096}`.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.800574 | 14.347490 | 7.492235 | 96 | 7172710400 | 4317925376 |
+| alone | th02 | 0.779986 | 14.241166 | 7.521366 | 96 | 7172780032 | 4335394816 |
+| alone | th03 | 0.799375 | 14.542493 | 7.401483 | 96 | 7173222400 | 4353552384 |
+| alone | th04 | 0.797946 | 14.462715 | 7.436199 | 96 | 7173160960 | 4351864832 |
+| alone | th05 | 0.798102 | 13.996534 | 7.657476 | 96 | 7173201920 | 4315930624 |
+| alone | th06 | 0.778841 | 13.799226 | 7.736210 | 96 | 7173234688 | 4363788288 |
+| alone | th07 | 0.824185 | 13.724689 | 7.819536 | 96 | 7173234688 | 4399951872 |
+| alone | th08 | 0.935560 | 13.927138 | 7.781082 | 96 | 7173160960 | 4446539776 |
+| alone | th09 | 0.806109 | 14.563166 | 7.398934 | 96 | 7173193728 | 4454748160 |
+| alone | th10 | 0.860799 | 14.482299 | 7.490073 | 96 | 7173230592 | 4468318208 |
+| alone | th11 | 0.777196 | 14.317541 | 7.482569 | 96 | 7173263360 | 4468346880 |
+| alone | th12 | 0.786357 | 14.427089 | 7.441078 | 96 | 7173296128 | 4471439360 |
+| alone | th13 | 0.812546 | 14.513106 | 7.427940 | 96 | 7173447680 | 4471205888 |
+| alone | th14 | 0.793548 | 14.201629 | 7.553983 | 96 | 7173500928 | 4468133888 |
+| alone | th15 | 0.792230 | 13.887462 | 7.705888 | 96 | 7173533696 | 4288974848 |
+| alone | turn01 | 2.504279 | 14.789365 | 8.995520 | 96 | 7173644288 | 4392448000 |
+| alone | turn02 | 0.811135 | 14.778996 | 7.307471 | 96 | 7173697536 | 4383588352 |
+| alone | turn03 | 0.828666 | 14.778623 | 7.325054 | 96 | 7173734400 | 4354211840 |
+| alone | turn04 | 0.814977 | 14.839174 | 7.285242 | 96 | 7173894144 | 4706738176 |
+| alone | turn05 | 0.821234 | 14.721899 | 7.342751 | 96 | 7173951488 | 4731981824 |
 
 </details>
