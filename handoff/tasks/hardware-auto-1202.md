@@ -47,6 +47,7 @@ Round 3 complete. Post-merge checks and evidence recorded. Await the shipped Fac
 - Installer-owned install.ps1, config/install_profiles.json, config/install.json and tools/installer/* have zero diff from baseline. Intel Arc Graphics is recognized as integrated. Ollama uses one inventory result per server start.
 
 - Resume merged origin/main `cc7072cd` in `c41594b9`, rebuilt the generated files, and kept the branch STT profile assertion and dispatcher. System map, changelog, web build, whitespace, 13 Python AST parses and 8 JSONC parses passed. Installer-owned paths still have zero diff. See [experiment records](../../docs/experiments/experiment-records.md).
+- Gemini takeover (2026-12-02 19:54 +0700): claimed lease from Codex (Codex hit usage limit), merged `origin/main` (`8019e243`) in `3194f675`, resolved `experiment-records.md` keeping both records, rebuilt systems/changelog/web, and passed scoped QC 88/0 (`check_ai_jobs`, `check_changelog`, `check_systems`, `check_read_rules`). Ready for full QC once the shared QC lock frees up.
 
 ## Next
 - After Reconize ships the opt-in hook and Face uses the shared BENCH_LOCK contract, wire its detection and embedding verdicts. Run full QC with the exclusive QC driver claim and real BENCH_LOCK, then promote through the normal workflow.
