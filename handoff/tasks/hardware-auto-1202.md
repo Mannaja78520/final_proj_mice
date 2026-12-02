@@ -2,7 +2,7 @@
 
 Owner: codex:12021146-b9c4
 Branch: claude/hardware-auto-1202
-Updated: 2026-12-02T12:14:41+07:00
+Updated: 2026-12-02T12:21:18+07:00
 Last commit: this checkpoint
 Plan: A60-1202 (system)
 
@@ -28,7 +28,7 @@ NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched c
 | cpu | CPU only | none | none |
 
 ## Doing now
-Round 3 (final): verify the profile implementation with isolated fakes and four sabotages. Fixed fake inputs: CUDA hidden, NPU hidden, iGPU hidden, CPU only plus NVIDIA and AMD controls. The first isolated run exposed an Intel Arc adapter spelling missing from the vendor table. Add the integrated spelling and align the existing Ollama fake with the shared inventory probe. Stop after the four mutations restore green. Full gate requires the real BENCH_LOCK and QC claim.
+Round 3 complete. No further experimental rounds. Await the Face integration and exclusive full QC.
 
 ## Design
 - One Windows inventory supplies adapter and driver identity plus optional runtime device discovery. The installer uses the inventory before optional runtimes exist.
@@ -40,11 +40,15 @@ Round 3 (final): verify the profile implementation with isolated fakes and four 
 - Round 1 design pushed in 64cb6d6d.
 - Round 2 implementation checkpoint cbd6653b. Syntax and whitespace passed. Round 3 published profile list in 3e63db81, added profile registry and shared matching, restored installer-owned paths, and corrected status translations.
 
+- Final isolated checks: 330 assertions passed (AI jobs 63, Ollama choice 15, Ollama inventory 6, STT 47, handoff 181, subsystem map 13, changelog 5). tools/sabotage.py caught all 4 mutations in an isolated copy and restored green. Node VM checked Settings rendering, detail isolation, generated source and 45 translation entries. Read-only review of 182dcae9 confirmed schema, packaged configuration and installer path parity; it found the known Face dependency.
+- Installer-owned install.ps1, config/install_profiles.json, config/install.json and tools/installer/* have zero diff from baseline. Intel Arc Graphics is recognized as integrated. Ollama uses one inventory result per server start.
+
 ## Next
-- Run focused fake QC, sabotage each hidden-device case, and save evidence. Face integration depends on the separate branch and its lock contract.
+- After Face lands with a compatible lock entry point, wire its detection and embedding verdicts. Run full QC with the exclusive QC driver claim and real BENCH_LOCK, then promote through the normal workflow.
 
 ## Blocked
-- Real BENCH_LOCK is held by another task. Preserve its contents and wait for its owner to release it before any timed run.
+- Face bench and runtime remain on claude/project-thread-cf5kru. Face status reports the partner app's default.
+- BENCH_LOCK is owned by another task. The QC machine lock was also held by a separate installer run. The waiting command was cancelled before it acquired the QC lock. Only isolated checks ran. Full QC, browser QC, hardware measurements, merge and promotion remain pending.
 
 ## Facts found
 - main_python/resource_hardware.py supplies adapter identity to the installer and Ollama.
@@ -54,42 +58,42 @@ Round 3 (final): verify the profile implementation with isolated fakes and four 
 Baseline: 02fffbf5. Derived from branch diff, working diff and untracked files.
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| `apps/voice/ov_whisper.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `config/ai_jobs.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `config/hardware_profiles.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `config/stt_openvino.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/CHANGELOG.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/PLAN.html` | Inherited branch metadata | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/changelog/entries/2026-12-02-hardware-auto-1202.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/plan_state.js` | Inherited branch metadata | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/agents.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/app-voice.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/hub-always-on.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/hub-resources.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/hub-show.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/installer.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/motion-smooth.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `docs/systems/qc.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `handoff/tasks/hardware-auto-1202.md` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/ai_jobs.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/hub_api_resources.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/resource_hardware.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/supervisor.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/web/help.html` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/web/help/parts/hub.html` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/web/home/parts/settings.html` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/web/home/parts/settings.js` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `main_python/web/hub.html` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `qc/checks/check_ai_jobs.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `qc/checks/check_stt_openvino.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `shared/web/lang/ja.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `shared/web/lang/th.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `shared/web/lang/zh.json` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `tools/bench_lock.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `tools/codex_dispatch.py` | Inherited branch metadata | staged for checkpoint | not run on current tree | this checkpoint |
-| `tools/ollama_backend.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `tools/ollama_serve.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| `tools/stt_ov_bench.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
-| config/gpu_vendors.json | Classify Intel Arc Graphics as integrated | pending | not run | uncommitted |
-| qc/checks/check_voice_gpu_and_ask_speed.py | Inject fake PnP rows for Ollama selection | pending | not run | uncommitted |
+| `apps/voice/ov_whisper.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `config/ai_jobs.json` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `config/gpu_vendors.json` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | this checkpoint |
+| `config/hardware_profiles.json` | Installer profiles and job candidates | verified in isolation | check_ai_jobs 63/0; independent schema review | 182dcae9 |
+| `config/stt_openvino.json` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `docs/CHANGELOG.md` | Change log source or generated page | verified in isolation | check_changelog 5/0 | 182dcae9 |
+| `docs/PLAN.html` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `docs/changelog/entries/2026-12-02-hardware-auto-1202.md` | Change log source or generated page | verified in isolation | check_changelog 5/0 | 182dcae9 |
+| `docs/plan_state.js` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `docs/systems.json` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/agents.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/app-voice.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/hub-always-on.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | cbd6653b |
+| `docs/systems/hub-resources.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/hub-show.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/installer.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/motion-smooth.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/qc.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `handoff/tasks/hardware-auto-1202.md` | Final-round evidence and blockers | verified in isolation | check_handoff_first 181/0 before final evidence update | this checkpoint |
+| `main_python/ai_jobs.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `main_python/hub_api_resources.py` | Startup queue or Settings API | pending integration QC | source review; full gate pending | cbd6653b |
+| `main_python/resource_hardware.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
+| `main_python/supervisor.py` | Startup queue or Settings API | pending integration QC | source review; full gate pending | cbd6653b |
+| `main_python/web/help.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
+| `main_python/web/help/parts/hub.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
+| `main_python/web/home/parts/settings.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
+| `main_python/web/home/parts/settings.js` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
+| `main_python/web/hub.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
+| `qc/checks/check_ai_jobs.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
+| `qc/checks/check_stt_openvino.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `qc/checks/check_voice_gpu_and_ask_speed.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | this checkpoint |
+| `shared/web/lang/ja.json` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
+| `shared/web/lang/th.json` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
+| `shared/web/lang/zh.json` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
+| `tools/bench_lock.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
+| `tools/codex_dispatch.py` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `tools/ollama_backend.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | cbd6653b |
+| `tools/ollama_serve.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | this checkpoint |
+| `tools/stt_ov_bench.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | cbd6653b |

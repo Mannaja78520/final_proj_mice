@@ -62,7 +62,7 @@ def _vendor_env(cfg):
     return _choice(cfg)["env"]
 
 
-def server_env(cfg, base=None):
+def server_env(cfg, base=None, *, backend_env=None):
     """The environment variables Ollama is started with. Raises on a bad value."""
     kv = str(cfg.get("kvCache", "f16"))
     if kv not in KV_TYPES:
@@ -78,7 +78,7 @@ def server_env(cfg, base=None):
     if cfg.get("modelsDir"):
         env["OLLAMA_MODELS"] = cfg["modelsDir"]
     env["OLLAMA_FLASH_ATTENTION"] = "1" if flash else "0"
-    env.update(_vendor_env(cfg))
+    env.update(_vendor_env(cfg) if backend_env is None else backend_env)
     # Ollama unloads a model after 5 idle minutes; the next question then pays the
     # whole reload (a 3.2 GB model from disk). keepAlive keeps it in memory.
     keep = cfg.get("keepAlive")
@@ -110,15 +110,15 @@ def main(argv=None):
         cfg["flashAttention"] = a.flash == "1"
     if a.bench:
         return bench(cfg, a.delay)
-    env = server_env(cfg)
+    b = backend(cfg)
+    got = b.choose(cfg.get("gpuBackend") or "auto")
+    env = server_env(cfg, backend_env=got["env"])
     keys = ("OLLAMA_HOST", "OLLAMA_MODELS", "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE",
             "OLLAMA_KEEP_ALIVE", "OLLAMA_NUM_PARALLEL", "OLLAMA_VULKAN", "OLLAMA_IGPU_ENABLE", "OLLAMA_LLM_LIBRARY")
     if a.show:
         for k in keys:
             print("%s=%s" % (k, env.get(k, "(unset)")))
         return 0
-    b = backend(cfg)
-    got = b.choose(cfg.get("gpuBackend") or "auto")
     b.log("start: %s (%s)" % (got["choice"], got["why"]))
     import ollama_backend
     if got["bench"] and os.environ.get("MICE_AI_JOBS_MANAGED") != "1":
@@ -155,7 +155,7 @@ def measure_backend(cfg):
     if gpu is None or any(a["cudaRuntime"] for a in b.adapters):
         b.log("bench: nothing to compare (no built-in-only GPU)")
         return 0
-    base = server_env({**cfg, "gpuBackend": "off"})
+    base = server_env(cfg, backend_env={})
     for k in ("OLLAMA_HOST", "OLLAMA_LLM_LIBRARY", "OLLAMA_IGPU_ENABLE", "OLLAMA_VULKAN"):
         base.pop(k, None)
     model = bench_model()
