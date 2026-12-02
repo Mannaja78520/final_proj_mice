@@ -1336,3 +1336,391 @@ Cells show `found / ok (ok%, wrong, mean own-cos)`. `ext_rw` = extra ms for expl
 
 **Takeaway:** Cropping the 112x112 aligned face from a higher-resolution frame helps massively once JPEG compression is included: under real MJPEG `-q:v 6`, `det=640` + **1280x720** (`D_1280_d640`, direct det640 on 1280) jumps 12 px identity from **4.8% -> 66.4% (+61.6 pp)** and 16 px from **58.4% -> 85.6% (+27.2 pp)** (and +69.6 pp over today's `A_640_d320`'s 16.0%), with ~0.0 ms extra inference/warp time (larger 112x112 warp adds ~0.00-0.03 ms; `imdecode` adds +3.4 ms CPU; 18.4 KB/frame = 1.51 Mbps @10fps) and zero extra wrong-person matches beyond the gallery baseline (`wrong=1` at 16-32 px is the same near-duplicate pair present in `A_640` at 32 px; leave-one-out false accepts stayed at the gallery floor of 3). Going from 1280 to 1920 costs 2.4x bytes (44.0 KB, 3.60 Mbps) and +6.7 ms more `imdecode` for only +0 to +3.2 pp at 12-16 px and 0 pp at 20-32 px. `ov:GPU.0` det + `ov:NPU` rec matched `ort_cuda` within +/-1 face everywhere (~36.5 ms p50 at det640 vs ~25.2 ms CUDA).
 Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.json`).
+
+## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
+
+**Verdict.** Round 3 is in progress. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
+non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
+On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
+polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
+
+**Setup.** Windows PC with Intel Core Ultra 9 275HX (24 threads), 31.4 GiB RAM, Intel Arc iGPU and Intel NPU.
+Runtime binaries and Typhoon 2.5 4B Q4_K_M GGUF were on D:. Intel paths select the Intel device explicitly.
+ALL uses 24 threads. NUC_H sets affinity to 0x3FFF (14 PC cores); a physical 155H NUC was unavailable.
+PR #305 supplied 15 Thai answer prompts and 5 conversation turns, reproduced with greedy decoding,
+2048 context and a 96-token output limit. Ollama uses q8_0 KV. The IPEX retry tests FP16 KV.
+Loaded phases overlap an isolated CPU face loop (10 fps target) and the shipped Thai hearing worker with cached clips.
+Reported face throughput measures completed calls and is much lower than the target. One clip completing does not establish
+steady-state hearing throughput. RAM is process-tree RSS and available system RAM. GPU figures are dedicated/shared working-set
+GiB when available, or model-allocation estimates where labeled. BENCH_LOCK serializes timing runs.
+
+**Compatibility.** IPEX SYCL allocated all model layers but hit a K-cache type assertion on q8_0 in both masks.
+OpenVINO 2026.5.0 selected the Intel NPU. The GGUF legacy path failed at Broadcast_196 (zero sequence dimension).
+The static 1024-token frontend retry returned `ZE_RESULT_ERROR_INVALID_NULL_POINTER` from the Level Zero compiler
+with a 96-token response bound. The two trials establish a Typhoon 4B compatibility failure on this driver and format.
+They do not establish a general NPU model-size limit.
+Ten interrupted resume preflights ended before inference because the old PR #305 worktree had been removed.
+The recovered PR #305 driver was copied from the A58-4 workspace (SHA-256
+`89b0631743d9061d95cafdbE51f1030aa47c33a6945b40913307f85cc96f9879`).
+
+### Timing and memory
+
+Each timing cell is first-token p50 / p95 (s), median write rate (tok/s), total p50 / p95 (s).
+Partial phases are retained below and excluded from this table. Load is completed face calls/s and completed hearing clips/s.
+
+| Runtime | Mask | Phase | 15 Thai answers | 5 turns | Peak RSS / minimum free GiB | Dedicated/shared GiB or allocation | Face / hearing |
+|---|---|---|---|---|---|---|---|
+| Ollama CPU | ALL | alone | 0.15 / 0.18 / 18.82 / 0.98 / 2.65 | 0.21 / 2.62 / 18.93 / 2.77 / 4.06 | 2.72 / 10.84 | 0.00 allocated | — |
+| Ollama CPU | ALL | loaded | 0.27 / 0.35 / 17.12 / 1.19 / 3.19 | 0.33 / 2.86 / 17.15 / 3.06 / 4.50 | 2.72 / 9.45 | 0.00 / 0.00 | 0.59 / 0.02 |
+| Ollama CPU | NUC_H | alone | 0.16 / 0.20 / 21.81 / 0.87 / 2.41 | 0.23 / 3.82 / 21.37 / 2.44 / 5.13 | 2.71 / 9.98 | 0.00 allocated | — |
+| Ollama CPU | NUC_H | loaded | 1.55 / 2.78 / 1.26 / 12.80 / 39.98 | 2.12 / 7.14 / 1.24 / 37.88 / 54.25 | 2.71 / 4.29 | 0.00 / 0.00 | 0.25 / 0.00 |
+| Ollama Intel Vulkan | ALL | alone | 0.54 / 0.57 / 12.94 / 1.69 / 4.30 | 0.56 / 7.09 / 12.42 / 4.14 / 9.31 | 3.17 / 10.99 | 2.54 allocated | — |
+| Ollama Intel Vulkan | NUC_H | alone | 0.52 / 0.56 / 12.97 / 1.67 / 4.27 | 0.57 / 3.69 / 12.55 / 4.09 / 5.89 | 3.15 / 11.16 | 0.00 / 2.89 | — |
+| OpenVINO GPU.0 | ALL | alone | 0.52 / 0.62 / 14.48 / 1.35 / 3.21 | 0.52 / 2.51 / 14.60 / 3.48 / 4.01 | 4.41 / 7.97 | 0.00 / 3.50 | — |
+| OpenVINO GPU.0 | ALL | loaded | 0.69 / 2.86 / 11.42 / 1.51 / 4.09 | 0.73 / 3.73 / 12.53 / 4.06 / 5.46 | 5.75 / 7.37 | 0.00 / 3.51 | 1.43 / 0.02 |
+
+### Thai quality
+
+Manual review follows the PR #305 0–2 rubric. The rules column is the A58-4 fixed rule score.
+Partial blind coverage reuses exact matching answers from A58-4, so compare coverage only.
+A fresh blind pass was blocked by automatic approval review. An unscored answer cannot qualify for selection.
+
+| Runtime | Mask | Phase | Manual /30 | Rules /30 | Exact facts /5 | Invented facts (answers / turns) | Polite turns /5 | Matched blind score / graded max |
+|---|---|---|---|---|---|---|---|---|
+| Ollama CPU | ALL | alone | 22 | 26 | 5 | 2 / 2 | 5 | 18/28 |
+| Ollama CPU | ALL | loaded | 22 | 26 | 5 | 2 / 2 | 5 | 18/28 |
+| Ollama CPU | NUC_H | alone | 22 | 26 | 5 | 2 / 2 | 5 | 18/28 |
+| Ollama CPU | NUC_H | loaded | 22 | 26 | 5 | 2 / 2 | 5 | 18/28 |
+| Ollama Intel Vulkan | ALL | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
+| Ollama Intel Vulkan | NUC_H | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
+| OpenVINO GPU.0 | ALL | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
+| OpenVINO GPU.0 | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
+
+### 155H NUC projection
+
+From the NUC_H CPU-only runs above using the existing NUC scaling (prefill 1.425–1.6 times as long,
+decode 1.1–1.2 times as long). Cells give first-token p50, median write tok/s, total p50 and total p95.
+These ranges are estimates from the PC.
+
+| Runtime | Thai answers | Turns |
+|---|---|---|
+| Ollama CPU | 0.23–0.26 / 18.17–19.82 / 1.01–1.11 / 2.71–2.97 | 0.33–0.38 / 17.81–19.43 / 2.77–3.04 / 6.89–7.69 |
+
+### Per-prompt measurements and failed attempts
+
+<details>
+<summary>r1-ollama-cpu-all</summary>
+
+Raw stream [r1-ollama-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r1-ollama-cpu-all.jsonl). Mask all, 24 threads, 13301506048 bytes free before start, KV q8_0.
+Warm-up 7.699334 s first token, 8.526781 s total, 16 tokens, 19.286659 tok/s.
+- loaded: stt load unavailable; see r1-ollama-cpu-all.load/stt.log
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.153379 | 18.517616 | 1.179520 | 19 | 2864963584 | 12062466048 |
+| alone | th02 | 0.152186 | 18.112289 | 0.980763 | 15 | 2865041408 | 12074209280 |
+| alone | th03 | 0.129969 | 17.806444 | 1.140647 | 18 | 2865332224 | 12060717056 |
+| alone | th04 | 0.128704 | 17.361252 | 0.991279 | 15 | 2865393664 | 12012060672 |
+| alone | th05 | 0.131940 | 19.535900 | 0.950676 | 16 | 2865496064 | 12023877632 |
+| alone | th06 | 0.116677 | 18.251439 | 0.664532 | 10 | 2865774592 | 11902447616 |
+| alone | th07 | 0.183510 | 18.634859 | 2.649571 | 46 | 2865803264 | 11828543488 |
+| alone | th08 | 0.162038 | 18.833697 | 1.492483 | 25 | 2865831936 | 11876962304 |
+| alone | th09 | 0.138391 | 20.077163 | 0.437527 | 6 | 2865922048 | 11855798272 |
+| alone | th10 | 0.154582 | 18.817008 | 2.227576 | 39 | 2866044928 | 11852201984 |
+| alone | th11 | 0.127786 | 21.691369 | 0.451104 | 7 | 2866216960 | 11851182080 |
+| alone | th12 | 0.128608 | 19.573829 | 0.946391 | 16 | 2866278400 | 11863441408 |
+| alone | th13 | 0.151840 | 21.942657 | 0.562258 | 9 | 2866491392 | 11833548800 |
+| alone | th14 | 0.153351 | 22.398925 | 0.421197 | 6 | 2866556928 | 11866935296 |
+| alone | th15 | 0.147913 | 17.742175 | 1.951833 | 32 | 2866614272 | 11815481344 |
+| alone | turn01 | 2.616764 | 19.369669 | 4.062444 | 28 | 2915323904 | 11802505216 |
+| alone | turn02 | 0.225508 | 18.934399 | 3.186074 | 56 | 2915430400 | 11755618304 |
+| alone | turn03 | 0.212525 | 18.343826 | 2.774942 | 47 | 2915356672 | 11757961216 |
+| alone | turn04 | 0.179099 | 17.635538 | 2.164655 | 35 | 2915385344 | 11635888128 |
+| alone | turn05 | 0.185455 | 20.449052 | 2.386288 | 45 | 2915704832 | 11796856832 |
+
+</details>
+
+<details>
+<summary>r1-ollama-cpu-nuc</summary>
+
+Raw stream [r1-ollama-cpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r1-ollama-cpu-nuc.jsonl). Mask nuc, 14 threads, 13361995776 bytes free before start, KV q8_0.
+Warm-up 6.095350 s first token, 6.835528 s total, 16 tokens, 21.609269 tok/s.
+- loaded: stt load unavailable; see r1-ollama-cpu-nuc.load/stt.log
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.143316 | 19.918565 | 1.097214 | 19 | 2863759360 | 10717421568 |
+| alone | th02 | 0.146523 | 21.806985 | 0.834560 | 15 | 2863906816 | 11516760064 |
+| alone | th03 | 0.150891 | 21.133979 | 1.002962 | 18 | 2863992832 | 11960139776 |
+| alone | th04 | 0.141863 | 22.385287 | 0.812128 | 15 | 2864189440 | 12077563904 |
+| alone | th05 | 0.148985 | 21.136482 | 0.906746 | 16 | 2864234496 | 12120850432 |
+| alone | th06 | 0.159569 | 22.933518 | 0.595881 | 10 | 2864308224 | 12227592192 |
+| alone | th07 | 0.201091 | 20.848583 | 2.407669 | 46 | 2864807936 | 12239831040 |
+| alone | th08 | 0.165636 | 21.797852 | 1.312501 | 25 | 2865004544 | 12250451968 |
+| alone | th09 | 0.165551 | 25.005209 | 0.405529 | 6 | 2865233920 | 12240125952 |
+| alone | th10 | 0.196529 | 21.393718 | 2.020473 | 39 | 2865623040 | 12306546688 |
+| alone | th11 | 0.172647 | 24.547020 | 0.457947 | 7 | 2865647616 | 12299546624 |
+| alone | th12 | 0.154186 | 22.376715 | 0.869458 | 16 | 2865692672 | 12284637184 |
+| alone | th13 | 0.174746 | 23.736493 | 0.554153 | 9 | 2865733632 | 12318560256 |
+| alone | th14 | 0.183484 | 25.697912 | 0.417265 | 6 | 2865987584 | 12295999488 |
+| alone | th15 | 0.150981 | 20.606036 | 1.704389 | 32 | 2866049024 | 12317859840 |
+| alone | turn01 | 3.823266 | 21.343367 | 5.134166 | 28 | 2914803712 | 12267061248 |
+| alone | turn02 | 0.234790 | 20.135012 | 3.016467 | 56 | 2914967552 | 12194811904 |
+| alone | turn03 | 0.268520 | 21.629652 | 2.441746 | 47 | 2915090432 | 12151496704 |
+| alone | turn04 | 0.207516 | 21.373354 | 1.845261 | 35 | 2914725888 | 12201115648 |
+| alone | turn05 | 0.194475 | 21.486493 | 2.289123 | 45 | 2914885632 | 12159836160 |
+
+</details>
+
+<details>
+<summary>r1-ollama-vulkan-all</summary>
+
+Raw stream [r1-ollama-vulkan-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r1-ollama-vulkan-all.jsonl). Mask all, 24 threads, 14102994944 bytes free before start, KV q8_0.
+Warm-up 7.053529 s first token, 8.297447 s total, 16 tokens, 12.862595 tok/s.
+- alone GPU bytes: `{"unavailable": "too many values to unpack (expected 2)"}`.
+- loaded: stt load unavailable; see r1-ollama-vulkan-all.load/stt.log
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.552974 | 12.774896 | 2.041008 | 19 | 3332685824 | 11954204672 |
+| alone | th02 | 0.527534 | 12.945777 | 1.686634 | 15 | 3333132288 | 11958632448 |
+| alone | th03 | 0.535760 | 12.816752 | 1.940423 | 18 | 3333378048 | 11933929472 |
+| alone | th04 | 0.514869 | 12.944168 | 1.673668 | 15 | 3333472256 | 11948851200 |
+| alone | th05 | 0.529844 | 12.828438 | 1.777279 | 16 | 3333787648 | 11908374528 |
+| alone | th06 | 0.528177 | 13.341142 | 1.277998 | 10 | 3333939200 | 11926429696 |
+| alone | th07 | 0.565546 | 12.322780 | 4.298604 | 46 | 3333947392 | 12120489984 |
+| alone | th08 | 0.535659 | 12.596464 | 2.520651 | 25 | 3334193152 | 12237713408 |
+| alone | th09 | 0.556623 | 14.200713 | 0.979440 | 6 | 3334258688 | 12208115712 |
+| alone | th10 | 0.556441 | 12.389353 | 3.866017 | 41 | 3334316032 | 12234153984 |
+| alone | th11 | 0.532690 | 13.959100 | 1.034482 | 7 | 3334561792 | 12194603008 |
+| alone | th12 | 0.535311 | 14.234234 | 0.957138 | 6 | 3334590464 | 12202131456 |
+| alone | th13 | 0.521800 | 13.377807 | 1.194583 | 9 | 3334668288 | 12210176000 |
+| alone | th14 | 0.547220 | 14.127886 | 0.971987 | 6 | 3335000064 | 12258357248 |
+| alone | th15 | 0.508613 | 12.378856 | 3.093880 | 32 | 3335041024 | 11931758592 |
+| alone | turn01 | 7.085035 | 12.559489 | 9.314685 | 28 | 3398430720 | 11803205632 |
+| alone | turn02 | 0.584367 | 12.382577 | 4.137892 | 44 | 3398541312 | 12106940416 |
+| alone | turn03 | 0.562809 | 12.418172 | 4.347945 | 47 | 3398520832 | 12162838528 |
+| alone | turn04 | 0.544272 | 12.516055 | 3.261074 | 34 | 3397771264 | 12094803968 |
+| alone | turn05 | 0.547918 | 12.404760 | 3.934025 | 42 | 3397697536 | 12008271872 |
+
+</details>
+
+<details>
+<summary>r1-ollama-vulkan-nuc</summary>
+
+Raw stream [r1-ollama-vulkan-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r1-ollama-vulkan-nuc.jsonl). Mask nuc, 14 threads, 15825649664 bytes free before start, KV q8_0.
+Warm-up 7.248841 s first token, 8.485831 s total, 16 tokens, 12.931111 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 3102457856}`.
+- loaded: stt load unavailable; see r1-ollama-vulkan-nuc.load/stt.log
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.524849 | 12.798422 | 2.009525 | 19 | 3331612672 | 12298563584 |
+| alone | th02 | 0.517671 | 12.972737 | 1.674135 | 15 | 3332259840 | 12190130176 |
+| alone | th03 | 0.517826 | 12.887917 | 1.914896 | 18 | 3332452352 | 12298715136 |
+| alone | th04 | 0.499048 | 12.990747 | 1.653790 | 15 | 3332513792 | 12306554880 |
+| alone | th05 | 0.496950 | 12.825620 | 1.744981 | 16 | 3332624384 | 12286472192 |
+| alone | th06 | 0.498195 | 13.424675 | 1.243324 | 10 | 3332960256 | 12353597440 |
+| alone | th07 | 0.552850 | 12.381831 | 4.268277 | 46 | 3333062656 | 12304781312 |
+| alone | th08 | 0.495371 | 12.615743 | 2.477426 | 25 | 3333136384 | 12301467648 |
+| alone | th09 | 0.529215 | 14.450206 | 0.944646 | 6 | 3332673536 | 12347908096 |
+| alone | th10 | 0.559176 | 12.439683 | 3.855655 | 41 | 3332861952 | 12235354112 |
+| alone | th11 | 0.530337 | 14.120077 | 1.026152 | 7 | 3333005312 | 12288630784 |
+| alone | th12 | 0.537970 | 14.409914 | 0.954733 | 6 | 3333029888 | 12321886208 |
+| alone | th13 | 0.514046 | 13.660394 | 1.172850 | 9 | 3333091328 | 12415295488 |
+| alone | th14 | 0.548646 | 14.408530 | 0.965269 | 6 | 3333091328 | 12549693440 |
+| alone | th15 | 0.514424 | 12.594092 | 3.055894 | 32 | 3333091328 | 12603932672 |
+| alone | turn01 | 3.691761 | 12.728910 | 5.891875 | 28 | 3383406592 | 12469026816 |
+| alone | turn02 | 0.583976 | 12.553832 | 4.089211 | 44 | 3383672832 | 12438188032 |
+| alone | turn03 | 0.567382 | 12.538472 | 4.316432 | 47 | 3383746560 | 12309164032 |
+| alone | turn04 | 0.567015 | 12.650739 | 3.254741 | 34 | 3383750656 | 12341518336 |
+| alone | turn05 | 0.562410 | 12.540922 | 3.911454 | 42 | 3383701504 | 11981066240 |
+
+</details>
+
+<details>
+<summary>r2-ipex-all</summary>
+
+Raw stream [r2-ipex-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ipex-all.jsonl). Mask all, 24 threads, 16029233152 bytes free before start, KV q8_0.
+- startup: runtime did not become ready; exit=3221226505
+
+</details>
+
+<details>
+<summary>r2-ipex-nuc</summary>
+
+Raw stream [r2-ipex-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ipex-nuc.jsonl). Mask nuc, 14 threads, 16646213632 bytes free before start, KV q8_0.
+- startup: runtime did not become ready; exit=3221226505
+
+</details>
+
+<details>
+<summary>r2-ollama-cpu-all</summary>
+
+Raw stream [r2-ollama-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ollama-cpu-all.jsonl). Mask all, 24 threads, 15983157248 bytes free before start, KV q8_0.
+Warm-up 6.010358 s first token, 6.829578 s total, 16 tokens, 19.529534 tok/s.
+- loaded: stt load unavailable; see r2-ollama-cpu-all.load/stt.log
+
+</details>
+
+<details>
+<summary>r2-ollama-cpu-nuc</summary>
+
+Raw stream [r2-ollama-cpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ollama-cpu-nuc.jsonl). Mask nuc, 14 threads, 15898419200 bytes free before start, KV q8_0.
+Warm-up 7.367129 s first token, 8.128604 s total, 16 tokens, 21.042802 tok/s.
+- loaded: stt load unavailable; see r2-ollama-cpu-nuc.load/stt.log
+
+</details>
+
+<details>
+<summary>r2-ov-cpu-all</summary>
+
+Raw stream [r2-ov-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ov-cpu-all.jsonl). Mask all, 24 threads, 15811239936 bytes free before start, KV q8_0.
+- startup: OpenVINO worker exited 1; see r2-ov-cpu-all.log
+
+</details>
+
+<details>
+<summary>r2-ov-gpu-all</summary>
+
+Raw stream [r2-ov-gpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ov-gpu-all.jsonl). Mask all, 24 threads, 15656554496 bytes free before start, KV q8_0.
+- startup: OpenVINO worker exited 1; see r2-ov-gpu-all.log
+
+</details>
+
+<details>
+<summary>r2-ov-npu-all</summary>
+
+Raw stream [r2-ov-npu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r2-ov-npu-all.jsonl). Mask all, 24 threads, 16155844608 bytes free before start, KV q8_0.
+- startup: OpenVINO worker exited 1; see r2-ov-npu-all.log
+
+</details>
+
+<details>
+<summary>r3-ollama-cpu-all</summary>
+
+Raw stream [r3-ollama-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-ollama-cpu-all.jsonl). Mask all, 24 threads, 14020321280 bytes free before start, KV q8_0.
+Warm-up 8.591260 s first token, 9.514364 s total, 16 tokens, 17.350719 tok/s.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 0}`.
+- Loaded: face 23 calls in 39.157 s, hearing 1 calls in 46.641 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| loaded | th01 | 0.270864 | 16.742079 | 1.395880 | 19 | 2865344512 | 10431553536 |
+| loaded | th02 | 0.312331 | 17.250242 | 1.181019 | 15 | 2865451008 | 10247139328 |
+| loaded | th03 | 0.239107 | 17.050896 | 1.287198 | 18 | 2865594368 | 10326880256 |
+| loaded | th04 | 0.300448 | 17.334688 | 1.167588 | 15 | 2865709056 | 10503077888 |
+| loaded | th05 | 0.318898 | 17.115814 | 1.259706 | 16 | 2865881088 | 10510802944 |
+| loaded | th06 | 0.260500 | 17.806458 | 0.819492 | 10 | 2865958912 | 10492108800 |
+| loaded | th07 | 0.351647 | 16.201445 | 3.193191 | 46 | 2866065408 | 10557227008 |
+| loaded | th08 | 0.232952 | 16.579448 | 1.732629 | 25 | 2866180096 | 10505572352 |
+| loaded | th09 | 0.257070 | 18.888298 | 0.574089 | 6 | 2866245632 | 10361233408 |
+| loaded | th10 | 0.343469 | 16.334312 | 2.731821 | 39 | 2866495488 | 10492108800 |
+| loaded | th11 | 0.244766 | 18.444545 | 0.625959 | 7 | 2866515968 | 10489212928 |
+| loaded | th12 | 0.254762 | 17.038496 | 1.193167 | 16 | 2866540544 | 10547646464 |
+| loaded | th13 | 0.304901 | 18.023791 | 0.802641 | 9 | 2866577408 | 10573643776 |
+| loaded | th14 | 0.313970 | 19.016227 | 0.624071 | 6 | 2866585600 | 10567450624 |
+| loaded | th15 | 0.237340 | 16.505957 | 2.187792 | 32 | 2866667520 | 10560819200 |
+| loaded | turn01 | 2.859511 | 16.998914 | 4.504514 | 28 | 2915385344 | 10432110592 |
+| loaded | turn02 | 0.337767 | 16.811693 | 3.657744 | 56 | 2915393536 | 10320080896 |
+| loaded | turn03 | 0.333823 | 17.258518 | 3.058208 | 47 | 2915291136 | 10177634304 |
+| loaded | turn04 | 0.324679 | 17.147583 | 2.362820 | 35 | 2915311616 | 10151051264 |
+| loaded | turn05 | 0.273381 | 17.222435 | 2.890742 | 45 | 2915782656 | 10155761664 |
+
+</details>
+
+<details>
+<summary>r3-ollama-cpu-nuc</summary>
+
+Raw stream [r3-ollama-cpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-ollama-cpu-nuc.jsonl). Mask nuc, 14 threads, 11346350080 bytes free before start, KV q8_0.
+Warm-up 8.852959 s first token, 10.599079 s total, 16 tokens, 9.144472 tok/s.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 0}`.
+- Loaded: face 108 calls in 438.703 s, hearing 1 calls in 446.516 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| loaded | th01 | 2.439881 | 1.031283 | 19.521834 | 19 | 2864717824 | 9256325120 |
+| loaded | th02 | 1.495996 | 1.442902 | 11.898463 | 15 | 2864779264 | 8355614720 |
+| loaded | th03 | 0.779774 | 1.043887 | 18.036719 | 18 | 2864898048 | 8306954240 |
+| loaded | th04 | 2.103427 | 1.033592 | 16.621487 | 15 | 2865025024 | 6703054848 |
+| loaded | th05 | 1.552386 | 1.386761 | 12.800454 | 16 | 2865131520 | 7713513472 |
+| loaded | th06 | 1.767406 | 1.607725 | 7.844390 | 10 | 2865102848 | 5775237120 |
+| loaded | th07 | 1.225477 | 1.186810 | 39.982444 | 46 | 2865102848 | 5948018688 |
+| loaded | th08 | 1.887504 | 1.308172 | 21.006336 | 25 | 2865205248 | 5466746880 |
+| loaded | th09 | 1.327074 | 0.990628 | 7.385122 | 6 | 2865938432 | 5990711296 |
+| loaded | th10 | 1.927075 | 1.230597 | 33.564002 | 39 | 2866040832 | 4909223936 |
+| loaded | th11 | 0.643546 | 2.571573 | 3.564949 | 7 | 2866360320 | 4610785280 |
+| loaded | th12 | 2.134399 | 1.459614 | 12.454441 | 16 | 2866454528 | 5849391104 |
+| loaded | th13 | 1.352153 | 1.474866 | 7.454783 | 9 | 2866606080 | 6115926016 |
+| loaded | th14 | 2.775196 | 1.263147 | 7.134053 | 6 | 2865463296 | 7071252480 |
+| loaded | th15 | 1.112398 | 1.135361 | 29.278995 | 32 | 2865467392 | 6280327168 |
+| loaded | turn01 | 7.135664 | 1.216896 | 30.348634 | 28 | 2914582528 | 7168663552 |
+| loaded | turn02 | 2.115557 | 1.075953 | 54.246511 | 56 | 2914729984 | 5750321152 |
+| loaded | turn03 | 1.133613 | 1.278974 | 37.882016 | 47 | 2914582528 | 5389701120 |
+| loaded | turn04 | 1.884441 | 1.460757 | 25.675820 | 35 | 2914582528 | 6943662080 |
+| loaded | turn05 | 2.415429 | 1.238113 | 38.528517 | 45 | 2914136064 | 4744814592 |
+
+</details>
+
+<details>
+<summary>r3-ov-gpu-all</summary>
+
+Raw stream [r3-ov-gpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-ov-gpu-all.jsonl). Mask all, 24 threads, 15077646336 bytes free before start, KV q8_0.
+Warm-up 3.615208 s first token, 3.931891 s total, 7 tokens, 9.750220 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 3760975872}`.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 3764273152}`.
+- Loaded: face 70 calls in 48.922 s, hearing 1 calls in 55.844 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.623840 | 10.258386 | 2.078504 | 19 | 4707172352 | 8559792128 |
+| alone | th02 | 0.574569 | 11.371872 | 1.532056 | 15 | 4712079360 | 8559484928 |
+| alone | th03 | 0.549490 | 12.024662 | 1.712270 | 18 | 4718555136 | 8656621568 |
+| alone | th04 | 0.523582 | 13.366748 | 1.346699 | 15 | 4722491392 | 8735813632 |
+| alone | th05 | 0.507087 | 14.050565 | 1.291183 | 15 | 4730200064 | 8804401152 |
+| alone | th06 | 0.503250 | 14.475686 | 0.918240 | 10 | 4685127680 | 8823607296 |
+| alone | th07 | 0.434742 | 14.749572 | 3.209459 | 45 | 4439265280 | 8978849792 |
+| alone | th08 | 0.501991 | 14.982445 | 1.903128 | 25 | 4359041024 | 9064120320 |
+| alone | th09 | 0.509371 | 14.693696 | 0.648730 | 6 | 4359553024 | 9059950592 |
+| alone | th10 | 0.544842 | 13.807627 | 2.511593 | 31 | 4363227136 | 8643190784 |
+| alone | th11 | 0.529005 | 14.985254 | 0.731084 | 7 | 4363304960 | 8736509952 |
+| alone | th12 | 0.549457 | 15.106115 | 0.681668 | 6 | 4363370496 | 8738373632 |
+| alone | th13 | 0.511984 | 14.430486 | 0.995186 | 11 | 4364095488 | 8665989120 |
+| alone | th14 | 0.536495 | 14.906361 | 0.669043 | 6 | 4365070336 | 8639209472 |
+| alone | th15 | 0.506299 | 14.997145 | 2.909682 | 40 | 4365107200 | 8613773312 |
+| alone | turn01 | 2.510598 | 15.284616 | 4.014970 | 27 | 4392202240 | 9133064192 |
+| alone | turn02 | 0.497172 | 14.893007 | 3.456299 | 48 | 4392202240 | 9152475136 |
+| alone | turn03 | 0.523356 | 14.602468 | 3.477231 | 47 | 4393136128 | 9229942784 |
+| alone | turn04 | 0.544128 | 14.354229 | 3.551355 | 47 | 4393209856 | 9269944320 |
+| alone | turn05 | 0.520087 | 14.571196 | 2.647127 | 35 | 4391440384 | 9430872064 |
+| loaded | th01 | 2.861276 | 11.423610 | 4.070746 | 19 | 5921796096 | 8096157696 |
+| loaded | th02 | 0.701951 | 11.579089 | 1.539589 | 15 | 5972324352 | 8110391296 |
+| loaded | th03 | 0.668972 | 12.138487 | 1.740664 | 18 | 5918740480 | 8184512512 |
+| loaded | th04 | 0.685183 | 12.057807 | 1.505393 | 15 | 5943857152 | 8240185344 |
+| loaded | th05 | 0.688299 | 11.965792 | 1.612644 | 16 | 5929963520 | 8182231040 |
+| loaded | th06 | 0.701259 | 11.065556 | 1.173494 | 10 | 5922070528 | 8383201280 |
+| loaded | th07 | 0.592466 | 12.756098 | 4.090560 | 50 | 5926846464 | 8258125824 |
+| loaded | th08 | 0.783318 | 10.479658 | 1.333977 | 11 | 5898530816 | 8258084864 |
+| loaded | th09 | 0.687367 | 9.963033 | 0.841321 | 6 | 5907562496 | 8205484032 |
+| loaded | th10 | 0.745858 | 11.793434 | 1.897425 | 19 | 5980901376 | 8138678272 |
+| loaded | th11 | 0.692608 | 10.467808 | 0.935815 | 7 | 6045339648 | 8055091200 |
+| loaded | th12 | 0.795802 | 8.773593 | 0.964575 | 6 | 6108475392 | 7911788544 |
+| loaded | th13 | 0.668756 | 10.767111 | 0.978878 | 8 | 6160224256 | 7917809664 |
+| loaded | th14 | 0.695756 | 10.689880 | 0.846438 | 6 | 6165098496 | 8009785344 |
+| loaded | th15 | 0.680396 | 12.813825 | 2.774400 | 32 | 6159073280 | 8002183168 |
+| loaded | turn01 | 3.727171 | 12.518851 | 5.455760 | 27 | 6160723968 | 8198504448 |
+| loaded | turn02 | 0.675117 | 12.718142 | 4.040293 | 48 | 6162243584 | 8091140096 |
+| loaded | turn03 | 0.788266 | 12.707231 | 4.086538 | 47 | 6169575424 | 8151252992 |
+| loaded | turn04 | 0.728833 | 12.525633 | 4.062886 | 47 | 6164246528 | 8213262336 |
+| loaded | turn05 | 0.660508 | 12.237205 | 3.125273 | 35 | 6171262976 | 8105410560 |
+
+</details>
+
+<details>
+<summary>r3-ov-npu-all</summary>
+
+Raw stream [r3-ov-npu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-ov-npu-all.jsonl). Mask all, 24 threads, 14990729216 bytes free before start, KV q8_0.
+GGUF reader FRONTEND, NPU prompt limit 1024 tokens.
+- startup: OpenVINO worker exited 1; see r3-ov-npu-all.log
+
+</details>
