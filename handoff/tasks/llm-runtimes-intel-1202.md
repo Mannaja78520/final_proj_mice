@@ -10,20 +10,20 @@ Round 3, final compatibility and missing rows. Fix the GenAI Python result mode 
 ## Done
 Round 2: OpenVINO CPU loaded Typhoon GGUF and returned text. Script expected DecodedResults from string overload, corrected to batch-of-one. CPU loaded retry failed warm-up or import; use shipped hearing options and fixed import. Reused A58-4 peer blind evidence and rules. Auto-review rejected a new Gemini payload, so fresh blind scores remain unavailable.
 Round 1 alone: Ollama CPU ALL and NUC_H exactly matched all 20 historical answers. Ollama Intel Vulkan ALL/NUC_H medians were slower. Loaded startup stalled on Thai tokenizer retrieval; preserve those failures. Downloaded/extracted llama.cpp b9994 and IPEX-LLM 2.3.0b20250729 to separate D: folders.
-Opt-in selector and 12 direct assertions passed. Separate app defaults untouched. OpenVINO 2026.5 enumerates CPU, Intel GPU.0, RTX GPU.1 and Intel NPU. Intel runs select explicit devices.
+Opt-in selector and 14 direct assertions passed on the current selector. Separate app defaults untouched. OpenVINO 2026.5 enumerates CPU, Intel GPU.0, RTX GPU.1 and Intel NPU. Intel runs select explicit devices.
 A58-5 claimed in system plan. Pinned runtime installs launched on D:. Local benchmark and load runner compile. Face service port 8000 is down, so use isolated FaceAnalysis stages and the Voice Thai model with cached clips. No timed call started.
 Recovered PR #305 fixture, baseline evidence, model locations and NUC estimates. Existing face owner holds BENCH_LOCK. PC assistant check already on.
 ## Next
 Fill missing matrix cells, rerun both masks as applicable, record exact errors and verdict, then run shared QC when its driver is free.
 ## Last commit
-569e171d (opt-in selector)
+310e3bfa (full-PC selector gate)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `handoff/tasks/llm-runtimes-intel-1202.md` | Claim and checkpoint | doing | not run | this checkpoint |
-| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | implemented | direct selector checks passed; full QC pending | 569e171d |
-| `config/llm_runtime_choice.json` | Candidate IDs and policy | implemented | direct selector checks passed; full QC pending | 569e171d |
-| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | implemented | direct selector checks passed; full QC pending | 310e3bfa |
+| `config/llm_runtime_choice.json` | Candidate IDs and policy | implemented | direct selector checks passed; full QC pending | 310e3bfa |
+| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | implemented | direct selector checks passed; full QC pending | 310e3bfa |
 | `docs/systems.json` | Own new tool and config | implemented | direct selector checks passed; full QC pending | 569e171d |
 | `docs/systems/app-voice.md` | Generated ownership | implemented | direct selector checks passed; full QC pending | 569e171d |
 | `docs/changelog/entries/2026-12-02-intel-llm-runtime-selector.md` | Changelog entry | implemented | direct selector checks passed; full QC pending | 569e171d |
@@ -32,6 +32,7 @@ Fill missing matrix cells, rerun both masks as applicable, record exact errors a
 | docs/systems/agents.md | Generated task ownership | implemented | full QC pending | 569e171d |
 | docs/systems/qc.md | Generated check ownership | implemented | full QC pending | 569e171d |
 ## Facts found
+tools/systems.py verify on the original tree flags the pre-existing untracked tools/codex_dispatch.py. Preserve it. Run the repository gate in a clean detached checkout of the exact tested commit.
 PR #305 records at docs/experiments/experiment-records.md:1133. Prior local driver: ../moe-cpu-1202/.local/perf/moe-cpu-1202/bench_cpu.py. D:/local-ai/models has the 4B GGUF. MoE round 2 has no verdict yet.
 ## Result
 Preliminary alone p50 (Thai quality / turn): CPU ALL 0.98 / 2.77 s, NUC_H 0.87 / 2.44 s. Ollama Intel Vulkan ALL 1.69 / 4.14 s, NUC_H 1.67 / 4.09 s. Timing and score grids pending.
