@@ -106,7 +106,7 @@ def _check_ping(t, reg, ResetClock):
         events = []
         seen_argvs = []
         responses = {
-            "claude": (1, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
+            "claude": (0, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
             "gemini": (1, "RESOURCE_EXHAUSTED retry in 30m"),
         }
@@ -237,8 +237,10 @@ def _check_reassign_and_return(t, reg, ResetClock):
         pinger.tick()
         t.ok(pinger.is_available("claude"), "claude is back after ping ok", repr(state["availability"]["claude"]))
         actions = disp.tick()
-        t.ok(actions == [] and not dispatched and "Owner: codex:ai-watch" in task_path.read_text(encoding="utf-8"),
-             "never return task while fallback AI holds a live lease", repr((actions, dispatched)))
+        t.ok(actions == [] and not dispatched and "Owner: codex:ai-watch" in task_path.read_text(encoding="utf-8")
+             and not any("BACKOFF RETURN" in e for e in events),
+             "never return task (or attempt claim) while fallback AI holds a live lease",
+             repr((actions, dispatched, events[-2:])))
 
         # 5. Return succeeds once fallback lease expires
         clk.advance(minutes=20)  # 10:50: codex lease (10:45) has expired
