@@ -1,10 +1,10 @@
 # fresh-resume: after a limit reset every unfinished task gets a fresh lean session, never an old transcript
 
-Owner:
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
-Updated: 2026-12-02 21:30 +0700
+Owner: gemini
+Conversation: d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f
+Lease-until: 2026-12-02 22:21 +0700
+Status: doing
+Updated: 2026-12-02 21:36 +0700
 Branch: <branch, or main>
 Last commit: <sha>
 Plan: <plan ids, e.g. A45-11>
