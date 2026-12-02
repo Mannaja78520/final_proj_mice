@@ -97,13 +97,17 @@ class HardwareStep(Step):
         # a card too small for the model runs it on the CPU anyway
         if vendor == "nvidia" and vram and vram < 4:
             tier = "cpu"
-        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1),
-                     "faceMode": "gpu" if tier == "gpu" else "cpu"})
-        c.facts["hardware"] = info
+        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor})
         gpu_text = ", ".join(g["name"] for g in info["gpus"]) or {"th": "ไม่มี", "en": "none"}[c.say.lang]
         self.say("hw_found", cpu=info["cpu"], ram=info["ramGB"], gpu=gpu_text)
+        # the kind of PC: the person's choice (flag, menu, or last time's), else what was detected
+        p = self.choose_profile(c.profiles.suggest(vendor, tier), vendor)
+        c.profile = p
+        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"]})
+        c.facts["hardware"] = info
+        tier = p["tier"]
         self.say("hw_plan_" + tier)
-        need = self.need_gb(tier)
+        need = self.need_gb(p)
         probe_dir = c.root if c.root.exists() else c.root.parent
         free = shutil.disk_usage(str(probe_dir)).free / 1073741824.0
         if free < need:
@@ -111,9 +115,56 @@ class HardwareStep(Step):
         self.say("disk_ok", need=round(need), free=round(free))
         c.save_json(c.local / "install_hardware.json", info)
 
-    def need_gb(self, tier):
+    def choose_profile(self, suggested, vendor):
+        """--profile wins, then a menu for a person at the keyboard (Enter takes the suggestion, no answer
+        takes it after askSeconds), then the choice saved last time; with nobody there, the suggestion."""
+        c, pf = self.ctx, self.ctx.profiles
+        want = (c.opt.profile or "").strip().lower()
+        if want and want != "auto" and want not in pf.items:
+            raise Abort("profile_unknown", id=want, ids=", ".join(pf.ids()))
+        if want and want != "auto":
+            pid, how = want, "flag"
+        elif want == "auto":
+            pid, how = suggested, "auto"
+        elif pf.saved() and not c.opt.ask_profile:
+            pid, how = pf.saved(), "saved"
+        elif c.chooser and c.chooser.interactive():
+            pid, how = self.menu(suggested), "menu"
+        else:
+            pid, how = suggested, "auto"
+        if how == "saved":
+            self.say("profile_saved", name=self.pname(pid))
+        elif how in ("flag", "menu") and not pf.fits(pid, vendor):
+            c.say.warn("profile_mismatch", name=self.pname(pid))
+        if not c.opt.dry_run:
+            pf.save(pid, how)
+        self.say("profile_chosen", name=self.pname(pid), how=c.say.text("profile_how_" + how))
+        if pf.get(pid).get("untested"):                    # said again in the final summary, so it is not missed
+            c.say.warn("profile_untested", name=self.pname(pid))
+            c.notes.append(("profile_untested", {"name": self.pname(pid)}))
+        return pf.get(pid)
+
+    def pname(self, pid):
+        return self.ctx.say.text("profile_%s_name" % pid)
+
+    def menu(self, suggested):
+        c, pf = self.ctx, self.ctx.profiles
+        ids = pf.ids()
+        self.say("profile_menu_title")
+        for n, pid in enumerate(ids, 1):
+            mark = c.say.text("profile_suggested") if pid == suggested else ""
+            tag = c.say.text("profile_untested_tag") if pf.get(pid).get("untested") else ""
+            c.say.raw("%d. %s%s%s" % (n, self.pname(pid), tag, mark))
+            c.say.raw("     " + c.say.text("profile_%s_for" % pid))
+            c.say.raw("     " + c.say.text("profile_%s_gets" % pid))
+        self.say("profile_prompt", n=ids.index(suggested) + 1, secs=pf.ask_seconds)
+        got = c.chooser.pick(len(ids), ids.index(suggested), pf.ask_seconds)
+        print(flush=True)
+        return ids[got]
+
+    def need_gb(self, profile):
         d, o = self.cfg["diskGB"], self.cfg["ollama"]
-        need = d["base"] + (d["ollamaGpu"] if tier in ("gpu", "gpu-other") else d["ollamaCpu"])
+        need = d["base"] + d[profile.get("diskKey", "ollamaCpu")] + profile.get("approxGB", 0)
         if self.ctx.opt.friend_apps:
             need += d["friendApps"]
         if self.ctx.opt.models:
@@ -197,8 +248,8 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
-        vendor = self.ctx.facts.get("hardware", {}).get("vendor", "none")
-        keep += pip.get("byVendor", {}).get(vendor, [])
+        prof = self.ctx.current_profile() or {}
+        keep += prof.get("pipExtras", [])              # what this kind of PC adds (CUDA libraries, OpenVINO ...)
         return "\n".join(keep) + "\n"
 
     def imports_ok(self):
@@ -225,11 +276,12 @@ class OllamaStep(Step):
         dl = self.cfg["downloads"]
         z = c.dl.fetch(dl["ollama"]["url"], label="Ollama")
         c.dl.unzip(z, folder)
-        if c.facts.get("hardware", {}).get("vendor") == "amd" and "ollamaAmd" in dl:
-            z2 = c.dl.fetch(dl["ollamaAmd"]["url"], label="Ollama (AMD)")
-            import zipfile
-            with zipfile.ZipFile(str(z2)) as zf:
-                zf.extractall(str(folder))
+        for extra in (c.current_profile() or {}).get("ollamaPacks", ["ollama"])[1:]:     # e.g. the AMD ROCm files on top
+            if extra in dl:
+                z2 = c.dl.fetch(dl[extra]["url"], label="Ollama (%s)" % extra)
+                import zipfile
+                with zipfile.ZipFile(str(z2)) as zf:
+                    zf.extractall(str(folder))
         if not self.sh([str(exe), "--version"]).ok:
             raise Abort("tool_broken", what="Ollama")
 

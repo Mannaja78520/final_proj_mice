@@ -13,8 +13,7 @@ no disk filling). First real test tomorrow on an MSI Cubi NUC AI (Core Ultra 7 1
 existed anywhere (repo, branches, PC working tree): started fresh, reusing `tools/add_app.py` and the hub's app registry.
 
 ## Doing now
-Windows test on the user's PC (RC session, D:\mice_install_test, side ports 11999/18642). Then full QC on the PC, PR, auto-merge.
-
+PR #306 (kind-of-PC choice: config/install_profiles.json, tools/installer/profiles.py, Help install page 4 langs). PC run by the RC session in D:\mice_install_test: real installs per kind, targeted QC, full QC. Then mark ready + label auto-merge.
 ## File status
 Baseline: 852fc5a (main)
 
@@ -39,11 +38,9 @@ Baseline: 852fc5a (main)
 - The RC session started in env_014BQ... is AUTO mode and its classifier refuses running downloaded scripts (even a local checkout); the bypass env env_01MebC86... worked.
 
 ## Done
-- Everything in the table. QC quick-checks pass on the Linux cloud box; the Windows run is pending.
-
+- PR #302 merged (one-command install, supervisor). PR #306 open: profiles nvidia/amd(untested)/intel-nuc/cpu, menu + saved choice + --profile/MICE_PROFILE/--ask-profile/--list-profiles, hardware_profiles.json merged over ours (NUC thread owns it), Help+docs. Cloud checks green, CI green.
 ## Next
-1. Read the PC test report; fix what it finds; full QC on the PC (`python qc/run_qc.py --quiet`), mark PR ready + label auto-merge.
-2. After merge: the one command works from `main`. Re-test on the NUC tomorrow; collect `.local/logs/install.log` and `install_hardware.json`.
-
+1. Read the PC report for #306 (real installs, targeted QC, full QC: known unrelated fails check_readme_routes in the single-branch clone, check_voice_first_sentence).
+2. Mark ready, label auto-merge. 3. Tell the user the commands (all-in-one + per kind). 4. Once hardware thread's config/hardware_profiles.json lands, check the merge keys (id, match, runtimes, pipExtras, drivers, approxGB) still fit.
 ## Blocked
 - nothing (real clean-Windows test is on a PC that already has Python/Git; Sandbox/VM clean-machine run still open).

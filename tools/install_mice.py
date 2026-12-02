@@ -6,6 +6,9 @@
     python tools/install_mice.py --dry-run          show the steps only
     python tools/install_mice.py --only models      run only these steps (comma list); --skip x,y leaves some out
     python tools/install_mice.py --lang en          English words (default Thai)
+    python tools/install_mice.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, cpu (or auto); same as MICE_PROFILE
+    python tools/install_mice.py --ask-profile      show the choice again (the last choice is reused otherwise)
+    python tools/install_mice.py --list-profiles    what each kind of PC installs
     --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
 
 Safe to run again at any time: every step checks the disk first and skips what is done.
@@ -19,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from installer.context import Context, Messenger, Options, CODE      # noqa: E402
 from installer.runner import Installer                               # noqa: E402
-from installer.system import Downloader, Hardware, Net, Runner       # noqa: E402
+from installer.system import Chooser, Downloader, Hardware, Net, Runner   # noqa: E402
 import registry                                                      # noqa: E402
 
 
@@ -30,6 +33,10 @@ def build(argv=None):
     ap.add_argument("--only", default="")
     ap.add_argument("--skip", default="")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--profile", default=os.environ.get("MICE_PROFILE", ""),
+                    help="kind of PC (config/install_profiles.json ids) or auto; without it a person is asked, nobody there = auto")
+    ap.add_argument("--ask-profile", action="store_true", help="ask for the kind of PC again even if one was chosen before")
+    ap.add_argument("--list-profiles", action="store_true", help="print the kinds of PC and what each installs, then stop")
     ap.add_argument("--hub-port", type=int, default=0, help="the hub's port when not 8642 (tests); shortcuts and auto-start carry it")
     ap.add_argument("--task-name", default="", help="Task Scheduler name for auto-start (tests use a throw-away one)")
     ap.add_argument("--ollama-host", default="", help="host:port for this PC's Ollama (default from config/install.json)")
@@ -42,7 +49,8 @@ def build(argv=None):
     opt = Options(lang=a.lang, only=[s for s in a.only.split(",") if s], skip=[s for s in a.skip.split(",") if s],
                   dry_run=a.dry_run, autostart=not a.no_autostart, keep_awake=not a.no_keep_awake,
                   friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start,
-                  hub_port=a.hub_port or None, task_name=a.task_name)
+                  hub_port=a.hub_port or None, task_name=a.task_name,
+                  profile=a.profile, ask_profile=a.ask_profile)
     # the code lives in <root>\mice_system; run from somewhere else (a checkout) and its parent is the root
     root = Path(a.root) if a.root else (CODE.parent if CODE.name == config["ourFolder"] else Path(config["defaultRoot"]))
     # installing from a checkout that is not <root>\\mice_system: that checkout IS our folder
@@ -51,15 +59,30 @@ def build(argv=None):
     say = Messenger(a.lang)
     run = Runner()
     ctx = Context(root, config, opt, say, run, Downloader(ours / ".local" / "downloads", say.progress),
-                  Net(config["net"]["timeoutSeconds"]), Hardware(), ours=ours)
+                  Net(config["net"]["timeoutSeconds"]), Hardware(), ours=ours, chooser=Chooser())
+    ctx.list_profiles = a.list_profiles
     return ctx
+
+
+def print_profiles(ctx):
+    """--list-profiles: the menu without asking anything."""
+    say = ctx.say
+    for pid in ctx.profiles.ids():
+        tag = say.text("profile_untested_tag") if ctx.profiles.get(pid).get("untested") else ""
+        say._emit("%s: %s%s" % (pid, say.text("profile_%s_name" % pid), tag))
+        say._emit("    " + say.text("profile_%s_for" % pid))
+        say._emit("    " + say.text("profile_%s_gets" % pid))
 
 
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    return Installer(build(argv)).run()
+    ctx = build(argv)
+    if getattr(ctx, "list_profiles", False):
+        print_profiles(ctx)
+        return 0
+    return Installer(ctx).run()
 
 
 if __name__ == "__main__":
