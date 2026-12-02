@@ -15,7 +15,7 @@ Scoring check: say who/what scored 22/30 vs 16/30 (rule-based or judge; it was m
 Decision rule: switch the shipped default only if the MoE is BOTH faster AND equal or better in Thai by the blind scores; then as a config switch only. Otherwise keep Typhoon 4B and say why. Table to send to the coordinator: per quant: size GiB, RAM, first token, tok/s, total p50, quality score by each scorer, invented facts, agreement.
 
 ## Doing now
-Round 3. Test strict FAQ-only venue facts and explicit Thai abstention at greedy sampling, the better IQ2 setting. Keep both models on the same prompts with the original 20 questions plus 25 fixed paraphrases. One pass per model, up to seven minutes each. Complete the deferred Q3 precision preflight once, using the SHA-verified original GGUF and the prior tag's stored Go template. BENCH_LOCK covers all timed requests.
+Reconcile interrupted Round 3 and recover the prior harness. Keep the 12 completed 4B cases and Q3 RAM refusal. If the original harness is recoverable, complete only missing cases under BENCH_LOCK within the existing Round 3 budget. Stop on a missing dependency or failed preflight and record the partial results.
 ## Done
 - Recovered PR #305 raw evidence and harness. The 15-question fixture and five Voice turns used different system prompts within each model, identical across models. Voice already forbids invented venue facts but passes at most two nearest FAQs. BENCH_LOCK was held by the Face benchmark during preflight.
 - Completed blind re-score of saved PR #305 answers. Quality scores (4B/IQ2) manual 22/16 out of 30, rules 26/16 out of 30, Gemini 18/11 out of 28 (Wi-Fi excluded). Exact agreement on the common 28 answers: manual/rules 20, manual/Gemini 23, all three 18. Rules/Gemini agree on 28/38 across both sets. The first Gemini call lacked the shopping-center persona and was corrected and retained as invalid evidence.
@@ -32,7 +32,7 @@ Round 3. Test strict FAQ-only venue facts and explicit Thai abstention at greedy
 - Real plan A58-4 is owned by this session.
 - `apps/voice/answerer.py:390?511` builds the real Voice prompt. Prior private replay harness and raw streams live in worktree moe-cpu-1202 under `.local/perf/moe-cpu-1202/`.
 ## Last commit
-f666b01b (grounding intake)
+37c4bb5a (resume lease after merge)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
