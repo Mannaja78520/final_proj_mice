@@ -299,7 +299,7 @@ class FriendLaneController:
     def close(self):
         if self.bridge is not None:
             self.bridge.stop()
-            self.pool = None
+        self.pool = None
         self.bridge = None
         self.mode = "off"
 
