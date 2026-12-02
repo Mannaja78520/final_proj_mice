@@ -30,7 +30,7 @@ def inject(data, pid, play):
     """The win reporter, added just before </body> (never into their files)."""
     if not play.get("inject"):
         return data
-    cfg = json.dumps({"partner": pid, "watch": play.get("watch") or []},
+    cfg = json.dumps({"partner": pid, "watch": play.get("watch") or [], "games": play.get("games") or ""},
                      ensure_ascii=False).replace("</", "<\\/")
     tag = ('<script>window.MICE_PLAY=%s;</script><script src="%s"></script>'
            % (cfg, html.escape(str(play["inject"]), quote=True))).encode("utf-8")

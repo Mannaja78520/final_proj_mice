@@ -132,6 +132,9 @@ class State:
         self.token = ""
         self.token_dies = 0.0
         self.login_error = ""
+        # "machine" (robot-hub, read-only on what we use) or "admin"; "" = unknown.
+        self.role = ""
+        self.login_is_factory = False
         # The cursor. `seen` is what decides what is new; `checkpoint` only
         # decides how far back to look. See poll_once for why it is that way
         # round and not the other.
@@ -200,8 +203,10 @@ class State:
         # MICE_HUB_AUTH does for the hub password: QC must never read, write
         # or overwrite the real credentials on somebody's machine.
         path = Path(os.environ.get("MICE_FACES_LOGIN") or (CODE / LOGIN_FILE))
+        self.login_is_factory = False
         if not os.environ.get("MICE_FACES_LOGIN") and not path.is_file():
             path = CODE / LOGIN_DEFAULT                  # no local change: factory login
+            self.login_is_factory = True
         if not path.is_file():
             return None, (
                 "no login yet: write %s as "
@@ -255,6 +260,13 @@ class State:
             self.token = ""
             self.login_error = ("%s refused the login (%s). Check the user "
                                 "and password in %s." % (name, e.code, LOGIN_FILE))
+            if self.login_is_factory and e.code in (400, 401, 403):
+                # Their 2026-11-26 setup no longer creates admin/admin123 (a
+                # public default). The way in for the hub is their robot account.
+                self.login_error += (" A new Reconize install has no admin/admin123 any more: "
+                                     "make the robot account there (backend\\scripts\\"
+                                     "manage_machine_user.py create --username robot-hub) "
+                                     "and write it in %s." % LOGIN_FILE)
             return "", self.login_error
         except Exception as e:                               # noqa: BLE001
             self.token = ""
@@ -277,7 +289,21 @@ class State:
         self.token_dies = exp or (time.time()
                                   + float(cfg.get("expires_min") or 480) * 60)
         self.login_error = ""
+        self.role = self._account_role(p, tok)
         return tok, ""
+
+    @staticmethod
+    def _account_role(p, tok):
+        """Who the app says we are ("machine" for robot-hub). Only for telling:
+        a failed or missing answer is "" and changes nothing."""
+        try:
+            req = urllib.request.Request(
+                (p.get("api") or "").rstrip("/") + "/api/auth/me",
+                headers={"Authorization": "Bearer " + tok})
+            with urllib.request.urlopen(req, timeout=3) as r:
+                return str((json.loads(r.read().decode("utf-8")) or {}).get("role") or "")[:20]
+        except Exception:                                    # noqa: BLE001
+            return ""
 
     # ---- one person, seen twice, is one arrival ----------------------
 
@@ -859,6 +885,9 @@ class State:
             "tokenExpiresIn": (max(0, round(self.token_dies - time.time()))
                                if self.token else 0),
             "loginError": self.login_error,
+            # "machine" = their robot account (can only read what we read);
+            # "admin" works but can change everything in their app.
+            "accountRole": self.role if self.token else "",
             "live": self.live,
             "liveError": self.live_error,
             # Say what is wrong in the same answer, rather than leaving a

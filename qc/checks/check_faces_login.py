@@ -63,6 +63,12 @@ def _jwt(seconds_left):
 class FakeReconize(BaseHTTPRequestHandler):
     logins = 0
     token_life = 3600
+    role = "machine"
+
+    def do_GET(self):                                        # noqa: N802
+        if self.path == "/api/auth/me":
+            return self._send({"username": GOOD_USER, "role": FakeReconize.role})
+        self._send({"detail": "not found"}, 404)
 
     def do_POST(self):                                       # noqa: N802
         length = int(self.headers.get("Content-Length") or 0)
@@ -176,6 +182,41 @@ def run(t):
                  "a token is a password that already worked")
         t.eq(state.health().get("loggedIn"), True,
              "while still saying plainly that it is logged in")
+
+        # ---- which account we are, so a screen can recommend robot-hub ---
+        # Their machine account (2026-11-26) reads only what we read; admin
+        # works but can change everything. Said by their /api/auth/me.
+        t.eq(state.health().get("accountRole"), "machine",
+             "the robot account is reported as a machine account")
+        FakeReconize.role = "admin"
+        state = svc.State("_qc_login")
+        state.token_now()
+        t.eq(state.health().get("accountRole"), "admin", "an admin login is reported as admin")
+        FakeReconize.role = "machine"
+        t.eq(svc.State("_qc_login").health().get("accountRole"), "",
+             "and with no login there is no role")
+
+        # ---- a refused FACTORY login points at the robot account ---------
+        # A new Reconize install has no admin/admin123 (their 2026-11-26 setup).
+        factory = box / "faces_login.default.json"
+        factory.write_text(json.dumps(
+            {"_qc_login": {"username": "admin", "password": "admin123"}}), encoding="utf-8")
+        real = (svc.LOGIN_FILE, svc.LOGIN_DEFAULT, os.environ.pop("MICE_FACES_LOGIN", None))
+        svc.LOGIN_FILE, svc.LOGIN_DEFAULT = str(box / "none.json"), str(factory)
+        try:
+            tok, why = svc.State("_qc_login").token_now()
+        finally:
+            svc.LOGIN_FILE, svc.LOGIN_DEFAULT = real[0], real[1]
+            os.environ["MICE_FACES_LOGIN"] = real[2] or str(login_file)
+        t.ok(not tok and "robot-hub" in why and "manage_machine_user" in why,
+             "a refused factory login says to make the robot-hub account", why)
+        good = login_file.read_text(encoding="utf-8")
+        login_file.write_text(json.dumps(
+            {"_qc_login": {"username": GOOD_USER, "password": "wrong"}}), encoding="utf-8")
+        refused = svc.State("_qc_login").token_now()[1]
+        login_file.write_text(good, encoding="utf-8")
+        t.ok("refused" in refused and "robot-hub" not in refused,
+             "a typed login that is refused does not get that advice", refused)
 
         # ---- the expiry comes from the TOKEN, not from a guess ----------
         # 480 minutes is what the registry says. This token says 30 seconds.

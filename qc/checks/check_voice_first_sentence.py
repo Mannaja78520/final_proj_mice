@@ -310,7 +310,7 @@ def page_part(t):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "first_sentence.mjs"
         f.write_text(_HARNESS % json.dumps(src), encoding="utf-8")
-        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([node, str(f)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     line = [x for x in (r.stdout or "").splitlines() if x.startswith("{")]
     if not t.ok(line, "the page's conversation loop runs", "node said: %s %s" % (r.stdout[-200:], r.stderr[-600:])):
         return
