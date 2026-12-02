@@ -11,12 +11,20 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Reconcile merged PR #329 from origin/main in this worktree, then design watcher fixes and isolated regression cases for stale limits, live leases, queued resumes, and branch discovery. Do not run shared QC or heavy media while QC is active; keep AI Watch OFF.
+Implement watcher safety guards and focused simulated checks in this worktree: never claim a live lease, ignore already-expired newly detected limits, and fail closed when task/conversation/branch cannot be verified. Keep AI Watch OFF; no shared QC or heavy media until released.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
+| tools/limitwatch/lease_dispatch.py | prevent takeover of live leases | pending | not run | uncommitted |
+| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | pending | not run | uncommitted |
+| tools/limitwatch/brief.py | branch-aware task lookup | pending | not run | uncommitted |
+| qc/checks/check_ai_watch_lease.py | lease regressions | pending | not run | uncommitted |
+| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | pending | not run | uncommitted |
+| main_python/web/help/parts/hub.html | explain safe continuation | pending | not run | uncommitted |
+| main_python/web/help.html | generated Help | pending | not run | uncommitted |
+| docs/CHANGELOG.md | generated changelog | pending | not run | uncommitted |
 | docs/experiments/experiment-records.md | isolated preflight and queued-resume probe | done | raw simulated evidence linked | 34fe3326 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
