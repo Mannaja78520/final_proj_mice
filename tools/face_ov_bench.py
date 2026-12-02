@@ -523,7 +523,7 @@ def sub(*args):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def auto(seconds=40):
+def auto(seconds=40, reuse=False):
     """Measure this PC once and save the verdict (.local/face/face_openvino.json); the reason goes to the log.
     1) every engine alone: accuracy; 2) the accuracy-passing ones under load; 3) per stage the one with the
     lowest p95 under load, then that pair verified the same way; 4) ov_session.decide()."""
@@ -545,8 +545,10 @@ def auto(seconds=40):
     def measure(det, rec):
         cfg = "%s/%s" % (det, rec)
         if cfg not in stats:
-            sub("run", cfg, "--seconds", 5)
-            sub("load", cfg, "--scenario", scen, "--seconds", seconds, "--det", DET_SIZE)
+            lf = OUT / ("load_%s_%s_%d.json" % (scen, fname(cfg), DET_SIZE))
+            if not (reuse and lf.exists() and (OUT / (fname(cfg) + ".npz")).exists()):   # --reuse: measured already this session
+                sub("run", cfg, "--seconds", 5)
+                sub("load", cfg, "--scenario", scen, "--seconds", seconds, "--det", DET_SIZE)
             acc = accuracy(cfg, "%s/%s" % (bar_e, bar_e), people, cfgj["matchThreshold"])
             ld = json.loads((OUT / ("load_%s_%s_%d.json" % (scen, fname(cfg), DET_SIZE))).read_text(encoding="utf-8"))
             stats[cfg] = {"det": det, "rec": rec, "acc": acc, "load": ld, "p95": ld["step"]["p95"]}
@@ -557,8 +559,14 @@ def auto(seconds=40):
     for c in list(stats.values()):
         c["ok"], c["why"] = judge(c["acc"], bar["acc"], tol)
     good = [c for c in stats.values() if c["ok"] and c["det"] == c["rec"]]
-    best_det = min(good, key=lambda c: c["load"]["det"]["p95"])
-    best_rec = min(good, key=lambda c: c["load"]["rec"]["p95"])
+    tie = cfgj.get("stageTie", 0.1)
+
+    def best_stage(stage):
+        """Fastest p95 under load; devices within `stageTie` of it count as equal and the one that frees most wins."""
+        fastest = min(c["load"][stage]["p95"] for c in good)
+        near = [c for c in good if c["load"][stage]["p95"] <= fastest * (1.0 + tie)]
+        return min(near, key=lambda c: (ov_session.rank(c[stage], cfgj["freeOrder"]), c["load"][stage]["p95"]))
+    best_det, best_rec = best_stage("det"), best_stage("rec")
     if best_det["det"] != best_rec["rec"]:
         mix = measure(best_det["det"], best_rec["rec"])
         mix["ok"], mix["why"] = judge(mix["acc"], bar["acc"], tol)
@@ -612,13 +620,14 @@ def main():
     ap.add_argument("--sizes", default="320,480,640")
     ap.add_argument("--scenario", default="this_pc", choices=list(SCENARIOS))
     ap.add_argument("--det", type=int, default=320)
+    ap.add_argument("--reuse", action="store_true")
     a = ap.parse_args()
     global DET_SIZE
     DET_SIZE = a.det
     if a.cmd == "configs":
         print("\n".join(CONFIGS))
     elif a.cmd == "auto":
-        auto(a.seconds)
+        auto(a.seconds, a.reuse)
     elif a.cmd == "gen":
         burn_cpu() if a.config == "cpu" else burn_gpu(a.config)
     elif a.cmd == "load":

@@ -22,6 +22,9 @@
   "freeOrder": ["NPU", "GPU.0", "CUDA", "CPU"],
   // A pair must be at most this much slower than today's at p95 under full load (0 = not slower at all).
   "p95Slack": 0.0,
+  // Per stage, devices whose p95 under load is within this share of the fastest count as equal (measurement noise),
+  // and the one that frees the most (freeOrder) wins: NPU embed 11.1 ms vs iGPU 10.9 ms is a tie, the NPU keeps the iGPU free.
+  "stageTie": 0.1,
   // Detection size (user 2026-12-02): the friend's engine fixes 320x320 (Face_Regonize engine.py:161,174,219) and shrinks
   // the hub's 640 px frames 2x again before detecting. Measured on 125 registered people dropped into a 640x360
   // frame (faces found of 125 / step time on the RTX): face 12 px 3 / 58 / 107 at 320 / 480 / 640, 16 px 32 / 87 / 115,
