@@ -86,6 +86,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 
 - Local Codex app-server schema in _out/rl-video-1203/app-server-schema: thread/start returns a generated thread ID before separate turn/start, and thread/read exposes active/idle. This is schema evidence only: Desktop server socket access, persistence, exact activity semantics, lease atomicity and other providers are unverified. App connector read_thread reported this conversation active without messaging; external watcher cannot yet use that connector.
 
+- Fake dispatcher simulation: expired Codex lease -> Gemini, no return while Gemini lease live, return after expiry, each 1/1. Fake registry/Git/conversation IDs/launcher only; real reservation, activity detection and worktree integration remain incomplete.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

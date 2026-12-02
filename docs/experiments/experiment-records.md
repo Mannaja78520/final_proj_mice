@@ -2462,3 +2462,5 @@ Additional fake/local probes: the worktree locator accepted 1/1 unique exact con
 2026-12-03 real-media hash pass: one sequential SHA-256 pass over all 30 manifest clips, 30/30 matched, no mismatches; raw expected and actual hashes `_out/rl-video-1203/voice-isolated/hashes.json`. This verifies clip bytes against the manifest, not reference-audio hashes, transcription, or synchronization.
 
 Additional fake status probe: exact synthetic conversation ID was passed once to an injected read-only callback; no process was launched and the live-owner task file remained byte-identical. No real provider status API was invoked.
+
+Fallback/return simulation: with fake registry, pinger, Git, conversation IDs and launcher, an expired Codex lease was reassigned to Gemini (1/1), return was blocked while Gemini lease was live (1/1), then returned to Codex after expiry (1/1). This exercised dispatcher methods only; real provider reservation, process activity detection, branch discovery integration and launches were not tested.
