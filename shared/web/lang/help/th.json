@@ -1325,6 +1325,7 @@
   "To change the kind later, use this line. It shows the list again.": "ถ้าจะเปลี่ยนแบบเครื่องภายหลัง ใช้บรรทัดนี้ มันจะแสดงรายการให้เลือกอีกครั้ง",
   "If something goes wrong": "ถ้ามีอะไรผิดพลาด",
   "Run the same line again first: most stops (a dropped connection, a closed window) are fixed that way. If it stops in the same place again, send the log file to the maintainer. It is in the folder you installed to, under mice_system, then .local, then logs, and is called install.log.": "ให้วางบรรทัดเดิมอีกครั้งก่อน การหยุดส่วนใหญ่ (อินเทอร์เน็ตหลุด ปิดหน้าต่าง) แก้ได้ด้วยวิธีนี้ ถ้าหยุดที่เดิมอีก ให้ส่งไฟล์บันทึกให้ผู้ดูแล อยู่ในโฟลเดอร์ที่ติดตั้ง ใต้ mice_system แล้ว .local แล้ว logs ชื่อ install.log",
-  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "ข้อมูลเทคนิค: ตัวเลือกทั้งหมด แบบเครื่อง (config/install_profiles.json) ที่เก็บไฟล์บันทึกและไฟล์ตั้งค่าอยู่ใน docs/INSTALL.md"
+  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "ข้อมูลเทคนิค: ตัวเลือกทั้งหมด แบบเครื่อง (config/install_profiles.json) ที่เก็บไฟล์บันทึกและไฟล์ตั้งค่าอยู่ใน docs/INSTALL.md",
+  "Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.": "Reconize ต้องใช้ Python 3.13 และ Node.js รุ่นใหม่ ตัวติดตั้งจะเพิ่มให้เองถ้ายังไม่มี และอาจมีหน้าต่างขอสิทธิ์ การดาวน์โหลดที่ต่อไม่ได้จะลองใหม่สามครั้ง และไม่รอหน้าต่างล็อกอิน"
  }
 }

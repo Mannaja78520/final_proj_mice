@@ -20,9 +20,11 @@
 
   // Where every download comes from. Pinned where a version matters.
   "downloads": {
-    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "minMajor": 20 },
+    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "minVersion": [22, 12] },   // Reconize frontend build needs Node 22.12+ (its setup script, 2026-12-02)
     "ollama":    { "url": "https://ollama.com/download/ollama-windows-amd64.zip" },
-    "ollamaAmd": { "url": "https://ollama.com/download/ollama-windows-amd64-rocm.zip" }
+    "ollamaAmd": { "url": "https://ollama.com/download/ollama-windows-amd64-rocm.zip" },
+    // Reconize's setup only accepts `py -3.13` (64-bit); the bootstrap installs the same one
+    "python313": { "url": "https://www.python.org/ftp/python/3.13.12/python-3.13.12-amd64.exe" }
   },
 
   // Internet check: any ONE of the first group and ALL of the second must answer.
@@ -72,7 +74,7 @@
   // A failed one is skipped with a plain message; the hub hides its tile.
   "friendApps": [
     { "id": "reconize", "name": "Reconize", "repo": "https://github.com/ChocolateOwO/Face_Regonize.git",
-      "folder": "Face_Regonize", "needs": ["python", "node"],
+      "folder": "Face_Regonize", "needs": ["python", "node"], "needsPython": "3.13",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-windows.ps1",
                 "-Mode", "{faceMode}"],
       "approxGB": 2.0, "secretNote": "Reconize prints its new admin password ONCE during setup" },
@@ -80,6 +82,10 @@
       "folder": "All-Jao-Games", "needs": ["node"],
       "setup": ["{npm}", "ci"], "approxGB": 0.3 }
   ],
+
+  // Cloning a friend's repo (public or private): never wait on a hidden sign-in window (a NUC waited 18 minutes,
+  // 2026-12-02), end a stalled link after lowSpeedSeconds, try a few times for a network blip.
+  "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30 },
 
   // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },

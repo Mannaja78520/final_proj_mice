@@ -171,7 +171,7 @@ class Context:
 
     def path_env(self, extra_dirs=()):
         """os.environ with our tool folders first on PATH (Node, Ollama), so friend setups find them."""
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", HF_HUB_DISABLE_SYMLINKS_WARNING="1")   # Windows without symlinks: harmless warning, 8 log lines
         dirs = [str(d) for d in extra_dirs] + [str(d) for d in self.facts.get("pathDirs", [])]
         env["PATH"] = os.pathsep.join(dirs + [env.get("PATH", "")])
         return env
