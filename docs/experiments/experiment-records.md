@@ -1291,6 +1291,8 @@ Raw streams, scoring rules, model-hidden packets, server logs and failed imports
 
 Warm-up totals for 4B / IQ2 were 8.466 / 12.938 s in Round 1 and 8.157 / 10.924 s in the Round 2 sampling run. Round 3?s continuation warmed 4B in 13.462 s. Q3?s two preflights performed zero inference requests. See the [task evidence index](../../handoff/tasks/moe-round2-1202.md#facts-found) for local artifacts.
 
+Report verification (2026-12-02): 145 of 145 published measurement rows matched the evidence export. GitHub quick QC passed in 21 s. Local full QC waited 1,500 s for the other live driver and started zero checks. PR #317 remains draft.
+
 <details>
 <summary>Raw per-answer timing and scores</summary>
 
