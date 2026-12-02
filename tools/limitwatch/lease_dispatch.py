@@ -1,0 +1,253 @@
+"""Lease-aware single dispatcher for handoff/tasks/*.md (user 2026-12-02).
+
+Implements the watcher's four lease actions on top of tools/handoff_lease.py:
+- DONE: verified only when Last commit is on origin (handoff_lease.on_origin).
+- REASSIGN: when a task's owner goes LOST or its AI is unavailable, claim via
+  create-exclusive lock + git commit/push (refused push = rollback + back off),
+  update the board, and dispatch the next available AI with a short prompt.
+- RETURN: when the original AI is back and nobody holds a live lease, hand the
+  task back the same way (never while a live lease exists).
+- UNCLEAR: when heartbeat is stale but the owner's conversation process is alive,
+  ask one short status question inside the SAME conversation at cheapest effort
+  and write the answer into the task file instead of guessing.
+"""
+import datetime as dt
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parent.parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+import handoff_lease as L  # noqa: E402
+from .jobs import NO_WINDOW, session_running  # noqa: E402
+
+UTC = dt.timezone.utc
+
+
+def _iso(t):
+    return t.astimezone(UTC).isoformat() if t else None
+
+
+def _t(s):
+    return dt.datetime.fromisoformat(s) if s else None
+
+
+def _text(chunk):
+    if chunk is None:
+        return ""
+    return chunk.decode("utf-8", errors="replace") if isinstance(chunk, bytes) else str(chunk)
+
+
+def _conv_id(value):
+    """Extract conversation id from 'codex 019a...', 'agy 146e...', or bare id."""
+    parts = (value or "").strip().split()
+    return parts[-1] if parts else ""
+
+
+def _append_status_note(text, stamp_str, agent_id, answer):
+    note = "- %s (%s): %s\n" % (stamp_str, agent_id, answer.strip().replace("\n", " / ")[:240])
+    if re.search(r"^## Status check\b", text, re.M):
+        return re.sub(r"(^## Status check[^\n]*\n)", lambda m: m.group(1) + note, text, count=1, flags=re.M)
+    sep = "" if text.endswith("\n") else "\n"
+    return text + sep + "\n## Status check\n" + note
+
+
+class LeaseDispatcher:
+    def __init__(self, registry, pinger, repo_root, state, now=None,
+                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None):
+        self.registry = registry
+        self.pinger = pinger
+        self.repo_root = Path(repo_root)
+        self.tasks_dir = self.repo_root / "handoff" / "tasks"
+        self.state = state
+        self.now = now or (lambda: dt.datetime.now(UTC))
+        self.popen_fn = popen_fn or subprocess.Popen
+        self.git_fn = git_fn or self._default_git
+        self.session_alive_fn = session_alive_fn or session_running
+        self.event = event_fn or (lambda msg: None)
+        self.state.setdefault("reassigned", {})
+        self.state.setdefault("status_asked", {})
+
+    def _default_git(self, *args):
+        p = subprocess.run(["git"] + list(args), cwd=str(self.repo_root), capture_output=True, text=True)
+        return p.returncode, p.stdout, p.stderr
+
+    def _git_rc(self, *args):
+        res = self.git_fn(*args)
+        return res[0] if isinstance(res, tuple) else int(res)
+
+    def is_done(self, task):
+        """Rule 5: DONE only when Status is done AND Last commit is on origin."""
+        return task.status == "done" and L.on_origin(task.last_commit, task.branch, git=self._git_rc)
+
+    def tick(self, now=None):
+        now = now or self.now()
+        if not self.tasks_dir.exists():
+            return []
+        actions = []
+        for path in sorted(self.tasks_dir.glob("*.md")):
+            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+            if self.is_done(task):
+                self.state["reassigned"].pop(task.name, None)
+                continue
+            if self._try_return(path, task, now):
+                actions.append(("return", task.name))
+                continue
+            owner_agent = self.registry.resolve(task.owner)
+            if not owner_agent:
+                continue
+            if self._try_reassign(path, task, owner_agent, now):
+                actions.append(("reassign", task.name))
+                continue
+            if self._check_unclear(path, task, owner_agent, now):
+                actions.append(("unclear", task.name))
+        self.refresh_board(now)
+        return actions
+
+    def refresh_board(self, now=None):
+        now = now or self.now()
+        if not self.tasks_dir.exists():
+            return
+        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted(self.tasks_dir.glob("*.md"))]
+        out = self.repo_root / ".local" / "handoff_board.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        block = L.board(tasks, now, verify=self.is_done)
+        out.write_bytes((block + "\n").encode("utf-8"))
+
+    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False):
+        """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
+        task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        done = self.is_done(task) if task.status == "done" else None
+        if done:
+            return False, "already done on origin"
+        if not force_release_limited:
+            code, why = task.verdict(new_owner, now, done_on_origin=done)
+            if code not in ("CLAIM", "CONTINUE"):
+                return False, "%s - %s" % (code, why)
+        lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return False, "lock held"
+        try:
+            old = path.read_text(encoding="utf-8")
+            updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
+            path.write_bytes(updated.encode("utf-8"))
+            self._git_rc("add", str(path))
+            self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner))
+            if self._git_rc("push") != 0:
+                self._git_rc("reset", "--soft", "HEAD~1")
+                path.write_bytes(old.encode("utf-8"))
+                return False, "push refused"
+            return True, "claimed"
+        finally:
+            os.close(fd)
+            lock.unlink(missing_ok=True)
+
+    def _launch(self, agent_id, task_name, prompt):
+        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
+        Path(log).parent.mkdir(parents=True, exist_ok=True)
+        argv = self.registry.format_argv(
+            agent_id, "dispatch",
+            cwd=str(self.repo_root), log=log, prompt=prompt,
+        )
+        kwargs = {
+            "cwd": str(self.repo_root),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = NO_WINDOW
+        return self.popen_fn(argv, **kwargs)
+
+    def _try_reassign(self, path, task, owner_agent, now):
+        if self.pinger.is_available(owner_agent, now):
+            return False
+        candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
+                      if self.pinger.is_available(c, now)]
+        if not candidates:
+            self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
+            return False
+        target = candidates[0]
+        new_owner = "%s:ai-watch" % target
+        conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
+        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True)
+        if not ok:
+            self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
+            return False
+        rec = self.state["reassigned"].setdefault(task.name, {
+            "original_agent": owner_agent,
+            "original_owner": task.owner,
+        })
+        rec["current_agent"] = target
+        rec["moved_at"] = _iso(now)
+        rel = "handoff/tasks/%s.md" % task.name
+        prompt = self.registry.prompt(
+            "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
+        )
+        self._launch(target, task.name, prompt)
+        self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
+        return True
+
+    def _try_return(self, path, task, now):
+        rec = self.state["reassigned"].get(task.name)
+        if not rec:
+            return False
+        orig = rec["original_agent"]
+        if not self.pinger.is_available(orig, now):
+            return False
+        if task.live(now):
+            return False  # Rule 3: never return while a live lease exists
+        new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
+        conv = "%s %s" % (self.registry.get(orig).get("cli", orig), "dispatch")
+        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=False)
+        if not ok:
+            self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
+            return False
+        self.state["reassigned"].pop(task.name, None)
+        rel = "handoff/tasks/%s.md" % task.name
+        prompt = self.registry.prompt(
+            "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
+        )
+        self._launch(orig, task.name, prompt)
+        self.event("RETURN %s: back to %s" % (task.name, orig))
+        return True
+
+    def _check_unclear(self, path, task, owner_agent, now):
+        if not self.pinger.is_available(owner_agent, now):
+            return False
+        updated = L.parse_stamp(task.f.get("Updated", ""))
+        if not updated or (now - updated) < dt.timedelta(minutes=self.registry.unclear_heartbeat_minutes):
+            return False
+        asked = _t(self.state["status_asked"].get(task.name))
+        if asked and (now - asked) < dt.timedelta(minutes=self.registry.unclear_cooldown_minutes):
+            return False
+        cid = _conv_id(task.f.get("Conversation", ""))
+        if not cid or not self.session_alive_fn(cid):
+            return False
+        prompt = self.registry.prompt("status_check", task=task.name)
+        argv = self.registry.format_argv(owner_agent, "ask_same", conversation=cid, prompt=prompt)
+        kwargs = {
+            "cwd": str(self.repo_root),
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = NO_WINDOW
+        try:
+            proc = self.popen_fn(argv, **kwargs)
+            out, err = proc.communicate(timeout=self.registry.ping_timeout)
+            answer = _text(out).strip() or _text(err).strip() or ("exit %s" % proc.returncode)
+        except Exception as e:
+            answer = "status query failed: %s" % e
+        self.state["status_asked"][task.name] = _iso(now)
+        text = path.read_text(encoding="utf-8")
+        path.write_bytes(_append_status_note(text, L.stamp(now), owner_agent, answer).encode("utf-8"))
+        self.event("UNCLEAR %s: asked %s (%s)" % (task.name, owner_agent, cid))
+        return True
