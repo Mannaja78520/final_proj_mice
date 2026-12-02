@@ -53,6 +53,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
   - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
+- Tiered AI model routing for Codex and Gemini plus immediate limit takeover — `tools`
+  - *Problem:* Routine AI tasks (reading logs, status checks, docs, small edits) burned heavy-model quota and Gemini dispatch still defaulted to high effort; paused Codex tasks waited for reset instead of moving to Gemini.
+  - *Method:* Added config/ai_model_tiers.json (Codex Terra/Sol, Gemini Carbon/Neon medium), wired --tier simple|hard into tools/codex_dispatch.py and tools/gemini_dispatch.py, updated docs/ai_rules/ + regenerated AI rule files, and added check_ai_model_tiers.py.
 
 **Fixed**
 
