@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Wait for the requested quiet window and prepare one bounded extraction/alignment pass. Hypothesis: common audio yields candidates for each full-take camera pair; one pass, budget 20 minutes, no sweep or automatic acceptance, stop on decode failure and flag low/ambiguous scores. Watcher remains WIP/OFF; do not stop Voice or VM.
+Wait for the requested quiet window, re-run one hash pass with size/mtime provenance, then prepare one bounded extraction/alignment pass. Hypothesis: common audio yields candidates for each full-take camera pair; one pass, budget 20 minutes, no sweep or automatic acceptance, stop on decode failure and flag low/ambiguous scores. Watcher remains WIP/OFF; do not stop Voice or VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -102,11 +102,13 @@ Wait for the requested quiet window and prepare one bounded extraction/alignment
 
 - Isolated local bare-Git test: published claim succeeded 1/1; after a second clone advanced origin, push was rejected and local claim commit plus remote work remained intact; no reset or worker launch. Provider IDs synthetic.
 
+- Audio scripts hardened after bounded read-only review: failures persist and retry, segment/config fingerprints gate reuse, stale/partial extraction rejected, and endpoint PID must match isolated launcher. Fake endpoint/identity tests passed; real service not started. Alignment rejects insufficient overlap. Prior 30/30 hash pass predates size/mtime receipt hardening, so repeat once before extraction.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Reclaim QC quiet window, then run private voice-isolated/batch_voice.py extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. Reclaim QC quiet window, re-run private voice-isolated/batch_voice.py verify (new receipts require size/mtime), then extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
