@@ -104,6 +104,8 @@ Wait for the requested quiet window, re-run one hash pass with size/mtime proven
 
 - Audio scripts hardened after bounded read-only review: failures persist and retry, segment/config fingerprints gate reuse, stale/partial extraction rejected, and endpoint PID must match isolated launcher. Fake endpoint/identity tests passed; real service not started. Alignment rejects insufficient overlap. Prior 30/30 hash pass predates size/mtime receipt hardening, so repeat once before extraction.
 
+- WIP race guards recheck owner/conversation/branch under the claim lock and refuse a resume if its log grows during publication. Both fake race probes blocked, no worker launched; published lease in the latter case requires reconciliation. Shared QC still unrun.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

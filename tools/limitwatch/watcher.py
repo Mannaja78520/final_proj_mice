@@ -225,7 +225,10 @@ class Watcher:
             return False, "lease dispatcher unavailable"
         dispatcher = LeaseDispatcher(self.registry, self.pinger, root, self.state,
                                      now=self.now, event_fn=self.event)
-        return dispatcher._claim_and_push(Path(path), task.owner, task.f.get("Conversation", ""), now)
+        conversation = task.f.get("Conversation", "")
+        return dispatcher._claim_and_push(Path(path), task.owner, conversation, now,
+                                          expected_owner=task.owner, expected_conversation=conversation,
+                                          expected_branch=task.branch)
 
     def _fire_due(self, now):
         for job in self.state["jobs"]:
@@ -243,12 +246,18 @@ class Watcher:
                 job["status"] = "skipped"
                 self.event("SKIP %s: conversation or task no longer matches" % job["id"])
                 continue
-            from handoff_lease import Task
+            from handoff_lease import Task, vendor
             try:
                 task = Task(Path(task_file).stem, Path(task_file).read_text(encoding="utf-8"))
             except (OSError, UnicodeError):
                 job["status"] = "skipped"
                 self.event("SKIP %s: task cannot be read" % job["id"])
+                continue
+            if (task.status != "doing" or not task.owner
+                    or vendor(task.owner) != vendor(job.get("provider", ""))
+                    or job.get("session", "") not in task.f.get("Conversation", "").split()):
+                job["status"] = "skipped"
+                self.event("SKIP %s: task identity or status changed" % job["id"])
                 continue
             if task.live(now):
                 self.event("WAIT %s: task has a live lease" % job["id"])
@@ -277,6 +286,11 @@ class Watcher:
             claimed, why = self._claim_resume(match[0], task_file, task, now)
             if not claimed:
                 self.event("WAIT %s: could not publish a lease (%s)" % (job["id"], why))
+                continue
+            if ((g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64)
+                    or session_running(job["session"])):
+                job["status"] = "skipped"
+                self.event("SKIP %s: conversation resumed during claim; lease needs reconciliation" % job["id"])
                 continue
             try:
                 self.launcher.start(job)

@@ -119,7 +119,8 @@ class LeaseDispatcher:
         block = L.board(tasks, now, verify=self.is_done)
         out.write_bytes((block + "\n").encode("utf-8"))
 
-    def _claim_and_push(self, path, new_owner, conversation, now):
+    def _claim_and_push(self, path, new_owner, conversation, now,
+                        expected_owner=None, expected_conversation=None, expected_branch=None):
         """Claim under a lock; retain local evidence if publication fails."""
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
@@ -130,6 +131,11 @@ class LeaseDispatcher:
         try:
             old = path.read_text(encoding="utf-8")
             task = L.Task(path.stem, old)
+            if ((expected_owner is not None and task.owner != expected_owner)
+                    or (expected_conversation is not None and task.f.get("Conversation", "") != expected_conversation)
+                    or (expected_branch is not None and task.branch != expected_branch)
+                    or task.status != "doing"):
+                return False, "task identity or status changed"
             if task.live(now):
                 return False, "HANDS_OFF - live lease"
             done = self.is_done(task) if task.status == "done" else None
@@ -189,7 +195,10 @@ class LeaseDispatcher:
         if not isinstance(conv, str) or not conv.strip() or conv.strip().lower().endswith(" dispatch"):
             self.event("WAIT %s: conversation id unavailable" % task.name)
             return False
-        ok, why = self._claim_and_push(path, new_owner, conv, now)
+        ok, why = self._claim_and_push(path, new_owner, conv, now,
+                                       expected_owner=task.owner,
+                                       expected_conversation=task.f.get("Conversation", ""),
+                                       expected_branch=task.branch)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
             return False
@@ -228,7 +237,10 @@ class LeaseDispatcher:
         if not isinstance(conv, str) or not conv.strip() or conv.strip().lower().endswith(" dispatch"):
             self.event("WAIT %s: conversation id unavailable" % task.name)
             return False
-        ok, why = self._claim_and_push(path, new_owner, conv, now)
+        ok, why = self._claim_and_push(path, new_owner, conv, now,
+                                       expected_owner=task.owner,
+                                       expected_conversation=task.f.get("Conversation", ""),
+                                       expected_branch=task.branch)
         if not ok:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
             return False

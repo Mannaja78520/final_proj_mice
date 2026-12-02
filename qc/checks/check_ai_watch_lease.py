@@ -407,6 +407,19 @@ def _check_claim_race(t, reg):
             ok, reason = disp._claim_and_push(path, "gemini:other", "simulated-id", now)
         t.ok(not ok and "live lease" in reason and not calls,
              "claim rereads lease under lock and refuses a newly live owner", repr((ok, reason, calls)))
+        old = _task_text(owner="codex:original", conv="codex old-id", branch="task/demo",
+                         lease=L.stamp(now - dt.timedelta(minutes=2)))
+        path.write_text(old, encoding="utf-8")
+        def swap_conversation(*args, **kwargs):
+            fd = original_open(*args, **kwargs)
+            path.write_text(old.replace("codex old-id", "codex new-id"), encoding="utf-8")
+            return fd
+        with patch.object(D.os, "open", side_effect=swap_conversation):
+            ok, reason = disp._claim_and_push(path, "codex:original", "codex old-id", now,
+                                              expected_owner="codex:original",
+                                              expected_conversation="codex old-id", expected_branch="task/demo")
+        t.ok(not ok and "identity" in reason and not calls,
+             "conversation changed under lock prevents claim", repr((ok, reason, calls)))
 
 
 def _check_queued_resume_guards(t):
@@ -466,6 +479,20 @@ def _check_queued_resume_guards(t):
                 w._fire_due(now)
             t.ok(ready["status"] == "running" and w.launcher.calls == ["ready"],
                  "verified eligible CLI resume reaches only fake launcher", repr(ready))
+            w.launcher.calls.clear()
+            log = root / "rollout.jsonl"
+            log.write_text("event", encoding="utf-8")
+            raced = job("raced")
+            raced["guard"] = {"path": str(log), "size": 5}
+            def claim_and_resume(*args):
+                log.write_text("event" + "x" * 100, encoding="utf-8")
+                return True, "fake published lease"
+            with patch.object(W.brief, "resumable_cli_source", return_value=True):
+                w._claim_resume = claim_and_resume
+                w.state = {"jobs": [raced]}
+                w._fire_due(now)
+            t.ok(raced["status"] == "skipped" and not w.launcher.calls,
+                 "conversation resumed during claim is never launched again", repr(raced))
 
 
 def run(t):
