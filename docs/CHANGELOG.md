@@ -58,6 +58,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Clicking MICE Hub while already running opens the Hub web page — `hub`
   - *Problem:* Clicking the MICE Hub desktop shortcut while the supervisor was already running exited silently without opening the browser, so users who closed the tab could not reopen the Hub from the shortcut.
   - *Method:* Updated main_python/supervisor.py --open-page to open http://127.0.0.1:<hubPort>/ when another supervisor already holds the lock, and verified in qc/checks/check_supervisor.py.
+- Batch full QC: one full run for all ready PRs, bisect to the PR that breaks it — `tools`
+  - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
+  - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.
+  - *Numbers:* 8 PRs all good 8 runs -> 1; one bad PR in 16: 16 runs -> 7; 3/3 sabotages caught (modelled with T=406 s, fakes only).
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
