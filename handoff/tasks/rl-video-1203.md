@@ -98,6 +98,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 
 - Four reference MP3s fingerprinted (13.58 MB total); manifest contains no expected hashes. Alignment helper now accounts for stream origins and produces camera-to-song as well as camera-to-camera candidates; synthetic audio feature extraction 24 x 10 passed, actual alignment not run.
 
+- Fake reservation failure now fails closed without changing the task, Git calls or launching a worker (1/1). Real reservation is still unimplemented.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

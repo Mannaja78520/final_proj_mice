@@ -181,8 +181,12 @@ class LeaseDispatcher:
         if not self.reserve_conversation_fn:
             self.event("WAIT %s: no verified conversation reservation" % task.name)
             return False
-        conv = self.reserve_conversation_fn(target, task)
-        if not conv or conv.strip().lower().endswith(" dispatch"):
+        try:
+            conv = self.reserve_conversation_fn(target, task)
+        except Exception as e:
+            self.event("WAIT %s: conversation reservation failed (%s)" % (task.name, e))
+            return False
+        if not isinstance(conv, str) or not conv.strip() or conv.strip().lower().endswith(" dispatch"):
             self.event("WAIT %s: conversation id unavailable" % task.name)
             return False
         ok, why = self._claim_and_push(path, new_owner, conv, now)
@@ -216,8 +220,12 @@ class LeaseDispatcher:
         if not self.reserve_conversation_fn:
             self.event("WAIT %s: no verified conversation reservation" % task.name)
             return False
-        conv = self.reserve_conversation_fn(orig, task)
-        if not conv or conv.strip().lower().endswith(" dispatch"):
+        try:
+            conv = self.reserve_conversation_fn(orig, task)
+        except Exception as e:
+            self.event("WAIT %s: conversation reservation failed (%s)" % (task.name, e))
+            return False
+        if not isinstance(conv, str) or not conv.strip() or conv.strip().lower().endswith(" dispatch"):
             self.event("WAIT %s: conversation id unavailable" % task.name)
             return False
         ok, why = self._claim_and_push(path, new_owner, conv, now)
