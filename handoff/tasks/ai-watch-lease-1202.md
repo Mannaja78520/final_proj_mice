@@ -3,8 +3,8 @@
 Owner: gemini
 Branch: claude/ai-watch-lease-1202
 Plan: A53
-Last commit: 94c14a2e
-Updated: 2026-12-02 21:56 +0700
+Last commit: 780c1d35
+Updated: 2026-12-03 03:08 +0700
 Status: doing
 Lease-until: 2026-12-02 22:26 +0700
 Conversation: ed6a5f69-515e-4cab-b329-09acaef4170d
@@ -29,7 +29,7 @@ Done — releasing lease and opening PR with `auto-merge`.
 - Added `qc/checks/check_ai_watch_lease.py` covering ping, reassign/push-rollback/lock, return-after-lease, unclear same-conv ask, and origin-verified done.
 - Proved `check_ai_watch_lease` with `tools/sabotage.py` (4/4 sabotages caught: live-lease return guard, origin-verified done, refused push rollback, ping limit detection on exit 0).
 - Updated `docs/systems.json` + rebuilt `docs/systems/`, added `docs/changelog/entries/2026-12-02-ai-watch-lease.md` + rebuilt `docs/CHANGELOG.md`.
-- Merged `origin/main` (`94c14a2e`), rebuilt `docs/CHANGELOG.md` + `docs/systems/`.
+- Merged `origin/main` (`780c1d35`), rebuilt `docs/CHANGELOG.md` + `docs/systems/`, ran `check_ai_watch check_ai_watch_lease check_changelog check_systems`: 76 passed, 0 failed.
 - Ran targeted QC (`ai_watch`, `ai_watch_lease`, `handoff_lease`, `systems`, `changelog`): 113 passed, 0 failed.
 - Ran full QC (11698 passed, 3 failed) and re-verified all 3 (`handoff_first`, `reports`, `build_split`) + `ai_watch_lease`: 504 passed, 0 failed.
 ## Next
