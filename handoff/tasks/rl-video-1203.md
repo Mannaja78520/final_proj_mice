@@ -22,7 +22,7 @@ QC processes are running elsewhere: avoid heavy GPU and disk experiments. Inspec
 - E:/final_proj/mice/video/README.md: 30 clips; 4 songs, 6 short unknown; per-song audio, 23 Nov cameras not synchronized and labels are backgrounds.
 - handoff/tasks/rl-quality-playlist-1030.md: six prior deliverables and unresolved human/3D/beat and crossing limits; retain old baselines and checkpoints. Prior output requires actual rounded YAML and continuous limits checks before delivery.
 - Main checkout is dirty and behind origin; isolated worktree from origin/main preserves other work. AI_RULES.md absent both main and origin/main.
-- PC assistant keep-running check reports on, but config/ai_watch.json codex auto_resume=false; automatic resume for this desktop chat has not been established. Do not assert it works.
+- PC assistant keep-running check reports on; ai_watch config scans Codex rollout files and auto_resume=false means it must launch the resume itself. No running ai_watch process found and actual desktop-chat detection/resume is unverified; do not assert it works.
 - Voice service PID 45284 occupies GPU; do not stop it. Multiple qc/run_qc.py processes active; avoid heavy processing during QC.
 
 ## Done
@@ -35,4 +35,5 @@ QC processes are running elsewhere: avoid heavy GPU and disk experiments. Inspec
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
 
 ## Blocked
-- None established; no training has run for these inputs yet.
+- Multiple independent QC processes running; follow shared rule and wait before heavy processing. No training or transcription has run for these inputs yet.
+- Watcher is not verified running or connected to this desktop chat; the task exists on branch task/rl-video-1203, not main, so verify discovery before relying on handoff.
