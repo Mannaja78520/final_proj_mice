@@ -25,6 +25,7 @@ Prepare private audio extraction/synchronization and isolated Voice harness whil
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
 | _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | not run | private |
 | _out/rl-video-1203/voice-isolated/faq-preflight.json | synthetic FAQ preflight | done | exact / unmatched / empty cases | private |
+| _out/rl-video-1203/voice-isolated/faq-incomplete-preflight.json | synthetic incomplete and wrong-entity FAQ | done | incorrect blue-room answer for incomplete and red-room questions | private |
 | _out/rl-video-1203/watcher-probe/live-lease-probe.json | live-lease simulation | done | PR #329 attempted forced claim; claim stubbed | private |
 | _out/rl-video-1203/watcher-probe/expired-limit-probe.json | stale-limit simulation | done | past-due job created; no launch | private |
 | _out/rl-video-1203/watcher-probe/task-discovery-probe.json | branch discovery simulation | done | root failed, worktree found target | private |
@@ -48,6 +49,8 @@ Prepare private audio extraction/synchronization and isolated Voice harness whil
 - branch discovery synthetic test: repo-root find_tasks did not find this task and returned six other files; worktree found the named task. _out/rl-video-1203/watcher-probe/task-discovery-probe.json.
 
 - Private audio harness syntax-checked, then 1 synthetic clip hash/extract/HTTP upload passed with a fake recognizer. Candidate alignment recovered +4.0 s on synthetic shifted features; actual clips still unprocessed. Six other_short_clips excluded from camera alignment because they are not established synchronized takes.
+
+- Synthetic FAQ risk: English blue-room FAQ answered "where is" at 0.80 and "where is the red room" at 0.88 with blue-room answer; "where is the blue" 0.87 also answered. This is fixture evidence, not measured Thai clip performance. PR #334 FAQ-strict remains OPEN (head 15510a3e); evaluate its scope without taking its files.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
