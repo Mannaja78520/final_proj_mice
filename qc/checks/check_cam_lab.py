@@ -332,3 +332,18 @@ def run(t):
         probed_modes = live_src.list_modes()
         t.ok(len(probed_modes) == 1 and probed_modes[0].width == 1920,
              "LiveCameraSource.list_modes probes CameraDevice via CamCaps.probe", probed_modes)
+
+        # 10. camera-extras group in config/install_optional.json carries about(th/en) + recommendWhen BRIO|IR
+        from installer.addons import AddonPicker
+        opt_groups = registry.load(F.CODE / "config" / "install_optional.json").get("groups", [])
+        cam_grp = next((g for g in opt_groups if g.get("id") == "camera-extras"), None)
+        t.ok(cam_grp is not None and isinstance(cam_grp.get("about"), dict)
+             and "th" in cam_grp["about"] and "en" in cam_grp["about"]
+             and cam_grp.get("recommendWhen") == {"camera": "BRIO|IR"},
+             "camera-extras group carries th/en about and recommendWhen BRIO|IR", cam_grp)
+        if cam_grp is not None:
+            p_brio = AddonPicker([cam_grp], None, None, "th", ["Logitech BRIO"], "nvidia", tmp_path / "s1.json")
+            p_ir = AddonPicker([cam_grp], None, None, "th", ["FHD IR Camera"], "intel", tmp_path / "s2.json")
+            p_plain = AddonPicker([cam_grp], None, None, "th", ["USB Webcam"], "intel", tmp_path / "s3.json")
+            t.ok(p_brio.recommended(cam_grp) and p_ir.recommended(cam_grp) and not p_plain.recommended(cam_grp),
+                 "AddonPicker recommends camera-extras on BRIO/IR cameras only")

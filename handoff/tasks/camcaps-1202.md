@@ -1,16 +1,16 @@
 # Camera capabilities: use every camera to its best
 
 Owner: claude:camcaps-1202 (cloud thread "Get the most from each camera for face reg")
-Updated: 2026-12-02 23:01
+Updated: 2026-12-02 23:37
 Branch: claude/project-thread-db4sdd   Worktree: E:/final_proj/mice/wt_camcaps (never switch branches in E:/final_proj/mice/mice_system)
-Last commit: 50e9c13e
+Last commit: 1631545c
 Plan: A64-1 (system)
 User order 2026-12-02: capability-driven (use a feature when the camera has it, skip silently when not, never break other cameras),
 config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemini do the coding; Claude reviews.
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Gemini job G (gemini:camcaps-g): Step 7 — merge latest `origin/main` if needed, run ONE full QC (`python qc/run_qc.py --quiet`), open draft PR with the two attribution lines, mark ready + add label `auto-merge`, pull `main` in `E:/final_proj/mice/mice_system`, rebuild (`systems.py build`, `MiceHub.spec` exe), and install `MICE Lab Test` Desktop shortcut pointing to `mice_system`.
+Gemini job G (gemini:camcaps-g): DONE except PR #337 merge + `mice_system` pull/rebuild (blocked by 2 unrelated `origin/main`/PC full-QC blockers, not camcaps code). Draft PR #337 open with attribution lines; `MICE Lab Test.lnk` installed on Desktop for tomorrow's lab session.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -53,14 +53,11 @@ Codex A: codex:12021226-5883. Gemini B: gemini:camcaps-1202 (camcaps: IR + photo
 - Gemini G step 4: fixed `CameraMode` 8-arg + `build_input_args` in `tools/cam_lab.py`; wrote `qc/checks/check_cam_lab.py` (31/31 pass + `sabotage.py` 5/5 caught; `check_installer`+`check_alone_apps`+`check_cam_liveness`+`check_no_console_window` 177/0, simulated fakes).
 - Gemini G step 5: added 4-lang Help (`th`/`en`/`zh`/`ja`) for liveness + lab runner/menu, rebuilt `help.html`, registered `cam_lab`/`lab_menu` in `docs/systems.json`, added `2026-12-02-cam-lab-runner.md`; 14-check targeted QC passed (`647/0`).
 - Gemini G step 6: warmed `buffalo_l` (`ov:GPU.0+ov:NPU`, `detSize=320`, 126 enrolled gallery read-only); `--replay` (`dryrun_20261202` on `brio_faces_b`, 10 distances × 5 modes + 3 spoof + 15 lighting) passed end-to-end (1080p `117.4 px` score `0.609` `p50 ~21 ms`, 4K+2x2 ROI `220.2 px` `p50 ~43 ms`, `results.json` + `summary.md` + `range_chart.png` 61.6 KB); live desk run (`desk_empty_20261202`, laptop `FHD Camera` — BRIO unplugged) caught & fixed `CamCaps.probe(CameraDevice)` bug, then skipped cleanly on `no_face_timeout` with zero crashes. Recorded in `docs/experiments/experiment-records.md`.
+- Gemini G step 7: merged `origin/main` (`698e4215`, commit `665a2f36`), added `about` (th/en) + `recommendWhen` (`BRIO|IR`) to `camera-extras` in `config/install_optional.json`, opened draft PR #337 with 2 attribution lines, installed `C:\Users\manma\Desktop\MICE Lab Test.lnk`. Full QC ran `12,079 passed, 15 failed` (1383.5s): our 5 `check_language` Help failures fixed in `1631545c` (`check_language` + `check_cam_lab` + `check_voice_helper` green); remaining 10 are pre-existing outside camcaps: (1) 8 voice/face-photo failures from `origin/main` PR #325 (`77d33e64`) making `apps/voice/service.py` `Brain.health()` take 7.34 s -> `WinError 10053`, (2) 2 `check_installer` failures from `C:` free space `24.8 GB < 26 GB` (passed earlier at `26.5 GB`, `177/0`). Kept PR #337 draft per Hard Rule 5.
 
 ## Next
-- Gemini job G 'camcaps: lab runner' (user 2026-12-02: finish everything except the real-camera lab test, which is tomorrow; starts after job F exits): new tools/cam_lab.py + config/cam_lab.json (all lists in config): guided lab runner for non-engineers, Thai prompts (th/en). `python tools/cam_lab.py` asks session name; per person (registered or not) and per distance in config [1,2,3,4,5,6,8,10,12,15] m says 'ไปยืนที่ X เมตร หันหน้าเข้ากล้อง แล้วกด Enter', waits for a face (timeout, skip allowed), captures per config mode list (BRIO 1080p30, 4K30 with 2x2 ROI, FOV 65/78/90 via cam_uvc XU; skip modes the camera lacks), runs detect + identify via existing modules (OvSession per-PC verdict, detSize from config/face_openvino.json, Face_Regonize gallery READ-ONLY), records face px, detected, top match + score + margin, latency; then 'ย้ายจุดถัดไปได้'. Then spoof section (phone photo, printout, real face at 0.5-1 m, liveness on via cam_liveness, IR when present) and lighting section (normal / backlight / dim at 2 m, backlight comp + exposure on/off). Saves raw JSON + markdown summary table + chart PNG under .local/cam_lab/<session>/ (never commit images or names; public docs use person A/B). Resume-able. QC check with fakes (fake camera frames + fake gallery), proven by sabotage. Then the rest of open items here: 2 silent XU sabotage cases, check_cam_liveness + sabotage, Help in 4 languages for liveness + lab runner, ONE full QC at the end, draft PR (body starts with the two attribution lines from the earlier task), mark ready + label auto-merge when full QC passes.
-- Job G additions (user 2026-12-02: tomorrow in the lab press one button and testing starts at once, no 2-3 h setup): (a) generic launcher tools/lab_menu.py + config/lab_tests.json (each test = id, names th/en, command, needs[]; adding a test = one config entry); camera lab runner is the first entry; other threads add theirs later. (b) Desktop shortcut 'MICE Lab Test' plus launcher .bat in main_python/launchers that opens the menu; created by a small installer step entry in config/install_optional.json-style data, not by editing install.ps1. (c) Pre-flight inside cam_lab: BRIO present, packages importable, models present, Face_Regonize gallery reachable; anything missing is fixed automatically or shown in plain Thai with the fix, never a stack trace. (d) Tonight: install everything on this PC, pre-download/warm models, DRY-RUN the whole lab flow end to end with --replay using the BRIO bursts already captured in .local (fake prompts auto-answered), plus one live run with the BRIO at the desk without a person (expect skips, no crash); write the dry-run result into this task file. Merge with auto-merge after ONE full QC, then pull main on the PC and rebuild what CLAUDE.md says needs rebuilding, so tomorrow needs nothing.
-- Job G addition (PR #321 on main): config/install_optional.json groups now carry 'about' ({en,th} plain words) and 'recommendWhen' ({camera: 'BRIO|IR'}); the installer offers the group and pre-ticks it on machines with a BRIO or IR camera. When merging origin/main, keep main's file header and put our camera-extras group there with id, name, about en/th, pip, imports, windowsOnly true, recommendWhen {camera: 'BRIO|IR'}; check the installer's own QC check for the group still passes.
-Claude: run `python tools/systems.py build`, `python tools/changelog.py build`, `python qc/run_qc.py --quiet check_cam_ir check_photo_mode check_app_modes check_systems check_changelog check_handoff_first`.
-Gemini job A: write camera_profiles.json + cam_caps.py, wire cam_relay.py + faces.json, add check_cam_caps.py + sabotage proof, register systems + changelog.
-Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full QC once, PR ready + label auto-merge.
+- Once `origin/main` fixes `Brain.health()` 7.34s slowdown (PR #325) and `C:` has >= 26 GB free: merge `origin/main`, run ONE full QC (`python qc/run_qc.py --quiet`), mark PR #337 ready + add `auto-merge`, then pull `main` in `E:/final_proj/mice/mice_system`, run `python tools/systems.py build`, `python -m PyInstaller --clean --noconfirm MiceHub.spec`, and `python tools/lab_menu.py --install-shortcut` to point Desktop shortcut to `mice_system`.
+- Tomorrow in the lab: double-click `MICE Lab Test` on Desktop (works now!) -> choose `[1]` with Logitech BRIO plugged in and human volunteers (distance 1-15 m, spoof, lighting).
 
 ## Installer needs (for the installer thread; camera extras, all Windows-only, every item optional, skip silently when missing)
 - pip: `comtypes`, `pygrabber` (DirectShow UVC controls + BRIO extension unit in main_python/cam_uvc.py, cam_xu.py)
@@ -119,9 +116,12 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | tools/lab_menu.py | Job G generic lab menu launcher + shortcut helper | done | check_cam_lab 31/31 + sabotage 5/5 (simulated) | db9f860d |
 | config/extra_launchers.json | Job G add MICE Lab Test.bat entry | done | check_alone_apps pass | db9f860d |
 | main_python/launchers/MICE Lab Test.bat | Job G generated launcher via make_launchers.py | done | check_alone_apps + check_cam_lab pass | db9f860d |
-| config/install_optional.json | Job G optional shortcuts list (MICE Lab Test) | done | check_installer + check_cam_lab pass | db9f860d |
+| config/install_optional.json | Job G camera-extras about/recommendWhen(BRIO\|IR) + shortcuts | done | check_cam_lab + AddonPicker pass | this checkpoint |
 | tools/installer/steps.py | Job G read optional shortcuts from install_optional.json | done | check_installer pass | db9f860d |
 | qc/checks/check_cam_lab.py | Job G fake-frame/gallery QC for cam_lab + lab_menu | done | 31/31 pass + sabotage 5/5 caught (simulated) | 37975b3f |
 | docs/systems/qc.md | Job G rebuilt qc subsystem header (lab_menu) | done | check_systems pass (647/0) | this checkpoint |
 | docs/changelog/entries/2026-12-02-cam-lab-runner.md | Job G changelog entry | done | check_changelog pass (647/0) | a28aca80 |
-| docs/experiments/experiment-records.md | Job G append replay + live desk dry-run results | done | full QC pending | this checkpoint |
+| docs/experiments/experiment-records.md | Job G append replay + live desk dry-run results | done | merged origin/main cleanly | 665a2f36 |
+| shared/web/lang/help/en.json | Job C+G Help translations inside strings dict | done | check_language pass | 1631545c |
+| shared/web/lang/help/zh.json | Job C+G Help translations inside strings dict | done | check_language pass | 1631545c |
+| shared/web/lang/help/ja.json | Job C+G Help translations inside strings dict | done | check_language pass | 1631545c |

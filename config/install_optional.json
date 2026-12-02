@@ -17,7 +17,15 @@
     // No winget item: the BRIO field of view works with no Logitech software.
     {
       "id": "camera-extras",
-      "name": "Camera extras (BRIO field of view, IR camera)",
+      "name": {
+        "th": "ตัวเสริมกล้อง (ปรับมุมมอง BRIO และกล้องอินฟราเรด)",
+        "en": "Camera extras (BRIO field of view, IR camera)"
+      },
+      "about": {
+        "th": "ช่วยให้ปรับมุมมอง 90/78/65 องศาของกล้อง Logitech BRIO และอ่านภาพกล้องอินฟราเรดได้โดยไม่ต้องลงโปรแกรมเพิ่ม",
+        "en": "Enables Logitech BRIO 90/78/65 deg field-of-view control and built-in IR camera reading without vendor software"
+      },
+      "recommendWhen": { "camera": "BRIO|IR" },
       "pip": ["comtypes", "pygrabber", "winrt-runtime", "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections",
               "winrt-Windows.Devices.Enumeration", "winrt-Windows.Media.Capture", "winrt-Windows.Media.Capture.Frames",
               "winrt-Windows.Storage.Streams", "winrt-Windows.Graphics.Imaging"],
