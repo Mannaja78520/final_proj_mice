@@ -22,18 +22,17 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config" / "stt_openvino.json"
 LOG = ROOT / ".local" / "voice" / "stt_openvino.log"
 sys.path.insert(0, str(ROOT / "main_python"))
-from resource_hardware import driver_identity, openvino_devices as devices
-
+from resource_hardware import driver_identity, load_profiles, openvino_devices as devices
 
 
 def load_config(path=CONFIG):
     sys.path.insert(0, str(ROOT / "tools"))
     from registry import strip_jsonc
-    from ai_jobs import load_jobs
+    from ai_jobs import load_jobs, openvino_stt_candidates
 
     cfg = json.loads(strip_jsonc(Path(path).read_text(encoding="utf-8")))
     job = load_jobs(ROOT)["jobs"]["stt"]
-    cfg.update(candidates=job["candidates"], **job["tolerance"])
+    cfg.update(candidates=openvino_stt_candidates(load_profiles()), **job["tolerance"])
     return cfg
 
 

@@ -11,7 +11,7 @@ PC_ROOT = next((p.parent for p in ROOT.parents if p.name == ".claude"), ROOT)
 
 @contextmanager
 def timing_lock(name, path=None, delay=10, sleep=time.sleep):
-    path = Path(path or os.environ.get("MICE_BENCH_LOCK") or PC_ROOT / ".local/perf/BENCH_LOCK")
+    path = Path(path or PC_ROOT / ".local/perf/BENCH_LOCK")
     path.parent.mkdir(parents=True, exist_ok=True)
     owner = f"{name} pid={os.getpid()} {datetime.now().astimezone().isoformat()}\n"
     while True:

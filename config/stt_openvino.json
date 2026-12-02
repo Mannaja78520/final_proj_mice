@@ -7,7 +7,7 @@
   // The NPU only takes beam 1 there and fell below (0.653). So nothing is assumed: each PC
   // measures once (tools/stt_ov_bench.py, started in the background by the Voice) and uses a
   // candidate only if it is at least as accurate AND faster than the path it replaces.
-  // A new model = a new row under "models"; a new chip = a new row under "candidates".
+  // A new model = a new row under "models"; a new chip = a candidate in config/hardware_profiles.json.
   "models": {
     "Thaweewat/whisper-th-medium-ct2": {
       // The ct2 model was converted from this repo BEFORE its main branch was replaced
@@ -26,7 +26,7 @@
                   "no_repeat_ngram_size": 4 },
   // The Voice's Thai context prompt is not sent: a test prompt dropped similarity to 0.508.
   "usePrompt": false,
-  // Candidates and exact-match tolerance are in config/ai_jobs.json.
+  // Candidates are in config/hardware_profiles.json. Acceptance is in config/ai_jobs.json.
   // OpenVINO also lists NVIDIA adapters, which this GPU plugin does not support.
   "deviceNameMust": ["intel"],
   // The measurement: Thai speech clips shipped in git (edge-tts Premwadee, 7 clips, ~40 s),

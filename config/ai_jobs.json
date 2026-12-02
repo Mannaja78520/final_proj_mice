@@ -1,28 +1,6 @@
 {
   "startDelaySeconds": 60,
   "refreshSeconds": 300,
-  "runtimes": {
-    "cuda": {
-      "hardware": [
-        "nvidia"
-      ],
-      "packages": [
-        "nvidia-cublas-cu12",
-        "nvidia-cudnn-cu12"
-      ]
-    },
-    "openvino": {
-      "hardware": [
-        "intel",
-        "intel-npu"
-      ],
-      "packages": [
-        "openvino==2026.5.0",
-        "openvino-genai==2026.5.0.0",
-        "openvino-tokenizers==2026.5.0.0"
-      ]
-    }
-  },
   "jobs": {
     "stt": {
       "fallback": "cpu",
@@ -33,20 +11,6 @@
         "{model}"
       ],
       "verdict": ".local/voice/stt_openvino.json",
-      "candidates": [
-        {
-          "device": "GPU",
-          "beams": 5
-        },
-        {
-          "device": "GPU",
-          "beams": 1
-        },
-        {
-          "device": "NPU",
-          "beams": 1
-        }
-      ],
       "tolerance": {
         "exactSlack": 1,
         "minimumGain": 0.02
@@ -61,7 +25,6 @@
         "auto"
       ],
       "verdict": ".local/face/face_openvino.json",
-      "candidates": "freeOrder",
       "tolerance": "tolerance",
       "managed": false
     },
@@ -72,10 +35,6 @@
         "--bench"
       ],
       "verdict": ".local/ollama_backend.json",
-      "candidates": [
-        "cpu",
-        "integrated-gpu"
-      ],
       "tolerance": {
         "minimumGain": 0.02
       }

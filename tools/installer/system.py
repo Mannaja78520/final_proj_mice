@@ -181,13 +181,9 @@ class Hardware:
     """What this PC has: CPU, memory, GPU makers. Pure reading; the choice lives in steps.Hardware."""
 
     def probe(self):
-        sys.path.insert(0, str(CODE / "main_python"))
-        from resource_hardware import inventory
-
-        devices = inventory()
+        gpus = self._gpus()
         return {"cpu": self._cpu(), "threads": os.cpu_count() or 1, "ramGB": round(self._ram_gb(), 1),
-                "gpus": [d for d in devices if d["kind"] == "gpu"], "aiDevices": devices,
-                "nvidiaSmi": bool(self._nvidia_vram())}
+                "gpus": gpus, "nvidiaSmi": bool(self._nvidia_vram())}
 
     @staticmethod
     def _powershell(expr):
@@ -235,6 +231,13 @@ class Hardware:
             return max(float(x) for x in out.split()) / 1024.0
         except (OSError, ValueError, subprocess.SubprocessError):
             return 0.0
+
+    def _gpus(self):
+        """[{name, vendor}] from the hub's own table (config/gpu_vendors.json): one source of truth."""
+        sys.path.insert(0, str(CODE / "main_python"))
+        import resource_hardware as hw
+        found = hw.classify_adapters(hw.adapter_names(), hw.load_vendors())
+        return [{"name": g["name"], "vendor": g["vendor"], "cudaRuntime": g.get("cudaRuntime", False)} for g in found]
 
     def vram_nvidia(self):
         return self._nvidia_vram()

@@ -1,4 +1,4 @@
-"""Small cached capability probes. Never import an AI library or open a device."""
+"""Shared hardware inventory and optional runtime capability discovery."""
 import json
 import platform
 import os
@@ -11,7 +11,9 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-VENDORS = Path(__file__).resolve().parent.parent / "config" / "gpu_vendors.json"
+CONFIG = Path(__file__).resolve().parents[1] / "config"
+VENDORS = CONFIG / "gpu_vendors.json"
+PROFILES = CONFIG / "hardware_profiles.json"
 
 
 def load_vendors(path=None):
@@ -41,7 +43,6 @@ def classify_adapters(names, table=None):
     return out
 
 
-
 def windows_devices():
     """Read present Windows display and accelerator PnP records, with their drivers."""
     if os.name != "nt":
@@ -49,16 +50,17 @@ def windows_devices():
     try:
         result = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
+             "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false);"
              "$ids = (Get-PnpDevice -PresentOnly -ErrorAction Stop).InstanceId;"
              "Get-CimInstance Win32_PnPSignedDriver | Where-Object {"
              " $_.DeviceID -in $ids -and ($_.DeviceClass -eq 'DISPLAY' -or"
              " $_.DeviceName -match 'Intel.*(?:AI Boost|Neural Processing Unit|NPU)')"
              "} | Select-Object DeviceName,DeviceClass,DriverVersion | ConvertTo-Json -Compress"],
-            capture_output=True, text=True, timeout=15,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=15,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True,
         )
         rows = json.loads(result.stdout) if result.stdout.strip() else []
-        return [rows] if isinstance(rows, dict) else rows
+        return [rows] if isinstance(rows, dict) else rows or []
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
 
@@ -73,8 +75,9 @@ def inventory(rows=None, cuda_visible=None, table=None):
         driver = row.get("DriverVersion") or ""
         if not name:
             continue
-        if row.get("DeviceClass", "").lower() != "display":
-            adapters.append({"name": name, "vendor": "intel", "kind": "npu", "driver": driver})
+        if (row.get("DeviceClass") or "").lower() != "display":
+            if re.search(r"Intel.*(?:AI Boost|Neural Processing Unit|NPU)", name, re.I):
+                adapters.append({"name": name, "vendor": "intel", "kind": "npu", "driver": driver})
             continue
         for gpu in classify_adapters([name], table):
             adapters.append(dict(gpu, kind="gpu", driver=driver))
@@ -82,6 +85,28 @@ def inventory(rows=None, cuda_visible=None, table=None):
     if visible is not None and visible.strip() in ("", "-1"):
         adapters = [gpu for gpu in adapters if not gpu.get("cudaRuntime")]
     return adapters
+
+
+def load_profiles(path=PROFILES):
+    """Return selectable hardware profiles, keyed by installer profile ID."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def suggest_profile(adapters=None, profiles=None):
+    """Choose the first matching profile, independent of installed AI libraries."""
+    adapters = inventory() if adapters is None else adapters
+    profiles = load_profiles() if profiles is None else profiles
+    for profile_id, profile in profiles.items():
+        match = profile["match"]
+        for adapter in adapters:
+            tier = "integrated" if adapter.get("integrated") or adapter["kind"] == "npu" else "discrete"
+            if adapter["vendor"] == match["vendor"] and match["tier"] in ("any", tier):
+                # The NUC profile is for computers without a separate graphics card.
+                if match["tier"] != "integrated" or not any(
+                    a["kind"] == "gpu" and not a.get("integrated") for a in adapters
+                ):
+                    return profile_id
+    return "cpu"
 
 
 def adapter_names():

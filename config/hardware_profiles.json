@@ -1,0 +1,192 @@
+{
+  "nvidia": {
+    "id": "nvidia",
+    "match": {
+      "vendor": "nvidia",
+      "tier": "any"
+    },
+    "runtimes": [
+      "cuda"
+    ],
+    "pipExtras": [
+      "nvidia-cublas-cu12",
+      "nvidia-cudnn-cu12"
+    ],
+    "drivers": [
+      {
+        "note": "Install the NVIDIA graphics driver for this GPU.",
+        "url": "https://www.nvidia.com/en-us/drivers/"
+      }
+    ],
+    "approxGB": 2,
+    "name": {
+      "th": "พีซี NVIDIA",
+      "en": "NVIDIA PC",
+      "zh": "NVIDIA 电脑",
+      "ja": "NVIDIA 搭載 PC"
+    },
+    "description": {
+      "th": "ใช้ CUDA สำหรับการรู้จำเสียงและคำตอบในเครื่อง",
+      "en": "Use CUDA for speech recognition and local answers.",
+      "zh": "使用 CUDA 进行语音识别和本地问答。",
+      "ja": "音声認識とローカル応答に CUDA を使います。"
+    },
+    "jobs": {
+      "stt": [
+        {
+          "device": "cuda"
+        }
+      ],
+      "face_det": [
+        "partner-default"
+      ],
+      "face_embed": [
+        "partner-default"
+      ],
+      "llm": [
+        "cuda",
+        "cpu"
+      ]
+    }
+  },
+  "amd": {
+    "id": "amd",
+    "match": {
+      "vendor": "amd",
+      "tier": "any"
+    },
+    "runtimes": [],
+    "pipExtras": [],
+    "drivers": [
+      {
+        "note": "Install the Radeon graphics driver for this GPU.",
+        "url": "https://www.amd.com/en/support/download/drivers.html"
+      }
+    ],
+    "approxGB": 0,
+    "name": {
+      "th": "พีซี AMD",
+      "en": "AMD PC",
+      "zh": "AMD 电脑",
+      "ja": "AMD 搭載 PC"
+    },
+    "description": {
+      "th": "Ollama ใช้กราฟิก Radeon ได้เมื่อรองรับ",
+      "en": "Ollama can use supported Radeon graphics.",
+      "zh": "Ollama 可使用受支持的 Radeon 显卡。",
+      "ja": "Ollama は対応する Radeon グラフィックスを使えます。"
+    },
+    "jobs": {
+      "stt": [],
+      "face_det": [
+        "partner-default"
+      ],
+      "face_embed": [
+        "partner-default"
+      ],
+      "llm": [
+        "gpu",
+        "cpu"
+      ]
+    }
+  },
+  "intel-nuc": {
+    "id": "intel-nuc",
+    "match": {
+      "vendor": "intel",
+      "tier": "integrated"
+    },
+    "runtimes": [
+      "openvino"
+    ],
+    "pipExtras": [
+      "openvino==2026.5.0",
+      "openvino-genai==2026.5.0.0",
+      "openvino-tokenizers==2026.5.0.0"
+    ],
+    "drivers": [
+      {
+        "note": "Install the graphics and NPU drivers that match this Intel system.",
+        "url": "https://www.intel.com/content/www/us/en/download-center/home.html"
+      }
+    ],
+    "approxGB": 8,
+    "name": {
+      "th": "Intel NUC",
+      "en": "Intel NUC",
+      "zh": "Intel NUC",
+      "ja": "Intel NUC"
+    },
+    "description": {
+      "th": "ทดสอบกราฟิกในตัวและชิป AI แล้วเลือกอุปกรณ์ที่เหมาะกับเครื่อง",
+      "en": "Test the built-in graphics and AI chip to find the best device for this PC.",
+      "zh": "测试集成显卡和 AI 芯片，为此电脑选择合适的设备。",
+      "ja": "内蔵グラフィックスと AI チップを測定し、この PC に合うデバイスを選びます。"
+    },
+    "jobs": {
+      "stt": [
+        {
+          "device": "GPU",
+          "beams": 5
+        },
+        {
+          "device": "GPU",
+          "beams": 1
+        },
+        {
+          "device": "NPU",
+          "beams": 1
+        }
+      ],
+      "face_det": [
+        "GPU",
+        "NPU",
+        "CPU"
+      ],
+      "face_embed": [
+        "GPU",
+        "NPU",
+        "CPU"
+      ],
+      "llm": [
+        "gpu",
+        "cpu"
+      ]
+    }
+  },
+  "cpu": {
+    "id": "cpu",
+    "match": {
+      "vendor": "none",
+      "tier": "none"
+    },
+    "runtimes": [],
+    "pipExtras": [],
+    "drivers": [],
+    "approxGB": 0,
+    "name": {
+      "th": "ใช้ CPU เท่านั้น",
+      "en": "CPU only",
+      "zh": "仅使用 CPU",
+      "ja": "CPU のみ"
+    },
+    "description": {
+      "th": "ใช้โปรเซสเซอร์และไม่ติดตั้งรันไทม์เร่งความเร็วเพิ่ม",
+      "en": "Use the processor with no extra acceleration packages.",
+      "zh": "使用处理器，无需安装额外的加速软件包。",
+      "ja": "追加のアクセラレーションパッケージを入れずに CPU を使います。"
+    },
+    "jobs": {
+      "stt": [],
+      "face_det": [
+        "CPU"
+      ],
+      "face_embed": [
+        "CPU"
+      ],
+      "llm": [
+        "cpu"
+      ]
+    }
+  }
+}

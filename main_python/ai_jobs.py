@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from resource_hardware import inventory, openvino_devices
+from resource_hardware import inventory, load_profiles, openvino_devices, suggest_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS = ".local/ai_jobs_status.json"
@@ -16,11 +16,10 @@ def load_jobs(root=ROOT):
     return json.loads((Path(root) / "config/ai_jobs.json").read_text(encoding="utf-8"))
 
 
-def runtime_packages(registry, adapters):
-    hardware = {"intel-npu" if adapter.get("kind") == "npu" else adapter["vendor"] for adapter in adapters}
-    return list(dict.fromkeys(package for runtime in registry["runtimes"].values()
-                              if hardware.intersection(runtime["hardware"])
-                              for package in runtime["packages"]))
+def openvino_stt_candidates(profiles):
+    """OpenVINO candidates for the manual benchmark and on-device verdict reader."""
+    return [candidate for profile in profiles.values() if "openvino" in profile["runtimes"]
+            for candidate in profile["jobs"]["stt"]]
 
 
 def command(root, job, model=""):
@@ -42,28 +41,31 @@ class AiJobs:
         self.root = Path(root)
         self.log = log
 
-    def stt(self, job, adapters):
+    def stt(self, job, profile):
         import ov_whisper
 
+        candidates = profile["jobs"]["stt"]
+        if any(candidate["device"] == "cuda" for candidate in candidates):
+            return {"device": "cuda", "reason": "hardware"}, []
+        if not candidates:
+            return {"device": job["fallback"], "reason": "fallback"}, []
         cfg = ov_whisper.load_config(self.root / job["config"])
         version, devices = openvino_devices()
-        wanted = {candidate["device"] for candidate in job["candidates"]}
+        wanted = {candidate["device"] for candidate in candidates}
         available = [
             (device, name) for device, name in devices
             if device.split(".")[0] in wanted and ov_whisper.usable(cfg, device, name)
         ]
-        status = {"device": "cuda" if any(a.get("cudaRuntime") for a in adapters) else job["fallback"],
-                  "reason": "hardware" if any(a.get("cudaRuntime") for a in adapters) else "fallback",
+        status = {"device": job["fallback"], "reason": "fallback",
                   "openvino": available, "version": version}
         queue = []
         verdicts = ov_whisper.Verdicts(self.root / job["verdict"])
         for model in cfg["models"]:
             row = verdicts.get(model) or {}
-            valid = row.get("key") == ov_whisper.key(cfg, model, version, devices)
+            valid = bool(row) and row.get("key") == ov_whisper.key(cfg, model, version, devices)
             picked = ov_whisper.choice(model, cfg, verdicts, lambda: (version, devices)) if valid else None
             if valid and "choice" in row and (not row["choice"] or picked):
-                if status["device"] != "cuda":
-                    status.update(device=picked["device"] if picked else "cpu", reason="measured")
+                status.update(device=picked["device"] if picked else job["fallback"], reason="measured")
                 metrics = [row.get("bar", {}), *row.get("tried", [])]
                 p95s = [f"{m.get('device', 'CPU')} p95 {m['p95Seconds']:.3f} s"
                         for m in metrics if "p95Seconds" in m]
@@ -72,8 +74,7 @@ class AiJobs:
                 retry = float(cfg.get("retryHours", 6)) * 3600
                 if not valid or time.time() - float(row.get("startedAt") or 0) >= retry:
                     queue.append(command(self.root, job, model))
-                if status["device"] != "cuda":
-                    status.update(reason="pending")
+                status.update(reason="pending")
                 if valid and row.get("why"):
                     status.update(detail=row["why"])
         return status, queue
@@ -95,18 +96,23 @@ class AiJobs:
 
     def plan(self, registry):
         adapters = inventory()
+        profiles = load_profiles(self.root / "config/hardware_profiles.json")
+        profile_id = suggest_profile(adapters, profiles)
         jobs, queue = {}, []
         for name, job in registry["jobs"].items():
             if job.get("managed", True) is False:
                 jobs[name] = {"device": job["fallback"], "reason": "partner"}
                 continue
             try:
-                status, commands = getattr(self, name)(job, adapters)
+                if name == "stt":
+                    status, commands = self.stt(job, profiles[profile_id])
+                else:
+                    status, commands = self.llm(job, adapters)
             except (OSError, ValueError, KeyError, ImportError) as exc:
                 status, commands = {"device": job["fallback"], "reason": "unavailable", "detail": str(exc)}, []
             jobs[name] = status
             queue.extend(commands)
-        return {"jobs": jobs, "adapters": adapters}, queue
+        return {"jobs": jobs, "adapters": adapters, "profile": profile_id}, queue
 
     def run(self, stop):
         sys.path.insert(0, str(self.root / "tools"))

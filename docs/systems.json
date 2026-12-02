@@ -24,7 +24,7 @@
      "names": ["jobsched", "Scheduler", "_gpu(", "/api/scheduler"],
      "checks": ["check_job_scheduler*"], "depends": []},
     {"id": "hub-resources", "summary": "Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, next-load Voice budgets and independent client display choices.",
-     "files": ["main_python/resource_policy.py", "main_python/resource_hardware.py", "main_python/resource_settings.py", "main_python/hub_api_resources.py", "config/resource_policy.json", "main_python/ai_jobs.py", "config/ai_jobs.json"],
+     "files": ["main_python/resource_policy.py", "main_python/resource_hardware.py", "main_python/resource_settings.py", "main_python/hub_api_resources.py", "config/resource_policy.json", "main_python/ai_jobs.py", "config/ai_jobs.json", "config/hardware_profiles.json"],
      "names": ["/api/resources", "ResourcePolicy", "VoiceResources", "MiceResources"],
      "checks": ["check_resource_policy*", "check_ai_jobs"], "depends": ["hub-auth"]},
     {"id": "hub", "summary": "The hub program: HTTP server, the device routes (dev, modules, USB proxy, pairing, robot proxy), startup. Split into hub-* systems (A26-76, A26-93).",
@@ -243,7 +243,7 @@
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
-               "tools/handoff.py", "tools/memory.py", "HANDOFF.md", "handoff/"],
+               "tools/handoff.py", "tools/memory.py", "tools/codex_dispatch.py", "HANDOFF.md", "handoff/"],
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
