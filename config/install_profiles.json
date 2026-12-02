@@ -1,0 +1,43 @@
+{
+  // MACHINE PROFILES for the installer (user 2026-12-02: let the person pick the kind of PC and
+  // install only what that kind needs; easy to add one later). One entry = one choice in the menu.
+  // A new profile is: an entry here + its words in config/install_text.json
+  // (profile_<id>_name / _for / _gets, th and en) + a line in the Help "Install" page.
+  // Read by tools/installer/profiles.py. The hardware thread's config/hardware_profiles.json
+  // (same ids) is merged OVER this when it exists: its runtimes, pipExtras, drivers, approxGB
+  // and match win, so there is ONE source for what a kind of hardware needs.
+  // This file keeps only the installer's own packaging: which Ollama pack, the mode the
+  // friend face app is set up in, the plan line shown to the person.
+  "askSeconds": 60,                       // the menu waits this long, then takes the suggestion (unattended installs)
+  "profiles": [
+    { "id": "nvidia",
+      // NVIDIA card with 4 GB or more: the voice and the AI use the card
+      "match": { "vendor": "nvidia", "tier": "gpu" },
+      "vendor": "nvidia", "tier": "gpu", "faceMode": "gpu",
+      "ollamaPacks": ["ollama"], "diskKey": "ollamaGpu",
+      "runtimes": ["cuda"],
+      // Whisper needs the CUDA libraries; apps/voice/service.py finds them in site-packages
+      "pipExtras": ["nvidia-cublas-cu12", "nvidia-cudnn-cu12"] },
+    { "id": "amd",
+      "match": { "vendor": "amd", "tier": "gpu-other" },
+      "vendor": "amd", "tier": "gpu-other", "faceMode": "cpu",
+      "ollamaPacks": ["ollama", "ollamaAmd"], "diskKey": "ollamaGpu",
+      // NOT TESTED on real AMD hardware yet (user 2026-12-02): the plan follows Ollama's own AMD
+      // pack; the menu, the install log and the Help say so. Drop "untested" once a lab run passed.
+      "untested": true,
+      "runtimes": ["rocm"], "pipExtras": [] },
+    { "id": "intel-nuc",
+      // Intel processor with built-in graphics and maybe an NPU, no separate card (MSI Cubi NUC AI, Core Ultra)
+      "match": { "vendor": "intel", "tier": "igpu" },
+      "vendor": "intel", "tier": "igpu", "faceMode": "cpu",
+      "ollamaPacks": ["ollama"], "diskKey": "ollamaCpu",
+      // versions as in requirements-openvino-export.txt; the speech and face jobs pick iGPU/NPU/CPU by measuring
+      "runtimes": ["openvino"], "pipExtras": ["openvino==2026.5.0", "openvino-genai==2026.5.0.0", "openvino-tokenizers==2026.5.0.0"] },
+    { "id": "cpu",
+      // no separate card, or one too small: the processor does everything
+      "match": { "vendor": "none", "tier": "cpu" },
+      "vendor": "none", "tier": "cpu", "faceMode": "cpu",
+      "ollamaPacks": ["ollama"], "diskKey": "ollamaCpu",
+      "runtimes": [], "pipExtras": [] }
+  ]
+}

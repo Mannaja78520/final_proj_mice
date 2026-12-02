@@ -43,3 +43,4 @@ HOW TO READ (tokens are paid):
 - Never re-read a file already read or just edited.
 - Logs: print the failing line only (tail / grep), never the full run.
 - Moving code: write a script that moves exact lines; do not retype it.
+- Records: every test/experiment/measurement adds raw numbers + setup + date + verdict to docs/experiments/experiment-records.md; every fix needs a QC check proven by tools/sabotage.py.
