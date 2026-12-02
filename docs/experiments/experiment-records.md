@@ -2441,3 +2441,10 @@ Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = 
 
 Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
 Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
+
+## 2026-12-02 - Voice health slow after hardware auto-pick (#325) - fixed by a device cache
+
+Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.health()` took 7.34 s, the hub dropped the socket (WinError 10053), 8 voice/face-photo full-QC failures. Cause traced in code: `Capabilities.detect()` -> `adapter_names()` -> `inventory()` -> `windows_devices()`, now a Get-PnpDevice + Win32_PnPSignedDriver PowerShell query, run on every 30 s snapshot inside health (before #325 it was a 1-line Win32_VideoController query).
+Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
+Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
+Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
