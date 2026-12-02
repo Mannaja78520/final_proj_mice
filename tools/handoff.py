@@ -4,6 +4,12 @@
     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
+    python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
+    python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
+    python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
+    python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
+    python tools/handoff.py board [--write]       the status board (one line per task); --write puts it into HANDOFF.md
+    Leases, the resume rule and the board: tools/handoff_lease.py.
 
 WHY one file per task (user 2026-10-21): one shared handoff got conflicting
 edits when several agents worked at once, and a new AI spent its first turns
@@ -103,10 +109,102 @@ def cmd_done(name):
     print("removed", _shown(path), "- commit it with the work that finished it")
 
 
+
+
+def _lease():
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import handoff_lease
+    return handoff_lease
+
+
+def _git(*args):
+    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True)
+
+
+def _branch_head(branch):
+    return _git("rev-parse", "origin/" + branch).stdout.strip() or None
+
+
+def task_lease(path):
+    return fields(path.read_text(encoding="utf-8")).get("Lease-until", "")
+
+
+def lease_cmd(argv):
+    """check | claim | renew | release | board: thin shell over tools/handoff_lease.py (the logic lives there)."""
+    import argparse
+    L = _lease()
+    ap = argparse.ArgumentParser(prog="handoff.py")
+    ap.add_argument("act", choices=["check", "claim", "renew", "release", "board"])
+    ap.add_argument("name", nargs="?")
+    ap.add_argument("--agent", default=os.environ.get("MICE_AGENT", ""))
+    ap.add_argument("--seen", default="")
+    ap.add_argument("--conversation", default="")
+    ap.add_argument("--minutes", type=int, default=L.LEASE_MIN)
+    ap.add_argument("--push", action="store_true")
+    ap.add_argument("--done", action="store_true")
+    ap.add_argument("--write", action="store_true")
+    a = ap.parse_args(argv)
+    now = datetime.datetime.now().astimezone()
+    if a.act == "board":
+        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted(TASKS.glob("*.md"))]
+        block = L.board(tasks, now, lambda t: L.on_origin(t.last_commit, t.branch))
+        if a.write:
+            hp = ROOT / "HANDOFF.md"
+            write(hp, L.put_board(hp.read_text(encoding="utf-8"), block))
+            print("board written to HANDOFF.md")
+        else:
+            print(block)
+        return
+    if not a.name or not a.agent:
+        sys.exit("needs <name> and --agent (or MICE_AGENT)")
+    path = task_path(a.name)
+    task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+    done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
+    if a.act == "check":
+        code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
+        print(code, "-", why)
+        sys.exit(0 if code in ("CONTINUE", "CLAIM") else 3)
+    if a.act == "claim":
+        code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
+        if code not in ("CLAIM", "CONTINUE"):
+            sys.exit("not claimed: %s - %s" % (code, why))
+        lock = ROOT / ".local" / "handoff_locks" / (path.stem + ".lock")        # one claimer at a time on this PC
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            sys.exit("not claimed: another claim of %s is in progress right now" % path.stem)
+        try:
+            old = path.read_text(encoding="utf-8")
+            write(path, L.claim(old, a.agent, now, a.conversation, a.minutes))
+            if a.push:
+                _git("add", str(path))
+                _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent))
+                if _git("push").returncode != 0:                              # lost the race on the remote: undo, back off
+                    _git("reset", "--soft", "HEAD~1")
+                    write(path, old)
+                    sys.exit("not claimed: the push was refused (someone else wrote first); git fetch and run check again")
+        finally:
+            os.close(fd)
+            lock.unlink()
+        print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
+        return
+    if task.owner and task.owner != a.agent:
+        sys.exit("%s is owned by %s, not %s" % (path.stem, task.owner, a.agent))
+    if a.act == "renew":
+        write(path, L.claim(task.text, a.agent, now, task.f.get("Conversation", ""), a.minutes))
+        print("%s renewed until %s" % (path.stem, task_lease(path)))
+    else:
+        write(path, L.release(task.text, now, a.done))
+        print("%s released%s" % (path.stem, " (done)" if a.done else ""))
+
+
 def main(argv):
     usage = __doc__.split("\n\n", 2)[1]
     if not argv:
         sys.exit(usage)
+    if argv[0] in ("check", "claim", "renew", "release", "board"):
+        return lease_cmd(argv)
     act, rest = argv[0], argv[1:]
     if act == "list" and not rest:
         cmd_list()

@@ -102,6 +102,28 @@ def nap(w, stop):
         time.sleep(max(0.05, min(step, end - time.time())))
 
 
+def refresh_board(w):
+    """Each tick: write the lease board to .local/handoff_board.md (never HANDOFF.md of the PC checkout: that file is committed
+    through PRs with `handoff.py board --write`) and log every task that turned LOST (owner's lease ran out while doing)."""
+    try:
+        root = Path(__file__).resolve().parent.parent
+        sys.path.insert(0, str(root / "tools"))
+        import datetime
+        import handoff_lease as L
+        now = datetime.datetime.now().astimezone()
+        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted((root / "handoff" / "tasks").glob("*.md"))]
+        out = root / ".local" / "handoff_board.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        before = out.read_text(encoding="utf-8") if out.exists() else ""
+        out.write_text(L.board(tasks, now), encoding="utf-8")
+        for t in tasks:
+            line = L.board_line(t, now)
+            if line.startswith("LOST") and line not in before:
+                w.event("LOST task %s: owner %s, lease ended %s" % (t.name, t.owner, t.f.get("Lease-until")))
+    except Exception as e:                                       # noqa: BLE001 - the board must never stop the watcher
+        w.event("BOARD ERROR %r" % e)
+
+
 def cmd_run(args):
     w = make(args)
     pidf, stop = w.out / "watcher.pid", w.out / "stop"
@@ -118,6 +140,7 @@ def cmd_run(args):
         while not stop.exists():
             try:
                 w.tick()
+                refresh_board(w)
             except Exception as e:  # a bad line must not kill the watcher
                 w.event("ERROR %r" % e)
                 w.save()
