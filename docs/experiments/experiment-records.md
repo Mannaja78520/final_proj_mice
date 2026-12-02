@@ -1339,13 +1339,13 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. The selector replayed the measured full-PC evidence and chose Ollama CPU. IPEX FP16 scored 0/30 alone and exceeded 120 seconds on the loaded request. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
+**Verdict.** Round 3 is in progress. The selector replayed the scored full-PC evidence and chose Ollama CPU. IPEX FP16 scored 0/30 alone and exceeded 120 seconds on the loaded request. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
 
 **Setup.** Windows PC with Intel Core Ultra 9 275HX (24 threads), 31.4 GiB RAM, Intel Arc iGPU and Intel NPU.
-Runtime binaries and Typhoon 2.5 4B Q4_K_M GGUF were on D:. Intel paths select the Intel device explicitly.
+Workers ran at below-normal priority. Runtime binaries and Typhoon 2.5 4B Q4_K_M GGUF were on D:. Intel paths select the Intel device explicitly.
 ALL uses 24 threads. NUC_H sets affinity to 0x3FFF (14 PC cores); a physical 155H NUC was unavailable.
 PR #305 supplied 15 Thai answer prompts and 5 conversation turns, reproduced with greedy decoding,
 2048 context and a 96-token output limit. Ollama uses q8_0 KV. The IPEX retry tests FP16 KV.
@@ -1362,6 +1362,9 @@ OpenVINO documents symmetric INT4 IR export, including 128-weight groups for rou
 channel-wise INT4 examples at 8B, and channel-wise NF4 for supported NPU generations. Its default
 static prompt cap is 1024 tokens and it also offers chunked prefill. This experiment tested the
 existing GGUF checkpoint. [OpenVINO NPU documentation](https://docs.openvino.ai/2026/openvino-workflow-generative/inference-with-genai/inference-with-genai-on-npu.html#llm-inference-on-npu).
+The llama.cpp Vulkan b9994 full-PC startup logged 586 input tokens in 6.826 s and 7 output tokens in 1.524 s,
+then failed the device proof because default server logging did not name the placement. No timed phase was accepted.
+The remaining Vulkan preflight uses a higher log level for the same artifact and device check.
 Ten interrupted resume preflights ended before inference because the old PR #305 worktree had been removed.
 The recovered PR #305 driver was copied from the A58-4 workspace (SHA-256
 `89b0631743d9061d95cafdbe51f1030aa47c33a6945b40913307f85cc96f9879`).
@@ -1369,6 +1372,7 @@ The recovered PR #305 driver was copied from the A58-4 workspace (SHA-256
 ### Timing and memory
 
 Each timing cell is first-token p50 / p95 (s), median write rate (tok/s), total p50 / p95 (s).
+For the 15-answer and 5-turn cohorts, p50 is the 8th and 3rd ordered value, and nearest-rank p95 is the maximum.
 Partial phases are retained below and excluded from this table. Load is completed face calls/s and completed hearing clips/s.
 
 | Runtime | Mask | Phase | 15 Thai answers | 5 turns | Peak RSS / minimum free GiB | Dedicated/shared GiB or allocation | Face / hearing |
@@ -1760,5 +1764,13 @@ Warm-up 2.364762 s first token, 5.872854 s total, 16 tokens, 4.564367 tok/s.
 | alone | turn03 | 0.828666 | 14.778623 | 7.325054 | 96 | 7173734400 | 4354211840 |
 | alone | turn04 | 0.814977 | 14.839174 | 7.285242 | 96 | 7173894144 | 4706738176 |
 | alone | turn05 | 0.821234 | 14.721899 | 7.342751 | 96 | 7173951488 | 4731981824 |
+
+</details>
+
+<details>
+<summary>r3-recovered-vulkan-all</summary>
+
+Raw stream [r3-recovered-vulkan-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-vulkan-all.jsonl). Mask all, 24 threads, 14101348352 bytes free before start, KV q8_0.
+- startup: Intel GPU model placement not proven
 
 </details>
