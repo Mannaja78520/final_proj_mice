@@ -1,0 +1,52 @@
+{
+  // Simulated face detection & identification range sweep (tools/cam_range_sim.py).
+  // Add a camera, detection size, tiling mode, or distance here — no Python edit needed.
+  // matchThreshold and default detSize are read from config/face_openvino.json (single source of truth).
+  "faceWidthM": 0.15,
+  "cameras": [
+    { "name": "brio_4k_fov65", "width": 3840, "height": 2160, "hFovDeg": 65.0 },
+    { "name": "brio_4k_fov78", "width": 3840, "height": 2160, "hFovDeg": 78.0 },
+    { "name": "brio_4k_fov90", "width": 3840, "height": 2160, "hFovDeg": 90.0 },
+    { "name": "brio_1080p_fov78", "width": 1920, "height": 1080, "hFovDeg": 78.0 },
+    { "name": "brio_720p_fov78", "width": 1280, "height": 720, "hFovDeg": 78.0 },
+    { "name": "laptop_fhd_1080p_fov78", "width": 1920, "height": 1080, "hFovDeg": 78.0 }
+  ],
+  "detSizes": [320, 480, 640, 960],
+  "tilingModes": [
+    { "name": "off", "cols": 1, "rows": 1, "overlap": 0.0 },
+    { "name": "2x2", "cols": 2, "rows": 2, "overlap": 0.2 }
+  ],
+  "distancesM": [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0],
+  "frameSynthesis": {
+    "neutralBgRgb": [128, 128, 128],
+    "bgNoiseStd": 4.0,
+    "minFacePx": 6.0,
+    "seed": 17
+  },
+  "eval": {
+    "iouThreshold": 0.3,
+    "minSuccessRate": 0.8,
+    "maxPhotos": 12,
+    "warmupFrames": 3
+  },
+  "exposureVariants": [
+    { "name": "normal", "brightness": 1.0 },
+    { "name": "short_exposure", "brightness": 0.5 }
+  ],
+  "photoSearchPaths": [
+    "_photo_test",
+    "../mice_system/_photo_test",
+    "../Face_Regonize",
+    ".local/_photo_test"
+  ],
+  "excludedTokens": ["apoe", "kittifirst", "kitti"],
+  "verdictSearchPaths": [
+    ".local/face/face_openvino.json",
+    "../mice_system/.local/face/face_openvino.json",
+    "../mice_system/.claude/worktrees/bridge-cse_019omLJiRYnUnfcqEEy3dQ3P/.local/face/face_openvino.json"
+  ],
+  "benchLockPath": "E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK",
+  "benchLockStaleSec": 7200,
+  "benchLockRetrySec": 10,
+  "planRunningLabel": "camcaps range sim"
+}

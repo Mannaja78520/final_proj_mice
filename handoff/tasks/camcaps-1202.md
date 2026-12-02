@@ -10,7 +10,7 @@ config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemin
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Gemini job E (camcaps: range simulation): Step 1 — write `config/cam_range_sim.json`, `tools/cam_range_sim.py` (OOP, reuses `apps/faces/ov_session.py` + `config/face_openvino.json`), and pinhole face-width formula in `docs/ref_data.js`; then Step 2 run real-photo range sim under `BENCH_LOCK` + `plan.py running` at low priority; Step 3 write `docs/experiments/2026-12-02_camera_caps.md` + `qc/checks/check_cam_range_sim.py` + sabotage + systems + changelog.
+Gemini job E (camcaps: range simulation): Step 2 — waiting for QC check `check_cam_range_sim` + `sabotage.py`, then run real-photo range sim under `BENCH_LOCK` + `plan.py running` at low priority into `.local/cam_probe/2026-12-02/range_sim.json` and update `docs/experiments/2026-12-02_camera_caps.md` + changelog.
 Jobs A, C, D done; Job B items (1)-(3) written (waiting on Claude review/integration).
 
 ## Split
@@ -98,12 +98,12 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
 | shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
 | main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first | 67645f61 |
-| docs/systems.json | Job A+B+D+E register range sim in app-faces | pending | not run | uncommitted |
-| docs/systems/app-faces.md | Job E rebuilt subsystem header | pending | not run | uncommitted |
+| docs/systems.json | Job A+B+D+E registered range sim in app-faces | done | systems.py build ok | this checkpoint |
+| docs/systems/app-faces.md | Job E rebuilt subsystem header | done | systems.py build ok | this checkpoint |
 | docs/CHANGELOG.md | Job E rebuilt changelog | pending | not run | uncommitted |
-| config/cam_range_sim.json | Job E camera/det/tiling/distance sim config | pending | not run | uncommitted |
-| tools/cam_range_sim.py | Job E OOP face range simulator (reuses OVSession) | pending | not run | uncommitted |
-| docs/ref_data.js | Job E add pinhole face_px formula + source | pending | not run | uncommitted |
+| config/cam_range_sim.json | Job E camera/det/tiling/distance sim config | done | check_ref pass; check_cam_range_sim running | this checkpoint |
+| tools/cam_range_sim.py | Job E OOP face range simulator (reuses OVSession) | done | 2-photo OV smoke pass (ov:GPU.0+ov:NPU); check_cam_range_sim running | this checkpoint |
+| docs/ref_data.js | Job E add pinhole face_px formula + source | done | check_ref pass (441/441) | this checkpoint |
 | docs/experiments/2026-12-02_camera_caps.md | Job E Simulated range method + numbers | pending | not run | uncommitted |
-| qc/checks/check_cam_range_sim.py | Job E fake-detector QC check + sabotage | pending | not run | uncommitted |
+| qc/checks/check_cam_range_sim.py | Job E fake-detector QC check + sabotage | done | check_cam_range_sim running | this checkpoint |
 | docs/changelog/entries/2026-12-02-cam-range-sim.md | Job E changelog entry | pending | not run | uncommitted |
