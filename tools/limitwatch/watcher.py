@@ -18,7 +18,10 @@ import uuid
 from pathlib import Path
 
 from . import brief
+from .agents import AgentRegistry
 from .jobs import Launcher, session_running
+from .lease_dispatch import LeaseDispatcher
+from .pinger import AgentPinger
 from .reset_time import ResetClock
 from .sources import KINDS
 
@@ -48,7 +51,8 @@ class Matcher:
 
 
 class Watcher:
-    def __init__(self, cfg, out_dir, repo_root, now=None, home=None):
+    def __init__(self, cfg, out_dir, repo_root, now=None, home=None,
+                 agents_cfg=None, pinger=None, dispatcher=None):
         self.cfg = cfg
         self.out = Path(out_dir)
         self.repo_root = str(repo_root)
@@ -62,6 +66,15 @@ class Watcher:
         self.state = self._load()
         self.sources = [KINDS[s["kind"]](name, s, self.matcher, self._expand)
                         for name, p in self.providers.items() for s in p.get("sources", [])]
+        self.registry = AgentRegistry(agents_cfg) if agents_cfg else None
+        self.pinger = pinger or (
+            AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event)
+            if self.registry else None
+        )
+        self.dispatcher = dispatcher or (
+            LeaseDispatcher(self.registry, self.pinger, self.repo_root, self.state, now=self.now, event_fn=self.event)
+            if self.registry and self.pinger else None
+        )
 
     # ---- state ---------------------------------------------------------------
     def _load(self):
@@ -70,7 +83,8 @@ class Watcher:
         except (OSError, ValueError):
             st = {}
         for k, v in (("offsets", {}), ("meta", {}), ("seen", {}), ("jobs", []), ("limited", {}),
-                     ("goals", {}), ("events", [])):
+                     ("goals", {}), ("events", []), ("availability", {}), ("reassigned", {}),
+                     ("status_asked", {})):
             st.setdefault(k, v)
         return st
 
@@ -106,6 +120,10 @@ class Watcher:
                 self.on_hit(hit, now)
         self._fire_due(now)
         self._check_running(now)
+        if self.pinger:
+            self.pinger.tick(now)
+        if self.dispatcher:
+            self.dispatcher.tick(now)
         self.save()
 
     # ---- decide ---------------------------------------------------------------
