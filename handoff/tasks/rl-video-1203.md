@@ -11,12 +11,13 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Prepare isolated Voice audio-to-FAQ experiment and review RL baseline while QC runs; preserve production Voice. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
+Prepare private audio extraction/synchronization and isolated Voice harness while QC runs; preserve production Voice. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/rl-video-1203.md | task and continuation | doing | input README and prior handoff read | this checkpoint |
+| handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
+| _out/rl-video-1203/ | private clip metadata, isolated config and simulated evidence | doing | 30/30 ffprobe; synthetic FAQ and watcher probes; real speech not yet run | private, uncommitted |
 
 ## Facts found
 - E:/final_proj/mice/video/README.md: 30 clips; 4 songs, 6 short unknown; per-song audio, 23 Nov cameras not synchronized and labels are backgrounds.
@@ -32,6 +33,9 @@ Prepare isolated Voice audio-to-FAQ experiment and review RL baseline while QC r
 - PR #329 head 8e0ab74a: isolated mocked probes show an unavailable owner with a live lease reaches force_release_limited=True, and an already expired short limit creates a past-due resume job. No real claim or launch; evidence _out/rl-video-1203/watcher-probe/{live-lease-probe,expired-limit-probe}.json. Dispatcher scans only its configured repo_root/handoff/tasks: branch-only task discovery remains unproven.
 - Voice: apps/voice/service.py accepts --config, --faq and --port; /transcribe accepts audio bytes and /ask takes JSON. Brain still uses shared GPU scheduler/resources; isolate config, disable face/TTS/network and do not run models during QC.
 - RL baseline: .local/rl_playlist_1030/delivery_available_1101/ and results/come-four-view/arm-clearance/; metrics tools/rl_compare/metrics.py and studio_eval.cjs. Come 41/49 retractions, 77/99 lifts, 54/66 lowers at 0.30 s; overhead X remains. Do not compare across different reference/mask/rig.
+
+- Isolated /ask preflight with a synthetic English FAQ: exact match returned FAQ (score 1.0), unrelated question returned local-model-disabled error, empty question HTTP 400. No audio or model used; _out/rl-video-1203/voice-isolated/faq-preflight.json. This is not the requested clip-derived FAQ test.
+- branch discovery synthetic test: repo-root find_tasks did not find this task and returned six other files; worktree found the named task. _out/rl-video-1203/watcher-probe/task-discovery-probe.json.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
