@@ -1,12 +1,12 @@
 # FAQ-strict Voice system prompt for Typhoon 4B as a config switch
 
-Owner: codex
+Owner:
 Conversation: 01a23743-11c6-76e0-a2f3-e605259f34b4
-Lease-until: 2026-12-02 23:16 +0700
-Status: doing
-Updated: 2026-12-02 22:31 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-02 22:53 +0700
 Branch: claude/faq-strict-1202
-Last commit: 1cec5d2d
+Last commit: 0fd63e24
 Plan: A60-FAQ-1202
 
 
@@ -33,7 +33,7 @@ Draft delivery complete. Full QC and release belong to review after this draft.
 - See [public numeric record](../../docs/experiments/experiment-records.md#2026-12-02-faq-strict-voice-switch) and local [paired JSONL](../../.local/perf/faq-strict-1202/paired-1.jsonl), [grading log](../../.local/perf/faq-strict-1202/grading.log), [blind mapping](../../.local/perf/faq-strict-1202/blind-map.json), [QC log](../../.local/perf/faq-strict-1202/qc-final.log), [sabotage log](../../.local/perf/faq-strict-1202/sabotage.log), and [packaging log](../../.local/perf/faq-strict-1202/package/build.log).
 
 ## Last commit
-- 1cec5d2d for the verified input tree. The delivery checkpoint records the final evidence and plan.
+- 1cec5d2d for the verified input tree. 0fd63e24 records the final evidence and plan.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -44,10 +44,10 @@ Draft delivery complete. Full QC and release belong to review after this draft.
 | docs/CHANGELOG.md | Generated changelog | pushed | changelog and GitHub QC passed | 72e72682 |
 | docs/changelog/entries/2026-12-02-voice-faq-strict.md | Switch and comparison entry | pushed | changelog and GitHub QC passed | e0360120 |
 | docs/systems/agents.md | Generated file list includes the task | pushed | GitHub QC passed | 1cec5d2d |
-| docs/experiments/experiment-records.md | 46 raw pairs and verification | uncommitted | 92/92 replies and 90/90 grades | uncommitted |
-| docs/system_integral.html | Plan status for A60-FAQ-1202 | uncommitted | updated with plan.py | uncommitted |
-| docs/system_integral_state.js | Generated plan state | uncommitted | generated with plan.py | uncommitted |
-| handoff/tasks/faq-strict-1202.md | Delivery and evidence pointers | uncommitted | reviewed | uncommitted |
+| docs/experiments/experiment-records.md | 46 raw pairs and verification | pushed | 92/92 replies and 90/90 grades | 0fd63e24 |
+| docs/system_integral.html | Plan status for A60-FAQ-1202 | pushed | updated with plan.py | 0fd63e24 |
+| docs/system_integral_state.js | Generated plan state | pushed | generated with plan.py | 0fd63e24 |
+| handoff/tasks/faq-strict-1202.md | Delivery and evidence pointers | pushed | reviewed | 0fd63e24 |
 
 ## Result
 [Draft PR #334](https://github.com/Mannaja78520/final_proj_mice/pull/334) contains the verified opt-in switch. The default stays off.
