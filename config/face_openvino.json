@@ -53,7 +53,7 @@
       },
       "embed": {
         "lanes": [
-          {"engine": "ov:NPU", "requests": 2, "batchSize": 2, "hint": "THROUGHPUT"},
+          {"engine": "ov:NPU", "requests": 2, "batchSize": 1, "hint": "THROUGHPUT"},
           {"engine": "ort_cuda", "requests": 2, "batchSize": 4}
         ]
       }

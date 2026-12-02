@@ -169,7 +169,14 @@ def sweep(det_size, seconds):
             for reqs in req_counts:
                 spec = {"engine": eng, "requests": reqs, "batchSize": 1,
                         "hint": "THROUGHPUT" if reqs > 1 else "LATENCY"}
-                r = _bench_lane("detect", spec, frs, det_size, cache, seconds, core)
+                try:
+                    r = _bench_lane("detect", spec, frs, det_size, cache, seconds, core)
+                except Exception as exc:                                 # noqa: BLE001
+                    r = {**spec, "fps": 0.0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "ok": False,
+                         "error": str(exc).splitlines()[-1][:160]}
+                    det_all.append(r)
+                    print("SWEEP detect", json.dumps(r), flush=True)
+                    break
                 rows.append(r)
                 det_all.append(r)
                 print("SWEEP detect", json.dumps(r), flush=True)
@@ -189,7 +196,14 @@ def sweep(det_size, seconds):
                 for reqs in req_counts:
                     spec = {"engine": eng, "requests": reqs, "batchSize": bs,
                             "hint": "THROUGHPUT" if reqs > 1 else "LATENCY"}
-                    r = _bench_lane("embed", spec, crops, det_size, cache, seconds, core)
+                    try:
+                        r = _bench_lane("embed", spec, crops, det_size, cache, seconds, core)
+                    except Exception as exc:                             # noqa: BLE001
+                        r = {**spec, "fps": 0.0, "p50": 0.0, "p95": 0.0, "p99": 0.0, "ok": False,
+                             "error": str(exc).splitlines()[-1][:160]}
+                        emb_all.append(r)
+                        print("SWEEP embed", json.dumps(r), flush=True)
+                        break
                     rows.append(r)
                     emb_all.append(r)
                     print("SWEEP embed", json.dumps(r), flush=True)

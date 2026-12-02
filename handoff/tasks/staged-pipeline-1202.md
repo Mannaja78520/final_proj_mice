@@ -1,7 +1,10 @@
 # staged-pipeline-1202 — staged multi-camera face pipeline (detect / align / embed / match stages across devices)
 
 Owner: gemini
-Updated: 2026-12-02 16:05 +0700
+Updated: 2026-12-02 16:59 +0700
+Branch: claude/staged-pipeline-1202
+Last commit: 03cd7c70
+Plan: -
 Status: doing
 Lease-until: 2026-12-02 16:50 +0700
 Conversation: fc9300cf-54f9-47c9-8028-34b8983da49f
@@ -12,28 +15,33 @@ User asks (2026-12-02): full parallelism, not just 2 lanes. Build the multi-came
 Deliver: apps/faces/ov_pipeline.py (classes), tools/face_ov_cams.py extension (or a new tools/face_ov_pipeline_bench.py) measuring cameras sustained (1/2/4/8/16) at det 320 and 640, p50/p95/p99, drops, watts, versus today's single pipeline and versus the 2-lane spread; verdict logic added to the router (decide by cameras x fps needed; spread lanes when one device saturates); QC check with fakes proven by tools/sabotage.py; records + changelog; PR. Keep ov_session.py / config key names stable (detSize, tolerance, freeOrder). Send the coordinator the table when done.
 
 ## Doing now
-Step 2: Run PC multi-camera staged-pipeline benchmarks (`tools/face_ov_pipeline_bench.py sweep`, `run`, `router`, `table`) at det 320 and 640 under `E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK`.
+Step 3: Rebuild changelog, run targeted + quick QC, commit final work, release lease, and open PR with `auto-merge`.
 ## Done
 - Claimed task `staged-pipeline-1202` as `gemini` (conversation `fc9300cf-54f9-47c9-8028-34b8983da49f`).
-- Implemented pipeline config keys in `config/face_openvino.json` (`pipeline` block, `enabled: false` opt-in).
+- Implemented pipeline config keys in `config/face_openvino.json` (`pipeline` block, `enabled: false` opt-in; `ov:NPU` embed `batchSize: 1` verified on real NPU).
 - Extended `apps/faces/ov_session.py` with optional `hint` (`THROUGHPUT`/`LATENCY`) and `num_requests` async-request support while preserving existing API.
 - Built `apps/faces/ov_pipeline.py` (OOP: `FrameJob`, `CameraSlot`, `CameraBank`, `StageQueue`, `DeviceLane`, `WorkerPool`, `Stage`, `DetectStage`, `AlignStage`, `EmbedStage`, `MatchStage`, `StagedPipeline`, `select_best_requests`, `decide_pipeline`, `apply_pipeline`).
-- Built `qc/checks/check_face_ov_pipeline.py` (fakes) and verified: `python qc/run_qc.py --quiet face_openvino face_ov_pipeline` PASS (52 passed, 0 failed in 1.8s); `tools/sabotage.py --check face_ov_pipeline` caught 4 of 4 sabotages.
-- Built `tools/face_ov_pipeline_bench.py` (`sweep`, `run`, `router`, `table`) and registered files in `docs/systems.json`.
+- Built `qc/checks/check_face_ov_pipeline.py` (fakes) and verified: `python qc/run_qc.py --quiet systems face_openvino face_ov_pipeline` PASS (83 passed, 0 failed); `tools/sabotage.py --check face_ov_pipeline` caught 4 of 4 sabotages.
+- Built `tools/face_ov_pipeline_bench.py` (`sweep`, `run`, `router`, `table`) with compile-failure handling and ran full PC benchmarks under `BENCH_LOCK` at det 320 and 640 (1/2/4/8/16 cams).
+- Recorded results in `docs/experiments/experiment-records.md` and added changelog entry `docs/changelog/entries/2026-12-02-staged-face-pipeline.md`.
 ## Next
-1. Run PC benchmarks (`sweep` + `run` + `router` + `table`) at det 320 and 640 using `BENCH_LOCK`.
-2. Record numbers in `docs/experiments/experiment-records.md`, add changelog entry (`tools/changelog.py new` + `build`).
-3. Run targeted QC (`face_openvino face_ov_pipeline systems changelog`) and full QC, open PR with `auto-merge`.
+- Run QC (`--quick` + `face_openvino face_ov_pipeline systems changelog`), push final commit, open PR with `auto-merge`, release lease `--done`.
 ## Last commit
-WIP pending commit
+03cd7c70
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| `config/face_openvino.json` | Add opt-in `pipeline` config keys | modified | `face_openvino`, `face_ov_pipeline` PASS | uncommitted |
-| `apps/faces/ov_session.py` | Optional `hint` + `num_requests` async infer support | modified | `face_openvino`, `face_ov_pipeline` PASS | uncommitted |
-| `apps/faces/ov_pipeline.py` | Staged multi-camera pipeline classes & router | new | `face_ov_pipeline` PASS; sabotage 4/4 | uncommitted |
-| `qc/checks/check_face_ov_pipeline.py` | Fake-based QC check for staged pipeline | new | 52 passed, 0 failed; sabotage 4/4 | uncommitted |
-| `tools/face_ov_pipeline_bench.py` | Per-PC sweep, N-cam bench, router & table CLI | new | not run on PC yet | uncommitted |
-| `docs/systems.json` | Register `face_ov_pipeline_bench.py` & check | modified | `systems.py build` next | uncommitted |
-| `docs/systems/app-faces.md` | Regenerated system header | modified | `systems.py build` next | uncommitted |
+| `config/face_openvino.json` | Add opt-in `pipeline` config keys (`ov:NPU` bs=1) | modified | `face_openvino`, `face_ov_pipeline` PASS; PC bench | pending |
+| `apps/faces/ov_session.py` | Optional `hint` + `num_requests` async infer support | modified | `face_openvino`, `face_ov_pipeline` PASS; PC bench | `03cd7c70` |
+| `apps/faces/ov_pipeline.py` | Staged multi-camera pipeline classes & router | new | `face_ov_pipeline` PASS; sabotage 4/4; PC bench | `03cd7c70` |
+| `qc/checks/check_face_ov_pipeline.py` | Fake-based QC check for staged pipeline | new | 52 passed, 0 failed; sabotage 4/4 | `03cd7c70` |
+| `tools/face_ov_pipeline_bench.py` | Per-PC sweep, N-cam bench, router & table CLI | new | PC bench PASS (det 320 & 640, 1..16 cams) | pending |
+| `docs/systems.json` | Register `face_ov_pipeline_bench.py` & check | modified | `systems` PASS | `03cd7c70` |
+| `docs/systems/app-faces.md` | Regenerated system header | modified | `systems` PASS | `03cd7c70` |
+| `docs/experiments/experiment-records.md` | Add staged multi-camera pipeline benchmark section | modified | pending final QC | pending |
+| `docs/changelog/entries/2026-12-02-staged-face-pipeline.md` | Changelog entry for staged pipeline | new | pending `changelog` QC | pending |
+| `docs/CHANGELOG.md` | Rebuilt changelog | modified | pending `changelog` QC | pending |
 ## Result
+- **det 320**: staged pipeline sustains **16 cams** (157.1 fps, p50 29 ms, p95 151 ms, p99 164 ms, 0.2% drop, 35.6 W pkg / 38.4 W GPU) vs 8 cams for 2-lane spread and 4 cams for single RTX.
+- **det 640**: staged pipeline sustains **8 cams** (78.8 fps, p50 42 ms, p95 71 ms, p99 159 ms, 0.0% drop, 35.1 W pkg / 34.6 W GPU) vs 4 cams for 2-lane spread and 2 cams for single RTX.
+- **Intel NPU finding**: `ov:NPU` embed hits 230.2 fps at `batchSize=1, requests=2, THROUGHPUT`, while `batchSize > 1` fails `vpux-compiler` (`MultiClusterStrategyAssignment`) on `w600k_r50.onnx`; `ort_cuda` embed batches cleanly (`batchSize=2` 263.8 fps p95 9.6 ms, `batchSize=4` 341.5 fps p95 16.3 ms).
