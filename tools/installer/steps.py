@@ -590,6 +590,15 @@ class Launchers(Step):
             (sc["stop"], pyw, " ".join(['"%s"' % sup, "--stop"] + c.port_args()), str(c.ours / "main_python")),
             (sc["update"], str(c.root / "Update MICE.bat"), "", str(c.root)),
         ]
+        # Data-driven optional shortcuts (e.g. MICE Lab Test) from config/install_optional.json
+        opt_sc = registry.load(CODE / "config" / "install_optional.json", {}).get("shortcuts", [])
+        for entry in opt_sc:
+            if not isinstance(entry, dict) or (entry.get("windowsOnly") and not c.is_windows):
+                continue
+            name, launcher = str(entry.get("name", "")).strip(), str(entry.get("launcher", "")).strip()
+            if name and launcher:
+                target = c.ours / launcher
+                items.append((name, str(target), str(entry.get("args", "")), str(target.parent)))
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)

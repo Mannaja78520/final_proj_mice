@@ -1,0 +1,47 @@
+{
+  // Generic MICE lab test menu (tools/lab_menu.py, opened by "MICE Lab Test").
+  // Adding a lab test from any thread = add ONE entry to "tests" below; no code edit needed.
+  // Each entry: id, names {th, en}, description {th, en}, command (list; {python} expands to sys.executable),
+  // needs (list of capability checks such as "camera", "python:<module>", "file:<relpath>").
+  "schemaVersion": 1,
+  "defaultLang": "th",
+  "title": {
+    "th": "=== เมนูทดสอบห้องแล็บ MICE ===",
+    "en": "=== MICE Lab Test Menu ==="
+  },
+  "prompts": {
+    "th": {
+      "choose": "เลือกหมายเลขชุดทดสอบที่ต้องการรัน (0 = ออก): ",
+      "invalid": "กรุณาพิมพ์หมายเลขตามรายการ",
+      "missingNeeds": "คำเตือน: ยังขาดความพร้อมบางรายการ ({items}) — กด Enter เพื่อรันต่อ หรือพิมพ์ n เพื่อยกเลิก: ",
+      "running": "\nกำลังเริ่ม: {name} ...",
+      "finished": "จบชุดทดสอบ {name} (รหัสผลลัพธ์ {code})\n",
+      "bye": "ปิดเมนูทดสอบแล้ว",
+      "noTests": "ยังไม่มีรายการทดสอบใน config/lab_tests.json"
+    },
+    "en": {
+      "choose": "Choose a test number to run (0 = exit): ",
+      "invalid": "Please enter a valid number from the list.",
+      "missingNeeds": "Warning: missing prerequisites ({items}) — press Enter to run anyway or n to cancel: ",
+      "running": "\nStarting: {name} ...",
+      "finished": "Finished {name} (exit code {code})\n",
+      "bye": "Exited lab test menu.",
+      "noTests": "No tests configured in config/lab_tests.json."
+    }
+  },
+  "tests": [
+    {
+      "id": "cam_lab",
+      "names": {
+        "th": "ทดสอบกล้องและจดจำใบหน้า (ระยะ / ป้องกันภาพปลอม / แสง)",
+        "en": "Camera & Face Recognition Lab (Range / Spoof / Lighting)"
+      },
+      "description": {
+        "th": "นำทางทีละขั้นสำหรับกล้อง BRIO หรือกล้องอื่น: ระยะ 1-15 ม., โหมด 1080p/4K+ROI/FOV, ป้องกันภาพปลอม (Liveness/IR), และย้อนแสง/แสงน้อย",
+        "en": "Guided runner for BRIO or any camera: 1-15 m range, 1080p/4K+ROI/FOV modes, anti-spoof (Liveness/IR), and lighting/UVC tests"
+      },
+      "command": ["{python}", "tools/cam_lab.py"],
+      "needs": ["camera", "python:cv2", "python:numpy"]
+    }
+  ]
+}

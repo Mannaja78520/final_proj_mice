@@ -25,5 +25,15 @@
       "imports": ["comtypes", "pygrabber.dshow_graph", "winrt.windows.media.capture.frames", "winrt.windows.graphics.imaging"],
       "windowsOnly": true
     }
+  ],
+  // Optional Desktop shortcuts created alongside the hub shortcuts by tools/installer/steps.py (Launchers)
+  // and tools/lab_menu.py --install-shortcut. Adding a shortcut is an edit here only (never edit install.ps1).
+  "shortcuts": [
+    {
+      "id": "lab-menu",
+      "name": "MICE Lab Test",
+      "launcher": "main_python/launchers/MICE Lab Test.bat",
+      "windowsOnly": true
+    }
   ]
 }
