@@ -1,10 +1,10 @@
 # Press-and-go non-camera lab tests
 
-Owner: claude (project thread ds151n)
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
+Owner: claude
+Conversation:
+Lease-until: 2026-12-02 23:52 +0700
 Status: doing
-Updated: 2026-12-02 14:44 +0000
+Updated: 2026-12-02 21:52 +0700
 Branch: claude/project-thread-ds151n
 Last commit: <sha>
 Plan: <plan ids, e.g. A45-11>
