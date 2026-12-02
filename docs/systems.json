@@ -161,8 +161,8 @@
      "depends": []},
 
     {"id": "app-voice", "summary": "Voice helper: speech in, answers, speech out.",
-     "files": ["apps/voice/", "main_python/voice_helper.py", "config/voice_helper.json", "config/voice.json", "config/voice_intents.json", "config/voice_providers.json", "config/voice_styles.json", "config/voice_profiles.json", "config/voice_profiles/", "config/voice_people.json", "config/voice_clips.json", "tools/voice_clips.py", "tools/voice_spark_test.py", "llm/", "config/local_ai.json", "config/gpu_vendors.json", "config/perf_profile.json", "config/perf_load.json", "tools/perf_profile.py", "tools/perf_load.py", "tools/perf_turn.py", "tools/voice_idle_measure.py", "requirements-torch-cuda.txt", "tools/ollama_serve.py", "tools/ollama_backend.py", "config/stt_openvino.json", "tools/stt_ov_bench.py", "requirements-openvino-export.txt", "tools/ai_latency.py", "qc/data/voice_conversation.mjs"],
-     "checks": ["check_voice*", "check_ollama_kv", "check_stt_openvino"],
+     "files": ["apps/voice/", "main_python/voice_helper.py", "config/voice_helper.json", "config/voice.json", "config/voice_intents.json", "config/voice_providers.json", "config/voice_styles.json", "config/voice_profiles.json", "config/voice_profiles/", "config/voice_people.json", "config/voice_clips.json", "tools/voice_clips.py", "tools/voice_spark_test.py", "llm/", "config/local_ai.json", "config/gpu_vendors.json", "config/perf_profile.json", "config/perf_load.json", "tools/perf_profile.py", "tools/perf_load.py", "tools/perf_turn.py", "tools/voice_idle_measure.py", "requirements-torch-cuda.txt", "tools/ollama_serve.py", "tools/ollama_backend.py", "config/stt_openvino.json", "tools/stt_ov_bench.py", "config/llm_nvidia_runtimes.json", "tools/llm_nvidia_bench.py", "requirements-openvino-export.txt", "tools/ai_latency.py", "qc/data/voice_conversation.mjs"],
+     "checks": ["check_voice*", "check_ollama_kv", "check_stt_openvino", "check_llm_nvidia_bench"],
      "depends": []},
 
     {"id": "app-gacha", "summary": "Prize machines (gachapon): several gacha boards, kinds, hand-over when one is empty, rules per event and person (local or Google Sheet), webhooks, the prize log; and which Voice answers give a prize plus the Voice question log (A47-2, A47-3); wins in the friend's games (/play/<id>/ + apps/all-jao/link.js) and app keys for other PCs (A47-6, A47-7).",
@@ -243,6 +243,7 @@
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
+               "tools/build_ai_rules.py", "docs/ai_rules/",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/memory.py", "HANDOFF.md", "handoff/"],
      "depends": []},
@@ -258,7 +259,7 @@
      "depends": []},
 
     {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words.",
-     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "docs/install/*"],
+     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "config/install_optional.json", "docs/install/*"],
      "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 
