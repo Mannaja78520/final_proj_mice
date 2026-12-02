@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (216)
+## Checks that test it (217)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -197,6 +197,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_stale_build`
 - `check_stale_pose`
 - `check_stream_audio`
+- `check_stt_openvino`
 - `check_studio_freeze_watch`
 - `check_studio_login_resume`
 - `check_studio_notice`

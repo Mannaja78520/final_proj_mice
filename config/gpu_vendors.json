@@ -6,7 +6,8 @@
   //   ollamaEnv     environment Ollama is started with so it uses this GPU
   //                 (Ollama has its own AMD ROCm and Vulkan backends)
   //   sttBackend    what Whisper may use today; "cpu" until a backend for that vendor is added
-  //                 (CTranslate2 has no ROCm/DirectML build on Windows, 2026-11-25)
+  //                 (CTranslate2 has no ROCm/DirectML build on Windows, 2026-11-25). Intel built-in
+  //                 GPU/NPU: OpenVINO where that PC measured it as accurate (config/stt_openvino.json)
   //   integrated    name parts of a built-in GPU (shares the CPU's RAM). Ollama 0.34 skips
   //                 those unless OLLAMA_IGPU_ENABLE=1 and then ran on the CPU without a word.
   //                 On an integrated-only PC tools/ollama_serve.py measures GPU vs CPU once
