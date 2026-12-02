@@ -31,6 +31,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | doing | 30/30 actual hashes match; transcription not run | private |
 | _out/rl-video-1203/voice-isolated/hashes.json | source clip integrity evidence | done | 30/30 match manifest | private |
+| _out/rl-video-1203/voice-isolated/origins.json | clip audio/video stream start offsets | done | 30 header probes; range -0.0713 to +0.3599 s | private |
+| _out/rl-video-1203/voice-isolated/decode-probe.wav | first second of real clip audio | done | decoded 0.842125 s; no transcription | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
@@ -89,6 +91,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 - Fake dispatcher simulation: expired Codex lease -> Gemini, no return while Gemini lease live, return after expiry, each 1/1. Fake registry/Git/conversation IDs/launcher only; real reservation, activity detection and worktree integration remain incomplete.
 
 - Added focused QC assertions for exact/ambiguous/missing worktree matches, fake lease race, queued identity and safe status; tests not run while shared QC is active. The older check_ai_watch must be reconciled with the new safe handoff behavior before full validation.
+
+- Real timing preflight: first clip audio starts 0.157896 s after video; first 1 s media interval yields 0.842125 s audio. All 30 audio/video start offsets nonzero (range -0.0713..+0.3599 s). WIP alignment candidates correct stream origins; transcription windows have ±1 s approximate margin until manually verified.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
