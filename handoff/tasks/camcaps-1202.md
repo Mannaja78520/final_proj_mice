@@ -10,8 +10,7 @@ config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemin
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Gemini job E (camcaps: range simulation): Step 2 — waiting for QC check `check_cam_range_sim` + `sabotage.py`, then run real-photo range sim under `BENCH_LOCK` + `plan.py running` at low priority into `.local/cam_probe/2026-12-02/range_sim.json` and update `docs/experiments/2026-12-02_camera_caps.md` + changelog.
-Jobs A, C, D done; Job B items (1)-(3) written (waiting on Claude review/integration).
+Claude: BRIO real features done on the real camera (FOV via XU, IR lit frames, face_stream job, IDs of 2 registered people OK). Waiting for the QC lock (queued: check_cam_ir, XU sabotage). Gemini job F (liveness: main_python/cam_liveness.py, config/liveness.json, check_cam_liveness) running, log .local/geminiF.log. Then: Help for liveness, docs, full QC (after #315), draft PR, label auto-merge.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
