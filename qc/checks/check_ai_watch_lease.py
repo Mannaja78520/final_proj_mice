@@ -1,0 +1,358 @@
+"""Lease-aware AI watcher: cheap pings, fallback reassign, return after reset, unclear status check, origin-verified done.
+
+User 2026-12-02: make ai_watch the single config-driven dispatcher on top of
+tools/handoff_lease.py (PR #309). This check runs with fakes for clock, Popen,
+git, and live session detection, asserting on the exact command lines that
+reached Popen:
+- PING: runs each registered AI's cheap-tier ping command, parses usage-limit
+  reset times via ResetClock, logs to .local/ai_watch/ping.log, and flips
+  available when the reset passes and ping succeeds.
+- REASSIGN: when a task's owner AI is unavailable, claims via create-exclusive
+  lock + git push (refused push or held lock backs off and restores the task
+  file), writes Owner/Conversation + board, and dispatches the next available
+  AI from fallback_order with a short prompt pointing at the task file.
+- RETURN: when the original AI is back, waits until no live lease exists, then
+  claims, pushes, and dispatches the original AI.
+- UNCLEAR: stale Updated heartbeat with a live conversation asks one short
+  status question inside the SAME conversation at cheapest effort and writes
+  the answer into the task file.
+- DONE: trusted only when Last commit is on origin (handoff_lease.on_origin),
+  never on a self-reported Status: done alone.
+"""
+import datetime as dt
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "AI watcher leases: cheap ping, fallback reassign, return after reset, unclear ask, origin-verified done"
+SLOW = False
+
+sys.path.insert(0, str(F.CODE / "tools"))
+
+BKK = dt.timezone(dt.timedelta(hours=7))
+
+
+class FakeProc:
+    def __init__(self, rc=0, out="", err=""):
+        self.returncode = rc
+        self._out = out
+        self._err = err
+
+    def communicate(self, timeout=None):
+        return self._out, self._err
+
+    def kill(self):
+        pass
+
+
+class FakeClock:
+    def __init__(self, start):
+        self.t = start
+
+    def __call__(self):
+        return self.t
+
+    def advance(self, **kw):
+        self.t = self.t + dt.timedelta(**kw)
+        return self.t
+
+
+def _task_text(owner="", conv="", lease="", status="doing", updated="2026-12-02 10:00 +0700",
+               branch="claude/demo", last_commit="aaaa1111"):
+    return (
+        "# demo — test task\n\n"
+        f"Owner: {owner}\n"
+        f"Conversation: {conv}\n"
+        f"Lease-until: {lease}\n"
+        f"Status: {status}\n"
+        f"Updated: {updated}\n"
+        f"Branch: {branch}\n"
+        f"Last commit: {last_commit}\n\n"
+        "## Next\n"
+        "1. finish feature\n"
+    )
+
+
+def _load_agents_cfg():
+    return json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+
+
+def _make_git(origin_shas, push_ok_box):
+    calls = []
+
+    def git(*args):
+        calls.append(args)
+        if args[:2] == ("merge-base", "--is-ancestor"):
+            sha = args[2]
+            return (0, "", "") if sha in origin_shas else (1, "", "")
+        if args and args[0] == "push":
+            return (0, "", "") if push_ok_box[0] else (1, "", "rejected")
+        return (0, "", "")
+
+    return git, calls
+
+
+def _check_ping(t, reg, ResetClock):
+    from limitwatch.pinger import AgentPinger
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tmp = Path(d)
+        clk = FakeClock(dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK))
+        state = {}
+        events = []
+        seen_argvs = []
+        responses = {
+            "claude": (1, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
+            "codex": (0, "ok"),
+            "gemini": (1, "RESOURCE_EXHAUSTED retry in 30m"),
+        }
+
+        def popen(argv, **kw):
+            seen_argvs.append(list(argv))
+            exe = argv[0]
+            aid = "gemini" if exe == "agy" else exe
+            rc, out = responses[aid]
+            return FakeProc(rc=rc, out=out)
+
+        pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=popen, event_fn=events.append)
+        pinger.tick()
+
+        t.ok(len(seen_argvs) == 3, "pinger calls all 3 registered AIs on first tick", repr(seen_argvs))
+        by_cli = {a[0]: a for a in seen_argvs}
+        t.ok("haiku" in by_cli["claude"] and by_cli["claude"][-1] == "ok",
+             "claude ping uses cheap model haiku and tiny prompt", repr(by_cli.get("claude")))
+        t.ok("gpt-6-luna" in by_cli["codex"] and "model_reasoning_effort=low" in by_cli["codex"],
+             "codex ping uses cheap model and low effort", repr(by_cli.get("codex")))
+        t.ok("gemini-4-hydrogen-low" in by_cli["agy"] and "low" in by_cli["agy"],
+             "gemini ping uses cheap model and low effort", repr(by_cli.get("agy")))
+
+        t.ok(not pinger.is_available("claude") and pinger.is_available("codex") and not pinger.is_available("gemini"),
+             "ping marks limited AIs unavailable and ok AI available", repr(state["availability"]))
+        log_text = (tmp / ".local" / "ai_watch" / "ping.log").read_text(encoding="utf-8")
+        t.ok("claude status=unavailable" in log_text and "codex status=available" in log_text,
+             "ping results written to .local/ai_watch/ping.log", log_text)
+
+        # Within interval: no duplicate pings
+        seen_argvs.clear()
+        clk.advance(minutes=2)
+        pinger.tick()
+        t.ok(len(seen_argvs) == 0, "no re-ping before ping_interval_seconds", repr(seen_argvs))
+
+        # After reset passes: claude is re-pinged and becomes available
+        responses["claude"] = (0, "ok")
+        responses["gemini"] = (0, "ok")
+        clk.advance(minutes=60)
+        pinger.tick()
+        t.ok(pinger.is_available("claude") and pinger.is_available("gemini"),
+             "after reset passes and ping succeeds, AIs flip back to available", repr(state["availability"]))
+        t.ok(any("PING BACK claude" in e for e in events), "PING BACK event recorded", repr(events))
+
+
+def _check_reassign_and_return(t, reg, ResetClock):
+    import handoff_lease as L
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tmp = Path(d)
+        tasks_dir = tmp / "handoff" / "tasks"
+        tasks_dir.mkdir(parents=True)
+        clk = FakeClock(dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK))
+        task_path = tasks_dir / "demo.md"
+        task_path.write_text(
+            _task_text(
+                owner="claude:orig",
+                conv="claude sess-1",
+                lease=L.stamp(clk() + dt.timedelta(minutes=30)),
+                updated=L.stamp(clk()),
+            ),
+            encoding="utf-8",
+        )
+
+        state = {}
+        events = []
+        dispatched = []
+        ping_resp = {
+            "claude": (1, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
+            "codex": (0, "ok"),
+            "gemini": (0, "ok"),
+        }
+
+        def ping_popen(argv, **kw):
+            aid = "gemini" if argv[0] == "agy" else argv[0]
+            rc, out = ping_resp[aid]
+            return FakeProc(rc=rc, out=out)
+
+        def disp_popen(argv, **kw):
+            dispatched.append(list(argv))
+            return FakeProc(rc=0, out="started")
+
+        origin_shas = set()
+        push_ok = [False]
+        git, git_calls = _make_git(origin_shas, push_ok)
+
+        pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=ping_popen, event_fn=events.append)
+        disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
+                               session_alive_fn=lambda cid: False, event_fn=events.append)
+
+        # 1. Refused push must roll back task file and NOT dispatch
+        pinger.tick()
+        actions = disp.tick()
+        t.ok(actions == [] and not dispatched and "Owner: claude:orig" in task_path.read_text(encoding="utf-8"),
+             "refused git push rolls back claim and backs off without dispatching",
+             repr((actions, dispatched, events[-2:])))
+
+        # 2. Held create-exclusive lock must back off
+        push_ok[0] = True
+        lock = tmp / ".local" / "handoff_locks" / "demo.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text("busy", encoding="utf-8")
+        actions = disp.tick()
+        t.ok(actions == [] and not dispatched, "held create-exclusive lock backs off", repr((actions, dispatched)))
+        lock.unlink()
+
+        # 3. Normal reassign: claude limited -> codex claimed, pushed, dispatched via codex_dispatch.py
+        actions = disp.tick()
+        body = task_path.read_text(encoding="utf-8")
+        t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
+        t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
+             "reassign writes new Owner and Conversation to task file", body[:300])
+        t.ok(len(dispatched) == 1 and "tools/codex_dispatch.py" in dispatched[0],
+             "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))
+        t.ok("handoff/tasks/demo.md" in dispatched[0][-1] and len(dispatched[0][-1]) < 300,
+             "reassign prompt is short and points at the task file", repr(dispatched[0][-1]))
+        board_text = (tmp / ".local" / "handoff_board.md").read_text(encoding="utf-8")
+        t.ok("WORKING | demo | codex:ai-watch" in board_text,
+             "board updated with new WORKING owner", board_text)
+
+        # 4. Return blocked while codex holds a LIVE lease
+        dispatched.clear()
+        ping_resp["claude"] = (0, "ok")
+        clk.advance(minutes=30)  # 10:30: codex lease until 10:45 is still live
+        state["availability"]["claude"]["unavailable_until"] = (clk() - dt.timedelta(minutes=1)).isoformat()
+        pinger.tick()
+        t.ok(pinger.is_available("claude"), "claude is back after ping ok", repr(state["availability"]["claude"]))
+        actions = disp.tick()
+        t.ok(actions == [] and not dispatched and "Owner: codex:ai-watch" in task_path.read_text(encoding="utf-8"),
+             "never return task while fallback AI holds a live lease", repr((actions, dispatched)))
+
+        # 5. Return succeeds once fallback lease expires
+        clk.advance(minutes=20)  # 10:50: codex lease (10:45) has expired
+        actions = disp.tick()
+        body = task_path.read_text(encoding="utf-8")
+        t.ok(actions == [("return", "demo")] and "Owner: claude:orig" in body,
+             "after fallback lease expires, task returns to original AI", repr((actions, body[:220])))
+        t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and "handoff/tasks/demo.md" in dispatched[0][-1],
+             "return dispatches original AI (claude CLI) with short prompt", repr(dispatched))
+
+        # 6. Fallback chain: if both claude and codex are unavailable, dispatch gemini via gemini_dispatch.py
+        dispatched.clear()
+        ping_resp["claude"] = (1, "usage limit reached")
+        ping_resp["codex"] = (1, "usage_limit_exceeded")
+        clk.advance(minutes=10)
+        pinger.tick()
+        actions = disp.tick()
+        t.ok(actions == [("reassign", "demo")] and len(dispatched) == 1
+             and "tools/gemini_dispatch.py" in dispatched[0],
+             "when claude and codex are unavailable, reassigns to gemini via tools/gemini_dispatch.py",
+             repr((actions, dispatched)))
+
+
+def _check_unclear_and_done(t, reg, ResetClock):
+    import handoff_lease as L
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tmp = Path(d)
+        tasks_dir = tmp / "handoff" / "tasks"
+        tasks_dir.mkdir(parents=True)
+        clk = FakeClock(dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK))
+
+        # Task with stale Updated (25 min old) and live conversation
+        stale_path = tasks_dir / "stale.md"
+        stale_path.write_text(
+            _task_text(
+                owner="codex:1202",
+                conv="codex 019a-live",
+                lease=L.stamp(clk() + dt.timedelta(minutes=20)),
+                updated=L.stamp(clk() - dt.timedelta(minutes=25)),
+            ),
+            encoding="utf-8",
+        )
+        # Task claiming Status: done whose Last commit is NOT on origin yet
+        fake_done_path = tasks_dir / "fakedone.md"
+        fake_done_path.write_text(
+            _task_text(
+                owner="",
+                status="done",
+                updated=L.stamp(clk()),
+                last_commit="deadbeef",
+            ),
+            encoding="utf-8",
+        )
+
+        state = {}
+        asked_argvs = []
+        origin_shas = set()
+        git, _ = _make_git(origin_shas, [True])
+
+        def ok_ping(argv, **kw):
+            return FakeProc(rc=0, out="ok")
+
+        def ask_popen(argv, **kw):
+            asked_argvs.append(list(argv))
+            return FakeProc(rc=0, out="Running QC step 2, no blocker, commit pushed.")
+
+        alive = {"019a-live"}
+        pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=ok_ping)
+        disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=ask_popen, git_fn=git,
+                               session_alive_fn=lambda cid: cid in alive)
+
+        pinger.tick()
+        actions = disp.tick()
+
+        # UNCLEAR check
+        t.ok(("unclear", "stale") in actions and len(asked_argvs) == 1,
+             "stale heartbeat with alive session triggers same-conversation status ask", repr((actions, asked_argvs)))
+        cmd = asked_argvs[0]
+        t.ok(cmd[0] == "codex" and "resume" in cmd and "019a-live" in cmd and "gpt-6-luna" in cmd,
+             "unclear ask resumes exact conversation at cheapest model", repr(cmd))
+        stale_text = stale_path.read_text(encoding="utf-8")
+        t.ok("## Status check" in stale_text and "Running QC step 2" in stale_text,
+             "unclear answer written into task file", stale_text)
+
+        # Cooldown prevents immediate re-ask
+        asked_argvs.clear()
+        clk.advance(minutes=5)
+        disp.tick()
+        t.ok(len(asked_argvs) == 0, "unclear status check respects cooldown", repr(asked_argvs))
+
+        # DONE verification: not on origin -> UNFINISHED on board, is_done False
+        t.ok(not disp.is_done(L.Task("fakedone", fake_done_path.read_text(encoding="utf-8"))),
+             "self-reported done without commit on origin is NOT done", "")
+        board_before = (tmp / ".local" / "handoff_board.md").read_text(encoding="utf-8")
+        t.ok("UNFINISHED | fakedone" in board_before and "DONE | fakedone" not in board_before,
+             "board shows UNFINISHED when done commit is not on origin", board_before)
+
+        # Once commit reaches origin -> DONE
+        origin_shas.add("deadbeef")
+        disp.tick()
+        t.ok(disp.is_done(L.Task("fakedone", fake_done_path.read_text(encoding="utf-8"))),
+             "done with commit on origin is verified DONE", "")
+        board_after = (tmp / ".local" / "handoff_board.md").read_text(encoding="utf-8")
+        t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
+
+
+def run(t):
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.reset_time import ResetClock
+
+    reg = AgentRegistry(_load_agents_cfg())
+    _check_ping(t, reg, ResetClock)
+    _check_reassign_and_return(t, reg, ResetClock)
+    _check_unclear_and_done(t, reg, ResetClock)
