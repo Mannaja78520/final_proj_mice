@@ -2470,3 +2470,5 @@ Fallback/return simulation: with fake registry, pinger, Git, conversation IDs an
 Reference audio: computed SHA-256 fingerprints for 4/4 MP3s, 13.58 MB total; no expected hash was provided, so these establish identity for later comparisons rather than independent integrity verification. Private evidence `_out/rl-video-1203/voice-isolated/reference-audio-hashes.json`. Alignment helper now checks those fingerprints and computes camera-to-song candidates as well as camera pairs. A generated 1 s tone produced a 24 x 10 feature matrix; real song alignment has not yet run.
 
 Conversation reservation exception simulation: injected failure returned without task mutation, Git calls or worker launch (1/1); no provider service was contacted.
+
+Local bare-Git watcher simulation: a claim commit was published to an isolated local origin (1/1). A second clone advanced that origin; the next claim push was rejected, the new local commit remained as a descendant of the previous head, and the remote commit remained unchanged. No reset or worker launch occurred. Synthetic conversation IDs only; no real provider reservation or shared repo push was involved.

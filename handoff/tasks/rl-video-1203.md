@@ -100,6 +100,8 @@ Wait for the requested quiet window and prepare one bounded extraction/alignment
 
 - Fake reservation failure now fails closed without changing the task, Git calls or launching a worker (1/1). Real reservation is still unimplemented.
 
+- Isolated local bare-Git test: published claim succeeded 1/1; after a second clone advanced origin, push was rejected and local claim commit plus remote work remained intact; no reset or worker launch. Provider IDs synthetic.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
