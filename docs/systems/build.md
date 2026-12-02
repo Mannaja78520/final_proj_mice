@@ -29,15 +29,17 @@ Web asset and Studio builds.
 
 - nothing
 
-## Checks that test it (8)
+## Checks that test it (10)
 
 - `check_branch`
 - `check_build_web`
+- `check_installer`
 - `check_old_browser`
 - `check_page_frame`
 - `check_promote_pipeline`
+- `check_stt_openvino`
 - `check_voice_profiles`
 - `check_voice_reconize`
 - `check_voice_user_clips`
 
-Run them: `python qc/run_qc.py --no-build check_branch check_build_web check_old_browser check_page_frame check_promote_pipeline check_voice_profiles check_voice_reconize check_voice_user_clips`
+Run them: `python qc/run_qc.py --no-build check_branch check_build_web check_installer check_old_browser check_page_frame check_promote_pipeline check_stt_openvino check_voice_profiles check_voice_reconize check_voice_user_clips`

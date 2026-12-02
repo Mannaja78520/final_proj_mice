@@ -805,12 +805,31 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <h2>💾 Install MICE on a new PC</h2>
     <p>One command installs the hub, the voice AI and the apps on any Windows 10 or 11 PC or laptop, with an NVIDIA, AMD or Intel graphics card or none at all.</p>
   </div>
-  <div class="f"><h3>Install with one command<span class="tag t-new">new</span></h3>
-    <p>Open PowerShell on the new PC, paste this one line and press Enter. The first install takes about 20 to 40 minutes, so keep the window open.</p>
+  <div class="f"><h3>Before you start<span class="tag t-new">new</span></h3>
+    <p>You need a Windows 10 or 11 PC or laptop (64-bit), an internet connection, and about 15 GB of free disk space. You do not need to know anything about programming. The first install takes about 20 to 40 minutes, so keep the window open.</p></div>
+  <div class="f"><h3>Install in 4 steps<span class="tag t-new">new</span></h3>
+    <p>1. Open the Start menu, type PowerShell and press Enter. A blue or black window opens.</p>
+    <p>2. Paste the line below into it and press Enter.</p>
     <pre><code>irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
-    <p>A window may ask for permission while Git or Python is installed. Press Yes. If the install stops halfway or the internet drops, run the same line again. It continues where it stopped and skips what is done.</p></div>
-  <div class="f"><h3>What it chooses for your PC<span class="tag t-new">new</span></h3>
-    <p>The installer looks at the memory and the graphics card and chooses by itself. With an NVIDIA card, the voice and the AI use the card. With an AMD card, the AI uses the card and hearing runs on the processor. With only the graphics built into the processor, or no graphics card, everything runs on the processor: the quality is the same, but each answer takes longer.</p></div>
+    <p>3. A list asks what kind of PC this is. The installer has looked at your PC and marks the kind it suggests, so you can just press Enter. Or type another number and press Enter. If nobody answers in one minute, it takes the suggestion.</p>
+    <p>4. Wait until it says the install is finished. A window may ask for permission while Git or Python is installed: press Yes. Then use the MICE Hub shortcut on the desktop.</p>
+    <p>If the install stops halfway or the internet drops, paste the same line again. It continues where it stopped and skips what is done.</p></div>
+  <div class="f"><h3>Choose the kind of PC yourself<span class="tag t-new">new</span></h3>
+    <p>The line above is the all-in-one installer: it asks, and it suggests. If you already know your kind of PC, use its own line below. It asks nothing and installs only what that kind needs. Each line is a complete install on its own.</p>
+    <p><b>NVIDIA graphics card.</b> A GeForce or RTX card with 4 GB of video memory or more. The voice and the AI use the card. Installs the CUDA libraries.</p>
+    <pre><code>$env:MICE_PROFILE='nvidia'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
+    <p><b>AMD graphics card.</b> A Radeon card. The AI uses the card; hearing runs on the processor. Not tested on a real AMD PC yet: it should install, but if it fails send the log file to the maintainer.</p>
+    <pre><code>$env:MICE_PROFILE='amd'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
+    <p><b>Intel with no separate card.</b> An NUC, or a laptop with an Intel Core Ultra processor and only the built-in graphics and NPU. Installs OpenVINO, so MICE measures once whether the built-in graphics, the NPU or the processor is fastest and then uses it.</p>
+    <pre><code>$env:MICE_PROFILE='intel-nuc'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
+    <p><b>Processor only.</b> Any other PC, or a card that is too small. Works everywhere and installs nothing extra. The quality is the same, but each answer takes longer.</p>
+    <pre><code>$env:MICE_PROFILE='cpu'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre></div>
+  <div class="f"><h3>Which kind is my PC?<span class="tag t-new">new</span></h3>
+    <p>Press Ctrl, Shift and Esc to open Task Manager, then open the Performance tab and look at the GPU entries. A name with NVIDIA or GeForce means NVIDIA. A name with AMD or Radeon means AMD. Only Intel names such as Intel Arc or Intel UHD, with an NPU entry on a newer PC, means Intel with no separate card. If you are not sure, use the all-in-one line: it looks for you.</p>
+    <p>To change the kind later, use this line. It shows the list again.</p>
+    <pre><code>$env:MICE_ARGS='--ask-profile'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre></div>
+  <div class="f"><h3>If something goes wrong<span class="tag t-new">new</span></h3>
+    <p>Run the same line again first: most stops (a dropped connection, a closed window) are fixed that way. If it stops in the same place again, send the log file to the maintainer. It is in the folder you installed to, under mice_system, then .local, then logs, and is called install.log.</p></div>
   <div class="f"><h3>No internet?<span class="tag t-new">new</span></h3>
     <p>The installer says so in Thai and English and changes nothing. Connect a cable or WiFi and run the same line again. If only some websites are blocked, it names them so the network administrator can open them.</p></div>
   <div class="f"><h3>Repair or update<span class="tag t-new">new</span></h3>
@@ -823,7 +842,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <p>Reconize and All-Jao are downloaded and set up with their own installers. If one cannot be downloaded, for example because it needs a GitHub sign-in, the installer says which one and carries on. Its tile stays hidden in the hub until you run the line again. Reconize shows its first admin password only once, so the installer saves it in a file and tells you where.</p></div>
   <div class="f"><h3>Where things are<span class="tag t-new">new</span></h3>
     <p>Everything is in one folder. Choose another folder or drive with the install options if C: is small.</p>
-    <p class="tech">Technical: all the options, the paths of the logs and the settings files are in docs/INSTALL.md.</p></div>
+    <p class="tech">Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.</p></div>
 </section>
 
 <!-- ===================== FIRMWARE CORE ===================== -->

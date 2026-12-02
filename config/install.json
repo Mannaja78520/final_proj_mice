@@ -38,13 +38,8 @@
   // (the local model runs in Ollama; torch is only a fallback nobody needs on a fresh PC).
   "pip": {
     "requirements": "requirements.txt",
-    "skip": ["torch", "transformers", "accelerate"],
-    // extra packages by GPU vendor (config/gpu_vendors.json ids): Whisper needs the
-    // CUDA libraries on an NVIDIA card; apps/voice/service.py finds them in site-packages.
-    // Intel (built-in GPU/NPU, e.g. the NUC): the OpenVINO runtime, so the Voice can measure
-    // Thai hearing there and use it where it is as accurate (config/stt_openvino.json).
-    "byVendor": { "nvidia": ["nvidia-cublas-cu12", "nvidia-cudnn-cu12"],
-                  "intel": ["openvino==2026.5.0", "openvino-genai==2026.5.0.0", "openvino-tokenizers==2026.5.0.0"] }
+    "skip": ["torch", "transformers", "accelerate"]
+    // extra packages for a kind of PC (CUDA libraries, OpenVINO ...) are in config/install_profiles.json
   },
 
   // Local AI: one Ollama beside the hub (never the Windows tray app, so nothing
