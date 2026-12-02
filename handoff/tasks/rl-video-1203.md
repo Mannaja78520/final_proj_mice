@@ -12,7 +12,7 @@ Plan: rl-video-1203 (system)
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Claim shared quiet window and verify SHA-256 for all 30 source clips with private batch_voice.py. Hypothesis: files match manifest; one pass, budget 15 minutes; stop on mismatch before extraction. Keep AI Watch OFF; do not stop Voice or VM.
+Prepare one bounded audio extraction and alignment pass after reclaiming a QC quiet window. Hypothesis: common audio yields an alignment candidate for each camera pair; one pass, no sweeps, stop on decode failure or low/ambiguous correlation and mark for review. Keep AI Watch OFF; do not stop Voice or VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -29,7 +29,8 @@ Claim shared quiet window and verify SHA-256 for all 30 source clips with privat
 | docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | 5d97c646 |
 | docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | 354e9ef4 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
-| _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | doing | synthetic 1 clip / fake HTTP passed; real hash next | private |
+| _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | doing | 30/30 actual hashes match; transcription not run | private |
+| _out/rl-video-1203/voice-isolated/hashes.json | source clip integrity evidence | done | 30/30 match manifest | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
@@ -79,11 +80,13 @@ Claim shared quiet window and verify SHA-256 for all 30 source clips with privat
 
 - Fake lock-race test: lease turned live during lock acquisition was refused with zero git calls. Added corresponding QC assertion; shared QC and sabotage remain unrun.
 
+- Real input verification: all 30 clip SHA-256 hashes matched the manifest in one pass; private hashes.json. Reference-audio hashes not supplied or verified.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Once QC is explicitly released and free RAM permits, run private voice-isolated/batch_voice.py verify, then extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. Reclaim QC quiet window, then run private voice-isolated/batch_voice.py extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
