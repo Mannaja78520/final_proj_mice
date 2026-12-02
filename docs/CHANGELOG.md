@@ -12,6 +12,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738; the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
 
+**Fixed**
+
+- Thai hearing speed test on Intel graphics finds the NVIDIA libraries again — `voice`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+
 ## 2026-12-01
 
 **New**

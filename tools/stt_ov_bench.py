@@ -115,7 +115,25 @@ class _ShippedListener:
         return "".join(s.text for s in segs if getattr(s, "no_speech_prob", 0) <= 0.6).strip()
 
 
+def add_cuda_dlls():
+    """cublas/cudnn live in site-packages/nvidia/*/bin (pip nvidia-*-cu12 wheels). The Voice adds them in
+    apps/voice/service.py; run alone, ct2 failed with 'cublas64_12.dll not found' (PC 2026-12-02)."""
+    for base in sys.path:
+        root = os.path.join(base or ".", "nvidia")
+        if not os.path.isdir(root):
+            continue
+        for name in sorted(os.listdir(root)):
+            b = os.path.join(root, name, "bin")
+            if os.path.isdir(b):
+                try:
+                    os.add_dll_directory(b)
+                except (OSError, AttributeError):
+                    pass
+                os.environ["PATH"] = b + os.pathsep + os.environ.get("PATH", "")
+
+
 def reference_and_bar(mid, lang, paths):
+    add_cuda_dlls()
     from faster_whisper import WhisperModel
     import ctranslate2
     cuda = ctranslate2.get_cuda_device_count() > 0
