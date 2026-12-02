@@ -24,6 +24,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Every AI records its tests and measurements in the experiment records and proves each fix with a sabotaged QC check — `tools`
   - *Problem:* the rule that every measurement is recorded with raw numbers and every fix is proven by sabotage was in no AI entry file, so Codex and Gemini jobs could skip it.
   - *Method:* one short line in CLAUDE.md, AGENTS.md, GEMINI.md and tools/ai_brief.txt (the shared rules generator will own it later).
+- How to install is now at the top of the README — `docs`
+  - *Problem:* the install steps were only in docs/INSTALL.md and the hub Help, so nobody found them on GitHub.
+  - *Method:* the README now has a short "How to install" block with the one command, linking three small pages (choose your kind of PC, after the install, troubleshooting) and the full guide.
 - Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.

@@ -17,6 +17,25 @@ Module types today:
 | `nong` | humanoid upper body — 2 arms (universal shoulder + universal elbow), waist, shrug |
 | `blank` | fresh board, not configured yet |
 
+## How to install (Windows 10/11, any PC or laptop)
+
+ติดตั้งบนเครื่องใหม่ด้วยคำสั่งเดียว: เปิด PowerShell, วางบรรทัดนี้, กด Enter.
+One command on a new PC: open PowerShell, paste this line, press Enter.
+
+```
+irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex
+```
+
+It installs everything by itself (about 20 to 40 minutes the first time), asks which kind of PC
+this is and suggests one, and starts MICE when it is done. If it stops, paste the same line again.
+
+| Read | For |
+|---|---|
+| [Choose your kind of PC](docs/install/choose-your-pc.md) | NVIDIA, Intel NUC, AMD (not tested yet) or any other PC, each with its own command |
+| [After the install](docs/install/after-install.md) | Shortcuts, where it lives, the log, update, first passwords |
+| [Troubleshooting](docs/install/troubleshooting.md) | Something stopped or looks wrong |
+| [Full install guide](docs/INSTALL.md) | Every option, the other ways to install, the always-on setup |
+
 ## ผลงานที่เปิดใช้งานได้
 
 เปิด [ผลงานล่าสุด](results/index.html) หรือเลือก “ผลงานล่าสุด” ในหน้าแรก Hub
