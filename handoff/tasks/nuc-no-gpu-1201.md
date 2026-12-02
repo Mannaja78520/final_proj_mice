@@ -3,7 +3,7 @@
 Owner: claude:crppy6 (thread "Make MICE run well on a no-GPU NUC")
 Updated: 2026-12-02 08:45 +0700
 Branch: claude/project-thread-crppy6 (PR #301 merged; Thai hearing on iGPU = new PR)
-Last commit: e4efca1
+Last commit: b70197e
 Plan: A58-1 done, A58-2 doing (coordinator 2026-12-02: Thai STT on NPU/iGPU with equal accuracy, auto only where measured equal).
 A58-1: User 2026-12-02 01:25 Thai: "ลองหาวิธีให้ใช้ได้แบบไม่มีปัญหาให้หน่อยได้ไหมให้ทำให้ได้มากที่สุดเท่าที่ทำได้"; real NUC test tomorrow.
 
