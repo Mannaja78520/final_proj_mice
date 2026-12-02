@@ -10,7 +10,7 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 
 ### Gemini job A (camcaps: cam_caps.py)
-Step 2: wire CamCaps into main_python/cam_relay.py and config/faces.json (keeping scale=640:-2,fps=10 preview and fallback unchanged).
+Step 3: write qc/checks/check_cam_caps.py (3 fake ffmpeg outputs: BRIO-like, laptop-like, cheap-cam-like + relay integration + fallback + cache) and prove with tools/sabotage.py.
 
 ### Gemini job B
 Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
@@ -50,6 +50,7 @@ Read handoff, claimed job A, and traced relay, packaging, and QC. Baseline cb2af
 
 ### Gemini job A
 Step 1: wrote config/camera_profiles.json and main_python/cam_caps.py (CameraMode, CameraDevice, CapturePlan, DShowParser, ProfileCatalog, CamCaps).
+Step 2: wired CamCaps into main_python/cam_relay.py (parse_devices with USB id, build_pc_run, PcCamRelay) and config/faces.json (probe, profileJob, {mode_args}, preview scale=640:-2,fps=10 kept).
 
 ### Gemini job B
 Wrote items (1)-(3): main_python/cam_ir.py, config/photo_mode.json + main_python/photo_mode.py, config/app_modes.json + main_python/app_modes.py, QC checks (check_cam_ir, check_photo_mode, check_app_modes), docs/systems.json entries (hub-media, app-faces, hub-apps), and changelog entry 2026-12-02-ir-photo-app-modes.md. Shell denied: tests/builds/git left for Claude.
@@ -63,10 +64,10 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | handoff/tasks/camcaps-1202.md | Job A checkpoints | done | scope checked | this checkpoint |
-| main_python/cam_caps.py | Job A CamCaps probe/cache/plan classes | done | not run | this checkpoint |
-| main_python/cam_relay.py | Job A | pending | not run | - |
-| config/camera_profiles.json | Job A data-driven capability profiles | done | not run | this checkpoint |
-| config/faces.json | Job A | pending | not run | - |
+| main_python/cam_caps.py | Job A CamCaps probe/cache/plan classes | done | not run | 6c542c1a |
+| main_python/cam_relay.py | Job A wired CamCaps into pc_devices/pc_relay | done | not run | this checkpoint |
+| config/camera_profiles.json | Job A data-driven capability profiles | done | not run | 6c542c1a |
+| config/faces.json | Job A added pcCamera probe/profileJob/{mode_args} | done | not run | this checkpoint |
 | qc/checks/check_cam_caps.py | Job A | pending | not run | - |
 | docs/systems.json | Job A registry or changelog | pending | not run | - |
 | docs/systems/hub-media.md | Job A registry or changelog | pending | not run | - |

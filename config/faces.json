@@ -40,8 +40,11 @@
   // lines. 640 wide at 10 a second: enough to know a face, light on the CPU.
   "pcCamera": {
     "run": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
+            "{mode_args}",
             "-i", "video={device}", "-vf", "scale=640:-2,fps=10",
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-"],
+    "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
+    "profileJob": "preview",
     "list": ["ffmpeg", "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
     // Phone and screen-share cameras that show black (measured on the PC).
     "skip": ["Virtual Camera"]

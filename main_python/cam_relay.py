@@ -34,10 +34,14 @@ THE TWO FAILURES IT IS BUILT AROUND
 import http.client
 import json
 import os
-import re
 import subprocess
 import threading
 import time
+
+try:
+    from . import cam_caps
+except ImportError:
+    import cam_caps
 
 STALL = 8.0          # no frame for this long: the board has gone quiet
 IDLE_CLOSE = 2.0     # last viewer left; hold the board briefly for a reload
@@ -237,6 +241,8 @@ class CamRelay:
 # the webcam is free again for any other app.
 
 _found = {}           # list command -> (when, names): listing is an ffmpeg launch too
+_found_devices = {}   # list command -> {name: CameraDevice} (with USB id)
+_caps = cam_caps.CamCaps()
 
 
 def pc_devices(cfg):
@@ -280,14 +286,36 @@ def _list_now(cfg, key):
         text = (r.stdout + r.stderr).decode("utf-8", "replace")
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
-    names = list(dict.fromkeys(re.findall(r'"([^"]+)" \(video\)', text)))
+    devices = cam_caps.DShowParser.parse_devices(text)
     skip = [w.lower() for w in cfg.get("skip") or []]
-    names = sorted(names, key=lambda n: any(w in n.lower() for w in skip))
+    devices = sorted(devices, key=lambda d: any(w in d.name.lower() for w in skip))
+    names = [d.name for d in devices]
     _found[key] = (time.time(), names)
+    _found_devices[key] = {d.name: d for d in devices}
     return list(names)
 
 
-def pc_relay(cfg, name=""):
+def pc_device_info(cfg, name):
+    """Cached CameraDevice (including USB id when listed) for `name`."""
+    key = repr(cfg.get("list"))
+    dev = (_found_devices.get(key) or {}).get(name)
+    return dev if dev is not None else cam_caps.CameraDevice(name=name)
+
+
+def build_pc_run(cfg, device, job=None, caps=None):
+    """Build pcCamera run command with CamCaps mode args; fall back to baseline on miss."""
+    dev = device if isinstance(device, cam_caps.CameraDevice) else cam_caps.CameraDevice(name=str(device or ""))
+    run_template = cfg.get("run") or []
+    probe_cmd = cfg.get("probe")
+    if probe_cmd:
+        engine = caps or _caps
+        use_job = job or cfg.get("profileJob")
+        return engine.apply_to_run(run_template, dev, job=use_job, probe_cmd=probe_cmd)
+    run = [str(a).replace("{device}", dev.name) for a in run_template if str(a) != "{mode_args}"]
+    return run, None
+
+
+def pc_relay(cfg, name="", job=None, caps=None):
     """(relay, why-not) for this PC's webcam `name` ("" = the first real one)."""
     if not cfg.get("run"):
         return None, "config/faces.json has no pcCamera.run to read this PC's camera with"
@@ -297,8 +325,9 @@ def pc_relay(cfg, name=""):
         if not found:
             return None, "no camera was found on this PC"
         name = found[0]
-    run = [str(a).replace("{device}", name) for a in cfg["run"]]
-    return PcCamRelay.get("pc:" + name, run=run), ""
+    dev = pc_device_info(cfg, name)
+    run, plan = build_pc_run(cfg, dev, job=job, caps=caps)
+    return PcCamRelay.get("pc:" + name, run=run, plan=plan), ""
 
 
 # What a viewer is told when the webcam gives nothing. On Windows that is
@@ -315,9 +344,10 @@ class PcCamRelay(CamRelay):
 
     GONE = PC_CAMERA_BUSY          # what a viewer is told when it gives nothing
 
-    def __init__(self, addr, run=None):
+    def __init__(self, addr, run=None, plan=None):
         super().__init__(addr)
         self.run = list(run or [])
+        self.plan = plan
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
