@@ -10,7 +10,7 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 
 ### Gemini job A (camcaps: cam_caps.py)
-Step 3: write qc/checks/check_cam_caps.py (3 fake ffmpeg outputs: BRIO-like, laptop-like, cheap-cam-like + relay integration + fallback + cache) and prove with tools/sabotage.py.
+Step 4: register cam_caps.py + camera_profiles.json in docs/systems.json, rebuild systems docs, add changelog entry, run focused QC checks.
 
 ### Gemini job B
 Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
@@ -51,6 +51,7 @@ Read handoff, claimed job A, and traced relay, packaging, and QC. Baseline cb2af
 ### Gemini job A
 Step 1: wrote config/camera_profiles.json and main_python/cam_caps.py (CameraMode, CameraDevice, CapturePlan, DShowParser, ProfileCatalog, CamCaps).
 Step 2: wired CamCaps into main_python/cam_relay.py (parse_devices with USB id, build_pc_run, PcCamRelay) and config/faces.json (probe, profileJob, {mode_args}, preview scale=640:-2,fps=10 kept).
+Step 3: wrote qc/checks/check_cam_caps.py (BRIO/laptop/cheap fakes, cache, fallback, relay, data-driven check); check_cam_caps + check_no_console_window + check_serve_stale passed (52/52); sabotage.py caught 4/4.
 
 ### Gemini job B
 Wrote items (1)-(3): main_python/cam_ir.py, config/photo_mode.json + main_python/photo_mode.py, config/app_modes.json + main_python/app_modes.py, QC checks (check_cam_ir, check_photo_mode, check_app_modes), docs/systems.json entries (hub-media, app-faces, hub-apps), and changelog entry 2026-12-02-ir-photo-app-modes.md. Shell denied: tests/builds/git left for Claude.
@@ -65,10 +66,10 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 |---|---|---|---|---|
 | handoff/tasks/camcaps-1202.md | Job A checkpoints | done | scope checked | this checkpoint |
 | main_python/cam_caps.py | Job A CamCaps probe/cache/plan classes | done | not run | 6c542c1a |
-| main_python/cam_relay.py | Job A wired CamCaps into pc_devices/pc_relay | done | not run | this checkpoint |
-| config/camera_profiles.json | Job A data-driven capability profiles | done | not run | 6c542c1a |
-| config/faces.json | Job A added pcCamera probe/profileJob/{mode_args} | done | not run | this checkpoint |
-| qc/checks/check_cam_caps.py | Job A | pending | not run | - |
+| main_python/cam_relay.py | Job A wired CamCaps into pc_devices/pc_relay | done | check_cam_caps + sabotage 4/4 (simulated) | 9b033063 |
+| config/camera_profiles.json | Job A data-driven capability profiles | done | check_cam_caps + sabotage 4/4 (simulated) | 6c542c1a |
+| config/faces.json | Job A added pcCamera probe/profileJob/{mode_args} | done | check_cam_caps (simulated) | 9b033063 |
+| qc/checks/check_cam_caps.py | Job A 3-camera fake QC check | done | pass 52/52 + sabotage 4/4 (simulated) | this checkpoint |
 | docs/systems.json | Job A registry or changelog | pending | not run | - |
 | docs/systems/hub-media.md | Job A registry or changelog | pending | not run | - |
 | docs/systems/README.md | Job A registry or changelog | pending | not run | - |
