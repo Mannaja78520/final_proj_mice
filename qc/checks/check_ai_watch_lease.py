@@ -209,6 +209,18 @@ def _check_reassign_and_return(t, reg, ResetClock):
         text = task_path.read_text(encoding="utf-8")
         task_path.write_text(L.set_field(text, "Lease-until", L.stamp(clk() - dt.timedelta(minutes=1))), encoding="utf-8")
 
+        # A missing ID-bound launcher or wrong branch must not reserve or claim.
+        launcher = disp.launch_reserved_fn
+        disp.launch_reserved_fn = None
+        before_calls = len(git_calls)
+        t.ok(disp.tick() == [] and len(git_calls) == before_calls and not dispatched,
+             "missing reserved-ID launcher prevents claim and dispatch", repr(events[-2:]))
+        disp.launch_reserved_fn = launcher
+        disp.branch_verified_fn = lambda root, branch: False
+        t.ok(disp.tick() == [] and len(git_calls) == before_calls and not dispatched,
+             "unverified worktree branch prevents claim and dispatch", repr(events[-2:]))
+        disp.branch_verified_fn = lambda root, branch: True
+
         # 1. Refused push retains local evidence, never resets, and does not dispatch.
         original = task_path.read_text(encoding="utf-8")
         actions = disp.tick()

@@ -2478,3 +2478,5 @@ Audio harness hardening, fake tests: a simulated recognizer failed once, then su
 Additional fake races: conversation ID changed after lock acquisition was rejected with zero Git calls; simulated conversation activity during lease publication caused the pending job to be skipped with zero launches. A published lease is intentionally left for reconciliation in that race. Provider session activity verification remains unimplemented.
 
 ID/worktree safety probes: injected fake launcher received exactly the synthetic reserved ID and correct temporary worktree (1/1); absence of an ID-bound launcher prevented reservation and claim (1/1). In a throwaway bare Git origin, another checked-out branch with the same commit was refused (1/1). Transcript guard accepted unchanged bytes and refused same-size rewrite, one-byte growth and missing source. No real provider ID, launcher or resume was used.
+
+Additional fake guard: an unverified task branch blocked reservation, Git and launch (1/1). QC assertions were added for this and a missing ID-bound launcher; they remain unrun pending the shared QC slot.
