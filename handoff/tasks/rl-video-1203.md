@@ -8,10 +8,10 @@ Branch: task/rl-video-1203
 Baseline: 40bcd8ac
 
 ## Goal
-Train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
+Transcribe and review speech in all clips with timestamps and uncertainty; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Inventory and verify manifest, synchronize audio, inspect prior reference/extraction and evaluation pipeline. Do not move robot or disturb Voice.
+QC processes are running elsewhere: avoid heavy GPU and disk experiments. Inspect old evaluation, transcription tooling and watcher while waiting; then verify manifest and synchronize audio. Do not move robot or disturb Voice.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -23,13 +23,13 @@ Inventory and verify manifest, synchronize audio, inspect prior reference/extrac
 - handoff/tasks/rl-quality-playlist-1030.md: six prior deliverables and unresolved human/3D/beat and crossing limits; retain old baselines and checkpoints. Prior output requires actual rounded YAML and continuous limits checks before delivery.
 - Main checkout is dirty and behind origin; isolated worktree from origin/main preserves other work. AI_RULES.md absent both main and origin/main.
 - PC assistant keep-running check reports on, but config/ai_watch.json codex auto_resume=false; automatic resume for this desktop chat has not been established. Do not assert it works.
-- Voice service PID 45284 occupies GPU; do not stop it.
+- Voice service PID 45284 occupies GPU; do not stop it. Multiple qc/run_qc.py processes active; avoid heavy processing during QC.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
