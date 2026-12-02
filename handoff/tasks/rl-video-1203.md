@@ -11,13 +11,13 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Record queued-resume simulation, then wait for shared QC release; do not combine identities or train until audio synchronization and visual checks establish usable references. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
+Wait for shared QC release; do not combine identities or train until audio synchronization and visual checks establish usable references. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| docs/experiments/experiment-records.md | isolated preflight measurements and queued-resume probe | pending | earlier measurements bbfba2a4; new probe not recorded | uncommitted |
+| docs/experiments/experiment-records.md | isolated preflight and queued-resume probe | done | raw simulated evidence linked | 34fe3326 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
@@ -31,6 +31,7 @@ Record queued-resume simulation, then wait for shared QC release; do not combine
 | _out/rl-video-1203/watcher-probe/live-lease-probe.json | live-lease simulation | done | PR #329 attempted forced claim; claim stubbed | private |
 | _out/rl-video-1203/watcher-probe/expired-limit-probe.json | stale-limit simulation | done | past-due job created; no launch | private |
 | _out/rl-video-1203/watcher-probe/task-discovery-probe.json | branch discovery simulation | done | root failed, worktree found target | private |
+| _out/rl-video-1203/watcher-probe/queued-resume-probe.json | queued resume simulation | done | fake launcher reached without task or lease check | private |
 
 ## Facts found
 - E:/final_proj/mice/video/README.md: 30 clips; 4 songs, 6 short unknown; per-song audio, 23 Nov cameras not synchronized and labels are backgrounds.
