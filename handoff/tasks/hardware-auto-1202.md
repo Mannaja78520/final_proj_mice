@@ -31,7 +31,7 @@ NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched c
 | cpu | CPU only | none | none |
 
 ## Doing now
-Round 3 complete. No further experimental rounds. Await the Face integration and exclusive full QC.
+Round 3 complete. Rebuild generated files after the origin/main merge and verify the Face deployment dependency and shared QC availability. No additional benchmark round.
 
 ## Design
 - One Windows inventory supplies adapter and driver identity plus optional runtime device discovery. The installer uses the inventory before optional runtimes exist.
