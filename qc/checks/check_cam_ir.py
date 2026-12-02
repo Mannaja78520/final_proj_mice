@@ -324,3 +324,20 @@ def run(t):
 
     got_loop = asyncio.run(_inside_loop())
     t.eq(len(got_loop), 1, "list_sources works even inside a running asyncio event loop")
+
+    # 8. IrCameraReader.list_sources filters out non-IR sources returned by a backend.
+    class _MixedBackend:
+        def available(self):
+            return True
+
+        def list_sources(self):
+            return [
+                M.IrSource(group_id="g-rgb", source_id="s-rgb", display_name="Color Cam", source_kind=1),
+                M.IrSource(group_id="g-ir", source_id="s-ir", display_name="IR Cam", source_kind=2),
+            ]
+
+    mixed_sources = M.IrCameraReader(backend=_MixedBackend()).list_sources()
+    t.eq(len(mixed_sources), 1, "IrCameraReader.list_sources keeps only Infrared (kind=2)")
+    if mixed_sources:
+        t.eq(mixed_sources[0].source_kind, M.INFRARED_KIND, "mixed-backend result has source_kind=2")
+        t.eq(mixed_sources[0].source_id, "s-ir", "mixed-backend result is the IR source")

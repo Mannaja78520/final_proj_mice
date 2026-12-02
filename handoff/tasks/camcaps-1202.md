@@ -18,6 +18,9 @@ Done (all steps complete, pushed to origin claude/project-thread-db4sdd; ready f
 ### Gemini job B
 Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
 
+### Gemini job C (camcaps: checks fix + Help)
+Step 1 done (both sabotage checks caught). Step 2: add th/en/zh/ja Help parity under `main_python/web/help/parts/` + language packs, rebuild with `tools/build_web.py`, run `check_designer_first` + help checks.
+
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
   `ffmpeg -list_options` output), config/camera_profiles.json (per-job mode preference), hub pcCamera mode choice in
@@ -60,6 +63,9 @@ Step 4: registered cam_caps.py + camera_profiles.json in docs/systems.json, rebu
 ### Gemini job B
 Wrote items (1)-(3): main_python/cam_ir.py, config/photo_mode.json + main_python/photo_mode.py, config/app_modes.json + main_python/app_modes.py, QC checks (check_cam_ir, check_photo_mode, check_app_modes), docs/systems.json entries (hub-media, app-faces, hub-apps), and changelog entry 2026-12-02-ir-photo-app-modes.md. Shell denied: tests/builds/git left for Claude.
 
+### Gemini job C
+Step 1: added overlap=0.9 ValueError guard test in `qc/checks/check_photo_mode.py` and mixed-backend kind 1+2 IR-only filter test in `qc/checks/check_cam_ir.py`; both proven caught via `tools/sabotage.py` (1/1 each, restored green).
+
 - 2026-12-02 13:20 job C: Gemini 4 Neon 'camcaps: checks fix + Help' (.local/geminiC.log): fix 2 silent QC checks + Help th/en/zh/ja.
 - job D: Gemini 4 Neon 'camcaps: face stream + UVC' (.local/geminiD.log): cam_uvc.py + two-output face stream.
 
@@ -92,3 +98,7 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run (shell denied) | uncommitted |
 | docs/systems.json | Job B added hub-media/app-faces/hub-apps entries | done | not run (shell denied) | uncommitted |
 | docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | done | not run (shell denied) | uncommitted |
+| qc/checks/check_photo_mode.py | Job C add overlap=0.9 ValueError guard test | done | sabotage 1/1 caught + green (simulated) | this checkpoint |
+| qc/checks/check_cam_ir.py | Job C add fake-backend kind 1+2 filter test | done | sabotage 1/1 caught + green (simulated) | this checkpoint |
+| main_python/web/help/parts/hub.html | Job C Help parity th/en/zh/ja (camera caps, IR, photo mode, app modes) | pending | not run | uncommitted |
+| main_python/web/help.html | Job C rebuilt via tools/build_web.py | pending | not run | uncommitted |

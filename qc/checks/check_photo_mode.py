@@ -108,6 +108,14 @@ def run(t):
         t.eq([tile.x for tile in custom_tiles], [0, 800, 1000],
              "custom tile starts follow config stride and cover right edge")
 
+    # 2b. Invalid overlap (>= 0.85) raises ValueError.
+    bad_overlap = False
+    try:
+        M.PhotoModeConfig.from_dict({"overlap": 0.9, "scales": [1.0]})
+    except ValueError:
+        bad_overlap = True
+    t.ok(bad_overlap, "overlap 0.9 raises ValueError", "overlap must stay in [0.0, 0.85)")
+
     # 3. Opt-in guard blocks accidental real-time invocation.
     detect_fn, calls = _make_scene_detector([])
     proc = M.PhotoModeProcessor(detect_fn, config=cfg, slicer=_SyntheticSlicer(6000, 4000))
