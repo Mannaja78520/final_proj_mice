@@ -429,6 +429,13 @@ class HiresExperiment:
             for sz in det_sizes:
                 group = [p for p in PATHS if p["detSize"] == sz]
                 app = bench.build(engine, (sz, sz))
+                # Warm up SimilarityTransform + recognition kernel once regardless of px=12 detection count.
+                from insightface.utils import face_align
+                dummy_img = np.zeros((256, 256, 3), dtype=np.uint8)
+                dummy_kps = np.array([[90, 100], [160, 100], [125, 135], [100, 175], [150, 175]], dtype=np.float32)
+                rec_model = app.models["recognition"]
+                dummy_crop = face_align.norm_crop(dummy_img, landmark=dummy_kps, image_size=int(rec_model.input_size[0]))
+                rec_model.get_feat(dummy_crop)
                 warmed = set()
                 for px in FACE_PX:
                     scenes = sb.build_for_px(px, jpeg_q6=self.jpeg_q6)
