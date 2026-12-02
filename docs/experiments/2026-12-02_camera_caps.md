@@ -30,3 +30,8 @@ Simulated range: downscale real test face photos (`_photo_test`, git-ignored) to
 6. IR stream (BRIO IR for Windows Hello): list with the IR reader class; record whether an app can read frames.
 7. ROI tiling at 4K with a person at 1 m, 2 m, 3 m, 4 m: largest distance still detected and correctly identified. Compare with the simulated range above.
 8. Other cameras still work unchanged (laptop FHD, a cheap 640x480 cam): same command as before this work.
+
+## Laptop FHD Camera delivered fps (measured 2026-12-02 14:09, `tools/cam_mode_bench.py`, tested on the real device)
+- Every listed mode (1920x1080, 1280x720, 960x540, 848x480, 640x480, 640x360; yuyv422 and nv12) delivered 15.1 fps although 30 was asked. ffmpeg CPU 0.0-0.4 % of all cores. Raw: `.local/cam_probe/2026-12-02/mode_bench.json`.
+- Cause (OpenCV test at 1280x720): auto exposure in the room light caps the camera at about 15 fps. Default 14.9 fps. Manual exposure -7 gave 28.9 fps (darker image).
+- Meaning for the profile: on a camera whose frame rate falls with auto exposure, the real-time face job can get double the rate by fixing a short exposure (or more light). This is why exposure, backlight and gain are capability entries in `config/camera_profiles.json`. Whether a short exposure still detects faces is part of the range simulation below.
