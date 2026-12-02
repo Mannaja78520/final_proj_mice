@@ -260,6 +260,60 @@ class PythonEnv(Step):
 
 
 @step
+class OptionalPackages(Step):
+    name = "optional_packages"
+
+    def run(self):
+        """Add-ons from config/install_optional.json (camera control, IR ...): each group is tried alone and only warns."""
+        c = self.ctx
+        groups = self.cfg.get("optionalPackages")
+        if groups is None:
+            groups = registry.load(CODE / "config" / "install_optional.json").get("groups", [])
+        groups = [g for g in groups if c.is_windows or not g.get("windowsOnly")]
+        if not groups:
+            raise Skip("opt_none")
+        stamp = c.local / "install_optional.json"
+        done = set()
+        try:
+            done = set(json.loads(stamp.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        failed = []
+        for g in groups:
+            key = json.dumps(g, sort_keys=True)
+            if key in done and self.imports_ok(g):
+                continue
+            self.say("opt_install", name=g.get("name", g["id"]))
+            if self.install_group(g):
+                done.add(key)
+            else:
+                failed.append(g.get("name", g["id"]))
+                self.warn("opt_failed", name=g.get("name", g["id"]))
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(json.dumps(sorted(done)), encoding="utf-8")
+        if failed:
+            raise Abort("opt_some_failed", what=", ".join(failed))
+
+    def install_group(self, g):
+        ok = True
+        pip = [str(self.ctx.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5"]
+        pkgs = g.get("pip", [])
+        if pkgs and not self.sh(pip + pkgs).ok:
+            ok = all(self.sh(pip + [p]).ok for p in pkgs)        # one broken package must not hide the others
+        for w in g.get("winget", []):
+            if shutil.which("winget") and not shutil.which(w.get("exe", "")):
+                ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
+                              "--accept-source-agreements"], timeout=900).ok and ok
+        return ok
+
+    def imports_ok(self, g):
+        mods = g.get("imports", [])
+        if not mods:
+            return True
+        return self.sh([str(self.ctx.venv_python), "-c", "import " + ", ".join(mods)]).ok
+
+
+@step
 class OllamaStep(Step):
     name = "ollama"
 

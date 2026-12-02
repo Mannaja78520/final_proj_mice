@@ -13,10 +13,10 @@
 
   // Order the steps run in. Each name is a class in tools/installer/steps.py.
   // A step first looks at the disk, so a finished one is skipped (safe to re-run).
-  "steps": ["preflight", "hardware", "node", "python_env", "ollama", "models",
+  "steps": ["preflight", "hardware", "node", "python_env", "optional_packages", "ollama", "models",
             "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start"],
   // These only warn when they fail: the hub is still installed and usable without them.
-  "optionalSteps": ["friend_apps", "launchers", "keep_awake", "autostart"],
+  "optionalSteps": ["optional_packages", "friend_apps", "launchers", "keep_awake", "autostart"],
 
   // Where every download comes from. Pinned where a version matters.
   "downloads": {

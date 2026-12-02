@@ -425,6 +425,24 @@ def run(t):
         t.ok(not any("add_app.py" in " ".join(c) and "Face_Regonize" in " ".join(c) for c in runner.cmds),
              "a friend app whose setup failed gets no hub tile (a half-installed Reconize showed a broken tile)")
 
+        # add-ons (config/install_optional.json, camera control): one broken package must not hide the others or stop the install
+        ctx, runner, dl, out = setup("addons", fail=("badpkg",), opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = [{"id": "cam", "name": "Camera control", "pip": ["goodpkg", "badpkg"]},
+                                          {"id": "ir", "name": "IR", "pip": ["irpkg"]}]
+        code = Installer(ctx).run()
+        pips = [c[-1] for c in runner.cmds if "pip" in c and "install" in c]
+        t.ok(code == 0 and "badpkg" in pips and "goodpkg" in pips and "irpkg" in pips,
+             "an add-on package that fails is retried alone, the next group still installs, and the install still ends well", repr(pips) + out.getvalue()[-300:])
+        t.ok("Camera control" in out.getvalue() and "IR" in out.getvalue().split("Camera control", 1)[1],
+             "the failed add-on is named in plain words", out.getvalue()[-400:])
+        runner.cmds.clear()
+        Installer(ctx).run()
+        t.ok(not any("irpkg" in " ".join(c) for c in runner.cmds), "a finished add-on is not installed again on a re-run")
+        ctx, runner, dl, out = setup("noaddons", opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = []
+        Installer(ctx).run()
+        t.ok(not any("pip" in c for c in runner.cmds), "with no add-ons listed the step installs nothing")
+
         # Node: Reconize's frontend build needs 22.12+, so an older system Node is not enough (checked on its setup script 2026-12-02)
         which_node = lambda n: "/usr/bin/" + n if n in ("git", "node") else None             # noqa: E731
         for ver, portable in (("v20.18.0", True), ("v22.11.9", True), ("v22.12.0", False), ("v24.19.0", False)):
