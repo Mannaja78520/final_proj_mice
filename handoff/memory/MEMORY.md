@@ -10,6 +10,7 @@ Read this index, open only the files that match your task. Add a fact with
 ## feedback
 
 - [browser-floor-chrome93](browser-floor-chrome93.md): Test everything from Chrome 93 up (user 2026-12-02)
+- [gemini-skip-permissions](gemini-skip-permissions.md): User allows agy with --dangerously-skip-permissions for every task
 - [gpt-overflow-rule](gpt-overflow-rule.md): When Claude hands hard, stuck or overflow work to GPT Codex
 - [pc-assistant-ensure](pc-assistant-ensure.md): Run tools/pc_assistant_ensure.py when you start a task; after a PC restart the user's first message means continue
 - [public-repo-rules](public-repo-rules.md): The repo is public: what must never be committed
