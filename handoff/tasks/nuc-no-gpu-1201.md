@@ -1,19 +1,21 @@
 # Make MICE run well on a no-GPU NUC (MSI Cubi NUC AI 1UMG, Core Ultra 7 155H, 28 W)
 
 Owner: claude:crppy6 (thread "Make MICE run well on a no-GPU NUC")
-Updated: 2026-12-02 08:10 +0700
+Updated: 2026-12-02 08:45 +0700
 Branch: claude/project-thread-crppy6 (PR #301 merged; Thai hearing on iGPU = new PR)
 Last commit: e4efca1
 Plan: A58-1 done, A58-2 doing (coordinator 2026-12-02: Thai STT on NPU/iGPU with equal accuracy, auto only where measured equal).
 A58-1: User 2026-12-02 01:25 Thai: "ลองหาวิธีให้ใช้ได้แบบไม่มีปัญหาให้หน่อยได้ไหมให้ทำให้ได้มากที่สุดเท่าที่ทำได้"; real NUC test tomorrow.
 
 ## Doing now
-A58-2: push branch, draft PR, then PC: run `python tools/stt_ov_bench.py --force` with the voice venv + openvino runtime, full QC, auto-merge.
+A58-2: PC re-run of the bench with the new pass rule (exactSlack 1, Intel-only GPUs), smoke test with CUDA hidden, full QC; then ready + auto-merge.
 
 ## Facts found
 - Whisper OpenVINO rounds 1-2: docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2"; raw PC .local/perf/nuc/stt_ov/SUMMARY.md.
 - Export must use biodatlab/whisper-th-medium-combined @ fbe450b2 (HF main replaced 2024-02-20) + no_repeat_ngram_size 4.
 - NPU refuses beam 5; iGPU fp16 beam 5 = 0.754 vs bar 0.738, 2.99 vs 7.9 s/clip.
+- PC bench 2026-12-02 (7 clips): bar 0.978/4 exact/7.10 s; iGPU b5 0.984/3/2.92 s; strict rule chose nothing -> exactSlack 1. GPU.1 = NVIDIA via OpenVINO, fails: deviceNameMust intel.
+- PC Voice Python = C:\Program Files\Python312 (openvino 2026.5 installed there); export IR junction .local\stt_ov -> D:\stt_ov; branch worktree D:\wt_crppy6.
 - Voice default beam is 1 (config/voice.json stt has no beam): the bench's bar is the real path via listener._transcribe.
 - Installer skips torch/transformers in the Voice venv: export runs in its own throw-away venv.
 - PC E: drive was 100% full on 2026-12-02; scratch D:\stt_ov_scratch (~2.5 GB), venv .local/perf/nuc/stt_ov/venv (1.5 GB).

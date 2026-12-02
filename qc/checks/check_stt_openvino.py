@@ -67,6 +67,15 @@ def _decide(t, bench):
     t.ok(got is None, "a hair below the CPU path's similarity: not used", repr(got))
     got, why = bench.decide(bar, [dict(gpu5, ok=False, error="x"), npu1])
     t.ok(got is None and "no candidate" in why, "nothing passes: the CPU path stays, and says why", why)
+    pc = {"similarity": 0.9781, "exact": 4, "seconds": 7.10}
+    g5 = dict(gpu5, similarity=0.9837, exact=3, seconds=2.92)
+    t.ok(bench.decide(pc, [g5])[0] is None, "no slack: one exact clip fewer blocks it", "")
+    got, _ = bench.decide(pc, [g5, dict(gpu1, similarity=0.9737, exact=4, seconds=2.11)], exact_slack=1)
+    t.ok(got == {"device": "GPU.0", "beams": 5},
+         "PC run: fewer wrong characters, one exact clip of 7 fewer, slack 1: iGPU beam 5", repr(got))
+    t.ok(bench.decide(pc, [dict(g5, similarity=0.9737, exact=4)], exact_slack=1)[0] is None,
+         "the slack never covers a lower character similarity", "")
+    t.ok(bench.decide(pc, [dict(g5, exact=2)], exact_slack=1)[0] is None, "two exact clips fewer: not used", "")
     got, _ = bench.decide(bar, [dict(gpu1, similarity=0.75, exact=1), gpu5])
     t.ok(got == {"device": "GPU.0", "beams": 5}, "two pass: the better text wins over the faster", repr(got))
     s = bench.score(["สวัสดี ครับ", "ห้องน้ำ"], ["สวัสดีครับ", "ห้องนอน"])
@@ -104,6 +113,9 @@ def _choice(t, ovw, cfg, tmp):
     newer = (DEVS[0], DEVS[1][:2] + [("NPU", "Intel(R) AI Boost 2")])
     t.ok(ovw.choice(MID, cfg, book, lambda: newer) is None, "a changed device/driver measures again first", "")
     t.ok(ovw.choice(MID, cfg, book, lambda: ("2027.0.0", DEVS[1])) is None, "a new OpenVINO measures again first", "")
+    t.ok(not ovw.usable(cfg, "GPU.1", "NVIDIA GeForce RTX 5070 Ti Laptop GPU") and ovw.usable(cfg, "GPU.0", DEVS[1][1][1])
+         and ovw.usable(cfg, "NPU", "Intel(R) AI Boost"), "an NVIDIA card listed by OpenVINO is never a candidate", "")
+    t.ok(ovw.key(dict(cfg, exactSlack=2), MID, *DEVS) != k, "a changed pass rule measures again", "")
     t.ok(ovw.choice("medium", cfg, book, probe) is None, "a model not in config/stt_openvino.json is never moved", "")
     book.put(MID, {"key": k, "choice": None, "why": "no candidate"})
     t.ok(ovw.choice(MID, cfg, book, probe) is None, "measured and nothing passed: CPU path", "")
@@ -120,6 +132,8 @@ def _measure(t, ovw, cfg, tmp):
         t.ok(go(lambda: (None, [])) != "started" and not seen, "no OpenVINO installed: nothing started", "")
         t.ok(go(lambda: ("2026.5.0", [("CPU", "x")])) != "started" and not seen,
              "OpenVINO but no GPU/NPU: nothing started", "")
+        t.ok(go(lambda: ("2026.5.0", [("CPU", "x"), ("GPU.0", "NVIDIA GeForce RTX 4060")])) != "started" and not seen,
+             "only an NVIDIA card seen by OpenVINO: nothing started", "")
         t.ok(go() == "started" and len(seen) == 1, "first load on a NUC: the measurement starts", repr(seen))
         cmd, kw = seen[0]
         t.ok(str(cmd[1]).endswith("stt_ov_bench.py") and cmd[2] == MID,

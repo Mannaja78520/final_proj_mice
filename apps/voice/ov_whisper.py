@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,11 +55,19 @@ def devices():
         return None, []
 
 
+def usable(cfg, dev, name):
+    """OpenVINO's GPU plugin also lists an NVIDIA card (GPU.1 on the PC, 2026-12-02) and then
+    cannot build for it: only devices whose name has a `deviceNameMust` part are candidates."""
+    must = [m.lower() for m in cfg.get("deviceNameMust") or []]
+    return dev.split(".")[0] not in ("GPU",) or not must or any(m in str(name).lower() for m in must)
+
+
 def key(cfg, mid, version, devs):
-    """A new chip, driver set, OpenVINO version or model revision measures again."""
+    """A new chip, driver set, OpenVINO version, model revision or pass rule measures again."""
     row = cfg["models"].get(mid) or {}
+    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("deviceNameMust")], sort_keys=True)
     return "|".join([mid, row.get("revision", ""), cfg.get("weightFormat", ""), version or "",
-                     ",".join("%s=%s" % d for d in sorted(devs))])
+                     ",".join("%s=%s" % d for d in sorted(devs)), "rule=%08x" % (zlib.crc32(rule.encode()) & 0xffffffff)])
 
 
 def log(text, path=LOG):
@@ -135,7 +144,7 @@ def maybe_measure(mid, cfg=None, verdicts=None, probe=devices, popen=subprocess.
         return "model not listed"
     version, devs = probe()
     wanted = {c["device"] for c in cfg.get("candidates", [])}
-    if not version or not any(d.split(".")[0] in wanted for d, _n in devs):
+    if not version or not any(d.split(".")[0] in wanted and usable(cfg, d, n) for d, n in devs):
         return "no OpenVINO GPU/NPU on this PC"
     verdicts = verdicts or Verdicts()
     row = verdicts.get(mid) or {}

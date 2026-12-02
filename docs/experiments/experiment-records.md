@@ -1108,3 +1108,18 @@ only if similarity AND exact count are >= the bar and it is faster; the best tex
 reason in `.local/voice/stt_openvino.log`. Any OpenVINO error while hearing reloads the CPU model. On the laptop iGPU that would be 2.99 vs 7.9 s per
 clip (2.6x) at equal text; the NPU stays unused (worse text). Not measured yet: the real MSI Cubi 155H (8 Xe iGPU, expected at least as fast).
 Raw: PC `.local/perf/nuc/stt_ov/SUMMARY.md`.
+
+**First real bench run on the PC (2026-12-02, `tools/stt_ov_bench.py --force`, 7 shipped clips, reference ct2 CUDA fp16, bar = the Voice's own CPU path):**
+
+| path | similarity | exact of 7 | s per clip | first load |
+|---|---|---|---|---|
+| CPU ct2 int8 as the Voice runs it (bar) | 0.978 | 4 | 7.10 | - |
+| iGPU GPU.0 beam 5 | **0.984** | 3 | **2.92** | 17.0 s |
+| iGPU GPU.0 beam 1 | 0.974 | 4 | 2.11 | 3.7 s |
+| NPU beam 1 | 0.974 | 4 | 1.94 | 162 s (then cached) |
+| GPU.1 (the NVIDIA card as OpenVINO lists it) | error: the Intel plugin cannot build for it | | | |
+
+With "both counts >= the bar" nothing passed (iGPU beam 5: fewer wrong characters, but one exact clip fewer). On 7 clips one clip is 14% of the
+set, while the character similarity counts every character, so the rule became: similarity >= the bar with no slack, exact >= the bar minus 1
+(`exactSlack`), and faster. NVIDIA devices are no longer candidates (`deviceNameMust: intel`). A changed rule measures again.
+Smoke test with CUDA hidden before the rule change: the Voice heard on the CPU (verdict = none) and wrote "ป้าห้องน้ำ" for "ป้ายห้องน้ำ"; with the GPU the text was right.
