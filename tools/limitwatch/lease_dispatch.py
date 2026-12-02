@@ -117,16 +117,8 @@ class LeaseDispatcher:
         block = L.board(tasks, now, verify=self.is_done)
         out.write_bytes((block + "\n").encode("utf-8"))
 
-    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False):
+    def _claim_and_push(self, path, new_owner, conversation, now):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
-        task = L.Task(path.stem, path.read_text(encoding="utf-8"))
-        done = self.is_done(task) if task.status == "done" else None
-        if done:
-            return False, "already done on origin"
-        if not force_release_limited:
-            code, why = task.verdict(new_owner, now, done_on_origin=done)
-            if code not in ("CLAIM", "CONTINUE"):
-                return False, "%s - %s" % (code, why)
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -135,6 +127,13 @@ class LeaseDispatcher:
             return False, "lock held"
         try:
             old = path.read_text(encoding="utf-8")
+            task = L.Task(path.stem, old)
+            if task.live(now):
+                return False, "HANDS_OFF - live lease"
+            done = self.is_done(task) if task.status == "done" else None
+            code, why = task.verdict(new_owner, now, done_on_origin=done)
+            if code not in ("CLAIM", "CONTINUE"):
+                return False, "%s - %s" % (code, why)
             updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
             path.write_bytes(updated.encode("utf-8"))
             self._git_rc("add", str(path))
@@ -176,7 +175,7 @@ class LeaseDispatcher:
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
         conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
-        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True)
+        ok, why = self._claim_and_push(path, new_owner, conv, now)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
             return False
@@ -205,7 +204,7 @@ class LeaseDispatcher:
             return False  # Rule 3: never return while a live lease exists
         new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
         conv = "%s %s" % (self.registry.get(orig).get("cli", orig), "dispatch")
-        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=False)
+        ok, why = self._claim_and_push(path, new_owner, conv, now)
         if not ok:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
             return False

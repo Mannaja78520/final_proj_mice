@@ -138,7 +138,7 @@ class Watcher:
         self.event("LIMIT %s %s reset=%s long=%s session=%s :: %s" % (
             hit.provider, "(handed-off work)" if goal else "", _iso(reset), long, hit.session,
             hit.text[:160]))
-        if reset and reset <= now and long:
+        if reset and reset <= now:
             self.event("  limit already over, nothing to do")
             return
         if long:

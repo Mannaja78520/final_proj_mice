@@ -17,14 +17,15 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | prevent takeover of live leases | pending | not run | uncommitted |
-| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | pending | not run | uncommitted |
+| tools/limitwatch/lease_dispatch.py | prevent takeover of live leases | doing | isolated live lease probe passed; QC pending | uncommitted |
+| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | isolated expired-short-limit probe passed; queued guard pending | uncommitted |
 | tools/limitwatch/brief.py | branch-aware task lookup | pending | not run | uncommitted |
-| qc/checks/check_ai_watch_lease.py | lease regressions | pending | not run | uncommitted |
-| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | pending | not run | uncommitted |
-| main_python/web/help/parts/hub.html | explain safe continuation | pending | not run | uncommitted |
-| main_python/web/help.html | generated Help | pending | not run | uncommitted |
-| docs/CHANGELOG.md | generated changelog | pending | not run | uncommitted |
+| qc/checks/check_ai_watch_lease.py | lease regressions | doing | not run | uncommitted |
+| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | uncommitted |
+| main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | uncommitted |
+| main_python/web/help.html | generated Help | doing | rebuilt; QC pending | uncommitted |
+| docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | uncommitted |
+| docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | uncommitted |
 | docs/experiments/experiment-records.md | isolated preflight and queued-resume probe | done | raw simulated evidence linked | 34fe3326 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
@@ -64,6 +65,8 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 - Synthetic FAQ risk: English blue-room FAQ answered "where is" at 0.80 and "where is the red room" at 0.88 with blue-room answer; "where is the blue" 0.87 also answered. This is fixture evidence, not measured Thai clip performance. PR #334 FAQ-strict remains OPEN (head 15510a3e); evaluate its scope without taking its files.
 
 - Old pose extractor .local/cheer_rig_1027/extract_raw.py uses fixed image-position anchors from earlier footage; must evaluate on new footage rather than assume identities transfer. New per-camera adapter is syntax checked only; do not fuse or train before alignment/identity review.
+
+- PR #329 merged at origin/main 00c221f7; reconciled into this branch. Two safety guards implemented in own worktree: live lease checked under lock, stale short limit ignored. Isolated probes pass; QC/sabotage and remaining queued-job/worktree protections not yet run or complete.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.

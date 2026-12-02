@@ -199,8 +199,15 @@ def _check_reassign_and_return(t, reg, ResetClock):
         disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
                                session_alive_fn=lambda cid: False, event_fn=events.append)
 
-        # 1. Refused push must roll back task file and NOT dispatch
+        # A limited provider does not cancel another owner's live lease.
         pinger.tick()
+        actions = disp.tick()
+        t.ok(actions == [] and not dispatched and "Owner: claude:orig" in task_path.read_text(encoding="utf-8"),
+             "limited owner keeps its live lease", repr((actions, dispatched)))
+        text = task_path.read_text(encoding="utf-8")
+        task_path.write_text(L.set_field(text, "Lease-until", L.stamp(clk() - dt.timedelta(minutes=1))), encoding="utf-8")
+
+        # 1. Refused push must roll back task file and NOT dispatch
         actions = disp.tick()
         t.ok(actions == [] and not dispatched and "Owner: claude:orig" in task_path.read_text(encoding="utf-8"),
              "refused git push rolls back claim and backs off without dispatching",

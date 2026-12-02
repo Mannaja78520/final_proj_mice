@@ -195,6 +195,14 @@ def run(t):
         clock = [dt.datetime(2026, 10, 29, 3, 23, tzinfo=BKK)]
         w = Watcher(_cfg(tmp), tmp / "out", repo, now=lambda: clock[0], home=str(home))
 
+        # An old short limit read for the first time must not resume an old chat.
+        from limitwatch.sources import LimitHit
+        stale = LimitHit("codex", str(tmp / "old.jsonl"), "old-session", str(repo),
+                         "You've hit your usage limit. Try again at 3:20 AM.",
+                         clock[0] - dt.timedelta(minutes=10), 0)
+        w.on_hit(stale, clock[0])
+        t.eq(len(w.state["jobs"]), 0, "expired short limit schedules no resume")
+
         # --- Codex: resume once, at reset + 60 s -----------------------------------
         sess = "01a1842a-0000-7000-8000-000000000001"  # not a real session: the real one may be running
         roll = home / ".codex" / "sessions" / "2026" / "10" / "29" / ("rollout-2026-10-29T03-18-50-%s.jsonl" % sess)
