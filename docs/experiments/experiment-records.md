@@ -1226,7 +1226,7 @@ Raw streams, answer text, model metadata, memory samples and server logs are ret
 `.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
 `ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.
 
-﻿## 2026-12-02 Thai Voice follow-up: Typhoon 4B versus 30B MoE
+## 2026-12-02 Thai Voice follow-up: Typhoon 4B versus 30B MoE
 
 **Voice decision.** Keep Typhoon 2.5 4B. The IQ2_XXS MoE finished sooner on the original 15 prompts in both paired runs. It lost on all three historical quality scores and on both blind scores in the sampling run. The higher-precision tests could not load under the memory guard, so the evidence does not isolate the effect of quantization.
 
