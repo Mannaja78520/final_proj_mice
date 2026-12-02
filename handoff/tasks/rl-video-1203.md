@@ -11,13 +11,13 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Record isolated preflight measurements in this worktree experiment ledger; do not combine identities or train until audio synchronization and visual checks establish usable references. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
+Wait for shared QC release while preparing next safe step; do not combine identities or train until audio synchronization and visual checks establish usable references. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| docs/experiments/experiment-records.md | isolated preflight measurements | pending | not yet recorded | uncommitted |
+| docs/experiments/experiment-records.md | isolated preflight measurements | done | private evidence; simulation limits explicit | bbfba2a4 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
