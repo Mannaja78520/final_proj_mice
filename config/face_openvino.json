@@ -1,0 +1,18 @@
+{
+  // FACE RECOGNITION ON AN INTEL NPU / BUILT-IN GPU (OpenVINO), ONLY WHERE IT MEASURED AS GOOD.
+  // Measured by tools/face_ov_bench.py once per PC; verdict in .local/face/face_openvino.json.
+  // Tolerance (user 2026-12-02, "a small drop is fine"): a device is used only if ALL hold vs the
+  // path it replaces (CUDA on an NVIDIA PC, onnxruntime CPU otherwise):
+  "tolerance": {
+    "identityPoints": 0.5,      // correct-person rate may fall at most this many percentage points
+    "wrongPersonMore": 0,       // wrong-person matches (false accepts) must not increase at all
+    "facesLostPer100": 1,       // faces found may fall at most this many per 100
+    "cosineMean": 0.98          // mean cosine of embeddings vs the current path
+  },
+  // The friend's own match threshold (Face_Regonize FACE_RECOGNITION_THRESHOLD default).
+  "matchThreshold": 0.45,
+  // Compiled-kernel cache (per PC, not in git).
+  "cacheFolder": ".local/face/cache",
+  // Devices to try, in this order of preference when two pass and are equal: new chip = new row.
+  "devices": ["NPU", "GPU.0", "CPU"]
+}
