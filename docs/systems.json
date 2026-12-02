@@ -174,7 +174,8 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py"],
+               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py"],
+     "checks": ["check_face_openvino"],
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
@@ -237,7 +238,7 @@
      "depends": []},
 
     {"id": "agents", "summary": "Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files.",
-     "files": ["tools/plan.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
+     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
                "tools/local_panel.py", "tools/ai_brief.txt", "tools/next_batch.py",
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
@@ -256,9 +257,9 @@
      "files": ["docs/", "tools/build_thesis_bundle.py", "tools/build_complete_thesis_bundle.py"],
      "depends": []},
 
-    {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words.",
-     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json"],
-     "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "optionalSteps"],
+    {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words.",
+     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "docs/install/*"],
+     "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 
     {"id": "hub-always-on", "summary": "Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status.",

@@ -1225,3 +1225,114 @@ Each cell gives first token seconds / write tokens per second / total seconds / 
 Raw streams, answer text, model metadata, memory samples and server logs are retained locally under the benchmark worktree's
 `.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
 `ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.
+
+## 2026-12-02 Face on the NPU: where should detection and embedding run? (PC with RTX, iGPU and NPU)
+
+Question (user): can the NPU do the face recognition, so the RTX and the RAM can do other jobs; which is better in speed, power and accuracy.
+Answer: **detect on the Intel iGPU and embed on the NPU, chosen per PC by `tools/face_ov_bench.py auto`**, because it is as accurate as CUDA,
+not slower under load, and frees 723 MB VRAM and the RTX. Opt-in; the friend's CUDA/CPU path is unchanged when it is off.
+Core Ultra 9 275HX (24 cores), RTX 5070 Ti Laptop 12 GB (free, 0 % util, 1163 MiB before each run), Arc iGPU, NPU driver 32.0.100.4778,
+OpenVINO 2026.5.0, onnxruntime 1.29 CUDA, 31.4 GiB RAM, BelowNormal priority, one timing run at a time (BENCH_LOCK). A game was running during the first
+runs (RTX 14-20 % busy): those rows are kept in `.local/face/withgame/` and were all re-measured with the GPU free; the iGPU embed number was also
+disturbed by the desktop (33 ms with the game, 8.2 ms free). The NPU never moved.
+
+**What the friend's engine does** (Face_Regonize `backend/app/face_recognition/engine.py:161,174,219`): insightface buffalo_l, det_10g fixed at **320x320**,
+w600k_r50 at 112x112, onnxruntime only. It does not follow the camera size: the hub's ffmpeg gives 640 px frames (`config/cameras.json` scale=640, fps=10) and
+insightface letterboxes any frame into 320x320 (`retinaface.py _detect_candidates`), so a 640x360 frame is shrunk 2x before detection (a 1080p camera 6x).
+
+**Method.** `apps/faces/ov_session.py` (class OVSession) looks like an `onnxruntime.InferenceSession` (get_inputs/get_outputs/run/get_providers/set_providers, a lock,
+static shape, per device and shape kernel cache) and runs the same onnx files on OpenVINO CPU / GPU.0 / NPU; the hook in the engine is one call after `prepare()`, active only
+if `MICE_FACE_OV` names the folder (local branch `mice/npu-face-hook` in Face_Regonize, not pushed). `config/face_openvino.json` holds the tolerance. Accuracy set: the 126 registered people
+(their stored embedding = gallery) x 4 camera-like variants (clean, jpeg+downscale, dark+noise, blur) = 504 queries, plus leave-one-out strangers. Tolerance (user 2026-12-02): identity rate
+-0.5 points, wrong-person matches never more, faces found -1 per 100, cosine mean >= 0.98.
+
+**Accuracy** (504 queries, threshold 0.45; identical on every engine): identity 99.21 %, wrong-person matches 3, strangers matched (leave-one-out) 11, faces found 504/504.
+Embedding cosine vs CUDA: OpenVINO CPU 0.99998, NPU 0.99985, iGPU 0.9992 (min 0.949, a blurred photo), iGPU det + NPU embed 0.9992. Box IoU 0.996-0.9999. All inside the tolerance.
+
+**Speed, one face, warm, p50 / p95 ms (free GPU)**
+
+| model | RTX ORT CUDA | iGPU | NPU | CPU ORT (24 threads) | OpenVINO CPU |
+|---|---|---|---|---|---|
+| det_10g 320 | 6.1 / 7.7 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 | 17.2 / 21.8 |
+| det_10g 640 | 6.7 / 8.8 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 | 59.6 / 67.5 |
+| w600k_r50 112 | 5.2 / 8.0 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 | 33.9 / 38.5 |
+
+Whole step (det 320 + embed + all faces), 504 queries: RTX 20.0 / 23.5 / 31.2 (p50/p95/p99), iGPU det + NPU embed 15.0 / 18.7 / 22.6, iGPU all 15.9 / 18.9 / 24.4, NPU all 39.0 / 40.8 / 46.1,
+OpenVINO CPU 59.8 / 69.2, onnxruntime CPU 434 / 520 (24 threads oversubscribe: the friend ships it so).
+
+**With the other apps running** (face at the hub's 10/s for 40 s beside two saturating RTX loops standing in for the LLM and the Voice, 2 busy CPU threads; synthetic, not the real Ollama/Voice): step p50 / p95 / p99:
+RTX all 31.9 / 35.4 / 47.0, **iGPU det + NPU embed 22.8 / 24.1 / 36.4**, iGPU all 19.1 / 21.1 / 26.3, NPU all 60.0 / 63.9 / 71.1, RTX det + NPU embed 39.7 / 52.9 / 60.1, OpenVINO CPU 78.9 / 86.4.
+NUC-like synthetic load (iGPU saturated, 8 CPU burners, mask 0x3FFF = 6P+8E, with the game on): ORT CPU step p95 5.2 s, OpenVINO CPU 0.8 s, iGPU det + NPU embed 75 ms, iGPU all 102 ms, NPU all 106 ms: on a PC with no NVIDIA card the split is 70x faster than what the friend ships.
+Untested on the real 155H NUC; the load generators are stand-ins (the Whisper OpenVINO export is not on this PC).
+
+**Power and memory** (measured: nvidia-smi power.draw, Windows Energy Meter RAPL package power, 15 s burst of back-to-back frames; idle package ~7.7 W, idle GPU ~4.7 W):
+| path | frames/s | package W | RTX W | joules per frame (pkg + RTX) | VRAM | process RSS |
+|---|---|---|---|---|---|---|
+| RTX all (today) | 53 | 14.1 | 51.6 | 1.2 | +723 MB | 1161 MB |
+| iGPU det + NPU embed | 67 | 13.4 | 5.0 (idle) | 0.28 | 0 | 496 MB |
+| iGPU all | 62 | 16.0 | 5.1 | 0.34 | 0 | 426 MB |
+| NPU all | 26 | 21.1 | 5.1 | 1.0 | 0 | 345 MB |
+| OpenVINO CPU | 17 | 28.7 | 5.1 | 2.0 | 0 | 612 MB |
+| ONNX CPU | 2.2 | 14.9 | 4.8 | 8.8 | 0 | 320 MB |
+Package watts include the iGPU and NPU (one chip). The embed model alone on the NPU is as fast as the RTX (4.7 vs 5.2 ms) at a fraction of the power; the NPU is slow at detection (29 ms at 320), so detection goes to the iGPU.
+
+**Detection size** (125 people dropped into a 640x360 frame, face width in px; faces found of 125 at det 320 / 480 / 640; same on RTX, iGPU, NPU): 12 px 3 / 58 / 107, 16 px 32 / 87 / 115, 20 px 68 / 109 / 122, 24 px 80 / 119 / 123, 32 px 102 / 122 / 123, 48 px and up 123. Correct person at 12 px: 0 / 31 / 62.
+No new wrong-person match (1 in every column from 24 px, same photo). Step on the RTX 14.2 / 19.8 / 25.3 ms. At 320 a face under ~32 px (5 % of the frame width) is mostly missed; 640 finds faces 12 px wide. `config/face_openvino.json detSize` stays 320 (friend's default); 480/640 is the opt-in trade.
+
+**Many cameras** (N cameras x 10 fps x 640x360, one ~60 px face per frame, a camera keeps only its newest frame; sustains = under 1 % dropped and p95 <= 200 ms; max of 1/2/4/8):
+| mix | det 320 | det 640 |
+|---|---|---|
+| RTX all (today) | 4 | 2 |
+| RTX det + NPU embed | 2 | 2 |
+| iGPU det + NPU embed | 4 | 2 |
+| iGPU all | 4 | 2 |
+| NPU all | 2 | 0 |
+| OpenVINO CPU / ONNX CPU | 1 / 0 | 0 / 0 |
+| **spread: RTX lane + iGPU-det/NPU-embed lane** | **8+ (p95 25 ms)** | **4 (p95 40 ms)** |
+One pipeline serves about 45-55 frames/s; two lanes side by side double it and use the RTX only half. Wiring a second OpenVINO lane into the friend's engine is not done (its provider check falls back to shared mode when the provider is not CUDA/CPU).
+
+**Router** (`tools/face_ov_bench.py auto`, verdict `.local/face/face_openvino.json`, reason logged to `.local/face/face_openvino.log`): measures every engine alone (accuracy + load), picks per stage the lowest p95 under load,
+with devices within 10 % counted equal and the one that frees most winning (`freeOrder` NPU > iGPU > CUDA > CPU), verifies the pair, then `ov_session.decide()`: a pair is used only if accuracy is inside the tolerance AND its p95 under load is not worse than today's.
+Refuses to save while a foreign program uses > 20 % of the NVIDIA GPU. The verdict holds only for the same OpenVINO version, devices, drivers and det size. This PC: iGPU det + NPU embed (p95 24.1 vs 35.4 ms), reason in the log.
+Through the friend's real engine (`engine.detect_faces`, hook on): same 6 faces on a test photo, cosine >= 0.9995, 47.7 vs 69.3 ms. QC `check_face_openvino`; 6/6 sabotages caught.
+Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202); the staged multi-camera pipeline.
+Gemini 4 Neon review (applied): a lock around the single OpenVINO request, empty batch / wrong shape raise, strict output-name mapping, kernel cache per device and shape.
+
+### Higher-resolution face crop (1280 / 1920 vs 640) for small/far faces (2026-12-02)
+
+Question: `w600k_r50` is fixed at 112x112; does detecting on a 640-wide frame (`det` 320 or 640) and taking the aligned 112x112 crop from a 1280x720 or 1920x1080 frame improve small/far face identity?
+Script: `tools/face_hires_test.py` (offline stills only; shipped camera resolution and defaults unchanged).
+Setup: 125 detectable faces of 126 registered people (`Face_Regonize/database/app.db`; counts and numbers only), placed into matched 1920x1080 / 1280x720 / 640x360 frames where the face is 12, 16, 20, 24, 32 px wide at 640 (2x at 1280, 3x at 1920). Match rule: cosine vs stored embedding >= 0.45, detection IoU > 0.3. Engines: `ort_cuda` (RTX 5070 Ti) and `ov_igpu_det_npu_rec` (`ov:GPU.0` det + `ov:NPU` rec, OpenVINO 2026.5). Max 3 rounds, stop if gain < 2 pp; stopped after Round 2 (remaining headroom on found faces < 1 pp).
+
+**Hub MJPEG `-q:v 6` frame size and CPU decode (`n=125`, `ffmpeg -vcodec mjpeg -q:v 6`, `cv2.imdecode`):**
+
+| frame | mean bytes | p50 / p95 KB | Mbps @ 10 fps | `imdecode` p50 / p95 ms |
+|---|---:|---:|---:|---:|
+| 640x360 (today) | 5,437 B (5.3 KB) | 4.8 / 7.9 | 0.43 | 1.43 / 2.03 |
+| 1280x720 | 18,834 B (18.4 KB) | 17.2 / 24.7 | 1.51 | 4.86 / 6.96 |
+| 1920x1080 | 45,012 B (44.0 KB) | 41.6 / 55.9 | 3.60 | 11.56 / 16.74 |
+
+**Round 2 — Real hub MJPEG `-q:v 6` frames (`n=125`, `ov:GPU.0` det + `ov:NPU` rec; `ort_cuda` agrees within +/-1 face on every cell):**
+
+Cells show `found / ok (ok%, wrong, mean own-cos)`. `ext_rw` = extra ms for explicit resize + larger 112x112 warp vs matching `A_640` baseline (warp itself adds ~0.00-0.03 ms at all sizes). `tot_p50` = median total step ms on `ov_igpu_det_npu_rec` / `ort_cuda` (excludes JPEG decode).
+
+| path | 12 px | 16 px | 20 px | 24 px | 32 px | ext_rw (ms) | tot_p50 OV / CUDA (ms) |
+|---|---|---|---|---|---|---|---|
+| `A_640_d320` (today) | 10/1 (0.8%, w0, .31) | 28/20 (16.0%, w0, .46) | 60/57 (45.6%, w0, .56) | 64/62 (49.6%, w0, .64) | 106/104 (83.2%, w1, .75) | +0.00 | 7.0-16.3 / 9.1-18.0 |
+| `B_1280_d320` | 8/8 (6.4%, w0, .65) | 34/32 (25.6%, w0, .70) | 63/61 (48.8%, w1, .78) | 69/67 (53.6%, w1, .84) | 108/106 (84.8%, w1, .89) | +0.21-0.38 | 7.2-17.8 / 8.7-18.6 |
+| `C_1920_d320` | 9/9 (7.2%, w0, .79) | 34/33 (26.4%, w0, .82) | 63/61 (48.8%, w1, .87) | 69/67 (53.6%, w1, .90) | 109/107 (85.6%, w1, .93) | +1.39-1.94 | 8.5-18.8 / 10.0-19.6 |
+| `A_640_d640` | 80/6 (4.8%, w0, .32) | 108/73 (58.4%, w0, .47) | 118/114 (91.2%, w0, .58) | 124/121 (96.8%, w0, .65) | 124/122 (97.6%, w1, .75) | +0.00 | 36.1-36.9 / 25.0-26.1 |
+| `B_1280_d640` | 87/83 (66.4%, w0, .62) | 109/107 (85.6%, w1, .73) | 120/118 (94.4%, w1, .81) | 124/122 (97.6%, w1, .85) | 124/122 (97.6%, w1, .90) | +0.20-0.30 | 36.2-36.9 / 25.2-26.5 |
+| `C_1920_d640` | 90/87 (69.6%, w1, .78) | 113/111 (88.8%, w1, .85) | 120/118 (94.4%, w1, .89) | 124/122 (97.6%, w1, .92) | 124/122 (97.6%, w1, .94) | +1.49-1.56 | 37.5-38.3 / 26.5-27.3 |
+| `D_1280_d640` (direct) | 87/83 (66.4%, w0, .62) | 109/107 (85.6%, w1, .73) | 120/118 (94.4%, w1, .81) | 124/122 (97.6%, w1, .85) | 124/122 (97.6%, w1, .90) | -0.04 to +0.03 | 36.5-36.7 / 24.8-25.7 |
+| `D_1920_d640` (direct) | 85/82 (65.6%, w1, .77) | 111/109 (87.2%, w1, .85) | 120/118 (94.4%, w1, .89) | 124/122 (97.6%, w1, .92) | 124/122 (97.6%, w1, .94) | -0.02 to +0.01 | 36.3-37.2 / 25.1-26.2 |
+
+**Round 1 — Uncompressed clean BGR frames (`n=125`, `ov:GPU.0+NPU`; `ort_cuda` matches within +/-1 face):**
+- `det=320`, 12 px: `A_640` 9/3 (2.4%, cos .460) -> `B_1280`/`C_1920` 9/9 (7.2%, +4.8 pp, cos .786/.877). At 16-32 px clean, found faces already exceed 0.45 (`ok` 27-86%), while own-cosine jumps +0.05 to +0.26.
+- `det=640`, 12 px: `A_640` 81/49 (39.2%, cos .463) -> `B_1280` & `D_1280` 82/79 (63.2%, +24.0 pp, cos .785) -> `C_1920` 81/78 (62.4%, cos .889) -> `D_1920` 100/97 (**77.6%, +38.4 pp**, cos .892; `INTER_LINEAR` 3x downscale kept sharper edges on clean pixels, while under Round 2 MJPEG q6 `C_1920`'s `INTER_AREA` beat `D_1920` 87 vs 82 by averaging out JPEG block ringing).
+- `det=640`, 16 px: `A_640` 110/108 (86.4%, cos .648) -> `D_1920` 117/115 (92.0%, +5.6 pp, cos .931); 20-32 px clean already 93.6-97.6%, cosine +.06 to +.19.
+
+**InsightFace model packs (>112x112 check):** all official InsightFace packs (`buffalo_l`/`buffalo_m` `w600k_r50`, `buffalo_s` `w600k_mbf`, `antelopev2` `glintr100`; `buffalo_sc` det-only) use 112x112 recognition inputs. No >112x112 ArcFace or AdaFace recognition model ships in InsightFace packs (and switching models would require re-enrolling all registered faces, so not adopted).
+
+**Takeaway:** Cropping the 112x112 aligned face from a higher-resolution frame helps massively once JPEG compression is included: under real MJPEG `-q:v 6`, `det=640` + **1280x720** (`D_1280_d640`, direct det640 on 1280) jumps 12 px identity from **4.8% -> 66.4% (+61.6 pp)** and 16 px from **58.4% -> 85.6% (+27.2 pp)** (and +69.6 pp over today's `A_640_d320`'s 16.0%), with ~0.0 ms extra inference/warp time (larger 112x112 warp adds ~0.00-0.03 ms; `imdecode` adds +3.4 ms CPU; 18.4 KB/frame = 1.51 Mbps @10fps) and zero extra wrong-person matches beyond the gallery baseline (`wrong=1` at 16-32 px is the same near-duplicate pair present in `A_640` at 32 px; leave-one-out false accepts stayed at the gallery floor of 3). Going from 1280 to 1920 costs 2.4x bytes (44.0 KB, 3.60 Mbps) and +6.7 ms more `imdecode` for only +0 to +3.2 pp at 12-16 px and 0 pp at 20-32 px. `ov:GPU.0` det + `ov:NPU` rec matched `ort_cuda` within +/-1 face everywhere (~36.5 ms p50 at det640 vs ~25.2 ms CUDA).
+Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.json`).

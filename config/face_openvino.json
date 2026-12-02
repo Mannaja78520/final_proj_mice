@@ -1,0 +1,34 @@
+{
+  // FACE RECOGNITION ON AN INTEL NPU / BUILT-IN GPU (OpenVINO), ONLY WHERE IT MEASURED AS GOOD.
+  // Measured by tools/face_ov_bench.py once per PC; verdict in .local/face/face_openvino.json.
+  // Tolerance (user 2026-12-02, "a small drop is fine"): a device is used only if ALL hold vs the
+  // path it replaces (CUDA on an NVIDIA PC, onnxruntime CPU otherwise):
+  "tolerance": {
+    "identityPoints": 0.5,      // correct-person rate may fall at most this many percentage points
+    "wrongPersonMore": 0,       // wrong-person matches (false accepts) must not increase at all
+    "facesLostPer100": 1,       // faces found may fall at most this many per 100
+    "cosineMean": 0.98          // mean cosine of embeddings vs the current path
+  },
+  // The friend's own match threshold (Face_Regonize FACE_RECOGNITION_THRESHOLD default).
+  "matchThreshold": 0.45,
+  // The router will not save a verdict while a program that is not ours (a game) uses more than this share of the
+  // NVIDIA GPU: its numbers would be wrong (user 2026-12-02). It logs why and measures again on the next run.
+  "foreignGpuMaxPct": 20,
+  // Compiled-kernel cache (per PC, not in git).
+  "cacheFolder": ".local/face/cache",
+  // Of the device pairs that pass, the one that frees the most for the other apps wins (lower = frees more):
+  // the NPU takes nothing from the RTX, the CPU or the iGPU the Voice's hearing uses; CUDA takes VRAM; the CPU
+  // takes cores from the LLM and the Voice. New chip = new name here.
+  "freeOrder": ["NPU", "GPU.0", "CUDA", "CPU"],
+  // A pair must be at most this much slower than today's at p95 under full load (0 = not slower at all).
+  "p95Slack": 0.0,
+  // Per stage, devices whose p95 under load is within this share of the fastest count as equal (measurement noise),
+  // and the one that frees the most (freeOrder) wins: NPU embed 11.1 ms vs iGPU 10.9 ms is a tie, the NPU keeps the iGPU free.
+  "stageTie": 0.1,
+  // Detection size (user 2026-12-02): the friend's engine fixes 320x320 (Face_Regonize engine.py:161,174,219) and shrinks
+  // the hub's 640 px frames 2x again before detecting. Measured on 125 registered people dropped into a 640x360
+  // frame (faces found of 125 / step time on the RTX): face 12 px 3 / 58 / 107 at 320 / 480 / 640, 16 px 32 / 87 / 115,
+  // 20 px 68 / 109 / 122, 24 px 80 / 119 / 123, 32 px 102 / 122 / 123; 48 px and up all 123. No new wrong-person match.
+  // Step 21.6 / 26.4 / 30.0 ms on the RTX. 320 stays the default (the friend's path unchanged); 480 or 640 is opt-in.
+  "detSize": 320
+}
