@@ -8,7 +8,7 @@ Plan: A58-1 done, A58-2 doing (coordinator 2026-12-02: Thai STT on NPU/iGPU with
 A58-1: User 2026-12-02 01:25 Thai: "ลองหาวิธีให้ใช้ได้แบบไม่มีปัญหาให้หน่อยได้ไหมให้ทำให้ได้มากที่สุดเท่าที่ทำได้"; real NUC test tomorrow.
 
 ## Doing now
-A58-2: PC re-run of the bench with the new pass rule (exactSlack 1, Intel-only GPUs), smoke test with CUDA hidden, full QC; then ready + auto-merge.
+A58-2 done: PC verdict GPU beam 5, smoke 2-3.4 s on iGPU, full QC green except check_voice_first_sentence (main). PR #304 ready + auto-merge.
 
 ## Facts found
 - Whisper OpenVINO rounds 1-2: docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2"; raw PC .local/perf/nuc/stt_ov/SUMMARY.md.

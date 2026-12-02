@@ -1123,3 +1123,9 @@ With "both counts >= the bar" nothing passed (iGPU beam 5: fewer wrong character
 set, while the character similarity counts every character, so the rule became: similarity >= the bar with no slack, exact >= the bar minus 1
 (`exactSlack`), and faster. NVIDIA devices are no longer candidates (`deviceNameMust: intel`). A changed rule measures again.
 Smoke test with CUDA hidden before the rule change: the Voice heard on the CPU (verdict = none) and wrote "ป้าห้องน้ำ" for "ป้ายห้องน้ำ"; with the GPU the text was right.
+
+**After the rule change (head 54b2557, same PC):** verdict GPU.0 beam 5: sim 0.984 / 3 exact / 3.05 s vs CPU 0.978 / 4 / 7.11 s (NPU 1.93 s but 0.974: not used;
+NVIDIA skipped). With CUDA hidden, OpenVINO names the devices differently ("GPU", no GPU.1), so the Voice re-measured by itself in the background
+(4 min, same verdict: 2.88 vs 7.40 s), as a PC without NVIDIA would. Then 3 real /transcribe calls: 3.42 s (incl. load), 2.14, 2.03 s,
+resident device openvino:GPU fp16, text "เดินตรงไปจะเห็นป้ายห้องน้ำทางซ้ายครับ" every time (the CPU path wrote "ป้า"). Normal start afterwards: CUDA fp16 as before.
+Full QC on the branch: 11445 passed, 1 failed (check_voice_first_sentence, fails on main too).
