@@ -9,7 +9,7 @@ Last commit: 59d76a03
 Run the plan in .local_plan.md (written by you earlier: TensorRT-LLM via WSL2 if possible, ExLlamaV2, ExLlamaV3, ONNX Runtime GenAI CUDA and DirectML) on this PC (RTX 5070 Ti Laptop 12 GB, 31 GB RAM). Models: Typhoon 2.5 4B (shipped now) and the 30B-A3B MoE where a runtime can load it (best quant from handoff/tasks/moe-round2-1202.md when it exists). Baseline = Ollama llama.cpp CUDA as today (port 11435, tools/ollama_serve.py). Same Thai question set and same scoring rubric as PR #305 (docs/experiments/experiment-records.md section 2026-12-02 CPU-only MoE for Thai Voice: 15 quality + 5 turn questions, grade 2/1/0, ending ครับ, invented facts), thinking off. Measure first-token, tok/s, total p50/p95 ALONE and WITH face (python tools/face_ov_cams.py or face_ov_bench.py load style loop) + Voice hearing running, VRAM/RAM. Say plainly which runtime is impossible and why (WSL2, Blackwell, MoE). A runtime wins only if Thai quality is NOT worse and it is faster; Ollama stays the fallback. Config + opt-in tool in the style of tools/face_ov_bench.py; shipped default unchanged. Table to the coordinator at the end.
 
 ## Doing now
-Step 4 (Final verification & PR): running full QC (`python qc/run_qc.py --quiet`), then pushing final commit and opening PR with label `auto-merge`.
+Done — opening PR ready for review/merge after `--quick` QC verifies `.local_plan.md` removal.
 
 ## Done
 - Built ORT-GenAI INT4 (`t4b_ort_cuda_int4` 2.33 GB, `t4b_ort_dml_int4` 3.11 GB) and ExLlamaV3 4.0 bpw (`t4b_exl3_4bpw`); installed ExLlamaV2 `v0.3.2+cu128.torch2.9.0`.
@@ -17,9 +17,10 @@ Step 4 (Final verification & PR): running full QC (`python qc/run_qc.py --quiet`
 - Completed Round 1 ALONE + WITH_LOAD (InsightFace 5 Hz + cached `Thaweewat/whisper-th-medium-ct2` CUDA fp16 0.5 Hz) and Round 2 ExLlamaV3 warm/`max_chunk_size=512` ALONE under `BENCH_LOCK`.
 - Verified `tools/llm_nvidia_bench.py --decide` on real `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false` (shipped default unchanged).
 - Recorded full results in `docs/experiments/experiment-records.md` and built changelog `docs/changelog/entries/2026-12-02-llm-runtimes-nvidia.md` -> `docs/CHANGELOG.md`.
+- Ran full QC (`python qc/run_qc.py --quiet`): 11508 passed, 5 failed (1 was loose `.local_plan.md` at repo root -> removed; 4 were pre-existing `check_i18n` hits on physical `Logitech_BRIO` webcam name + `could_not_ask_this_PC_what_it_` on untouched `home`/`camera` pages).
 
 ## Next
-- Confirm full QC green, push final commit, open PR ready (not draft) with label `auto-merge`.
+- Coordinator: review PR and merge (or add `auto-merge` once `check_i18n` on PC webcam is cleared).
 
 ## Facts found
 - `typhoon2.5-qwen3-4b/chat_template.jinja` is plain ChatML (`<|im_start|>role\ncontent<|im_end|>\n`, no `<think>` tags).
@@ -30,21 +31,25 @@ Step 4 (Final verification & PR): running full QC (`python qc/run_qc.py --quiet`
 - Owner: `gemini:4b3bd76a-2d40-4ee6-ac96-431699369130`.
 
 ## Last commit
-59d76a03 (Round 1 ALONE + WITH_LOAD)
+05bef1df (experiment record + changelog)
 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| `handoff/tasks/llm-runtimes-nvidia-1202.md` | Final Result table + file status | doing | `check_handoff_first` pending | this checkpoint |
-| `config/llm_nvidia_runtimes.json` | Opt-in NVIDIA runtime registry (Ollama fallback) | done | `check_llm_nvidia_bench` PASS | 19302456 |
-| `tools/llm_nvidia_bench.py` | Opt-in evaluator + baseline-model `--decide` fix | done | `--decide` verified on real JSON | uncommitted |
-| `qc/checks/check_llm_nvidia_bench.py` | QC gate for registry, rubric, decider, lock | done | `check_llm_nvidia_bench` PASS | 19302456 |
-| `docs/systems.json` | Registered new files + `tools/gemini_dispatch.py` | done | `check_systems` PASS | 19302456 |
-| `docs/systems/app-voice.md` | Rebuilt subsystem header | done | `check_systems` PASS | 19302456 |
-| `docs/systems/agents.md` | Rebuilt subsystem header | done | `check_systems` PASS | 19302456 |
-| `docs/experiments/experiment-records.md` | Added 2026-12-02 NVIDIA runtimes record | done | full QC pending | uncommitted |
-| `docs/changelog/entries/2026-12-02-llm-runtimes-nvidia.md` | Added changelog entry | done | `check_changelog` pending | uncommitted |
-| `docs/CHANGELOG.md` | Rebuilt changelog | done | `check_changelog` pending | uncommitted |
+| `handoff/tasks/llm-runtimes-nvidia-1202.md` | Final Result + full QC evidence | done | `check_handoff_first` PASS | this checkpoint |
+| `.local_plan.md` | Deleted loose root plan file | done | `check_root_tidy` via `--quick` | this checkpoint |
+| `config/llm_nvidia_runtimes.json` | Opt-in NVIDIA runtime registry (Ollama fallback) | done | full QC `check_llm_nvidia_bench` PASS | 19302456 |
+| `tools/llm_nvidia_bench.py` | Opt-in evaluator + baseline-model `--decide` fix | done | full QC + `--decide` on real JSON PASS | 05bef1df |
+| `qc/checks/check_llm_nvidia_bench.py` | QC gate for registry, rubric, decider, lock | done | full QC PASS | 19302456 |
+| `docs/systems.json` | Registered new files + `tools/gemini_dispatch.py` | done | full QC `check_systems` PASS | 19302456 |
+| `docs/systems/app-voice.md` | Rebuilt subsystem header | done | full QC `check_systems` PASS | 19302456 |
+| `docs/systems/agents.md` | Rebuilt subsystem header | done | full QC `check_systems` PASS | 19302456 |
+| `docs/systems/motion-smooth.md` | Rebuilt subsystem header | done | full QC `check_systems` PASS | 05bef1df |
+| `docs/systems/qc.md` | Rebuilt subsystem header | done | full QC `check_systems` PASS | 05bef1df |
+| `docs/systems/rl-compare.md` | Rebuilt subsystem header | done | full QC `check_systems` PASS | 05bef1df |
+| `docs/experiments/experiment-records.md` | Added 2026-12-02 NVIDIA runtimes record | done | full QC PASS | 05bef1df |
+| `docs/changelog/entries/2026-12-02-llm-runtimes-nvidia.md` | Added changelog entry | done | full QC `check_changelog` PASS | 05bef1df |
+| `docs/CHANGELOG.md` | Rebuilt changelog | done | full QC `check_changelog` PASS | 05bef1df |
 
 ## Result
 **Decision: KEEP Ollama llama.cpp CUDA (`typhoon25-4b:latest`, Q4_K_M) as shipped default and fallback.** No candidate matched or beat Ollama's Thai quality (28/30, 1 invented) and concurrent-load latency (0.434s p50).
