@@ -10,6 +10,8 @@
 #   $env:MICE_ROOT = 'D:\Mice'        install folder (default C:\Mice)
 #   $env:MICE_BRANCH = 'main'         which version of the program
 #   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
+#   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, cpu, or auto (without it a person is asked,
+#                                     with the PC's own kind suggested; nobody there = auto)
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'            # Invoke-WebRequest is 10x faster without its bar

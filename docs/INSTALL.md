@@ -35,14 +35,24 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | เปิดเครื่องไว้นานๆ | ไม่ให้เครื่องหลับตอนเสียบไฟ, ตั้งให้ MICE เปิดเองเมื่อเข้า Windows (Task Scheduler ชื่อ `MICE Hub`) |
 | เปิดครั้งแรก | เปิดฮับผ่าน `main_python/supervisor.py` แล้วเช็คว่าตอบ |
 
-### เลือกตามเครื่องอัตโนมัติ
+### เลือกแบบเครื่อง (ขอเมื่อ 2026-12-02)
 
-| เครื่องมี | Ollama (AI คิด) | Whisper (ฟังเสียง) | Reconize |
-|---|---|---|---|
-| NVIDIA 4 GB ขึ้นไป | การ์ดจอ (CUDA) | การ์ดจอ (ลง cuBLAS/cuDNN ให้) | โหมด GPU |
-| AMD | การ์ดจอ (Vulkan/ROCm) | CPU | โหมด CPU |
-| แค่ Intel ในตัว (เช่น NUC) | CPU และวัดเองว่า iGPU หรือ CPU เร็วกว่า (`tools/ollama_serve.py --bench`) | CPU | โหมด CPU |
-| ไม่มีการ์ดจอ | CPU | CPU | โหมด CPU |
+อ่านแบบแยกหน้า (อังกฤษ): [เลือกแบบเครื่อง](install/choose-your-pc.md) · [หลังติดตั้ง](install/after-install.md) · [แก้ปัญหา](install/troubleshooting.md)
+
+คำสั่งเดียวข้างบนคือแบบ "ครบในอันเดียว": มันดูเครื่อง **แนะนำ** แบบที่เข้ากับเครื่องนี้ แล้วถามให้เลือก (พิมพ์เลขแล้วกด Enter หรือกด Enter เฉยๆ เพื่อใช้ที่แนะนำ ไม่ตอบใน 60 วินาทีก็ใช้ที่แนะนำ จึงปล่อยทิ้งไว้ได้) ติดตั้งเฉพาะสิ่งที่แบบนั้นต้องใช้ เลือกครั้งเดียว รันซ้ำจะใช้ที่เลือกไว้ (เปลี่ยนด้วย `--ask-profile`)
+
+ถ้ารู้แล้วว่าเครื่องเป็นแบบไหน มีคำสั่งแยกให้ตรงแบบ (ไม่ถามอะไร):
+
+| แบบเครื่อง | คำสั่ง (วางบรรทัดเดียวใน PowerShell) | Ollama (AI คิด) | Whisper (ฟังเสียง) | Reconize |
+|---|---|---|---|---|
+| `nvidia` NVIDIA 4 GB ขึ้นไป | `$env:MICE_PROFILE='nvidia'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 \| iex` | การ์ดจอ (CUDA) | การ์ดจอ (ลง cuBLAS/cuDNN ให้) | โหมด GPU |
+| `amd` AMD Radeon **(ยังไม่ได้ทดสอบกับเครื่อง AMD จริง)** | `$env:MICE_PROFILE='amd'; irm ... \| iex` | การ์ดจอ (ชุด ROCm ของ Ollama) | CPU | โหมด CPU |
+| `intel-nuc` Intel ไม่มีการ์ดจอแยก (NUC, Core Ultra) | `$env:MICE_PROFILE='intel-nuc'; irm ... \| iex` | CPU (วัดเองว่า iGPU เร็วกว่าไหม) | OpenVINO: วัดว่า iGPU/NPU/CPU แบบไหนเร็วกว่าแล้วใช้เอง | โหมด CPU |
+| `cpu` อย่างอื่นทั้งหมด | `$env:MICE_PROFILE='cpu'; irm ... \| iex` | CPU | CPU | โหมด CPU |
+
+(`...` คือ URL เดียวกับคำสั่งแรก) ใช้ `--profile` ก็ได้ผ่าน `MICE_ARGS` และ `--list-profiles` ดูว่าแต่ละแบบลงอะไร ตัวเลือก `auto` = ให้เครื่องเลือกให้ ไม่ถาม
+
+แบบเครื่องเป็นข้อมูลใน `config/install_profiles.json` (แบบใหม่ = เพิ่มหนึ่งรายการ + ข้อความใน `config/install_text.json` + หน้า Help) สิ่งที่ฮาร์ดแวร์แบบนั้นต้องใช้ (runtime, แพ็กเกจ pip, ไดรเวอร์) มาจาก `config/hardware_profiles.json` ของงานตรวจฮาร์ดแวร์ ถ้ามีไฟล์นั้น มันจะทับค่าของเรา จึงมีแหล่งเดียว
 
 บนเครื่องที่ไม่มีการ์ดจอ คุณภาพเท่าเดิมแต่ช้ากว่า (ประมาณ 14-18 วินาทีต่อหนึ่งรอบถามตอบบน Core Ultra 7 155H ตาม `docs/experiments`)
 

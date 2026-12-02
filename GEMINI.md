@@ -20,6 +20,8 @@ Token rules (all AIs, same text): HANDOFF.md section "Save tokens" (short heartb
 experiment budget + stop rule, --done-file).
 Change log (all AIs, user 2026-11-25): every change adds one entry file: `python tools/changelog.py new <slug> "<title>" --kind new|improved|fixed --area <area>`; one plain line (title), Problem/Method/Numbers only if notable, then `python tools/changelog.py build`. Short; group trivial fixes. QC `check_changelog` fails a branch that changes code without one. Internal-only changes need no Help update.
 Shared memory (all AIs, user 2026-11-20): `python tools/memory.py list`; add durable facts with `tools/memory.py add`. Hard or stuck work goes to GPT Codex (`handoff/memory/gpt-overflow-rule.md`).
+Leases (user 2026-12-02): on every resume or "continue" FIRST run `python tools/handoff.py check <task> --agent <you> --seen <sha>` and read only the board in HANDOFF.md: STOP = done, HANDS_OFF = another AI holds a live lease, NEWER_HEAD = `git fetch` and continue from the new head (never reset, force or overwrite), CLAIM = `handoff.py claim ... --push` first. Rules: HANDOFF.md.
+Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`; every fix needs a QC check proven by `python tools/sabotage.py --check <name> --spec -`.
 
 ## Find the subsystem first (A26-76, user 2026-09-21)
 

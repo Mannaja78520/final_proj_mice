@@ -241,3 +241,54 @@ class Hardware:
 
     def vram_nvidia(self):
         return self._nvidia_vram()
+
+
+class Chooser:
+    """Asks the person at the keyboard to pick one of N; no answer in `seconds` means the default.
+
+    interactive() is False for a pipe, a scheduled task or a test, and then nobody is asked."""
+
+    def interactive(self):
+        try:
+            return bool(sys.stdin and sys.stdin.isatty() and sys.stdout.isatty())
+        except (OSError, ValueError):
+            return False
+
+    def pick(self, count, default, seconds):
+        """Returns a 0-based index. Enter takes the default; a bad answer asks again."""
+        end = time.time() + seconds
+        buf = ""
+        while time.time() < end:
+            ch = self._key(min(0.5, max(0.0, end - time.time())))
+            if ch is None:
+                continue
+            if ch in ("\r", "\n"):
+                if not buf.strip():
+                    return default
+                if buf.strip().isdigit() and 1 <= int(buf.strip()) <= count:
+                    return int(buf.strip()) - 1
+                print("  ?  1-%d" % count, flush=True)
+                buf = ""
+            elif ch in ("\b", "\x7f"):
+                buf = buf[:-1]
+            else:
+                buf += ch
+        return default
+
+    @staticmethod
+    def _key(wait):
+        """One typed character within `wait` seconds, else None (echoed, so the person sees it)."""
+        if os.name == "nt":
+            import msvcrt
+            end = time.time() + wait
+            while time.time() < end:
+                if msvcrt.kbhit():
+                    ch = msvcrt.getwche()
+                    return "\n" if ch == "\r" else ch
+                time.sleep(0.05)
+            return None
+        import select
+        if select.select([sys.stdin], [], [], wait)[0]:
+            line = sys.stdin.readline()
+            return line if line else None
+        return None
