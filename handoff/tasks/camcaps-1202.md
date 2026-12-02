@@ -19,7 +19,7 @@ Done (all steps complete, pushed to origin claude/project-thread-db4sdd; ready f
 Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
 
 ### Gemini job D (camcaps: face stream + UVC)
-Step 3: register cam_uvc.py in docs/systems.json, rebuild systems + changelog, run final QC checks, push.
+Done (Steps 1-3 complete, sabotage verified, systems + changelog rebuilt, pushed to origin claude/project-thread-db4sdd).
 
 ### Gemini job C (camcaps: checks fix + Help)
 Done (Step 1 sabotage checks caught + pushed; Step 2 th/en/zh/ja Help parity rebuilt and verified with designer_first + all help checks; pushed to origin claude/project-thread-db4sdd).
@@ -74,6 +74,7 @@ Step 2: added plain-language Help box (`#hub-camera-modes`) in `main_python/web/
 - job D: Gemini 4 Neon 'camcaps: face stream + UVC' (.local/geminiD.log): cam_uvc.py + two-output face stream.
   Step 1 done: config/camera_profiles.json (uvcControls, uvcFlags, uvcLabStubs.logitech_brio_fov) + main_python/cam_uvc.py (UvcControls) + qc/checks/check_cam_uvc.py (pass + sabotage 4/4, simulated).
   Step 2 done: DualOutputBuilder (cam_caps.py), FaceStreamChannel + UvcControls hook (cam_relay.py), ?stream= routing (cam_sources.py, main.py), opt-in faceStream default off (config/faces.json, apps/faces/look.py, service.py), extended check_cam_caps (pass + sabotage 5/5, simulated).
+  Step 3 done: registered cam_uvc.py in docs/systems.json, rebuilt docs/systems/ + docs/CHANGELOG.md (2026-12-02-cam-uvc-face-stream.md); QC check_cam_caps + check_cam_uvc + check_pc_camera + check_changelog + check_handoff_first + check_no_console_window passed (simulated; no real hardware/BRIO tested).
 
 ## Next
 Claude: run `python tools/systems.py build`, `python tools/changelog.py build`, `python qc/run_qc.py --quiet check_cam_ir check_photo_mode check_app_modes check_systems check_changelog check_handoff_first`.
@@ -106,15 +107,20 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | done | not run (shell denied) | uncommitted |
 | main_python/cam_uvc.py | Job D DirectShow UvcControls class | done | check_cam_uvc + sabotage 4/4 (simulated) | 8244bcc4 |
 | config/camera_profiles.json | Job D UVC property table + BRIO XU lab stub | done | check_cam_uvc + check_cam_caps (simulated) | 8244bcc4 |
-| main_python/cam_caps.py | Job D DualOutputBuilder two-output face stream | done | check_cam_caps + sabotage 5/5 (simulated) | this checkpoint |
-| main_python/cam_relay.py | Job D dual-output PcCamRelay + UvcControls apply | done | check_cam_caps + check_pc_camera + sabotage 5/5 (simulated) | this checkpoint |
-| main_python/cam_sources.py | Job D stream param routing for pc: face stream | done | check_cam_caps + check_pc_camera (simulated) | this checkpoint |
-| main_python/main.py | Job D pass ?stream= on cam.stream and cam.jpg | done | check_pc_camera (simulated) | this checkpoint |
-| config/faces.json | Job D opt-in pcCamera.faceStream (default off) | done | check_cam_caps (simulated) | this checkpoint |
-| apps/faces/look.py | Job D opt-in face stream URL for pc: cameras | done | check_cam_caps + sabotage 5/5 (simulated) | this checkpoint |
-| apps/faces/service.py | Job D wire face_stream opt-in to Looker/sync | done | check_cam_caps (simulated) | this checkpoint |
+| main_python/cam_caps.py | Job D DualOutputBuilder two-output face stream | done | check_cam_caps + sabotage 5/5 (simulated) | da0905bc |
+| main_python/cam_relay.py | Job D dual-output PcCamRelay + UvcControls apply | done | check_cam_caps + check_pc_camera + sabotage 5/5 (simulated) | da0905bc |
+| main_python/cam_sources.py | Job D stream param routing for pc: face stream | done | check_cam_caps + check_pc_camera (simulated) | da0905bc |
+| main_python/main.py | Job D pass ?stream= on cam.stream and cam.jpg | done | check_pc_camera (simulated) | da0905bc |
+| config/faces.json | Job D opt-in pcCamera.faceStream (default off) | done | check_cam_caps (simulated) | da0905bc |
+| apps/faces/look.py | Job D opt-in face stream URL for pc: cameras | done | check_cam_caps + sabotage 5/5 (simulated) | da0905bc |
+| apps/faces/service.py | Job D wire face_stream opt-in to Looker/sync | done | check_cam_caps (simulated) | da0905bc |
 | qc/checks/check_cam_uvc.py | Job D fake DirectShow UvcControls QC check | done | pass + sabotage 4/4 (simulated) | 8244bcc4 |
-| qc/checks/check_cam_caps.py | Job D extended with two-output + look + UVC tests | done | pass + sabotage 5/5 (simulated) | this checkpoint |
+| qc/checks/check_cam_caps.py | Job D extended with two-output + look + UVC tests | done | pass + sabotage 5/5 (simulated) | da0905bc |
+| docs/systems.json | Job D registered cam_uvc.py + UvcControls in hub-media | done | systems.py build ok | this checkpoint |
+| docs/systems/hub-media.md | Job D rebuilt subsystem header | done | systems.py build ok | this checkpoint |
+| docs/systems/README.md | Job D rebuilt systems index | done | systems.py build ok | this checkpoint |
+| docs/changelog/entries/2026-12-02-cam-uvc-face-stream.md | Job D changelog entry | done | changelog.py check ok | this checkpoint |
+| docs/CHANGELOG.md | Job D rebuilt changelog | done | changelog.py build ok | this checkpoint |
 | qc/checks/check_photo_mode.py | Job C add overlap=0.9 ValueError guard test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
 | qc/checks/check_cam_ir.py | Job C add fake-backend kind 1+2 filter test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
 | main_python/web/help/parts/hub.html | Job C Help parity `#hub-camera-modes` (th, plain words, `.tech` config paths) | done | designer_first + help checks 467/467 + browser 30/30 | this checkpoint |

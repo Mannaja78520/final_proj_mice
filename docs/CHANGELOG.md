@@ -13,6 +13,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Probe PC webcam capabilities once and pick the best mode from config — `hub`
   - *Problem:* Every PC webcam opened with default DirectShow settings, ignoring higher resolution, frame rate, MJPEG, and optional UVC/ROI features on better cameras.
   - *Method:* Added `main_python/cam_caps.py` (`CamCaps`) and `config/camera_profiles.json` to probe `ffmpeg -list_options` once per camera (keyed by name + USB id), pick the best mode per job, skip absent features silently, and wire chosen input flags into `main_python/cam_relay.py` and `config/faces.json` with fallback to the baseline command.
+- Apply DirectShow UVC controls and add opt-in two-output PC camera face stream — `hub`
+  - *Problem:* Planned UVC controls were never applied to PC webcams, and face recognition still read the 640x10 preview instead of the realtime_face mode.
+  - *Method:* Added `main_python/cam_uvc.py` (`UvcControls` via DirectShow IAMCameraControl/IAMVideoProcAmp, skipping unsupported controls and documenting BRIO XU FOV 65/78/90 as a data lab stub in `config/camera_profiles.json`), plus `DualOutputBuilder` and `FaceStreamChannel` in `cam_caps.py`/`cam_relay.py` + opt-in routing in `apps/faces/look.py` (default off in `config/faces.json`) so one ffmpeg serves both preview and full-res/ROI face stream without opening the webcam twice.
 
 **Improved**
 

@@ -115,12 +115,12 @@
      "depends": []},
 
     {"id": "hub-media", "summary": "Camera relay, camera board pinouts, and audio streaming to boards.",
-     "files": ["main_python/cam_relay.py", "main_python/cam_caps.py", "config/camera_profiles.json",
-               "main_python/stream_audio.py", "main_python/hub_cam.py",
+     "files": ["main_python/cam_relay.py", "main_python/cam_caps.py", "main_python/cam_uvc.py",
+               "config/camera_profiles.json", "main_python/stream_audio.py", "main_python/hub_cam.py",
                "main_python/cam_sources.py", "main_python/hub_api_cameras.py", "config/cameras.json",
                "main_python/cam_ir.py"],
      "names": ["cam_pinout", "cam_boards", "/api/pinout", "/api/cameras", "cam_sources",
-               "CamCaps", "camera_profiles.json", "IrCameraReader"],
+               "CamCaps", "UvcControls", "camera_profiles.json", "IrCameraReader"],
      "checks": ["check_cam*", "check_pinout*"],
      "depends": []},
 
