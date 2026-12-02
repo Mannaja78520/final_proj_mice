@@ -1,7 +1,10 @@
 # llm-runtimes-intel-1202 — Answer-LLM runtimes on the Intel side vs Ollama
 
-Owner: codex:12021145-f8a5
-Updated: 2026-12-02T12:27:16.3934630+07:00
+Owner: codex
+Status: doing
+Lease-until: 2026-12-02 17:32 +0700
+Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
+Updated: 2026-12-02 16:47 +0700
 Branch: claude/llm-runtimes-intel-1202
 Last commit: fafbf017
 Plan: A58-5 (system)
