@@ -33,13 +33,14 @@ Camera relay and audio streaming to boards.
 - [hub](hub.md)
 - [hub-show](hub-show.md)
 
-## Checks that test it (15)
+## Checks that test it (16)
 
 - `check_alone_apps`
 - `check_cam_boards_data`
 - `check_cam_caps`
 - `check_cam_controls`
 - `check_cam_ir`
+- `check_cam_liveness`
 - `check_cam_panel`
 - `check_cam_range_sim`
 - `check_cam_uvc`
@@ -51,4 +52,4 @@ Camera relay and audio streaming to boards.
 - `check_serve_stale`
 - `check_stream_audio`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_cam_boards_data check_cam_caps check_cam_controls check_cam_ir check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_faces_app check_pinout check_serve_stale check_stream_audio`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_cam_boards_data check_cam_caps check_cam_controls check_cam_ir check_cam_liveness check_cam_panel check_cam_range_sim check_cam_uvc check_cam_viewers check_camera check_camera_hub check_faces_app check_pinout check_serve_stale check_stream_audio`

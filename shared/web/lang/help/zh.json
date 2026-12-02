@@ -2004,6 +2004,7 @@
   "To change the kind later, use this line. It shows the list again.": "以后想更换类型，请使用这一行。它会再次显示列表。",
   "If something goes wrong": "如果出了问题",
   "Run the same line again first: most stops (a dropped connection, a closed window) are fixed that way. If it stops in the same place again, send the log file to the maintainer. It is in the folder you installed to, under mice_system, then .local, then logs, and is called install.log.": "先再运行同一行：大多数中断（网络断开、关闭了窗口）都能这样解决。如果又停在同一个地方，请把日志文件发给维护人员。它在你安装的文件夹里，路径是 mice_system，然后是 .local，然后是 logs，文件名为 install.log。",
-  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "技术说明：所有选项、电脑类型（config/install_profiles.json）、日志位置和设置文件都在 docs/INSTALL.md 中。"
+  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "技术说明：所有选项、电脑类型（config/install_profiles.json）、日志位置和设置文件都在 docs/INSTALL.md 中。",
+  "Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.": "Reconize 需要 Python 3.13 和较新的 Node.js。如果缺少，安装程序会自动补上，可能会弹出窗口请求权限。无法连接的下载会重试三次，并且不会等待登录窗口。"
  }
 }

@@ -84,11 +84,12 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 
 - nothing
 
-## Checks that test it (12)
+## Checks that test it (13)
 
 - `check_bus_scale`
 - `check_bus_topology`
 - `check_face_openvino`
+- `check_llm_nvidia_bench`
 - `check_motion_smooth`
 - `check_no_gpu_priorities`
 - `check_ollama_igpu_choice`
@@ -99,4 +100,4 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `check_voice_gpu_and_ask_speed`
 - `check_voice_think_wait`
 
-Run them: `python qc/run_qc.py --no-build check_bus_scale check_bus_topology check_face_openvino check_motion_smooth check_no_gpu_priorities check_ollama_igpu_choice check_ollama_kv check_rl_compare check_robot_pose check_stt_openvino check_voice_gpu_and_ask_speed check_voice_think_wait`
+Run them: `python qc/run_qc.py --no-build check_bus_scale check_bus_topology check_face_openvino check_llm_nvidia_bench check_motion_smooth check_no_gpu_priorities check_ollama_igpu_choice check_ollama_kv check_rl_compare check_robot_pose check_stt_openvino check_voice_gpu_and_ask_speed check_voice_think_wait`

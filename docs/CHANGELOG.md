@@ -8,6 +8,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Evaluate NVIDIA answer-LLM runtimes vs Ollama CUDA and add opt-in selector — `voice`
+  - *Problem:* Needed measured evidence on whether ExLlamaV3, ExLlamaV2, ONNX Runtime GenAI (CUDA/DirectML), or TensorRT-LLM beats Ollama llama.cpp CUDA for Thai Voice on RTX 5070 Ti 12 GB.
+  - *Method:* Added opt-in registry `config/llm_nvidia_runtimes.json`, evaluator `tools/llm_nvidia_bench.py`, and QC gate `qc/checks/check_llm_nvidia_bench.py`; benchmarked 20 PR #305 Thai prompts ALONE and WITH Face + Whisper CUDA load.
+  - *Numbers:* Ollama CUDA 4B stayed best (28/30 Thai, 0.291s ALONE / 0.434s WITH_LOAD); ExLlamaV3 dropped to 26/30 and 1.997s WITH_LOAD, DirectML 22/30 and 9.881s, ExLlamaV2 17/30; shipped default unchanged (`docs/experiments/experiment-records.md`).
 - Optional Windows IR camera reader, opt-in 24 MP offline photo mode, and per-app realtime/offline mode registry — `hub`
   - *Method:* added WinRT MediaFrameSourceGroup IR reader (main_python/cam_ir.py), config-driven tiled multi-scale photo mode reusing apps/faces wrappers (config/photo_mode.json, main_python/photo_mode.py), and per-app mode registry (config/app_modes.json, main_python/app_modes.py) keeping partner realtime defaults unchanged.
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
@@ -20,6 +24,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
   - *Numbers:* docs/experiments/experiment-records.md "Face on the NPU".
+- Offline measurement tool for higher-resolution face crops (1280/1920 vs 640) on small and far faces — `faces`
+  - *Problem:* small or far faces in 640-wide hub camera frames lose detail (especially after MJPEG -q:v 6 compression) before the 112x112 face crop is taken.
+  - *Method:* added tools/face_hires_test.py to test detecting at 320/640 while cropping the aligned 112x112 face from matched 640, 1280, or 1920 frames on CUDA and OpenVINO GPU.0+NPU (offline stills only; shipped camera defaults unchanged).
+  - *Numbers:* under MJPEG -q:v 6 (125 people, det 640), cropping from 1280x720 lifts 12 px identity from 4.8% to 66.4% (+61.6 pp) and 16 px from 58.4% to 85.6% (+27.2 pp) with ~0 ms extra warp time and 18.4 KB/frame; full tables in docs/experiments/experiment-records.md "Face on the NPU".
 - Probe PC webcam capabilities once and pick the best mode from config — `hub`
   - *Problem:* Every PC webcam opened with default DirectShow settings, ignoring higher resolution, frame rate, MJPEG, and optional UVC/ROI features on better cameras.
   - *Method:* Added `main_python/cam_caps.py` (`CamCaps`) and `config/camera_profiles.json` to probe `ffmpeg -list_options` once per camera (keyed by name + USB id), pick the best mode per job, skip absent features silently, and wire chosen input flags into `main_python/cam_relay.py` and `config/faces.json` with fallback to the baseline command.
@@ -50,6 +58,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
+  - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
+  - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
+  - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
+  - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
+  - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
 
 **Fixed**
 
@@ -60,6 +75,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- Friend apps install more reliably: Python 3.13 and Node are added when needed, a clone never hangs — `installer`
+  - *Problem:* on the NUC the install log showed Reconize failing (it needs `py -3.13`, the PC had 3.12) and a clone waiting 18 minutes for a GitHub sign-in nobody could see, so the first install took 40 minutes and ended with a broken Reconize tile.
+  - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 - BRIO desk checks: 3840x2160 picked over 4096x2160, 720p face stream — `faces`
   - *Problem:* (optional, notable items only) what was wrong, one line.
   - *Method:* (optional) how we solved it, one line.

@@ -46,7 +46,7 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - [hub](hub.md)
 - [fw-core](fw-core.md)
 
-## Checks that test it (53)
+## Checks that test it (54)
 
 - `check_accounts_firmware`
 - `check_amp_kind`
@@ -59,6 +59,7 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - `check_cam_boards_data`
 - `check_cam_caps`
 - `check_cam_controls`
+- `check_cam_liveness`
 - `check_cam_panel`
 - `check_cam_uvc`
 - `check_camera`
@@ -102,4 +103,4 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - `check_web_apps`
 - `check_wifi_live`
 
-Run them: `python qc/run_qc.py --no-build check_accounts_firmware check_amp_kind check_amp_wiring check_app_help check_app_window check_audio_nong check_board_auth check_bus_flash check_cam_boards_data check_cam_caps check_cam_controls check_cam_panel check_cam_uvc check_camera check_contracts check_docs check_faces_app check_faces_login check_faces_poll check_friend_api check_gacha_motion check_gacha_routes check_gesture_legs check_groups check_help_links check_hub_auth check_installer check_lift_motion check_motion_smooth check_no_encoder check_one_player check_onefile check_ota check_page_login check_partner_launch check_partners check_peerpass check_perf check_pinout check_reach`
+Run them: `python qc/run_qc.py --no-build check_accounts_firmware check_amp_kind check_amp_wiring check_app_help check_app_window check_audio_nong check_board_auth check_bus_flash check_cam_boards_data check_cam_caps check_cam_controls check_cam_liveness check_cam_panel check_cam_uvc check_camera check_contracts check_docs check_faces_app check_faces_login check_faces_poll check_friend_api check_gacha_motion check_gacha_routes check_gesture_legs check_groups check_help_links check_hub_auth check_installer check_lift_motion check_motion_smooth check_no_encoder check_one_player check_onefile check_ota check_page_login check_partner_launch check_partners check_peerpass check_perf check_pinout`
