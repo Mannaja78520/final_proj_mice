@@ -1,0 +1,79 @@
+{
+  // PER-APP EXECUTION MODES: realtime vs offline-quality (2026-12-02).
+  // Adding a new app or mode is one entry here, never code.
+  // Partner (friend) apps always default to realtime so their behaviour stays
+  // unchanged unless a caller explicitly opts into an offline-quality mode.
+  "defaultMode": "realtime",
+  "modes": {
+    "realtime": {
+      "label": "Real-time",
+      "offline": false,
+      "optIn": false,
+      "priority": "latency",
+      "description": "Low-latency live mode; default for cameras, interactive screens and partner apps."
+    },
+    "offline-quality": {
+      "label": "Offline max quality",
+      "offline": true,
+      "optIn": true,
+      "priority": "accuracy",
+      "description": "Opt-in offline processing for maximum accuracy (e.g. 24 MP stills), never real-time."
+    }
+  },
+  "apps": {
+    "faces": {
+      "default": "realtime",
+      "modes": ["realtime", "offline-quality"],
+      "partner": "reconize",
+      "preservePartnerDefault": true,
+      "modeConfig": {
+        "offline-quality": "config/photo_mode.json"
+      }
+    },
+    "camera": {
+      "default": "realtime",
+      "modes": ["realtime", "offline-quality"],
+      "preservePartnerDefault": false
+    },
+    "photobooth": {
+      "default": "realtime",
+      "modes": ["realtime", "offline-quality"],
+      "partner": "photobooth",
+      "preservePartnerDefault": true,
+      "modeConfig": {
+        "offline-quality": "config/photo_mode.json"
+      }
+    },
+    "studio": {
+      "default": "realtime",
+      "modes": ["realtime", "offline-quality"],
+      "preservePartnerDefault": false
+    },
+    "voice": {
+      "default": "realtime",
+      "modes": ["realtime"],
+      "preservePartnerDefault": false
+    },
+    "gacha": {
+      "default": "realtime",
+      "modes": ["realtime"],
+      "preservePartnerDefault": false
+    },
+    "all-jao": {
+      "default": "realtime",
+      "modes": ["realtime"],
+      "partner": "all-jao",
+      "preservePartnerDefault": true
+    },
+    "tv": {
+      "default": "realtime",
+      "modes": ["realtime"],
+      "preservePartnerDefault": false
+    },
+    "ai-status": {
+      "default": "realtime",
+      "modes": ["realtime"],
+      "preservePartnerDefault": false
+    }
+  }
+}
