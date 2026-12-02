@@ -6,7 +6,7 @@ Lease-until: 2026-12-02 19:15 +0700
 Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
 Updated: 2026-12-02 18:30 +0700
 Branch: claude/llm-runtimes-intel-1202
-Last commit: 182330b5
+Last commit: e4eb076b
 Plan: A58-5 (system)
 
 Test every alternative runtime for the Voice's answer LLM on the Intel parts of this PC (Core Ultra 9 275HX: CPU, Arc iGPU GPU.0, NPU; RTX hidden: OLLAMA_LLM_LIBRARY=cpu / CUDA_VISIBLE_DEVICES=-1), vs today's Ollama (llama.cpp CPU, and Vulkan iGPU with OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1): (1) OpenVINO GenAI (openvino-genai, LLMPipeline) on CPU / GPU.0 / NPU, (2) IPEX-LLM (Intel's llama.cpp / Ollama build for Arc iGPU), (3) llama.cpp Vulkan build directly. Each in its OWN venv or folder on D:. Models: Typhoon 2.5 4B (current shipped) and, when the MoE round 2 (handoff/tasks/moe-round2-1202.md, another Codex task) names its best quant, the Typhoon 2.5 30B-A3B MoE. Same Thai question set and same scoring as PR #305 (15 quality + 5 turn questions, rubric in the records; add the blind second-judge check from moe-round2 if it exists by then). Measure first-token, tok/s write, total p50/p95 ALONE and WITH face (tools/face_ov_bench.py load-style 10 fps loop or perf_load) + Voice hearing load running, RAM/VRAM, and the NUC_H-mask estimate (mask 0x3FFF; scaling in the NUC record). NPU: check which LLM sizes/formats it supports (static shapes, int4) and report plainly if Typhoon 4B does not fit. A runtime is auto-picked per PC only if Thai quality is NOT worse than Ollama and it is faster; Ollama stays the fallback. Wire the verdict only as config + tool in the style of tools/stt_ov_bench.py and tools/face_ov_bench.py (opt-in, default unchanged). Table to the coordinator at the end.
@@ -15,6 +15,7 @@ Test every alternative runtime for the Voice's answer LLM on the Intel parts of 
 Run scoped QC, selector sabotage, isolated report navigation and full PC QC under the shared lock on the detached copy of this checkpoint.
 
 ## Done
+- Frozen tree e4eb076b: scoped QC passed 236/0. The exact selector caught 8/8 sabotage mutations and passed after restore. The isolated Hub served the result entry, report and download. The first Edge driver ran before the document body was built. Its fixture now creates an explicit parent element and is queued for retry after the running full suite.
 - Merged origin/main 09167bc3 (including PRs #315 and #320) as 182330b5. Rebuilt generated changelog and systems ownership after resolving the generated agents header. Published the final measured report and download to the real Hub results folder.
 - Round 3 closed: 20 complete phases, 400 complete-phase responses, and 11 partial OpenVINO CPU NUC_H prompts. Both GGUF paths matched byte size and SHA-256. NUC_H direct Vulkan loaded p50 was 1.93/4.87 s (Thai answers/turns), compared with 12.80/37.88 s on CPU. That mask is a PC measurement. Final scored ALL replay chose Ollama CPU.
 - Both direct Vulkan mask phases and full-PC Ollama Vulkan load completed. OpenVINO CPU NUC_H completed alone and hit the 8-minute/1 GiB phase guard after 11 of 20 loaded prompts. Retain all partial rows and exclude them from complete-phase comparisons.
@@ -42,12 +43,12 @@ Baseline: cc7072cd after merge. The pre-existing dispatcher was copied out of th
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `handoff/tasks/llm-runtimes-intel-1202.md` | Claim and checkpoint | doing | not run | this checkpoint |
-| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | implemented | direct selector checks passed; full QC pending | 310e3bfa |
-| `config/llm_runtime_choice.json` | Candidate IDs and policy | implemented | direct selector checks passed; full QC pending | 310e3bfa |
-| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | implemented | direct selector checks passed; full QC pending | 310e3bfa |
-| `docs/systems.json` | Own new tool and config | implemented | direct selector checks passed; full QC pending | 569e171d |
-| `docs/systems/app-voice.md` | Generated ownership | implemented | direct selector checks passed; full QC pending | 569e171d |
-| `docs/changelog/entries/2026-12-02-intel-llm-runtime-selector.md` | Changelog entry | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 310e3bfa |
+| `config/llm_runtime_choice.json` | Candidate IDs and policy | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 310e3bfa |
+| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 310e3bfa |
+| `docs/systems.json` | Own new tool and config | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 569e171d |
+| `docs/systems/app-voice.md` | Generated ownership | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 569e171d |
+| `docs/changelog/entries/2026-12-02-intel-llm-runtime-selector.md` | Changelog entry | implemented | 236 scoped QC assertions and 8/8 sabotage passed; full QC running | 569e171d |
 | `docs/CHANGELOG.md` | Generated changelog | committed | rebuilt from merged entries; full QC pending | 182330b5 |
 | `docs/experiments/experiment-records.md` | Intel benchmark report with complete and partial measurements | committed | 400 complete-phase and 11 partial rows; shared QC pending | 37d56aed |
 | docs/systems/agents.md | Generated task ownership | committed | rebuilt from merged sources; full QC pending | 182330b5 |
