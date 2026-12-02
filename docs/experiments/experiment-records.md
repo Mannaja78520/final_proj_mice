@@ -1339,13 +1339,15 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. The selector chose Ollama CPU on scored full-PC evidence. OpenVINO CPU stopped after 11/20 loaded prompts on the NUC_H mask at the phase guard. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
+**Verdict.** Three rounds closed with 20 complete phases and 11 partial prompts. The scored full-PC replay chose Ollama CPU. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
 
 **Setup.** Windows PC with Intel Core Ultra 9 275HX (24 threads), 31.4 GiB RAM, Intel Arc iGPU and Intel NPU.
-Workers ran at below-normal priority. Runtime binaries and Typhoon 2.5 4B Q4_K_M GGUF were on D:. Intel paths select the Intel device explicitly.
+Workers ran at below-normal priority. Runtime binaries and Typhoon 2.5 4B Q4_K_M GGUF were on D:.
+Ollama's model blob and the standalone GGUF were both 2,497,276,128 bytes with SHA-256
+`b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511`. Intel paths select the Intel device explicitly.
 ALL uses 24 threads. NUC_H sets affinity to 0x3FFF (14 PC cores); a physical 155H NUC was unavailable.
 PR #305 supplied 15 Thai answer prompts and 5 conversation turns, reproduced with greedy decoding,
 2048 context and a 96-token output limit. Ollama uses q8_0 KV. The IPEX retry tests FP16 KV.
@@ -1396,6 +1398,8 @@ Partial phases are retained below and excluded from this table. Load is complete
 | OpenVINO CPU | NUC_H | alone | 1.32 / 1.46 / 7.11 / 2.85 / 6.27 | 1.38 / 7.69 / 7.34 / 5.76 / 11.63 | 6.84 / 5.59 | 0.00 / 0.01 | — |
 | OpenVINO GPU.0 | ALL | alone | 0.52 / 0.62 / 14.48 / 1.35 / 3.21 | 0.52 / 2.51 / 14.60 / 3.48 / 4.01 | 4.41 / 7.97 | 0.00 / 3.50 | — |
 | OpenVINO GPU.0 | ALL | loaded | 0.69 / 2.86 / 11.42 / 1.51 / 4.09 | 0.73 / 3.73 / 12.53 / 4.06 / 5.46 | 5.75 / 7.37 | 0.00 / 3.51 | 1.43 / 0.018 |
+| OpenVINO GPU.0 | NUC_H | alone | 0.52 / 0.57 / 15.86 / 1.21 / 3.01 | 0.55 / 2.88 / 15.90 / 3.27 / 4.33 | 4.39 / 8.69 | 0.00 / 3.50 | — |
+| OpenVINO GPU.0 | NUC_H | loaded | 1.13 / 3.21 / 6.44 / 2.30 / 7.25 | 1.04 / 3.91 / 8.18 / 6.14 / 6.46 | 5.62 / 7.47 | 0.00 / 3.51 | 0.77 / 0.012 |
 | IPEX-LLM SYCL | ALL | alone | 0.80 / 0.94 / 14.32 / 7.49 / 7.82 | 0.82 / 2.50 / 14.78 / 7.33 / 9.00 | 6.68 / 3.99 | 0.00 / 4.03 | — |
 | llama.cpp Vulkan | ALL | alone | 0.52 / 3.23 / 11.42 / 1.84 / 4.98 | 0.57 / 6.76 / 10.99 / 4.88 / 9.29 | 5.12 / 6.76 | 0.00 / 2.59 | — |
 | llama.cpp Vulkan | ALL | loaded | 0.55 / 1.35 / 10.84 / 1.93 / 5.23 | 0.60 / 1.87 / 10.63 / 4.53 / 5.92 | 5.12 / 5.45 | 0.00 / 2.59 | 1.70 / 0.016 |
@@ -1423,11 +1427,18 @@ Automatic approval review blocked the fresh blind judging request. Selection req
 | OpenVINO CPU | NUC_H | alone | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
 | OpenVINO GPU.0 | ALL | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
 | OpenVINO GPU.0 | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
+| OpenVINO GPU.0 | NUC_H | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
+| OpenVINO GPU.0 | NUC_H | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
 | IPEX-LLM SYCL | ALL | alone | 0 | 2 | 0 | 0 / 0 | 0 | 0/0 |
 | llama.cpp Vulkan | ALL | alone | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
 | llama.cpp Vulkan | ALL | loaded | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
 | llama.cpp Vulkan | NUC_H | alone | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
 | llama.cpp Vulkan | NUC_H | loaded | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
+
+**NUC_H under load.** Direct Intel Vulkan completed the Thai subset at 1.93 s median and the turns at
+4.87 s median, compared with 12.80 s and 37.88 s on Ollama CPU. Under the same mask, Ollama CPU
+was quicker alone for both cohorts. The masked PC puts CPU hearing, face and the answer model
+on the same 14-core set, so the loaded slowdown is a contention measurement on this PC.
 
 ### 155H NUC projection
 
@@ -2014,6 +2025,53 @@ Warm-up 12.650403 s first token, 14.298112 s total, 16 tokens, 7.156634 tok/s.
 <summary>r3-recovered-ov-gpu-nuc</summary>
 
 Raw stream [r3-recovered-ov-gpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ov-gpu-nuc.jsonl). Mask nuc, 14 threads, 13957648384 bytes free before start, KV q8_0.
+Warm-up 3.441039 s first token, 3.630926 s total, 7 tokens, 13.883447 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 3761475584}`.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 3764314112}`.
+- Loaded: face 58 calls in 74.985 s, hearing 1 calls in 81.453 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.538995 | 15.850636 | 1.484098 | 19 | 4714565632 | 9326047232 |
+| alone | th02 | 0.507433 | 15.899376 | 1.198357 | 15 | 4597542912 | 9451905024 |
+| alone | th03 | 0.506706 | 15.776031 | 1.390941 | 18 | 4597542912 | 9440800768 |
+| alone | th04 | 0.511480 | 15.834277 | 1.206076 | 15 | 4598513664 | 9443196928 |
+| alone | th05 | 0.513574 | 15.895178 | 1.205235 | 15 | 4603580416 | 9435488256 |
+| alone | th06 | 0.529600 | 15.798986 | 0.908085 | 10 | 4603580416 | 9435246592 |
+| alone | th07 | 0.428909 | 15.868229 | 3.011467 | 45 | 4458917888 | 9596780544 |
+| alone | th08 | 0.534410 | 15.898740 | 1.855441 | 25 | 4347928576 | 9708998656 |
+| alone | th09 | 0.516452 | 15.768206 | 0.642790 | 6 | 4273463296 | 9774858240 |
+| alone | th10 | 0.540149 | 15.897974 | 2.235609 | 31 | 4228558848 | 9831596032 |
+| alone | th11 | 0.519561 | 15.839727 | 0.708680 | 7 | 4228558848 | 9831346176 |
+| alone | th12 | 0.566542 | 15.765231 | 0.693834 | 6 | 4228562944 | 9825558528 |
+| alone | th13 | 0.508796 | 15.863481 | 0.950143 | 11 | 4229464064 | 9826041856 |
+| alone | th14 | 0.544000 | 15.855524 | 0.669817 | 6 | 4230496256 | 9814253568 |
+| alone | th15 | 0.519564 | 15.876600 | 2.786861 | 40 | 4230500352 | 9817554944 |
+| alone | turn01 | 2.881829 | 15.872318 | 4.329061 | 27 | 4257841152 | 9795563520 |
+| alone | turn02 | 0.507595 | 15.912435 | 3.273819 | 48 | 4257849344 | 9793630208 |
+| alone | turn03 | 0.582072 | 15.864056 | 3.292218 | 47 | 4258766848 | 9796354048 |
+| alone | turn04 | 0.554883 | 15.898240 | 3.259089 | 47 | 4258705408 | 9796050944 |
+| alone | turn05 | 0.511409 | 15.899613 | 2.458426 | 35 | 4256944128 | 9791885312 |
+| loaded | th01 | 3.207815 | 7.238736 | 4.973750 | 19 | 5932777472 | 8177635328 |
+| loaded | th02 | 1.081610 | 7.045920 | 2.435081 | 15 | 5928292352 | 8182534144 |
+| loaded | th03 | 1.018959 | 7.271962 | 2.757397 | 18 | 5837492224 | 8276008960 |
+| loaded | th04 | 1.072934 | 7.552268 | 2.304093 | 15 | 5920456704 | 8208900096 |
+| loaded | th05 | 1.095101 | 6.540589 | 2.728990 | 16 | 5920456704 | 8211263488 |
+| loaded | th06 | 1.085767 | 6.170837 | 1.911045 | 10 | 5783879680 | 8317562880 |
+| loaded | th07 | 1.102939 | 7.172234 | 7.249518 | 50 | 5774602240 | 8291344384 |
+| loaded | th08 | 1.183552 | 5.906927 | 2.137132 | 11 | 5899317248 | 8185556992 |
+| loaded | th09 | 1.385022 | 4.647779 | 1.629561 | 6 | 5744250880 | 8291074048 |
+| loaded | th10 | 1.209798 | 6.442867 | 3.248397 | 19 | 5767438336 | 8263798784 |
+| loaded | th11 | 1.130956 | 5.744858 | 1.503550 | 7 | 5756260352 | 8262938624 |
+| loaded | th12 | 1.087283 | 5.692518 | 1.312813 | 6 | 5782335488 | 8262180864 |
+| loaded | th13 | 1.241159 | 5.689320 | 1.750450 | 8 | 5826248704 | 8194351104 |
+| loaded | th14 | 1.147587 | 5.504643 | 1.393748 | 6 | 5864517632 | 8164868096 |
+| loaded | th15 | 1.166329 | 7.300075 | 4.698974 | 32 | 6002597888 | 8049012736 |
+| loaded | turn01 | 3.910868 | 8.445683 | 6.461176 | 27 | 6022004736 | 8022802432 |
+| loaded | turn02 | 1.018935 | 8.175820 | 6.136517 | 48 | 6028185600 | 8032796672 |
+| loaded | turn03 | 1.128515 | 8.177487 | 6.143201 | 47 | 6028652544 | 8032452608 |
+| loaded | turn04 | 0.971898 | 8.640791 | 5.743235 | 47 | 6029139968 | 8061857792 |
+| loaded | turn05 | 1.043038 | 7.993999 | 4.652221 | 35 | 6023254016 | 8060915712 |
 
 </details>
 

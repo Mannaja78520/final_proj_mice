@@ -2,20 +2,20 @@
 
 Owner: codex
 Status: doing
-Lease-until: 2026-12-02 18:54 +0700
+Lease-until: 2026-12-02 19:13 +0700
 Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
-Updated: 2026-12-02 18:09 +0700
+Updated: 2026-12-02 18:28 +0700
 Branch: claude/llm-runtimes-intel-1202
-Last commit: 0fc4c6c9
+Last commit: 54cf3f9e
 Plan: A58-5 (system)
 
 Test every alternative runtime for the Voice's answer LLM on the Intel parts of this PC (Core Ultra 9 275HX: CPU, Arc iGPU GPU.0, NPU; RTX hidden: OLLAMA_LLM_LIBRARY=cpu / CUDA_VISIBLE_DEVICES=-1), vs today's Ollama (llama.cpp CPU, and Vulkan iGPU with OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1): (1) OpenVINO GenAI (openvino-genai, LLMPipeline) on CPU / GPU.0 / NPU, (2) IPEX-LLM (Intel's llama.cpp / Ollama build for Arc iGPU), (3) llama.cpp Vulkan build directly. Each in its OWN venv or folder on D:. Models: Typhoon 2.5 4B (current shipped) and, when the MoE round 2 (handoff/tasks/moe-round2-1202.md, another Codex task) names its best quant, the Typhoon 2.5 30B-A3B MoE. Same Thai question set and same scoring as PR #305 (15 quality + 5 turn questions, rubric in the records; add the blind second-judge check from moe-round2 if it exists by then). Measure first-token, tok/s write, total p50/p95 ALONE and WITH face (tools/face_ov_bench.py load-style 10 fps loop or perf_load) + Voice hearing load running, RAM/VRAM, and the NUC_H-mask estimate (mask 0x3FFF; scaling in the NUC record). NPU: check which LLM sizes/formats it supports (static shapes, int4) and report plainly if Typhoon 4B does not fit. A runtime is auto-picked per PC only if Thai quality is NOT worse than Ollama and it is faster; Ollama stays the fallback. Wire the verdict only as config + tool in the style of tools/stt_ov_bench.py and tools/face_ov_bench.py (opt-in, default unchanged). Table to the coordinator at the end.
 
 ## Doing now
-Finish the remaining compatible Mask/Mode cases inside one shared QC exclusion window. Each timed case still takes BENCH_LOCK. The IPEX FP16 full-PC run failed Thai quality, and its q8_0 NUC_H startup already failed. Stop that approach without further FP16 IPEX timing.
-Finish round 3 under BENCH_LOCK. Hypothesis: FP16 avoids the IPEX warm-up assertion and batched OpenVINO can return CPU metrics. Fixed inputs: 4B GGUF, 20 Thai prompts, greedy decode, 2048 context/96 output tokens. One try per missing phase, at most 480 seconds per phase. Stop on preflight failure or no model verdict, and stop after round 3.
+Integrate the current origin/main (09167bc3), publish the final measured report and freeze a detached tree for scoped QC, selector sabotage, isolated report navigation, and full PC QC.
 
 ## Done
+- Round 3 closed: 20 complete phases, 400 complete-phase responses, and 11 partial OpenVINO CPU NUC_H prompts. Both GGUF paths matched byte size and SHA-256. NUC_H direct Vulkan loaded p50 was 1.93/4.87 s (Thai answers/turns), compared with 12.80/37.88 s on CPU. That mask is a PC measurement. Final scored ALL replay chose Ollama CPU.
 - Both direct Vulkan mask phases and full-PC Ollama Vulkan load completed. OpenVINO CPU NUC_H completed alone and hit the 8-minute/1 GiB phase guard after 11 of 20 loaded prompts. Retain all partial rows and exclude them from complete-phase comparisons.
 - The reserved batch started. Direct Vulkan proved Intel(R) Graphics and 37/37 offloaded layers. Both ALL phases finished 20/20, with Thai p50 1.84/1.93 s, turn p50 4.88/4.53 s, and manual Thai 25/30 in each phase. Selector CLI replay still chose Ollama CPU. A58-4 kept 4B after IQ2 quality loss and measured IQ2/Q3 RAM refusals.
 - OpenVINO CPU ALL loaded finished 20/20, with identical answers to its alone phase. Thai/turn p50 was 17.69/40.30 s; peak process-tree RSS 8.66 GiB. No runtime with complete scored full-PC evidence has qualified.
@@ -33,7 +33,7 @@ Opt-in selector and 14 direct assertions passed on the current selector. Separat
 A58-5 claimed in system plan. Pinned runtime installs launched on D:. Local benchmark and load runner compile. Face service port 8000 is down, so use isolated FaceAnalysis stages and the Voice Thai model with cached clips. No timed call started.
 Recovered PR #305 fixture, baseline evidence, model locations and NUC estimates. Existing face owner holds BENCH_LOCK. PC assistant check already on.
 ## Next
-Fill missing matrix cells, rerun both masks as applicable, record exact errors and verdict, then run shared QC when its driver is free.
+Run the frozen-tree QC and browser checks. Only mark PR #318 ready and add auto-merge after full PC QC is green.
 ## Last commit
 910fe859 (FP16 SYCL alone and NPU format evidence)
 ## File status
@@ -62,4 +62,4 @@ PR #305 records at docs/experiments/experiment-records.md:1133. Prior local driv
 ## Blocked
 NPU compilation failed with both GGUF readers. Fresh Gemini judging blocked by automatic approval review. Any MoE replay depends on the A58-4 quant verdict and fit.
 ## Result
-Preliminary alone p50 (Thai quality / turn): CPU ALL 0.98 / 2.77 s, NUC_H 0.87 / 2.44 s. Ollama Intel Vulkan ALL 1.69 / 4.14 s, NUC_H 1.67 / 4.09 s. ALL loaded p50 (quality/turn): CPU 1.19/3.06 s, OpenVINO GPU.0 1.51/4.06 s. Face attempted 10 fps and completed about 0.6–1.4 fps in these phases. Hearing worker completed one clip in each phase. Remaining devices and masks queued.
+Keep Ollama CPU for this PC. Direct Intel Vulkan retains 25/30 Thai score and 5/5 polite turns but is slower in both ALL phases. Both NPU GGUF readers failed, IPEX FP16 corrupted Thai, and A58-4 kept 4B after quality and RAM limits. Physically measured hardware is the 275HX PC; the 155H figures are projections.
