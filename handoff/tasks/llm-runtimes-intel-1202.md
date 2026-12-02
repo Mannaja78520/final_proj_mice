@@ -6,26 +6,29 @@ Test every alternative runtime for the Voice's answer LLM on the Intel parts of 
 
 ## Doing now
 Round 1 timing. Run Ollama CPU and Intel Vulkan, then direct Vulkan and IPEX-LLM as their installs finish. Reuse all 20 PR #305 prompts, greedy decode, 2048 context and 96 tokens. Measure ALL and 0x3FFF, alone and with isolated CPU face and Thai hearing load. Budget 8 minutes per phase; do not continue tuning at <2% gain.
-Build the opt-in evidence selector while the timed queue waits for BENCH_LOCK. Require complete same-PC timings and quality review.
+Round 2 recovery in progress. Ollama CPU alone finished both masks. Loaded mode stalled on a missing cached tokenizer. Use cached Thai hearing weights plus tokenizer in an isolated D: folder and the pinned same-GGUF OpenVINO reader. Try each runtime once in round 2, with one remaining compatibility round and <2% stop rule.
 ## Done
+Opt-in selector and 12 direct assertions passed. Separate app defaults untouched. OpenVINO 2026.5 enumerates CPU, Intel GPU.0, RTX GPU.1 and Intel NPU. Intel runs select explicit devices.
 A58-5 claimed in system plan. Pinned runtime installs launched on D:. Local benchmark and load runner compile. Face service port 8000 is down, so use isolated FaceAnalysis stages and the Voice Thai model with cached clips. No timed call started.
 Recovered PR #305 fixture, baseline evidence, model locations and NUC estimates. Existing face owner holds BENCH_LOCK. PC assistant check already on.
 ## Next
 Prepare isolated runtime installs on D:, then time under BENCH_LOCK.
 ## Last commit
-612476e5 (runtime setup checkpoint)
+569e171d (opt-in selector)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `handoff/tasks/llm-runtimes-intel-1202.md` | Claim and checkpoint | doing | not run | this checkpoint |
-| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | pending | not run | uncommitted |
-| `config/llm_runtime_choice.json` | Candidate IDs and policy | pending | not run | uncommitted |
-| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | pending | not run | uncommitted |
-| `docs/systems.json` | Own new tool and config | pending | not run | uncommitted |
-| `docs/systems/app-voice.md` | Generated ownership | pending | not run | uncommitted |
-| `docs/changelog/entries/2026-12-02-intel-llm-runtime-selector.md` | Changelog entry | pending | not run | uncommitted |
-| `docs/CHANGELOG.md` | Generated changelog | pending | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | Intel benchmark report | pending | not run | uncommitted |
+| `tools/llm_runtime_choice.py` | Opt-in decision from measured and scored evidence | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `config/llm_runtime_choice.json` | Candidate IDs and policy | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `qc/checks/check_llm_runtime_choice.py` | Quality, coverage and speed gate | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `docs/systems.json` | Own new tool and config | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `docs/systems/app-voice.md` | Generated ownership | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `docs/changelog/entries/2026-12-02-intel-llm-runtime-selector.md` | Changelog entry | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `docs/CHANGELOG.md` | Generated changelog | implemented | direct selector checks passed; full QC pending | 569e171d |
+| `docs/experiments/experiment-records.md` | Intel benchmark report | implemented | direct selector checks passed; full QC pending | 569e171d |
+| docs/systems/agents.md | Generated task ownership | implemented | full QC pending | 569e171d |
+| docs/systems/qc.md | Generated check ownership | implemented | full QC pending | 569e171d |
 ## Facts found
 PR #305 records at docs/experiments/experiment-records.md:1133. Prior local driver: ../moe-cpu-1202/.local/perf/moe-cpu-1202/bench_cpu.py. D:/local-ai/models has the 4B GGUF. MoE round 2 has no verdict yet.
 ## Result
