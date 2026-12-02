@@ -1,7 +1,7 @@
 # Camera capabilities: use every camera to its best
 
 Owner: claude:camcaps-1202 (cloud thread "Get the most from each camera for face reg")
-Updated: 2026-12-02 22:54
+Updated: 2026-12-02 22:58
 Branch: claude/project-thread-db4sdd   Worktree: E:/final_proj/mice/wt_camcaps (never switch branches in E:/final_proj/mice/mice_system)
 Last commit: 50e9c13e
 Plan: A64-1 (system)
@@ -10,7 +10,7 @@ config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemin
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Gemini job G (gemini:camcaps-g): Step 5 — update 4-language Help (`th`/`en`/`zh`/`ja`) for liveness + lab runner / lab menu, rebuild `main_python/web/help.html`, register new files in `docs/systems.json`, add changelog entry, and verify targeted Help/systems/changelog QC.
+Gemini job G (gemini:camcaps-g): Step 6 — tonight on this PC: install Desktop shortcut `MICE Lab Test`, warm OpenVINO/InsightFace models, run `--replay` dry-run on `.local/cam_probe/2026-12-02/brio_faces_b`, run live desk run without a person (`--live-auto`), record results in `camcaps-1202.md` + `docs/experiments/experiment-records.md`.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -51,6 +51,7 @@ Codex A: codex:12021226-5883. Gemini B: gemini:camcaps-1202 (camcaps: IR + photo
 - Gemini G step 2: wrote `config/cam_lab.json` + `tools/cam_lab.py` (OOP guided Thai/English runner, preflight verified on PC: 12/12 packages + buffalo_l + 126 enrolled gallery read-only, BRIO absent warn -> FHD Camera fallback).
 - Gemini G step 3: wrote `config/lab_tests.json` + `tools/lab_menu.py`, generated `main_python/launchers/MICE Lab Test.bat` via `config/extra_launchers.json` + `make_launchers.py`, wired data-driven `shortcuts` in `config/install_optional.json` + `tools/installer/steps.py`.
 - Gemini G step 4: fixed `CameraMode` 8-arg + `build_input_args` in `tools/cam_lab.py`; wrote `qc/checks/check_cam_lab.py` (31/31 pass + `sabotage.py` 5/5 caught; `check_installer`+`check_alone_apps`+`check_cam_liveness`+`check_no_console_window` 177/0, simulated fakes).
+- Gemini G step 5: added 4-lang Help (`th`/`en`/`zh`/`ja`) for liveness + lab runner/menu, rebuilt `help.html`, registered `cam_lab`/`lab_menu` in `docs/systems.json`, added `2026-12-02-cam-lab-runner.md`; 14-check targeted QC passed (`647/0`).
 
 ## Next
 - Gemini job G 'camcaps: lab runner' (user 2026-12-02: finish everything except the real-camera lab test, which is tomorrow; starts after job F exits): new tools/cam_lab.py + config/cam_lab.json (all lists in config): guided lab runner for non-engineers, Thai prompts (th/en). `python tools/cam_lab.py` asks session name; per person (registered or not) and per distance in config [1,2,3,4,5,6,8,10,12,15] m says 'ไปยืนที่ X เมตร หันหน้าเข้ากล้อง แล้วกด Enter', waits for a face (timeout, skip allowed), captures per config mode list (BRIO 1080p30, 4K30 with 2x2 ROI, FOV 65/78/90 via cam_uvc XU; skip modes the camera lacks), runs detect + identify via existing modules (OvSession per-PC verdict, detSize from config/face_openvino.json, Face_Regonize gallery READ-ONLY), records face px, detected, top match + score + margin, latency; then 'ย้ายจุดถัดไปได้'. Then spoof section (phone photo, printout, real face at 0.5-1 m, liveness on via cam_liveness, IR when present) and lighting section (normal / backlight / dim at 2 m, backlight comp + exposure on/off). Saves raw JSON + markdown summary table + chart PNG under .local/cam_lab/<session>/ (never commit images or names; public docs use person A/B). Resume-able. QC check with fakes (fake camera frames + fake gallery), proven by sabotage. Then the rest of open items here: 2 silent XU sabotage cases, check_cam_liveness + sabotage, Help in 4 languages for liveness + lab runner, ONE full QC at the end, draft PR (body starts with the two attribution lines from the earlier task), mark ready + label auto-merge when full QC passes.
@@ -92,14 +93,14 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | qc/checks/check_cam_ir.py | Job B+C IR QC check + kind 1+2 filter | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
 | qc/checks/check_photo_mode.py | Job B+C photo mode QC + overlap guard | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
 | qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run | f02efe6f |
-| main_python/web/help/parts/hub.html | Job C Help parity `#hub-camera-modes` (th) | done | designer_first + help checks + browser | 67645f61 |
-| shared/web/lang/help/en.json | Job C English Help translations (6 keys) | done | check_language + help checks | 67645f61 |
-| shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
-| shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
-| main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first | 67645f61 |
-| docs/systems.json | Job A+B+D+E+F registered cam_liveness + liveness.json in app-faces | done | systems.py build ok; job F files owned (unrelated: tools/cam_mode_bench.py) | this checkpoint |
-| docs/systems/app-faces.md | Job E+F rebuilt subsystem header | done | systems.py build ok | this checkpoint |
-| docs/CHANGELOG.md | Job E+F rebuilt changelog | done | changelog.py build ok (unrelated: 2026-12-02-brio-desk.md) | this checkpoint |
+| main_python/web/help/parts/hub.html | Job C+G Help parity `#hub-camera-modes` + liveness/lab (th) | done | 14-check QC 647/0 | this checkpoint |
+| shared/web/lang/help/en.json | Job C+G English Help translations | done | check_language + 647/0 | this checkpoint |
+| shared/web/lang/help/zh.json | Job C+G Chinese Help translations | done | check_language + 647/0 | this checkpoint |
+| shared/web/lang/help/ja.json | Job C+G Japanese Help translations | done | check_language + 647/0 | this checkpoint |
+| main_python/web/help.html | Job C+G rebuilt via tools/build_web.py | done | check_build_web + 647/0 | this checkpoint |
+| docs/systems.json | Job A-G registered cam_mode_bench, cam_lab, lab_menu | done | check_systems pass (647/0) | this checkpoint |
+| docs/systems/app-faces.md | Job E-G rebuilt subsystem header | done | check_systems pass (647/0) | this checkpoint |
+| docs/CHANGELOG.md | Job E-G rebuilt changelog | done | check_changelog pass (647/0) | this checkpoint |
 | config/cam_range_sim.json | Job E camera/det/tiling/distance sim config | done | check_ref pass; check_cam_range_sim running | this checkpoint |
 | tools/cam_range_sim.py | Job E OOP face range simulator (reuses OVSession) | done | 2-photo OV smoke pass (ov:GPU.0+ov:NPU); check_cam_range_sim running | this checkpoint |
 | docs/ref_data.js | Job E add pinhole face_px formula + source | done | check_ref pass (441/441) | this checkpoint |
@@ -119,4 +120,6 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | main_python/launchers/MICE Lab Test.bat | Job G generated launcher via make_launchers.py | done | check_alone_apps + check_cam_lab pass | db9f860d |
 | config/install_optional.json | Job G optional shortcuts list (MICE Lab Test) | done | check_installer + check_cam_lab pass | db9f860d |
 | tools/installer/steps.py | Job G read optional shortcuts from install_optional.json | done | check_installer pass | db9f860d |
-| qc/checks/check_cam_lab.py | Job G fake-frame/gallery QC for cam_lab + lab_menu | done | 31/31 pass + sabotage 5/5 caught (simulated) | this checkpoint |
+| qc/checks/check_cam_lab.py | Job G fake-frame/gallery QC for cam_lab + lab_menu | done | 31/31 pass + sabotage 5/5 caught (simulated) | 37975b3f |
+| docs/systems/qc.md | Job G rebuilt qc subsystem header (lab_menu) | done | check_systems pass (647/0) | this checkpoint |
+| docs/changelog/entries/2026-12-02-cam-lab-runner.md | Job G changelog entry | done | check_changelog pass (647/0) | this checkpoint |

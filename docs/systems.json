@@ -180,8 +180,8 @@
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
                "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py",
                "main_python/photo_mode.py", "config/photo_mode.json", "tools/cam_range_sim.py", "config/cam_range_sim.json",
-               "main_python/cam_liveness.py", "config/liveness.json"],
-     "checks": ["check_face_openvino", "check_photo_mode", "check_cam_range_sim", "check_cam_liveness"],
+               "main_python/cam_liveness.py", "config/liveness.json", "tools/cam_lab.py", "config/cam_lab.json"],
+     "checks": ["check_face_openvino", "check_photo_mode", "check_cam_range_sim", "check_cam_liveness", "check_cam_lab"],
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
@@ -235,7 +235,7 @@
     {"id": "qc", "summary": "The QC suite, its gate and the promotion tool.",
      "files": ["qc/", "promote.py", "tools/sabotage.py", "tools/sim_sweep.py", "tools/studio_sweep.py", "tools/many_boards_probe.py", "tools/helpers_probe.py", "tools/legacy_probe.py",
       "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/snapshot.py",
-               "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "docs/pc_assistant.md"],
+               "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "tools/lab_menu.py", "config/lab_tests.json", "docs/pc_assistant.md"],
      "depends": []},
 
     {"id": "build", "summary": "Web asset and Studio builds.",
