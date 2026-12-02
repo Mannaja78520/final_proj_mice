@@ -1,0 +1,92 @@
+{
+  "notes": "Opt-in NVIDIA answer-LLM runtime benchmark registry (2026-12-02). Shipped Voice default stays Ollama llama.cpp CUDA; a candidate wins only when Thai quality is NOT worse and total p50 is at least 2% faster. Add a runtime by adding one entry under runtimes.",
+  "shippedDefault": "ollama_cuda",
+  "fallbackRuntime": "ollama_cuda",
+  "stateFile": ".local/voice/llm_nvidia_runtime.json",
+  "benchLockFile": ".local/perf/BENCH_LOCK",
+  "baseline": {
+    "runtime": "ollama_cuda",
+    "url": "http://127.0.0.1:11435",
+    "model4b": "typhoon25-4b:latest",
+    "model30b": "moe-cpu-1202-typhoon30b:iq2_xxs",
+    "maxTokens": 96,
+    "contextTokens": 2048,
+    "temperature": 0.0,
+    "thinking": false
+  },
+  "decisionRule": {
+    "minSpeedupRatio": 1.02,
+    "maxQualityScoreDrop": 0,
+    "maxInventedIncrease": 0,
+    "maxPoliteDrop": 0,
+    "requireThaiScript": true
+  },
+  "runtimes": [
+    {
+      "id": "ollama_cuda",
+      "label": "Ollama (llama.cpp CUDA)",
+      "nativeWindows": true,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": true,
+      "supportsMoeCpuOffload": true,
+      "optInOnly": false,
+      "notes": "Shipped baseline and mandatory fallback. Runs 4B in VRAM and 30B-A3B via partial GPU + CPU expert offload."
+    },
+    {
+      "id": "exllamav3",
+      "label": "ExLlamaV3 (cu128)",
+      "nativeWindows": true,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": true,
+      "supportsMoeCpuOffload": false,
+      "optInOnly": true,
+      "notes": "Native Win11 cu128 wheel; 4B fits 12 GB VRAM at 4 bpw; 30B-A3B requires <=2.75 bpw (no CPU expert offload)."
+    },
+    {
+      "id": "exllamav2",
+      "label": "ExLlamaV2 (cu128)",
+      "nativeWindows": true,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": true,
+      "supportsMoeCpuOffload": false,
+      "optInOnly": true,
+      "notes": "Maintenance mode (superseded by ExLlamaV3); v0.3.2+cu128 Win11 wheel exists; no MoE CPU expert offload."
+    },
+    {
+      "id": "ort_cuda_int4",
+      "label": "ONNX Runtime GenAI (CUDA EP INT4)",
+      "nativeWindows": true,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": false,
+      "supportsMoeCpuOffload": false,
+      "optInOnly": true,
+      "notes": "Native Win11 ORT-GenAI CUDA EP; builder supports qwen3 dense 4B INT4, lacks qwen3_moe."
+    },
+    {
+      "id": "ort_dml_int4",
+      "label": "ONNX Runtime GenAI (DirectML EP INT4)",
+      "nativeWindows": true,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": false,
+      "supportsMoeCpuOffload": false,
+      "optInOnly": true,
+      "notes": "Native Win11 DX12 via DirectML; builder supports qwen3 dense 4B INT4, lacks qwen3_moe."
+    },
+    {
+      "id": "tensorrt_llm_wsl2",
+      "label": "TensorRT-LLM (WSL2 Ubuntu)",
+      "nativeWindows": false,
+      "supportsSm120": true,
+      "supportsQwen3Dense": true,
+      "supportsQwen3Moe": true,
+      "supportsMoeCpuOffload": false,
+      "optInOnly": true,
+      "notes": "Requires WSL2 Ubuntu + CUDA 12.8+ (native Windows dropped in 0.17+/1.x); 30B-A3B exceeds 12 GB VRAM without offload."
+    }
+  ]
+}

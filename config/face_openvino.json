@@ -30,5 +30,33 @@
   // frame (faces found of 125 / step time on the RTX): face 12 px 3 / 58 / 107 at 320 / 480 / 640, 16 px 32 / 87 / 115,
   // 20 px 68 / 109 / 122, 24 px 80 / 119 / 123, 32 px 102 / 122 / 123; 48 px and up all 123. No new wrong-person match.
   // Step 21.6 / 26.4 / 30.0 ms on the RTX. 320 stays the default (the friend's path unchanged); 480 or 640 is opt-in.
-  "detSize": 320
+  "detSize": 320,
+  // Staged multi-camera pipeline (detect -> align -> embed -> match) across devices.
+  // Opt-in; off by default so the friend's single-pipeline path stays unchanged.
+  // Worker counts ("requests") and batch sizes ("batchSize") per device are tuned per PC by
+  // tools/face_ov_pipeline_bench.py (tries requestCounts and stops when p95 gets worse).
+  "pipeline": {
+    "enabled": false,
+    "targetFpsPerCam": 10.0,
+    "alignWorkers": 2,
+    "matchWorkers": 2,
+    "batchWaitMs": 2.0,
+    "requestCounts": [1, 2, 4],
+    "embedBatchSizes": [1, 2, 4],
+    "saturateMargin": 0.85,
+    "stages": {
+      "detect": {
+        "lanes": [
+          {"engine": "ov:GPU.0", "requests": 2, "batchSize": 1, "hint": "THROUGHPUT"},
+          {"engine": "ort_cuda", "requests": 2, "batchSize": 1}
+        ]
+      },
+      "embed": {
+        "lanes": [
+          {"engine": "ov:NPU", "requests": 2, "batchSize": 1, "hint": "THROUGHPUT"},
+          {"engine": "ort_cuda", "requests": 2, "batchSize": 4}
+        ]
+      }
+    }
+  }
 }

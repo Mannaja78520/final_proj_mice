@@ -7,7 +7,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Opt-in staged multi-camera face pipeline across RTX, iGPU and NPU (16 cams at det 320, 8 at det 640) — `faces`
+  - *Problem:* One face pipeline sustains 4 cameras at det 320 (2 at 640) and two parallel lanes top out at 8 (4 at 640).
+  - *Method:* Added opt-in staged multi-camera pipeline (`apps/faces/ov_pipeline.py`, `config/face_openvino.json`) with separate detect/align/embed/match queues, multi-device worker pools, OpenVINO THROUGHPUT async requests, batched CUDA embedding, newest-frame-wins camera slots, and per-PC bench/router (`tools/face_ov_pipeline_bench.py`).
+  - *Numbers:* Sustains 16 cams at det 320 (157 fps, p50 29 ms, p95 151 ms, 0.2% drop) and 8 cams at det 640 (79 fps, p50 42 ms, p95 71 ms, 0.0% drop) — 2x the 2-lane spread and 4x single pipeline (docs/experiments/experiment-records.md).
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Evaluate NVIDIA answer-LLM runtimes vs Ollama CUDA and add opt-in selector — `voice`
+  - *Problem:* Needed measured evidence on whether ExLlamaV3, ExLlamaV2, ONNX Runtime GenAI (CUDA/DirectML), or TensorRT-LLM beats Ollama llama.cpp CUDA for Thai Voice on RTX 5070 Ti 12 GB.
+  - *Method:* Added opt-in registry `config/llm_nvidia_runtimes.json`, evaluator `tools/llm_nvidia_bench.py`, and QC gate `qc/checks/check_llm_nvidia_bench.py`; benchmarked 20 PR #305 Thai prompts ALONE and WITH Face + Whisper CUDA load.
+  - *Numbers:* Ollama CUDA 4B stayed best (28/30 Thai, 0.291s ALONE / 0.434s WITH_LOAD); ExLlamaV3 dropped to 26/30 and 1.997s WITH_LOAD, DirectML 22/30 and 9.881s, ExLlamaV2 17/30; shipped default unchanged (`docs/experiments/experiment-records.md`).
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
   - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
   - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
@@ -39,6 +47,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
+  - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
+  - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
+  - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
+  - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
+  - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
 
 **Fixed**
 
@@ -49,6 +64,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- Friend apps install more reliably: Python 3.13 and Node are added when needed, a clone never hangs — `installer`
+  - *Problem:* on the NUC the install log showed Reconize failing (it needs `py -3.13`, the PC had 3.12) and a clone waiting 18 minutes for a GitHub sign-in nobody could see, so the first install took 40 minutes and ended with a broken Reconize tile.
+  - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 
 ## 2026-12-01
 

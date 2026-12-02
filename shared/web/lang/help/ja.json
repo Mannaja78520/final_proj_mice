@@ -1996,6 +1996,7 @@
   "To change the kind later, use this line. It shows the list again.": "あとで種類を変えるときは、この 1 行を使います。もう一度リストが表示されます。",
   "If something goes wrong": "うまくいかないとき",
   "Run the same line again first: most stops (a dropped connection, a closed window) are fixed that way. If it stops in the same place again, send the log file to the maintainer. It is in the folder you installed to, under mice_system, then .local, then logs, and is called install.log.": "まず同じ 1 行をもう一度実行してください。多くの停止（接続が切れた、ウィンドウを閉じた）はこれで直ります。同じところでまた止まったら、ログファイルを管理者に送ってください。インストールしたフォルダの中の mice_system、.local、logs の順にあり、install.log という名前です。",
-  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "技術情報: すべてのオプション、PCの種類（config/install_profiles.json）、ログの場所、設定ファイルは docs/INSTALL.md にあります。"
+  "Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.": "技術情報: すべてのオプション、PCの種類（config/install_profiles.json）、ログの場所、設定ファイルは docs/INSTALL.md にあります。",
+  "Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.": "Reconize には Python 3.13 と新しめの Node.js が必要です。足りない場合はインストーラーが自動で追加し、許可を求めるウィンドウが出ることがあります。接続できないダウンロードは 3 回まで再試行し、サインインのウィンドウを待ち続けることはありません。"
  }
 }
