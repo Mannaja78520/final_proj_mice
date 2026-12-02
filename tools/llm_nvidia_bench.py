@@ -265,11 +265,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.decide:
         files = sorted(args.decide.glob("*.json"))
         rows = [load_result_row(f) for f in files]
-        base = next((r for r in rows if r["runtime"] == reg.fallback_runtime), None)
+        base_model = str((reg.data.get("baseline") or {}).get("model4b") or "")
+        base = next((r for r in rows if r["runtime"] == reg.fallback_runtime and r.get("model") == base_model), None)
+        if base is None:
+            base = next((r for r in rows if r["runtime"] == reg.fallback_runtime), None)
         if base is None:
             print(f"ERROR: baseline {reg.fallback_runtime} not found in {args.decide}")
             return 2
-        cands = [r for r in rows if r["runtime"] != reg.fallback_runtime]
+        cands = [r for r in rows if r is not base]
         dec = NvidiaBenchDecider(reg).decide(base, cands)
         print(json.dumps({
             "winner": dec.winner,
