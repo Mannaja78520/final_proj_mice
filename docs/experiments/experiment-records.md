@@ -1295,7 +1295,7 @@ One pipeline serves about 45-55 frames/s; two lanes side by side double it and u
 with devices within 10 % counted equal and the one that frees most winning (`freeOrder` NPU > iGPU > CUDA > CPU), verifies the pair, then `ov_session.decide()`: a pair is used only if accuracy is inside the tolerance AND its p95 under load is not worse than today's.
 Refuses to save while a foreign program uses > 20 % of the NVIDIA GPU. The verdict holds only for the same OpenVINO version, devices, drivers and det size. This PC: iGPU det + NPU embed (p95 24.1 vs 35.4 ms), reason in the log.
 Through the friend's real engine (`engine.detect_faces`, hook on): same 6 faces on a test photo, cosine >= 0.9995, 47.7 vs 69.3 ms. QC `check_face_openvino`; 6/6 sabotages caught.
-Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202); the staged multi-camera pipeline.
+Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202).
 Gemini 4 Neon review (applied): a lock around the single OpenVINO request, empty batch / wrong shape raise, strict output-name mapping, kernel cache per device and shape.
 
 ### Higher-resolution face crop (1280 / 1920 vs 640) for small/far faces (2026-12-02)
@@ -1373,3 +1373,23 @@ All timed runs serialized through `.local/perf/BENCH_LOCK`.
 - **TensorRT-LLM 1.3.0 (WSL2 Ubuntu 24.04):** Native Windows is impossible (dropped in 0.17+/1.x). Micromamba + Python 3.12 + OpenMPI installed in WSL2, but `pip install --extra-index-url https://pypi.nvidia.com tensorrt-llm==1.3.0` stalled >45 min at 395 MB cached on repeated `ReadTimeoutError` / `RemoteDisconnected` from `pypi.nvidia.com` and `files.pythonhosted.org`.
 
 Decision verified via `python tools/llm_nvidia_bench.py --decide` on both `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false`. Raw JSON outputs retained locally on `D:\llm-runtimes-nvidia-1202\results\`.
+
+### Staged multi-camera face pipeline (2026-12-02, PC RTX + iGPU + NPU)
+Goal: break the 2-lane ceiling by splitting `detect -> align -> embed -> match` into separate stage queues (`apps/faces/ov_pipeline.py`), each stage with its own multi-device worker pool (`ov:GPU.0` + `ort_cuda` for detect, `ov:NPU` + `ort_cuda` for embed), OpenVINO `THROUGHPUT` async infer requests + multiple ORT CUDA streams, batched embedding, overlapped pipelining, and newest-frame-wins camera slots (`CameraSlot`, late frames dropped, never queued). Opt-in (`config/face_openvino.json pipeline.enabled=false`).
+
+**Per-device request / batch sweep** (`tools/face_ov_pipeline_bench.py sweep`, 6 s per point, stops per device when p95 regresses; raw JSON `.local/face/bench/pipeline_sweep_{320,640}.json`):
+- Detect 320: `ov:GPU.0` req 1 -> 119.6 fps (p95 10.4 ms), req 2 THROUGHPUT -> **236.2 fps (p95 10.0 ms)**, req 4 -> 236.8 fps (p95 19.3 ms, stop); `ort_cuda` req 1 -> 104.2 fps (p95 12.6 ms), req 2 -> 123.4 fps (p95 20.6 ms).
+- Detect 640: `ov:GPU.0` req 1 -> 37.0 fps (p95 32.4 ms), req 2 -> 68.3 fps (p95 39.1 ms); `ort_cuda` req 1 -> 50.6 fps (p95 23.3 ms), req 2 -> 88.5 fps (p95 29.8 ms).
+- Embed (`w600k_r50.onnx`): `ov:NPU` batch 1 req 1 -> 193.0 fps (p95 5.7 ms), req 2 THROUGHPUT -> **230.2 fps (p95 8.9 ms)**; **batch 2 and batch 4 fail on Intel NPU** (`vpux-compiler` `MultiClusterStrategyAssignment` rejects static batch > 1 on `w600k_r50.onnx`), so `ov:NPU` stays `batchSize: 1`. `ort_cuda` batch 1 -> 162.9 fps (p95 8.5 ms), batch 2 -> **263.8 fps (p95 9.6 ms)**, batch 4 -> 341.5 fps (p95 16.3 ms, req 2 -> 379.5 fps at p95 32.0 ms).
+
+**Many cameras vs single pipeline and 2-lane spread** (`tools/face_ov_pipeline_bench.py run --cams 1,2,4,8,16 --seconds 12`, 10 fps/cam, 640x360, sustains = drop < 1 % and p95 <= 200 ms; raw JSON `.local/face/bench/pipeline_staged_spread_{320,640}.json`):
+| mode | det | max sustained cams | 4 cams (p50 / p95 / p99 / drop / fps) | 8 cams (p50 / p95 / p99 / drop / fps) | 16 cams (p50 / p95 / p99 / drop / fps) | power at max sustained (pkgW / gpuW) |
+|---|---|---|---|---|---|---|
+| RTX single (`cuda`) | 320 | 4 | 19 / 24 / - ms, 0.7%, 40 fps | 69 / 113 / - ms, 31.6%, 54 fps | - | 9.7 / 29.0 W |
+| 2-lane spread (`spread_cuda_igpu_npu`) | 320 | 8 | 21 / 25 / - ms, 0.7%, 40 fps | 21 / 25 / - ms, 0.7%, 79 fps | - | 16.3 / 25.2 W |
+| **staged pipeline (`staged_spread`)** | **320** | **16** | 30 / 53 / 132 ms, 0.0%, 39.4 fps | 30 / 55 / 144 ms, 0.1%, 78.7 fps | **29 / 151 / 164 ms, 0.2%, 157.1 fps** | **35.6 / 38.4 W** |
+| RTX single (`cuda`) | 640 | 2 | 79 / 124 / - ms, 14.3%, 34 fps | 78 / 123 / - ms, 56.6%, 34 fps | - | 13.7 / 28.1 W (2 cams) |
+| 2-lane spread (`spread_cuda_igpu_npu`) | 640 | 4 | 34 / 40 / - ms, 0.7%, 40 fps | 82 / 122 / - ms, 27.6%, 58 fps | - | 12.8 / 24.7 W |
+| **staged pipeline (`staged_spread`)** | **640** | **8** | 43 / 61 / 112 ms, 0.0%, 39.4 fps | **42 / 71 / 159 ms, 0.0%, 78.8 fps** | 105 / 213 / 271 ms, 27.4%, 114.3 fps | **35.1 / 34.6 W** |
+
+Note: on the very first `cams=1` cold-start run, 4-6 in-flight/startup frames dropped (3.3-5.0%) before steady-state; 2/4/8 cams were 0.0-0.1% drop and 16 cams at det 320 was 0.2% drop (157.1 fps). Router (`ov_pipeline.decide_pipeline`, `saturateMargin=0.85`): picks single freeOrder lane when one device covers `cameras * fps`, and spreads across devices automatically when a stage saturates (det 320: single `ov:GPU.0`+`ov:NPU` up to 16 cams; det 640: single up to 2 cams, spreads detect `ov:GPU.0+ort_cuda` at 4+ cams, spreads embed `ov:NPU+ort_cuda` at 16 cams). QC `check_face_ov_pipeline` (fakes) passes; `tools/sabotage.py` caught 4/4 sabotages. Not done: wiring `apply_pipeline` into the friend's live multi-camera loop (`Face_Regonize` unchanged while opt-in is off).
