@@ -1,0 +1,10 @@
+{
+  "_why": "Batch full QC (user 2026-12-02): PRs that passed their own scoped QC wait with the label below, are merged into ONE temporary branch, and full QC runs once. Green: each gets the merge label. Red: tools/batch_land.py bisects to the PR that breaks it.",
+  "readyLabel": "batch-ready",
+  "mergeLabel": "auto-merge",
+  "failedLabel": "batch-failed",
+  "base": "origin/main",
+  "qcCommand": ["python", "qc/run_qc.py", "--quiet"],
+  "worktreeDir": ".local/batch_qc/wt",
+  "resultFile": ".local/batch_qc/last.json"
+}
