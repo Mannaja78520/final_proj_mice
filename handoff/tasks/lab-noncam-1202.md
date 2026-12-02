@@ -13,14 +13,15 @@ Plan: <plan ids, e.g. A45-11>
 User 2026-12-02: everything ready tonight; tomorrow in the lab press one button and test at once, no 2-3 h wait. Non-camera: OTA, RS485, ESP-NOW, gachapon, dance, Android TV, net-drop.
 
 ## Doing now
-Writing tools/lab_core.py + tools/lab_noncam.py + config/lab_noncam.json + config/lab_tests.d/noncam.json + QC check_lab_noncam (dry-run against fake board).
+Built; open PR. Waiting: merge with camera menu, PC pre-flight (`python tools/lab_noncam.py --ready`).
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: origin/main at 2026-12-02
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `tools/lab_noncam.py`, `tools/lab_tests/*`, `config/lab_noncam.json`, `config/lab_tests.d/noncam.json` | new runner + 7 tests | done | quick: check_lab_noncam + sabotage, dry-run only | this checkpoint |
+| `qc/checks/check_lab_noncam.py`, `docs/systems.json` | QC + ownership | done | green | this checkpoint |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -28,13 +29,14 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Hub wifi route has `ip`; OTA via POST /api/ota?ip=&type=; dance ladder uses `PACE MUSIC n` + `MOVE f`; fake lab = tools/lab_tests/fake.py.
+- Camera menu (tools/lab_menu.py) not landed yet; our entries are in config/lab_tests.d/noncam.json (id, names, command, needs).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Runner + 7 tests, dry-run green (fake only).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. PC: `python tools/lab_noncam.py --ready`; build firmware images (nong, gacha); put dance file on robot SD.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Real boards (lab 2026-12-03).

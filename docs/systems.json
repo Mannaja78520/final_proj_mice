@@ -249,7 +249,7 @@
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
-     "files": ["tools/bench_*.py", "tools/rs485_test.py", "tools/bench/", "tools/make_app_shortcuts.py",
+     "files": ["tools/bench_*.py", "tools/rs485_test.py", "tools/lab_noncam.py", "tools/lab_tests/", "config/lab_noncam.json", "config/lab_tests.d/", "tools/bench/", "tools/make_app_shortcuts.py",
                "tools/build_exe.bat"],
      "depends": ["fw-core"]},
 
