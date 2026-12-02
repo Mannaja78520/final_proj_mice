@@ -13,6 +13,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
   - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
   - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
+- AI task files get a lease, a resume check and a status board, so a returning AI never redoes finished work — `agents`
+  - *Problem:* an AI that hit its usage limit came back with stale memory and redid, then overwrote, work another AI had finished.
+  - *Method:* task files get Owner, Conversation, Lease-until, Status and Last commit; `handoff.py check` (STOP / HANDS_OFF / NEWER_HEAD / CLAIM) runs first on every resume; `claim` takes an exclusive lock and pushes the Owner line; the status board in HANDOFF.md is generated from the task files and `ai_watch` logs LOST tasks.
 - Face recognition can run on the Intel NPU / built-in GPU, chosen per PC only where it measured as accurate — `faces`
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
@@ -23,9 +26,22 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Apply DirectShow UVC controls and add opt-in two-output PC camera face stream — `hub`
   - *Problem:* Planned UVC controls were never applied to PC webcams, and face recognition still read the 640x10 preview instead of the realtime_face mode.
   - *Method:* Added `main_python/cam_uvc.py` (`UvcControls` via DirectShow IAMCameraControl/IAMVideoProcAmp, skipping unsupported controls and documenting BRIO XU FOV 65/78/90 as a data lab stub in `config/camera_profiles.json`), plus `DualOutputBuilder` and `FaceStreamChannel` in `cam_caps.py`/`cam_relay.py` + opt-in routing in `apps/faces/look.py` (default off in `config/faces.json`) so one ffmpeg serves both preview and full-res/ROI face stream without opening the webcam twice.
+- Simulated camera face detection and identification range sweep — `faces`
+  - *Problem:* Without a person standing at measured distances or an attached BRIO, we could not quantify max face-recognition range across resolutions, FOVs, det sizes, and 2x2 ROI tiling.
+  - *Method:* Added data-driven `tools/cam_range_sim.py` + `config/cam_range_sim.json` (pinhole face-width formula in `docs/ref_data.js`, reusing `apps/faces/ov_session.py` + `config/face_openvino.json`), plus fake-detector QC check `qc/checks/check_cam_range_sim.py`.
+  - *Numbers:* Simulated (`ov:GPU.0+ov:NPU`, 10 faces / 126 gallery, 0 wrong): 78 deg `320 off` caps at 2.0 m across 720p/1080p/4K (p95 ~21 ms); `640 off` hits 6.0 m (p95 ~38 ms); `640 2x2` reaches 8/10/12 m (720p/1080p/4K) and 15 m at 4K 65 deg (`docs/experiments/2026-12-02_camera_caps.md`).
 
 **Improved**
 
+- Every AI records its tests and measurements in the experiment records and proves each fix with a sabotaged QC check — `tools`
+  - *Problem:* the rule that every measurement is recorded with raw numbers and every fix is proven by sabotage was in no AI entry file, so Codex and Gemini jobs could skip it.
+  - *Method:* one short line in CLAUDE.md, AGENTS.md, GEMINI.md and tools/ai_brief.txt (the shared rules generator will own it later).
+- README: Installation is now a main section with contents, requirements, hardware choice and recommended hardware — `docs`
+  - *Problem:* the install steps were a small block in the middle of the README that people did not see.
+  - *Method:* Installation is now an early main section with a contents list: requirements, quick install, what gets installed, choose your hardware, recommended hardware (NVIDIA PC and the MSI Cubi NUC AI, with the NUC number marked as an estimate), after the install and troubleshooting.
+- How to install is now at the top of the README — `docs`
+  - *Problem:* the install steps were only in docs/INSTALL.md and the hub Help, so nobody found them on GitHub.
+  - *Method:* the README now has a short "How to install" block with the one command, linking three small pages (choose your kind of PC, after the install, troubleshooting) and the full guide.
 - Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
@@ -34,6 +50,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- README: the NUC entry says 16 GB is enough — `docs`
+  - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
+  - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
+- Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
+  - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
+  - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
 
 ## 2026-12-01
 

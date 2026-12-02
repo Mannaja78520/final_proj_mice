@@ -10,6 +10,7 @@ This keeps the pointers, the per-task fields (taken from the template, so a
 new field needs no edit here) and tools/handoff.py's new/take/done.
 """
 import importlib.util
+import re
 import tempfile
 from pathlib import Path
 
@@ -35,8 +36,10 @@ def run(t):
                  "## Doing now"):
         t.ok(need in text, "HANDOFF.md names %s" % need, "the pick-up steps lost a piece")
 
-    t.ok(len(text.splitlines()) <= MAX_LINES, "HANDOFF.md stays under %d lines" % MAX_LINES,
-         "%d lines - move detail to a task file or docs/" % len(text.splitlines()))
+    # the generated status board (one line per task, tools/handoff.py board) grows with the work and is not rule text
+    rules = re.sub(r"<!-- BOARD:START.*?<!-- BOARD:END -->", "", text, flags=re.S)
+    t.ok(len(rules.splitlines()) <= MAX_LINES, "HANDOFF.md stays under %d lines" % MAX_LINES,
+         "%d lines - move detail to a task file or docs/" % len(rules.splitlines()))
 
     for name in ENTRY_FILES:
         top = "\n".join((F.CODE / name).read_text(encoding="utf-8").splitlines()[:TOP_LINES])
@@ -57,7 +60,8 @@ def run(t):
         top = "\n".join((F.CODE / name).read_text(encoding="utf-8").splitlines()[:22])
         t.ok("Per-file handoff" in top and "## File status" in top,
              "%s requires per-file handoff at entry" % name, "the provider can miss the shared contract")
-    need = set(H.fields(template))
+    # lease fields (2026-12-02) are added by `handoff.py claim`: task files made before them stay valid
+    need = set(H.fields(template)) - {"Conversation", "Lease-until", "Status"}
     t.ok({"Owner", "Updated", "Last commit"} <= need, "the template carries Owner, Updated, Last commit",
          "got %s" % sorted(need))
     t.ok("## Doing now" in H.TEMPLATE.read_text(encoding="utf-8"),

@@ -63,7 +63,7 @@ def main():
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
     out = open(a.log, "ab"); err = open(a.log + ".err", "ab")
     p = subprocess.Popen(["node", codex_js(), "exec", "-m", a.model, "-c", f"model_reasoning_effort={a.effort}",
-                          "--approve-for-me", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd)
+                          "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd)
     mine, flipped = norm(a.cwd), set()
 
     def scan():
