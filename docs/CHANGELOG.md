@@ -99,6 +99,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 - Fixed: the installer's add-on step crashed with an error on every real install (harmless, now reads its file) — `installer`
   - *Problem:* the add-on step used a module it had not imported, so every real install printed an error line for it (the install still finished).
+- Camera names plugged into the PC no longer count as untranslated text in the language check — `qc`
+  - *Problem:* Plugging in a camera such as the Logitech BRIO made the language check fail: its device name on the camera page counted as English text left untranslated, so every PR failed QC on that PC.
+  - *Method:* The camera page marks each device name as data (`data-user-text`), which the check already skips; no camera names are listed in the check.
 
 ## 2026-12-01
 
