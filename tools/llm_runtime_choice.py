@@ -3,7 +3,7 @@
     python tools/llm_runtime_choice.py --machine
     python tools/llm_runtime_choice.py report.json
 
-The report includes machine, protocol, model and a runs object keyed by
+The report includes machine, protocol, mask, model and a runs object keyed by
 runtime. Each run has alone and loaded objects with samples, totalP50Seconds,
 and quality {score, exactFacts, inventedFacts, politeTurns}. Supply quality
 only after scoring all 15 quality and five turn answers with the PR #305
@@ -46,7 +46,7 @@ class RuntimeChoice:
                 return None
             seconds = row.get("totalP50Seconds")
             quality = row.get("quality")
-            if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds <= 0:
+            if type(seconds) not in (int, float) or not 0 < seconds < math.inf:
                 return None
             if not isinstance(quality, dict):
                 return None
@@ -75,9 +75,10 @@ class RuntimeChoice:
     def choose(self, report, current_machine):
         if (not isinstance(report, dict) or report.get("machine") != current_machine
                 or report.get("protocol") != self.policy["protocol"]
+                or report.get("mask") != self.policy["mask"]
                 or not isinstance(report.get("model"), str) or not report["model"].strip()
                 or not isinstance(report.get("runs"), dict)):
-            raise ValueError("report must match this PC, the benchmark protocol, and one named model")
+            raise ValueError("report must match this PC, the full-PC benchmark protocol, and one named model")
         runs = {name: self._measurement(run) for name, run in report["runs"].items()}
         fallback = self.policy["fallback"]
         reference = runs.get(fallback)
@@ -107,22 +108,22 @@ class RuntimeChoice:
 
     @staticmethod
     def _verdict(report, runtime, fallback, reason):
-        return {key: report[key] for key in ("machine", "protocol", "model")} | {
+        return {key: report[key] for key in ("machine", "protocol", "mask", "model")} | {
             "runtime": runtime, "fallback": fallback, "reason": reason,
         }
 
 
 def save_verdict(path, verdict):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as handle:
-        temporary = Path(handle.name)
-        try:
+    handle = tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8")
+    temporary = Path(handle.name)
+    try:
+        with handle:
             json.dump(verdict, handle, ensure_ascii=False, indent=2)
             handle.write("\n")
-            handle.close()
-            os.replace(temporary, path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def main(argv=None):

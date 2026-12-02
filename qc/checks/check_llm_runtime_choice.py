@@ -23,7 +23,7 @@ def run(t):
     faster = copy.deepcopy(baseline)
     for row in faster.values():
         row["totalP50Seconds"] = 8
-    report = {"machine": "pc", "protocol": policy["protocol"], "model": "typhoon25-4b",
+    report = {"machine": "pc", "protocol": policy["protocol"], "mask": "all", "model": "typhoon25-4b",
               "runs": {"ollama-cpu": baseline, "ov-gpu": faster}}
 
     def selected(data=report):
@@ -47,9 +47,13 @@ def run(t):
     changed["runs"]["ollama-cpu"] = baseline
     changed["runs"]["ollama-vulkan"] = faster
     t.eq(selected(changed), "ollama-vulkan", "an alternative must beat the faster qualified Ollama path")
-    try:
-        choice.choose(report, "another-pc")
-    except ValueError:
-        t.ok(True, "another PC's report is rejected", "")
-    else:
-        t.ok(False, "another PC's report is rejected", "")
+    for data, pc, description in [
+            (report, "another-pc", "another PC's report is rejected"),
+            (dict(report, mask="nuc"), "pc", "NUC mask measurements do not choose a desktop runtime"),
+    ]:
+        try:
+            choice.choose(data, pc)
+        except ValueError:
+            t.ok(True, description, "")
+        else:
+            t.ok(False, description, "")

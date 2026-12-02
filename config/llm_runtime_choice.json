@@ -1,5 +1,6 @@
 {
   "protocol": "thai-voice-pr305",
+  "mask": "all",
   "qualityQuestions": 15,
   "exactFactQuestions": 5,
   "turnQuestions": 5,
