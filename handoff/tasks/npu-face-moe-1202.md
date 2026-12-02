@@ -10,7 +10,7 @@ Plan: <plan ids, e.g. A45-11>
 <the user's ask, in their words if possible>
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Full QC on the frozen head, then PR (ready + auto-merge). Face work is finished and measured (docs/experiments/experiment-records.md "Face on the NPU"); MoE round 1 merged as #305 by Codex.
 
 ## File status
 Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
