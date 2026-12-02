@@ -98,6 +98,10 @@ class VoiceResources:
                 attempts = [("cuda", "float16")] + attempts
                 free_before = (placed.get("card") or {}).get("freeMiB")
         error = None
+        if attempts[0][0] == "cpu" and not force_cpu:
+            ov = self._openvino_whisper(model, plan)
+            if ov is not None:
+                return ov
         for device, compute in attempts:
             try:
                 selected_device = "cuda:" + str(plan["deviceIndex"]) if device != "cpu" else "cpu"
@@ -115,6 +119,28 @@ class VoiceResources:
                 if device != "cpu":
                     self.vram().released("stt:" + model)      # the GPU load failed: give its reserved room back
         raise error
+
+    def _openvino_whisper(self, model, plan):
+        """The CPU path's stand-in on an Intel built-in GPU/NPU, only where this PC measured it as good.
+
+        apps/voice/ov_whisper.py (NUC test 2026-12-02). No verdict yet: start the one-time
+        measurement in the background and hear on the CPU meanwhile. Any failure = CPU.
+        """
+        try:
+            import ov_whisper
+            got = ov_whisper.choice(model)
+            if got is None:
+                ov_whisper.maybe_measure(model)
+                return None
+            loaded = ov_whisper.OvWhisper(model, got["device"], got.get("beams", 5))
+            self.mark("stt:" + model, plan, "openvino:" + got["device"], ov_whisper.load_config().get("weightFormat", ""))
+            return loaded
+        except Exception as exc:                     # noqa: BLE001 - the CPU path still hears
+            try:
+                ov_whisper.log("stt %s: OpenVINO not used (%s: %s)" % (model, exc.__class__.__name__, exc))
+            except Exception:                        # noqa: BLE001
+                pass
+            return None
 
     def torch_plan(self, torch):
         plan = self.plan(fresh=True)

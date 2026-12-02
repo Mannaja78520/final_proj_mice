@@ -1,0 +1,48 @@
+{
+  // THAI HEARING ON AN INTEL BUILT-IN GPU / NPU (OpenVINO), ONLY WHERE IT MEASURED AS GOOD.
+  // NUC test 2026-12-01/02 (docs/experiments/experiment-records.md): on a PC with no NVIDIA
+  // card the Voice hears Thai with faster-whisper int8 on the CPU (~8 s per clip on a 155H,
+  // and it fights face recognition for the CPU). The same model through OpenVINO on the
+  // laptop's 4 Xe iGPU: 2.99 s per clip, text similarity 0.754 vs int8 CPU 0.741 (fp16, beam 5).
+  // The NPU only takes beam 1 there and fell below (0.653). So nothing is assumed: each PC
+  // measures once (tools/stt_ov_bench.py, started in the background by the Voice) and uses a
+  // candidate only if it is at least as accurate AND faster than the path it replaces.
+  // A new model = a new row under "models"; a new chip = a new row under "candidates".
+  "models": {
+    "Thaweewat/whisper-th-medium-ct2": {
+      // The ct2 model was converted from this repo BEFORE its main branch was replaced
+      // (2024-02-20). Exporting today's main gave similarity 0.51-0.59: pin the revision.
+      "source": "biodatlab/whisper-th-medium-combined",
+      "revision": "fbe450b25dcb1f5eddb2b6e7c4f72c8386b6f9e0",
+      "language": "th"
+    }
+  },
+  // Where the exported model and the compiled-kernel cache live (per PC, not in git).
+  "folder": ".local/stt_ov",
+  "weightFormat": "fp16",                 // int8_sym lost text on the iGPU (0.473), fp16 did not
+  // Sent to openvino_genai's WhisperPipeline. no_repeat_ngram_size 4 stopped the loops
+  // ("ครับครับครับ...") the bare pipeline wrote; return_timestamps off = plain text.
+  "generation": { "task": "transcribe", "return_timestamps": false, "max_new_tokens": 200,
+                  "no_repeat_ngram_size": 4 },
+  // The Voice's Thai context prompt is not sent: a test prompt dropped similarity to 0.508.
+  "usePrompt": false,
+  // Tried in order; the best text that passes wins, a tie goes to the faster.
+  // "device" is the OpenVINO name prefix (GPU = Intel GPU, never NVIDIA; NPU = AI Boost).
+  "candidates": [
+    { "device": "GPU", "beams": 5 },
+    { "device": "GPU", "beams": 1 },
+    { "device": "NPU", "beams": 1 }       // NPU refuses beam 5 ("Cannot set a new bigger shape")
+  ],
+  // The measurement: Thai speech clips shipped in git (edge-tts Premwadee, 7 clips, ~40 s),
+  // each under the 30 s window. Same clips on every PC.
+  "clips": ["llm/tts_cache/*.mp3"],
+  "maxClipSeconds": 30,
+  "minClips": 5,
+  // Needed free disk before the one-time export (download ~3 GB + tools ~1.5 GB, removed after).
+  "needFreeGB": 8,
+  // A measurement that started but never saved a result is tried again after this long.
+  "retryHours": 6,
+  // The export tools live in their own throw-away venv (torch + optimum), so the Voice's own
+  // Python packages never change. Pinned: the versions that gave the numbers above.
+  "exportRequirements": "requirements-openvino-export.txt"
+}

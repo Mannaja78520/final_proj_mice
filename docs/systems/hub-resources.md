@@ -24,13 +24,14 @@ Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, nex
 
 - nothing
 
-## Checks that test it (6)
+## Checks that test it (7)
 
 - `check_job_scheduler`
 - `check_ollama_igpu_choice`
 - `check_resource_policy`
 - `check_resource_policy_browser`
+- `check_stt_openvino`
 - `check_voice_fast`
 - `check_voice_gpu_and_ask_speed`
 
-Run them: `python qc/run_qc.py --no-build check_job_scheduler check_ollama_igpu_choice check_resource_policy check_resource_policy_browser check_voice_fast check_voice_gpu_and_ask_speed`
+Run them: `python qc/run_qc.py --no-build check_job_scheduler check_ollama_igpu_choice check_resource_policy check_resource_policy_browser check_stt_openvino check_voice_fast check_voice_gpu_and_ask_speed`

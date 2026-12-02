@@ -1068,3 +1068,43 @@ iGPU/NPU are 3-5x faster than the CPU but the words are worse, even on the OpenV
 **Face via onnxruntime-openvino 1.24.1**: the OpenVINO execution provider did not register (only CPU listed), every device fell back to CPU silently;
 the friend's insightface path cannot use the NPU with this wheel. OpenVINO's own runtime (benchmark_app above) still shows det 33 ms iGPU, rec 5 ms NPU.
 Raw: PC `.local/perf/nuc/after/` (SUMMARY_AFTER.md).
+
+### Whisper on OpenVINO, rounds 1-2: same text as the CPU path on the iGPU (2026-12-02)
+
+Coordinator ask: make Thai hearing on the NPU/iGPU as accurate as today, adopt only where it measures equal; max 3 rounds, stop if gain < 2 pp.
+Same laptop (275HX: 4 Xe iGPU, AI Boost NPU), same 10 clips (49.8 s). Metric: difflib character ratio averaged over clips (as stt_compare.py),
+reference = ct2 CUDA fp16 beam 5, forced `th`, no prompt. Bar = ct2 int8 CPU (shipped CPU path): 1/10 exact, **0.738**.
+Ceiling of the metric ~0.8 (ct2 float32 CPU itself reads 0.78-0.80: the reference has its own noise).
+
+**Round 1 (why OpenVINO read 0.59):**
+1. wrong revision. The ct2 model was converted 2023-12-26; the HF repo's main was replaced 2024-02-20 (eebf8425). Old revision
+   `fbe450b25dcb1f5eddb2b6e7c4f72c8386b6f9e0`. HF fp32 beam 5: new 0.517 -> old **0.666**.
+2. repeat loops on 2 clips (HF does it too): `no_repeat_ngram_size=4` -> **0.741**.
+3. not the cause: the OpenVINO conversion is exact (OV CPU == HF 0.517/0.517 and 0.666/0.666); optimum-intel = genai;
+   `return_timestamps=True` is worse (0.32-0.35); faster-whisper-style feature padding does not help.
+
+**Round 2** (old revision + nr4, beam as listed; median s per clip, first load, exact, similarity):
+
+| device | weights | beam | s/clip | first load (with CACHE_DIR) | exact | similarity |
+|---|---|---|---|---|---|---|
+| CPU | fp16 | 5 | 6.59 | 1.3 s | 1 | 0.741 |
+| CPU | int8_sym | 5 | 4.01 | 1.5 s | 0 | 0.694 |
+| **iGPU GPU.0** | **fp16** | **5** | **2.99** | 12.6 s (10.7 s) | **1** | **0.754** |
+| iGPU GPU.0 | fp16 | 1 | 1.81 | 8.8 s | 0 | 0.640 |
+| iGPU GPU.0 | int8_sym | 5 | 2.85 | 20.3 s | 0 | 0.473 |
+| NPU | fp16 | 1 | 1.44 | 154 s (9 s) | 0 | 0.653 |
+| NPU | int8_sym | 1 | 1.21 | 131 s | 0 | 0.645 |
+| ct2 int8 CPU (bar) | int8 | 5 | 7.9 | - | 1 | 0.738 |
+
+NPU beam 5 is refused ("Cannot set a new bigger shape"); `no_repeat_ngram_size` has no effect there. Round 3 not run (round 2 gained +1.3 pp, < 2).
+A Thai greeting as `initial_prompt` dropped similarity to 0.508, so the OpenVINO path sends no prompt. 30 s window; longer audio worked on the iGPU, not reliably on the NPU.
+Versions: openvino / openvino-genai / openvino-tokenizers 2026.5, optimum-intel 2.3.0, transformers 5.15.1, nncf 3.5.0.
+
+**Adopted, per PC, never assumed** (`apps/voice/ov_whisper.py`, `tools/stt_ov_bench.py`, `config/stt_openvino.json`, `check_stt_openvino`):
+the first time a PC with no NVIDIA card loads the Thai model, the Voice starts a one-time background measurement (low priority): export the pinned
+revision fp16 (own throw-away venv), reference = ct2 at full precision, bar = the CPU path exactly as the Voice runs it (`listener._transcribe`:
+its beam, prompt, VAD, batches), candidates iGPU beam 5 / iGPU beam 1 / NPU beam 1 on 7 shipped Thai clips (`llm/tts_cache`). A candidate is used
+only if similarity AND exact count are >= the bar and it is faster; the best text wins. Verdict + numbers in `.local/voice/stt_openvino.json`,
+reason in `.local/voice/stt_openvino.log`. Any OpenVINO error while hearing reloads the CPU model. On the laptop iGPU that would be 2.99 vs 7.9 s per
+clip (2.6x) at equal text; the NPU stays unused (worse text). Not measured yet: the real MSI Cubi 155H (8 Xe iGPU, expected at least as fast).
+Raw: PC `.local/perf/nuc/stt_ov/SUMMARY.md`.
