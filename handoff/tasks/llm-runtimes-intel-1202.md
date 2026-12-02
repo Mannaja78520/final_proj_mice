@@ -2,19 +2,18 @@
 
 Owner: codex
 Status: doing
-Lease-until: 2026-12-02 17:32 +0700
+Lease-until: 2026-12-02 17:33 +0700
 Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
-Updated: 2026-12-02 16:47 +0700
+Updated: 2026-12-02 16:48 +0700
 Branch: claude/llm-runtimes-intel-1202
-Last commit: fafbf017
+Last commit: 4531ba6c
 Plan: A58-5 (system)
 
 Test every alternative runtime for the Voice's answer LLM on the Intel parts of this PC (Core Ultra 9 275HX: CPU, Arc iGPU GPU.0, NPU; RTX hidden: OLLAMA_LLM_LIBRARY=cpu / CUDA_VISIBLE_DEVICES=-1), vs today's Ollama (llama.cpp CPU, and Vulkan iGPU with OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1): (1) OpenVINO GenAI (openvino-genai, LLMPipeline) on CPU / GPU.0 / NPU, (2) IPEX-LLM (Intel's llama.cpp / Ollama build for Arc iGPU), (3) llama.cpp Vulkan build directly. Each in its OWN venv or folder on D:. Models: Typhoon 2.5 4B (current shipped) and, when the MoE round 2 (handoff/tasks/moe-round2-1202.md, another Codex task) names its best quant, the Typhoon 2.5 30B-A3B MoE. Same Thai question set and same scoring as PR #305 (15 quality + 5 turn questions, rubric in the records; add the blind second-judge check from moe-round2 if it exists by then). Measure first-token, tok/s write, total p50/p95 ALONE and WITH face (tools/face_ov_bench.py load-style 10 fps loop or perf_load) + Voice hearing load running, RAM/VRAM, and the NUC_H-mask estimate (mask 0x3FFF; scaling in the NUC record). NPU: check which LLM sizes/formats it supports (static shapes, int4) and report plainly if Typhoon 4B does not fit. A runtime is auto-picked per PC only if Thai quality is NOT worse than Ollama and it is faster; Ollama stays the fallback. Wire the verdict only as config + tool in the style of tools/stt_ov_bench.py and tools/face_ov_bench.py (opt-in, default unchanged). Table to the coordinator at the end.
 
 ## Doing now
-Round 1 timing. Run Ollama CPU and Intel Vulkan, then direct Vulkan and IPEX-LLM as their installs finish. Reuse all 20 PR #305 prompts, greedy decode, 2048 context and 96 tokens. Measure ALL and 0x3FFF, alone and with isolated CPU face and Thai hearing load. Budget 8 minutes per phase; do not continue tuning at <2% gain.
-Round 3, final compatibility and missing rows. Fix the GenAI Python result mode and use the shipped Voice hearing batch, beam and VAD with cached paths. Refill incomplete modes under BENCH_LOCK only. Hold 20 prompts, weights and greedy decode fixed. No extra tuning round. Stop at three rounds or under 2% gain.
-Round 3 compatibility cases: IPEX FP16 KV after q8_0 warm-up assertion; NPU GGUF frontend with 1024 prompt and 96 response tokens after legacy static shape failure. One fallback each.
+Finish round 3 under BENCH_LOCK. Hypothesis: FP16 avoids the IPEX warm-up assertion and batched OpenVINO can return CPU metrics. Fixed inputs: 4B GGUF, 20 Thai prompts, greedy decode, 2048 context/96 output tokens. One try per missing phase, at most 480 seconds per phase. Stop on preflight failure or no model verdict, and stop after round 3.
+
 ## Done
 OpenVINO GPU.0 and Ollama CPU ALL finished all 20 prompts under the shipped hearing load. NPU FRONTEND with static 1024 prompt failed Level Zero compiler ZE_RESULT_ERROR_INVALID_NULL_POINTER. Stop NPU compatibility retries after legacy and frontend both failed.
 Round 2: OpenVINO CPU loaded Typhoon GGUF and returned text. Script expected DecodedResults from string overload, corrected to batch-of-one. CPU loaded retry failed warm-up or import; use shipped hearing options and fixed import. Reused A58-4 peer blind evidence and rules. Auto-review rejected a new Gemini payload, so fresh blind scores remain unavailable.
