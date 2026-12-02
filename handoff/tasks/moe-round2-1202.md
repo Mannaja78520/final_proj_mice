@@ -11,23 +11,24 @@ Scoring check: say who/what scored 22/30 vs 16/30 (rule-based or judge; it was m
 Decision rule: switch the shipped default only if the MoE is BOTH faster AND equal or better in Thai by the blind scores; then as a config switch only. Otherwise keep Typhoon 4B and say why. Table to send to the coordinator: per quant: size GiB, RAM, first token, tok/s, total p50, quality score by each scorer, invented facts, agreement.
 
 ## Doing now
-Resume only the missing Q3_K_M download chunks once, with a three-minute transfer budget. Prepare the Round 2 template-only ablation while the Round 1 replay waits for BENCH_LOCK. Round 1 preparation and execution. Hypothesis: more quantization bits recover exact Thai facts. Hold PR #305 prompts, scoring, and temperature 0 fixed. Replay at most one 20-question pass per fitting precision; allow 7 minutes per model and wait up to 45 minutes for BENCH_LOCK. Preserve errors and stop the precision approach if gain is under 2%. Run the cached-answer scoring audit while weights or the lock are pending.
+Round 2. Under BENCH_LOCK, make one deferred Q3_K_M memory-gated attempt at the Round 1 settings, then compare IQ2 with the official chat framing at temperature 0 and with the card sampling settings. Same 20 cases, one pass per arm, seven-minute limit per model. Stop a setting if the quality or invention gain is under 2%.
 ## Done
 - Recovered PR #305 raw evidence and harness. The 15-question fixture and five Voice turns used different system prompts within each model, identical across models. Voice already forbids invented venue facts but passes at most two nearest FAQs. BENCH_LOCK was held by the Face benchmark during preflight.
 - Completed blind re-score of saved PR #305 answers. Quality scores (4B/IQ2) manual 22/16 out of 30, rules 26/16 out of 30, Gemini 18/11 out of 28 (Wi-Fi excluded). Exact agreement on the common 28 answers: manual/rules 20, manual/Gemini 23, all three 18. Rules/Gemini agree on 28/38 across both sets. The first Gemini call lacked the shopping-center persona and was corrected and retained as invalid evidence.
-- Q3_K_M range download reached at least 192 of 220 verified-length chunks before the 15-minute transfer cap. No quant has been loaded. Keep the chunks and verify the assembled GGUF SHA-256 before use.
+- Q3_K_M recovered from the range-download timeout. All 220 chunks assembled and verified against the pinned SHA-256.
+- Round 1 lock acquired and released. Original fixture replay completed 20/20 per model. Quality rules 26/30 for 4B and 16/30 for IQ2, 2 vs 4 inventions. Total p50 0.913 vs 0.780 s. CPU buffers 2.55 vs 7.80 GiB, available before loads 13.25 and 14.55 GiB. See `round1.jsonl` and `round1-ollama.log` in the private evidence directory.
 ## Next
-- Checkpoint the precision comparison and blind baseline audit, then test card template/sampling and strict grounding if evidence and budget allow.
+- Checkpoint the template and sampling effect. If needed, test strict venue-only grounding in Round 3 with 25 paraphrases per model.
 ## Blocked
-- More-precise models must fit the available physical RAM. Benchmark start waits for the shared lock.
+- Q4_K_M and IQ4_XS need at least 18.78 and 16.74 GiB free under the benchmark load guard; neither fits the observed headroom. Q3_K_M needs 15.20 GiB free.
 ## Facts found
 - Original IQ2 tag template used `\r\r\n` at each boundary. The baseline tag and official tool-free template use one LF. The official 30B template contains no thinking mode. Blind judge logs and local score rules are in `.local/perf/moe-round2-1202/`.
 - Real plan A58-4 is owned by this session.
 - `apps/voice/answerer.py:390?511` builds the real Voice prompt. Prior private replay harness and raw streams live in worktree moe-cpu-1202 under `.local/perf/moe-cpu-1202/`.
 ## Last commit
-60d23764 (blind-scoring audit)
+8d867bd9 (Q3 download resume checkpoint)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| handoff/tasks/moe-round2-1202.md | Round 1 checkpoint | Doing | not run | this checkpoint |
+| handoff/tasks/moe-round2-1202.md | Round 2 checkpoint | Doing | not run | this checkpoint |
 ## Result
