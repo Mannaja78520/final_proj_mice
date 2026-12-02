@@ -51,6 +51,7 @@ class ResourceSettingsView {
         input.value = data.settings[key]; label.appendChild(input); advanced.appendChild(label);
       });
       this.settings = data.settings;
+      this.showAiDevices(data.aiJobs);
       // Built from separate pieces, each its own text node: the language packs translate whole
       // texts, so one string made of Thai + values stayed Thai in English (found 2026-11-23).
       const sum = document.getElementById('resourceSummary'), eff = data.effective;
@@ -66,6 +67,41 @@ class ResourceSettingsView {
       }
     } catch (error) { document.getElementById('resourceStatus').textContent = 'อ่านค่าไม่ได้ ลองโหลดค่าปัจจุบันอีกครั้ง: ' + error.message; }
     finally { this.loading = false; }
+  }
+  showAiDevices(report) {
+    const status = document.getElementById('aiDeviceStatus');
+    const details = document.getElementById('aiDeviceDetails');
+    status.textContent = ''; details.textContent = '';
+    status.hidden = details.hidden = !report || !report.jobs;
+    if (status.hidden) return;
+    const labels = {
+      stt: 'Speech recognition', face: 'Face recognition', llm: 'Local answers',
+      cpu: 'Processor', cuda: 'NVIDIA graphics', gpu: 'Graphics chip', npu: 'AI chip',
+      default: 'App default', hardware: 'matched to this computer', fallback: 'default choice',
+      pending: 'checking in the background', measured: 'based on a local check',
+      partner: 'chosen by the face app', unavailable: 'device check unavailable'
+    };
+    const add = (host, text) => {
+      const span = document.createElement('span');
+      span.textContent = text; host.appendChild(span);
+    };
+    Object.entries(report.jobs).forEach(([job, row], index) => {
+      if (index) add(status, ' \u00b7 ');
+      const device = String(row.device).split(/[.+]/)[0].toLowerCase();
+      add(status, labels[job] || job);
+      add(status, ': ');
+      add(status, labels[device] || labels.default);
+      add(status, ' (');
+      add(status, labels[row.reason] || labels.fallback);
+      add(status, ')');
+    });
+    const technical = (report.adapters || []).map(a => [a.name, a.driver].filter(Boolean).join(' / '));
+    Object.entries(report.jobs).forEach(([job, row]) => {
+      const info = [row.device, row.version, ...((row.openvino || []).map(d => d.join(' / '))), row.detail]
+        .filter(Boolean).join(' / ');
+      technical.push(job + ': ' + info);
+    });
+    details.textContent = technical.join(' \u00b7 ');
   }
   async save() {
     if (!this.settings || !this.revision || this.saving) return;

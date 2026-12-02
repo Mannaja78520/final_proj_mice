@@ -1,6 +1,21 @@
 {
  "name": "ไทย",
  "strings": {
+    "Speech recognition": "รู้จำเสียงพูด",
+    "Face recognition": "รู้จำใบหน้า",
+    "Local answers": "ตอบจากเครื่องนี้",
+    "Processor": "โปรเซสเซอร์",
+    "NVIDIA graphics": "กราฟิก NVIDIA",
+    "Graphics chip": "ชิปกราฟิก",
+    "AI chip": "ชิป AI",
+    "App default": "ค่าเริ่มต้นของแอป",
+    "matched to this computer": "เหมาะกับเครื่องนี้",
+    "default choice": "ตัวเลือกเริ่มต้น",
+    "checking in the background": "กำลังตรวจสอบเบื้องหลัง",
+    "based on a local check": "เลือกจากผลทดสอบในเครื่อง",
+    "chosen by the face app": "แอปรู้จำใบหน้าเป็นผู้เลือก",
+    "device check unavailable": "ตรวจสอบอุปกรณ์ไม่ได้",
+    "In Settings, Hub performance shows the devices selected for the next model load. The Hub can start while background checks run. Show technical details to see device names, drivers and the reasons for each choice.": "ในหน้าตั้งค่า ส่วนประสิทธิภาพของ Hub จะแสดงอุปกรณ์สำหรับการโหลดโมเดลครั้งถัดไป Hub เริ่มทำงานได้ระหว่างตรวจสอบเบื้องหลัง เปิดรายละเอียดทางเทคนิคเพื่อดูชื่ออุปกรณ์ ไดรเวอร์ และเหตุผลที่เลือก",
   "nobody I know": "ไม่พบคนที่รู้จัก",
   "nobody I know is in front of the camera": "ไม่พบคนที่รู้จักหน้ากล้อง",
   "loading…": "กำลังโหลด…",
@@ -1502,6 +1517,13 @@
   "This app opens in the whole window. Use the browser's back button to return to the Hub.": "แอปนี้เปิดเต็มหน้าต่าง กดปุ่มย้อนกลับของเบราว์เซอร์เพื่อกลับมาที่ฮับ",
   "This screen's browser is too old for this app": "เบราว์เซอร์ของจอนี้เก่าเกินไปสำหรับแอปนี้",
   "Update Chrome or Android System WebView on this screen (Play Store), or open the app on another device. You can still try to open it.": "อัปเดต Chrome หรือ Android System WebView ของจอนี้ (ใน Play Store) หรือเปิดแอปจากเครื่องอื่น ยังลองเปิดดูได้",
-  "Try to open anyway": "ลองเปิดอยู่ดี"
+  "Try to open anyway": "ลองเปิดอยู่ดี",
+  "⭳ Update MICE": "⭳ อัปเดต MICE",
+  "■ Stop MICE": "■ หยุด MICE",
+  "Press Stop MICE again to stop the hub and everything it started.": "กด หยุด MICE อีกครั้งเพื่อหยุดฮับและทุกอย่างที่มันเปิดไว้",
+  "Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.": "กด อัปเดต MICE อีกครั้ง: MICE จะปิด อัปเดตตัวเองจาก GitHub แล้วเปิดใหม่ ใช้เวลาไม่กี่นาที",
+  "MICE is stopping. Use the MICE Hub icon on the desktop to start it again.": "MICE กำลังหยุด ถ้าจะเปิดอีกครั้งให้ใช้ไอคอน MICE Hub บนหน้าจอ",
+  "The update window is open. This page reconnects when MICE is back.": "หน้าต่างอัปเดตเปิดอยู่ หน้านี้จะเชื่อมต่อใหม่เมื่อ MICE กลับมา",
+  "That did not work. Stopping and updating only work on the PC where MICE runs.": "ทำไม่สำเร็จ การหยุดและอัปเดตทำได้เฉพาะบนเครื่องที่รัน MICE"
  }
 }

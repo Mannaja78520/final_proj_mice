@@ -9,6 +9,7 @@ not stop the hub from being installed).
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import sys
@@ -16,7 +17,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .context import Abort, Skip, CODE
+from .context import Abort, Skip, CODE, registry
+from .addons import AddonPicker, loc
+from .gitkey import GithubKey
 
 REGISTRY = {}
 
@@ -272,6 +275,9 @@ class OptionalPackages(Step):
         groups = [g for g in groups if c.is_windows or not g.get("windowsOnly")]
         if not groups:
             raise Skip("opt_none")
+        groups = self.pick(groups)
+        if not groups:
+            raise Skip("opt_unchosen")
         stamp = c.local / "install_optional.json"
         done = set()
         try:
@@ -283,16 +289,31 @@ class OptionalPackages(Step):
             key = json.dumps(g, sort_keys=True)
             if key in done and self.imports_ok(g):
                 continue
-            self.say("opt_install", name=g.get("name", g["id"]))
+            self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             if self.install_group(g):
                 done.add(key)
             else:
-                failed.append(g.get("name", g["id"]))
-                self.warn("opt_failed", name=g.get("name", g["id"]))
+                failed.append(loc(g.get("name", g["id"]), self.ctx.say.lang))
+                self.warn("opt_failed", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
         stamp.parent.mkdir(parents=True, exist_ok=True)
         stamp.write_text(json.dumps(sorted(done)), encoding="utf-8")
         if failed:
             raise Abort("opt_some_failed", what=", ".join(failed))
+
+    def pick(self, groups):
+        """The add-ons the person (or MICE_OPTIONAL, or the recommendation) wants; see addons.py."""
+        c = self.ctx
+        hw = c.hw
+        cams = hw.cameras() if hasattr(hw, "cameras") else []
+        vendor = (c.facts.get("hardware") or {}).get("vendor", "")
+        seconds = int(self.cfg.get("optionalAskSeconds", 30))
+        picker = AddonPicker(groups, c.say, c.chooser, c.say.lang, cams, vendor, c.local / "install_optional_choice.json",
+                             option=c.opt.optional, ask_again=c.opt.ask_optional, seconds=seconds)
+        chosen = picker.choose()
+        names = [loc(g.get("name", g["id"]), c.say.lang) for g in chosen]
+        if chosen:
+            c.say.say("addon_chosen", names=", ".join(names))
+        return chosen
 
     def install_group(self, g):
         ok = True
@@ -348,7 +369,6 @@ class OllamaStep(Step):
         cur = self.ctx.read_json(path)
         cur["modelsDir"] = str(models)
         host = self.cfg["ollama"]["host"]
-        import registry
         if host != registry.load(CODE / "config" / "local_ai.json").get("host"):   # only when this PC uses another port (tests)
             cur["host"] = host
         models.mkdir(parents=True, exist_ok=True)
@@ -467,6 +487,10 @@ class SpeechModels(Step):
             raise Abort("speech_failed", why=self.tail(res))
 
 
+class NeedsSignin(Abort):
+    """The clone was refused for lack of a GitHub login (private repository)."""
+
+
 @step
 class FriendApps(Step):
     name = "friend_apps"
@@ -476,10 +500,19 @@ class FriendApps(Step):
         if not c.opt.friend_apps:
             raise Skip("skip_not_needed")
         env = c.path_env()
-        done, failed = [], []
+        done, failed, private = [], [], []
         for app in self.cfg["friendApps"]:
             try:
                 self.one(app, env)
+                done.append(app["name"])
+            except NeedsSignin as e:
+                private.append((app, e))                    # decided after the public ones are done, so nobody waits for a window
+            except Abort as e:
+                failed.append(app["name"])
+                self.warn(e.key, **e.words)
+        for app, first in private:
+            try:
+                self.one(app, env, signin=True, first=first)
                 done.append(app["name"])
             except Abort as e:
                 failed.append(app["name"])
@@ -489,9 +522,15 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
-    def one(self, app, env):
+    def can_signin(self):
+        """Adding a new key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
+        chooser = self.ctx.chooser
+        return bool(self.ctx.opt.signin and chooser and chooser.interactive())
+
+    def one(self, app, env, signin=False, first=None):
         c = self.ctx
         folder = c.root / app["folder"]
+        app_folder = c.root / app.get("appFolder", app["folder"])
         git = shutil.which("git")
         if not git:
             raise Abort("friend_nogit", app=app["name"])
@@ -499,11 +538,17 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
-            self.clone(git, app, folder, env)
+            self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
         stamp = c.local / ("friend_%s.stamp" % app["id"])
+        # Apps like Photobooth refuse to re-run first-install into an existing Main folder
+        if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
+            if sha and not stamp.exists():
+                stamp.write_text(sha + "\n", encoding="utf-8")
+            self.say("skip_have", what=app["name"])
+            return
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
@@ -512,40 +557,105 @@ class FriendApps(Step):
         words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
         if app.get("needsPython"):
             self.ensure_python(app, env)
+        if app.get("nodeCopy"):
+            self.ensure_node_copy(app, env)
         cmd = [w.format(**words) for w in app["setup"]]
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
             raise Abort("friend_nosetup", app=app["name"], file=script)
         seen = []
+        gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
+        extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
         res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
-                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l))
+                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
+                      **extra)
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
-        if app.get("secretNote"):
+        if gen_pw is not None:
+            note = c.local / ("%s_first_login.txt" % app["id"])
+            note.write_text("username: admin\npassword: %s\n" % gen_pw, encoding="utf-8")
+            c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+        elif app.get("secretNote"):
             keep = [l for l in seen if re.search(r"password|รหัส", l, re.I)]
             if keep:
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
 
+    def ensure_node_copy(self, app, env):
+        """Photobooth expects a plain (non-symlink) Node 24 copy at Dummy\\tools\\node24."""
+        c = self.ctx
+        dest = c.root / app["nodeCopy"]
+        exe_name = "node.exe" if c.is_windows else "node"
+        if (dest / exe_name).exists() or (dest / "bin" / "node").exists():
+            return
+        src = Path(c.facts["node"]) if "node" in c.facts else None
+        if src and (src / exe_name).exists():
+            ver = self.sh([str(src / exe_name), "--version"], env=env)
+            if ver.ok and ver.out.strip().startswith("v24."):
+                shutil.copytree(str(src), str(dest), dirs_exist_ok=True)
+                return
+        z = c.dl.fetch(self.cfg["downloads"]["node"]["url"], label="Node.js 24")
+        c.dl.unzip(z, dest, strip_top=True)
+
     def clone(self, git, app, folder, env):
         """A clone that cannot hang: no hidden sign-in window or prompt (the NUC waited 18 minutes for one,
         2026-12-02), a stalled link ends after lowSpeedSeconds, and a few tries ride over a network blip."""
         g = self.cfg["friendGit"]
+        folder.parent.mkdir(parents=True, exist_ok=True)
         cmd = [git, "-c", "http.lowSpeedLimit=%d" % g["lowSpeedBytes"], "-c", "http.lowSpeedTime=%d" % g["lowSpeedSeconds"],
-               "clone", "--depth", "1", app["repo"], str(folder)]
+               "clone"] + ([] if app.get("fullClone") else ["--depth", "1"]) + [app["repo"], str(folder)]
         env = dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
         res = None
         for n in range(1, g["tries"] + 1):
             res = self.sh(cmd, env=env, timeout=g["cloneSeconds"])
             if res.ok:
                 return
+            if re.search(g["authPattern"], res.out, re.I):   # a private repo: trying again will not help, signing in will
+                raise NeedsSignin("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
             if n < g["tries"]:
                 self.ctx.say.raw(self.ctx.say.text("friend_retry", n=n + 1, tries=g["tries"]))
                 time.sleep(g["retrySeconds"])
         raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+
+    def ssh_clone(self, git, app, folder, env, first):
+        """A private repo: this PC gets its own SSH key, the person adds it on GitHub once, then the clone goes over SSH."""
+        g = self.cfg["friendGit"]
+        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows)
+        url = key.ssh_url(app["repo"])
+        if not url:
+            raise first
+        if key.use_existing() or (key.import_from_drives(getattr(self.ctx.chooser, "secret", None)) and key.use_existing()):    # needs nobody at the screen
+            self.say("friend_sshown", app=app["name"], name=key.key.name)
+        elif not self.can_signin():                        # signing in or adding a key needs a person
+            raise first
+        elif self.browser_signin(git, app, folder, env):
+            return
+        elif not key.make():
+            raise Abort("friend_nossh", app=app["name"])
+        elif not key.accepted():
+            self.say("friend_sshkey", app=app["name"], url=g["ssh"]["newKeyUrl"], pub=key.public(),
+                     host=socket.gethostname(), minutes=max(1, g["ssh"]["waitSeconds"] // 60))
+            key.open_page()
+            if not key.wait():
+                raise Abort("friend_sshwait", app=app["name"], url=g["ssh"]["newKeyUrl"])
+            self.say("friend_sshok")
+        cmd = [git, "-c", "core.sshCommand=" + key.ssh_command(), "clone", "--depth", "1", url, str(folder)]
+        res = self.sh(cmd, env=dict(env, GIT_TERMINAL_PROMPT="0"), timeout=g["cloneSeconds"])
+        if not res.ok:
+            raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+        if self.ctx.opt.forget_key:                        # "install, then delete the key" (user 2026-12-02)
+            key.forget()
+
+    def browser_signin(self, git, app, folder, env):
+        """One browser sign-in through Git Credential Manager (the NUC showed it works): the person only logs in, then the
+        clone goes over https. True when the repo is cloned; False sends the caller on to the key-on-GitHub way."""
+        g = self.cfg["friendGit"]
+        self.say("friend_signin", app=app["name"], minutes=max(1, g["signInSeconds"] // 60))
+        cmd = [git, "clone", "--depth", "1", app["repo"], str(folder)]
+        return self.sh(cmd, env=dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="always"), timeout=g["signInSeconds"]).ok     # always: not inherited "never"
 
     def ensure_python(self, app, env):
         """Reconize's own setup looks for `py -3.13` (64-bit) only; put that Python there when it is missing."""
@@ -584,16 +694,11 @@ class Launchers(Step):
         sup = c.ours / "main_python" / "supervisor.py"
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
-        items = [
-            (sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python")),
-            (sc["page"], None, "http://127.0.0.1:%d/" % c.hub_port, ""),
-            (sc["stop"], pyw, " ".join(['"%s"' % sup, "--stop"] + c.port_args()), str(c.ours / "main_python")),
-            (sc["update"], str(c.root / "Update MICE.bat"), "", str(c.root)),
-        ]
+        items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
-        ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico")), encoding="utf-8-sig")
+        ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")
         res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
         if not res.ok:
             raise Abort("shortcut_failed", why=self.tail(res))
@@ -609,10 +714,12 @@ class Launchers(Step):
         return "\r\n".join(lines) + "\r\n"
 
     @staticmethod
-    def ps_script(items, icon):
+    def ps_script(items, icon, remove=()):
         q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
         out = ["$ErrorActionPreference = 'Stop'", "$sh = New-Object -ComObject WScript.Shell",
                "$desk = [Environment]::GetFolderPath('Desktop')"]
+        for old in remove:                                       # icons an older install made; never anything else
+            out.append("Remove-Item -LiteralPath (Join-Path $desk %s) -ErrorAction SilentlyContinue" % q(old))
         for name, target, args, wd in items:
             if target is None:                                   # an internet shortcut
                 out.append("Set-Content -Path (Join-Path $desk %s) -Value ('[InternetShortcut]' + [Environment]::NewLine + 'URL=' + %s) -Encoding ASCII"
@@ -705,7 +812,7 @@ class FirstStart(Step):
         else:
             self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan, port))
         for app in self.cfg["friendApps"]:                  # tell the hub where the friend apps are (best effort)
-            folder = c.root / app["folder"]
+            folder = c.root / app.get("appFolder", app["folder"])
             # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
             if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
                 c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])

@@ -1,0 +1,42 @@
+{
+  "startDelaySeconds": 60,
+  "refreshSeconds": 300,
+  "jobs": {
+    "stt": {
+      "fallback": "cpu",
+      "runtime": "openvino",
+      "config": "config/stt_openvino.json",
+      "command": [
+        "tools/stt_ov_bench.py",
+        "{model}"
+      ],
+      "verdict": ".local/voice/stt_openvino.json",
+      "tolerance": {
+        "exactSlack": 1,
+        "minimumGain": 0.02
+      }
+    },
+    "face": {
+      "fallback": "default",
+      "runtime": "openvino",
+      "config": "config/face_openvino.json",
+      "command": [
+        "tools/face_ov_bench.py",
+        "auto"
+      ],
+      "verdict": ".local/face/face_openvino.json",
+      "tolerance": "tolerance"
+    },
+    "llm": {
+      "fallback": "default",
+      "command": [
+        "tools/ollama_serve.py",
+        "--bench"
+      ],
+      "verdict": ".local/ollama_backend.json",
+      "tolerance": {
+        "minimumGain": 0.02
+      }
+    }
+  }
+}

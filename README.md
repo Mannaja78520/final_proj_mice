@@ -45,7 +45,7 @@ where it stopped and skips what is done. With no internet it says so in Thai and
 | Local AI | Ollama and the Thai model `typhoon25-4b`, which run on this PC without internet |
 | Voice | The Thai speech-hearing models, downloaded ahead of time |
 | Friend apps | Reconize (faces) and All-Jao (games), set up with their own installers |
-| Desktop | Shortcuts MICE Hub, MICE Hub page, MICE stop and MICE update |
+| Desktop | One shortcut, MICE Hub (Update and Stop MICE are buttons in the hub's Settings) |
 | Always on | The PC stays awake on mains power, and MICE starts by itself at Windows sign-in and is restarted if it stops |
 
 ### Choose your hardware
@@ -75,8 +75,9 @@ The measurements behind these numbers are in [docs/experiments/experiment-record
 
 ### After the install
 
-Double-click **MICE Hub** on the desktop (it also starts by itself when Windows starts). **MICE Hub page** opens
-<http://localhost:8642>, **MICE stop** stops it and **MICE update** updates it. To repair or update, run the install line again.
+Double-click **MICE Hub** on the desktop (it also starts by itself when Windows starts); it opens
+<http://localhost:8642>. **Update MICE** and **Stop MICE** are buttons in the hub's **Settings** (on the PC where MICE runs).
+To repair or update, you can also run the install line again.
 Everything is in `C:\Mice` (another folder: `$env:MICE_ROOT='D:\Mice'` in front of the install line).
 More: [After the install](docs/install/after-install.md).
 
