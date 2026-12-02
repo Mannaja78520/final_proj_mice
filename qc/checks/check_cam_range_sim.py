@@ -307,10 +307,17 @@ def _check_bench_lock(t, sim):
         def fake_plan(args):
             calls.append(list(args))
             if args == ["show"]:
-                return 0, "RUNNING: nothing right now\n"
+                return 0, "RUNNING: QC finished: 10 passed, 0 failed, started 2026-12-02 14:34\n"
             return 0, "ok\n"
 
         guard = sim.BenchLockGuard(lock, "gemini:test-sim", "camcaps range sim", retry_sec=0.01, plan_runner=fake_plan)
+        busy_guard = sim.BenchLockGuard(
+            lock, "gemini:test-sim", "camcaps range sim", retry_sec=0.01,
+            plan_runner=lambda a: (0, "RUNNING: other bench, started 2026-12-02 14:30\n"),
+        )
+        t.ok(not guard._plan_is_busy(), "QC finished line in plan.py show is treated as idle", "")
+        t.ok(busy_guard._plan_is_busy(), "active RUNNING line in plan.py show is treated as busy", "")
+        calls.clear()
         try:
             with guard:
                 t.ok(lock.is_file(), "BenchLockGuard creates BENCH_LOCK while running", str(lock))

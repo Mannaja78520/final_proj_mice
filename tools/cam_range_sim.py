@@ -212,7 +212,9 @@ class BenchLockGuard:
             s = line.strip()
             if s.startswith("RUNNING:"):
                 val = s.split(":", 1)[1].strip().lower()
-                return val not in ("", "nothing right now", "none")
+                if val in ("", "nothing right now", "none", "(no running line)") or val.startswith("qc finished:"):
+                    return False
+                return True
         return False
 
     def _lock_is_busy(self):
