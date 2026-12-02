@@ -35,6 +35,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_ai_model_tiers.py`
 - `qc/checks/check_ai_status.py`
 - `qc/checks/check_ai_watch.py`
+- `qc/checks/check_ai_watch_lease.py`
 - `qc/checks/check_alone_apps.py`
 - `qc/checks/check_amp_kind.py`
 - `qc/checks/check_amp_wiring.py`

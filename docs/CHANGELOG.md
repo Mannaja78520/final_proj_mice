@@ -54,6 +54,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- AI watcher: lease-aware reassign, cheap periodic pings, return after reset, and same-conversation status checks — `tools`
+  - *Problem:* ai_watch handed off tasks from log scrapes without checking per-AI availability pings, lease locks, return-after-reset safety, or live-session status checks.
+  - *Method:* Added config/ai_agents.json and small OOP classes (AgentRegistry, AgentPinger, LeaseDispatcher) on top of tools/handoff_lease.py, wired into Watcher.tick() and covered by check_ai_watch_lease.
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
