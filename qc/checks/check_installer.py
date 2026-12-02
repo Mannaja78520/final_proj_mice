@@ -99,11 +99,19 @@ class FakeRunner:
 
     def __init__(self, ctx_box, fail=()):
         self.cmds, self.ctx_box, self.fail, self.log = [], ctx_box, fail, None
+        self.envs, self.stdins, self.node_version = [], [], "v24.22.3"
+        self.py_installed, self.install_works = False, True          # `py -3.13` answers once winget or the installer ran
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, stdin_text=None):
         cmd = [str(c) for c in cmd]
         self.cmds.append(cmd)
+        self.envs.append(env)
+        self.stdins.append(stdin_text)
         text = " ".join(cmd)
+        if cmd[0] == "py":
+            return type("R", (), {"code": 0 if self.py_installed else 1, "out": "", "ok": self.py_installed})()
+        if self.install_works and (cmd[0] == "winget" or "/quiet" in cmd):
+            self.py_installed = True
         for bad in self.fail:
             if bad in text:
                 return type("R", (), {"code": 1, "out": "boom: " + bad, "ok": False})()
@@ -114,17 +122,23 @@ class FakeRunner:
             (dest / ".git").mkdir(parents=True)
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
+            (dest / "scripts" / "install-main.ps1").write_text("x")
         elif "rev-parse" in cmd:
             out = "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
             c.venv_python.parent.mkdir(parents=True, exist_ok=True)
             c.venv_python.write_text("py")
         elif cmd[-1] == "--version":
-            out = "v24.22.3" if "node" in cmd[0] else "ollama version 0.40"
+            out = self.node_version if "node" in cmd[0] else "ollama version 0.40"
         elif "fetch_speech.py" in text:
             out = "\n".join("ok " + n for n in cmd[2:])
         elif "-Mode" in cmd:
             out = "== setup ==\nadmin password: Xyz123abc\n"
+        elif "install-main.ps1" in text and cwd:
+            main_scripts = Path(cwd).parent.parent / "Main" / "app" / "scripts"
+            main_scripts.mkdir(parents=True, exist_ok=True)
+            (main_scripts / "run-main.ps1").write_text("x")
+            out = "MAIN INSTALLED\n"
         if on_line:
             for l in out.splitlines():
                 on_line(l)
@@ -204,6 +218,7 @@ def run(t):
             shutil.copy(str(F.CODE / "tools" / n), str(ours / "tools" / n))
         cfg = json.loads(json.dumps(base_cfg))
         cfg["ollama"]["host"] = "127.0.0.1:%d" % ollama_srv.port
+        cfg["friendGit"]["retrySeconds"] = 0
         if diskGB is not None:
             cfg["diskGB"]["base"] = diskGB
         out = io.StringIO()
@@ -243,6 +258,17 @@ def run(t):
         t.ok("MICE พร้อมแล้ว" in said or "MICE เปิดอยู่แล้ว" in said, "the hub is reported running", said[-500:])
         t.ok((ctx.local / "reconize_first_login.txt").exists() and "Xyz123abc" in (ctx.local / "reconize_first_login.txt").read_text(),
              "the first admin password Reconize prints is saved for the user")
+        pb_idx = next((i for i, c in enumerate(flat) if "install-main.ps1" in c), None)
+        pb_pw = (runner.stdins[pb_idx] or "").strip() if pb_idx is not None else ""
+        pb_note = ctx.local / "photobooth_first_login.txt"
+        t.ok(pb_idx is not None and len(pb_pw) >= 12 and pb_note.exists() and pb_pw in pb_note.read_text(encoding="utf-8"),
+             "Photobooth gets a 12+ char admin password on stdin and saves it for the user", repr((pb_idx, len(pb_pw))))
+        t.ok(any("Photobooth" in c and "--depth" not in c for c in flat if "clone" in c),
+             "Photobooth is cloned with full tags so -Release finds its annotated tag")
+        t.ok((ctx.root / "Photobooth" / "Dummy" / "tools" / "node24").is_dir(),
+             "Photobooth gets a plain Node 24 copy at Dummy/tools/node24")
+        t.ok(any("add_app.py" in c and "Main" in c and "Photobooth" in c and "Dummy" not in c for c in flat),
+             "Photobooth registers Main/app (not Dummy/app) with the hub", "\n".join(c for c in flat if "add_app.py" in c))
         t.ok("ติดตั้งเสร็จแล้ว" in said or "ติดตั้งเสร็จ แต่" in said, "the summary says it is finished", said[-400:])
         t.ok(flat.index(next(c for c in flat if "-m venv" in c)) < flat.index(next(c for c in flat if "pull " in c)),
              "the Python space is made before the model is pulled (steps run in order)")
@@ -257,7 +283,7 @@ def run(t):
         flat2 = [" ".join(c) for c in runner.cmds[n_before:]]
         t.ok(code2 == 0, "running the installer again finishes", out2.getvalue()[-500:])
         t.ok(len(dl.fetched) == f_before, "second run: nothing is downloaded again")
-        t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c for c in flat2),
+        t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c or "install-main.ps1" in c for c in flat2),
              "second run: no model pulled, no packages reinstalled, no friend setup repeated for the same version", "\n".join(flat2))
 
         # NVIDIA: GPU libraries for Whisper, Reconize in GPU mode
@@ -372,6 +398,15 @@ def run(t):
         t.ok(merged.get("intel-nuc")["pipExtras"] == ["openvino==9.9"] and merged.get("intel-nuc")["ollamaPacks"] == ["ollama"]
              and merged.get("cpu")["pipExtras"] == [] and merged.ids() == ids,
              "config/hardware_profiles.json overrides pipExtras/runtimes per id; the installer keeps its own packaging; unknown ids are ignored")
+        # the real file's shape (a dict by id, its own match tiers 'any'/'integrated'/'none'): the suggestion must still work
+        (tmp / "config" / "hardware_profiles.json").write_text(json.dumps({
+            "nvidia": {"id": "nvidia", "match": {"vendor": "nvidia", "tier": "any"}, "pipExtras": ["x"]},
+            "intel-nuc": {"id": "intel-nuc", "match": {"vendor": "intel", "tier": "integrated"}},
+            "cpu": {"id": "cpu", "match": {"vendor": "none", "tier": "none"}}}), encoding="utf-8")
+        merged = Profiles(tmp, tmp / "p.json")
+        t.ok([merged.suggest("nvidia", "gpu"), merged.suggest("intel", "igpu"), merged.suggest("none", "cpu")] == ["nvidia", "intel-nuc", "cpu"]
+             and merged.get("nvidia")["pipExtras"] == ["x"],
+             "a hardware file keyed by id with its own match tiers still merges, and the suggestion still picks the right kind")
         shutil.rmtree(str(tmp), ignore_errors=True)
 
         # no internet: a clear message in BOTH languages, nothing touched
@@ -390,10 +425,85 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 1 and "GB" in out.getvalue() and not runner.cmds, "too little disk: stops before downloading anything", out.getvalue()[-300:])
 
-        # a friend app that cannot be cloned must not stop the install
-        ctx, runner, dl, out = setup("privatefriend", fail=("git clone",))
+        # a friend app that cannot be cloned must not stop the install, and must not wait on a hidden sign-in (NUC 2026-12-02)
+        ctx, runner, dl, out = setup("privatefriend", fail=(" clone ",))
         code = Installer(ctx).run()
-        t.ok(code == 0 and "Reconize" in out.getvalue(), "a friend repo that cannot be cloned is skipped and named; the hub still installs", out.getvalue()[-500:])
+        said = out.getvalue()
+        clones = [(c, e) for c, e in zip(runner.cmds, runner.envs) if "clone" in c]
+        t.ok(code == 0 and len(clones) == len(base_cfg["friendApps"]) * base_cfg["friendGit"]["tries"] and "Reconize" in said and "All-Jao" in said and "Photobooth" in said,
+             "a friend repo that cannot be cloned is tried a few times, then skipped and named; the hub still installs", said[-500:])
+        t.ok(all(e.get("GIT_TERMINAL_PROMPT") == "0" and e.get("GCM_INTERACTIVE") == "never" for _, e in clones),
+             "a clone never waits for a sign-in prompt or window nobody sees (the NUC waited 18 minutes)")
+        t.ok(all(any(a.startswith("http.lowSpeedTime=") for a in c) for c, _ in clones), "a stalled link ends a clone after seconds, not 15 minutes")
+        t.ok("git clone https://github.com/ChocolateOwO/Face_Regonize.git" in said, "the message tells how to sign in once by cloning it yourself", said[-900:])
+        t.ok(not any("add_app.py" in " ".join(c) for c in runner.cmds), "an app that was not installed is not added to the hub")
+        # setup fails after a good clone: still no hub tile for it
+        ctx, runner, dl, out = setup("setupfail", fail=("-Mode",))
+        Installer(ctx).run()
+        t.ok(not any("add_app.py" in " ".join(c) and "Face_Regonize" in " ".join(c) for c in runner.cmds),
+             "a friend app whose setup failed gets no hub tile (a half-installed Reconize showed a broken tile)")
+
+        # add-ons (config/install_optional.json, camera control): one broken package must not hide the others or stop the install
+        ctx, runner, dl, out = setup("addons", fail=("badpkg",), opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = [{"id": "cam", "name": "Camera control", "pip": ["goodpkg", "badpkg"]},
+                                          {"id": "ir", "name": "IR", "pip": ["irpkg"]}]
+        code = Installer(ctx).run()
+        pips = [c[-1] for c in runner.cmds if "pip" in c and "install" in c]
+        t.ok(code == 0 and "badpkg" in pips and "goodpkg" in pips and "irpkg" in pips,
+             "an add-on package that fails is retried alone, the next group still installs, and the install still ends well", repr(pips) + out.getvalue()[-300:])
+        t.ok("Camera control" in out.getvalue() and "IR" in out.getvalue().split("Camera control", 1)[1],
+             "the failed add-on is named in plain words", out.getvalue()[-400:])
+        runner.cmds.clear()
+        Installer(ctx).run()
+        t.ok(not any("irpkg" in " ".join(c) for c in runner.cmds), "a finished add-on is not installed again on a re-run")
+        ctx, runner, dl, out = setup("noaddons", opt={"only": ["optional_packages"]})
+        ctx.config["optionalPackages"] = []
+        Installer(ctx).run()
+        t.ok(not any("pip" in c for c in runner.cmds), "with no add-ons listed the step installs nothing")
+        # default path: loads config/install_optional.json via registry (NUC log 2026-12-02 hit NameError: registry)
+        ctx, runner, dl, out = setup("defaultaddons", opt={"only": ["optional_packages"]})
+        code = Installer(ctx).run()
+        t.ok(code == 0 and "NameError" not in out.getvalue(),
+             "optional_packages loads config/install_optional.json without crashing", out.getvalue()[-300:])
+
+        # Node: Reconize's frontend build needs 22.12+, so an older system Node is not enough (checked on its setup script 2026-12-02)
+        which_node = lambda n: "/usr/bin/" + n if n in ("git", "node") else None             # noqa: E731
+        for ver, portable in (("v20.18.0", True), ("v22.11.9", True), ("v22.12.0", False), ("v24.19.0", False)):
+            with mock.patch.object(S.shutil, "which", which_node):
+                ctx, runner, dl, out = setup("node" + ver)
+                runner.node_version = ver                       # the fake keeps saying this one, so a download then ends in tool_broken: fine here
+                try:
+                    S.NodeStep(ctx).run()
+                except Exception:                               # noqa: BLE001 - Skip when it was enough, Abort when the fake stays old
+                    pass
+            t.ok(any("nodejs.org" in u for u in dl.fetched) == portable,
+                 "Node %s: %s" % (ver, "too old for Reconize, the portable Node is downloaded" if portable else "is enough, nothing downloaded"), repr(dl.fetched))
+
+        # Python 3.13 for Reconize: installed when `py -3.13` is missing (winget first, else python.org), a plain stop when that fails
+        app = base_cfg["friendApps"][0]
+        for label, have_winget, works in (("winget", True, True), ("python.org", False, True), ("nothing works", False, False)):
+            which_w = lambda n, w=have_winget: "/usr/bin/" + n if n == "git" or (n == "winget" and w) else None    # noqa: E731
+            with mock.patch.object(S.shutil, "which", which_w):
+                ctx, runner, dl, out = setup("py313_" + label.replace(" ", "_").replace(".", ""))
+                runner.install_works = works
+                ctx.is_windows = True
+                step_obj = S.FriendApps(ctx)
+                try:
+                    step_obj.ensure_python(app, {})
+                    err = None
+                except Exception as e:                                                        # noqa: BLE001
+                    err = e
+            flat_p = [" ".join(c) for c in runner.cmds]
+            if works:
+                t.ok(err is None and any("winget install --id Python.Python.3.13" in c for c in flat_p) == have_winget
+                     and any("python-3.13" in u for u in dl.fetched) == (not have_winget),
+                     "Python 3.13 for Reconize is installed through %s when `py -3.13` is missing" % label, repr((err, flat_p, dl.fetched)))
+            else:
+                t.ok(getattr(err, "key", "") == "friend_nopython", "when Python 3.13 cannot be installed Reconize is skipped with a plain message", repr(err))
+        ctx, runner, dl, out = setup("py313_have")
+        runner.py_installed, ctx.is_windows = True, True
+        S.FriendApps(ctx).ensure_python(app, {})
+        t.ok([c for c in runner.cmds if c[0] != "py"] == [] and not dl.fetched, "Python 3.13 already there: nothing is installed")
 
         # --only node,friend_apps skips the hardware step: it crashed on a missing 'hardware' fact (real PC run 2026-12-01)
         ctx, runner, dl, out = setup("onlyfriend", opt={"only": ["node", "friend_apps"]})

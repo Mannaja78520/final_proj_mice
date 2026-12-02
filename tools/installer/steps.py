@@ -9,6 +9,7 @@ not stop the hub from being installed).
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import sys
@@ -16,7 +17,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .context import Abort, Skip, CODE
+from .context import Abort, Skip, CODE, registry
 
 REGISTRY = {}
 
@@ -182,11 +183,12 @@ class NodeStep(Step):
         exe = node_dir / ("node.exe" if c.is_windows else "bin/node")
         want = self.cfg["downloads"]["node"]
         sysnode = shutil.which("node")
-        if sysnode and self.major(sysnode) >= want["minMajor"]:
+        need = tuple(want["minVersion"])
+        if sysnode and self.version(sysnode) >= need:
             c.facts["node"] = str(Path(sysnode).parent)
             c.facts.setdefault("pathDirs", []).append(c.facts["node"])
             raise Skip("skip_have", what="Node.js")
-        if exe.exists() and self.major(str(exe)) >= want["minMajor"]:
+        if exe.exists() and self.version(str(exe)) >= need:
             c.facts["node"] = str(exe.parent)
             c.facts.setdefault("pathDirs", []).append(str(exe.parent))
             raise Skip("skip_have", what="Node.js")
@@ -197,13 +199,14 @@ class NodeStep(Step):
         c.dl.unzip(z, node_dir, strip_top=True)
         c.facts["node"] = str(exe.parent)
         c.facts.setdefault("pathDirs", []).append(str(exe.parent))
-        if self.major(str(exe)) < want["minMajor"]:
+        if self.version(str(exe)) < need:
             raise Abort("tool_broken", what="Node.js")
 
-    def major(self, exe):
+    def version(self, exe):
+        """(major, minor) of a node.exe, (0, 0) when it does not run."""
         res = self.sh([exe, "--version"])
-        m = re.match(r"v(\d+)", res.out.strip())
-        return int(m.group(1)) if res.ok and m else 0
+        m = re.match(r"v(\d+)\.(\d+)", res.out.strip())
+        return (int(m.group(1)), int(m.group(2))) if res.ok and m else (0, 0)
 
 
 @step
@@ -255,6 +258,60 @@ class PythonEnv(Step):
     def imports_ok(self):
         res = self.sh([str(self.ctx.venv_python), "-c", "import serial, requests, numpy, faster_whisper, edge_tts"])
         return res.ok
+
+
+@step
+class OptionalPackages(Step):
+    name = "optional_packages"
+
+    def run(self):
+        """Add-ons from config/install_optional.json (camera control, IR ...): each group is tried alone and only warns."""
+        c = self.ctx
+        groups = self.cfg.get("optionalPackages")
+        if groups is None:
+            groups = registry.load(CODE / "config" / "install_optional.json").get("groups", [])
+        groups = [g for g in groups if c.is_windows or not g.get("windowsOnly")]
+        if not groups:
+            raise Skip("opt_none")
+        stamp = c.local / "install_optional.json"
+        done = set()
+        try:
+            done = set(json.loads(stamp.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        failed = []
+        for g in groups:
+            key = json.dumps(g, sort_keys=True)
+            if key in done and self.imports_ok(g):
+                continue
+            self.say("opt_install", name=g.get("name", g["id"]))
+            if self.install_group(g):
+                done.add(key)
+            else:
+                failed.append(g.get("name", g["id"]))
+                self.warn("opt_failed", name=g.get("name", g["id"]))
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(json.dumps(sorted(done)), encoding="utf-8")
+        if failed:
+            raise Abort("opt_some_failed", what=", ".join(failed))
+
+    def install_group(self, g):
+        ok = True
+        pip = [str(self.ctx.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5"]
+        pkgs = g.get("pip", [])
+        if pkgs and not self.sh(pip + pkgs).ok:
+            ok = all(self.sh(pip + [p]).ok for p in pkgs)        # one broken package must not hide the others
+        for w in g.get("winget", []):
+            if shutil.which("winget") and not shutil.which(w.get("exe", "")):
+                ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
+                              "--accept-source-agreements"], timeout=900).ok and ok
+        return ok
+
+    def imports_ok(self, g):
+        mods = g.get("imports", [])
+        if not mods:
+            return True
+        return self.sh([str(self.ctx.venv_python), "-c", "import " + ", ".join(mods)]).ok
 
 
 @step
@@ -436,6 +493,7 @@ class FriendApps(Step):
     def one(self, app, env):
         c = self.ctx
         folder = c.root / app["folder"]
+        app_folder = c.root / app.get("appFolder", app["folder"])
         git = shutil.which("git")
         if not git:
             raise Abort("friend_nogit", app=app["name"])
@@ -443,36 +501,106 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
-            res = self.sh([git, "clone", "--depth", "1", app["repo"], str(folder)], env=dict(env, GIT_TERMINAL_PROMPT="1"), timeout=900)
-            if not res.ok:
-                raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3))
+            self.clone(git, app, folder, env)
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
         stamp = c.local / ("friend_%s.stamp" % app["id"])
+        # Apps like Photobooth refuse to re-run first-install into an existing Main folder
+        if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
+            if sha and not stamp.exists():
+                stamp.write_text(sha + "\n", encoding="utf-8")
+            self.say("skip_have", what=app["name"])
+            return
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
         # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
         hw = c.facts.get("hardware") or c.read_json(c.local / "install_hardware.json")
         words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
+        if app.get("needsPython"):
+            self.ensure_python(app, env)
+        if app.get("nodeCopy"):
+            self.ensure_node_copy(app, env)
         cmd = [w.format(**words) for w in app["setup"]]
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
             raise Abort("friend_nosetup", app=app["name"], file=script)
         seen = []
+        gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
+        extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
         res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
-                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l))
+                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
+                      **extra)
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
-        if app.get("secretNote"):
+        if gen_pw is not None:
+            note = c.local / ("%s_first_login.txt" % app["id"])
+            note.write_text("username: admin\npassword: %s\n" % gen_pw, encoding="utf-8")
+            c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+        elif app.get("secretNote"):
             keep = [l for l in seen if re.search(r"password|รหัส", l, re.I)]
             if keep:
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    def ensure_node_copy(self, app, env):
+        """Photobooth expects a plain (non-symlink) Node 24 copy at Dummy\\tools\\node24."""
+        c = self.ctx
+        dest = c.root / app["nodeCopy"]
+        exe_name = "node.exe" if c.is_windows else "node"
+        if (dest / exe_name).exists() or (dest / "bin" / "node").exists():
+            return
+        src = Path(c.facts["node"]) if "node" in c.facts else None
+        if src and (src / exe_name).exists():
+            ver = self.sh([str(src / exe_name), "--version"], env=env)
+            if ver.ok and ver.out.strip().startswith("v24."):
+                shutil.copytree(str(src), str(dest), dirs_exist_ok=True)
+                return
+        z = c.dl.fetch(self.cfg["downloads"]["node"]["url"], label="Node.js 24")
+        c.dl.unzip(z, dest, strip_top=True)
+
+    def clone(self, git, app, folder, env):
+        """A clone that cannot hang: no hidden sign-in window or prompt (the NUC waited 18 minutes for one,
+        2026-12-02), a stalled link ends after lowSpeedSeconds, and a few tries ride over a network blip."""
+        g = self.cfg["friendGit"]
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [git, "-c", "http.lowSpeedLimit=%d" % g["lowSpeedBytes"], "-c", "http.lowSpeedTime=%d" % g["lowSpeedSeconds"],
+               "clone"] + ([] if app.get("fullClone") else ["--depth", "1"]) + [app["repo"], str(folder)]
+        env = dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+        res = None
+        for n in range(1, g["tries"] + 1):
+            res = self.sh(cmd, env=env, timeout=g["cloneSeconds"])
+            if res.ok:
+                return
+            if n < g["tries"]:
+                self.ctx.say.raw(self.ctx.say.text("friend_retry", n=n + 1, tries=g["tries"]))
+                time.sleep(g["retrySeconds"])
+        raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+
+    def ensure_python(self, app, env):
+        """Reconize's own setup looks for `py -3.13` (64-bit) only; put that Python there when it is missing."""
+        ver = app["needsPython"]
+        probe = lambda: self.sh(["py", "-" + ver, "-c", "import sys"], env=env).ok         # noqa: E731
+        if not self.ctx.is_windows or probe():
+            return
+        self.say("friend_getpython", app=app["name"], ver=ver)
+        key = "python" + ver.replace(".", "")
+        if shutil.which("winget"):
+            self.sh(["winget", "install", "--id", "Python.Python." + ver, "-e", "--silent", "--accept-package-agreements",
+                     "--accept-source-agreements"], env=env, timeout=900)
+        if not probe():
+            exe = self.ctx.dl.fetch(self.cfg["downloads"][key]["url"], label="Python " + ver)
+            self.sh([str(exe), "/quiet", "InstallAllUsers=0", "PrependPath=0", "Include_launcher=1", "Include_test=0", "Shortcuts=0"],
+                    env=env, timeout=900)
+        local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python" / "Launcher"    # a per-user launcher is not on this run's PATH yet
+        if local.is_dir():
+            env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
+        if not probe():
+            raise Abort("friend_nopython", app=app["name"], ver=ver)
 
     @staticmethod
     def interesting(line):
@@ -605,10 +733,15 @@ class FirstStart(Step):
                 time.sleep(1)
             else:
                 raise Abort("hub_no_answer", log=str(c.logs / "hub.log"))
-        self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan_ip(), port))
+        lan = lan_ip()
+        if lan.startswith("127."):                          # no network at the moment: do not print the same address twice
+            self.say("hub_up_local", url="http://127.0.0.1:%d/" % port)
+        else:
+            self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan, port))
         for app in self.cfg["friendApps"]:                  # tell the hub where the friend apps are (best effort)
-            folder = c.root / app["folder"]
-            if folder.is_dir():
+            folder = c.root / app.get("appFolder", app["folder"])
+            # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
+            if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
                 c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
 
 

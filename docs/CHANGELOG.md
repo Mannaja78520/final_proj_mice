@@ -7,7 +7,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Opt-in staged multi-camera face pipeline across RTX, iGPU and NPU (16 cams at det 320, 8 at det 640) — `faces`
+  - *Problem:* One face pipeline sustains 4 cameras at det 320 (2 at 640) and two parallel lanes top out at 8 (4 at 640).
+  - *Method:* Added opt-in staged multi-camera pipeline (`apps/faces/ov_pipeline.py`, `config/face_openvino.json`) with separate detect/align/embed/match queues, multi-device worker pools, OpenVINO THROUGHPUT async requests, batched CUDA embedding, newest-frame-wins camera slots, and per-PC bench/router (`tools/face_ov_pipeline_bench.py`).
+  - *Numbers:* Sustains 16 cams at det 320 (157 fps, p50 29 ms, p95 151 ms, 0.2% drop) and 8 cams at det 640 (79 fps, p50 42 ms, p95 71 ms, 0.0% drop) — 2x the 2-lane spread and 4x single pipeline (docs/experiments/experiment-records.md).
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Evaluate NVIDIA answer-LLM runtimes vs Ollama CUDA and add opt-in selector — `voice`
+  - *Problem:* Needed measured evidence on whether ExLlamaV3, ExLlamaV2, ONNX Runtime GenAI (CUDA/DirectML), or TensorRT-LLM beats Ollama llama.cpp CUDA for Thai Voice on RTX 5070 Ti 12 GB.
+  - *Method:* Added opt-in registry `config/llm_nvidia_runtimes.json`, evaluator `tools/llm_nvidia_bench.py`, and QC gate `qc/checks/check_llm_nvidia_bench.py`; benchmarked 20 PR #305 Thai prompts ALONE and WITH Face + Whisper CUDA load.
+  - *Numbers:* Ollama CUDA 4B stayed best (28/30 Thai, 0.291s ALONE / 0.434s WITH_LOAD); ExLlamaV3 dropped to 26/30 and 1.997s WITH_LOAD, DirectML 22/30 and 9.881s, ExLlamaV2 17/30; shipped default unchanged (`docs/experiments/experiment-records.md`).
+- Add Photobooth to one-command installer and fix optional_packages registry import — `tools`
+  - *Problem:* Photobooth was missing from the one-command installer's friendApps list, and optional_packages crashed with NameError: registry on fresh installs.
+  - *Method:* Added Photobooth to config/install.json (clones Dummy/app with full tags, copies Node 24, runs install-main.ps1 -Release with a generated stdin password, registers Main/app) and imported registry in tools/installer/steps.py.
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
   - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
   - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
@@ -18,20 +29,52 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
   - *Numbers:* docs/experiments/experiment-records.md "Face on the NPU".
+- Offline measurement tool for higher-resolution face crops (1280/1920 vs 640) on small and far faces — `faces`
+  - *Problem:* small or far faces in 640-wide hub camera frames lose detail (especially after MJPEG -q:v 6 compression) before the 112x112 face crop is taken.
+  - *Method:* added tools/face_hires_test.py to test detecting at 320/640 while cropping the aligned 112x112 face from matched 640, 1280, or 1920 frames on CUDA and OpenVINO GPU.0+NPU (offline stills only; shipped camera defaults unchanged).
+  - *Numbers:* under MJPEG -q:v 6 (125 people, det 640), cropping from 1280x720 lifts 12 px identity from 4.8% to 66.4% (+61.6 pp) and 16 px from 58.4% to 85.6% (+27.2 pp) with ~0 ms extra warp time and 18.4 KB/frame; full tables in docs/experiments/experiment-records.md "Face on the NPU".
 
 **Improved**
 
+- Every AI records its tests and measurements in the experiment records and proves each fix with a sabotaged QC check — `tools`
+  - *Problem:* the rule that every measurement is recorded with raw numbers and every fix is proven by sabotage was in no AI entry file, so Codex and Gemini jobs could skip it.
+  - *Method:* one short line in CLAUDE.md, AGENTS.md, GEMINI.md and tools/ai_brief.txt (the shared rules generator will own it later).
+- README: Installation is now a main section with contents, requirements, hardware choice and recommended hardware — `docs`
+  - *Problem:* the install steps were a small block in the middle of the README that people did not see.
+  - *Method:* Installation is now an early main section with a contents list: requirements, quick install, what gets installed, choose your hardware, recommended hardware (NVIDIA PC and the MSI Cubi NUC AI, with the NUC number marked as an estimate), after the install and troubleshooting.
+- How to install is now at the top of the README — `docs`
+  - *Problem:* the install steps were only in docs/INSTALL.md and the hub Help, so nobody found them on GitHub.
+  - *Method:* the README now has a short "How to install" block with the one command, linking three small pages (choose your kind of PC, after the install, troubleshooting) and the full guide.
 - Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
+  - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
+  - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
 - AI watcher: lease-aware reassign, cheap periodic pings, return after reset, and same-conversation status checks — `tools`
   - *Problem:* ai_watch handed off tasks from log scrapes without checking per-AI availability pings, lease locks, return-after-reset safety, or live-session status checks.
   - *Method:* Added config/ai_agents.json and small OOP classes (AgentRegistry, AgentPinger, LeaseDispatcher) on top of tools/handoff_lease.py, wired into Watcher.tick() and covered by check_ai_watch_lease.
+- Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
+  - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
+  - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
+  - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
+- Tiered AI model routing for Codex and Gemini plus immediate limit takeover — `tools`
+  - *Problem:* Routine AI tasks (reading logs, status checks, docs, small edits) burned heavy-model quota and Gemini dispatch still defaulted to high effort; paused Codex tasks waited for reset instead of moving to Gemini.
+  - *Method:* Added config/ai_model_tiers.json (Codex Terra/Sol, Gemini Hydrogen/Neon medium), wired --tier simple|hard into tools/codex_dispatch.py and tools/gemini_dispatch.py, updated docs/ai_rules/ + regenerated AI rule files, and added check_ai_model_tiers.py.
 
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- README: the NUC entry says 16 GB is enough — `docs`
+  - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
+  - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
+- Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
+  - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
+  - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- Friend apps install more reliably: Python 3.13 and Node are added when needed, a clone never hangs — `installer`
+  - *Problem:* on the NUC the install log showed Reconize failing (it needs `py -3.13`, the PC had 3.12) and a clone waiting 18 minutes for a GitHub sign-in nobody could see, so the first install took 40 minutes and ended with a broken Reconize tile.
+  - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 
 ## 2026-12-01
 
