@@ -7,6 +7,7 @@ What a fake cannot prove (a real Windows PC, winget, real downloads) is tested b
 """
 import io
 import json
+import os
 import re
 import shutil
 import socket
@@ -101,6 +102,7 @@ class FakeRunner:
         self.cmds, self.ctx_box, self.fail, self.log = [], ctx_box, fail, None
         self.envs, self.node_version = [], "v24.22.3"
         self.py_installed, self.install_works = False, True          # `py -3.13` answers once winget or the installer ran
+        self.private, self.accept_after, self.ssh_calls = (), 0, 0   # repos that answer 401 over https; polls until GitHub knows the key
 
     def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
         cmd = [str(c) for c in cmd]
@@ -111,6 +113,17 @@ class FakeRunner:
             return type("R", (), {"code": 0 if self.py_installed else 1, "out": "", "ok": self.py_installed})()
         if self.install_works and (cmd[0] == "winget" or "/quiet" in cmd):
             self.py_installed = True
+        if cmd[0] == "ssh-keygen":                              # a new key pair on disk, as the real tool does
+            key = Path(cmd[cmd.index("-f") + 1])
+            key.write_text("PRIVATE")
+            key.with_name(key.name + ".pub").write_text("ssh-ed25519 AAAAnew mice-test")
+            return type("R", (), {"code": 0, "out": "", "ok": True})()
+        if cmd[0] == "ssh":                                     # GitHub: exit 1 either way, the words tell
+            self.ssh_calls += 1
+            known = self.ssh_calls > self.accept_after
+            return type("R", (), {"code": 1, "out": "Hi x! You've successfully authenticated" if known else "Permission denied (publickey).", "ok": False})()
+        if "clone" in cmd and "https://" in text and any(p in text for p in self.private):
+            return type("R", (), {"code": 1, "out": "fatal: Response status code does not indicate success: 401 (Unauthorized)", "ok": False})()
         for bad in self.fail:
             if bad in text:
                 return type("R", (), {"code": 1, "out": "boom: " + bad, "ok": False})()
@@ -419,6 +432,52 @@ def run(t):
         t.ok(all(any(a.startswith("http.lowSpeedTime=") for a in c) for c, _ in clones), "a stalled link ends a clone after seconds, not 15 minutes")
         t.ok("git clone https://github.com/ChocolateOwO/Face_Regonize.git" in said, "the message tells how to sign in once by cloning it yourself", said[-900:])
         t.ok(not any("add_app.py" in " ".join(c) for c in runner.cmds), "an app that was not installed is not added to the hub")
+        # a private repo (401): public apps first, then THIS PC makes its own SSH key; the person's own key is never used (user 2026-12-02)
+        class Chooser2:
+            def __init__(self, yes):
+                self.yes = yes
+
+            def interactive(self):
+                return self.yes
+
+            def pick(self, count, default, seconds):          # the kind-of-PC menu: Enter takes the suggestion
+                return default
+
+        def private_run(name, yes=True, signin=True, accept_after=2, wait=5, preexisting=False):
+            home = Path(tempfile.mkdtemp(prefix="qc_home_"))
+            if preexisting:
+                (home / ".ssh").mkdir()
+                (home / ".ssh" / "id_ed25519_mice").write_text("PRIVATE-KEEP")
+                (home / ".ssh" / "id_ed25519_mice.pub").write_text("ssh-ed25519 AAAAold mice-old")
+            with mock.patch.dict(os.environ, {"USERPROFILE": str(home)}):
+                ctx, runner, dl, out = setup(name, chooser=Chooser2(yes), opt={"signin": signin})
+                runner.private, runner.accept_after = ("All-Jao",), accept_after
+                ctx.config["friendGit"]["ssh"].update(pollSeconds=0, waitSeconds=wait)
+                code = Installer(ctx).run()
+            return code, runner, out.getvalue(), home
+
+        code, runner, said, home = private_run("sshkey")
+        sshclone = [c for c in runner.cmds if "clone" in c and "git@github.com:Kittifirst/All-Jao-Games.git" in c]
+        t.ok(code == 0 and len(sshclone) == 1 and any(a.startswith("core.sshCommand=") and "id_ed25519_mice" in a for a in sshclone[0]),
+             "a private repo: this PC makes its own key, waits until GitHub accepts it, then clones over SSH and keeps the key in the repo config", said[-500:])
+        t.ok(sum(1 for c in runner.cmds if c[0] == "ssh-keygen") == 1 and (home / ".ssh" / "id_ed25519_mice.pub").exists(),
+             "exactly one new key is made, in its own file")
+        t.ok("https://github.com/settings/ssh/new" in said and "ssh-ed25519 AAAAnew" in said,
+             "the person is shown the public key and the GitHub page where it is added", said[-600:])
+        t.ok(sum(1 for c in runner.cmds if "clone" in c and "All-Jao" in " ".join(c) and "https://" in " ".join(c)) == 1,
+             "a 401 is not retried over https (no pointless tries)")
+        code, runner, said, home = private_run("sshkeep", preexisting=True, accept_after=0)
+        t.ok(not any(c[0] == "ssh-keygen" for c in runner.cmds) and (home / ".ssh" / "id_ed25519_mice").read_text() == "PRIVATE-KEEP"
+             and "settings/ssh/new" not in said, "a key made on an earlier run is reused and never overwritten; no second sign-up")
+        for name, kw in (("sshnobody", {"yes": False}), ("sshoptout", {"signin": False})):
+            code, runner, said, home = private_run(name, **kw)
+            t.ok(code == 0 and not any(c[0] == "ssh-keygen" for c in runner.cmds) and "git clone https://github.com/Kittifirst/All-Jao-Games.git" in said
+                 and not (home / ".ssh").exists(), "with nobody at the screen (or --no-signin) no key is made; the message tells how to do it by hand (%s)" % name, said[-300:])
+        code, runner, said, home = private_run("sshlate", accept_after=10 ** 6, wait=0)
+        t.ok(code == 0 and not any("git@github.com" in " ".join(c) and "clone" in c for c in runner.cmds),
+             "a key never added: the app is skipped, the rest installs, the run still ends well", said[-300:])
+        t.ok("settings/ssh/new" in said and "รัน" in said.split("settings/ssh/new")[-1], "the skip message says what to do next", said[-300:])
+
         # setup fails after a good clone: still no hub tile for it
         ctx, runner, dl, out = setup("setupfail", fail=("-Mode",))
         Installer(ctx).run()

@@ -85,7 +85,10 @@
 
   // Cloning a friend's repo (public or private): never wait on a hidden sign-in window (a NUC waited 18 minutes,
   // 2026-12-02), end a stalled link after lowSpeedSeconds, try a few times for a network blip.
-  "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30 },
+  "friendGit": { "tries": 3, "retrySeconds": 10, "cloneSeconds": 600, "lowSpeedBytes": 1000, "lowSpeedSeconds": 30,
+                 // a private repo answers 401/403, "Repository not found" or asks for a user name: then this PC makes its OWN SSH key, once, after the public apps (user 2026-12-02: never copy the personal key)
+                 "authPattern": "401|403|could not read (Username|Password)|Authentication failed|Repository not found|terminal prompts disabled",
+                 "ssh": { "keyName": "id_ed25519_mice", "newKeyUrl": "https://github.com/settings/ssh/new", "waitSeconds": 900, "pollSeconds": 10 } },
 
   // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },

@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 from .context import Abort, Skip, CODE
+from .gitkey import GithubKey
 
 REGISTRY = {}
 
@@ -467,6 +468,10 @@ class SpeechModels(Step):
             raise Abort("speech_failed", why=self.tail(res))
 
 
+class NeedsSignin(Abort):
+    """The clone was refused for lack of a GitHub login (private repository)."""
+
+
 @step
 class FriendApps(Step):
     name = "friend_apps"
@@ -476,10 +481,21 @@ class FriendApps(Step):
         if not c.opt.friend_apps:
             raise Skip("skip_not_needed")
         env = c.path_env()
-        done, failed = [], []
+        done, failed, private = [], [], []
         for app in self.cfg["friendApps"]:
             try:
                 self.one(app, env)
+                done.append(app["name"])
+            except NeedsSignin as e:
+                private.append((app, e))                    # decided after the public ones are done, so nobody waits for a window
+            except Abort as e:
+                failed.append(app["name"])
+                self.warn(e.key, **e.words)
+        for app, first in private:
+            try:
+                if not self.can_signin():
+                    raise first
+                self.one(app, env, signin=True, first=first)
                 done.append(app["name"])
             except Abort as e:
                 failed.append(app["name"])
@@ -489,7 +505,12 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
-    def one(self, app, env):
+    def can_signin(self):
+        """Adding a key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
+        chooser = self.ctx.chooser
+        return bool(self.ctx.opt.signin and chooser and chooser.interactive())
+
+    def one(self, app, env, signin=False, first=None):
         c = self.ctx
         folder = c.root / app["folder"]
         git = shutil.which("git")
@@ -499,7 +520,7 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
-            self.clone(git, app, folder, env)
+            self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
@@ -542,10 +563,33 @@ class FriendApps(Step):
             res = self.sh(cmd, env=env, timeout=g["cloneSeconds"])
             if res.ok:
                 return
+            if re.search(g["authPattern"], res.out, re.I):   # a private repo: trying again will not help, signing in will
+                raise NeedsSignin("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
             if n < g["tries"]:
                 self.ctx.say.raw(self.ctx.say.text("friend_retry", n=n + 1, tries=g["tries"]))
                 time.sleep(g["retrySeconds"])
         raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
+
+    def ssh_clone(self, git, app, folder, env, first):
+        """A private repo: this PC gets its own SSH key, the person adds it on GitHub once, then the clone goes over SSH."""
+        g = self.cfg["friendGit"]
+        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows)
+        url = key.ssh_url(app["repo"])
+        if not url:
+            raise first
+        if not key.make():
+            raise Abort("friend_nossh", app=app["name"])
+        if not key.accepted():
+            self.say("friend_sshkey", app=app["name"], url=g["ssh"]["newKeyUrl"], pub=key.public(),
+                     host=socket.gethostname(), minutes=max(1, g["ssh"]["waitSeconds"] // 60))
+            key.open_page()
+            if not key.wait():
+                raise Abort("friend_sshwait", app=app["name"], url=g["ssh"]["newKeyUrl"])
+            self.say("friend_sshok")
+        cmd = [git, "-c", "core.sshCommand=" + key.ssh_command(), "clone", "--depth", "1", url, str(folder)]
+        res = self.sh(cmd, env=dict(env, GIT_TERMINAL_PROMPT="0"), timeout=g["cloneSeconds"])
+        if not res.ok:
+            raise Abort("friend_clone", app=app["name"], why=self.tail(res, 3), repo=app["repo"], folder=str(folder))
 
     def ensure_python(self, app, env):
         """Reconize's own setup looks for `py -3.13` (64-bit) only; put that Python there when it is missing."""

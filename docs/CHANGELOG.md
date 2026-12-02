@@ -38,6 +38,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- A private friend app (All-Jao) installs after one step: this PC makes its own SSH key, you paste it on GitHub once — `installer`
+  - *Problem:* All-Jao-Games is private; on a new PC the install could only skip it, and sharing the owner's own SSH key to other machines is unsafe.
+  - *Method:* after the public apps, the installer makes a new ed25519 key for this PC (own file, never overwrites one), shows the public half, opens github.com/settings/ssh/new, waits until `ssh -T` accepts it, then clones over SSH (key kept in the repo config). Nobody at the screen or --no-signin: skipped with the manual steps.
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.

@@ -35,6 +35,7 @@ def build(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--profile", default=os.environ.get("MICE_PROFILE", ""),
                     help="kind of PC (config/install_profiles.json ids) or auto; without it a person is asked, nobody there = auto")
+    ap.add_argument("--no-signin", action="store_true", help="never open a GitHub sign-in window for a private friend repo")
     ap.add_argument("--ask-profile", action="store_true", help="ask for the kind of PC again even if one was chosen before")
     ap.add_argument("--list-profiles", action="store_true", help="print the kinds of PC and what each installs, then stop")
     ap.add_argument("--hub-port", type=int, default=0, help="the hub's port when not 8642 (tests); shortcuts and auto-start carry it")
@@ -50,7 +51,7 @@ def build(argv=None):
                   dry_run=a.dry_run, autostart=not a.no_autostart, keep_awake=not a.no_keep_awake,
                   friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start,
                   hub_port=a.hub_port or None, task_name=a.task_name,
-                  profile=a.profile, ask_profile=a.ask_profile)
+                  profile=a.profile, ask_profile=a.ask_profile, signin=not a.no_signin)
     # the code lives in <root>\mice_system; run from somewhere else (a checkout) and its parent is the root
     root = Path(a.root) if a.root else (CODE.parent if CODE.name == config["ourFolder"] else Path(config["defaultRoot"]))
     # installing from a checkout that is not <root>\\mice_system: that checkout IS our folder
