@@ -9,6 +9,7 @@ TOOLS = Path(__file__).resolve().parent.parent
 CODE = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import registry  # noqa: E402
+from .profiles import Profiles  # noqa: E402
 
 TEXT = CODE / "config" / "install_text.json"
 
@@ -107,12 +108,15 @@ class Options:
         self.allow_non_windows = bool(kw.get("allow_non_windows"))
         self.task_name = kw.get("task_name") or ""
         self.hub_port = kw.get("hub_port")                 # tests: a spare port
+        self.profile = kw.get("profile") or ""             # a profile id, or "auto"/"" to take the suggestion
+        self.ask_profile = bool(kw.get("ask_profile"))     # show the menu again even if a choice was saved
 
 
 class Context:
     """Paths + config + the doers. A test builds one with fakes for runner, downloader and net."""
 
-    def __init__(self, root, config, options, say, runner, downloader, net, hardware, python=None, is_windows=None, ours=None):
+    def __init__(self, root, config, options, say, runner, downloader, net, hardware, python=None, is_windows=None, ours=None,
+                 chooser=None, profiles=None):
         self.root = Path(root)
         self.config = config
         self.opt = options
@@ -129,6 +133,9 @@ class Context:
         self.venv = self.local / "venv"
         self.facts = {}                                    # what earlier steps learned (hardware, node dir ...)
         self.notes = []                                    # lines for the final summary (passwords, skipped apps)
+        self.chooser = chooser                             # asks the person (None: nobody is asked)
+        self.profiles = profiles or Profiles(CODE, self.local / "install_profile.json")   # the kinds of PC (config/install_profiles.json)
+        self.profile = None                                # the chosen profile entry (set by the hardware step)
 
     # ---- paths used by several steps ----------------------------------------------------------
     @property
@@ -142,6 +149,13 @@ class Context:
     @property
     def hub_port(self):
         return int(self.opt.hub_port or self.config.get("hubPort", 8642))
+
+    def current_profile(self):
+        """The chosen kind of PC: this run's choice, else the one saved last time (a run with --only skips the choosing)."""
+        if self.profile:
+            return self.profile
+        pid = self.profiles.saved()
+        return self.profiles.get(pid) if pid else None
 
     def port_args(self):
         """['--port', 'N'] for the supervisor when this install uses another hub port than the default."""

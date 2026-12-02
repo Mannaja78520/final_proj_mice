@@ -601,7 +601,7 @@ The timestamp is when the status last changed — when a task was picked up, or
 when it landed.</p>
 
 <pre id="state"><code>STATE
-# RUNNING: QC finished: 233 passed, 0 failed, started 2026-12-02 02:09
+# RUNNING: QC finished: 142 passed, 0 failed, started 2026-12-02 02:15
 
 # A0  Groundwork — the duplication that makes every later area harder
 A0-1: done 2026-08-18  — this file
@@ -1681,6 +1681,8 @@ A57-1: doing  2026-11-23 04:02  agent=claude:11230402-8826  — User 2026-11-23:
 # A58  No graphics card: a NUC runs everything (MSI Cubi NUC AI, Core Ultra 7 155H)
 A58-1: done   2026-12-02 01:00  agent=claude:crppy6  — NUC/no-GPU (user 2026-12-02 01:25 Thai: make it work without problems, as much as possible): Voice wait per PC speed, iGPU vs CPU measured for Ollama, face app below normal, no idle CPU backup, NPU/iGPU for hearing + faces
 A58-2: done   2026-12-02 02:09  agent=claude:crppy6  — Coordinator 2026-12-02: make Thai STT on the NPU/iGPU match current accuracy (fp16/int8/exports/GenAI); turn on automatically only where it measures equal on the same test set; max 3 rounds, stop if gain < 2%
+# A59  Friend apps: adapt to their updates
+A59-1: doing  2026-12-02 02:15  agent=claude:12011603-2dc2  — User 2026-12-01: friend updated git, pull again and adapt mice_system to Face_Regonize update (hub env, tested-with, robot-hub account), All-Jao game list, Photobooth hub camera branch, friend status .md
 web-apps: done   2026-12-01 18:30  agent=claude:12011746-5554  — User 2026-12-01: open friend's deployed site (APOE) from our hub, support deployed self-updating web apps; say no internet plainly; offline apps open as usual; checkable
 
 END</code></pre>

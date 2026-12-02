@@ -44,7 +44,7 @@
       // forwarded to their server.cjs; the root paths are the ones their own
       // scripts call (shared-store.js:16,56, hub-integration.js:23)
       "proxy": "http://127.0.0.1:4173",
-      "proxy_paths": ["/api/state/", "/api/versions", "/api/gacha/events"],
+      "proxy_paths": ["/api/state/", "/api/versions", "/api/gacha/events", "/api/games"],
       "inject": "/app/all-jao/link.js",
       "watch": [
         // The friend fires `alljao:win` in every game since their G1 (2026-11-05,
@@ -147,10 +147,31 @@
     // dummy*). The hub refuses a folder whose path holds a word listed here.
     "folder": "{parent}/Face_Regonize",
     "detect": ["Start Reconize.vbs", "backend", "frontend"],
-    // The commit of theirs Mice was last checked against: the folder was put
-    // back on it on 2026-09-29 (thread "Fix Face_Regonize git pull"). A newer
-    // one is only REPORTED on the Reconize screen (A9) - nothing turns off.
-    "testedWith": ["f27a9d5"],
+    // The commit of theirs Mice was last checked against. A newer one is only
+    // REPORTED on the Reconize screen (A9) - nothing turns off. 46e958b =
+    // their 2026-12-01 head (hub cameras, GPU queue, hybrid embedding, phone
+    // layout, machine account); read against our hub 2026-12-01.
+    "testedWith": ["46e958b"],
+
+    // THEIR SWITCHES THAT KEEP OUR SIDE OF THE LINK (2026-12-01). All three
+    // are off in their app until set, so nothing was using what we built:
+    //  MICE_HUB_URL        the CCTV page lists this hub's cameras and relays
+    //                      the hub's one open camera instead of opening it again
+    //                      (Windows lets one program hold a camera)
+    //  MICE_HUB_GPU_LEASE  their background face work (event photos, video,
+    //                      import) waits for a place in the hub's GPU queue,
+    //                      so Voice never waits behind it; fails open
+    //  RECONIZE_HYBRID_EMBED  batch-8 embedding for 3+ faces on a second
+    //                      session (+0.33 GB VRAM, only if the card is CUDA and
+    //                      has room); measured here: look p95 665 -> 64 ms with
+    //                      Voice + cameras running (docs/friend/).
+    // Passed by the hub when IT starts Reconize (partner_launch.child_env);
+    // a Windows environment variable of the same name wins. "{hub}" = this hub.
+    "env": {
+      "MICE_HUB_URL": "{hub}",
+      "MICE_HUB_GPU_LEASE": "1",
+      "RECONIZE_HYBRID_EMBED": "1"
+    },
     "refuseFolders": ["dummy"],
 
     // Their dev server listens on this PC only; this opens it to phones on the

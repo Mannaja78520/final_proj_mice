@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Compare CPU-only MoE models for Thai Voice — `voice`
+- Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
+  - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
+  - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
 - Face recognition can run on the Intel NPU / built-in GPU, chosen per PC only where it measured as accurate — `faces`
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
@@ -18,6 +22,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+
+**Fixed**
+
+- Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
 
 ## 2026-12-01
 
@@ -55,6 +63,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* every page poll after a list's shelf life (boards 10 s, cables 8 s, webcams 60 s) waited the whole re-scan; starting a show read the same list.
   - *Method:* show the last list at once and re-scan once in the background; other PCs' hubs are asked together, not one by one.
   - *Numbers:* hub alone, polls every 0.5 s for 45 s: /api/modules p95 7296 -> 7 ms, /api/cameras p95 7265 -> 4.5 ms, p50 58 -> 2.3 ms. Tested against fakes, not real boards.
+- Reconize's hub link is switched on when MICE starts it: hub cameras, a place in the GPU queue, faster face matching; the 'updated since tested' notice is cleared for the friend's new version — `hub`
+  - *Problem:* the friend's 2026-12-01 Reconize can use our camera sharing and GPU queue and can match several faces faster, but all three are off until someone sets them, so nothing used them; the Reconize screen also said "updated since tested" since September, and a new Reconize install has no admin/admin123 for our watcher to log in with.
+  - *Method:* partners.json `env` is passed to Reconize when the hub starts it (a Windows variable of the same name wins); tested-with moved to their head 46e958b; the watcher reports which account it uses and, when the factory login is refused, says to make their robot-hub account.
+  - *Numbers:* not measured on real hardware yet; fakes only (their own measurement with the hub's queue: look p95 665 -> 64 ms, docs/friend/friend_requests_to_send_2026-11-26.md).
+- Prize games say themselves where their result and player name are: a new or changed All-Jao game needs no edit in the hub — `hub`
+  - *Problem:* the hub kept a line per game (where its result is) and guessed which wheel slices give nothing, and the memory game had no player name.
+  - *Method:* the game now serves its own list (games.json at /api/games: result path, name box or field, no-prize ids); the hub reads it and falls back to its own lines; the memory game got a name box. Made on the friend's branch mice-hub-fields with the user's permission (2026-12-01).
+  - *Numbers:* fakes only (check_game_prize in a real browser; the game's 28 own tests pass); not tried with the real game on the PC yet.
 
 **Fixed**
 

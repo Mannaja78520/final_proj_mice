@@ -1129,3 +1129,171 @@ NVIDIA skipped). With CUDA hidden, OpenVINO names the devices differently ("GPU"
 (4 min, same verdict: 2.88 vs 7.40 s), as a PC without NVIDIA would. Then 3 real /transcribe calls: 3.42 s (incl. load), 2.14, 2.03 s,
 resident device openvino:GPU fp16, text "เดินตรงไปจะเห็นป้ายห้องน้ำทางซ้ายครับ" every time (the CPU path wrote "ป้า"). Normal start afterwards: CUDA fp16 as before.
 Full QC on the branch: 11445 passed, 1 failed (check_voice_first_sentence, fails on main too).
+
+## 2026-12-02 CPU-only MoE for Thai Voice (NUC_H emulation)
+
+Keep Typhoon 2.5 4B as the shipped Voice model. The 30B MoE finished the 15 Thai answers 51% sooner at the median, but gave more wrong facts.
+LFM2 decoded faster and gave much weaker Thai answers. One round resolved both decisions.
+
+**Setup.** Core Ultra 9 275HX, 31.4 GiB, NUC_H affinity mask `0x3FFF` (6P+8E), BelowNormal priority.
+A task-only instance of Ollama 0.34.2 on `127.0.0.2:11435` ran through `tools/ollama_serve.py` with `OLLAMA_LLM_LIBRARY=cpu`.
+The llama-server logs show 14 threads and zero GPU layers. The Ollama running-model API reported zero VRAM for all three models.
+Weights were on D:. One model was loaded at a time and the shared `BENCH_LOCK` was held through the whole run.
+The two cached 30B Q4_K_M weights were 17.3 GiB each, above the 7.6–10.6 GiB free in preflight and immediately before loads.
+The Thai-trained 30B uses the IQ2_XXS weights from the linked quant and the same chat template as the cached Typhoon 30B.
+LFM2-8B-A1B is a smaller non-reasoning MoE whose model card does not list Thai. [Typhoon quant](https://huggingface.co/mradermacher/typhoon2.5-qwen3-30b-a3b-i1-GGUF/tree/ca2ff056890e51c001c907adc040c6e7a8ce3b28) · [LFM2 tag](https://ollama.com/maternion/lfm2:8b)
+
+**Protocol.** Reused the November 4 Voice fixture's 15 Thai questions, FAQ prompt and 2/1/0 manual grade. Also replayed the first five Thai
+`perf_turn.py` questions used by the earlier NUC timing script, with the Voice system prompt captured in `think_prompts.jsonl`.
+The second prompt uses a female voice, so its expected ending is ค่ะ. All three models used temperature 0, `think=false`, context 2048,
+96 output tokens, q8_0 KV cache and the same order. A single warm-up per model included cold load. First token means the first streamed answer
+text. Write speed uses Ollama's decode counters. Total runs from request start to stream end. One wrong-language retry was available and none fired.
+
+| 15 Thai quality prompts, p50 | First token s | Write tok/s | Total s | Output tokens | Cold load + warm-up s | llama CPU buffers GiB | Lowest available PC RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B Q4_K_M (18f20c407594) | 0.31 | 7.61 | 2.37 | 16 | 13.66 | 2.55 | 7.83 |
+| LFM2 8B-A1B Q4_K_M (66cb8a6af115) | 2.79 | 25.71 | 6.39 | 96 | 24.92 | 4.76 | 5.58 |
+| Typhoon 2.5 30B-A3B IQ2_XXS (c8eeed394acb) | 0.32 | 21.70 | 1.15 | 17 | 16.49 | 7.80 | 4.00 |
+
+RAM is the sum of llama-server's logged CPU model, KV, recurrent, compute and output buffers. System available RAM is the minimum
+sampled at completed requests and warm-up. It includes the effects of other processes and can vary with their activity. The Voice
+helper was resident at about 0.9 GiB. Face-related processes were present at about 0.04 GiB, and no concurrent face loop was driven.
+The earlier fully warmed Voice helper used 5.6–6.0 GB and Face used about 0.65 GB. On this host's background workload, the remaining
+4.00 GiB with the 30B model would leave too little room for those warmer services. This run does not establish loaded Voice + Face fit.
+
+| Five Voice turn questions, p50 | First token s | Write tok/s | Total s | Output tokens | Ends ค่ะ |
+|---|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 0.45 | 7.33 | 7.37 | 45 | 5/5 |
+| LFM2 8B-A1B | 2.85 | 26.57 | 6.57 | 96 | 0/5 |
+| Typhoon 2.5 30B-A3B | 0.47 | 21.17 | 2.18 | 38 | 5/5 |
+
+| Thai quality (15 prompts) | Score /30 | Exact FAQ facts /5 | Ends ครับ /15 | Invented venue facts or rules | Reached 96-token cap |
+|---|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 22 | 5 | 15 | 2 | 0 |
+| LFM2 8B-A1B | 5 | 3 | 4 | 1 | 12 |
+| Typhoon 2.5 30B-A3B IQ2_XXS | 16 | 4 | 14 | 4 | 1 |
+
+One manual rubric applied to all answers. A grade of 2 means right, 1 means weak or incomplete, and 0 means wrong or invented.
+Exact FAQ facts score the requested detail even if the answer has a weak ending. Invented claims count concrete unsupported or
+contradicted venue facts or rules. The baseline invented a café location and denied photos without a stated rule. LFM2 copied FAQ
+fragments into unrelated replies, directed a meeting-room visitor to the restroom, and hit the cap in 12 of 15 quality replies.
+Typhoon 30B said the venue opens Saturday, invented a café location and 200-baht entry price, and gave restroom directions for the
+meeting room. Typhoon 4B also invented a café floor on the separate five-question turn set.
+
+**28 W Core Ultra 7 155H estimate.** Per the NUC record above, use the upper halves of the 155H ranges for dual-channel DDR5.
+First-token and other non-decode time scale by 1.425–1.60, and decode time by 1.10–1.20. Total ranges rescale each row before taking
+the median. Model loading, power draw, sustained clocks, real 28 W MSI hardware, fully warmed concurrent Voice + Face, microphone
+and end-to-end speech were not measured. The prior 14.9–16.1 tok/s 4B record is a separate run. This round compares models only within
+its shared settings.
+
+| 28 W estimate | Quality set first token s | Write tok/s | Total s | Turn set first token s | Write tok/s | Total s |
+|---|---:|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 0.45–0.50 | 6.34–6.92 | 2.70–2.96 | 0.65–0.73 | 6.11–6.66 | 8.28–9.06 |
+| LFM2 8B-A1B | 3.98–4.47 | 21.42–23.37 | 7.92–8.77 | 4.06–4.56 | 22.14–24.16 | 8.15–9.03 |
+| Typhoon 2.5 30B-A3B | 0.45–0.50 | 18.09–19.73 | 1.37–1.51 | 0.67–0.75 | 17.64–19.24 | 2.54–2.79 |
+
+<details>
+<summary>Per-question timings and quality grades</summary>
+
+Each cell gives first token seconds / write tokens per second / total seconds / quality grade (Thai quality set only).
+
+| Question | Typhoon 2.5 4B | LFM2 8B-A1B | Typhoon 2.5 30B-A3B IQ2_XXS |
+|---|---:|---:|---:|
+| th01 | 0.29 / 7.6 / 2.79 / 2 | 3.33 / 19.2 / 5.20 / 2 | 0.32 / 20.8 / 1.66 / 2 |
+| th02 | 0.34 / 7.5 / 2.34 / 2 | 3.25 / 18.1 / 8.48 / 1 | 0.27 / 21.0 / 1.79 / 2 |
+| th03 | 0.33 / 7.9 / 2.60 / 2 | 3.09 / 24.8 / 5.30 / 0 | 0.28 / 20.9 / 4.86 / 0 |
+| th04 | 0.27 / 7.6 / 2.24 / 2 | 2.79 / 21.1 / 4.22 / 2 | 0.27 / 22.1 / 0.94 / 2 |
+| th05 | 0.29 / 7.7 / 2.37 / 2 | 2.80 / 22.0 / 7.11 / 0 | 0.27 / 22.6 / 0.98 / 2 |
+| th06 | 0.31 / 7.7 / 1.62 / 2 | 2.76 / 25.4 / 6.49 / 0 | 0.26 / 22.7 / 0.83 / 0 |
+| th07 | 0.43 / 7.2 / 6.83 / 2 | 3.03 / 27.2 / 6.52 / 0 | 0.44 / 21.4 / 2.36 / 2 |
+| th08 | 0.30 / 7.2 / 3.75 / 0 | 2.70 / 25.4 / 6.43 / 0 | 0.32 / 22.3 / 0.94 / 0 |
+| th09 | 0.30 / 8.4 / 1.02 / 1 | 2.77 / 26.3 / 6.39 / 0 | 0.35 / 21.3 / 1.15 / 0 |
+| th10 | 0.34 / 7.2 / 5.75 / 1 | 2.58 / 26.5 / 6.17 / 0 | 0.40 / 22.7 / 0.88 / 2 |
+| th11 | 0.28 / 7.8 / 1.18 / 2 | 2.65 / 27.1 / 6.16 / 0 | 0.26 / 21.1 / 1.20 / 1 |
+| th12 | 0.32 / 7.5 / 2.46 / 0 | 2.76 / 25.7 / 6.45 / 0 | 0.33 / 21.7 / 1.07 / 1 |
+| th13 | 0.32 / 7.9 / 1.46 / 1 | 2.86 / 26.9 / 6.37 / 0 | 0.33 / 22.3 / 0.91 / 1 |
+| th14 | 0.32 / 8.3 / 1.05 / 1 | 2.82 / 26.5 / 6.41 / 0 | 0.36 / 22.1 / 1.22 / 0 |
+| th15 | 0.28 / 7.1 / 4.78 / 2 | 2.79 / 26.4 / 6.38 / 0 | 0.28 / 21.3 / 2.96 / 1 |
+| turn01 | 5.09 / 7.0 / 9.09 | 8.95 / 26.6 / 12.52 | 4.45 / 21.1 / 7.95 |
+| turn02 | 0.45 / 7.3 / 8.09 | 2.84 / 27.0 / 6.36 | 0.47 / 21.1 / 2.09 |
+| turn03 | 0.53 / 6.9 / 7.37 | 2.89 / 25.8 / 6.57 | 0.49 / 21.2 / 2.34 |
+| turn04 | 0.37 / 7.4 / 5.10 | 2.85 / 25.0 / 6.64 | 0.42 / 21.9 / 1.15 |
+| turn05 | 0.38 / 7.6 / 6.27 | 2.75 / 27.9 / 6.15 | 0.42 / 21.5 / 2.18 |
+
+</details>
+
+Raw streams, answer text, model metadata, memory samples and server logs are retained locally under the benchmark worktree's
+`.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
+`ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.
+
+## 2026-12-02 Face on the NPU: where should detection and embedding run? (PC with RTX, iGPU and NPU)
+
+Question (user): can the NPU do the face recognition, so the RTX and the RAM can do other jobs; which is better in speed, power and accuracy.
+Answer: **detect on the Intel iGPU and embed on the NPU, chosen per PC by `tools/face_ov_bench.py auto`**, because it is as accurate as CUDA,
+not slower under load, and frees 723 MB VRAM and the RTX. Opt-in; the friend's CUDA/CPU path is unchanged when it is off.
+Core Ultra 9 275HX (24 cores), RTX 5070 Ti Laptop 12 GB (free, 0 % util, 1163 MiB before each run), Arc iGPU, NPU driver 32.0.100.4778,
+OpenVINO 2026.5.0, onnxruntime 1.29 CUDA, 31.4 GiB RAM, BelowNormal priority, one timing run at a time (BENCH_LOCK). A game was running during the first
+runs (RTX 14-20 % busy): those rows are kept in `.local/face/withgame/` and were all re-measured with the GPU free; the iGPU embed number was also
+disturbed by the desktop (33 ms with the game, 8.2 ms free). The NPU never moved.
+
+**What the friend's engine does** (Face_Regonize `backend/app/face_recognition/engine.py:161,174,219`): insightface buffalo_l, det_10g fixed at **320x320**,
+w600k_r50 at 112x112, onnxruntime only. It does not follow the camera size: the hub's ffmpeg gives 640 px frames (`config/cameras.json` scale=640, fps=10) and
+insightface letterboxes any frame into 320x320 (`retinaface.py _detect_candidates`), so a 640x360 frame is shrunk 2x before detection (a 1080p camera 6x).
+
+**Method.** `apps/faces/ov_session.py` (class OVSession) looks like an `onnxruntime.InferenceSession` (get_inputs/get_outputs/run/get_providers/set_providers, a lock,
+static shape, per device and shape kernel cache) and runs the same onnx files on OpenVINO CPU / GPU.0 / NPU; the hook in the engine is one call after `prepare()`, active only
+if `MICE_FACE_OV` names the folder (local branch `mice/npu-face-hook` in Face_Regonize, not pushed). `config/face_openvino.json` holds the tolerance. Accuracy set: the 126 registered people
+(their stored embedding = gallery) x 4 camera-like variants (clean, jpeg+downscale, dark+noise, blur) = 504 queries, plus leave-one-out strangers. Tolerance (user 2026-12-02): identity rate
+-0.5 points, wrong-person matches never more, faces found -1 per 100, cosine mean >= 0.98.
+
+**Accuracy** (504 queries, threshold 0.45; identical on every engine): identity 99.21 %, wrong-person matches 3, strangers matched (leave-one-out) 11, faces found 504/504.
+Embedding cosine vs CUDA: OpenVINO CPU 0.99998, NPU 0.99985, iGPU 0.9992 (min 0.949, a blurred photo), iGPU det + NPU embed 0.9992. Box IoU 0.996-0.9999. All inside the tolerance.
+
+**Speed, one face, warm, p50 / p95 ms (free GPU)**
+
+| model | RTX ORT CUDA | iGPU | NPU | CPU ORT (24 threads) | OpenVINO CPU |
+|---|---|---|---|---|---|
+| det_10g 320 | 6.1 / 7.7 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 | 17.2 / 21.8 |
+| det_10g 640 | 6.7 / 8.8 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 | 59.6 / 67.5 |
+| w600k_r50 112 | 5.2 / 8.0 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 | 33.9 / 38.5 |
+
+Whole step (det 320 + embed + all faces), 504 queries: RTX 20.0 / 23.5 / 31.2 (p50/p95/p99), iGPU det + NPU embed 15.0 / 18.7 / 22.6, iGPU all 15.9 / 18.9 / 24.4, NPU all 39.0 / 40.8 / 46.1,
+OpenVINO CPU 59.8 / 69.2, onnxruntime CPU 434 / 520 (24 threads oversubscribe: the friend ships it so).
+
+**With the other apps running** (face at the hub's 10/s for 40 s beside two saturating RTX loops standing in for the LLM and the Voice, 2 busy CPU threads; synthetic, not the real Ollama/Voice): step p50 / p95 / p99:
+RTX all 31.9 / 35.4 / 47.0, **iGPU det + NPU embed 22.8 / 24.1 / 36.4**, iGPU all 19.1 / 21.1 / 26.3, NPU all 60.0 / 63.9 / 71.1, RTX det + NPU embed 39.7 / 52.9 / 60.1, OpenVINO CPU 78.9 / 86.4.
+NUC-like synthetic load (iGPU saturated, 8 CPU burners, mask 0x3FFF = 6P+8E, with the game on): ORT CPU step p95 5.2 s, OpenVINO CPU 0.8 s, iGPU det + NPU embed 75 ms, iGPU all 102 ms, NPU all 106 ms: on a PC with no NVIDIA card the split is 70x faster than what the friend ships.
+Untested on the real 155H NUC; the load generators are stand-ins (the Whisper OpenVINO export is not on this PC).
+
+**Power and memory** (measured: nvidia-smi power.draw, Windows Energy Meter RAPL package power, 15 s burst of back-to-back frames; idle package ~7.7 W, idle GPU ~4.7 W):
+| path | frames/s | package W | RTX W | joules per frame (pkg + RTX) | VRAM | process RSS |
+|---|---|---|---|---|---|---|
+| RTX all (today) | 53 | 14.1 | 51.6 | 1.2 | +723 MB | 1161 MB |
+| iGPU det + NPU embed | 67 | 13.4 | 5.0 (idle) | 0.28 | 0 | 496 MB |
+| iGPU all | 62 | 16.0 | 5.1 | 0.34 | 0 | 426 MB |
+| NPU all | 26 | 21.1 | 5.1 | 1.0 | 0 | 345 MB |
+| OpenVINO CPU | 17 | 28.7 | 5.1 | 2.0 | 0 | 612 MB |
+| ONNX CPU | 2.2 | 14.9 | 4.8 | 8.8 | 0 | 320 MB |
+Package watts include the iGPU and NPU (one chip). The embed model alone on the NPU is as fast as the RTX (4.7 vs 5.2 ms) at a fraction of the power; the NPU is slow at detection (29 ms at 320), so detection goes to the iGPU.
+
+**Detection size** (125 people dropped into a 640x360 frame, face width in px; faces found of 125 at det 320 / 480 / 640; same on RTX, iGPU, NPU): 12 px 3 / 58 / 107, 16 px 32 / 87 / 115, 20 px 68 / 109 / 122, 24 px 80 / 119 / 123, 32 px 102 / 122 / 123, 48 px and up 123. Correct person at 12 px: 0 / 31 / 62.
+No new wrong-person match (1 in every column from 24 px, same photo). Step on the RTX 14.2 / 19.8 / 25.3 ms. At 320 a face under ~32 px (5 % of the frame width) is mostly missed; 640 finds faces 12 px wide. `config/face_openvino.json detSize` stays 320 (friend's default); 480/640 is the opt-in trade.
+
+**Many cameras** (N cameras x 10 fps x 640x360, one ~60 px face per frame, a camera keeps only its newest frame; sustains = under 1 % dropped and p95 <= 200 ms; max of 1/2/4/8):
+| mix | det 320 | det 640 |
+|---|---|---|
+| RTX all (today) | 4 | 2 |
+| RTX det + NPU embed | 2 | 2 |
+| iGPU det + NPU embed | 4 | 2 |
+| iGPU all | 4 | 2 |
+| NPU all | 2 | 0 |
+| OpenVINO CPU / ONNX CPU | 1 / 0 | 0 / 0 |
+| **spread: RTX lane + iGPU-det/NPU-embed lane** | **8+ (p95 25 ms)** | **4 (p95 40 ms)** |
+One pipeline serves about 45-55 frames/s; two lanes side by side double it and use the RTX only half. Wiring a second OpenVINO lane into the friend's engine is not done (its provider check falls back to shared mode when the provider is not CUDA/CPU).
+
+**Router** (`tools/face_ov_bench.py auto`, verdict `.local/face/face_openvino.json`, reason logged to `.local/face/face_openvino.log`): measures every engine alone (accuracy + load), picks per stage the lowest p95 under load,
+with devices within 10 % counted equal and the one that frees most winning (`freeOrder` NPU > iGPU > CUDA > CPU), verifies the pair, then `ov_session.decide()`: a pair is used only if accuracy is inside the tolerance AND its p95 under load is not worse than today's.
+Refuses to save while a foreign program uses > 20 % of the NVIDIA GPU. The verdict holds only for the same OpenVINO version, devices, drivers and det size. This PC: iGPU det + NPU embed (p95 24.1 vs 35.4 ms), reason in the log.
+Through the friend's real engine (`engine.detect_faces`, hook on): same 6 faces on a test photo, cosine >= 0.9995, 47.7 vs 69.3 ms. QC `check_face_openvino`; 6/6 sabotages caught.
+Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202); the staged multi-camera pipeline.
+Gemini 4 Neon review (applied): a lock around the single OpenVINO request, empty batch / wrong shape raise, strict output-name mapping, kernel cache per device and shape.

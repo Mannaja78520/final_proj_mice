@@ -18,6 +18,7 @@ WHAT THIS HOLDS
   * the page's button calls the route rather than only opening a tab.
 """
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -127,6 +128,55 @@ def run(t):
                 proc.kill()
             proc.wait(10)
         PL._memo_path(pid).unlink(missing_ok=True)
+
+    # ---- THEIR SWITCHES (2026-12-01): `env` in partners.json --------------
+    # Reconize's hub cameras, GPU queue and hybrid embedding are all OFF in
+    # their app until an environment variable says so; the hub says so when it
+    # starts them. Asserted on what the CHILD saw, not on the config.
+    env = rec.get("env") or {}
+    t.ok(env.get("MICE_HUB_URL") == "{hub}" and env.get("MICE_HUB_GPU_LEASE") == "1"
+         and "RECONIZE_HYBRID_EMBED" in env,
+         "Reconize's entry switches on the hub cameras, the GPU queue and hybrid embedding", env)
+    t.ok(PL.child_env({"env": {}}) is None and PL.child_env({}) is None,
+         "no env in the entry = the child gets the hub's own environment, untouched")
+    PL.set_hub_port(18642)
+    keep = "QC_PARTNER_ENV_KEEP"
+    os.environ[keep] = "from-windows"
+    try:
+        got = PL.child_env({"env": {"QC_PARTNER_ENV_URL": "{hub}", keep: "from-config",
+                                    "_note": "never passed on"}})
+        t.eq(got.get("QC_PARTNER_ENV_URL"), "http://127.0.0.1:18642",
+             "{hub} becomes this hub's real address")
+        t.eq(got.get(keep), "from-windows",
+             "a variable already set in Windows wins, so one switch turns a feature off")
+        t.ok("_note" not in got, "keys starting with _ are notes and are not passed on")
+    finally:
+        os.environ.pop(keep, None)
+    out_file = tmp / "child_env.txt"
+    (tmp / "probe.py").write_bytes((
+        "import os\n"
+        "open(%r, 'w').write(os.environ.get('QC_PARTNER_ENV_URL', 'MISSING'))\n"
+        % str(out_file)).encode())
+    probe_id = "qc_env_%d" % port
+    probe = {"name": "QC env", "folder": str(tmp), "env": {"QC_PARTNER_ENV_URL": "{hub}"},
+             "launch": [{"cwd": "", "run": ['"%s"' % sys.executable, "probe.py"]}]}
+    try:
+        started = PL.start(probe_id, probe)
+        for _ in range(80):
+            if out_file.is_file() and out_file.stat().st_size:
+                break
+            time.sleep(0.25)
+        t.ok(started.get("ok"), "the probe program starts", started)
+        t.eq(out_file.read_text() if out_file.is_file() else "no file",
+             "http://127.0.0.1:18642", "the started program really received the hub's address")
+    finally:
+        for key in [k for k in PL._procs if k[0] == probe_id]:
+            proc = PL._procs.pop(key)
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait(10)
+        PL._memo_path(probe_id).unlink(missing_ok=True)
+        PL.set_hub_port(8642)
 
     # ---- the route is gated, and the page uses it ----------------------
     # WHO MAY START ONE (user 2026-09-17: *why need to login first, it own app
