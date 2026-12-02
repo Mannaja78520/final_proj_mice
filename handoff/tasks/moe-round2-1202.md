@@ -15,7 +15,7 @@ Scoring check: say who/what scored 22/30 vs 16/30 (rule-based or judge; it was m
 Decision rule: switch the shipped default only if the MoE is BOTH faster AND equal or better in Thai by the blind scores; then as a config switch only. Otherwise keep Typhoon 4B and say why. Table to send to the coordinator: per quant: size GiB, RAM, first token, tok/s, total p50, quality score by each scorer, invented facts, agreement.
 
 ## Doing now
-Score the saved Round 3 answers, write the experiment record and verify the report. No additional inference rounds.
+Verify and publish the documentation-only report. Claim the shared QC slot only when the active drivers exit. No source or config change.
 ## Done
 - Recovered PR #305 raw evidence and harness. The 15-question fixture and five Voice turns used different system prompts within each model, identical across models. Voice already forbids invented venue facts but passes at most two nearest FAQs. BENCH_LOCK was held by the Face benchmark during preflight.
 - Completed blind re-score of saved PR #305 answers. Quality scores (4B/IQ2) manual 22/16 out of 30, rules 26/16 out of 30, Gemini 18/11 out of 28 (Wi-Fi excluded). Exact agreement on the common 28 answers: manual/rules 20, manual/Gemini 23, all three 18. Rules/Gemini agree on 28/38 across both sets. The first Gemini call lacked the shopping-center persona and was corrected and retained as invalid evidence.
@@ -24,18 +24,23 @@ Score the saved Round 3 answers, write the experiment record and verify the repo
 - Round 2 lock released. Official LF framing alone produced identical answers and prompt token counts on 20/20 IQ2 prompts. Sampling changed IQ2 from 16/30 to 12/30 with 4 inventions in both; the cap went from 1 to 0. Under the same sampling 4B scored 27/30 with 1 invention and IQ2 finished at 0.849 s versus 0.886 s for 4B.
 - Q3 import initially failed because Ollama's show API returned Jinja for an existing GGUF. The actual model manifest stores a Go template. Reusing that blob with the original SHA-verified GGUF imported successfully. No Q3 inference has run yet.
 - Recovered the original PR #305 runner from the prior Codex tool history after its worktree was removed. Both system prompt hashes and 12 saved question texts matched. Under BENCH_LOCK, completed the 33 remaining 4B cases. IQ2 was refused before load at 9,046,315,008 available bytes. Earlier Q3 was refused at 9,695,944,704 bytes. No more inference rounds.
+- Finished Round 3 rules and blind Gemini scoring on 4B only. 28/30 rules and 22/28 Gemini on the originals, one invention each. Rules and Gemini agree on 33/44 exact grades. Keep 4B. Added 145 per-answer measurement rows to the experiment record.
 ## Next
 - Record the scoring and raw timings in the experiment record. Run full QC before PR promotion once the shared QC slot is clear.
 ## Blocked
-- Q4_K_M and IQ4_XS need at least 18.78 and 16.74 GiB free under the benchmark load guard; neither fits the observed headroom. Q3_K_M needs 15.20 GiB free.
+- Higher-precision inference and paired Round 3 were blocked by the measured RAM guard. Other sessions have active QC drivers. No Voice fix or config switch qualified.
 ## Facts found
 - Original IQ2 tag template used `\r\r\n` at each boundary. The baseline tag and official tool-free template use one LF. The official 30B template contains no thinking mode. Blind judge logs and local score rules are in `.local/perf/moe-round2-1202/`.
-- Real plan A58-4 is owned by this session.
-- `apps/voice/answerer.py:390?511` builds the real Voice prompt. Prior private replay harness and raw streams live in worktree moe-cpu-1202 under `.local/perf/moe-cpu-1202/`.
+- Real plan A58-4 is owned by the current Codex thread. Voice builds the prompt in apps/voice/answerer.py.
+- Private evidence root .local/perf/moe-round2-1202 contains round1.jsonl, round2-template.jsonl, round2.jsonl, round3.jsonl, round3-resume.jsonl and parallel *-ollama.log server logs. Memory refusals are in round3-precision.jsonl and round3-resume.jsonl. Q3 import evidence is in import-Q3_K_M.log and Modelfile-Q3_K_M.
+- Scoring evidence is in score.py, agreement.py, corrected-blind-map.json, sampling-blind-map.json, grounding-blind-map.json and their corresponding *-gemini-*.out files. Raw prompts and answers remain local.
 ## Last commit
-c3e8e71f (Round 3 continuation intake)
+1171e77a (Round 3 continuation result)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| handoff/tasks/moe-round2-1202.md | Round 3 checkpoint | Doing | not run | this checkpoint |
+| handoff/tasks/moe-round2-1202.md | Record outcome and verification checkpoint | Doing | not run | this checkpoint |
+| docs/experiments/experiment-records.md | Round 1?3 results, scoring and raw counters | Draft | scoring recalculated, full QC not run | this checkpoint |
+| docs/CHANGELOG.md | Generated report entry | Draft | built, full QC not run | this checkpoint |
+| docs/changelog/entries/2026-12-02-thai-voice-moe-followup.md | Report entry | Draft | built, full QC not run | this checkpoint |
 ## Result

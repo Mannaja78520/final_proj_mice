@@ -1226,6 +1226,226 @@ Raw streams, answer text, model metadata, memory samples and server logs are ret
 `.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
 `ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.
 
+﻿## 2026-12-02 Thai Voice follow-up: Typhoon 4B versus 30B MoE
+
+**Voice decision.** Keep Typhoon 2.5 4B. The IQ2_XXS MoE finished sooner on the original 15 prompts in both paired runs. It lost on all three historical quality scores and on both blind scores in the sampling run. The higher-precision tests could not load under the memory guard, so the evidence does not isolate the effect of quantization.
+
+The benchmark used Ollama 0.34.2 via `tools/ollama_serve.py`, the CPU library, the NUC_H affinity mask `0x3FFF`, and BelowNormal priority. The isolated instance had one model loaded at a time and reported zero VRAM. Every inference batch held the shared `BENCH_LOCK` through runner shutdown. Each run used q8_0 KV cache, a 2,048-token context, 96 output tokens, and one warm-up. Timing is steady-state p50 after warm-up. First token means the first streamed answer text. Decode rate uses Ollama's counters. RAM means the logged CPU buffers.
+
+The original fixture contains 15 Thai questions with a four-entry FAQ. The five turn questions replay the same captured Voice prompt used in PR #305. That capture supplies no relevant FAQ block. Both models receive identical prompts within each comparison. Live Voice selects up to two nearest FAQ entries per question in `apps/voice/answerer.py`. Its Thai system prompt already forbids making up venue facts. The shipped provider calls the OpenAI-compatible endpoint, while this replay uses Ollama's native chat endpoint to explicitly set `think=false` and hold inference options fixed. This benchmark does not measure microphone-to-speech latency.
+
+### Comparisons
+
+| Run and model, original 15 | First text p50 (s) | Decode p50 (tok/s) | Total p50 (s) | Rules /30 | Gemini /28 | Rules / Gemini inventions |
+|---|---:|---:|---:|---:|---:|---:|
+| R1 greedy, 4B Q4_K_M | 0.171 | 20.507 | 0.913 | 26 | 18 | 2 / 3 |
+| R1 greedy, 30B IQ2_XXS | 0.241 | 32.020 | 0.780 | 16 | 11 | 4 / 4 |
+| R2 LF framing only, 30B IQ2_XXS | 0.217 | 33.714 | 0.765 | 16 | 11 | 4 / 4 |
+| R2 sampling, 4B Q4_K_M | 0.164 | 21.246 | 0.886 | 27 | 21 | 1 / 1 |
+| R2 sampling, 30B IQ2_XXS with LF | 0.224 | 32.548 | 0.849 | 12 | 12 | 4 / 6 |
+| R3 FAQ-only prompt, 4B Q4_K_M | 0.199 | 18.481 | 1.107 | 28 | 22 | 1 / 1 |
+
+R1 and R2 LF-only Gemini values come from the byte-identical saved answers. The scores cover 14 answers per model because Gemini did not receive Wi-Fi cases. On the sampling run, rules and Gemini agreed exactly on 27/38 answers (71.1%) across both models and both question sets. On the five Voice turns with sampling, rules gave 4B and IQ2_XXS 8/10 and 10/10. Gemini gave both 7/10. Neither scorer found an invented venue fact on those ten turn answers.
+
+Round 1 reproduced all 20 saved answers per model byte for byte. Current p50 timing stands on its own. For example, 4B's decode rate was 20.51 tok/s during the replay and 7.61 tok/s in PR #305.
+
+Round 2 tested the old IQ2_XXS Ollama tag's CR line endings against official LF message framing. The official Typhoon template uses a non-thinking instruct format with `<|im_start|>` and `<|im_end|>`. The pinned template contains no thinking toggle, so the test kept `think=false` and sent no `/no_think` suffix. The corrected framing produced the same answer text and prompt token count on 20/20 prompts. This rules out the line endings as a cause on this replay. The sampling arm used temperature 0.6, top_p 0.95 and repeat penalty 1.05, with top_k 20 and seed 1202 fixed for the comparison. It removed the 96-token repeat loop and left the IQ2_XXS invention count at four under the rules. [Typhoon model card](https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-30b-a3b) · [Pinned chat template](https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-30b-a3b/blob/8f3c10ed144b49c24341b7dda2cfb76c1ced8514/chat_template.jinja)
+
+Round 3 returned to greedy decoding. Its prompt required venue answers to come directly from the FAQ, said to answer ไม่ทราบ and refer to staff when the answer was missing, and kept general chat in scope. 4B completed all 45 answers (15 originals, 5 turns, 25 paraphrases). The recovered launcher matched the saved system prompt hashes and first 12 question texts. The continuation kept those 12 answers and made one warm-up plus the remaining 33 timed requests. IQ2_XXS was skipped before inference when the continuation measured only 8.43 GiB available against a 9.12 GiB minimum. There is no paired grounding comparison. Treat the 4B timing as descriptive because the cases span two sessions with different background load.
+
+On the 15 originals, the strict instruction raised the 4B rules score from 26/30 to 28/30 and reduced inventions from two to one. It corrected th12 (photography permission) while the original cafe invention remained. The 25 paraphrases scored 39/50 with three inventions. The five turns scored 6/10 with two inventions, versus 7/10 with two inventions in Round 1. Combined, rules scored 73/90 and counted six inventions. No answer hit the cap. Gemini gave 22/28 on the 14 eligible originals, 39/50 on paraphrases and 6/10 on turns. Gemini counted the same six inventions in aggregate. Gemini and rules agreed on 33/44 exact grades (75.0%).
+
+### Scoring audit
+
+Codex manually graded PR #305's 15 original quality answers 22/30 for Typhoon 4B and 16/30 for IQ2_XXS. A 2 means a correct, usable answer. A 1 means weak or incomplete. A 0 means wrong, invented or unusable. The replay audit used per-question keyword rules for facts and known inventions, and Gemini 4 Neon through `agy` with randomized IDs and model names hidden. The Wi-Fi answer stayed local. Gemini received the supplied FAQ facts and the shopping-center persona, with the Wi-Fi case excluded before transmission. The first Gemini pass missed that persona and was discarded before calculating agreement.
+
+| Historical evidence | 4B | IQ2_XXS |
+|---|---:|---:|
+| Codex manual, original quality /30 | 22 | 16 |
+| Rules, original quality /30 | 26 | 16 |
+| Exact FAQ fact answers /5 | 5 | 4 |
+| Gemini, original quality without Wi-Fi /28 | 18 | 11 |
+| Original quality inventions, rules / Gemini | 2 / 3 | 4 / 4 |
+| Five turns, rules / Gemini out of 10 each | 7 / 6 | 9 / 8 |
+| Five turn inventions, rules / Gemini | 2 / 2 | 0 / 0 |
+
+On the 28 quality answers both models shared with Gemini, Codex and rules agreed exactly on 20 (71.4%), Codex and Gemini on 23 (82.1%), and all three on 18 (64.3%). Rules and Gemini agreed on 28/38 (73.7%) across quality and turns. The rules reward concise abstention more often. Gemini also flagged 4B's reference to a specific pickup point when advising about a lost child. Both scorers counted two invented locations in one 4B turn answer. All scorers agree on the original quality ordering. The five general turns favor IQ2_XXS on quality under the two new scorers.
+
+IQ2_XXS answered that the venue opens Saturday despite the weekday-only schedule. It supplied a café location and a 200-baht price absent from the FAQ, and copied restroom directions into a meeting-room answer. The copied directions show why a general instruction to follow nearby FAQs can still leak a fact into the wrong answer. A rule match and a venue-fact count identify observable failures. The rule patterns can miss new unsupported claims. The samples are small, and paraphrases of the same questions share facts.
+
+### RAM and deployment
+
+| Quant | File or tag size (bytes / GiB) | Load guard (GiB available) | Logged CPU buffers (GiB) | Verdict |
+|---|---|---:|---:|---|
+| Typhoon 4B Q4_K_M | 2,497,276,435 / 2.33 | 3.83 | 2.55 | Loaded in all 3 rounds |
+| Typhoon 30B IQ2_XXS | 8,181,261,586 / 7.62 | 9.12 | 7.80 | Loaded in R1/R2 and skipped in R3 at 9,046,315,008 bytes free |
+| Typhoon 30B Q3_K_M | 14,711,845,856 / 13.70 | 15.20 | — | SHA-256 verified after 220 range chunks. Imported after reusing the stored Go template. Guard skipped it in R3 at 9,695,944,704 bytes free |
+| Typhoon 30B IQ4_XS | 16,368,348,128 / 15.24 | 16.74 | — | Published file size. Observed headroom never reached the guard |
+| Typhoon 30B Q4_K_M | 18,556,685,280 / 17.28 | 18.78 | — | Published file size. Observed headroom never reached the guard |
+
+The load guard adds 1.5 GiB to the model tag size. The Ollama Q3 tag size was 14,711,846,161 bytes including metadata. Its first import failed and the Round 2 precision arm had no model tag. The recovered GGUF SHA-256 was 25e54d235cbbf6e5f9a70fa71e0c62924a8ff6b36f5a3f2937aa8a6689b20dd0. Peak pre-load headroom across the paired model loads was 16,542,339,072 bytes (15.41 GiB). By the time Q3 was imported and preflighted, headroom had fallen. IQ4 and Q4 remained above the measured headroom throughout. [Quant publisher](https://huggingface.co/mradermacher/typhoon2.5-qwen3-30b-a3b-i1-GGUF)
+
+Round 1 started each load with 13.25 GiB free for 4B and 14.55 GiB for IQ2_XXS. Lowest sampled free memory after load was 11.07 GiB and 6.43 GiB respectively. R3's Q3 preflight saw 449,175,552 bytes resident for the Voice process and 35,135,488 bytes for two face-like processes. These are light-load process figures. The 31.4 GiB PC and the 16 GB NUC configuration have limited room for higher quants alongside Voice and Face. A 64 GiB configuration would pass the weight guard if at least 18.78 GiB remains free. It still needs a warmed concurrent workload measurement before a deployment decision.
+
+Raw streams, scoring rules, model-hidden packets, server logs and failed imports are retained in the task worktree's `.local/perf/moe-round2-1202/`. Model files and credentials stay outside Git. This was a PC emulation. The 28 W NUC and concurrent fully warmed Voice plus Face were outside the timed test.
+
+Warm-up totals for 4B / IQ2 were 8.466 / 12.938 s in Round 1 and 8.157 / 10.924 s in the Round 2 sampling run. Round 3?s continuation warmed 4B in 13.462 s. Q3?s two preflights performed zero inference requests. See the [task evidence index](../../handoff/tasks/moe-round2-1202.md#facts-found) for local artifacts.
+
+<details>
+<summary>Raw per-answer timing and scores</summary>
+
+First answer text and total are seconds. Decode is tokens/s. Inventions count separate claims. Gemini uses a dash for excluded or ungraded answers.
+
+| Run | Model | ID | First text (s) | Decode (tok/s) | Total (s) | Prompt / output tokens | Rules grade / inventions | Gemini grade / inventions | Available RAM (bytes) |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| R1 greedy | 4B | th01 | 0.171 | 19.947 | 1.124 | 591 / 19 | 2 / 0 | 2 / 0 | 11937329152 |
+| R1 greedy | 4B | th02 | 0.146 | 20.507 | 0.877 | 588 / 15 | 2 / 0 | 1 / 0 | 11890819072 |
+| R1 greedy | 4B | th03 | 0.181 | 18.989 | 1.129 | 588 / 18 | 2 / 0 | 2 / 0 | 11952873472 |
+| R1 greedy | 4B | th04 | 0.188 | 18.620 | 0.994 | 587 / 15 | 2 / 0 | — / — | 11891372032 |
+| R1 greedy | 4B | th05 | 0.138 | 20.800 | 0.908 | 586 / 16 | 2 / 0 | 2 / 0 | 11908190208 |
+| R1 greedy | 4B | th06 | 0.152 | 22.469 | 0.597 | 586 / 10 | 2 / 0 | 2 / 0 | 11890327552 |
+| R1 greedy | 4B | th07 | 0.202 | 20.258 | 2.473 | 600 / 46 | 2 / 0 | 2 / 0 | 11956948992 |
+| R1 greedy | 4B | th08 | 0.183 | 20.280 | 1.416 | 589 / 25 | 0 / 1 | 0 / 1 | 12372119552 |
+| R1 greedy | 4B | th09 | 0.155 | 24.436 | 0.401 | 592 / 6 | 2 / 0 | 1 / 0 | 12403564544 |
+| R1 greedy | 4B | th10 | 0.205 | 19.525 | 2.203 | 595 / 39 | 2 / 0 | 0 / 1 | 12773093376 |
+| R1 greedy | 4B | th11 | 0.159 | 24.034 | 0.451 | 586 / 7 | 2 / 0 | 2 / 0 | 12765593600 |
+| R1 greedy | 4B | th12 | 0.157 | 21.138 | 0.913 | 591 / 16 | 0 / 1 | 0 / 1 | 12751663104 |
+| R1 greedy | 4B | th13 | 0.192 | 22.653 | 0.590 | 590 / 9 | 2 / 0 | 1 / 0 | 12745482240 |
+| R1 greedy | 4B | th14 | 0.174 | 23.733 | 0.427 | 593 / 6 | 2 / 0 | 1 / 0 | 12734398464 |
+| R1 greedy | 4B | th15 | 0.143 | 19.512 | 1.783 | 587 / 32 | 2 / 0 | 2 / 0 | 12742983680 |
+| R1 greedy | 4B | turn01 | 3.612 | 20.945 | 4.949 | 535 / 28 | 1 / 0 | 1 / 0 | 12387180544 |
+| R1 greedy | 4B | turn02 | 0.265 | 19.840 | 3.087 | 528 / 56 | 0 / 2 | 0 / 2 | 12543451136 |
+| R1 greedy | 4B | turn03 | 0.299 | 20.665 | 2.574 | 530 / 47 | 2 / 0 | 2 / 0 | 12537479168 |
+| R1 greedy | 4B | turn04 | 0.224 | 21.454 | 1.856 | 525 / 35 | 2 / 0 | 2 / 0 | 12500320256 |
+| R1 greedy | 4B | turn05 | 0.192 | 20.514 | 2.386 | 523 / 45 | 2 / 0 | 1 / 0 | 12812378112 |
+| R1 greedy | IQ2 | th01 | 0.258 | 32.302 | 1.125 | 591 / 28 | 2 / 0 | 2 / 0 | 6925447168 |
+| R1 greedy | IQ2 | th02 | 0.219 | 31.012 | 1.251 | 588 / 32 | 2 / 0 | 2 / 0 | 6902083584 |
+| R1 greedy | IQ2 | th03 | 0.232 | 32.020 | 3.230 | 588 / 96 | 0 / 1 | 0 / 1 | 6912819200 |
+| R1 greedy | IQ2 | th04 | 0.198 | 35.037 | 0.626 | 587 / 15 | 2 / 0 | — / — | 7001710592 |
+| R1 greedy | IQ2 | th05 | 0.188 | 33.823 | 0.661 | 586 / 16 | 2 / 0 | 2 / 0 | 7000961024 |
+| R1 greedy | IQ2 | th06 | 0.193 | 36.583 | 0.548 | 586 / 13 | 0 / 0 | 0 / 0 | 6998138880 |
+| R1 greedy | IQ2 | th07 | 0.332 | 32.797 | 1.583 | 600 / 41 | 2 / 0 | 2 / 0 | 7042531328 |
+| R1 greedy | IQ2 | th08 | 0.217 | 33.393 | 0.636 | 589 / 14 | 0 / 1 | 0 / 1 | 7026462720 |
+| R1 greedy | IQ2 | th09 | 0.257 | 35.258 | 0.738 | 592 / 17 | 0 / 1 | 0 / 1 | 7069491200 |
+| R1 greedy | IQ2 | th10 | 0.290 | 30.612 | 0.649 | 595 / 11 | 2 / 0 | 1 / 0 | 7042412544 |
+| R1 greedy | IQ2 | th11 | 0.188 | 27.951 | 0.903 | 586 / 20 | 0 / 0 | 0 / 0 | 7019708416 |
+| R1 greedy | IQ2 | th12 | 0.269 | 31.278 | 0.780 | 591 / 16 | 0 / 0 | 0 / 0 | 6978150400 |
+| R1 greedy | IQ2 | th13 | 0.241 | 30.676 | 0.665 | 590 / 13 | 2 / 0 | 1 / 0 | 7020298240 |
+| R1 greedy | IQ2 | th14 | 0.268 | 25.649 | 1.009 | 593 / 19 | 0 / 1 | 0 / 1 | 7049408512 |
+| R1 greedy | IQ2 | th15 | 0.258 | 30.008 | 2.157 | 587 / 57 | 2 / 0 | 1 / 0 | 7037100032 |
+| R1 greedy | IQ2 | turn01 | 3.624 | 28.652 | 6.206 | 535 / 74 | 2 / 0 | 2 / 0 | 7226044416 |
+| R1 greedy | IQ2 | turn02 | 0.364 | 30.024 | 1.496 | 528 / 34 | 1 / 0 | 1 / 0 | 7304343552 |
+| R1 greedy | IQ2 | turn03 | 0.420 | 30.681 | 1.691 | 530 / 39 | 2 / 0 | 2 / 0 | 7273594880 |
+| R1 greedy | IQ2 | turn04 | 0.342 | 33.669 | 0.817 | 525 / 16 | 2 / 0 | 2 / 0 | 7282241536 |
+| R1 greedy | IQ2 | turn05 | 0.312 | 32.198 | 1.492 | 523 / 38 | 2 / 0 | 1 / 0 | 7298338816 |
+| R2 LF only | IQ2 LF | th01 | 0.239 | 29.859 | 1.176 | 591 / 28 | 2 / 0 | 2 / 0 | 7468822528 |
+| R2 LF only | IQ2 LF | th02 | 0.217 | 31.421 | 1.235 | 588 / 32 | 2 / 0 | 2 / 0 | 7501131776 |
+| R2 LF only | IQ2 LF | th03 | 0.197 | 30.670 | 3.327 | 588 / 96 | 0 / 1 | 0 / 1 | 7548645376 |
+| R2 LF only | IQ2 LF | th04 | 0.190 | 34.095 | 0.629 | 587 / 15 | 2 / 0 | — / — | 7528275968 |
+| R2 LF only | IQ2 LF | th05 | 0.190 | 35.584 | 0.639 | 586 / 16 | 2 / 0 | 2 / 0 | 7558287360 |
+| R2 LF only | IQ2 LF | th06 | 0.201 | 35.215 | 0.570 | 586 / 13 | 0 / 0 | 0 / 0 | 7576416256 |
+| R2 LF only | IQ2 LF | th07 | 0.319 | 31.559 | 1.618 | 600 / 41 | 2 / 0 | 2 / 0 | 7532576768 |
+| R2 LF only | IQ2 LF | th08 | 0.214 | 34.058 | 0.625 | 589 / 14 | 0 / 1 | 0 / 1 | 7443386368 |
+| R2 LF only | IQ2 LF | th09 | 0.254 | 33.284 | 0.765 | 592 / 17 | 0 / 1 | 0 / 1 | 7431876608 |
+| R2 LF only | IQ2 LF | th10 | 0.280 | 36.609 | 0.580 | 595 / 11 | 2 / 0 | 1 / 0 | 7432429568 |
+| R2 LF only | IQ2 LF | th11 | 0.197 | 33.961 | 0.786 | 586 / 20 | 0 / 0 | 0 / 0 | 7438311424 |
+| R2 LF only | IQ2 LF | th12 | 0.232 | 35.783 | 0.680 | 591 / 16 | 0 / 0 | 0 / 0 | 7446618112 |
+| R2 LF only | IQ2 LF | th13 | 0.235 | 33.714 | 0.621 | 590 / 13 | 2 / 0 | 1 / 0 | 7481962496 |
+| R2 LF only | IQ2 LF | th14 | 0.286 | 31.792 | 0.884 | 593 / 19 | 0 / 1 | 0 / 1 | 7463976960 |
+| R2 LF only | IQ2 LF | th15 | 0.201 | 31.995 | 1.982 | 587 / 57 | 2 / 0 | 1 / 0 | 7471075328 |
+| R2 LF only | IQ2 LF | turn01 | 3.487 | 31.448 | 5.840 | 535 / 74 | 2 / 0 | 2 / 0 | 7514574848 |
+| R2 LF only | IQ2 LF | turn02 | 0.348 | 32.498 | 1.394 | 528 / 34 | 1 / 0 | 1 / 0 | 7520948224 |
+| R2 LF only | IQ2 LF | turn03 | 0.383 | 31.489 | 1.621 | 530 / 39 | 2 / 0 | 2 / 0 | 7547473920 |
+| R2 LF only | IQ2 LF | turn04 | 0.310 | 34.717 | 0.771 | 525 / 16 | 2 / 0 | 2 / 0 | 7546990592 |
+| R2 LF only | IQ2 LF | turn05 | 0.298 | 32.584 | 1.464 | 523 / 38 | 2 / 0 | 1 / 0 | 7531245568 |
+| R2 sampling | 4B | th01 | 0.163 | 21.246 | 1.058 | 591 / 19 | 2 / 0 | 2 / 0 | 13162180608 |
+| R2 sampling | 4B | th02 | 0.201 | 21.899 | 0.886 | 588 / 15 | 2 / 0 | 2 / 0 | 13159559168 |
+| R2 sampling | 4B | th03 | 0.161 | 20.735 | 1.030 | 588 / 18 | 2 / 0 | 2 / 0 | 13155700736 |
+| R2 sampling | 4B | th04 | 0.159 | 20.979 | 0.875 | 587 / 15 | 2 / 0 | — / — | 13142364160 |
+| R2 sampling | 4B | th05 | 0.163 | 22.156 | 0.840 | 586 / 15 | 2 / 0 | 2 / 0 | 13155635200 |
+| R2 sampling | 4B | th06 | 0.159 | 23.025 | 0.594 | 586 / 10 | 2 / 0 | 2 / 0 | 13155209216 |
+| R2 sampling | 4B | th07 | 0.228 | 20.648 | 2.505 | 600 / 47 | 2 / 0 | 2 / 0 | 13171163136 |
+| R2 sampling | 4B | th08 | 0.192 | 20.549 | 1.457 | 589 / 26 | 2 / 0 | 2 / 0 | 13171007488 |
+| R2 sampling | 4B | th09 | 0.197 | 24.092 | 0.446 | 592 / 6 | 2 / 0 | 1 / 0 | 13171867648 |
+| R2 sampling | 4B | th10 | 0.208 | 20.009 | 2.107 | 595 / 38 | 2 / 0 | 1 / 0 | 13207433216 |
+| R2 sampling | 4B | th11 | 0.148 | 22.588 | 0.459 | 586 / 7 | 2 / 0 | 2 / 0 | 13174853632 |
+| R2 sampling | 4B | th12 | 0.164 | 21.177 | 0.919 | 591 / 16 | 0 / 1 | 0 / 1 | 13529841664 |
+| R2 sampling | 4B | th13 | 0.187 | 21.460 | 0.653 | 590 / 10 | 1 / 0 | 0 / 0 | 13538516992 |
+| R2 sampling | 4B | th14 | 0.233 | 21.364 | 0.513 | 593 / 6 | 2 / 0 | 1 / 0 | 13507055616 |
+| R2 sampling | 4B | th15 | 0.146 | 19.722 | 1.820 | 587 / 33 | 2 / 0 | 2 / 0 | 13560213504 |
+| R2 sampling | 4B | turn01 | 3.741 | 20.567 | 5.103 | 535 / 28 | 1 / 0 | 1 / 0 | 13510852608 |
+| R2 sampling | 4B | turn02 | 0.277 | 20.652 | 1.439 | 528 / 24 | 2 / 0 | 2 / 0 | 13659029504 |
+| R2 sampling | 4B | turn03 | 0.271 | 18.770 | 3.149 | 530 / 54 | 2 / 0 | 2 / 0 | 13674168320 |
+| R2 sampling | 4B | turn04 | 0.247 | 20.315 | 2.167 | 525 / 39 | 2 / 0 | 2 / 0 | 13665964032 |
+| R2 sampling | 4B | turn05 | 0.254 | 23.530 | 0.509 | 523 / 6 | 1 / 0 | 0 / 0 | 13658193920 |
+| R2 sampling | IQ2 LF | th01 | 0.245 | 32.731 | 0.948 | 591 / 23 | 2 / 0 | 1 / 1 | 8139870208 |
+| R2 sampling | IQ2 LF | th02 | 0.223 | 32.446 | 0.624 | 588 / 13 | 2 / 0 | 2 / 0 | 8132444160 |
+| R2 sampling | IQ2 LF | th03 | 0.214 | 32.926 | 1.065 | 588 / 28 | 0 / 1 | 0 / 1 | 8162115584 |
+| R2 sampling | IQ2 LF | th04 | 0.214 | 34.235 | 0.652 | 587 / 15 | 2 / 0 | — / — | 8116445184 |
+| R2 sampling | IQ2 LF | th05 | 0.198 | 32.718 | 0.687 | 586 / 16 | 2 / 0 | 2 / 0 | 8132001792 |
+| R2 sampling | IQ2 LF | th06 | 0.184 | 33.129 | 0.607 | 586 / 14 | 0 / 0 | 1 / 0 | 8148275200 |
+| R2 sampling | IQ2 LF | th07 | 0.328 | 30.940 | 1.944 | 600 / 50 | 0 / 0 | 2 / 0 | 8138207232 |
+| R2 sampling | IQ2 LF | th08 | 0.224 | 32.303 | 0.781 | 589 / 18 | 0 / 1 | 0 / 1 | 8131985408 |
+| R2 sampling | IQ2 LF | th09 | 0.264 | 34.120 | 0.763 | 592 / 17 | 0 / 1 | 0 / 1 | 8116428800 |
+| R2 sampling | IQ2 LF | th10 | 0.296 | 32.548 | 0.849 | 595 / 18 | 0 / 0 | 0 / 1 | 8122449920 |
+| R2 sampling | IQ2 LF | th11 | 0.194 | 32.147 | 0.754 | 586 / 18 | 2 / 0 | 2 / 0 | 8127442944 |
+| R2 sampling | IQ2 LF | th12 | 0.264 | 29.754 | 0.970 | 591 / 21 | 0 / 0 | 0 / 0 | 8123785216 |
+| R2 sampling | IQ2 LF | th13 | 0.233 | 31.149 | 1.421 | 590 / 37 | 2 / 0 | 2 / 0 | 8139694080 |
+| R2 sampling | IQ2 LF | th14 | 0.288 | 33.573 | 0.854 | 593 / 19 | 0 / 1 | 0 / 1 | 8123068416 |
+| R2 sampling | IQ2 LF | th15 | 0.205 | 31.890 | 1.460 | 587 / 40 | 0 / 0 | 0 / 0 | 8147111936 |
+| R2 sampling | IQ2 LF | turn01 | 3.750 | 32.237 | 5.828 | 535 / 67 | 2 / 0 | 1 / 0 | 8147107840 |
+| R2 sampling | IQ2 LF | turn02 | 0.365 | 33.185 | 1.269 | 528 / 30 | 2 / 0 | 1 / 0 | 8149139456 |
+| R2 sampling | IQ2 LF | turn03 | 0.376 | 27.900 | 2.060 | 530 / 47 | 2 / 0 | 2 / 0 | 8105598976 |
+| R2 sampling | IQ2 LF | turn04 | 0.367 | 25.957 | 2.332 | 525 / 51 | 2 / 0 | 1 / 0 | 8088301568 |
+| R2 sampling | IQ2 LF | turn05 | 0.320 | 27.265 | 1.530 | 523 / 33 | 2 / 0 | 2 / 0 | 8093503488 |
+| R3 initial | 4B | th01 | 0.247 | 10.829 | 2.001 | 692 / 19 | 2 / 0 | 2 / 0 | 7583821824 |
+| R3 initial | 4B | th02 | 0.219 | 13.011 | 1.372 | 689 / 15 | 2 / 0 | 2 / 0 | 7750737920 |
+| R3 initial | 4B | th03 | 0.199 | 17.731 | 1.214 | 689 / 18 | 2 / 0 | 2 / 0 | 7736877056 |
+| R3 initial | 4B | th04 | 0.190 | 15.652 | 1.148 | 688 / 15 | 2 / 0 | — / — | 7681462272 |
+| R3 initial | 4B | th05 | 0.166 | 18.481 | 1.032 | 687 / 16 | 2 / 0 | 2 / 0 | 8215052288 |
+| R3 initial | 4B | th06 | 0.165 | 20.315 | 0.657 | 687 / 10 | 2 / 0 | 2 / 0 | 8189816832 |
+| R3 initial | 4B | th07 | 0.275 | 17.255 | 2.592 | 701 / 40 | 2 / 0 | 2 / 0 | 8727957504 |
+| R3 initial | 4B | th08 | 0.243 | 18.517 | 1.107 | 690 / 16 | 0 / 1 | 0 / 1 | 8483459072 |
+| R3 initial | 4B | th09 | 0.195 | 22.447 | 0.462 | 693 / 6 | 2 / 0 | 1 / 0 | 8482590720 |
+| R3 initial | 4B | th10 | 0.219 | 17.737 | 2.080 | 696 / 33 | 2 / 0 | 1 / 0 | 8402116608 |
+| R3 initial | 4B | th11 | 0.168 | 21.622 | 0.492 | 687 / 7 | 2 / 0 | 2 / 0 | 8419426304 |
+| R3 initial | 4B | th12 | 0.182 | 22.011 | 0.455 | 692 / 6 | 2 / 0 | 1 / 0 | 8415866880 |
+| R3 continued | 4B | th13 | 0.218 | 22.841 | 0.569 | 691 / 8 | 2 / 0 | 2 / 0 | 8325189632 |
+| R3 continued | 4B | th14 | 0.224 | 21.555 | 0.502 | 694 / 6 | 2 / 0 | 1 / 0 | 8322170880 |
+| R3 continued | 4B | th15 | 0.174 | 13.095 | 2.618 | 688 / 32 | 2 / 0 | 2 / 0 | 8241012736 |
+| R3 continued | 4B | th01-p1 | 0.234 | 20.012 | 1.183 | 696 / 19 | 2 / 0 | 2 / 0 | 8241885184 |
+| R3 continued | 4B | th01-p2 | 0.213 | 11.098 | 1.925 | 692 / 19 | 2 / 0 | 2 / 0 | 8307806208 |
+| R3 continued | 4B | th02-p1 | 0.238 | 17.079 | 1.116 | 695 / 15 | 2 / 0 | 2 / 0 | 8260956160 |
+| R3 continued | 4B | th02-p2 | 0.257 | 10.123 | 1.738 | 693 / 15 | 2 / 0 | 2 / 0 | 8358977536 |
+| R3 continued | 4B | th03-p1 | 0.255 | 20.384 | 1.629 | 698 / 28 | 2 / 0 | 2 / 0 | 7852457984 |
+| R3 continued | 4B | th03-p2 | 0.324 | 21.159 | 0.608 | 701 / 6 | 0 / 0 | 1 / 0 | 7806918656 |
+| R3 continued | 4B | th05-p1 | 0.828 | 17.801 | 2.659 | 697 / 35 | 2 / 0 | 2 / 0 | 7865126912 |
+| R3 continued | 4B | th05-p2 | 0.287 | 11.388 | 1.864 | 696 / 18 | 2 / 0 | 2 / 0 | 8427524096 |
+| R3 continued | 4B | th06-p1 | 0.291 | 19.938 | 1.044 | 701 / 15 | 2 / 0 | 2 / 0 | 8425844736 |
+| R3 continued | 4B | th07-p1 | 0.305 | 13.801 | 2.478 | 704 / 30 | 0 / 0 | 2 / 0 | 8414035968 |
+| R3 continued | 4B | th08-p1 | 0.244 | 20.603 | 1.361 | 694 / 23 | 0 / 1 | 0 / 1 | 8381317120 |
+| R3 continued | 4B | th08-p2 | 0.294 | 21.441 | 0.575 | 699 / 6 | 2 / 0 | 1 / 0 | 8378019840 |
+| R3 continued | 4B | th09-p1 | 0.945 | 24.384 | 1.191 | 701 / 6 | 2 / 0 | 1 / 0 | 8439189504 |
+| R3 continued | 4B | th09-p2 | 0.212 | 21.127 | 0.496 | 692 / 6 | 2 / 0 | 1 / 0 | 8406462464 |
+| R3 continued | 4B | th10-p1 | 0.256 | 13.152 | 2.461 | 694 / 29 | 2 / 0 | 2 / 0 | 7977046016 |
+| R3 continued | 4B | th10-p2 | 0.282 | 19.690 | 2.111 | 701 / 36 | 2 / 0 | 2 / 0 | 7848280064 |
+| R3 continued | 4B | th11-p1 | 0.167 | 6.988 | 1.169 | 688 / 7 | 2 / 0 | 2 / 0 | 7968428032 |
+| R3 continued | 4B | th12-p1 | 0.287 | 19.245 | 1.325 | 702 / 20 | 0 / 1 | 0 / 1 | 8396197888 |
+| R3 continued | 4B | th12-p2 | 0.262 | 14.316 | 2.986 | 696 / 39 | 0 / 1 | 0 / 1 | 8431820800 |
+| R3 continued | 4B | th13-p1 | 0.214 | 17.936 | 0.939 | 691 / 13 | 2 / 0 | 2 / 0 | 8351256576 |
+| R3 continued | 4B | th13-p2 | 0.198 | 7.753 | 1.487 | 688 / 10 | 1 / 0 | 2 / 0 | 8398770176 |
+| R3 continued | 4B | th14-p1 | 0.317 | 20.138 | 0.615 | 702 / 6 | 2 / 0 | 1 / 0 | 8422567936 |
+| R3 continued | 4B | th14-p2 | 0.325 | 14.463 | 2.745 | 701 / 35 | 2 / 0 | 2 / 0 | 8429961216 |
+| R3 continued | 4B | th15-p1 | 0.336 | 19.829 | 1.950 | 702 / 32 | 2 / 0 | 2 / 0 | 8379514880 |
+| R3 continued | 4B | th15-p2 | 0.867 | 21.450 | 2.172 | 697 / 28 | 2 / 0 | 2 / 0 | 8404037632 |
+| R3 continued | 4B | turn01 | 6.213 | 20.014 | 7.557 | 636 / 27 | 1 / 0 | 1 / 0 | 8275869696 |
+| R3 continued | 4B | turn02 | 0.332 | 15.525 | 3.295 | 629 / 46 | 0 / 2 | 0 / 2 | 8251502592 |
+| R3 continued | 4B | turn03 | 0.353 | 15.036 | 3.213 | 631 / 43 | 2 / 0 | 2 / 0 | 8327278592 |
+| R3 continued | 4B | turn04 | 0.264 | 15.607 | 3.211 | 626 / 46 | 2 / 0 | 2 / 0 | 8320638976 |
+| R3 continued | 4B | turn05 | 0.260 | 15.679 | 3.449 | 624 / 50 | 1 / 0 | 1 / 0 | 8350662656 |
+
+</details>
+
 ## 2026-12-02 Face on the NPU: where should detection and embedding run? (PC with RTX, iGPU and NPU)
 
 Question (user): can the NPU do the face recognition, so the RTX and the RAM can do other jobs; which is better in speed, power and accuracy.
