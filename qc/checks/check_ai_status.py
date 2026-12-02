@@ -124,9 +124,16 @@ def check_route(t, folder, task):
                  "ordinary signed-in users receive no task data")
         F.login(base)
     code, body = F.get(base + "/api/apps")
-    t.ok(code == 200 and any(app["id"] == "ai-status" for app in json.loads(body)["apps"]),
-         "the Tools list contains AI work", str(code))
+    apps = json.loads(body)["apps"] if code == 200 else []
+    ai_card = next((app for app in apps if app["id"] == "ai-status"), None)
+    t.ok(bool(ai_card), "the Tools list contains AI work", str(code))
+    t.ok(bool(ai_card and ai_card.get("tech")), "AI work is marked tech-only (hidden until Show technical details)", repr(ai_card))
     t.eq(F.get(base + "/app/ai-status/")[0], 200, "the Tools card opens the AI work page")
+    hub_html = (F.CODE / "main_python" / "web" / "hub.html").read_text(encoding="utf-8")
+    t.ok("body:not(.adv) .mod.tool-tile.tech{display:none}" in hub_html,
+         "hub hides tech-only tool tiles until Show technical details is enabled")
+    t.ok('<details class="apps-manage-fold">' in hub_html and '<details class="apps-manage-fold" open' not in hub_html,
+         "Apps on this PC starts collapsed inside a native details disclosure")
 
 
 def check_words(t):

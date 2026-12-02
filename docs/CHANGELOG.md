@@ -49,6 +49,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
   - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
   - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Unify online app (APOE) layout with All-Jao Games, gate AI work behind Technician details, and make Apps on this PC collapsible — `hub`
+  - *Problem:* Online apps (APOE) used a full-screen fixed frame that felt different from All-Jao Games, AI work cluttered the Tools grid for non-technicians, and Apps on this PC stayed expanded on the Tools tab.
+  - *Method:* Unified main_python/web/webapp/index.html to use the same card + Open in a new tab button + embedded box as All-Jao Games, marked ai-status as tech-only (hidden until Show technical details), and wrapped Apps on this PC in a native closed <details> disclosure.
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.

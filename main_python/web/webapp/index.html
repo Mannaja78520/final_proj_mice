@@ -6,25 +6,22 @@
 <script src="/mice.js"></script>
 <script src="/mice-ui.js"></script>
 <style>
-  /* Their site fills the screen under our bar, so the way back and the
-     "no internet" notice stay on top of any site. */
-  body.framed { overflow: hidden; }
-  body.framed .card { display: none; }
-  #site { display: none; border: 0; width: 100%; background: #fff; }
-  body.framed #site { display: block; position: fixed; left: 0; right: 0; bottom: 0; }
-  #lost { display: none; margin: 0; }
+  /* Same card + embedded box layout as All-Jao Games, with an always-visible
+     "Open in a new tab" button and an online/offline notice bar on top. */
+  #site { width: 100%; height: 78vh; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--sunk); display: block; }
+  #lost { display: none; margin: 0 0 var(--sp-3); }
   body.lost #lost { display: block; background: var(--warn); color: #111; font-weight: 600;
                     padding: var(--sp-2) var(--sp-3); border-radius: 8px; }
-  .why { font-size: 3rem; line-height: 1; margin: 0 0 var(--sp-2); }
+  .why { font-size: 2.2rem; line-height: 1; margin: 0 0 var(--sp-2); }
 </style>
 <body class="page">
 
 <!-- One page for every app in config/web_apps.json (user 2026-12-01): the
-     hub says whether it can open; this page opens it or says why not. -->
+     hub says whether it can open; this page opens it in a card box like
+     All-Jao Games, with a simple Open in a new tab button. -->
 <header class="topbar" id="bar">
   <h1 id="title">🌐 Online app</h1>
   <span class="statline" id="stat">checking…</span>
-  <a class="btn" id="newTab" href="#" target="_blank" rel="noopener" hidden>Open in a new tab ↗</a>
   <span class="sub">an app that lives on the internet and updates itself</span>
 </header>
 
@@ -33,19 +30,21 @@
 </p>
 
 <div class="card" id="box">
-  <p class="why" id="why" aria-hidden="true">⏳</p>
+  <p class="why" id="why" aria-hidden="true" hidden>⏳</p>
   <h2 id="head">Checking whether it can open…</h2>
-  <p id="body">One moment.</p>
-  <div class="row">
-    <button class="primary" id="openBtn" hidden>Open ↗</button>
+  <p class="mini" id="body">One moment.</p>
+  <div class="row" style="margin-bottom:var(--sp-3)">
+    <a class="btn primary" id="openBtn" href="#" target="_blank" rel="noopener" hidden>Open in a new tab ↗</a>
     <button id="anyway" hidden>Try to open anyway</button>
     <button id="again">Check again</button>
   </div>
-  <p class="tech mini" id="where"></p>
-</div>
+  <div class="statline tech mini" id="where"></div>
 
-<iframe id="site" title="Online app" allow="fullscreen; autoplay; clipboard-write"
-        referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <div id="siteContainer" style="margin-top:var(--sp-3)" hidden>
+    <iframe id="site" title="Online app" allow="fullscreen; autoplay; clipboard-write"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+</div>
 
 <script>
 // Plain ES2017, no optional chaining or nullish operators: the venue's Android TV runs Chrome 75.
@@ -78,10 +77,8 @@ class WebAppPage extends Mice.App {
       try { sessionStorage.setItem("mice.webapp.anyway." + self.id, "1"); } catch (e) { /* private mode */ }
       self.check(false);
     };
-    this.$("openBtn").onclick = function () { if (self.url) location.assign(self.url); };
     window.addEventListener("online", function () { self.check(true); });
     window.addEventListener("offline", function () { self.lost(true); });
-    window.addEventListener("resize", function () { self.fit(); });
   }
   // The address with the hub's language/theme, only where the site reads them.
   withQuery(url, query) {
@@ -93,16 +90,8 @@ class WebAppPage extends Mice.App {
     });
     return u.href;
   }
-  fit() {
-    // below whichever is lower on screen: our bar, or the "internet dropped" notice under it
-    var lostOn = document.body.classList.contains("lost");
-    var top = Math.ceil((lostOn ? this.$("lost") : this.$("bar")).getBoundingClientRect().bottom + (lostOn ? 8 : 0));
-    this.$("site").style.top = top + "px";
-    this.$("site").style.height = Math.max(0, innerHeight - top) + "px";
-  }
   lost(on) {
     document.body.classList.toggle("lost", !!on && this.loaded);
-    this.fit();
   }
   // This screen's Chrome, or 0 when it is not Chrome (then nothing is assumed).
   chrome() {
@@ -117,33 +106,41 @@ class WebAppPage extends Mice.App {
   say(kind, tech) {
     var w = WORDS[kind] || WORDS.hub;
     this.$("why").textContent = w[0];
+    this.$("why").hidden = false;
     this.$("head").textContent = w[1];
     this.$("body").textContent = w[2];
     this.$("openBtn").hidden = true;
     this.$("anyway").hidden = kind !== "old-browser";
+    this.$("siteContainer").hidden = true;
     this.status.warn(w[1], tech);
   }
   open(a) {
     this.url = this.withQuery(a.open_url, a.query);
-    this.$("newTab").href = this.url;
-    this.$("newTab").hidden = false;
+    this.$("openBtn").href = this.url;
+    this.$("openBtn").hidden = false;
+    this.$("anyway").hidden = true;
     var note = a.using === "local" ? "No internet: using this venue's own copy" : "Ready";
     this.status.ready(note, a.open_url + " · " + a.ms + " ms");
     if (!a.frame) {
       // The site refuses to sit inside another page (or asked for a whole tab): one big button.
       this.$("why").textContent = "✅";
+      this.$("why").hidden = false;
       this.$("head").textContent = "Ready to open";
-      this.$("body").textContent = "This app opens in the whole window. Use the browser's back button to return to the Hub.";
-      this.$("openBtn").hidden = false;
+      this.$("body").textContent = "This app opens in a new tab.";
+      this.$("siteContainer").hidden = true;
       return;
     }
+    this.$("why").hidden = true;
+    this.$("head").textContent = a.name || "Online app";
+    this.$("body").textContent = a.using === "local"
+      ? "No internet right now — showing the venue's own copy."
+      : "Runs live in the box below, or press Open in a new tab for fullscreen.";
     if (!this.loaded || this.$("site").dataset.src !== this.url) {
       this.$("site").dataset.src = this.url;
       this.$("site").src = this.url;
       this.loaded = true;
     }
-    document.body.classList.add("framed");
-    this.fit();
+    this.$("siteContainer").hidden = false;
   }
   async check(fresh) {
     if (!this.loaded) this.status.loading("checking…");

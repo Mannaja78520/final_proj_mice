@@ -15,7 +15,7 @@ class MiceToolsManager {
   }
   createToolRow(app) {
     const row = document.createElement('div');
-    row.className = 'mod tool-tile';
+    row.className = 'mod tool-tile' + (app.tech ? ' tech' : '');
     const name = document.createElement('span');
     name.className = 'nm';
     // A drawn icon when the app has one (app.json "image"), the emoji otherwise.
