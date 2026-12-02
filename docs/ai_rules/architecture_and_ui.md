@@ -1,0 +1,14 @@
+## Code style, OOP, UI, Help, browser floor, and performance
+
+- Strict OOP & modularity (user 2026-10-24, all AIs): keep reusable logic in small, focused classes and modules (token-friendly). Never dump features into monolithic files (`main.py`). Reuse existing evaluators/interfaces; do not refactor unrelated code.
+- Config-driven / nothing hardcoded (user 2026-10-21): settings, lists, and choices live in `config/*.json` or registries, one source with no copies. Test: can someone add the next one without opening code? Shallow beats clever; no layer that exists only to be a layer.
+- Never edit built web files (`hub.html`, `help.html`, `app.js`) directly; edit their sources in `parts/` (or `app_parts/`) and run `python tools/build_web.py`.
+- Rule 11 Mandatory Help Parity & Sync (user 2026-10-25, all AIs): whenever any feature, UI, workflow, or setting changes, update `help.html` and its sources in `main_python/web/help/parts/` in all 4 languages in the exact same step (internal-only changes need no Help update).
+- Browser floor (user 2026-12-02): test everything from Chrome 93+ (`config/web_apps.json` `min_chrome=93`, `handoff/memory/browser-floor-chrome93.md`).
+- Performance, quality, and real-time: run only one timing benchmark at a time through `.local/perf/BENCH_LOCK` in the main repo folder. Run nothing heavy (GPU models, big downloads) while a QC gate runs.
+- Comments keep the WHY (~6 lines per block, 1 per line; long stories go in the QC check docstring). Every formula has an entry in `docs/ref_data.js` (`check_ref`).
+- Windows line endings: `write_text()` turns LF into CRLF; use `write_bytes()`, `open(..., newline="")`, or the Edit tool to preserve line endings.
+
+## Every screen is for a designer, not a programmer
+
+Read `docs/web_style.md` first; build from `shared/web/mice-ui.js`. Anything settable is clickable; plain words on the surface; technical detail (addresses, ids, ports, errors, status codes) behind the technical switch; simple on top, complete underneath (Home / Modules). `check_designer_first` holds it (`qc/data/designer_words.json`). Gemini designs visible surfaces; Claude builds and verifies logic.
