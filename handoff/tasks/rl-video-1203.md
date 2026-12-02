@@ -8,10 +8,10 @@ Branch: task/rl-video-1203
 Baseline: 40bcd8ac
 
 ## Goal
-Transcribe and review speech in all clips with timestamps and uncertainty; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
+Use existing MICE speech recognition on all clips; compare synchronized camera audio, assess recognition, build source-grounded simulated FAQ with timestamps and uncertainty; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-QC processes are running elsewhere: avoid heavy GPU and disk experiments. Inspect old evaluation, transcription tooling and watcher while waiting; then verify manifest and synchronize audio. Do not move robot or disturb Voice.
+Investigate and safely verify the existing three-AI watcher, including stale limits, desktop resume and branch-aware task discovery. QC is active elsewhere: avoid heavy GPU/disk experiments. Do not move robot or disturb Voice.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -29,11 +29,11 @@ QC processes are running elsewhere: avoid heavy GPU and disk experiments. Inspec
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. Evaluate MICE speech recognition and create simulated FAQ from the synchronized four-angle recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
 
 ## Blocked
 - Multiple independent QC processes running; follow shared rule and wait before heavy processing. No training or transcription has run for these inputs yet.
-- Watcher is not verified running or connected to this desktop chat; the task exists on branch task/rl-video-1203, not main, so verify discovery before relying on handoff.
+- AI Watch was OFF. Starting main watcher 2026-12-03 02:41 read expired historical limits and started two unwanted old resumes; stopped watcher and our spawned jobs. Logs _out/ai_watch/events.log and logs/codex-12030241-*.log. One failed app runtime provisioning. Check no collateral changes. Watcher remains OFF; task on task/rl-video-1203, not main, so fallback task discovery may miss it. Another agent owns ai-watch-lease-1202 PR #329; coordinate without modifying its files. Desktop rollout metadata cwd is E:/final_proj/mice (not repo); validate long-handoff discovery and actual desktop CLI resume before relying on it.
