@@ -28,7 +28,7 @@ NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched c
 | cpu | CPU only | none | none |
 
 ## Doing now
-Round 3 (final): verify the profile implementation with isolated fakes and four sabotages. Fixed fake inputs: CUDA hidden, NPU hidden, iGPU hidden, CPU only plus NVIDIA and AMD controls. Stop after the four mutations restore green. Full gate requires the real BENCH_LOCK and QC claim.
+Round 3 (final): verify the profile implementation with isolated fakes and four sabotages. Fixed fake inputs: CUDA hidden, NPU hidden, iGPU hidden, CPU only plus NVIDIA and AMD controls. The first isolated run exposed an Intel Arc adapter spelling missing from the vendor table. Add the integrated spelling and align the existing Ollama fake with the shared inventory probe. Stop after the four mutations restore green. Full gate requires the real BENCH_LOCK and QC claim.
 
 ## Design
 - One Windows inventory supplies adapter and driver identity plus optional runtime device discovery. The installer uses the inventory before optional runtimes exist.
@@ -91,3 +91,5 @@ Baseline: 02fffbf5. Derived from branch diff, working diff and untracked files.
 | `tools/ollama_backend.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
 | `tools/ollama_serve.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
 | `tools/stt_ov_bench.py` | AI hardware profiles, selection or generated output | staged for checkpoint | not run on current tree | this checkpoint |
+| config/gpu_vendors.json | Classify Intel Arc Graphics as integrated | pending | not run | uncommitted |
+| qc/checks/check_voice_gpu_and_ask_speed.py | Inject fake PnP rows for Ollama selection | pending | not run | uncommitted |
