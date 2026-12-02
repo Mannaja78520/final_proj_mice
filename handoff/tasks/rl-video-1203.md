@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 03:01 +0700
-Lease-until: 2026-12-03 03:46 +0700
+Updated: 2026-12-03 03:11 +0700
+Lease-until: 2026-12-03 03:56 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -17,7 +17,17 @@ Prepare private audio extraction/synchronization and isolated Voice harness whil
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| _out/rl-video-1203/ | private clip metadata, isolated config and simulated evidence | doing | 30/30 ffprobe; synthetic FAQ and watcher probes; real speech not yet run | private, uncommitted |
+| _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
+| _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
+| _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
+| _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
+| _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
+| _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
+| _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | not run | private |
+| _out/rl-video-1203/voice-isolated/faq-preflight.json | synthetic FAQ preflight | done | exact / unmatched / empty cases | private |
+| _out/rl-video-1203/watcher-probe/live-lease-probe.json | live-lease simulation | done | PR #329 attempted forced claim; claim stubbed | private |
+| _out/rl-video-1203/watcher-probe/expired-limit-probe.json | stale-limit simulation | done | past-due job created; no launch | private |
+| _out/rl-video-1203/watcher-probe/task-discovery-probe.json | branch discovery simulation | done | root failed, worktree found target | private |
 
 ## Facts found
 - E:/final_proj/mice/video/README.md: 30 clips; 4 songs, 6 short unknown; per-song audio, 23 Nov cameras not synchronized and labels are backgrounds.
@@ -37,6 +47,8 @@ Prepare private audio extraction/synchronization and isolated Voice harness whil
 - Isolated /ask preflight with a synthetic English FAQ: exact match returned FAQ (score 1.0), unrelated question returned local-model-disabled error, empty question HTTP 400. No audio or model used; _out/rl-video-1203/voice-isolated/faq-preflight.json. This is not the requested clip-derived FAQ test.
 - branch discovery synthetic test: repo-root find_tasks did not find this task and returned six other files; worktree found the named task. _out/rl-video-1203/watcher-probe/task-discovery-probe.json.
 
+- Private audio harness syntax-checked, then 1 synthetic clip hash/extract/HTTP upload passed with a fake recognizer. Candidate alignment recovered +4.0 s on synthetic shifted features; actual clips still unprocessed. Six other_short_clips excluded from camera alignment because they are not established synchronized takes.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
@@ -47,5 +59,5 @@ Prepare private audio extraction/synchronization and isolated Voice harness whil
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
 
 ## Blocked
-- 2026-12-03: QC drivers 62216, 21572 and 63568 observed; follow shared rule and wait for actual release before heavy processing. No training or transcription has run for these inputs yet.
+- 2026-12-03: QC drivers 62216 and 21572 exited; 63568 remains active in installer-disk-1202/.local/batch_qc/wt, log says free RAM 4.2-4.3 GB below 6 GB threshold. Wait for explicit QC release before heavy processing. No training or transcription has run for these inputs yet.
 - AI Watch was OFF. Starting main watcher 2026-12-03 02:41 read expired historical limits and started two unwanted old resumes; stopped watcher and our spawned jobs. Logs _out/ai_watch/events.log and logs/codex-12030241-*.log. One failed app runtime provisioning. Check no collateral changes. Watcher remains OFF; task on task/rl-video-1203, not main, so fallback task discovery may miss it. Another agent owns ai-watch-lease-1202 PR #329; coordinate without modifying its files. Desktop rollout metadata cwd is E:/final_proj/mice (not repo); validate long-handoff discovery and actual desktop CLI resume before relying on it.
