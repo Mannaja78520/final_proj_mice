@@ -21,7 +21,7 @@
                      "760m", "780m", "860m", "880m", "890m", "8040s", "8050s", "8060s"] },
     { "id": "intel", "match": ["intel", "arc(tm)", "iris", "uhd graphics"], "cudaRuntime": false,
       "ollamaEnv": { "OLLAMA_VULKAN": "1" }, "sttBackend": "cpu",
-      "integrated": ["uhd graphics", "iris", "intel(r) graphics", "arc(tm) graphics", "arc(tm) 130v", "arc(tm) 140v",
+      "integrated": ["uhd graphics", "iris", "intel(r) graphics", "arc(tm) graphics", "arc graphics", "arc(tm) 130v", "arc(tm) 140v",
                      "arc(tm) 140t", "hd graphics"] }
   ],
   // Added to ollamaEnv when the chosen GPU is integrated; cpuEnv when the CPU measured faster.

@@ -11,6 +11,7 @@ PC 2026-11-25 (docs/experiments/experiment-records.md, "all apps at once"):
   3.07 s vs 0.73 s with a name given. The look runs on a worker now and is
   started already on /transcribe; /ask waits at most face.askWaitSeconds.
 """
+import os
 import sys
 import threading
 import time
@@ -108,12 +109,12 @@ def run_vendors(t):
     amd = got["AMD Radeon RX 7800 XT"]
     t.ok(amd["vendor"] == "amd" and not amd["cudaRuntime"] and amd["ollamaEnv"].get("OLLAMA_VULKAN") == "1"
          and amd["sttBackend"] == "cpu", "AMD: no CUDA, Ollama via Vulkan, Whisper on CPU", "got %r" % amd)
-    real = hw.adapter_names
-    try:
-        hw.adapter_names = lambda: ["AMD Radeon RX 7800 XT"]
+    from unittest.mock import patch
+
+    amd = {"DeviceName": "AMD Radeon RX 7800 XT", "DeviceClass": "DISPLAY"}
+    nvidia = {"DeviceName": "NVIDIA GeForce RTX 4060", "DeviceClass": "DISPLAY"}
+    with patch.object(hw, "windows_devices", return_value=[amd]):
         t.ok(ollama_serve._vendor_env({}).get("OLLAMA_VULKAN") == "1", "AMD-only PC starts Ollama with Vulkan", "")
         t.ok(ollama_serve._vendor_env({"gpuBackend": "off"}) == {}, "gpuBackend off leaves Ollama alone", "")
-        hw.adapter_names = lambda: ["AMD Radeon RX 7800 XT", "NVIDIA GeForce RTX 4060"]
+    with patch.object(hw, "windows_devices", return_value=[amd, nvidia]), patch.dict(os.environ, CUDA_VISIBLE_DEVICES="0"):
         t.ok(ollama_serve._vendor_env({}) == {}, "NVIDIA present: Ollama keeps its CUDA default", "")
-    finally:
-        hw.adapter_names = real

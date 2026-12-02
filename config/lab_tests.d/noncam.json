@@ -1,0 +1,92 @@
+{
+ "tests": [
+  {
+   "id": "noncam.ota",
+   "names": {
+    "th": "อัปเดตเฟิร์มแวร์ผ่าน WiFi (OTA)",
+    "en": "Firmware update over WiFi (OTA)"
+   },
+   "command": "python tools/lab_noncam.py ota",
+   "needs": [
+    "hub",
+    "wifi board",
+    "image"
+   ]
+  },
+  {
+   "id": "noncam.rs485",
+   "names": {
+    "th": "บัส RS485 (ทุกบอร์ดตอบ ข้อความไม่เพี้ยน)",
+    "en": "RS485 bus (all boards answer, clean replies)"
+   },
+   "command": "python tools/lab_noncam.py rs485",
+   "needs": [
+    "hub",
+    "rs485 board"
+   ]
+  },
+  {
+   "id": "noncam.mesh",
+   "names": {
+    "th": "ระยะ ESP-NOW (เมช)",
+    "en": "ESP-NOW mesh range"
+   },
+   "command": "python tools/lab_noncam.py mesh",
+   "needs": [
+    "hub",
+    "2 boards",
+    "tape measure"
+   ]
+  },
+  {
+   "id": "noncam.gacha",
+   "names": {
+    "th": "ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)",
+    "en": "Gachapon (spin / dispense / jam)"
+   },
+   "command": "python tools/lab_noncam.py gacha",
+   "needs": [
+    "hub",
+    "gacha board"
+   ]
+  },
+  {
+   "id": "noncam.dance",
+   "names": {
+    "th": "ท่าเต้นกับเพลง (ไล่ความเร็ว)",
+    "en": "Dance with music (speed ladder)"
+   },
+   "command": "python tools/lab_noncam.py dance",
+   "needs": [
+    "hub",
+    "nong on WiFi",
+    "a person at STOP"
+   ]
+  },
+  {
+   "id": "noncam.tv",
+   "names": {
+    "th": "Android TV (เวลา + อ่านชัด + รีโมท)",
+    "en": "Android TV (timing, legibility, remote)"
+   },
+   "command": "python tools/lab_noncam.py tv",
+   "needs": [
+    "hub",
+    "a TV"
+   ]
+  },
+  {
+   "id": "noncam.netdrop",
+   "names": {
+    "th": "เน็ตหลุดแล้วกลับมาเอง",
+    "en": "Network drop and self-recovery"
+   },
+   "command": "python tools/lab_noncam.py netdrop",
+   "needs": [
+    "hub",
+    "WiFi board",
+    "router/hotspot"
+   ]
+  }
+ ]
+}
