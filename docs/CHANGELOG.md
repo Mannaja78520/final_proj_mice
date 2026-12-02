@@ -56,6 +56,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- BRIO desk checks: 3840x2160 picked over 4096x2160, 720p face stream — `faces`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
 
 ## 2026-12-01
 

@@ -34,14 +34,18 @@ def modes_from(text):
 def run_mode(device, kind, fmt, w, h, fps, secs):
     fmt_args = ["-pixel_format", fmt] if kind == "pixel_format" else ["-vcodec", fmt]
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-stats", "-f", "dshow", *fmt_args,
-           "-video_size", f"{w}x{h}", "-framerate", str(fps), "-i", f"video={device}", "-t", str(secs), "-f", "null", "-"]
+           "-video_size", f"{w}x{h}", "-framerate", cam_caps._fmt_fps(fps), "-i", f"video={device}", "-t", str(secs), "-f", "null", "-"]
     p = subprocess.Popen(cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, errors="replace")
-    ps = psutil.Process(p.pid)
-    ps.cpu_percent(None)
-    time.sleep(1.5)  # skip device start-up
-    ps.cpu_percent(None)
-    time.sleep(max(1.0, secs - 2.5))
-    cpu = ps.cpu_percent(None) / psutil.cpu_count()
+    cpu = 0.0
+    try:
+        ps = psutil.Process(p.pid)
+        ps.cpu_percent(None)
+        time.sleep(1.5)  # skip device start-up
+        ps.cpu_percent(None)
+        time.sleep(max(1.0, secs - 2.5))
+        cpu = ps.cpu_percent(None) / psutil.cpu_count()
+    except psutil.NoSuchProcess:
+        pass  # mode refused by the camera: ffmpeg exited early, reported as ok=False
     err = p.communicate()[1]
     frames = [int(x) for x in re.findall(r"frame=\s*(\d+)", err)]
     out_t = re.findall(r"time=(\d+):(\d+):([\d.]+)", err)
@@ -54,8 +58,12 @@ def run_mode(device, kind, fmt, w, h, fps, secs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("device"); ap.add_argument("--out"); ap.add_argument("--secs", type=float, default=5)
+    ap.add_argument("--only", help="regex on 'WxH codec fps', e.g. '(3840x2160|1920x1080|1280x720) mjpeg'")
     a = ap.parse_args()
-    rows = [run_mode(a.device, *m, a.secs) for m in modes_from(list_options(a.device))]
+    modes = modes_from(list_options(a.device))
+    if a.only:
+        modes = [m for m in modes if re.search(a.only, f"{m[2]}x{m[3]} {m[1]}")]
+    rows = [run_mode(a.device, *m, a.secs) for m in modes]
     txt = json.dumps({"device": a.device, "rows": rows}, indent=1)
     print(txt)
     if a.out:

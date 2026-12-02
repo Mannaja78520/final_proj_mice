@@ -123,6 +123,19 @@ def run(t):
     t.ok({"zoom", "pan", "hdr", "backlight", "exposure", "fov"}.issubset(set(brio_face.uvc_controls)),
          "BRIO applies reported UVC + FOV + HDR controls", sorted(brio_face.uvc_controls))
 
+    # 3b. The REAL BRIO -list_options text (2026-12-02, qc/data/brio_real_list_options.txt). It also lists
+    # 4096x2160 (DCI 4K, not 16:9): the face job must still pick 3840x2160, and fps like 90.0001 must be
+    # written as -framerate 90 (dshow refuses 90.0001).
+    real_text = (F.CODE / "qc" / "data" / "brio_real_list_options.txt").read_text(encoding="utf-8")
+    real_caps = cam_caps.CamCaps(runner=lambda cmd, timeout: real_text)
+    real_brio = cam_caps.CameraDevice(name="Logitech BRIO", usb_id="046d:085e")
+    t.ok(any(m.width == 4096 for m in real_caps.probe(real_brio)), "real BRIO text lists the 4096x2160 mode", "")
+    t.eq(real_caps.plan(real_brio, job="realtime_face").mode.size_str, "3840x2160",
+         "real BRIO realtime_face picks 3840x2160, not 4096x2160")
+    t.eq(real_caps.plan(real_brio, job="realtime_face_90").ffmpeg_input_args,
+         ("-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "90"),
+         "real BRIO 720p90 writes -framerate 90")
+
     brio_60 = caps.plan(brio, job="realtime_face_60")
     t.eq((brio_60.mode.size_str, brio_60.mode.codec, brio_60.fps),
          ("1920x1080", "mjpeg", 60.0), "BRIO realtime_face_60 picks 1080p60 mjpeg")
@@ -232,7 +245,7 @@ def run(t):
 
     # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, preview 640@10 + full-res face at job fps
     lap_dual, lap_dual_plan = cam_relay.build_pc_run(opt_pc, laptop, caps=caps)
-    t.eq(lap_dual_plan.job, "realtime_face", "opt-in faceStream uses realtime_face profile job")
+    t.eq(lap_dual_plan.job, "preview", "opt-in faceStream uses the 720p30 preview profile job (crop source)")
     t.eq(lap_dual.count("-i"), 1, "laptop dual output opens camera only once (-i count == 1)")
     t.ok("-video_size" in lap_dual and lap_dual[lap_dual.index("-video_size") + 1] == "1920x1080",
          "laptop dual output captures at 1080p realtime_face mode", lap_dual)

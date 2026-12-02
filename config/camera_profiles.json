@@ -83,7 +83,9 @@
     "realtime_face": {
       "description": "Real-time face recognition: highest resolution at >= 30 fps, optional 4K ROI tiling for far faces.",
       "targetFps": 30,
-      "maxWidth": null,
+      // 3840 not null: the real BRIO also lists 4096x2160 (DCI 4K); it has more pixels but is not 16:9 and
+      // would win the "highest resolution" sort (measured on the BRIO 2026-12-02).
+      "maxWidth": 3840,
       "maxHeight": null,
       "maxFps": null,
       "preferMaxFps": true,
