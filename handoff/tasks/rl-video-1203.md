@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 03:56 +0700
-Lease-until: 2026-12-03 04:41 +0700
+Updated: 2026-12-03 04:00 +0700
+Lease-until: 2026-12-03 04:45 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -12,7 +12,7 @@ Plan: rl-video-1203 (system)
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Implement watcher safety guards and focused simulated checks in this worktree: never claim a live lease, ignore already-expired newly detected limits, and fail closed when task/conversation/branch cannot be verified. Keep AI Watch OFF; no shared QC or heavy media until released.
+Claim shared quiet window and verify SHA-256 for all 30 source clips with private batch_voice.py. Hypothesis: files match manifest; one pass, budget 15 minutes; stop on mismatch before extraction. Keep AI Watch OFF; do not stop Voice or VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -29,7 +29,7 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | 5d97c646 |
 | docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | 354e9ef4 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
-| _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
+| _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | doing | synthetic 1 clip / fake HTTP passed; real hash next | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
