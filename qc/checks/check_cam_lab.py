@@ -318,3 +318,17 @@ def run(t):
              "config/install_optional.json defines MICE Lab Test desktop shortcut", sc_items)
         t.ok((F.CODE / "main_python" / "launchers" / "MICE Lab Test.bat").is_file(),
              "main_python/launchers/MICE Lab Test.bat exists on disk")
+
+        # 9. LiveCameraSource delegates CamCaps.probe(CameraDevice) cleanly without bad kwargs
+        fake_caps = cam_caps.CamCaps(
+            runner=lambda cmd, timeout: "vcodec=mjpeg  min s=1920x1080 fps=30 max s=1920x1080 fps=30\n"
+        )
+        live_src = cam_lab.LiveCameraSource(
+            cam_caps.CameraDevice(name="Fake Cam", usb_id="046d:085e"),
+            caps=fake_caps,
+            uvc=type("_U", (), {"probe_supported": lambda self, d: set()})(),
+            ir_reader=type("_I", (), {"available": lambda self: False, "close": lambda self: None})(),
+        )
+        probed_modes = live_src.list_modes()
+        t.ok(len(probed_modes) == 1 and probed_modes[0].width == 1920,
+             "LiveCameraSource.list_modes probes CameraDevice via CamCaps.probe", probed_modes)

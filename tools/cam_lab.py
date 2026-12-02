@@ -397,8 +397,7 @@ class LiveCameraSource(FrameSource):
     def list_modes(self):
         if not self._modes:
             try:
-                probed = self._caps.probe(self.camera_name, usb_id=self.camera_usb_id)
-                self._modes = list(probed.modes or [])
+                self._modes = list(self._caps.probe(self.device) or [])
             except Exception:                                # noqa: BLE001
                 self._modes = []
         return list(self._modes)
@@ -1297,7 +1296,7 @@ def main(argv=None):
             source = ReplayFrameSource(args.replay)
         else:
             import cam_caps
-            dev = cam_caps.CamCaps().probe(pf.camera_name, usb_id=pf.camera_usb_id)
+            dev = cam_caps.CameraDevice(name=pf.camera_name, usb_id=pf.camera_usb_id)
             source = LiveCameraSource(dev)
 
         dist_override = None

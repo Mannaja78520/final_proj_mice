@@ -1384,3 +1384,15 @@ All timed runs serialized through `.local/perf/BENCH_LOCK`.
 - **TensorRT-LLM 1.3.0 (WSL2 Ubuntu 24.04):** Native Windows is impossible (dropped in 0.17+/1.x). Micromamba + Python 3.12 + OpenMPI installed in WSL2, but `pip install --extra-index-url https://pypi.nvidia.com tensorrt-llm==1.3.0` stalled >45 min at 395 MB cached on repeated `ReadTimeoutError` / `RemoteDisconnected` from `pypi.nvidia.com` and `files.pythonhosted.org`.
 
 Decision verified via `python tools/llm_nvidia_bench.py --decide` on both `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false`. Raw JSON outputs retained locally on `D:\llm-runtimes-nvidia-1202\results\`.
+
+---
+
+## Camera lab runner dry-run & live empty-desk check (2026-12-02)
+
+- **Setup:** `tools/cam_lab.py` (`config/cam_lab.json` + `config/face_openvino.json`), `ov:GPU.0` detect + `ov:NPU` embed (`detSize=320`, `matchThreshold=0.45`, 126 enrolled gallery rows loaded read-only from `Face_Regonize`, zero APOE/Kittifirst records).
+- **Replay dry-run** (`--replay .local/cam_probe/2026-12-02/brio_faces_b --session dryrun_20261202 --auto`, all 10 distances 1..15 m × 5 modes + 3 spoof + 15 lighting; raw `.local/cam_lab/dryrun_20261202/results.json`, `summary.md`, `range_chart.png` 61.6 KB):
+  - `brio_1080p30`: face width `117.4 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.609`, margin `0.3087`, `p50 20.0-22.2 ms` / `p95 20.7-22.8 ms`.
+  - `brio_4k30_roi2x2` (2x2 ROI tiles): face width `220.2 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.5191`, margin `0.186`, `p50 41.6-45.2 ms` / `p95 42.3-45.6 ms`.
+  - Spoof section: IR frame loaded (`ir_brio_lit.png`), `liveness_state=unknown` (`not_calibrated` before N=5 calibration pairs), `p50 43.4-94.6 ms`. Lighting section: 15/15 rows ok (`p50 19.8-22.8 ms`).
+- **Live empty-desk run** (`--live-auto --session desk_empty_20261202 --distances 1,2`, real laptop `FHD Camera` `5986:1193` since BRIO was unplugged at 23:00; raw `.local/cam_lab/desk_empty_20261202/results.json`, `summary.md`): timed out cleanly (`no_face_timeout`) across distance, spoof, and lighting sections with zero crashes. Also caught and fixed a real `CamCaps.probe(CameraDevice)` call mismatch (now guarded in `check_cam_lab`).
+- **Verdict:** Ready for tomorrow's one-click lab run via `MICE Lab Test`. Real live distance/spoof/lighting measurements with a plugged-in BRIO and human volunteers remain for tomorrow's lab session.
