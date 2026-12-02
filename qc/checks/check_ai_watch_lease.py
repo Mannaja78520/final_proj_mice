@@ -357,6 +357,37 @@ def _check_unclear_and_done(t, reg, ResetClock):
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
 
 
+def _check_worktree_task_lookup(t):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from limitwatch import brief
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        first, second = root / "first", root / "second"
+        for folder in (first, second):
+            (folder / "handoff" / "tasks").mkdir(parents=True)
+        source = root / "rollout.txt"
+        source.write_text("handoff/tasks/demo.md", encoding="utf-8")
+        def write(folder, branch):
+            (folder / "handoff" / "tasks" / "demo.md").write_text(
+                _task_text(owner="codex:test", conv="codex exact-id", branch=branch), encoding="utf-8")
+        write(first, "task/one")
+        def git(argv, **kwargs):
+            folder = Path(argv[2])
+            if argv[3:5] == ["worktree", "list"]:
+                return SimpleNamespace(stdout="worktree %s\nworktree %s\n" % (first, second))
+            return SimpleNamespace(stdout=("task/one" if folder == first else "task/two") + "\n")
+        with patch.object(brief.subprocess, "run", side_effect=git):
+            found = brief.session_task(str(root), "exact-id", "codex", str(source))
+            t.ok(found is not None and Path(found[0]) == first,
+                 "exact conversation and branch identify the worktree", repr(found))
+            write(second, "task/two")
+            t.ok(brief.session_task(str(root), "exact-id", "codex", str(source)) is None,
+                 "ambiguous matching worktrees fail closed", "")
+            t.ok(brief.session_task(str(root), "other-id", "codex", str(source)) is None,
+                 "unknown conversation finds no task", "")
+
+
 def _check_claim_race(t, reg):
     from unittest.mock import patch
     import handoff_lease as L
@@ -447,3 +478,4 @@ def run(t):
     _check_unclear_and_done(t, reg, ResetClock)
     _check_queued_resume_guards(t)
     _check_claim_race(t, reg)
+    _check_worktree_task_lookup(t)

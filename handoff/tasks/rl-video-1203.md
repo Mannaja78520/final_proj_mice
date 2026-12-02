@@ -21,7 +21,7 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 | tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | uncommitted |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | acdbd94c |
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | c92a7a26 |
-| qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | uncommitted |
+| qc/checks/check_ai_watch_lease.py | lease, queued resume and worktree regressions | doing | syntax only; shared QC not run | uncommitted |
 | qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | 5d97c646 |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
@@ -87,6 +87,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 - Local Codex app-server schema in _out/rl-video-1203/app-server-schema: thread/start returns a generated thread ID before separate turn/start, and thread/read exposes active/idle. This is schema evidence only: Desktop server socket access, persistence, exact activity semantics, lease atomicity and other providers are unverified. App connector read_thread reported this conversation active without messaging; external watcher cannot yet use that connector.
 
 - Fake dispatcher simulation: expired Codex lease -> Gemini, no return while Gemini lease live, return after expiry, each 1/1. Fake registry/Git/conversation IDs/launcher only; real reservation, activity detection and worktree integration remain incomplete.
+
+- Added focused QC assertions for exact/ambiguous/missing worktree matches, fake lease race, queued identity and safe status; tests not run while shared QC is active. The older check_ai_watch must be reconciled with the new safe handoff behavior before full validation.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
