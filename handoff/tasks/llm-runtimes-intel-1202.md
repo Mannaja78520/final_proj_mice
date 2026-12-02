@@ -7,10 +7,15 @@ Test every alternative runtime for the Voice's answer LLM on the Intel parts of 
 ## Doing now
 Round 1, baseline and feasibility. Inventory cached models, runtime binaries, Intel devices and existing PR #305 evidence. Fixed Thai prompts and generation options from #305. No timing before atomic BENCH_LOCK acquisition. Stop after three rounds or measured gain below 2%.
 ## Done
+Recovered PR #305 fixture, baseline evidence, model locations and NUC estimates. Existing face owner holds BENCH_LOCK. PC assistant check already on.
 ## Next
+Prepare isolated runtime installs on D:, then time under BENCH_LOCK.
 ## Last commit
+d0fd041f (claim)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `handoff/tasks/llm-runtimes-intel-1202.md` | Claim and checkpoint | doing | not run | this checkpoint |
+## Facts found
+PR #305 records at docs/experiments/experiment-records.md:1133. Prior local driver: ../moe-cpu-1202/.local/perf/moe-cpu-1202/bench_cpu.py. D:/local-ai/models has the 4B GGUF. MoE round 2 has no verdict yet.
 ## Result
