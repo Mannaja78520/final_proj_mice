@@ -51,6 +51,32 @@ def _brain(cfg=None):
 
 
 def run(t):
+    prompt_brain = _brain()
+    import registry
+
+    cfg = registry.load(F.CODE / "config" / "voice.json")
+    strict = cfg["answer"]["faqStrict"]
+    t.eq(strict["enabled"], False, "FAQ-strict starts disabled")
+    prompt_brain.cfg = cfg
+    for lang in ("th", "en", "zh", "ja", "ko"):
+        history = [{"role": "user", "content": "Where is the library?"}]
+        strict["enabled"] = False
+        standard, limit, verse = prompt_brain._think_prompt(history, lang, "", "")
+        del cfg["answer"]["faqStrict"]
+        t.eq(prompt_brain._think_prompt(history, lang, "", ""), (standard, limit, verse),
+             f"{lang} older configs retain the disabled prompt")
+        cfg["answer"]["faqStrict"] = strict
+        strict["enabled"] = True
+        expected = standard + "\n" + strict["instructions"][lang]
+        t.eq(prompt_brain._think_prompt(history, lang, "", ""), (expected, limit, verse),
+             f"{lang} generated venue answers get the configured strict instruction")
+
+    poem = [{"role": "user", "content": "ขอกลอนหนึ่งบท"}]
+    enabled = prompt_brain._think_prompt(poem, "th", "", "")
+    strict["enabled"] = False
+    t.eq(prompt_brain._think_prompt(poem, "th", "", ""), enabled,
+         "FAQ-strict leaves the poetry prompt intact")
+
     b = _brain()
     hit, score = b.match_faq("ไวไฟ")
     t.ok(hit is not None and "Welcome2024" in (hit.get("answer") or ""),

@@ -525,6 +525,11 @@ class Answerer:
             # sit AFTER the FAQ and hold no facts, only manner and "I do not know".
             system += "\n\n" + self.answer_cfg().get("examplesTitle", {}).get(lang, "Examples:") + "\n" + "\n".join(
                 "Q: %s\nA: %s" % (q, a) for q, a in shots)
+        strict = self.answer_cfg().get("faqStrict") or {}
+        if not is_verse and strict.get("enabled") is True:
+            instruction = (strict.get("instructions") or {}).get(lang or "th")
+            if instruction:
+                system += "\n" + instruction
         limit = 96 if is_verse else self.token_budget(lang)
         return system, limit, is_verse
 
