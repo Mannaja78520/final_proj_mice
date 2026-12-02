@@ -1295,7 +1295,7 @@ One pipeline serves about 45-55 frames/s; two lanes side by side double it and u
 with devices within 10 % counted equal and the one that frees most winning (`freeOrder` NPU > iGPU > CUDA > CPU), verifies the pair, then `ov_session.decide()`: a pair is used only if accuracy is inside the tolerance AND its p95 under load is not worse than today's.
 Refuses to save while a foreign program uses > 20 % of the NVIDIA GPU. The verdict holds only for the same OpenVINO version, devices, drivers and det size. This PC: iGPU det + NPU embed (p95 24.1 vs 35.4 ms), reason in the log.
 Through the friend's real engine (`engine.detect_faces`, hook on): same 6 faces on a test photo, cosine >= 0.9995, 47.7 vs 69.3 ms. QC `check_face_openvino`; 6/6 sabotages caught.
-Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202); the staged multi-camera pipeline.
+Not done / untested: the real NUC; real Ollama and Voice hearing load (synthetic stand-ins); a second OpenVINO lane in the friend's engine; glasses / masks / side faces / children in the accuracy set (Gemini review: recipes noted, a child's face cannot be synthesised from adult photos); the high-resolution crop test (Gemini job hires-crop-1202).
 Gemini 4 Neon review (applied): a lock around the single OpenVINO request, empty batch / wrong shape raise, strict output-name mapping, kernel cache per device and shape.
 
 ### Higher-resolution face crop (1280 / 1920 vs 640) for small/far faces (2026-12-02)
@@ -1336,6 +1336,63 @@ Cells show `found / ok (ok%, wrong, mean own-cos)`. `ext_rw` = extra ms for expl
 
 **Takeaway:** Cropping the 112x112 aligned face from a higher-resolution frame helps massively once JPEG compression is included: under real MJPEG `-q:v 6`, `det=640` + **1280x720** (`D_1280_d640`, direct det640 on 1280) jumps 12 px identity from **4.8% -> 66.4% (+61.6 pp)** and 16 px from **58.4% -> 85.6% (+27.2 pp)** (and +69.6 pp over today's `A_640_d320`'s 16.0%), with ~0.0 ms extra inference/warp time (larger 112x112 warp adds ~0.00-0.03 ms; `imdecode` adds +3.4 ms CPU; 18.4 KB/frame = 1.51 Mbps @10fps) and zero extra wrong-person matches beyond the gallery baseline (`wrong=1` at 16-32 px is the same near-duplicate pair present in `A_640` at 32 px; leave-one-out false accepts stayed at the gallery floor of 3). Going from 1280 to 1920 costs 2.4x bytes (44.0 KB, 3.60 Mbps) and +6.7 ms more `imdecode` for only +0 to +3.2 pp at 12-16 px and 0 pp at 20-32 px. `ov:GPU.0` det + `ov:NPU` rec matched `ort_cuda` within +/-1 face everywhere (~36.5 ms p50 at det640 vs ~25.2 ms CUDA).
 Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.json`).
+
+## 2026-12-02 NVIDIA answer-LLM runtimes vs Ollama CUDA (RTX 5070 Ti 12 GB)
+
+Keep **Ollama (llama.cpp CUDA)** with **Typhoon 2.5 4B (Q4_K_M)** as the shipped Voice default and mandatory fallback.
+No alternative NVIDIA runtime beat Ollama on both Thai quality and speed, especially under concurrent Face + Voice hearing load.
+An opt-in registry (`config/llm_nvidia_runtimes.json`), evaluator/selector (`tools/llm_nvidia_bench.py`), and QC gate (`qc/checks/check_llm_nvidia_bench.py`) were added without changing shipped defaults.
+
+**Setup.** RTX 5070 Ti Laptop GPU (12227 MiB VRAM, `sm_120`, driver 621.40, CUDA UMD 13.5), 31.4 GiB RAM, Windows 11 Python 3.12 (no Windows MSVC or `nvcc`; WSL2 Ubuntu 24.04 available with `nvidia-smi`).
+Baseline = Ollama CUDA on port 11435 (`tools/ollama_serve.py`) running `typhoon25-4b:latest` (Q4_K_M) and `moe-cpu-1202-typhoon30b:iq2_xxs`.
+Exact PR #305 20-prompt Thai suite (15 quality + 5 Voice turn questions), plain ChatML framing (`chat_template.jinja`, thinking off), greedy (`temperature=0`), `max_tokens=96`, `num_ctx=2048`, PR #305 rule rubric (grade 2/1/0, exact FAQ /5, ครับ /15, ค่ะ /5, invented facts).
+All timed runs serialized through `.local/perf/BENCH_LOCK`.
+`WITH_LOAD` ran concurrent InsightFace `buffalo_l` (5 Hz) + cached `Thaweewat/whisper-th-medium-ct2` (CUDA fp16, 0.5 Hz).
+
+| Round 1 ALONE (15 Thai quality + 5 turn) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | FAQ /5 | ครับ /15 | ค่ะ /5 | Invented | Peak VRAM MiB | Min avail RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.042 | 70.7 | 0.291 / 0.928 | 0.888 | 28 | 5 | 15 | 3 | 1 | 3944 | 15.43 |
+| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.095 | 95.3 | 0.563 / 7.148 | 0.666 | 14 | 4 | 15 | 4 | 4 | 9268 | 15.37 |
+| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`, cold shapes) | 2.372 | 93.7 | 2.477 / 2.963 | 1.044 | 26 | 5 | 15 | 5 | 2 | 3976 | 13.80 |
+| ExLlamaV3 1.6.8 (Round 2 warm + `max_chunk_size=512`) | 0.064 | 89.8 | 0.232 / 0.591 | 0.748 | 26 | 5 | 15 | 5 | 2 | 4013 | 5.82 |
+| ExLlamaV2 0.3.2 (BF16, `paged=False` SDPA) | 0.079 | 20.0 | 0.421 / 1.571 | 5.146 | 17 | 4 | 15 | 0 | 1 | 10120 | 12.95 |
+| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 0.539 | 30.3 | 1.127 / 1.404 | 2.200 | 22 | 4 | 15 | 1 | 2 | 5468 | 15.52 |
+
+| Round 1 WITH_LOAD (Face 5 Hz + Whisper CUDA 0.5 Hz) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | Invented | Peak VRAM MiB | Min avail RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.172 | 75.2 | 0.434 / 0.955 | 0.792 | 28 | 1 | 6517 | 6.56 |
+| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.238 | 93.2 | 0.492 / 0.647 | 0.780 | 14 | 4 | 11841 | 6.83 |
+| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`) | 0.644 | 10.7 | 1.997 / 4.142 | 4.676 | 26 | 2 | 6525 | 6.43 |
+| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 5.322 | 4.0 | 9.881 / 10.639 | 11.806 | 22 | 2 | 8056 | 8.27 |
+
+**Impossible or blocked runtimes (plain reasons):**
+- **30B-A3B MoE on non-Ollama runtimes:** Impossible in 12 GB VRAM. `onnxruntime_genai.models.builder` (both CUDA 0.20.0 and DirectML 0.13.1) lacks `qwen3_moe` (`QWEN3MOE: False`). ExLlamaV2, ExLlamaV3, and TensorRT-LLM have no MoE CPU expert offload; 4-bit 30B (~16–18 GiB) OOMs 12 GB VRAM, and no prebuilt EXL3 Typhoon 30B weights exist. Under Ollama CUDA, IQ2_XXS fits (9.27 GiB alone / 11.84 GiB with Whisper) but drops Thai quality to 14/30 (4 invented claims).
+- **ExLlamaV3 1.6.8 (4B EXL3 4.0 bpw):** Warmed ALONE p50 beat Ollama (0.232s vs 0.291s, 89.8 vs 70.7 tok/s), but (1) every unseen prompt token length triggered a 2.0–2.4s `triton-windows` JIT compile (even `turn01` hit 1.989s in Round 2), (2) under Face + Whisper CUDA load its Python/PyTorch decode loop collapsed from 93.7 to 10.7 tok/s (1.997s vs Ollama 0.434s), and (3) Thai quality dropped to 26/30 (2 vs 1 invented).
+- **ExLlamaV2 0.3.2:** `ExLlamaV2DynamicGenerator` requires Flash Attention >= 2.5.7 for paged attention (no Win11 `sm_120` wheel without MSVC/`nvcc`). `paged=False` SDPA fell to 20.0 tok/s, 17/30 Thai quality, and 10.1 GiB VRAM.
+- **ONNX Runtime GenAI CUDA EP 0.20.0:** Model builder exported `t4b_ort_cuda_int4` (2.33 GB) cleanly, but `onnxruntime-gpu 1.32.0` links CUDA 13 (`cublasLt64_13.dll`, missing on Win11 without CUDA Toolkit); downloading the 427 MB `nvidia-cublas 13.10` or 215 MB CUDA 12 `onnxruntime-gpu 1.22` wheel hit `ReadTimeoutError` / SHA corruption on PyPI (~200 KB/s link). Same `matmul_nbits_quantizer` INT4 weights already scored 22/30 on DirectML.
+- **TensorRT-LLM 1.3.0 (WSL2 Ubuntu 24.04):** Native Windows is impossible (dropped in 0.17+/1.x). Micromamba + Python 3.12 + OpenMPI installed in WSL2, but `pip install --extra-index-url https://pypi.nvidia.com tensorrt-llm==1.3.0` stalled >45 min at 395 MB cached on repeated `ReadTimeoutError` / `RemoteDisconnected` from `pypi.nvidia.com` and `files.pythonhosted.org`.
+
+Decision verified via `python tools/llm_nvidia_bench.py --decide` on both `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false`. Raw JSON outputs retained locally on `D:\llm-runtimes-nvidia-1202\results\`.
+
+### Staged multi-camera face pipeline (2026-12-02, PC RTX + iGPU + NPU)
+Goal: break the 2-lane ceiling by splitting `detect -> align -> embed -> match` into separate stage queues (`apps/faces/ov_pipeline.py`), each stage with its own multi-device worker pool (`ov:GPU.0` + `ort_cuda` for detect, `ov:NPU` + `ort_cuda` for embed), OpenVINO `THROUGHPUT` async infer requests + multiple ORT CUDA streams, batched embedding, overlapped pipelining, and newest-frame-wins camera slots (`CameraSlot`, late frames dropped, never queued). Opt-in (`config/face_openvino.json pipeline.enabled=false`).
+
+**Per-device request / batch sweep** (`tools/face_ov_pipeline_bench.py sweep`, 6 s per point, stops per device when p95 regresses; raw JSON `.local/face/bench/pipeline_sweep_{320,640}.json`):
+- Detect 320: `ov:GPU.0` req 1 -> 119.6 fps (p95 10.4 ms), req 2 THROUGHPUT -> **236.2 fps (p95 10.0 ms)**, req 4 -> 236.8 fps (p95 19.3 ms, stop); `ort_cuda` req 1 -> 104.2 fps (p95 12.6 ms), req 2 -> 123.4 fps (p95 20.6 ms).
+- Detect 640: `ov:GPU.0` req 1 -> 37.0 fps (p95 32.4 ms), req 2 -> 68.3 fps (p95 39.1 ms); `ort_cuda` req 1 -> 50.6 fps (p95 23.3 ms), req 2 -> 88.5 fps (p95 29.8 ms).
+- Embed (`w600k_r50.onnx`): `ov:NPU` batch 1 req 1 -> 193.0 fps (p95 5.7 ms), req 2 THROUGHPUT -> **230.2 fps (p95 8.9 ms)**; **batch 2 and batch 4 fail on Intel NPU** (`vpux-compiler` `MultiClusterStrategyAssignment` rejects static batch > 1 on `w600k_r50.onnx`), so `ov:NPU` stays `batchSize: 1`. `ort_cuda` batch 1 -> 162.9 fps (p95 8.5 ms), batch 2 -> **263.8 fps (p95 9.6 ms)**, batch 4 -> 341.5 fps (p95 16.3 ms, req 2 -> 379.5 fps at p95 32.0 ms).
+
+**Many cameras vs single pipeline and 2-lane spread** (`tools/face_ov_pipeline_bench.py run --cams 1,2,4,8,16 --seconds 12`, 10 fps/cam, 640x360, sustains = drop < 1 % and p95 <= 200 ms; raw JSON `.local/face/bench/pipeline_staged_spread_{320,640}.json`):
+| mode | det | max sustained cams | 4 cams (p50 / p95 / p99 / drop / fps) | 8 cams (p50 / p95 / p99 / drop / fps) | 16 cams (p50 / p95 / p99 / drop / fps) | power at max sustained (pkgW / gpuW) |
+|---|---|---|---|---|---|---|
+| RTX single (`cuda`) | 320 | 4 | 19 / 24 / - ms, 0.7%, 40 fps | 69 / 113 / - ms, 31.6%, 54 fps | - | 9.7 / 29.0 W |
+| 2-lane spread (`spread_cuda_igpu_npu`) | 320 | 8 | 21 / 25 / - ms, 0.7%, 40 fps | 21 / 25 / - ms, 0.7%, 79 fps | - | 16.3 / 25.2 W |
+| **staged pipeline (`staged_spread`)** | **320** | **16** | 30 / 53 / 132 ms, 0.0%, 39.4 fps | 30 / 55 / 144 ms, 0.1%, 78.7 fps | **29 / 151 / 164 ms, 0.2%, 157.1 fps** | **35.6 / 38.4 W** |
+| RTX single (`cuda`) | 640 | 2 | 79 / 124 / - ms, 14.3%, 34 fps | 78 / 123 / - ms, 56.6%, 34 fps | - | 13.7 / 28.1 W (2 cams) |
+| 2-lane spread (`spread_cuda_igpu_npu`) | 640 | 4 | 34 / 40 / - ms, 0.7%, 40 fps | 82 / 122 / - ms, 27.6%, 58 fps | - | 12.8 / 24.7 W |
+| **staged pipeline (`staged_spread`)** | **640** | **8** | 43 / 61 / 112 ms, 0.0%, 39.4 fps | **42 / 71 / 159 ms, 0.0%, 78.8 fps** | 105 / 213 / 271 ms, 27.4%, 114.3 fps | **35.1 / 34.6 W** |
+
+Note: on the very first `cams=1` cold-start run, 4-6 in-flight/startup frames dropped (3.3-5.0%) before steady-state; 2/4/8 cams were 0.0-0.1% drop and 16 cams at det 320 was 0.2% drop (157.1 fps). Router (`ov_pipeline.decide_pipeline`, `saturateMargin=0.85`): picks single freeOrder lane when one device covers `cameras * fps`, and spreads across devices automatically when a stage saturates (det 320: single `ov:GPU.0`+`ov:NPU` up to 16 cams; det 640: single up to 2 cams, spreads detect `ov:GPU.0+ort_cuda` at 4+ cams, spreads embed `ov:NPU+ort_cuda` at 16 cams). QC `check_face_ov_pipeline` (fakes) passes; `tools/sabotage.py` caught 4/4 sabotages. Not done: wiring `apply_pipeline` into the friend's live multi-camera loop (`Face_Regonize` unchanged while opt-in is off).
 
 ## 2026-12-02 Hardware auto-pick: simulated PCs and post-merge verification (A60-1202)
 
