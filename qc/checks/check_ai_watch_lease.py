@@ -197,7 +197,9 @@ def _check_reassign_and_return(t, reg, ResetClock):
         pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=ping_popen, event_fn=events.append)
         disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
                                session_alive_fn=lambda cid: False, event_fn=events.append,
-                               reserve_conversation_fn=lambda aid, task: aid + " test-conversation-id")
+                               reserve_conversation_fn=lambda aid, task: aid + " test-conversation-id",
+                               launch_reserved_fn=lambda aid, name, cid, prompt, cwd: dispatched.append([aid, cid, prompt]),
+                               branch_verified_fn=lambda root, branch: True)
 
         # A limited provider does not cancel another owner's live lease.
         pinger.tick()
@@ -231,8 +233,8 @@ def _check_reassign_and_return(t, reg, ResetClock):
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
         t.ok("Owner: codex:ai-watch" in body and "Conversation: codex test-conversation-id" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
-        t.ok(len(dispatched) == 1 and "tools/codex_dispatch.py" in dispatched[0],
-             "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))
+        t.ok(len(dispatched) == 1 and dispatched[0][0] == "codex" and dispatched[0][1] == "codex test-conversation-id",
+             "codex fake launcher receives the reserved conversation ID", repr(dispatched))
         t.ok("handoff/tasks/demo.md" in dispatched[0][-1] and len(dispatched[0][-1]) < 300,
              "reassign prompt is short and points at the task file", repr(dispatched[0][-1]))
         board_text = (tmp / ".local" / "handoff_board.md").read_text(encoding="utf-8")
@@ -269,8 +271,8 @@ def _check_reassign_and_return(t, reg, ResetClock):
         pinger.tick()
         actions = disp.tick()
         t.ok(actions == [("reassign", "demo")] and len(dispatched) == 1
-             and "tools/gemini_dispatch.py" in dispatched[0],
-             "when claude and codex are unavailable, reassigns to gemini via tools/gemini_dispatch.py",
+             and dispatched[0][0] == "gemini" and dispatched[0][1] == "gemini test-conversation-id",
+             "when claude and codex are unavailable, fake Gemini launcher receives reserved ID",
              repr((actions, dispatched)))
 
 
@@ -386,6 +388,13 @@ def _check_worktree_task_lookup(t):
                  "ambiguous matching worktrees fail closed", "")
             t.ok(brief.session_task(str(root), "other-id", "codex", str(source)) is None,
                  "unknown conversation finds no task", "")
+        guard = brief.capture_source_guard(str(source), source.stat().st_size)
+        t.ok(brief.source_unchanged(guard), "unchanged source accepted", repr(guard))
+        with source.open("ab") as f:
+            f.write(b"x")
+        t.ok(not brief.source_unchanged(guard), "one-byte transcript growth prevents resume", "")
+        source.unlink()
+        t.ok(not brief.source_unchanged(guard), "missing transcript prevents resume", "")
 
 
 def _check_claim_race(t, reg):
@@ -394,7 +403,9 @@ def _check_claim_race(t, reg):
     import limitwatch.lease_dispatch as D
     now = dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        path = Path(d) / "race.md"
+        tasks = Path(d) / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        path = tasks / "race.md"
         path.write_text(_task_text(owner="codex:original", lease=L.stamp(now - dt.timedelta(minutes=2))), encoding="utf-8")
         calls = []
         original_open = D.os.open
@@ -433,9 +444,12 @@ def _check_queued_resume_guards(t):
         def save(minutes):
             task.write_text(_task_text(owner="codex:one", conv="codex example", branch="task/demo",
                                        lease=L.stamp(now + dt.timedelta(minutes=minutes))), encoding="utf-8")
+        transcript = root / "source.jsonl"
+        transcript.write_text("event", encoding="utf-8")
         def job(name, bound=True):
             row = {"id": name, "status": "pending", "due": (now - dt.timedelta(seconds=1)).isoformat(),
-                   "kind": "resume", "provider": "codex", "session": "example"}
+                   "kind": "resume", "provider": "codex", "session": "example",
+                   "guard": W.brief.capture_source_guard(str(transcript), 5)}
             if bound:
                 row["task_file"] = str(task)
             return row
@@ -483,7 +497,7 @@ def _check_queued_resume_guards(t):
             log = root / "rollout.jsonl"
             log.write_text("event", encoding="utf-8")
             raced = job("raced")
-            raced["guard"] = {"path": str(log), "size": 5}
+            raced["guard"] = W.brief.capture_source_guard(str(log), 5)
             def claim_and_resume(*args):
                 log.write_text("event" + "x" * 100, encoding="utf-8")
                 return True, "fake published lease"

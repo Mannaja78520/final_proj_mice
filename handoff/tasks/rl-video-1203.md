@@ -106,6 +106,8 @@ Wait for the requested quiet window, re-run one hash pass with size/mtime proven
 
 - WIP race guards recheck owner/conversation/branch under the claim lock and refuse a resume if its log grows during publication. Both fake race probes blocked, no worker launched; published lease in the latter case requires reconciliation. Shared QC still unrun.
 
+- Read-only watcher audit found the prior dispatcher did not pass reserved ID into its launcher or verify worktree branch. WIP now requires an injected ID-bound launcher and checks branch/clean state/remote head under claim lock; fake probes passed, but real launcher/reserver and branch-aware dispatcher are not implemented. Transcript guard also rejects growth, same-size tail rewrite and missing log. No shared QC run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

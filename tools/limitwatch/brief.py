@@ -144,10 +144,38 @@ def remote_head_matches(root, branch):
         def git(*args):
             return subprocess.run(["git", "-C", root, *args], capture_output=True,
                                   text=True, timeout=15, check=True, env=env).stdout.strip()
-        if git("status", "--porcelain", "--untracked-files=normal"):
+        if git("branch", "--show-current") != branch or git("status", "--porcelain", "--untracked-files=normal"):
             return False
         head = git("rev-parse", "HEAD")
         remote = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch)
         return remote.split()[0] == head
     except (OSError, subprocess.SubprocessError, IndexError):
         return False
+
+
+def capture_source_guard(path, expected_size):
+    """Capture the exact end of a transcript, or fail closed on any race."""
+    if not isinstance(expected_size, int) or expected_size < 0:
+        return None
+    try:
+        before = os.stat(path)
+        if before.st_size != expected_size or not os.path.isfile(path):
+            return None
+        with open(path, "rb") as f:
+            f.seek(max(0, expected_size - 65536))
+            digest = hashlib.sha256(f.read()).hexdigest()
+        after = os.stat(path)
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            return None
+        return {"path": path, "size": expected_size, "mtime_ns": after.st_mtime_ns, "tail_sha256": digest}
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+def source_unchanged(guard):
+    """A missing, changed, or unverified transcript cannot prove inactivity."""
+    if not isinstance(guard, dict) or not guard.get("tail_sha256") or not isinstance(guard.get("mtime_ns"), int):
+        return False
+    current = capture_source_guard(guard.get("path", ""), guard.get("size"))
+    return bool(current and current["mtime_ns"] == guard["mtime_ns"]
+                and current["tail_sha256"] == guard["tail_sha256"])

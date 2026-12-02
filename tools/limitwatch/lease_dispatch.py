@@ -21,7 +21,8 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
-from .jobs import NO_WINDOW, session_running  # noqa: E402
+from . import brief
+from .jobs import session_running  # noqa: E402
 
 UTC = dt.timezone.utc
 
@@ -57,7 +58,8 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
                  popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None,
-                 reserve_conversation_fn=None, status_probe_fn=None):
+                 reserve_conversation_fn=None, status_probe_fn=None, launch_reserved_fn=None,
+                 branch_verified_fn=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -70,6 +72,8 @@ class LeaseDispatcher:
         self.event = event_fn or (lambda msg: None)
         self.reserve_conversation_fn = reserve_conversation_fn
         self.status_probe_fn = status_probe_fn
+        self.launch_reserved_fn = launch_reserved_fn
+        self.branch_verified_fn = branch_verified_fn or brief.remote_head_matches
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
@@ -122,6 +126,8 @@ class LeaseDispatcher:
     def _claim_and_push(self, path, new_owner, conversation, now,
                         expected_owner=None, expected_conversation=None, expected_branch=None):
         """Claim under a lock; retain local evidence if publication fails."""
+        if path.parent.resolve() != self.tasks_dir.resolve():
+            return False, "task is outside this worktree"
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -138,6 +144,8 @@ class LeaseDispatcher:
                 return False, "task identity or status changed"
             if task.live(now):
                 return False, "HANDS_OFF - live lease"
+            if not self.branch_verified_fn(str(self.repo_root), task.branch):
+                return False, "worktree branch, clean state or remote head not verified"
             done = self.is_done(task) if task.status == "done" else None
             code, why = task.verdict(new_owner, now, done_on_origin=done)
             if code not in ("CLAIM", "CONTINUE"):
@@ -157,22 +165,11 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
-    def _launch(self, agent_id, task_name, prompt):
-        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
-        Path(log).parent.mkdir(parents=True, exist_ok=True)
-        argv = self.registry.format_argv(
-            agent_id, "dispatch",
-            cwd=str(self.repo_root), log=log, prompt=prompt,
-        )
-        kwargs = {
-            "cwd": str(self.repo_root),
-            "stdin": subprocess.DEVNULL,
-            "stdout": subprocess.DEVNULL,
-            "stderr": subprocess.DEVNULL,
-        }
-        if os.name == "nt":
-            kwargs["creationflags"] = NO_WINDOW
-        return self.popen_fn(argv, **kwargs)
+    def _worktree_ready(self, path, task):
+        try:
+            return path.parent.resolve() == self.tasks_dir.resolve() and self.branch_verified_fn(str(self.repo_root), task.branch)
+        except (OSError, ValueError, TypeError):
+            return False
 
     def _try_reassign(self, path, task, owner_agent, now):
         if self.pinger.is_available(owner_agent, now) or task.live(now):
@@ -184,8 +181,11 @@ class LeaseDispatcher:
             return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
-        if not self.reserve_conversation_fn:
-            self.event("WAIT %s: no verified conversation reservation" % task.name)
+        if not self.reserve_conversation_fn or not self.launch_reserved_fn:
+            self.event("WAIT %s: no verified conversation reservation and launcher" % task.name)
+            return False
+        if not self._worktree_ready(path, task):
+            self.event("WAIT %s: task worktree or branch is not verified" % task.name)
             return False
         try:
             conv = self.reserve_conversation_fn(target, task)
@@ -212,7 +212,12 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(target, task.name, prompt)
+        try:
+            self.launch_reserved_fn(target, task.name, conv, prompt, str(self.repo_root))
+        except Exception as e:
+            rec["launch_error"] = str(e)
+            self.event("WAIT %s: reserved launch failed; lease retained" % task.name)
+            return False
         self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
         return True
 
@@ -226,8 +231,11 @@ class LeaseDispatcher:
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
         new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
-        if not self.reserve_conversation_fn:
-            self.event("WAIT %s: no verified conversation reservation" % task.name)
+        if not self.reserve_conversation_fn or not self.launch_reserved_fn:
+            self.event("WAIT %s: no verified conversation reservation and launcher" % task.name)
+            return False
+        if not self._worktree_ready(path, task):
+            self.event("WAIT %s: task worktree or branch is not verified" % task.name)
             return False
         try:
             conv = self.reserve_conversation_fn(orig, task)
@@ -244,12 +252,17 @@ class LeaseDispatcher:
         if not ok:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
             return False
-        self.state["reassigned"].pop(task.name, None)
         rel = "handoff/tasks/%s.md" % task.name
         prompt = self.registry.prompt(
             "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(orig, task.name, prompt)
+        try:
+            self.launch_reserved_fn(orig, task.name, conv, prompt, str(self.repo_root))
+        except Exception as e:
+            rec["launch_error"] = str(e)
+            self.event("WAIT %s: reserved return failed; lease retained" % task.name)
+            return False
+        self.state["reassigned"].pop(task.name, None)
         self.event("RETURN %s: back to %s" % (task.name, orig))
         return True
 

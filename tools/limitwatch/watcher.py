@@ -157,7 +157,10 @@ class Watcher:
         prompt = self.cfg["prompts"]["resume"]
         job = self._job("resume", hit.provider, p["resume"], match[0], hit.session, prompt, due)
         job["task_file"] = match[1]
-        job["guard"] = {"path": hit.source, "size": hit.size_after}
+        job["guard"] = brief.capture_source_guard(hit.source, hit.size_after)
+        if not job["guard"]:
+            self.event("  transcript changed or is unavailable; not scheduling a resume")
+            return
         job["goal"] = goal and goal["id"]
         self.state["jobs"].append(job)
         self.event("  RESUME %s scheduled %s" % (job["id"], job["due_local"]))
@@ -240,6 +243,10 @@ class Watcher:
                 self.event("SKIP %s: old job has no verified task binding" % job["id"])
                 continue
             g = job.get("guard")
+            if not brief.source_unchanged(g):
+                job["status"] = "skipped"
+                self.event("SKIP %s: transcript changed or cannot be verified" % job["id"])
+                continue
             match = brief.session_task(self.repo_root, job.get("session", ""), job.get("provider", ""),
                                        (g or {}).get("path", ""))
             if not match or os.path.normcase(match[1]) != os.path.normcase(task_file):
@@ -268,11 +275,6 @@ class Watcher:
             if not brief.remote_head_matches(match[0], task.branch):
                 self.event("WAIT %s: branch is dirty, stale, or its remote is unavailable" % job["id"])
                 continue
-            if g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64 \
-                    and not g["path"].startswith(str(self.out)):
-                job["status"] = "skipped"
-                self.event("SKIP %s: %s already continued (its log grew)" % (job["id"], job["session"]))
-                continue
             if job["kind"] == "resume" and session_running(job["session"]):
                 job["status"] = "skipped"
                 self.event("SKIP %s: session %s is already running" % (job["id"], job["session"]))
@@ -287,8 +289,7 @@ class Watcher:
             if not claimed:
                 self.event("WAIT %s: could not publish a lease (%s)" % (job["id"], why))
                 continue
-            if ((g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64)
-                    or session_running(job["session"])):
+            if not brief.source_unchanged(g) or session_running(job["session"]):
                 job["status"] = "skipped"
                 self.event("SKIP %s: conversation resumed during claim; lease needs reconciliation" % job["id"])
                 continue
