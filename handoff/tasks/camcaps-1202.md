@@ -11,6 +11,7 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
 Claude: BRIO real features done on the real camera (FOV via XU, IR lit frames, face_stream job, IDs of 2 registered people OK). Waiting for the QC lock (queued: check_cam_ir, XU sabotage). Gemini job F (liveness: main_python/cam_liveness.py, config/liveness.json, check_cam_liveness) running, log .local/geminiF.log. Then: Help for liveness, docs, full QC (after #315), draft PR, label auto-merge.
+Gemini job F (IR + colour liveness): Step 1 — writing `config/liveness.json` + `main_python/cam_liveness.py` (`LivenessChecker`), then `qc/checks/check_cam_liveness.py` + sabotage, systems.json + changelog.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -115,3 +116,7 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | docs/experiments/2026-12-02_camera_caps.md | Job E Simulated range method + numbers | pending | not run | uncommitted |
 | qc/checks/check_cam_range_sim.py | Job E fake-detector QC check + sabotage | done | check_cam_range_sim running | this checkpoint |
 | docs/changelog/entries/2026-12-02-cam-range-sim.md | Job E changelog entry | pending | not run | uncommitted |
+| config/liveness.json | Job F IR+RGB liveness config (all apps default off, thresholds) | pending | not run | uncommitted |
+| main_python/cam_liveness.py | Job F LivenessChecker OOP module | pending | not run | uncommitted |
+| qc/checks/check_cam_liveness.py | Job F fake-only liveness QC check + sabotage | pending | not run | uncommitted |
+| docs/changelog/entries/2026-12-02-cam-liveness.md | Job F changelog entry | pending | not run | uncommitted |
