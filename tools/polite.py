@@ -158,6 +158,7 @@ def yield_settings(cfg=None):
             "yieldMode": str(cfg.get("yieldMode") or "none"),
             "targetCpuPct": float(cfg.get("targetCpuPct") or 75),
             "reserveRamGb": float(cfg.get("reserveRamGb") or 6),
+            "jobMemoryHoldPct": float(cfg.get("jobMemoryHoldPct") or 80),
             "gpuReservePct": float(cfg.get("gpuReservePct") or 30),
             "reserveCpus": int(cfg.get("reserveCpus") or 4),
             "cpuCapPercent": cfg.get("cpuCapPercent")}
@@ -354,13 +355,16 @@ class Governor:
     qc/data/qc_speed.json adds the stronger yield to foreground apps ("yieldTo") and input."""
 
     def __init__(self, settings=None, pids=None, clock=None, load=None, set_cap=None,
-                 base_cap=None, say=None, every=2.0, probe=None):
+                 base_cap=None, say=None, every=2.0, probe=None,
+                 job_mem_gb=None, job_mem_limit_gb=None):
         self.st = settings or yield_settings()
         self.pids, self.clock = pids or (lambda: []), clock or PauseClock()
         self.load = load or LoadSampler().sample
         self.set_cap, self.say = set_cap, say or (lambda m: None)
         self.every, self._last = every, 0.0
         self.probe = probe                                  # optional strong-yield probe (tests)
+        self.job_mem_gb = job_mem_gb
+        self.job_mem_limit_gb = float(job_mem_limit_gb) if job_mem_limit_gb else None
         self.base_cap = base_cap or 100.0
         self.cap, self.floor_cap = self.base_cap, min(self.base_cap, 40.0)
         self.hold, self.reasons, self.frozen = False, [], []
@@ -384,6 +388,13 @@ class Governor:
             reasons.append("CPU %.0f%% > %.0f%%" % (s["cpu"], self.st["targetCpuPct"]))
         if s["ram_free_gb"] < self.st["reserveRamGb"]:
             reasons.append("free RAM %.1f GB < %.1f GB" % (s["ram_free_gb"], self.st["reserveRamGb"]))
+        if self.job_mem_gb and self.job_mem_limit_gb:
+            used_gb = self.job_mem_gb()
+            hold_pct = float(self.st.get("jobMemoryHoldPct") or 80)
+            limit_gb = self.job_mem_limit_gb * hold_pct / 100.0
+            if used_gb is not None and used_gb >= limit_gb:
+                reasons.append("job RAM %.1f GB >= %.1f GB (%.0f%% of %.1f GB cap)"
+                               % (used_gb, limit_gb, hold_pct, self.job_mem_limit_gb))
         if s.get("gpu") is not None and s["gpu"] > 100 - self.st["gpuReservePct"]:
             reasons.append("GPU %.0f%% busy" % s["gpu"])
         strong = None
