@@ -174,7 +174,8 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py"],
+               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py"],
+     "checks": ["check_face_openvino"],
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
@@ -237,7 +238,7 @@
      "depends": []},
 
     {"id": "agents", "summary": "Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files.",
-     "files": ["tools/plan.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
+     "files": ["tools/plan.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
                "tools/local_panel.py", "tools/ai_brief.txt", "tools/next_batch.py",
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",

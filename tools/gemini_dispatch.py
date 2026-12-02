@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Start a Gemini 4 Neon (Antigravity `agy`) job that is saved as a named conversation in project "mice".
+
+    python tools/gemini_dispatch.py --cwd E:/work/worktree --log .local/gemini-x.log "Read CLAUDE.md ..."
+
+Measured 2026-12-02: headless `agy -p` in its DEFAULT mode with --add-dir <worktree> edits files and runs commands
+(plan mode cannot: "a tool required the command permission"; `--mode auto` is not available for this account).
+  --project mice   the conversation is saved in the agy project "mice"; `agy conversations list`, `agy -r <id>` or
+                   `agy --continue` resume it (the Gemini counterpart of the Codex app list)
+  --add-dir <cwd>  scopes the workspace to the task worktree
+  --model gemini-4-neon-high (exact ids: `agy models`), --effort high
+The prompt may not hold a double quote (agy truncates it silently): they are turned into single quotes here.
+Run it detached. Standard library only. Safety rules stay in the prompt text (CLAUDE.md).
+"""
+import argparse
+import subprocess
+
+RULES = ("Safety (CLAUDE.md): work only in your worktree and your own temp folders; never edit friend repos beyond what the task file allows, "
+         "never touch Kittifirst or APOE, never delete outside your own files, never URDF/SolidWorks originals; one timing benchmark at a time "
+         "through .local/perf/BENCH_LOCK in the main repo folder; keep your handoff task file current at every step. ")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cwd", required=True)
+    ap.add_argument("--log", required=True)
+    ap.add_argument("--model", default="gemini-4-neon-high")
+    ap.add_argument("--effort", default="high")
+    ap.add_argument("--project", default="mice")
+    ap.add_argument("prompt")
+    a = ap.parse_args()
+    out, err = open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")
+    cmd = ["agy", "--project", a.project, "--add-dir", a.cwd, "--model", a.model, "--effort", a.effort, "-p",
+           RULES + a.prompt.replace('"', "'")]
+    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True).returncode)
+
+
+if __name__ == "__main__":
+    main()
