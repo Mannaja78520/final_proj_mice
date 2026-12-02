@@ -15,12 +15,13 @@ Max 3 rounds. Do NOT change the shipped default unless the MoE is BOTH faster AN
 ## Result`.
 
 ## Doing now
-Preflight: reconcile shared plan and claims, inspect the existing Voice fixtures and D: model tags, and confirm the CPU server and safe RAM budget. No timed requests in this step.
+Prepare task-only launcher, scorer inputs and raw logging. Try a low-priority pull of the non-reasoning LFM2-8B-A1B tag. No timed inference yet.
 ## Done
+- Preflight: A58-3 in the live system plan; 275HX / 24 logical CPUs, 31.4 GiB RAM, 7.6-8.2 GiB available. Shared Ollama 0.34.2 on 127.0.0.1:11435; no CPU override found. Cached Thai 30B MoEs each have 17.3 GiB weights. Claude held BENCH_LOCK.
 ## Next
-Checkpoint the fixed-input, bounded round before taking BENCH_LOCK.
+Round 1: Typhoon 2.5 4B vs LFM2-8B-A1B if the pull succeeds and RAM allows. Benchmark on the isolated loopback binding 127.0.0.2:11435.
 ## Last commit
-6fc5f2c2 (incoming baseline); preflight in this checkpoint.
+505b5f15 (preflight start); preflight evidence in this checkpoint.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
