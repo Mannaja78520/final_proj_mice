@@ -1,0 +1,188 @@
+"""UVC control application (DirectShow IAMCameraControl / IAMVideoProcAmp) with fakes.
+
+Proves against fake DirectShow backends (no real webcam or COM calls):
+  * laptop FHD Camera fake: supports exposure/backlight/wb/brightness/contrast/sharpness,
+    lacks zoom/pan/tilt/focus -> applies supported controls, skips unsupported silently,
+    logs read-back values;
+  * BRIO-like fake: applies zoom-min (generic wide fallback), pan-center, backlight,
+    exposure from CapturePlan.uvc_controls;
+  * BRIO FOV 65/78/90 Logitech XU lab-item stub lives in config/camera_profiles.json
+    as data and is silently skipped without any error-prone code path;
+  * unavailable backend, missing device, and crashing COM calls never raise into the hub;
+  * data-driven: adding a control in config data applies it with no Python edit.
+"""
+from contextlib import contextmanager
+import copy
+import sys
+
+import qc as F
+
+AREA = "hub"
+TITLE = "UVC controls apply supported DirectShow properties, log read-back, skip unsupported and XU stubs safely"
+SOLO = False
+
+
+class _FakeDirectShowBackend:
+    """In-memory fake of DirectShowUvcBackend for deterministic QC."""
+
+    def __init__(self, devices, available=True, explode_on=None):
+        self._devices = devices                 # {name: {(iface, prop): UvcRange}}
+        self._available = available
+        self._explode_on = explode_on or ""
+        self.values = {}                        # {(name, iface, prop): (val, flags)}
+        self.set_calls = []
+        self.open_calls = 0
+
+    def available(self):
+        if self._explode_on == "available":
+            raise RuntimeError("COM available check failed")
+        return self._available
+
+    @contextmanager
+    def open_device(self, device_name):
+        self.open_calls += 1
+        if self._explode_on == "open":
+            raise RuntimeError("COM open_device failed")
+        spec = self._devices.get(device_name)
+        if spec is None:
+            yield None
+            return
+        yield {"device": device_name, "ranges": spec}
+
+    def get_range(self, handle, interface_name, prop_id):
+        if self._explode_on == "get_range":
+            raise RuntimeError("COM GetRange failed")
+        return (handle or {}).get("ranges", {}).get((interface_name, int(prop_id)))
+
+    def set_value(self, handle, interface_name, prop_id, value, flags):
+        if self._explode_on == "set":
+            raise RuntimeError("COM Set failed")
+        dev = handle["device"]
+        self.set_calls.append((dev, interface_name, int(prop_id), int(value), int(flags)))
+        self.values[(dev, interface_name, int(prop_id))] = (int(value), int(flags))
+        return True
+
+    def get_value(self, handle, interface_name, prop_id):
+        if self._explode_on == "get":
+            raise RuntimeError("COM Get failed")
+        dev = handle["device"]
+        return self.values.get((dev, interface_name, int(prop_id)))
+
+
+def run(t):
+    if str(F.CODE) not in sys.path:
+        sys.path.insert(0, str(F.CODE))
+    from main_python import cam_caps, cam_uvc
+    from tools import registry
+
+    R = cam_uvc.UvcRange
+    # Laptop FHD Camera: exposure/backlight/wb/brightness/contrast/sharpness ONLY (no zoom/pan/tilt/focus).
+    laptop_ranges = {
+        ("IAMCameraControl", 4): R(-11, -2, 1, -6, 3),        # exposure (auto + manual)
+        ("IAMVideoProcAmp", 0): R(-64, 64, 1, 0, 2),          # brightness
+        ("IAMVideoProcAmp", 1): R(0, 100, 1, 50, 2),          # contrast
+        ("IAMVideoProcAmp", 4): R(0, 7, 1, 2, 2),             # sharpness
+        ("IAMVideoProcAmp", 7): R(2800, 6500, 10, 4600, 3),   # wb (auto + manual)
+        ("IAMVideoProcAmp", 8): R(0, 2, 1, 1, 2),             # backlight
+    }
+    # BRIO-like: adds zoom + pan on IAMCameraControl.
+    brio_ranges = dict(laptop_ranges)
+    brio_ranges[("IAMCameraControl", 3)] = R(100, 500, 10, 100, 2)   # zoom
+    brio_ranges[("IAMCameraControl", 0)] = R(-10, 10, 1, 0, 2)       # pan
+
+    backend = _FakeDirectShowBackend({
+        "FHD Camera": laptop_ranges,
+        "Logitech BRIO": brio_ranges,
+    })
+    logs = []
+    uvc = cam_uvc.UvcControls(backend=backend, log_fn=logs.append)
+
+    # 1. Laptop FHD Camera: probe_supported finds exact 6 controls and caches per (name, usb_id)
+    laptop_dev = cam_caps.CameraDevice(name="FHD Camera", usb_id="5986:1193")
+    supported = uvc.probe_supported(laptop_dev)
+    t.eq(sorted(supported), ["backlight", "brightness", "contrast", "exposure", "sharpness", "wb"],
+         "laptop FHD Camera reports only its 6 supported UVC controls")
+    opens_after_first = backend.open_calls
+    uvc.probe_supported(laptop_dev)
+    t.eq(backend.open_calls, opens_after_first, "probe_supported caches by device cache_key")
+
+    # 2. Laptop apply: skips zoom/pan/tilt/focus + fov/hdr silently; applies supported + logs read-back
+    lap_res = uvc.apply(laptop_dev, {
+        "zoom": {"mode": "min"},
+        "pan": {"mode": "center"},
+        "tilt": {"mode": "center"},
+        "focus": {"auto": True},
+        "exposure": {"auto": True},
+        "backlight": {"value": 1},
+        "wb": {"auto": True},
+        "brightness": {"value": 999},      # clamps to max 64
+        "contrast": {"value": 45},
+        "sharpness": {"value": 3},
+        "fov": {"prefer": "wide", "deg": 90},
+        "hdr": {"enabled": True},
+    })
+    for absent in ("zoom", "pan", "tilt", "focus"):
+        t.ok(not lap_res[absent].applied and lap_res[absent].reason == "unsupported",
+             "laptop silently skips unsupported %s" % absent, lap_res[absent])
+    for stub in ("fov", "hdr"):
+        t.ok(not lap_res[stub].applied and lap_res[stub].reason == "unmapped_or_lab_stub",
+             "non-DirectShow control %s skipped silently" % stub, lap_res[stub])
+    t.ok(lap_res["exposure"].applied and lap_res["exposure"].readback_flags == 1,
+         "laptop exposure applied in auto mode with read-back", lap_res["exposure"])
+    t.ok(lap_res["backlight"].applied and lap_res["backlight"].readback_value == 1,
+         "laptop backlight applied to 1 with read-back", lap_res["backlight"])
+    t.ok(lap_res["brightness"].applied and lap_res["brightness"].readback_value == 64,
+         "brightness clamped to range max with read-back", lap_res["brightness"])
+    t.ok(any("FHD Camera backlight:" in m and "readback=1" in m for m in logs),
+         "read-back value logged for applied control", logs)
+    t.ok(not any("zoom" in m or "pan" in m for m in logs),
+         "skipped unsupported controls produce no spurious apply logs", logs)
+
+    # 3. BRIO plan + apply_plan: zoom-min wide fallback + pan center + XU lab-item stub in config
+    brio_dev = cam_caps.CameraDevice(name="Logitech BRIO", usb_id="046d:085e")
+    brio_uvc_supported = uvc.probe_supported(brio_dev)
+    caps = cam_caps.CamCaps(runner=lambda cmd, to: "")
+    brio_plan = caps.plan(brio_dev, job="realtime_face", uvc_supported=brio_uvc_supported, modes=[])
+    brio_res = uvc.apply_plan(brio_plan)
+    t.ok(brio_res["zoom"].applied and brio_res["zoom"].readback_value == 100 and brio_res["zoom"].readback_flags == 2,
+         "BRIO generic wide fallback applies zoom-min (100, manual) with read-back", brio_res.get("zoom"))
+    t.ok(brio_res["pan"].applied and brio_res["pan"].readback_value == 0,
+         "BRIO pan-center applied to 0 with read-back", brio_res.get("pan"))
+
+    stubs = uvc.lab_stubs()
+    brio_stub = stubs.get("logitech_brio_fov") or {}
+    t.eq(brio_stub.get("status"), "lab_item_stub", "BRIO XU FOV stub marked as lab_item_stub in config")
+    t.eq(brio_stub.get("fovDegrees"), [65, 78, 90], "BRIO XU FOV stub documents 65/78/90 degrees")
+    t.eq(brio_stub.get("fallbackUvcControl"), "zoom", "BRIO XU stub documents zoom as generic wide fallback")
+    stub_res = uvc.apply(brio_dev, {"logitech_brio_fov": {"deg": 90}})
+    t.ok(not stub_res["logitech_brio_fov"].applied and stub_res["logitech_brio_fov"].reason == "unmapped_or_lab_stub",
+         "XU lab-item stub never executes a fragile code path", stub_res["logitech_brio_fov"])
+
+    # 4. Unavailable backend, missing device, and crashing COM calls NEVER raise into hub
+    unavail = cam_uvc.UvcControls(backend=_FakeDirectShowBackend({}, available=False), log_fn=logs.append)
+    t.eq(unavail.probe_supported(laptop_dev), set(), "unavailable backend returns empty supported set")
+    unavail_res = unavail.apply(laptop_dev, {"exposure": {"auto": True}})
+    t.eq(unavail_res["exposure"].reason, "backend_unavailable", "unavailable backend skips silently")
+
+    missing_res = uvc.apply("Ghost Camera", {"exposure": {"auto": True}})
+    t.eq(missing_res["exposure"].reason, "device_unavailable", "missing camera skips silently")
+
+    for boom in ("available", "open", "get_range", "set", "get"):
+        bad = cam_uvc.UvcControls(
+            backend=_FakeDirectShowBackend({"FHD Camera": laptop_ranges}, explode_on=boom),
+            log_fn=logs.append,
+        )
+        t.ok(isinstance(bad.probe_supported(laptop_dev), set), "probe never raises on %s crash" % boom)
+        t.ok(isinstance(bad.apply(laptop_dev, {"exposure": {"auto": True}}), dict),
+             "apply never raises on %s crash" % boom)
+
+    # 5. Data-driven: adding a new UVC control in config applies it without editing Python
+    raw = registry.load(F.CODE / "config" / "camera_profiles.json") or {}
+    custom = copy.deepcopy(raw)
+    custom["uvcControls"]["custom_roll"] = {"interface": "IAMCameraControl", "property": 2}
+    custom_ranges = {("IAMCameraControl", 2): R(0, 180, 15, 0, 2)}
+    custom_be = _FakeDirectShowBackend({"Custom Cam": custom_ranges})
+    custom_uvc = cam_uvc.UvcControls(profiles=custom, backend=custom_be, log_fn=logs.append)
+    c_res = custom_uvc.apply("Custom Cam", {"custom_roll": {"value": 32}})   # snaps to 30
+    t.ok(c_res["custom_roll"].applied and c_res["custom_roll"].readback_value == 30,
+         "new UVC control in config data applies + snaps to step with no Python edit", c_res.get("custom_roll"))

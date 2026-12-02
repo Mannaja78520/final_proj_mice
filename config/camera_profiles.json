@@ -37,6 +37,48 @@
     "720p30": {"width": 1280, "height": 720, "targetFps": 30}
   },
 
+  // DirectShow UVC control table (read by main_python/cam_uvc.py UvcControls).
+  // Edit this table to add/remap a control without touching Python.
+  "uvcFlags": {
+    "auto": 1,
+    "manual": 2
+  },
+  "uvcControls": {
+    "pan": {"interface": "IAMCameraControl", "property": 0},
+    "tilt": {"interface": "IAMCameraControl", "property": 1},
+    "roll": {"interface": "IAMCameraControl", "property": 2},
+    "zoom": {"interface": "IAMCameraControl", "property": 3},
+    "exposure": {"interface": "IAMCameraControl", "property": 4},
+    "iris": {"interface": "IAMCameraControl", "property": 5},
+    "focus": {"interface": "IAMCameraControl", "property": 6},
+    "brightness": {"interface": "IAMVideoProcAmp", "property": 0},
+    "contrast": {"interface": "IAMVideoProcAmp", "property": 1},
+    "hue": {"interface": "IAMVideoProcAmp", "property": 2},
+    "saturation": {"interface": "IAMVideoProcAmp", "property": 3},
+    "sharpness": {"interface": "IAMVideoProcAmp", "property": 4},
+    "gamma": {"interface": "IAMVideoProcAmp", "property": 5},
+    "color_enable": {"interface": "IAMVideoProcAmp", "property": 6},
+    "wb": {"interface": "IAMVideoProcAmp", "property": 7},
+    "backlight": {"interface": "IAMVideoProcAmp", "property": 8},
+    "gain": {"interface": "IAMVideoProcAmp", "property": 9}
+  },
+
+  // Lab-item stubs for vendor Extension Unit (XU) controls not exposed on
+  // standard DirectShow interfaces. Data only; never executed at runtime until
+  // verified on real bench hardware.
+  "uvcLabStubs": {
+    "logitech_brio_fov": {
+      "status": "lab_item_stub",
+      "vendor": "Logitech",
+      "usbIds": ["046d:085e"],
+      "mechanism": "uvc_extension_unit",
+      "fovDegrees": [65, 78, 90],
+      "fallbackUvcControl": "zoom",
+      "fallbackUvcValue": {"mode": "min"},
+      "note": "BRIO FOV 65/78/90 is a Logitech UVC Extension Unit (IKsControl/XU) property, not standard DirectShow zoom. Generic wide fallback uses zoom-min until verified on a real BRIO."
+    }
+  },
+
   "jobs": {
     "realtime_face": {
       "description": "Real-time face recognition: highest resolution at >= 30 fps, optional 4K ROI tiling for far faces.",
@@ -61,7 +103,8 @@
           "deg": 90,
           "fallbackDeg": [78, 65],
           "uvcControl": "zoom",
-          "uvcValue": {"mode": "min"}
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
         },
         "hdr": {
           "enabled": true,
@@ -93,7 +136,8 @@
           "deg": 90,
           "fallbackDeg": [78, 65],
           "uvcControl": "zoom",
-          "uvcValue": {"mode": "min"}
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
         },
         "hdr": {
           "enabled": true,
@@ -125,7 +169,8 @@
           "deg": 90,
           "fallbackDeg": [78, 65],
           "uvcControl": "zoom",
-          "uvcValue": {"mode": "min"}
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
         },
         "hdr": {"enabled": false},
         "uvc": {
@@ -153,7 +198,8 @@
           "deg": 90,
           "fallbackDeg": [78, 65],
           "uvcControl": "zoom",
-          "uvcValue": {"mode": "min"}
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
         },
         "hdr": {
           "enabled": true,

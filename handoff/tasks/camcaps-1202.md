@@ -18,8 +18,11 @@ Done (all steps complete, pushed to origin claude/project-thread-db4sdd; ready f
 ### Gemini job B
 Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
 
+### Gemini job D (camcaps: face stream + UVC)
+Step 2: add two-output single-ffmpeg face stream (cam_caps.py, cam_relay.py, cam_sources.py, main.py, faces.json, apps/faces/look.py + service.py) default off, wire UvcControls into PcCamRelay.
+
 ### Gemini job C (camcaps: checks fix + Help)
-Step 1 done (both sabotage checks caught). Step 2: add th/en/zh/ja Help parity under `main_python/web/help/parts/` + language packs, rebuild with `tools/build_web.py`, run `check_designer_first` + help checks.
+Done (Step 1 sabotage checks caught + pushed; Step 2 th/en/zh/ja Help parity rebuilt and verified with designer_first + all help checks; pushed to origin claude/project-thread-db4sdd).
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -65,9 +68,11 @@ Wrote items (1)-(3): main_python/cam_ir.py, config/photo_mode.json + main_python
 
 ### Gemini job C
 Step 1: added overlap=0.9 ValueError guard test in `qc/checks/check_photo_mode.py` and mixed-backend kind 1+2 IR-only filter test in `qc/checks/check_cam_ir.py`; both proven caught via `tools/sabotage.py` (1/1 each, restored green).
+Step 2: added plain-language Help box (`#hub-camera-modes`) in `main_python/web/help/parts/hub.html` (th) + translations in `shared/web/lang/help/{en,zh,ja}.json`, rebuilt `main_python/web/help.html` via `tools/build_web.py`; `check_designer_first` + `check_build_web` + `check_help_drift` + `check_help_links` + `check_app_help` + `check_language` + `check_handoff_first` + `check_photo_mode` + `check_cam_ir` (467/467) and browser `check_help_topics` + `check_help_groups` (30/30) passed.
 
 - 2026-12-02 13:20 job C: Gemini 4 Neon 'camcaps: checks fix + Help' (.local/geminiC.log): fix 2 silent QC checks + Help th/en/zh/ja.
 - job D: Gemini 4 Neon 'camcaps: face stream + UVC' (.local/geminiD.log): cam_uvc.py + two-output face stream.
+  Step 1 done: config/camera_profiles.json (uvcControls, uvcFlags, uvcLabStubs.logitech_brio_fov) + main_python/cam_uvc.py (UvcControls) + qc/checks/check_cam_uvc.py (pass + sabotage 4/4, simulated).
 
 ## Next
 Claude: run `python tools/systems.py build`, `python tools/changelog.py build`, `python qc/run_qc.py --quiet check_cam_ir check_photo_mode check_app_modes check_systems check_changelog check_handoff_first`.
@@ -98,7 +103,21 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run (shell denied) | uncommitted |
 | docs/systems.json | Job B added hub-media/app-faces/hub-apps entries | done | not run (shell denied) | uncommitted |
 | docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | done | not run (shell denied) | uncommitted |
-| qc/checks/check_photo_mode.py | Job C add overlap=0.9 ValueError guard test | done | sabotage 1/1 caught + green (simulated) | this checkpoint |
-| qc/checks/check_cam_ir.py | Job C add fake-backend kind 1+2 filter test | done | sabotage 1/1 caught + green (simulated) | this checkpoint |
-| main_python/web/help/parts/hub.html | Job C Help parity th/en/zh/ja (camera caps, IR, photo mode, app modes) | pending | not run | uncommitted |
-| main_python/web/help.html | Job C rebuilt via tools/build_web.py | pending | not run | uncommitted |
+| main_python/cam_uvc.py | Job D DirectShow UvcControls class | done | check_cam_uvc + sabotage 4/4 (simulated) | this checkpoint |
+| config/camera_profiles.json | Job D UVC property table + BRIO XU lab stub | done | check_cam_uvc + check_cam_caps (simulated) | this checkpoint |
+| main_python/cam_caps.py | Job D two-output face stream builder | pending | not run | uncommitted |
+| main_python/cam_relay.py | Job D dual-output PcCamRelay + UVC apply | pending | not run | uncommitted |
+| main_python/cam_sources.py | Job D stream param routing for pc: face stream | pending | not run | uncommitted |
+| main_python/main.py | Job D pass ?stream= on cam.stream | pending | not run | uncommitted |
+| config/faces.json | Job D opt-in pcCamera.faceStream (default off) | pending | not run | uncommitted |
+| apps/faces/look.py | Job D opt-in face stream URL for pc: cameras | pending | not run | uncommitted |
+| apps/faces/service.py | Job D wire face_stream opt-in to Looker/sync | pending | not run | uncommitted |
+| qc/checks/check_cam_uvc.py | Job D fake DirectShow UvcControls QC check | done | pass + sabotage 4/4 (simulated) | this checkpoint |
+| qc/checks/check_cam_caps.py | Job D extend with two-output + look tests | pending | not run | uncommitted |
+| qc/checks/check_photo_mode.py | Job C add overlap=0.9 ValueError guard test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
+| qc/checks/check_cam_ir.py | Job C add fake-backend kind 1+2 filter test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
+| main_python/web/help/parts/hub.html | Job C Help parity `#hub-camera-modes` (th, plain words, `.tech` config paths) | done | designer_first + help checks 467/467 + browser 30/30 | this checkpoint |
+| shared/web/lang/help/en.json | Job C English Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
+| shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
+| shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
+| main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first + help checks | this checkpoint |
