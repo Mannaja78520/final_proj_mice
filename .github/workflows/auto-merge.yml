@@ -3,7 +3,8 @@
 #   - its branch is in THIS repo (not a fork)
 #   - the label was last added by the repo owner or claude[bot] (acting for them)
 #   - the CI check "quick-qc" passed on the PR's latest commit
-# The AI adds the label only after full QC is green on the PC. Remove the label to stop.
+# The label is added by tools/batch_land.py --apply only after the BATCH full QC is green (PRs wait with
+# the label batch-ready first; see config/batch_qc.json), or by hand after a full QC on the PC. Remove the label to stop.
 # Safe by design: pull_request_target runs this file from main, and it never checks out
 # or runs PR code. It only calls the GitHub API.
 name: Auto-merge

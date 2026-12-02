@@ -2423,3 +2423,17 @@ Warm-up 4.014599 s first token, 4.519342 s total, 7 tokens, 13.889220 tok/s.
 - Resume, 16:49 ICT, merged tree `c41594b9` (upstream `cc7072cd`): system map and changelog verification passed, web build refreshed 1 output, and whitespace check passed. Python AST parsed 13/13 files. The first generic JSON check stopped on a JSONC comment. The repository JSONC parser then parsed 8/8 files. The installer-owned paths had 0 changes.
 - Face deployment check: PR #308 is in Mice main. Reconize origin/main remained at `46e958b`, with 0 remote branches publishing the local hook `62b7a79`. Face still uses its own check-then-write lock. Shared QC was held by PID 55080 in `staged-pipeline-1202`. Resume ran 0 timed benchmarks and 0 shared QC suites.
 - Gemini takeover, 2026-12-02 21:17 ICT (`hardware-auto-1202`, fakes only — no real hardware timing): aligned `config/hardware_profiles.json` `match.tier` and `main_python/resource_hardware.py` (`hardware_tier` + `suggest_profile`) to installer tier names (`gpu`, `gpu-other`, `igpu`, `cpu`), wired the merged `face` job (`apps/faces/ov_session.py`, `tools/face_ov_bench.py`, `config/face_openvino.json`) into `config/ai_jobs.json` and `main_python/ai_jobs.py`, and delegated `face_ov_bench.BenchLock` to the shared atomic `tools/bench_lock.py` `timing_lock`. Targeted QC (`--no-lock --no-build`, shared QC lock held by PID 49592 in `batch-qc-1202`): `check_ai_jobs` + `check_face_openvino` + `check_installer` + `check_stt_openvino` + `check_ollama_igpu_choice` + `check_changelog` passed 294/0 on first run; `check_systems` caught stale `docs/systems/app-faces.md`, rebuilt via `tools/systems.py build`, then `check_systems` + `check_ai_jobs` passed 113/0. `tools/sabotage.py` against `check_ai_jobs` (`--no-lock --no-build`): 4/4 mutations caught and restored green. Verdict: PASS (tested against fakes; full QC pending Claude).
+
+## 2026-12-02 Batch full QC with bisect (batch-qc-1202)
+
+Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = script failing on a marker file; `qc/checks/check_batch_land.py`, 9 assertions PASS). Counts are full-QC runs; wall time is modelled with T = 406 s (the measured PC full QC, 2026-11-26 final summary above), not measured on the PC. Tested against fakes only.
+
+| Batch | Old way (1 full QC per PR) | Batch way | Raw runs |
+|---|---|---|---|
+| 8 PRs, all good | 8 runs = 3248 s | 1 run = 406 s (-87.5%) | 1 |
+| 8 PRs, PR 6 bad | 8 runs = 3248 s | 6 runs = 2436 s (-25%) | 6 |
+| 16 PRs, PR 7 bad | 16 runs = 6496 s | 7 runs = 2842 s (-56%) | 7 |
+| 32 PRs, PR 20 bad | 32 runs = 12992 s | 8 runs = 3248 s (-75%) | 8 |
+
+Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
+Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
