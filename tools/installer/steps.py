@@ -9,6 +9,7 @@ not stop the hub from being installed).
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import sys
@@ -16,7 +17,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .context import Abort, Skip, CODE
+from .context import Abort, Skip, CODE, registry
 
 REGISTRY = {}
 
@@ -492,6 +493,7 @@ class FriendApps(Step):
     def one(self, app, env):
         c = self.ctx
         folder = c.root / app["folder"]
+        app_folder = c.root / app.get("appFolder", app["folder"])
         git = shutil.which("git")
         if not git:
             raise Abort("friend_nogit", app=app["name"])
@@ -504,6 +506,12 @@ class FriendApps(Step):
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
         stamp = c.local / ("friend_%s.stamp" % app["id"])
+        # Apps like Photobooth refuse to re-run first-install into an existing Main folder
+        if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
+            if sha and not stamp.exists():
+                stamp.write_text(sha + "\n", encoding="utf-8")
+            self.say("skip_have", what=app["name"])
+            return
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
@@ -512,30 +520,56 @@ class FriendApps(Step):
         words = {"faceMode": hw.get("faceMode", "cpu"), "npm": str(Path(c.facts["node"]) / ("npm.cmd" if c.is_windows else "npm")) if "node" in c.facts else "npm"}
         if app.get("needsPython"):
             self.ensure_python(app, env)
+        if app.get("nodeCopy"):
+            self.ensure_node_copy(app, env)
         cmd = [w.format(**words) for w in app["setup"]]
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
             raise Abort("friend_nosetup", app=app["name"], file=script)
         seen = []
+        gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
+        extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
         res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
-                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l))
+                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
+                      **extra)
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
-        if app.get("secretNote"):
+        if gen_pw is not None:
+            note = c.local / ("%s_first_login.txt" % app["id"])
+            note.write_text("username: admin\npassword: %s\n" % gen_pw, encoding="utf-8")
+            c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+        elif app.get("secretNote"):
             keep = [l for l in seen if re.search(r"password|รหัส", l, re.I)]
             if keep:
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
 
+    def ensure_node_copy(self, app, env):
+        """Photobooth expects a plain (non-symlink) Node 24 copy at Dummy\\tools\\node24."""
+        c = self.ctx
+        dest = c.root / app["nodeCopy"]
+        exe_name = "node.exe" if c.is_windows else "node"
+        if (dest / exe_name).exists() or (dest / "bin" / "node").exists():
+            return
+        src = Path(c.facts["node"]) if "node" in c.facts else None
+        if src and (src / exe_name).exists():
+            ver = self.sh([str(src / exe_name), "--version"], env=env)
+            if ver.ok and ver.out.strip().startswith("v24."):
+                shutil.copytree(str(src), str(dest), dirs_exist_ok=True)
+                return
+        z = c.dl.fetch(self.cfg["downloads"]["node"]["url"], label="Node.js 24")
+        c.dl.unzip(z, dest, strip_top=True)
+
     def clone(self, git, app, folder, env):
         """A clone that cannot hang: no hidden sign-in window or prompt (the NUC waited 18 minutes for one,
         2026-12-02), a stalled link ends after lowSpeedSeconds, and a few tries ride over a network blip."""
         g = self.cfg["friendGit"]
+        folder.parent.mkdir(parents=True, exist_ok=True)
         cmd = [git, "-c", "http.lowSpeedLimit=%d" % g["lowSpeedBytes"], "-c", "http.lowSpeedTime=%d" % g["lowSpeedSeconds"],
-               "clone", "--depth", "1", app["repo"], str(folder)]
+               "clone"] + ([] if app.get("fullClone") else ["--depth", "1"]) + [app["repo"], str(folder)]
         env = dict(env, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
         res = None
         for n in range(1, g["tries"] + 1):
@@ -705,7 +739,7 @@ class FirstStart(Step):
         else:
             self.say("hub_up", url="http://127.0.0.1:%d/" % port, lan="http://%s:%d/" % (lan, port))
         for app in self.cfg["friendApps"]:                  # tell the hub where the friend apps are (best effort)
-            folder = c.root / app["folder"]
+            folder = c.root / app.get("appFolder", app["folder"])
             # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
             if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
                 c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
