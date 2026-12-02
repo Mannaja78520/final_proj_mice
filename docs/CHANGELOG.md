@@ -5,6 +5,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-02
 
+**New**
+
+- Compare CPU-only MoE models for Thai Voice — `voice`
+
 **Improved**
 
 - Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`
