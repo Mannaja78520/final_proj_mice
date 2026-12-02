@@ -76,6 +76,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - README: the NUC entry says 16 GB is enough — `docs`
   - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
   - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
+- Hold new QC checks before hitting the Job Object memory cap — `qc`
+  - *Problem:* Parallel QC runs could hit the Windows Job Object hard memory limit (jobMemoryPct = 50%, 15.7 GB) and fail with MemoryError while machine-wide free RAM stayed above reserveRamGb.
+  - *Method:* Added jobMemoryHoldPct (80%) in qc/data/qc_speed.json, job_current_memory_gb() in qc/lib/jobguard.py, and a job-memory hold gate in tools/polite.py Governor wired from qc/run_qc.py.
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.

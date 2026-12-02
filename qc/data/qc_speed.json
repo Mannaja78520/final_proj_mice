@@ -48,6 +48,7 @@
   "reserveRamGb": 6,
   "gpuReservePct": 30,
   "jobMemoryPct": 50,             // hard limit for the whole QC job, % of RAM
+  "jobMemoryHoldPct": 80,         // hold new check starts once job commit reaches this % of the job cap
   // Optional stronger yield (off by default): "pause" stops starting checks while a foreground
   // app in yieldTo runs / you typed within idleSeconds; "freeze" also suspends running checks
   // (their own timers then jump: expect flakes). Hard time limits never count frozen time.
