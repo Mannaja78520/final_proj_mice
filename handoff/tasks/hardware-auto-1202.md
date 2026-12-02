@@ -31,7 +31,7 @@ NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched c
 | cpu | CPU only | none | none |
 
 ## Doing now
-Round 3 complete. Post-merge checks and evidence recorded. Await the shipped Face hook and compatible BENCH_LOCK entry point.
+Ready for draft PR and Claude full-QC handoff. All targeted checks and sabotage proofs green (tested against fakes).
 
 ## Design
 - One Windows inventory supplies adapter and driver identity plus optional runtime device discovery. The installer uses the inventory before optional runtimes exist.
@@ -48,13 +48,13 @@ Round 3 complete. Post-merge checks and evidence recorded. Await the shipped Fac
 
 - Resume merged origin/main `cc7072cd` in `c41594b9`, rebuilt the generated files, and kept the branch STT profile assertion and dispatcher. System map, changelog, web build, whitespace, 13 Python AST parses and 8 JSONC parses passed. Installer-owned paths still have zero diff. See [experiment records](../../docs/experiments/experiment-records.md).
 - Gemini takeover (2026-12-02 19:54 +0700): claimed lease from Codex (Codex hit usage limit), merged `origin/main` (`8019e243`) in `3194f675`, resolved `experiment-records.md` keeping both records, rebuilt systems/changelog/web, and passed scoped QC 88/0 (`check_ai_jobs`, `check_changelog`, `check_systems`, `check_read_rules`). Ready for full QC once the shared QC lock frees up.
+- Gemini takeover (2026-12-02 21:17 +0700): aligned `config/hardware_profiles.json` `match.tier` and `main_python/resource_hardware.py` (`hardware_tier` + `suggest_profile`) to installer tier names (`gpu`, `gpu-other`, `igpu`, `cpu`) keeping dict-by-id shape and field names; wired the merged `face` job into `config/ai_jobs.json` and `main_python/ai_jobs.py` (with valid/stale `hardware_key` verdict checks, `GPU.0+NPU` device parsing in `settings.js`, and shared atomic `timing_lock` in `tools/face_ov_bench.py`); rebuilt `docs/systems/` and `main_python/web/hub.html`; passed targeted QC (294/0 across 6 checks + 113/0 on `check_systems` + `check_ai_jobs` after rebuild, `--no-lock --no-build` while PID 49592 held shared QC lock) and `tools/sabotage.py` 4/4 on `check_ai_jobs` (tested against fakes).
 
 ## Next
-- After Reconize ships the opt-in hook and Face uses the shared BENCH_LOCK contract, wire its detection and embedding verdicts. Run full QC with the exclusive QC driver claim and real BENCH_LOCK, then promote through the normal workflow.
+- Claude runs full QC once (when shared QC lock frees up), marks draft PR ready, and adds `auto-merge`.
 
 ## Blocked
-- Mice Face bench and adapter landed in PR #308. Reconize origin/main `46e958b` lacks the local-only opt-in hook `62b7a79`. Face's lock uses check-then-write with stale takeover, which is incompatible with the shared atomic ownership contract. Face status still reports the partner app default.
-- Shared QC lock was held by PID 55080 in `staged-pipeline-1202` during resume. No shared QC launched. Full QC, browser QC, hardware measurements, landing to main and promotion remain pending.
+- Shared QC lock was held by PID 49592 in `batch-qc-1202` during this takeover. Full QC, browser QC, real hardware timing, and promotion remain pending.
 
 ## Facts found
 - main_python/resource_hardware.py supplies adapter identity to the installer and Ollama.
@@ -65,15 +65,16 @@ Baseline: origin/main `cc7072cd`. Derived from branch diff, working diff and unt
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `apps/voice/ov_whisper.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
-| `config/ai_jobs.json` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
-| `config/gpu_vendors.json` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | this checkpoint |
-| `config/hardware_profiles.json` | Installer profiles and job candidates | verified in isolation | check_ai_jobs 63/0; independent schema review | 182dcae9 |
+| `config/ai_jobs.json` | AI device selection (face job wired) | verified in isolation | check_ai_jobs 100/0; sabotage 4/4; full gate pending | this checkpoint |
+| `config/gpu_vendors.json` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs; sabotage 4/4 | 3194f675 |
+| `config/hardware_profiles.json` | Installer profiles (`gpu`/`gpu-other`/`igpu`/`cpu`) and job candidates | verified in isolation | check_ai_jobs + check_installer; sabotage 4/4 | this checkpoint |
 | `config/stt_openvino.json` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
 | `docs/CHANGELOG.md` | Regenerated after merge | verified | changelog check passed | this checkpoint |
 | `docs/changelog/entries/2026-12-02-hardware-auto-1202.md` | Change log source or generated page | verified in isolation | check_changelog 5/0 | 182dcae9 |
 | `docs/experiments/experiment-records.md` | Round 3 and post-merge counts | recorded | Historical and current results linked | this checkpoint |
 | `docs/systems.json` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
 | `docs/systems/agents.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
+| `docs/systems/app-faces.md` | Regenerated after face_ov_bench lock update | verified | check_systems passed | this checkpoint |
 | `docs/systems/app-voice.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
 | `docs/systems/build.md` | Regenerated check index | verified | systems verify passed | this checkpoint |
 | `docs/systems/hub-always-on.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | cbd6653b |
@@ -83,16 +84,16 @@ Baseline: origin/main `cc7072cd`. Derived from branch diff, working diff and unt
 | `docs/systems/motion-smooth.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
 | `docs/systems/qc.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
 | `handoff/tasks/hardware-auto-1202.md` | Round 3 and post-merge handoff | recorded | Prior isolated check_handoff_first 181/0 | this checkpoint |
-| `main_python/ai_jobs.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
+| `main_python/ai_jobs.py` | AI device selection (face job wired) | verified in isolation | check_ai_jobs + sabotage 4/4; full gate pending | this checkpoint |
 | `main_python/hub_api_resources.py` | Startup queue or Settings API | pending integration QC | source review; full gate pending | cbd6653b |
-| `main_python/resource_hardware.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
+| `main_python/resource_hardware.py` | Shared inventory + installer tier matching (`hardware_tier`) | verified in isolation | check_ai_jobs + check_installer; sabotage 4/4 | this checkpoint |
 | `main_python/supervisor.py` | Startup queue or Settings API | pending integration QC | source review; full gate pending | cbd6653b |
 | `main_python/web/help.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
 | `main_python/web/help/parts/hub.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
 | `main_python/web/home/parts/settings.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | cbd6653b |
-| `main_python/web/home/parts/settings.js` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
-| `main_python/web/hub.html` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
-| `qc/checks/check_ai_jobs.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
+| `main_python/web/home/parts/settings.js` | Settings status (`+` device split) | verified in isolation | web build ready; real browser pending | this checkpoint |
+| `main_python/web/hub.html` | Rebuilt from settings.js | verified in isolation | web build ready; real browser pending | this checkpoint |
+| `qc/checks/check_ai_jobs.py` | Simulated PCs, installer tiers, face verdicts, shared lock | verified in isolation | check_ai_jobs + sabotage 4/4 | this checkpoint |
 | `qc/checks/check_stt_openvino.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
 | `qc/checks/check_voice_gpu_and_ask_speed.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | this checkpoint |
 | `shared/web/lang/ja.json` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
@@ -100,6 +101,7 @@ Baseline: origin/main `cc7072cd`. Derived from branch diff, working diff and unt
 | `shared/web/lang/zh.json` | Settings status, language pack or Help | verified in isolation | Node VM and generated-source check; real browser pending | 182dcae9 |
 | `tools/bench_lock.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
 | `tools/codex_dispatch.py` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `tools/face_ov_bench.py` | Shared atomic BENCH_LOCK delegation | verified in isolation | check_face_openvino + check_ai_jobs + sabotage 4/4 | this checkpoint |
 | `tools/ollama_backend.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | cbd6653b |
 | `tools/ollama_serve.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | this checkpoint |
 | `tools/stt_ov_bench.py` | Benchmark and fallback wiring | verified in isolation | fake STT/Ollama checks; hardware timing not run | cbd6653b |

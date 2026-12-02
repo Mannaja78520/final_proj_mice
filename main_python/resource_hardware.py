@@ -92,20 +92,33 @@ def load_profiles(path=PROFILES):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def hardware_tier(adapters=None):
+    """Map detected adapters to installer tier names: gpu, gpu-other, igpu, cpu."""
+    adapters = inventory() if adapters is None else adapters
+    vendors = {a["vendor"] for a in adapters}
+    if "nvidia" in vendors:
+        return "nvidia", "gpu"
+    if "amd" in vendors:
+        return "amd", "gpu-other"
+    # The NUC profile is for computers without a separate graphics card.
+    has_discrete = any(a["kind"] == "gpu" and not a.get("integrated") for a in adapters)
+    if not has_discrete and any(
+        a["vendor"] == "intel" and (a.get("integrated") or a["kind"] == "npu")
+        for a in adapters
+    ):
+        return "intel", "igpu"
+    return "none", "cpu"
+
+
 def suggest_profile(adapters=None, profiles=None):
-    """Choose the first matching profile, independent of installed AI libraries."""
+    """Choose the first matching profile using installer tier names (gpu, gpu-other, igpu, cpu)."""
     adapters = inventory() if adapters is None else adapters
     profiles = load_profiles() if profiles is None else profiles
+    vendor, tier = hardware_tier(adapters)
     for profile_id, profile in profiles.items():
         match = profile["match"]
-        for adapter in adapters:
-            tier = "integrated" if adapter.get("integrated") or adapter["kind"] == "npu" else "discrete"
-            if adapter["vendor"] == match["vendor"] and match["tier"] in ("any", tier):
-                # The NUC profile is for computers without a separate graphics card.
-                if match["tier"] != "integrated" or not any(
-                    a["kind"] == "gpu" and not a.get("integrated") for a in adapters
-                ):
-                    return profile_id
+        if match.get("vendor") == vendor and match.get("tier") == tier:
+            return profile_id
     return "cpu"
 
 

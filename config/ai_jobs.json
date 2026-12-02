@@ -25,8 +25,7 @@
         "auto"
       ],
       "verdict": ".local/face/face_openvino.json",
-      "tolerance": "tolerance",
-      "managed": false
+      "tolerance": "tolerance"
     },
     "llm": {
       "fallback": "default",

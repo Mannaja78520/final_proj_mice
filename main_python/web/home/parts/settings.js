@@ -87,7 +87,7 @@ class ResourceSettingsView {
     };
     Object.entries(report.jobs).forEach(([job, row], index) => {
       if (index) add(status, ' \u00b7 ');
-      const device = String(row.device).split('.')[0].toLowerCase();
+      const device = String(row.device).split(/[.+]/)[0].toLowerCase();
       add(status, labels[job] || job);
       add(status, ': ');
       add(status, labels[device] || labels.default);

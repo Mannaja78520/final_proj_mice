@@ -79,6 +79,47 @@ class AiJobs:
                     status.update(detail=row["why"])
         return status, queue
 
+    def face(self, job, profile, adapters):
+        import ov_session
+
+        fallback = "cuda" if any(a["vendor"] == "nvidia" for a in adapters) else job["fallback"]
+        reason_default = "hardware" if fallback == "cuda" else "fallback"
+        candidates = (*profile["jobs"].get("face_det", []), *profile["jobs"].get("face_embed", []))
+        wanted = {c.split(".")[0] for c in candidates if c not in ("partner-default", "CUDA", "CPU")}
+        if not wanted:
+            return {"device": fallback, "reason": reason_default}, []
+        cfg = ov_session.load_config(self.root / job["config"])
+        det_size = int(cfg.get("detSize", 320))
+        version, devices = openvino_devices()
+        available = [
+            (device, name) for device, name in devices
+            if device.split(".")[0] in wanted and "NVIDIA" not in name.upper()
+        ]
+        status = {"device": fallback, "reason": reason_default,
+                  "openvino": available, "version": version}
+        try:
+            row = json.loads((self.root / job["verdict"]).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            row = {}
+        hw_key = ov_session.hardware_key(det_size) if version else {}
+        valid = bool(row) and bool(hw_key) and row.get("key") == hw_key
+        if valid and "use" in row:
+            use = row.get("use") or {}
+            det_d, rec_d = use.get("det"), use.get("rec")
+            if det_d or rec_d:
+                device = det_d if det_d == rec_d else "+".join(d for d in (det_d, rec_d) if d)
+            else:
+                device = fallback
+            bar = row.get("bar") or {}
+            p95s = [f"{bar.get('engine', 'bar')} p95 {bar['p95']:.1f} ms"] if "p95" in bar else []
+            detail = " / ".join([row.get("reason", ""), *p95s]).strip(" /")
+            status.update(device=device, reason="measured", detail=detail)
+            return status, []
+        if available:
+            status.update(reason="pending")
+            return status, [command(self.root, job)]
+        return status, []
+
     def llm(self, job, adapters):
         import ollama_backend
         import ollama_serve
@@ -106,6 +147,8 @@ class AiJobs:
             try:
                 if name == "stt":
                     status, commands = self.stt(job, profiles[profile_id])
+                elif name == "face":
+                    status, commands = self.face(job, profiles[profile_id], adapters)
                 else:
                     status, commands = self.llm(job, adapters)
             except (OSError, ValueError, KeyError, ImportError) as exc:
@@ -117,6 +160,7 @@ class AiJobs:
     def run(self, stop):
         sys.path.insert(0, str(self.root / "tools"))
         sys.path.insert(0, str(self.root / "apps/voice"))
+        sys.path.insert(0, str(self.root / "apps/faces"))
         try:
             registry = load_jobs(self.root)
         except (OSError, ValueError) as exc:

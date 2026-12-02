@@ -3,7 +3,7 @@
     "id": "nvidia",
     "match": {
       "vendor": "nvidia",
-      "tier": "any"
+      "tier": "gpu"
     },
     "runtimes": [
       "cuda"
@@ -38,10 +38,14 @@
         }
       ],
       "face_det": [
-        "partner-default"
+        "NPU",
+        "GPU",
+        "CUDA"
       ],
       "face_embed": [
-        "partner-default"
+        "NPU",
+        "GPU",
+        "CUDA"
       ],
       "llm": [
         "cuda",
@@ -53,7 +57,7 @@
     "id": "amd",
     "match": {
       "vendor": "amd",
-      "tier": "any"
+      "tier": "gpu-other"
     },
     "runtimes": [],
     "pipExtras": [],
@@ -94,7 +98,7 @@
     "id": "intel-nuc",
     "match": {
       "vendor": "intel",
-      "tier": "integrated"
+      "tier": "igpu"
     },
     "runtimes": [
       "openvino"
@@ -158,7 +162,7 @@
     "id": "cpu",
     "match": {
       "vendor": "none",
-      "tier": "none"
+      "tier": "cpu"
     },
     "runtimes": [],
     "pipExtras": [],
