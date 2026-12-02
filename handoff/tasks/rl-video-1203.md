@@ -19,7 +19,7 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
 | tools/limitwatch/lease_dispatch.py | prevent takeover of live leases | doing | isolated live lease probe passed; QC pending | uncommitted |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | isolated expired-short-limit probe passed; queued guard pending | uncommitted |
-| tools/limitwatch/brief.py | branch-aware task lookup | pending | not run | uncommitted |
+| tools/limitwatch/brief.py | branch-aware task lookup | doing | exact conversation found this worktree; nonexistent ID refused; not wired | uncommitted |
 | qc/checks/check_ai_watch_lease.py | lease regressions | doing | not run | uncommitted |
 | qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | uncommitted |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | uncommitted |
@@ -67,6 +67,8 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 - Old pose extractor .local/cheer_rig_1027/extract_raw.py uses fixed image-position anchors from earlier footage; must evaluate on new footage rather than assume identities transfer. New per-camera adapter is syntax checked only; do not fuse or train before alignment/identity review.
 
 - PR #329 merged at origin/main 00c221f7; reconciled into this branch. Two safety guards implemented in own worktree: live lease checked under lock, stale short limit ignored. Isolated probes pass; QC/sabotage and remaining queued-job/worktree protections not yet run or complete.
+
+- Added session_task lookup over checked-out worktrees using exact conversation, provider, task status and checked-out branch. Real read-only probe located this worktree and returned none for an unknown conversation. Not yet connected to dispatch; ambiguity and stale remote checks remain.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.

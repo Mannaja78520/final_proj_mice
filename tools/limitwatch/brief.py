@@ -83,3 +83,44 @@ def snapshot(repo, tasks):
         r = subprocess.run(["git", "-C", repo] + args, capture_output=True, text=True)
         h.update(r.stdout.encode())
     return h.hexdigest()
+
+
+def session_task(repo, session, provider, source=""):
+    """Find exactly one matching task in its checked-out branch, or fail closed.
+
+    A desktop session may have started above the repository; do not substitute
+    recently modified tasks when its transcript or worktree is ambiguous.
+    """
+    if not session or not provider:
+        return None
+    from handoff_lease import Task, vendor
+    target_vendor = vendor(provider)
+    try:
+        proc = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain"],
+                              capture_output=True, text=True, timeout=10, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    roots = [line[9:] for line in proc.stdout.splitlines() if line.startswith("worktree ")]
+    named = set(TASK_REF.findall(_tail(source))) if source else set()
+    matches = []
+    for root in roots:
+        tasks = os.path.join(root, "handoff", "tasks")
+        if not os.path.isdir(tasks):
+            continue
+        candidates = (os.path.join(tasks, name) for name in named) if named else glob.iglob(os.path.join(tasks, "*.md"))
+        for path in candidates:
+            contents = _read(path)
+            if session not in contents:
+                continue
+            task = Task(os.path.basename(path)[:-3], contents)
+            words = task.f.get("Conversation", "").split()
+            if not (task.status == "doing" and task.owner and vendor(task.owner) == target_vendor and session in words):
+                continue
+            try:
+                branch = subprocess.run(["git", "-C", root, "branch", "--show-current"],
+                                        capture_output=True, text=True, timeout=5, check=True).stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if task.branch == branch:
+                matches.append((os.path.normpath(root), os.path.normpath(path)))
+    return matches[0] if len(matches) == 1 else None
