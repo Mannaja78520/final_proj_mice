@@ -18,14 +18,15 @@ Max 3 rounds. Do NOT change the shipped default unless the MoE is BOTH faster AN
 ## Result`.
 
 ## Doing now
-Stage two BelowNormal downloads and freeze round 1. LFM2-8B-A1B Q4 and Thai Typhoon 30B-A3B IQ2_XXS are the two candidates, with existing Typhoon 4B Q4 as baseline.
+Finish model acquisition. Ollama pull blocked Hugging Face CDN redirect. Use the official Hugging Face client for the same 8.18 GB GGUF, verify its SHA-256, and import with the cached Typhoon template on the isolated server.
 ## Done
 - Preflight: A58-3 in the live system plan; 275HX / 24 logical CPUs, 31.4 GiB RAM, 7.6-8.2 GiB available. Shared Ollama 0.34.2 on 127.0.0.1:11435; no CPU override found. Cached Thai 30B MoEs each have 17.3 GiB weights. Claude held BENCH_LOCK.
 - Runner compiles and starts isolated CPU Ollama 0.34.2 in BelowNormal on 127.0.0.2:11435 with NUC_H inherited. LFM2 download started. Matched the existing 15 Thai prompts and original NUC perf_turn inputs.
+- LFM2 Ollama pull produced HTTP 200 after 2m43s. Thai GGUF GET returned 206 with the expected 8,181,261,280 byte object. No inference yet.
 ## Next
 Round 1: same 15 Thai quality prompts plus the five Thai perf_turn prompts used by ollama_raw.py. Temp 0, think=false, context 2048, 14 threads, no GPU. 7 min/model plus warm-up; stop if available RAM is below model bytes + 1.5 GiB at load or under 1 GiB while running. Only advance if a candidate matches the quality rubric and improves speed by at least 2%.
 ## Last commit
-d82d807e (preparation start); runner and fixture checks in this checkpoint.
+a936e059 (round design); GGUF acquisition fallback in this checkpoint.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
