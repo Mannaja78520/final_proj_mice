@@ -14,20 +14,27 @@ import subprocess
 import sys
 import threading
 import time
+import tempfile
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config" / "stt_openvino.json"
-STATE = ROOT / ".local" / "voice" / "stt_openvino.json"
 LOG = ROOT / ".local" / "voice" / "stt_openvino.log"
-BENCH = ROOT / "tools" / "stt_ov_bench.py"
+sys.path.insert(0, str(ROOT / "main_python"))
+from resource_hardware import driver_identity, openvino_devices as devices
+
 
 
 def load_config(path=CONFIG):
     sys.path.insert(0, str(ROOT / "tools"))
     from registry import strip_jsonc
-    return json.loads(strip_jsonc(Path(path).read_text(encoding="utf-8")))
+    from ai_jobs import load_jobs
+
+    cfg = json.loads(strip_jsonc(Path(path).read_text(encoding="utf-8")))
+    job = load_jobs(ROOT)["jobs"]["stt"]
+    cfg.update(candidates=job["candidates"], **job["tolerance"])
+    return cfg
 
 
 def folder(cfg, mid):
@@ -37,22 +44,6 @@ def folder(cfg, mid):
 
 def cache_dir(cfg):
     return ROOT / cfg["folder"] / "cache"
-
-
-def devices():
-    """(openvino version, [(device, full name)]) or (None, []) when OpenVINO is not installed."""
-    try:
-        import openvino as ov
-        core = ov.Core()
-        got = []
-        for d in core.available_devices:
-            try:
-                got.append((d, str(core.get_property(d, "FULL_DEVICE_NAME"))))
-            except Exception:                                   # noqa: BLE001
-                got.append((d, d))
-        return str(getattr(ov, "__version__", "") or ov.get_version()), got
-    except Exception:                                           # noqa: BLE001 - no OpenVINO: nothing to use
-        return None, []
 
 
 def usable(cfg, dev, name):
@@ -65,7 +56,8 @@ def usable(cfg, dev, name):
 def key(cfg, mid, version, devs):
     """A new chip, driver set, OpenVINO version, model revision or pass rule measures again."""
     row = cfg["models"].get(mid) or {}
-    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("deviceNameMust")], sort_keys=True)
+    rule = json.dumps([cfg.get("candidates"), cfg.get("exactSlack", 0), cfg.get("minimumGain", 0), cfg.get("deviceNameMust"),
+                       driver_identity(int(time.monotonic() // 60))], sort_keys=True)
     return "|".join([mid, row.get("revision", ""), cfg.get("weightFormat", ""), version or "",
                      ",".join("%s=%s" % d for d in sorted(devs)), "rule=%08x" % (zlib.crc32(rule.encode()) & 0xffffffff)])
 
@@ -84,8 +76,10 @@ def log(text, path=LOG):
 class Verdicts:
     """The saved measurement per model: {mid: {key, choice: {device, beams} | None, why, ...}}."""
 
-    def __init__(self, path=STATE):
-        self.path = Path(path)
+    def __init__(self, path=None):
+        from ai_jobs import load_jobs
+
+        self.path = Path(path) if path is not None else ROOT / load_jobs(ROOT)["jobs"]["stt"]["verdict"]
 
     def read(self):
         try:
@@ -100,7 +94,13 @@ class Verdicts:
         got = self.read()
         got[mid] = row
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(got, indent=1, ensure_ascii=False), encoding="utf-8")
+        with tempfile.NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False, encoding="utf-8") as stream:
+            temp = Path(stream.name)
+            json.dump(got, stream, indent=1, ensure_ascii=False)
+        try:
+            temp.replace(self.path)
+        finally:
+            temp.unlink(missing_ok=True)
 
 
 def choice(mid, cfg=None, verdicts=None, probe=devices):
@@ -136,6 +136,8 @@ def maybe_measure(mid, cfg=None, verdicts=None, probe=devices, popen=subprocess.
 
     Returns why (for the log). Never waits; the CPU path hears meanwhile.
     """
+    if os.environ.get("MICE_AI_JOBS_MANAGED") == "1":
+        return "managed by hub supervisor"
     try:
         cfg = cfg or load_config()
     except (OSError, ValueError):
@@ -154,7 +156,9 @@ def maybe_measure(mid, cfg=None, verdicts=None, probe=devices, popen=subprocess.
     if row.get("key") == k and now() - float(row.get("startedAt") or 0) < float(cfg.get("retryHours", 6)) * 3600:
         return "measuring"
     verdicts.put(mid, {"key": k, "startedAt": now()})
-    popen([sys.executable, str(BENCH), mid], cwd=str(ROOT), stdout=subprocess.DEVNULL,
+    from ai_jobs import command, load_jobs
+
+    popen(command(ROOT, load_jobs(ROOT)["jobs"]["stt"], mid), cwd=str(ROOT), stdout=subprocess.DEVNULL,
           stderr=subprocess.DEVNULL, **low_priority_kwargs())
     log("stt %s: measuring OpenVINO (%s) in the background" % (mid, ", ".join(n for _d, n in devs)))
     return "started"

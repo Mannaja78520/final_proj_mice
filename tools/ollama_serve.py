@@ -34,13 +34,20 @@ def load(path=None, local=LOCAL):
     return cfg
 
 
+def hw_table():
+    sys.path.insert(0, str(ROOT / "main_python"))
+    from resource_hardware import load_vendors
+    return load_vendors()
+
+
 def backend(cfg):
     """tools/ollama_backend.Backend for this PC (adapters + config/gpu_vendors.json)."""
     sys.path.insert(0, str(ROOT / "main_python"))
     import resource_hardware as hw
     import ollama_backend
-    table = hw.load_vendors()
-    return ollama_backend.Backend(table, hw.classify_adapters(hw.adapter_names(), table))
+    table = hw_table()
+    return ollama_backend.Backend(table, [a for a in hw.inventory(table=table) if a["kind"] == "gpu"],
+                                  model=bench_model())
 
 
 def _choice(cfg):
@@ -114,7 +121,7 @@ def main(argv=None):
     got = b.choose(cfg.get("gpuBackend") or "auto")
     b.log("start: %s (%s)" % (got["choice"], got["why"]))
     import ollama_backend
-    if got["bench"]:
+    if got["bench"] and os.environ.get("MICE_AI_JOBS_MANAGED") != "1":
         # Measure in the background, low priority, after a quiet minute: the first question
         # is not slowed, and the result applies from the next start.
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--bench", "--delay", "60"],
@@ -132,7 +139,18 @@ def bench(cfg, delay=0):
     """Built-in GPU vs CPU, one timed answer each; saves the faster (tools/ollama_backend.py)."""
     import ollama_backend
     time.sleep(max(0, delay))
+    from bench_lock import timing_lock
+
+    with timing_lock("ollama_serve"):
+        return measure_backend(cfg)
+
+
+def measure_backend(cfg):
+    import ollama_backend
+
     b = backend(cfg)
+    if not b.choose(cfg.get("gpuBackend") or "auto")["bench"]:
+        return 0
     gpu = next((a for a in b.adapters if a["ollamaEnv"] and a.get("integrated")), None)
     if gpu is None or any(a["cudaRuntime"] for a in b.adapters):
         b.log("bench: nothing to compare (no built-in-only GPU)")

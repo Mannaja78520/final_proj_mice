@@ -89,9 +89,8 @@ def _config(t, cfg):
     t.ok(cfg["generation"].get("no_repeat_ngram_size") == 4 and cfg.get("weightFormat") == "fp16",
          "fp16 and the anti-loop setting that gave the measured numbers", repr(cfg["generation"]))
     sys.path.insert(0, str(F.CODE / "tools"))
-    from registry import strip_jsonc
-    inst = json.loads(strip_jsonc((F.CODE / "config" / "install.json").read_text(encoding="utf-8")))
-    intel = inst["pip"]["byVendor"].get("intel") or []
+    from ai_jobs import load_jobs, runtime_packages
+    intel = runtime_packages(load_jobs(F.CODE), [{"vendor": "intel"}])
     t.ok(any(p.startswith("openvino-genai") for p in intel),
          "the installer gives an Intel-only PC the OpenVINO runtime", repr(intel))
     t.ok(not any(p.lower().startswith(("torch", "transformers", "optimum")) for p in intel),

@@ -1,0 +1,149 @@
+"""Choose optional AI runtimes and queue first-run measurements after Hub startup."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from resource_hardware import inventory, openvino_devices
+
+ROOT = Path(__file__).resolve().parents[1]
+STATUS = ".local/ai_jobs_status.json"
+
+
+def load_jobs(root=ROOT):
+    return json.loads((Path(root) / "config/ai_jobs.json").read_text(encoding="utf-8"))
+
+
+def runtime_packages(registry, adapters):
+    hardware = {"intel-npu" if adapter.get("kind") == "npu" else adapter["vendor"] for adapter in adapters}
+    return list(dict.fromkeys(package for runtime in registry["runtimes"].values()
+                              if hardware.intersection(runtime["hardware"])
+                              for package in runtime["packages"]))
+
+
+def command(root, job, model=""):
+    script, *args = job["command"]
+    return [sys.executable, str(root / script), *(arg.format(model=model) for arg in args)]
+
+
+def read_status(root):
+    try:
+        return json.loads((Path(root) / STATUS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+class AiJobs:
+    """One queue per supervisor. Benchmark entry points own the PC-wide timing lock."""
+
+    def __init__(self, log, root=ROOT):
+        self.root = Path(root)
+        self.log = log
+
+    def stt(self, job, adapters):
+        import ov_whisper
+
+        cfg = ov_whisper.load_config(self.root / job["config"])
+        version, devices = openvino_devices()
+        wanted = {candidate["device"] for candidate in job["candidates"]}
+        available = [
+            (device, name) for device, name in devices
+            if device.split(".")[0] in wanted and ov_whisper.usable(cfg, device, name)
+        ]
+        status = {"device": "cuda" if any(a.get("cudaRuntime") for a in adapters) else job["fallback"],
+                  "reason": "hardware" if any(a.get("cudaRuntime") for a in adapters) else "fallback",
+                  "openvino": available, "version": version}
+        queue = []
+        verdicts = ov_whisper.Verdicts(self.root / job["verdict"])
+        for model in cfg["models"]:
+            row = verdicts.get(model) or {}
+            valid = row.get("key") == ov_whisper.key(cfg, model, version, devices)
+            picked = ov_whisper.choice(model, cfg, verdicts, lambda: (version, devices)) if valid else None
+            if valid and "choice" in row and (not row["choice"] or picked):
+                if status["device"] != "cuda":
+                    status.update(device=picked["device"] if picked else "cpu", reason="measured")
+                metrics = [row.get("bar", {}), *row.get("tried", [])]
+                p95s = [f"{m.get('device', 'CPU')} p95 {m['p95Seconds']:.3f} s"
+                        for m in metrics if "p95Seconds" in m]
+                status.update(detail=" / ".join([row.get("why", ""), *p95s]).strip(" /"), model=model)
+            elif available:
+                retry = float(cfg.get("retryHours", 6)) * 3600
+                if not valid or time.time() - float(row.get("startedAt") or 0) >= retry:
+                    queue.append(command(self.root, job, model))
+                if status["device"] != "cuda":
+                    status.update(reason="pending")
+                if valid and row.get("why"):
+                    status.update(detail=row["why"])
+        return status, queue
+
+    def llm(self, job, adapters):
+        import ollama_backend
+        import ollama_serve
+
+        backend = ollama_backend.Backend(
+            ollama_serve.hw_table(), [a for a in adapters if a["kind"] == "gpu"],
+            state_path=self.root / job["verdict"], model=ollama_serve.bench_model(),
+        )
+        config = ollama_serve.load()
+        got = backend.choose(config.get("gpuBackend") or "auto")
+        saved = backend.saved() if got["choice"] in ("cpu", "gpu") and not got["bench"] else None
+        reason = "pending" if got["bench"] else "measured" if saved else "hardware"
+        queue = [command(self.root, job)] if got["bench"] and backend.version() else []
+        return {"device": got["choice"], "reason": reason, "detail": got["why"]}, queue
+
+    def plan(self, registry):
+        adapters = inventory()
+        jobs, queue = {}, []
+        for name, job in registry["jobs"].items():
+            if job.get("managed", True) is False:
+                jobs[name] = {"device": job["fallback"], "reason": "partner"}
+                continue
+            try:
+                status, commands = getattr(self, name)(job, adapters)
+            except (OSError, ValueError, KeyError, ImportError) as exc:
+                status, commands = {"device": job["fallback"], "reason": "unavailable", "detail": str(exc)}, []
+            jobs[name] = status
+            queue.extend(commands)
+        return {"jobs": jobs, "adapters": adapters}, queue
+
+    def run(self, stop):
+        sys.path.insert(0, str(self.root / "tools"))
+        sys.path.insert(0, str(self.root / "apps/voice"))
+        try:
+            registry = load_jobs(self.root)
+        except (OSError, ValueError) as exc:
+            self.log(f"AI devices: {exc}")
+            return
+        from ov_whisper import low_priority_kwargs
+
+        flags = low_priority_kwargs() if os.name == "nt" else {}
+        prefix = [] if os.name == "nt" else ["nice", "-n", "10"]
+
+        first = True
+        while not stop.is_set():
+            try:
+                registry = load_jobs(self.root)
+                status, queue = self.plan(registry)
+                target = self.root / STATUS
+                target.parent.mkdir(parents=True, exist_ok=True)
+                pending = target.with_suffix(".tmp")
+                pending.write_text(json.dumps(status), encoding="utf-8")
+                pending.replace(target)
+                if stop.wait(registry["startDelaySeconds"] if first else 0):
+                    return
+                first = False
+                for args in queue:
+                    if stop.is_set():
+                        return
+                    self.log(f"AI measurement: {Path(args[1]).name}")
+                    subprocess.run(prefix + args, cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, **flags)
+                if queue:
+                    status, _ = self.plan(registry)
+                    pending.write_text(json.dumps(status), encoding="utf-8")
+                    pending.replace(target)
+            except (OSError, ValueError) as exc:
+                self.log(f"AI devices: {exc}")
+            stop.wait(registry["refreshSeconds"])

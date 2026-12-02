@@ -26,19 +26,9 @@
                   "no_repeat_ngram_size": 4 },
   // The Voice's Thai context prompt is not sent: a test prompt dropped similarity to 0.508.
   "usePrompt": false,
-  // Tried in order; the best text that passes wins, a tie goes to the faster.
-  // "device" is the OpenVINO name prefix (GPU = Intel GPU, never NVIDIA; NPU = AI Boost).
-  "candidates": [
-    { "device": "GPU", "beams": 5 },
-    { "device": "GPU", "beams": 1 },
-    { "device": "NPU", "beams": 1 }       // NPU refuses beam 5 ("Cannot set a new bigger shape")
-  ],
-  // OpenVINO's GPU plugin lists an NVIDIA card too (and fails on it): a GPU must name one of these.
+  // Candidates and exact-match tolerance are in config/ai_jobs.json.
+  // OpenVINO also lists NVIDIA adapters, which this GPU plugin does not support.
   "deviceNameMust": ["intel"],
-  // A candidate needs character similarity >= the CPU path (no slack) and exact clips >= the
-  // CPU path's minus this. PC 2026-12-02: iGPU beam 5 0.984 vs 0.978 but 3 exact vs 4 of 7
-  // clips; one clip is 14% of the set, so 0 slack measured noise rather than quality.
-  "exactSlack": 1,
   // The measurement: Thai speech clips shipped in git (edge-tts Premwadee, 7 clips, ~40 s),
   // each under the 30 s window. Same clips on every PC.
   "clips": ["llm/tts_cache/*.mp3"],

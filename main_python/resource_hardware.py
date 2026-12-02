@@ -1,5 +1,6 @@
 """Small cached capability probes. Never import an AI library or open a device."""
 import json
+import platform
 import os
 import re
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from functools import lru_cache
 from pathlib import Path
 
 VENDORS = Path(__file__).resolve().parent.parent / "config" / "gpu_vendors.json"
@@ -39,18 +41,76 @@ def classify_adapters(names, table=None):
     return out
 
 
-def adapter_names():
-    """GPU adapter names from Windows (no vendor tool needed); [] elsewhere or on failure."""
+
+def windows_devices():
+    """Read present Windows display and accelerator PnP records, with their drivers."""
     if os.name != "nt":
         return []
     try:
-        out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                              "(Get-CimInstance Win32_VideoController).Name"],
-                             capture_output=True, text=True, timeout=5,
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-    except (OSError, subprocess.SubprocessError):
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "$ids = (Get-PnpDevice -PresentOnly -ErrorAction Stop).InstanceId;"
+             "Get-CimInstance Win32_PnPSignedDriver | Where-Object {"
+             " $_.DeviceID -in $ids -and ($_.DeviceClass -eq 'DISPLAY' -or"
+             " $_.DeviceName -match 'Intel.*(?:AI Boost|Neural Processing Unit|NPU)')"
+             "} | Select-Object DeviceName,DeviceClass,DriverVersion | ConvertTo-Json -Compress"],
+            capture_output=True, text=True, timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True,
+        )
+        rows = json.loads(result.stdout) if result.stdout.strip() else []
+        return [rows] if isinstance(rows, dict) else rows
+    except (OSError, ValueError, subprocess.SubprocessError):
         return []
-    return [line.strip() for line in out.splitlines() if line.strip()][:8]
+
+
+def inventory(rows=None, cuda_visible=None, table=None):
+    """Shared hardware labels used by install, benchmarking and status."""
+    table = table or load_vendors()
+    rows = windows_devices() if rows is None else rows
+    adapters = []
+    for row in rows:
+        name = row.get("DeviceName") or ""
+        driver = row.get("DriverVersion") or ""
+        if not name:
+            continue
+        if row.get("DeviceClass", "").lower() != "display":
+            adapters.append({"name": name, "vendor": "intel", "kind": "npu", "driver": driver})
+            continue
+        for gpu in classify_adapters([name], table):
+            adapters.append(dict(gpu, kind="gpu", driver=driver))
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES") if cuda_visible is None else cuda_visible
+    if visible is not None and visible.strip() in ("", "-1"):
+        adapters = [gpu for gpu in adapters if not gpu.get("cudaRuntime")]
+    return adapters
+
+
+def adapter_names():
+    return [gpu["name"] for gpu in inventory() if gpu["kind"] == "gpu"]
+
+
+@lru_cache(maxsize=4)
+def driver_identity(window):
+    """Refresh machine and driver identity once per minute in an active process."""
+    del window
+    return [platform.processor() or platform.machine(),
+            sorted((a["kind"], a["name"], a["driver"]) for a in inventory())]
+
+
+def openvino_devices():
+    """OpenVINO version and device names. Optional runtime imports stay lazy."""
+    try:
+        import openvino as ov
+        core = ov.Core()
+        devices = []
+        for device in core.available_devices:
+            try:
+                name = str(core.get_property(device, "FULL_DEVICE_NAME"))
+            except Exception:
+                name = device
+            devices.append((device, name))
+        return str(getattr(ov, "__version__", "") or ov.get_version()), devices
+    except Exception:
+        return None, []
 
 
 def visible_gpus(gpus, visible):

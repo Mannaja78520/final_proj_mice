@@ -8,6 +8,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - Compare CPU-only MoE models for Thai Voice — `voice`
+- Hub checks which chips this PC can use for speech and local answers — `hub`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
 
 **Improved**
 

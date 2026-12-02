@@ -188,7 +188,7 @@ class PythonEnv(Step):
             self.ctx.say.raw(line[:100])
 
     def requirements(self):
-        """requirements.txt without the packages config says to skip, plus this GPU vendor's extras."""
+        """requirements.txt without the packages config says to skip, plus extras for all usable accelerators."""
         pip = self.cfg["pip"]
         skip = {s.lower() for s in pip["skip"]}
         keep = []
@@ -197,8 +197,11 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
-        vendor = self.ctx.facts.get("hardware", {}).get("vendor", "none")
-        keep += pip.get("byVendor", {}).get(vendor, [])
+        sys.path.insert(0, str(CODE / "main_python"))
+        from ai_jobs import load_jobs, runtime_packages
+
+        hardware = self.ctx.facts.get("hardware", {})
+        keep += runtime_packages(load_jobs(CODE), hardware.get("aiDevices", hardware.get("gpus", [])))
         return "\n".join(keep) + "\n"
 
     def imports_ok(self):
