@@ -208,11 +208,14 @@ def _check_reassign_and_return(t, reg, ResetClock):
         text = task_path.read_text(encoding="utf-8")
         task_path.write_text(L.set_field(text, "Lease-until", L.stamp(clk() - dt.timedelta(minutes=1))), encoding="utf-8")
 
-        # 1. Refused push must roll back task file and NOT dispatch
+        # 1. Refused push retains local evidence, never resets, and does not dispatch.
+        original = task_path.read_text(encoding="utf-8")
         actions = disp.tick()
-        t.ok(actions == [] and not dispatched and "Owner: claude:orig" in task_path.read_text(encoding="utf-8"),
-             "refused git push rolls back claim and backs off without dispatching",
+        t.ok(actions == [] and not dispatched and "Owner: codex:ai-watch" in task_path.read_text(encoding="utf-8")
+             and not any(call and call[0] == "reset" for call in git_calls),
+             "refused push retains local claim and never dispatches or resets",
              repr((actions, dispatched, events[-2:])))
+        task_path.write_text(original, encoding="utf-8")  # restore this fake fixture only
 
         # 2. Held create-exclusive lock must back off
         push_ok[0] = True

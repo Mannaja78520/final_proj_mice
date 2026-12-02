@@ -3,7 +3,7 @@
 Implements the watcher's four lease actions on top of tools/handoff_lease.py:
 - DONE: verified only when Last commit is on origin (handoff_lease.on_origin).
 - REASSIGN: when a task's owner goes LOST or its AI is unavailable, claim via
-  create-exclusive lock + git commit/push (refused push = rollback + back off),
+  create-exclusive lock + git commit/push (refused push = retain local evidence + back off),
   update the board, and dispatch the next available AI with a short prompt.
 - RETURN: when the original AI is back and nobody holds a live lease, hand the
   task back the same way (never while a live lease exists).
@@ -120,7 +120,7 @@ class LeaseDispatcher:
         out.write_bytes((block + "\n").encode("utf-8"))
 
     def _claim_and_push(self, path, new_owner, conversation, now):
-        """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
+        """Claim under a lock; retain local evidence if publication fails."""
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -136,14 +136,16 @@ class LeaseDispatcher:
             code, why = task.verdict(new_owner, now, done_on_origin=done)
             if code not in ("CLAIM", "CONTINUE"):
                 return False, "%s - %s" % (code, why)
+            if self._git_rc("diff", "--cached", "--quiet") != 0:
+                return False, "staged changes need reconciliation"
             updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
             path.write_bytes(updated.encode("utf-8"))
-            self._git_rc("add", str(path))
-            self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner))
+            if self._git_rc("add", "--", str(path)) != 0:
+                return False, "git add failed; local task needs reconciliation"
+            if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner)) != 0:
+                return False, "commit failed; local task needs reconciliation"
             if self._git_rc("push") != 0:
-                self._git_rc("reset", "--soft", "HEAD~1")
-                path.write_bytes(old.encode("utf-8"))
-                return False, "push refused"
+                return False, "push refused; local claim retained for reconciliation"
             return True, "claimed"
         finally:
             os.close(fd)

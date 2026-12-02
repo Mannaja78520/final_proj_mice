@@ -17,7 +17,7 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | prevent live takeover and placeholder conversation IDs | doing | live lease and absent reservation blocked in fake probes; real reservation unavailable; QC pending | uncommitted |
+| tools/limitwatch/lease_dispatch.py | prevent live takeover, placeholder IDs and reset on failed push | doing | fake live lease/reservation/refused-push probes; real reservation and QC pending | uncommitted |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | isolated fake launch guards passed; desktop and long-handoff deliberately wait; QC not run | uncommitted |
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | uncommitted |
 | qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | uncommitted |
@@ -70,7 +70,7 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 
 - Added session_task lookup over checked-out worktrees using exact conversation, provider, task status and checked-out branch. Real read-only probe located this worktree and returned none for an unknown conversation. Not yet connected to dispatch; ambiguity and stale remote checks remain.
 
-- WIP only: watcher refuses unbound queued jobs and waits for live leases, unknown/Desktop activity, dirty or stale/unreachable remote. Fake CLI launch 1/1; real Desktop activity cannot yet be verified, so Desktop resume deliberately waits. Legacy long handoff is temporarily blocked pending a safe replacement; do not enable or promote. Existing check_ai_watch expects old behavior and requires reconciliation; no checks disabled or claimed passed. PR #329 wrote placeholder Conversation IDs for dispatched workers; WIP now refuses reassign/return without an injected reservation function. Real provider-backed reservation/capture still needs design and verification before takeover.
+- WIP only: watcher refuses unbound queued jobs and waits for live leases, unknown/Desktop activity, dirty or stale/unreachable remote. Fake CLI launch 1/1; real Desktop activity cannot yet be verified, so Desktop resume deliberately waits. Legacy long handoff is temporarily blocked pending a safe replacement; do not enable or promote. Existing check_ai_watch expects old behavior and requires reconciliation; no checks disabled or claimed passed. PR #329 wrote placeholder Conversation IDs for dispatched workers; WIP now refuses reassign/return without an injected reservation function. Real provider-backed reservation/capture still needs design and verification before takeover. A refused push now retains the local claim for reconciliation without git reset; fake probe passed.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
