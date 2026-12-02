@@ -15,7 +15,7 @@ from pathlib import Path
 
 import qc as F
 
-AREA = "agents"
+AREA = "tools"
 TITLE = "Handoff leases: a returning AI with stale memory never redoes or overwrites another AI's work"
 SLOW = False
 
