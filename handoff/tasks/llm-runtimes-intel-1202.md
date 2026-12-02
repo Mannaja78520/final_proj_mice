@@ -2,11 +2,11 @@
 
 Owner: codex
 Status: doing
-Lease-until: 2026-12-02 18:27 +0700
+Lease-until: 2026-12-02 18:54 +0700
 Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
-Updated: 2026-12-02 17:42 +0700
+Updated: 2026-12-02 18:09 +0700
 Branch: claude/llm-runtimes-intel-1202
-Last commit: e3a34880
+Last commit: 004fc4e3
 Plan: A58-5 (system)
 
 Test every alternative runtime for the Voice's answer LLM on the Intel parts of this PC (Core Ultra 9 275HX: CPU, Arc iGPU GPU.0, NPU; RTX hidden: OLLAMA_LLM_LIBRARY=cpu / CUDA_VISIBLE_DEVICES=-1), vs today's Ollama (llama.cpp CPU, and Vulkan iGPU with OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1): (1) OpenVINO GenAI (openvino-genai, LLMPipeline) on CPU / GPU.0 / NPU, (2) IPEX-LLM (Intel's llama.cpp / Ollama build for Arc iGPU), (3) llama.cpp Vulkan build directly. Each in its OWN venv or folder on D:. Models: Typhoon 2.5 4B (current shipped) and, when the MoE round 2 (handoff/tasks/moe-round2-1202.md, another Codex task) names its best quant, the Typhoon 2.5 30B-A3B MoE. Same Thai question set and same scoring as PR #305 (15 quality + 5 turn questions, rubric in the records; add the blind second-judge check from moe-round2 if it exists by then). Measure first-token, tok/s write, total p50/p95 ALONE and WITH face (tools/face_ov_bench.py load-style 10 fps loop or perf_load) + Voice hearing load running, RAM/VRAM, and the NUC_H-mask estimate (mask 0x3FFF; scaling in the NUC record). NPU: check which LLM sizes/formats it supports (static shapes, int4) and report plainly if Typhoon 4B does not fit. A runtime is auto-picked per PC only if Thai quality is NOT worse than Ollama and it is faster; Ollama stays the fallback. Wire the verdict only as config + tool in the style of tools/stt_ov_bench.py and tools/face_ov_bench.py (opt-in, default unchanged). Table to the coordinator at the end.
@@ -16,6 +16,7 @@ Finish the remaining compatible Mask/Mode cases inside one shared QC exclusion w
 Finish round 3 under BENCH_LOCK. Hypothesis: FP16 avoids the IPEX warm-up assertion and batched OpenVINO can return CPU metrics. Fixed inputs: 4B GGUF, 20 Thai prompts, greedy decode, 2048 context/96 output tokens. One try per missing phase, at most 480 seconds per phase. Stop on preflight failure or no model verdict, and stop after round 3.
 
 ## Done
+- The reserved batch started. Direct Vulkan proved Intel(R) Graphics and 37/37 offloaded layers. Both ALL phases finished 20/20, with Thai p50 1.84/1.93 s, turn p50 4.88/4.53 s, and manual Thai 25/30 in each phase. Selector CLI replay still chose Ollama CPU. A58-4 kept 4B after IQ2 quality loss and measured IQ2/Q3 RAM refusals.
 - OpenVINO CPU ALL loaded finished 20/20, with identical answers to its alone phase. Thai/turn p50 was 17.69/40.30 s; peak process-tree RSS 8.66 GiB. No runtime with complete scored full-PC evidence has qualified.
 - OpenVINO CPU ALL alone finished 20/20. Thai/turn p50 was 1.91/3.93 s, manual Thai 23/30, five exact facts and 5/5 polite turns. The loaded phase is still running. Recalculated archived p50 from the ordered raw cohorts and clarified the 15-answer/5-turn fixture.
 - Direct Vulkan b9994 warmed up in 8.351 s (586 input and 7 generated tokens), then failed Intel placement proof because the server did not log model residency. No Vulkan sample was accepted. Use higher logging for device proof within the same round, with the model and decode settings held fixed.
