@@ -2460,3 +2460,5 @@ WIP safety-guard probes (2026-12-03, isolated fakes): live lease under the claim
 Additional fake/local probes: the worktree locator accepted 1/1 unique exact conversation/branch and rejected duplicate matches and unknown ID; a newly seen future limit made one task-bound fake queued job in the right worktree (no launch). A lease changed to live while acquiring the local lock was refused with zero git calls. A refused fake lease publication caused zero launches; a fake successful publication allowed one fake launch. No real provider activity check or provider-backed conversation reservation was tested.
 
 2026-12-03 real-media hash pass: one sequential SHA-256 pass over all 30 manifest clips, 30/30 matched, no mismatches; raw expected and actual hashes `_out/rl-video-1203/voice-isolated/hashes.json`. This verifies clip bytes against the manifest, not reference-audio hashes, transcription, or synchronization.
+
+Additional fake status probe: exact synthetic conversation ID was passed once to an injected read-only callback; no process was launched and the live-owner task file remained byte-identical. No real provider status API was invoked.

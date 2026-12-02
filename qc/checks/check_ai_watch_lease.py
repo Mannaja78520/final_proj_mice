@@ -317,27 +317,24 @@ def _check_unclear_and_done(t, reg, ResetClock):
         def ok_ping(argv, **kw):
             return FakeProc(rc=0, out="ok")
 
-        def ask_popen(argv, **kw):
-            asked_argvs.append(list(argv))
-            return FakeProc(rc=0, out="Running QC step 2, no blocker, commit pushed.")
+        def status_probe(agent, conversation, name):
+            asked_argvs.append((agent, conversation, name))
+            return "Running QC step 2, no blocker, commit pushed."
 
         alive = {"019a-live"}
         pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=ok_ping)
-        disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=ask_popen, git_fn=git,
-                               session_alive_fn=lambda cid: cid in alive)
+        disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, git_fn=git,
+                               session_alive_fn=lambda cid: cid in alive, status_probe_fn=status_probe)
 
+        original = stale_path.read_text(encoding="utf-8")
         pinger.tick()
         actions = disp.tick()
 
-        # UNCLEAR check
-        t.ok(("unclear", "stale") in actions and len(asked_argvs) == 1,
-             "stale heartbeat with alive session triggers same-conversation status ask", repr((actions, asked_argvs)))
-        cmd = asked_argvs[0]
-        t.ok(cmd[0] == "codex" and "resume" in cmd and "019a-live" in cmd and "gpt-6-luna" in cmd,
-             "unclear ask resumes exact conversation at cheapest model", repr(cmd))
+        # UNCLEAR check uses a read-only probe without resuming a chat.
+        t.ok(("unclear", "stale") in actions and asked_argvs == [("codex", "019a-live", "stale")],
+             "stale heartbeat uses exact conversation in read-only probe", repr((actions, asked_argvs)))
         stale_text = stale_path.read_text(encoding="utf-8")
-        t.ok("## Status check" in stale_text and "Running QC step 2" in stale_text,
-             "unclear answer written into task file", stale_text)
+        t.ok(stale_text == original, "read-only status probe does not edit the owner's task", stale_text)
 
         # Cooldown prevents immediate re-ask
         asked_argvs.clear()

@@ -58,7 +58,7 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
                  popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None,
-                 reserve_conversation_fn=None):
+                 reserve_conversation_fn=None, status_probe_fn=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -70,6 +70,7 @@ class LeaseDispatcher:
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
         self.reserve_conversation_fn = reserve_conversation_fn
+        self.status_probe_fn = status_probe_fn
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
@@ -245,24 +246,18 @@ class LeaseDispatcher:
         cid = _conv_id(task.f.get("Conversation", ""))
         if not cid or not self.session_alive_fn(cid):
             return False
-        prompt = self.registry.prompt("status_check", task=task.name)
-        argv = self.registry.format_argv(owner_agent, "ask_same", conversation=cid, prompt=prompt)
-        kwargs = {
-            "cwd": str(self.repo_root),
-            "stdin": subprocess.DEVNULL,
-            "stdout": subprocess.PIPE,
-            "stderr": subprocess.PIPE,
-        }
-        if os.name == "nt":
-            kwargs["creationflags"] = NO_WINDOW
+        # Never resume an active conversation just to ask for status, and do
+        # not write into its owner's task. A read-only probe may be injected.
+        if not self.status_probe_fn:
+            return False
         try:
-            proc = self.popen_fn(argv, **kwargs)
-            out, err = proc.communicate(timeout=self.registry.ping_timeout)
-            answer = _text(out).strip() or _text(err).strip() or ("exit %s" % proc.returncode)
+            answer = self.status_probe_fn(owner_agent, cid, task.name)
         except Exception as e:
-            answer = "status query failed: %s" % e
+            self.event("UNCLEAR %s: read-only status failed: %s" % (task.name, e))
+            return False
+        if not answer:
+            return False
         self.state["status_asked"][task.name] = _iso(now)
-        text = path.read_text(encoding="utf-8")
-        path.write_bytes(_append_status_note(text, L.stamp(now), owner_agent, answer).encode("utf-8"))
-        self.event("UNCLEAR %s: asked %s (%s)" % (task.name, owner_agent, cid))
+        self.event("UNCLEAR %s: read-only status for %s (%s): %s" %
+                   (task.name, owner_agent, cid, str(answer)[:240]))
         return True

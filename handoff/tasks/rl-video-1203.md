@@ -18,10 +18,10 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | prevent live takeover, placeholder IDs and reset on failed push | doing | fake live lease/reservation/refused-push probes; real reservation and QC pending | 0a4a68ec |
+| tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | uncommitted |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | acdbd94c |
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | c92a7a26 |
-| qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | 354e9ef4 |
+| qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | uncommitted |
 | qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | 5d97c646 |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
@@ -81,6 +81,8 @@ Prepare one bounded audio extraction and alignment pass after reclaiming a QC qu
 - Fake lock-race test: lease turned live during lock acquisition was refused with zero git calls. Added corresponding QC assertion; shared QC and sabotage remain unrun.
 
 - Real input verification: all 30 clip SHA-256 hashes matched the manifest in one pass; private hashes.json. Reference-audio hashes not supplied or verified.
+
+- WIP status checks now require an injected read-only probe and never resume the live conversation or write its task. Simulated callback used exact ID, launched nothing and preserved task bytes. A real external status adapter is still missing.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
