@@ -10,7 +10,7 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 
 ### Codex job A
-Inspect DirectShow command, packaging, and QC contracts. Plan and claim job A paths.
+Implement job A in claimed paths, register new runtime files, generate changelog, and add simulated QC.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -41,9 +41,10 @@ Codex A: codex:12021226-5883. Claude retains task ownership and integration.
 ## Done
 
 ### Codex job A
-Read handoff and scoped job A. Baseline cb2af438.
+Read handoff, claimed job A, and traced relay, packaging, and QC. Baseline cb2af438. Plan A64-1 (system).
 
 ## Next
+Codex job A: run focused QC and sabotage before handing the branch to Claude.
 Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full QC once, PR ready + label auto-merge.
 
 ## File status
@@ -55,3 +56,8 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | config/camera_profiles.json | Job A | pending | not run | - |
 | config/faces.json | Job A | pending | not run | - |
 | qc/checks/check_cam_caps.py | Job A | pending | not run | - |
+| docs/systems.json | Job A registry or changelog | pending | not run | - |
+| docs/systems/hub-media.md | Job A registry or changelog | pending | not run | - |
+| docs/systems/README.md | Job A registry or changelog | pending | not run | - |
+| docs/changelog/entries/2026-12-02-camera-capabilities.md | Job A registry or changelog | pending | not run | - |
+| docs/CHANGELOG.md | Job A registry or changelog | pending | not run | - |
