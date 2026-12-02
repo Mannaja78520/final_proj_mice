@@ -83,9 +83,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on the NUC the install log showed Reconize failing (it needs `py -3.13`, the PC had 3.12) and a clone waiting 18 minutes for a GitHub sign-in nobody could see, so the first install took 40 minutes and ended with a broken Reconize tile.
   - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 - BRIO desk checks: 3840x2160 picked over 4096x2160, 720p face stream — `faces`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* realtime_face picked 4096x2160 DCI 4K over 3840x2160 16:9 on a real Logitech BRIO, and 720p90 raw fps failed dshow parsing.
+  - *Method:* added maxWidth 3840 in config/camera_profiles.json, switched opt-in face stream to 720p preview job, and rounded bench fps.
+  - *Numbers:* 4K 27.9 fps (3.1% CPU), 1080p60 60.1 fps (2.6% CPU), real BRIO desk burst 6/6 faces detected; docs/experiments/2026-12-02_camera_caps.md.
 
 ## 2026-12-01
 

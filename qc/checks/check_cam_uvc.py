@@ -72,8 +72,9 @@ class _FakeDirectShowBackend:
 class _FakeXuBackend:
     """In-memory IKsControl: {device: {node: (guid, selector)}}; remembers one byte per node."""
 
-    def __init__(self, devices):
+    def __init__(self, devices, stuck=False):
         self._devices = devices
+        self._stuck = stuck                    # True: device ignores writes (reads keep returning 0)
         self.mem = {}
         self.sets = []
 
@@ -96,7 +97,8 @@ class _FakeXuBackend:
     def set(self, handle, node, guid, selector, data):
         if handle["map"].get(node) != (guid, selector):
             return False
-        self.mem[(handle["device"], node)] = bytes(data)
+        if not self._stuck:
+            self.mem[(handle["device"], node)] = bytes(data)
         self.sets.append((handle["device"], node, bytes(data)))
         return True
 
@@ -196,7 +198,9 @@ def run(t):
     t.eq((xu_cfg.get("guid"), xu_cfg.get("selector"), xu_cfg.get("values")),
          ("{49E40215-F434-47FE-B158-0E885023E51B}", 5, {"90": [0], "78": [1], "65": [2]}),
          "config xuControls maps BRIO FOV to videopipe XU selector 5 (0/1/2 = 90/78/65)")
-    xub = _FakeXuBackend({"Logitech BRIO": {3: (xu_cfg.get("guid"), xu_cfg.get("selector"))}})
+    # Node 2 is another vendor unit (real BRIO has 8 XU nodes, only one answers the video-pipe GUID).
+    xub = _FakeXuBackend({"Logitech BRIO": {2: ("{00000000-0000-0000-0000-000000000001}", 1),
+                                            3: (xu_cfg.get("guid"), xu_cfg.get("selector"))}})
     xu_uvc = cam_uvc.UvcControls(backend=backend, xu_backend=xub, log_fn=logs.append)
     t.ok("fov" in xu_uvc.probe_supported(brio_dev), "BRIO XU probe reports fov (node answers the GUID/selector)")
     t.ok("fov" not in xu_uvc.probe_supported(laptop_dev), "laptop (no XU match) never reports fov")
@@ -209,6 +213,12 @@ def run(t):
     t.ok(not lap_xu.applied and lap_xu.reason == "unmapped_or_lab_stub" and all(x[0] == "Logitech BRIO" for x in xub.sets),
          "laptop fov request is skipped and never reaches an XU node", lap_xu)
     t.ok(not xu_uvc.apply(brio_dev, {"fov": {"deg": 33}})["fov"].applied, "unknown FOV degrees are refused, not guessed")
+    # A camera that accepts the write but keeps the old value must not be reported as applied.
+    xub_stuck = _FakeXuBackend({"Logitech BRIO": {3: (xu_cfg.get("guid"), xu_cfg.get("selector"))}}, stuck=True)
+    stuck = cam_uvc.UvcControls(backend=backend, xu_backend=xub_stuck, log_fn=logs.append).apply(
+        brio_dev, {"fov": {"deg": 65}})["fov"]
+    t.ok(not stuck.applied and stuck.reason == "readback_mismatch",
+         "XU write that does not read back is reported as not applied", stuck)
 
     # 4. Unavailable backend, missing device, and crashing COM calls NEVER raise into hub
     unavail = cam_uvc.UvcControls(backend=_FakeDirectShowBackend({}, available=False), log_fn=logs.append)
