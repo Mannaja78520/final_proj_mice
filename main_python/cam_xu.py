@@ -265,7 +265,7 @@ class XuControls:
                         results[name] = XuResult(name, False, req, set_bytes=data, reason="set_failed")
                     else:
                         rb = self._backend.get(handle, node, spec.get("guid"), spec.get("selector"), len(data))
-                        ok = rb is not None and True
+                        ok = rb is not None and bytes(rb) == data
                         results[name] = XuResult(name, ok, req, set_bytes=data, readback_bytes=rb,
                                                  reason="" if ok else "readback_mismatch")
                         self._log("[cam_xu] %s %s: set=%s readback=%s" % (
