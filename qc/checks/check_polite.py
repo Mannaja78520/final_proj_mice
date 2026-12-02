@@ -111,6 +111,34 @@ def _governor_checks(t):
     g3.tick(now=T0 + 1)
     t.ok(g3.hold, "yieldMode pause (opt-in) holds starts while a foreground app runs")
 
+    # job-object memory gate: hold new checks before hitting the hard jobMemoryPct cap (prevents MemoryError)
+    jmem = {"used": 10.0}
+    gj = polite.Governor(dict(base, jobMemoryHoldPct=80),
+                         load=lambda: {"cpu": 5.0, "ram_free_gb": 20.0, "gpu": 0.0},
+                         job_mem_gb=lambda: jmem["used"], job_mem_limit_gb=15.0, every=0)
+    gj.tick(now=T0 + 1)
+    t.ok(not gj.hold, "below jobMemoryHoldPct of job cap, governor allows new checks", repr(gj.reasons))
+    jmem["used"] = 12.5
+    gj.tick(now=T0 + 2)
+    t.ok(gj.hold and any("job RAM" in r for r in gj.reasons),
+         "at/above jobMemoryHoldPct of job cap, governor holds new checks even when machine RAM is free",
+         repr(gj.reasons))
+    jmem["used"] = 9.0
+    gj.tick(now=T0 + 3)
+    t.ok(not gj.hold, "when job memory drops below threshold, governor resumes starting checks", repr(gj.reasons))
+    # live Windows check: job_pids() includes self and job_current_memory_gb() > 0 inside a job object
+    probe = subprocess.run(
+        [sys.executable, "-c",
+         "import os, sys; sys.path.insert(0, %r); import jobguard; "
+         "ok = jobguard.install(job_memory_gb=4.0); pids = jobguard.job_pids(); "
+         "m = jobguard.job_current_memory_gb(); "
+         "print(ok, os.getpid() in pids, round(m, 5) if m is not None else None)" % str(F.CODE / "qc" / "lib")],
+        capture_output=True, text=True, timeout=15)
+    t.ok(probe.returncode == 0 and probe.stdout.strip().startswith("True True ")
+         and float(probe.stdout.strip().split()[2]) > 0,
+         "jobguard.job_pids() and job_current_memory_gb() read live job processes and commit memory",
+         (probe.stdout + probe.stderr).strip())
+
     # a real pool: under load only ONE check per pool runs; when the load drops the rest start
     state = {"busy": True}
     pool = check_pool.CheckPool(check_pool.selftest_work, 4, hold=lambda: state["busy"])
