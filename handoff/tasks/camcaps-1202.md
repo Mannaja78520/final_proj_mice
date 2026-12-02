@@ -1,28 +1,17 @@
 # Camera capabilities: use every camera to its best
 
 Owner: claude:camcaps-1202 (cloud thread "Get the most from each camera for face reg")
-Updated: 2026-12-02 12:49
+Updated: 2026-12-02 14:17
 Branch: claude/project-thread-db4sdd   Worktree: E:/final_proj/mice/wt_camcaps (never switch branches in E:/final_proj/mice/mice_system)
-Last commit: 0947c348
+Last commit: b420ae6e
 Plan: A64-1 (system)
 User order 2026-12-02: capability-driven (use a feature when the camera has it, skip silently when not, never break other cameras),
 config in config/*.json, OOP, max performance, save Claude tokens. Codex + Gemini do the coding; Claude reviews.
 Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
-Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
-
-### Gemini job A (camcaps: cam_caps.py)
-Done (all steps complete, pushed to origin claude/project-thread-db4sdd; ready for Claude review + integration).
-
-### Gemini job B
-Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
-
-### Gemini job D (camcaps: face stream + UVC)
-Done (Steps 1-3 complete, sabotage verified, systems + changelog rebuilt, pushed to origin claude/project-thread-db4sdd).
-
-### Gemini job C (camcaps: checks fix + Help)
-Done (Step 1 sabotage checks caught + pushed; Step 2 th/en/zh/ja Help parity rebuilt and verified with designer_first + all help checks; pushed to origin claude/project-thread-db4sdd).
+Gemini job E (camcaps: range simulation): Step 1 — write `config/cam_range_sim.json`, `tools/cam_range_sim.py` (OOP, reuses `apps/faces/ov_session.py` + `config/face_openvino.json`), and pinhole face-width formula in `docs/ref_data.js`; then Step 2 run real-photo range sim under `BENCH_LOCK` + `plan.py running` at low priority; Step 3 write `docs/experiments/2026-12-02_camera_caps.md` + `qc/checks/check_cam_range_sim.py` + sabotage + systems + changelog.
+Jobs A, C, D done; Job B items (1)-(3) written (waiting on Claude review/integration).
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -84,47 +73,37 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| handoff/tasks/camcaps-1202.md | Job A checkpoints | done | scope checked | this checkpoint |
-| main_python/cam_caps.py | Job A CamCaps probe/cache/plan classes | done | not run | 6c542c1a |
-| main_python/cam_relay.py | Job A wired CamCaps into pc_devices/pc_relay | done | check_cam_caps + sabotage 4/4 (simulated) | 9b033063 |
-| config/camera_profiles.json | Job A data-driven capability profiles | done | check_cam_caps + sabotage 4/4 (simulated) | 6c542c1a |
-| config/faces.json | Job A added pcCamera probe/profileJob/{mode_args} | done | check_cam_caps (simulated) | 9b033063 |
-| qc/checks/check_cam_caps.py | Job A 3-camera fake QC check | done | pass + sabotage 4/4 (simulated) | 0947c348 |
-| docs/systems.json | Job A registered cam_caps.py + camera_profiles.json in hub-media (kept Job B entries) | done | systems.py build ok (check_systems only flags unrelated tools/codex_dispatch.py) | this checkpoint |
-| docs/systems/hub-media.md | Job A rebuilt subsystem header | done | systems.py build ok | this checkpoint |
-| docs/systems/README.md | Job A rebuilt systems index | done | systems.py build ok | this checkpoint |
-| docs/changelog/entries/2026-12-02-camera-capabilities.md | Job A changelog entry | done | changelog.py build + check_changelog pending commit | this checkpoint |
-| docs/CHANGELOG.md | Job A rebuilt changelog | done | changelog.py build ok | this checkpoint |
-| main_python/cam_ir.py | Job B (1) WinRT IR reader | done | not run (shell denied) | uncommitted |
-| config/photo_mode.json | Job B (2) photo mode config | done | not run (shell denied) | uncommitted |
-| main_python/photo_mode.py | Job B (2) offline tiled detector | done | not run (shell denied) | uncommitted |
-| config/app_modes.json | Job B (3) per-app mode data | done | not run (shell denied) | uncommitted |
-| main_python/app_modes.py | Job B (3) app mode registry | done | not run (shell denied) | uncommitted |
-| qc/checks/check_cam_ir.py | Job B (1) IR QC check | done | not run (shell denied) | uncommitted |
-| qc/checks/check_photo_mode.py | Job B (2) photo mode QC check | done | not run (shell denied) | uncommitted |
-| qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run (shell denied) | uncommitted |
-| docs/systems.json | Job B added hub-media/app-faces/hub-apps entries | done | not run (shell denied) | uncommitted |
-| docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | done | not run (shell denied) | uncommitted |
+| handoff/tasks/camcaps-1202.md | Job E claim + deduplicated table | done | check_handoff_first pending | this checkpoint |
+| main_python/cam_caps.py | Job A+D CamCaps + DualOutputBuilder | done | check_cam_caps + sabotage 5/5 (simulated) | da0905bc |
+| main_python/cam_relay.py | Job A+D PcCamRelay dual-output + UVC apply | done | check_cam_caps + check_pc_camera + sabotage 5/5 (simulated) | da0905bc |
 | main_python/cam_uvc.py | Job D DirectShow UvcControls class | done | check_cam_uvc + sabotage 4/4 (simulated) | 8244bcc4 |
-| config/camera_profiles.json | Job D UVC property table + BRIO XU lab stub | done | check_cam_uvc + check_cam_caps (simulated) | 8244bcc4 |
-| main_python/cam_caps.py | Job D DualOutputBuilder two-output face stream | done | check_cam_caps + sabotage 5/5 (simulated) | da0905bc |
-| main_python/cam_relay.py | Job D dual-output PcCamRelay + UvcControls apply | done | check_cam_caps + check_pc_camera + sabotage 5/5 (simulated) | da0905bc |
 | main_python/cam_sources.py | Job D stream param routing for pc: face stream | done | check_cam_caps + check_pc_camera (simulated) | da0905bc |
 | main_python/main.py | Job D pass ?stream= on cam.stream and cam.jpg | done | check_pc_camera (simulated) | da0905bc |
-| config/faces.json | Job D opt-in pcCamera.faceStream (default off) | done | check_cam_caps (simulated) | da0905bc |
+| config/camera_profiles.json | Job A+D capability profiles + UVC table + BRIO XU stub | done | check_cam_uvc + check_cam_caps (simulated) | 8244bcc4 |
+| config/faces.json | Job A+D pcCamera probe/profileJob/faceStream (off) | done | check_cam_caps (simulated) | da0905bc |
 | apps/faces/look.py | Job D opt-in face stream URL for pc: cameras | done | check_cam_caps + sabotage 5/5 (simulated) | da0905bc |
 | apps/faces/service.py | Job D wire face_stream opt-in to Looker/sync | done | check_cam_caps (simulated) | da0905bc |
+| qc/checks/check_cam_caps.py | Job A+D fake camera + two-output + UVC tests | done | pass + sabotage 5/5 (simulated) | da0905bc |
 | qc/checks/check_cam_uvc.py | Job D fake DirectShow UvcControls QC check | done | pass + sabotage 4/4 (simulated) | 8244bcc4 |
-| qc/checks/check_cam_caps.py | Job D extended with two-output + look + UVC tests | done | pass + sabotage 5/5 (simulated) | da0905bc |
-| docs/systems.json | Job D registered cam_uvc.py + UvcControls in hub-media | done | systems.py build ok | this checkpoint |
-| docs/systems/hub-media.md | Job D rebuilt subsystem header | done | systems.py build ok | this checkpoint |
-| docs/systems/README.md | Job D rebuilt systems index | done | systems.py build ok | this checkpoint |
-| docs/changelog/entries/2026-12-02-cam-uvc-face-stream.md | Job D changelog entry | done | changelog.py check ok | this checkpoint |
-| docs/CHANGELOG.md | Job D rebuilt changelog | done | changelog.py build ok | this checkpoint |
-| qc/checks/check_photo_mode.py | Job C add overlap=0.9 ValueError guard test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
-| qc/checks/check_cam_ir.py | Job C add fake-backend kind 1+2 filter test | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
-| main_python/web/help/parts/hub.html | Job C Help parity `#hub-camera-modes` (th, plain words, `.tech` config paths) | done | designer_first + help checks 467/467 + browser 30/30 | this checkpoint |
-| shared/web/lang/help/en.json | Job C English Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
-| shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
-| shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | 4-lang key check + check_language + help checks | this checkpoint |
-| main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first + help checks | this checkpoint |
+| main_python/cam_ir.py | Job B (1) WinRT IR reader | done | check_cam_ir (simulated) | f02efe6f |
+| config/photo_mode.json | Job B (2) photo mode config | done | check_photo_mode (simulated) | f02efe6f |
+| main_python/photo_mode.py | Job B (2) offline tiled detector | done | check_photo_mode (simulated) | f02efe6f |
+| config/app_modes.json | Job B (3) per-app mode data | done | check_app_modes (simulated) | f02efe6f |
+| main_python/app_modes.py | Job B (3) app mode registry | done | check_app_modes (simulated) | f02efe6f |
+| qc/checks/check_cam_ir.py | Job B+C IR QC check + kind 1+2 filter | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
+| qc/checks/check_photo_mode.py | Job B+C photo mode QC + overlap guard | done | sabotage 1/1 caught + green (simulated) | f02efe6f |
+| qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run | f02efe6f |
+| main_python/web/help/parts/hub.html | Job C Help parity `#hub-camera-modes` (th) | done | designer_first + help checks + browser | 67645f61 |
+| shared/web/lang/help/en.json | Job C English Help translations (6 keys) | done | check_language + help checks | 67645f61 |
+| shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
+| shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
+| main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first | 67645f61 |
+| docs/systems.json | Job A+B+D+E register range sim in app-faces | pending | not run | uncommitted |
+| docs/systems/app-faces.md | Job E rebuilt subsystem header | pending | not run | uncommitted |
+| docs/CHANGELOG.md | Job E rebuilt changelog | pending | not run | uncommitted |
+| config/cam_range_sim.json | Job E camera/det/tiling/distance sim config | pending | not run | uncommitted |
+| tools/cam_range_sim.py | Job E OOP face range simulator (reuses OVSession) | pending | not run | uncommitted |
+| docs/ref_data.js | Job E add pinhole face_px formula + source | pending | not run | uncommitted |
+| docs/experiments/2026-12-02_camera_caps.md | Job E Simulated range method + numbers | pending | not run | uncommitted |
+| qc/checks/check_cam_range_sim.py | Job E fake-detector QC check + sabotage | pending | not run | uncommitted |
+| docs/changelog/entries/2026-12-02-cam-range-sim.md | Job E changelog entry | pending | not run | uncommitted |
