@@ -9,11 +9,11 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 ## Doing now
 Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 
-### Codex job A
-Implement job A in claimed paths, register new runtime files, generate changelog, and add simulated QC.
+### Gemini job A (camcaps: cam_caps.py)
+Step 1: write config/camera_profiles.json and main_python/cam_caps.py (CamCaps probe/cache, data-driven mode ranking, BRIO-style features, UVC filter).
 
 ### Gemini job B
-Write (1) main_python/cam_ir.py, (2) config/photo_mode.json + main_python/photo_mode.py, (3) config/app_modes.json + main_python/app_modes.py, QC checks, docs/systems.json entries, and changelog entry. Shell denied; Claude runs build/QC/git.
+Items (1)-(3) written; waiting on Claude for build, QC, and git. Item (4) Help waits until job A lands.
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -48,8 +48,12 @@ Codex A: codex:12021226-5883. Gemini B: gemini:camcaps-1202 (camcaps: IR + photo
 ### Codex job A
 Read handoff, claimed job A, and traced relay, packaging, and QC. Baseline cb2af438. Plan A64-1 (system).
 
+### Gemini job B
+Wrote items (1)-(3): main_python/cam_ir.py, config/photo_mode.json + main_python/photo_mode.py, config/app_modes.json + main_python/app_modes.py, QC checks (check_cam_ir, check_photo_mode, check_app_modes), docs/systems.json entries (hub-media, app-faces, hub-apps), and changelog entry 2026-12-02-ir-photo-app-modes.md. Shell denied: tests/builds/git left for Claude.
+
 ## Next
-Codex job A: run focused QC and sabotage before handing the branch to Claude.
+Claude: run `python tools/systems.py build`, `python tools/changelog.py build`, `python qc/run_qc.py --quiet check_cam_ir check_photo_mode check_app_modes check_systems check_changelog check_handoff_first`.
+Gemini job A: write camera_profiles.json + cam_caps.py, wire cam_relay.py + faces.json, add check_cam_caps.py + sabotage proof, register systems + changelog.
 Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full QC once, PR ready + label auto-merge.
 
 ## File status
@@ -66,12 +70,13 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | docs/systems/README.md | Job A registry or changelog | pending | not run | - |
 | docs/changelog/entries/2026-12-02-camera-capabilities.md | Job A registry or changelog | pending | not run | - |
 | docs/CHANGELOG.md | Job A registry or changelog | pending | not run | - |
-| main_python/cam_ir.py | Job B (1) WinRT IR reader | pending | not run | uncommitted |
-| config/photo_mode.json | Job B (2) photo mode config | pending | not run | uncommitted |
-| main_python/photo_mode.py | Job B (2) offline tiled detector | pending | not run | uncommitted |
-| config/app_modes.json | Job B (3) per-app mode data | pending | not run | uncommitted |
-| main_python/app_modes.py | Job B (3) app mode registry | pending | not run | uncommitted |
-| qc/checks/check_cam_ir.py | Job B (1) IR QC check | pending | not run | uncommitted |
-| qc/checks/check_photo_mode.py | Job B (2) photo mode QC check | pending | not run | uncommitted |
-| qc/checks/check_app_modes.py | Job B (3) app modes QC check | pending | not run | uncommitted |
-| docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | pending | not run | uncommitted |
+| main_python/cam_ir.py | Job B (1) WinRT IR reader | done | not run (shell denied) | uncommitted |
+| config/photo_mode.json | Job B (2) photo mode config | done | not run (shell denied) | uncommitted |
+| main_python/photo_mode.py | Job B (2) offline tiled detector | done | not run (shell denied) | uncommitted |
+| config/app_modes.json | Job B (3) per-app mode data | done | not run (shell denied) | uncommitted |
+| main_python/app_modes.py | Job B (3) app mode registry | done | not run (shell denied) | uncommitted |
+| qc/checks/check_cam_ir.py | Job B (1) IR QC check | done | not run (shell denied) | uncommitted |
+| qc/checks/check_photo_mode.py | Job B (2) photo mode QC check | done | not run (shell denied) | uncommitted |
+| qc/checks/check_app_modes.py | Job B (3) app modes QC check | done | not run (shell denied) | uncommitted |
+| docs/systems.json | Job B added hub-media/app-faces/hub-apps entries | done | not run (shell denied) | uncommitted |
+| docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | done | not run (shell denied) | uncommitted |
