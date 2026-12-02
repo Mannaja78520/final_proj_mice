@@ -295,9 +295,16 @@ class ProfileCatalog:
         hi_codecs = [c.lower() for c in (codec_cfg.get("highRes") or [])]
         lo_codecs = [c.lower() for c in (codec_cfg.get("lowRes") or [])]
 
+        # "codecAtWidth": from minWidth up only these codecs may be used (e.g. 1080p only as MJPEG).
+        caw = job.get("codecAtWidth") or {}
+        caw_min = int(caw.get("minWidth") or 0)
+        caw_codecs = [str(c).lower() for c in (caw.get("codecs") or [])]
+
         eligible = []
         for mode in modes:
             if mode.max_fps + 1e-6 < target_fps:
+                continue
+            if caw_min and mode.width >= caw_min and mode.codec not in caw_codecs:
                 continue
             if max_w is not None and mode.width > int(max_w):
                 continue
@@ -403,6 +410,8 @@ class ProfileCatalog:
         if fov and fov_ctrl:
             if fov_ctrl in supported:
                 applied[fov_ctrl] = dict(fov.get("uvcValue") or applied.get(fov_ctrl) or {})
+            # "fov" in supported = the camera answers its vendor XU FOV control (config xuControls, cam_xu.py)
+            if fov_ctrl in supported or "fov" in supported:
                 applied["fov"] = {"prefer": fov.get("prefer"), "deg": fov.get("deg")}
             else:
                 skipped.append("fov")

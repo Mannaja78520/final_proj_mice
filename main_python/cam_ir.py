@@ -540,6 +540,23 @@ class IrCameraReader:
             self.last_reason = type(exc).__name__
             return None
 
+    def grab_lit(self, frames=6, timeout_s=None):
+        """Brightest of `frames` consecutive IR frames, or None silently.
+
+        Measured on a real Logitech BRIO 2026-12-02: its IR emitter strobes, every other frame is lit
+        (max pixel ~250) and the frames in between are dark (max ~5-13). A face finder wants the lit one.
+        """
+        best, best_mean = None, -1.0
+        for _ in range(max(1, int(frames))):
+            frame = self.grab(timeout_s=timeout_s)
+            if frame is None:
+                continue
+            data = frame.data
+            mean = sum(data[::61]) / max(1, len(data[::61]))
+            if mean > best_mean:
+                best, best_mean = frame, mean
+        return best
+
     def grab_once(self, source=None, name=None, timeout_s=None):
         """Open, grab a single IR frame, and release immediately."""
         if not self.open(source=source, name=name):

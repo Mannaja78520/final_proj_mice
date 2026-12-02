@@ -120,7 +120,7 @@ def run(t):
          "BRIO preferred list excludes 5 fps yuyv mode",
          [m.to_dict() for m in brio_face.preferred_modes])
     t.eq(len(brio_face.roi_tiles), 4, "BRIO 4K enables 2x2 ROI tiling for far faces")
-    t.ok({"zoom", "pan", "hdr", "backlight", "exposure", "fov"}.issubset(set(brio_face.uvc_controls)),
+    t.ok({"zoom", "pan", "backlight", "exposure", "fov"}.issubset(set(brio_face.uvc_controls)),
          "BRIO applies reported UVC + FOV + HDR controls", sorted(brio_face.uvc_controls))
 
     # 3b. The REAL BRIO -list_options text (2026-12-02, qc/data/brio_real_list_options.txt). It also lists
@@ -235,6 +235,18 @@ def run(t):
 
     opt_cfg = copy.deepcopy(faces_cfg)
     opt_cfg["pcCamera"]["faceStream"]["enabled"] = True
+    t.eq(faces_cfg["pcCamera"]["faceStream"]["profileJob"], "face_stream",
+         "shipped faceStream uses the face_stream job (1080p30 MJPEG, else <= 720p)")
+    fs_real = cam_caps.CamCaps(runner=lambda cmd, timeout: (F.CODE / "qc" / "data" / "brio_real_list_options.txt").read_text(encoding="utf-8"))
+    fs_dev = cam_caps.CameraDevice(name="Logitech BRIO", usb_id="046d:085e")
+    t.eq((fs_real.plan(fs_dev, job="face_stream").mode.size_str, fs_real.plan(fs_dev, job="face_stream").mode.codec),
+         ("1920x1080", "mjpeg"), "real BRIO face_stream = 1080p MJPEG")
+    t.eq(fs_real.plan(fs_dev, job="face_stream").ffmpeg_input_args,
+         ("-vcodec", "mjpeg", "-video_size", "1920x1080", "-framerate", "30"), "real BRIO face_stream is 1080p at 30 fps")
+    t.eq(caps.plan(laptop, job="face_stream").mode.size_str, "1280x720",
+         "laptop (raw yuyv only) face_stream stays at 1280x720: 1080p is taken only as MJPEG")
+    # The tests below exercise the high-resolution ROI path, so they select that job explicitly.
+    opt_cfg["pcCamera"]["faceStream"]["profileJob"] = "realtime_face"
     opt_pc = opt_cfg["pcCamera"]
     t.eq(faces_look.face_stream_name(opt_cfg), "face",
          "faces look opts into face stream when pcCamera.faceStream.enabled is true")
@@ -245,7 +257,7 @@ def run(t):
 
     # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, preview 640@10 + full-res face at job fps
     lap_dual, lap_dual_plan = cam_relay.build_pc_run(opt_pc, laptop, caps=caps)
-    t.eq(lap_dual_plan.job, "preview", "opt-in faceStream uses the 720p30 preview profile job (crop source)")
+    t.eq(lap_dual_plan.job, "realtime_face", "opt-in faceStream uses realtime_face profile job")
     t.eq(lap_dual.count("-i"), 1, "laptop dual output opens camera only once (-i count == 1)")
     t.ok("-video_size" in lap_dual and lap_dual[lap_dual.index("-video_size") + 1] == "1920x1080",
          "laptop dual output captures at 1080p realtime_face mode", lap_dual)

@@ -341,3 +341,35 @@ def run(t):
     if mixed_sources:
         t.eq(mixed_sources[0].source_kind, M.INFRARED_KIND, "mixed-backend result has source_kind=2")
         t.eq(mixed_sources[0].source_id, "s-ir", "mixed-backend result is the IR source")
+
+    # 6. Strobing emitter (real BRIO 2026-12-02: lit frame max ~250, frames between max ~5-13):
+    # grab_lit returns the bright frame, not whichever arrives first.
+    class _StrobeBackend:
+        def __init__(self):
+            self.n = 0
+
+        def available(self):
+            return True
+
+        def list_sources(self):
+            return [M.IrSource(group_id="g", source_id="s", display_name="BRIO IR", source_kind=2)]
+
+        def open_reader(self, _src):
+            return "sess", ""
+
+        def acquire_frame(self, _sess, timeout_s=1.0):
+            self.n += 1
+            lit = self.n % 2 == 0
+            data = bytes([250] * 16) if lit else bytes([5] * 16)
+            return M.IrFrame(source_id="s", display_name="BRIO IR", width=4, height=4, pixel_format="gray8",
+                             stride=4, data=data, timestamp=float(self.n))
+
+        def close_reader(self, _sess):
+            pass
+
+    strobe = M.IrCameraReader(backend=_StrobeBackend(), owner_check=lambda _dev, my_port=None: None)
+    t.ok(strobe.open(name="BRIO IR"), "strobe reader opens", strobe.last_reason)
+    lit_frame = strobe.grab_lit(frames=4)
+    t.ok(lit_frame is not None and lit_frame.data[0] == 250, "grab_lit returns the lit frame of a strobing emitter",
+         None if lit_frame is None else lit_frame.data[:2])
+    strobe.close()

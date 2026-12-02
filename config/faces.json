@@ -51,12 +51,11 @@
     // the secondary loopback socket.
     "faceStream": {
       "enabled": false,
-      // 720p30 ("preview" job): detect on a 640 downscale, take the 112 px aligned crop from this 1280x720
-      // frame. Offline stills, 125 people (PR #314, 2026-12-02): correct-person at a 12 px face in the 640
-      // frame 0.8% -> 66%, 16 px 16% -> 86%, 20 px 46% -> 94%. Cost +13 KB/frame (1.5 vs 0.4 Mbps at 10 fps
-      // MJPEG q6), +3.4 ms decode. 1920 adds only 0-3 points for 2.4x the bytes. 1080p/4K stay for ROI
-      // tiling of far faces (job "realtime_face").
-      "profileJob": "preview",
+      // Source job "face_stream" (config/camera_profiles.json): 1080p30 MJPEG when the camera has it, else
+      // 1280x720. Real BRIO 2026-12-02: 1080p30 identified best (cosine 0.61-0.71), at 2.6 % CPU. PR #314 stills:
+      // detect on a 640 downscale, take the 112 px aligned crop from the large frame (12 px face 0.8 -> 66 %).
+      // 4K stays for ROI tiling of far faces (job "realtime_face").
+      "profileJob": "face_stream",
       "streamName": "face",
       "fps": null,
       "useRoiTiles": true,

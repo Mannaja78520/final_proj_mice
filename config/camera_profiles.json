@@ -63,6 +63,25 @@
     "gain": {"interface": "IAMVideoProcAmp", "property": 9}
   },
 
+  // Vendor Extension Unit (XU) controls, sent by main_python/cam_xu.py over Windows IKsControl with no vendor app.
+  // "match": USB id or device-name part. Each control: XU GUID (the KS property set), selector (property id),
+  // size in bytes, "values": plan value -> bytes. Measured on a real BRIO (046d:085e) 2026-12-02: selector 5 of
+  // the Logitech video-pipe XU, 1 byte, 0/1/2 = 90/78/65 deg; face width at 1080p 192/239/314 px. Source of the
+  // GUID/selector: community reverse engineering (xnixy/brio-linux), confirmed here by set + readback + picture.
+  "xuControls": {
+    "logitech_brio": {
+      "match": {"usbIds": ["046d:085e"], "names": ["Logitech BRIO"]},
+      "controls": {
+        "fov": {
+          "guid": "{49E40215-F434-47FE-B158-0E885023E51B}",
+          "selector": 5,
+          "size": 1,
+          "values": {"90": [0], "78": [1], "65": [2]}
+        }
+      }
+    }
+  },
+
   // Lab-item stubs for vendor Extension Unit (XU) controls not exposed on
   // standard DirectShow interfaces. Data only; never executed at runtime until
   // verified on real bench hardware.
@@ -110,8 +129,8 @@
         },
         "hdr": {
           "enabled": true,
-          "uvcControl": "hdr",
-          "uvcValue": {"enabled": true}
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
         },
         "uvc": {
           "zoom": {"mode": "min"},
@@ -143,8 +162,8 @@
         },
         "hdr": {
           "enabled": true,
-          "uvcControl": "hdr",
-          "uvcValue": {"enabled": true}
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
         },
         "uvc": {
           "zoom": {"mode": "min"},
@@ -184,6 +203,30 @@
       }
     },
 
+    // Opt-in face stream source (config/faces.json faceStream.profileJob). Real BRIO bursts 2026-12-02:
+    // 1080p30 MJPEG identified best (cosine 0.61-0.71 vs 0.63 at 720p90 and 0.41-0.54 at 4K full frame) and costs only
+    // 2.6 % CPU of all cores; yuyv 1080p costs 0.4 % CPU but raw USB 1080p is capped near 15 fps in room light
+    // on the laptop camera. So 1080p is taken only as MJPEG ("codecAtWidth"); otherwise the best mode <= 1280x720.
+    // Offline stills (PR #314) say a 1280x720 crop source is already enough: 12 px face 0.8 -> 66 %, 20 px 46 -> 94 %.
+    "face_stream": {
+      "description": "Face stream source: 1080p30 MJPEG when the camera has it, else up to 1280x720 at 30 fps.",
+      "targetFps": 30,
+      "maxWidth": 1920,
+      "maxHeight": 1080,
+      "maxFps": 30,
+      "preferMaxFps": false,
+      "codecAtWidth": {"minWidth": 1920, "codecs": ["mjpeg"]},
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["1080p30", "720p30"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {"prefer": "wide", "deg": 90, "fallbackDeg": [78, 65], "uvcControl": "zoom",
+                "uvcValue": {"mode": "min"}, "xuLabItem": "logitech_brio_fov"},
+        "hdr": {"enabled": true, "uvcControl": "backlight", "uvcValue": {"value": 1}},
+        "uvc": {"zoom": {"mode": "min"}, "pan": {"mode": "center"}, "backlight": {"value": 1}, "exposure": {"auto": true}}
+      }
+    },
+
     "preview": {
       "description": "Shared hub live preview stream (capped at 720p input before scale=640:-2,fps=10 output).",
       "targetFps": 30,
@@ -205,8 +248,8 @@
         },
         "hdr": {
           "enabled": true,
-          "uvcControl": "hdr",
-          "uvcValue": {"enabled": true}
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
         },
         "uvc": {
           "zoom": {"mode": "min"},

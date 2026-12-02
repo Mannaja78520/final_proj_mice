@@ -18,9 +18,10 @@ from pathlib import Path
 import threading
 
 try:
-    from . import cam_caps
+    from . import cam_caps, cam_xu
 except ImportError:
     import cam_caps
+    import cam_xu
 
 _LOG = logging.getLogger("mice.cam_uvc")
 
@@ -226,7 +227,7 @@ class UvcControls:
     ``uvcLabStubs``) to add or change controls with no Python edit.
     """
 
-    def __init__(self, profiles=None, backend=None, log_fn=None):
+    def __init__(self, profiles=None, backend=None, log_fn=None, xu_backend=None):
         self.profiles = profiles if isinstance(profiles, cam_caps.ProfileCatalog) else cam_caps.ProfileCatalog(
             data=profiles if isinstance(profiles, dict) else None,
             path=profiles if isinstance(profiles, (str, Path)) else None,
@@ -235,6 +236,9 @@ class UvcControls:
         self._log = log_fn if log_fn is not None else _LOG.info
         self._supported_cache = {}
         self._lock = threading.Lock()
+        # Vendor Extension Unit controls (BRIO FOV): table in camera_profiles.json xuControls.
+        self._xu = cam_xu.XuControls(profiles=self.profiles, backend=xu_backend if xu_backend is not None else (
+            cam_xu.KsXuBackend() if backend is None else cam_xu.NullXuBackend()), log_fn=self._log)
 
     def _raw_data(self):
         return getattr(self.profiles, "_data", {}) or {}
@@ -268,7 +272,15 @@ class UvcControls:
             pass
 
     def probe_supported(self, device):
-        """Return set of UVC control names supported by `device` (cached, never raises)."""
+        """UVC (DirectShow) plus XU control names `device` answers (cached, never raises)."""
+        found = self._probe_directshow(device)
+        try:
+            found |= self._xu.probe_supported(self._coerce_device(device))
+        except Exception:                                    # noqa: BLE001
+            pass
+        return found
+
+    def _probe_directshow(self, device):
         try:
             dev = self._coerce_device(device)
             if not dev.name:
@@ -304,6 +316,15 @@ class UvcControls:
         try:
             dev = self._coerce_device(device)
             if not dev.name or not controls or not isinstance(controls, dict):
+                return results
+            xu_done = self._xu.apply(dev, controls)
+            for key, xr in xu_done.items():
+                results[key] = UvcResult(key, xr.applied, xr.requested,
+                                         set_value=xr.set_bytes.hex() if xr.set_bytes else None,
+                                         readback_value=xr.readback_bytes.hex() if xr.readback_bytes else None,
+                                         reason=xr.reason)
+            controls = {k: v for k, v in controls.items() if str(k).lower() not in xu_done}
+            if not controls:
                 return results
             if not self._backend.available():
                 for name, spec in controls.items():

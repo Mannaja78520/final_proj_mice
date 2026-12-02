@@ -70,6 +70,15 @@ Claude: run `python tools/systems.py build`, `python tools/changelog.py build`, 
 Gemini job A: write camera_profiles.json + cam_caps.py, wire cam_relay.py + faces.json, add check_cam_caps.py + sabotage proof, register systems + changelog.
 Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full QC once, PR ready + label auto-merge.
 
+## Installer needs (for the installer thread; camera extras, all Windows-only, every item optional, skip silently when missing)
+- pip: `comtypes`, `pygrabber` (DirectShow UVC controls + BRIO extension unit in main_python/cam_uvc.py, cam_xu.py)
+- pip: `winrt-runtime`, `winrt-Windows.Foundation`, `winrt-Windows.Foundation.Collections`, `winrt-Windows.Devices.Enumeration`,
+  `winrt-Windows.Media.Capture`, `winrt-Windows.Media.Capture.Frames`, `winrt-Windows.Storage.Streams`, `winrt-Windows.Graphics.Imaging`
+  (IR camera in main_python/cam_ir.py; `Graphics.Imaging` was the missing one: without it IR frames opened but could not be read, measured 2026-12-02)
+- imports to verify: `comtypes`, `pygrabber.dshow_graph`, `winrt.windows.media.capture.frames`, `winrt.windows.graphics.imaging`
+- winget: nothing. The BRIO FOV works over the extension unit with no Logitech software (verified on a real BRIO 2026-12-02).
+- group id suggestion for config/install_optional.json: `camera-extras`, windowsOnly true, each pip item installed alone, warn only on failure.
+
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|

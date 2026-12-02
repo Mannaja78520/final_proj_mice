@@ -69,6 +69,38 @@ class _FakeDirectShowBackend:
         return self.values.get((dev, interface_name, int(prop_id)))
 
 
+class _FakeXuBackend:
+    """In-memory IKsControl: {device: {node: (guid, selector)}}; remembers one byte per node."""
+
+    def __init__(self, devices):
+        self._devices = devices
+        self.mem = {}
+        self.sets = []
+
+    def available(self):
+        return True
+
+    @contextmanager
+    def open_device(self, device_name):
+        nodes = self._devices.get(device_name)
+        if nodes is None:
+            yield None
+            return
+        yield {"device": device_name, "nodes": sorted(nodes), "map": nodes}
+
+    def get(self, handle, node, guid, selector, size):
+        if handle["map"].get(node) != (guid, selector):
+            return None
+        return self.mem.get((handle["device"], node), b"\x00" * size)
+
+    def set(self, handle, node, guid, selector, data):
+        if handle["map"].get(node) != (guid, selector):
+            return False
+        self.mem[(handle["device"], node)] = bytes(data)
+        self.sets.append((handle["device"], node, bytes(data)))
+        return True
+
+
 def run(t):
     if str(F.CODE) not in sys.path:
         sys.path.insert(0, str(F.CODE))
@@ -157,6 +189,26 @@ def run(t):
     stub_res = uvc.apply(brio_dev, {"logitech_brio_fov": {"deg": 90}})
     t.ok(not stub_res["logitech_brio_fov"].applied and stub_res["logitech_brio_fov"].reason == "unmapped_or_lab_stub",
          "XU lab-item stub never executes a fragile code path", stub_res["logitech_brio_fov"])
+
+    # 3b. Vendor XU (BRIO FOV 90/78/65) through config xuControls + a fake IKsControl backend.
+    # Real BRIO 2026-12-02: XU node answers GUID {49E40215-...} selector 5, 1 byte 0/1/2.
+    xu_cfg = (uvc._raw_data().get("xuControls") or {}).get("logitech_brio", {}).get("controls", {}).get("fov", {})
+    t.eq((xu_cfg.get("guid"), xu_cfg.get("selector"), xu_cfg.get("values")),
+         ("{49E40215-F434-47FE-B158-0E885023E51B}", 5, {"90": [0], "78": [1], "65": [2]}),
+         "config xuControls maps BRIO FOV to videopipe XU selector 5 (0/1/2 = 90/78/65)")
+    xub = _FakeXuBackend({"Logitech BRIO": {3: (xu_cfg.get("guid"), xu_cfg.get("selector"))}})
+    xu_uvc = cam_uvc.UvcControls(backend=backend, xu_backend=xub, log_fn=logs.append)
+    t.ok("fov" in xu_uvc.probe_supported(brio_dev), "BRIO XU probe reports fov (node answers the GUID/selector)")
+    t.ok("fov" not in xu_uvc.probe_supported(laptop_dev), "laptop (no XU match) never reports fov")
+    for deg, raw in ((65, "02"), (78, "01"), (90, "00")):
+        r = xu_uvc.apply(brio_dev, {"fov": {"deg": deg}})["fov"]
+        t.ok(r.applied and r.set_value == raw and r.readback_value == raw,
+             "BRIO FOV %d deg is sent as byte %s and read back" % (deg, raw), r)
+    t.eq(xub.sets[-1], ("Logitech BRIO", 3, b"\x00"), "XU set reached the node that answered (what the module saw)")
+    lap_xu = xu_uvc.apply(laptop_dev, {"fov": {"deg": 90}})["fov"]
+    t.ok(not lap_xu.applied and lap_xu.reason == "unmapped_or_lab_stub" and all(x[0] == "Logitech BRIO" for x in xub.sets),
+         "laptop fov request is skipped and never reaches an XU node", lap_xu)
+    t.ok(not xu_uvc.apply(brio_dev, {"fov": {"deg": 33}})["fov"].applied, "unknown FOV degrees are refused, not guessed")
 
     # 4. Unavailable backend, missing device, and crashing COM calls NEVER raise into hub
     unavail = cam_uvc.UvcControls(backend=_FakeDirectShowBackend({}, available=False), log_fn=logs.append)
