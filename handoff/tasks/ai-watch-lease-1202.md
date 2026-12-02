@@ -1,10 +1,10 @@
 # ai-watch-lease-1202 — limit watcher: lease-aware reassign, cheap ping, return after reset
 
 Owner: gemini
-Updated: 2026-12-02 14:49 +0700
+Updated: 2026-12-02 16:06 +0700
 Status: doing
-Lease-until: 2026-12-02 15:34 +0700
-Conversation: 146ea826-7db2-41cf-8e37-c41c20ba47f1
+Lease-until: 2026-12-02 16:51 +0700
+Conversation: ed6a5f69-515e-4cab-b329-09acaef4170d
 
 Context: tools/ai_watch.py + tools/limitwatch/ + config/ai_watch.json already exist (2026-10-29): they read usage-limit messages from the AIs' logs, resume the worker after the reset, and when the reset is far (handoff_if_reset_over_hours) hand open handoff/tasks to the next AI in handoff_order. PR #309 (merged) added leases: tools/handoff_lease.py (Task, claim, release, board, verdicts), tools/handoff.py check|claim|renew|release|board, QC check_handoff_lease, and ai_watch.refresh_board() writing .local/handoff_board.md and logging LOST tasks. Read tools/handoff_lease.py first (its docstring is the rule).
 
