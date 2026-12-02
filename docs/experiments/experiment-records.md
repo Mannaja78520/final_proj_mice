@@ -1226,44 +1226,6 @@ Raw streams, answer text, model metadata, memory samples and server logs are ret
 `.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
 `ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.
 
-<<<<<<< HEAD
-## 2026-12-02 NVIDIA answer-LLM runtimes vs Ollama CUDA (RTX 5070 Ti 12 GB)
-
-Keep **Ollama (llama.cpp CUDA)** with **Typhoon 2.5 4B (Q4_K_M)** as the shipped Voice default and mandatory fallback.
-No alternative NVIDIA runtime beat Ollama on both Thai quality and speed, especially under concurrent Face + Voice hearing load.
-An opt-in registry (`config/llm_nvidia_runtimes.json`), evaluator/selector (`tools/llm_nvidia_bench.py`), and QC gate (`qc/checks/check_llm_nvidia_bench.py`) were added without changing shipped defaults.
-
-**Setup.** RTX 5070 Ti Laptop GPU (12227 MiB VRAM, `sm_120`, driver 621.40, CUDA UMD 13.5), 31.4 GiB RAM, Windows 11 Python 3.12 (no Windows MSVC or `nvcc`; WSL2 Ubuntu 24.04 available with `nvidia-smi`).
-Baseline = Ollama CUDA on port 11435 (`tools/ollama_serve.py`) running `typhoon25-4b:latest` (Q4_K_M) and `moe-cpu-1202-typhoon30b:iq2_xxs`.
-Exact PR #305 20-prompt Thai suite (15 quality + 5 Voice turn questions), plain ChatML framing (`chat_template.jinja`, thinking off), greedy (`temperature=0`), `max_tokens=96`, `num_ctx=2048`, PR #305 rule rubric (grade 2/1/0, exact FAQ /5, ครับ /15, ค่ะ /5, invented facts).
-All timed runs serialized through `.local/perf/BENCH_LOCK`.
-`WITH_LOAD` ran concurrent InsightFace `buffalo_l` (5 Hz) + cached `Thaweewat/whisper-th-medium-ct2` (CUDA fp16, 0.5 Hz).
-
-| Round 1 ALONE (15 Thai quality + 5 turn) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | FAQ /5 | ครับ /15 | ค่ะ /5 | Invented | Peak VRAM MiB | Min avail RAM GiB |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.042 | 70.7 | 0.291 / 0.928 | 0.888 | 28 | 5 | 15 | 3 | 1 | 3944 | 15.43 |
-| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.095 | 95.3 | 0.563 / 7.148 | 0.666 | 14 | 4 | 15 | 4 | 4 | 9268 | 15.37 |
-| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`, cold shapes) | 2.372 | 93.7 | 2.477 / 2.963 | 1.044 | 26 | 5 | 15 | 5 | 2 | 3976 | 13.80 |
-| ExLlamaV3 1.6.8 (Round 2 warm + `max_chunk_size=512`) | 0.064 | 89.8 | 0.232 / 0.591 | 0.748 | 26 | 5 | 15 | 5 | 2 | 4013 | 5.82 |
-| ExLlamaV2 0.3.2 (BF16, `paged=False` SDPA) | 0.079 | 20.0 | 0.421 / 1.571 | 5.146 | 17 | 4 | 15 | 0 | 1 | 10120 | 12.95 |
-| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 0.539 | 30.3 | 1.127 / 1.404 | 2.200 | 22 | 4 | 15 | 1 | 2 | 5468 | 15.52 |
-
-| Round 1 WITH_LOAD (Face 5 Hz + Whisper CUDA 0.5 Hz) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | Invented | Peak VRAM MiB | Min avail RAM GiB |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.172 | 75.2 | 0.434 / 0.955 | 0.792 | 28 | 1 | 6517 | 6.56 |
-| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.238 | 93.2 | 0.492 / 0.647 | 0.780 | 14 | 4 | 11841 | 6.83 |
-| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`) | 0.644 | 10.7 | 1.997 / 4.142 | 4.676 | 26 | 2 | 6525 | 6.43 |
-| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 5.322 | 4.0 | 9.881 / 10.639 | 11.806 | 22 | 2 | 8056 | 8.27 |
-
-**Impossible or blocked runtimes (plain reasons):**
-- **30B-A3B MoE on non-Ollama runtimes:** Impossible in 12 GB VRAM. `onnxruntime_genai.models.builder` (both CUDA 0.20.0 and DirectML 0.13.1) lacks `qwen3_moe` (`QWEN3MOE: False`). ExLlamaV2, ExLlamaV3, and TensorRT-LLM have no MoE CPU expert offload; 4-bit 30B (~16–18 GiB) OOMs 12 GB VRAM, and no prebuilt EXL3 Typhoon 30B weights exist. Under Ollama CUDA, IQ2_XXS fits (9.27 GiB alone / 11.84 GiB with Whisper) but drops Thai quality to 14/30 (4 invented claims).
-- **ExLlamaV3 1.6.8 (4B EXL3 4.0 bpw):** Warmed ALONE p50 beat Ollama (0.232s vs 0.291s, 89.8 vs 70.7 tok/s), but (1) every unseen prompt token length triggered a 2.0–2.4s `triton-windows` JIT compile (even `turn01` hit 1.989s in Round 2), (2) under Face + Whisper CUDA load its Python/PyTorch decode loop collapsed from 93.7 to 10.7 tok/s (1.997s vs Ollama 0.434s), and (3) Thai quality dropped to 26/30 (2 vs 1 invented).
-- **ExLlamaV2 0.3.2:** `ExLlamaV2DynamicGenerator` requires Flash Attention >= 2.5.7 for paged attention (no Win11 `sm_120` wheel without MSVC/`nvcc`). `paged=False` SDPA fell to 20.0 tok/s, 17/30 Thai quality, and 10.1 GiB VRAM.
-- **ONNX Runtime GenAI CUDA EP 0.20.0:** Model builder exported `t4b_ort_cuda_int4` (2.33 GB) cleanly, but `onnxruntime-gpu 1.32.0` links CUDA 13 (`cublasLt64_13.dll`, missing on Win11 without CUDA Toolkit); downloading the 427 MB `nvidia-cublas 13.10` or 215 MB CUDA 12 `onnxruntime-gpu 1.22` wheel hit `ReadTimeoutError` / SHA corruption on PyPI (~200 KB/s link). Same `matmul_nbits_quantizer` INT4 weights already scored 22/30 on DirectML.
-- **TensorRT-LLM 1.3.0 (WSL2 Ubuntu 24.04):** Native Windows is impossible (dropped in 0.17+/1.x). Micromamba + Python 3.12 + OpenMPI installed in WSL2, but `pip install --extra-index-url https://pypi.nvidia.com tensorrt-llm==1.3.0` stalled >45 min at 395 MB cached on repeated `ReadTimeoutError` / `RemoteDisconnected` from `pypi.nvidia.com` and `files.pythonhosted.org`.
-
-Decision verified via `python tools/llm_nvidia_bench.py --decide` on both `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false`. Raw JSON outputs retained locally on `D:\llm-runtimes-nvidia-1202\results\`.
-=======
 ## 2026-12-02 Face on the NPU: where should detection and embedding run? (PC with RTX, iGPU and NPU)
 
 Question (user): can the NPU do the face recognition, so the RTX and the RAM can do other jobs; which is better in speed, power and accuracy.
@@ -1374,4 +1336,40 @@ Cells show `found / ok (ok%, wrong, mean own-cos)`. `ext_rw` = extra ms for expl
 
 **Takeaway:** Cropping the 112x112 aligned face from a higher-resolution frame helps massively once JPEG compression is included: under real MJPEG `-q:v 6`, `det=640` + **1280x720** (`D_1280_d640`, direct det640 on 1280) jumps 12 px identity from **4.8% -> 66.4% (+61.6 pp)** and 16 px from **58.4% -> 85.6% (+27.2 pp)** (and +69.6 pp over today's `A_640_d320`'s 16.0%), with ~0.0 ms extra inference/warp time (larger 112x112 warp adds ~0.00-0.03 ms; `imdecode` adds +3.4 ms CPU; 18.4 KB/frame = 1.51 Mbps @10fps) and zero extra wrong-person matches beyond the gallery baseline (`wrong=1` at 16-32 px is the same near-duplicate pair present in `A_640` at 32 px; leave-one-out false accepts stayed at the gallery floor of 3). Going from 1280 to 1920 costs 2.4x bytes (44.0 KB, 3.60 Mbps) and +6.7 ms more `imdecode` for only +0 to +3.2 pp at 12-16 px and 0 pp at 20-32 px. `ov:GPU.0` det + `ov:NPU` rec matched `ort_cuda` within +/-1 face everywhere (~36.5 ms p50 at det640 vs ~25.2 ms CUDA).
 Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.json`).
->>>>>>> origin/main
+
+## 2026-12-02 NVIDIA answer-LLM runtimes vs Ollama CUDA (RTX 5070 Ti 12 GB)
+
+Keep **Ollama (llama.cpp CUDA)** with **Typhoon 2.5 4B (Q4_K_M)** as the shipped Voice default and mandatory fallback.
+No alternative NVIDIA runtime beat Ollama on both Thai quality and speed, especially under concurrent Face + Voice hearing load.
+An opt-in registry (`config/llm_nvidia_runtimes.json`), evaluator/selector (`tools/llm_nvidia_bench.py`), and QC gate (`qc/checks/check_llm_nvidia_bench.py`) were added without changing shipped defaults.
+
+**Setup.** RTX 5070 Ti Laptop GPU (12227 MiB VRAM, `sm_120`, driver 621.40, CUDA UMD 13.5), 31.4 GiB RAM, Windows 11 Python 3.12 (no Windows MSVC or `nvcc`; WSL2 Ubuntu 24.04 available with `nvidia-smi`).
+Baseline = Ollama CUDA on port 11435 (`tools/ollama_serve.py`) running `typhoon25-4b:latest` (Q4_K_M) and `moe-cpu-1202-typhoon30b:iq2_xxs`.
+Exact PR #305 20-prompt Thai suite (15 quality + 5 Voice turn questions), plain ChatML framing (`chat_template.jinja`, thinking off), greedy (`temperature=0`), `max_tokens=96`, `num_ctx=2048`, PR #305 rule rubric (grade 2/1/0, exact FAQ /5, ครับ /15, ค่ะ /5, invented facts).
+All timed runs serialized through `.local/perf/BENCH_LOCK`.
+`WITH_LOAD` ran concurrent InsightFace `buffalo_l` (5 Hz) + cached `Thaweewat/whisper-th-medium-ct2` (CUDA fp16, 0.5 Hz).
+
+| Round 1 ALONE (15 Thai quality + 5 turn) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | FAQ /5 | ครับ /15 | ค่ะ /5 | Invented | Peak VRAM MiB | Min avail RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.042 | 70.7 | 0.291 / 0.928 | 0.888 | 28 | 5 | 15 | 3 | 1 | 3944 | 15.43 |
+| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.095 | 95.3 | 0.563 / 7.148 | 0.666 | 14 | 4 | 15 | 4 | 4 | 9268 | 15.37 |
+| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`, cold shapes) | 2.372 | 93.7 | 2.477 / 2.963 | 1.044 | 26 | 5 | 15 | 5 | 2 | 3976 | 13.80 |
+| ExLlamaV3 1.6.8 (Round 2 warm + `max_chunk_size=512`) | 0.064 | 89.8 | 0.232 / 0.591 | 0.748 | 26 | 5 | 15 | 5 | 2 | 4013 | 5.82 |
+| ExLlamaV2 0.3.2 (BF16, `paged=False` SDPA) | 0.079 | 20.0 | 0.421 / 1.571 | 5.146 | 17 | 4 | 15 | 0 | 1 | 10120 | 12.95 |
+| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 0.539 | 30.3 | 1.127 / 1.404 | 2.200 | 22 | 4 | 15 | 1 | 2 | 5468 | 15.52 |
+
+| Round 1 WITH_LOAD (Face 5 Hz + Whisper CUDA 0.5 Hz) | Q TTFT p50 s | Q Write tok/s | Q Total p50 / p95 s | Turn p50 s | Thai /30 | Invented | Peak VRAM MiB | Min avail RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ollama CUDA — Typhoon 2.5 4B Q4_K_M (baseline) | 0.172 | 75.2 | 0.434 / 0.955 | 0.792 | 28 | 1 | 6517 | 6.56 |
+| Ollama CUDA — Typhoon 2.5 30B-A3B IQ2_XXS | 0.238 | 93.2 | 0.492 / 0.647 | 0.780 | 14 | 4 | 11841 | 6.83 |
+| ExLlamaV3 1.6.8 (`t4b_exl3_4bpw`) | 0.644 | 10.7 | 1.997 / 4.142 | 4.676 | 26 | 2 | 6525 | 6.43 |
+| ONNX Runtime GenAI DirectML 0.13.1 (INT4) | 5.322 | 4.0 | 9.881 / 10.639 | 11.806 | 22 | 2 | 8056 | 8.27 |
+
+**Impossible or blocked runtimes (plain reasons):**
+- **30B-A3B MoE on non-Ollama runtimes:** Impossible in 12 GB VRAM. `onnxruntime_genai.models.builder` (both CUDA 0.20.0 and DirectML 0.13.1) lacks `qwen3_moe` (`QWEN3MOE: False`). ExLlamaV2, ExLlamaV3, and TensorRT-LLM have no MoE CPU expert offload; 4-bit 30B (~16–18 GiB) OOMs 12 GB VRAM, and no prebuilt EXL3 Typhoon 30B weights exist. Under Ollama CUDA, IQ2_XXS fits (9.27 GiB alone / 11.84 GiB with Whisper) but drops Thai quality to 14/30 (4 invented claims).
+- **ExLlamaV3 1.6.8 (4B EXL3 4.0 bpw):** Warmed ALONE p50 beat Ollama (0.232s vs 0.291s, 89.8 vs 70.7 tok/s), but (1) every unseen prompt token length triggered a 2.0–2.4s `triton-windows` JIT compile (even `turn01` hit 1.989s in Round 2), (2) under Face + Whisper CUDA load its Python/PyTorch decode loop collapsed from 93.7 to 10.7 tok/s (1.997s vs Ollama 0.434s), and (3) Thai quality dropped to 26/30 (2 vs 1 invented).
+- **ExLlamaV2 0.3.2:** `ExLlamaV2DynamicGenerator` requires Flash Attention >= 2.5.7 for paged attention (no Win11 `sm_120` wheel without MSVC/`nvcc`). `paged=False` SDPA fell to 20.0 tok/s, 17/30 Thai quality, and 10.1 GiB VRAM.
+- **ONNX Runtime GenAI CUDA EP 0.20.0:** Model builder exported `t4b_ort_cuda_int4` (2.33 GB) cleanly, but `onnxruntime-gpu 1.32.0` links CUDA 13 (`cublasLt64_13.dll`, missing on Win11 without CUDA Toolkit); downloading the 427 MB `nvidia-cublas 13.10` or 215 MB CUDA 12 `onnxruntime-gpu 1.22` wheel hit `ReadTimeoutError` / SHA corruption on PyPI (~200 KB/s link). Same `matmul_nbits_quantizer` INT4 weights already scored 22/30 on DirectML.
+- **TensorRT-LLM 1.3.0 (WSL2 Ubuntu 24.04):** Native Windows is impossible (dropped in 0.17+/1.x). Micromamba + Python 3.12 + OpenMPI installed in WSL2, but `pip install --extra-index-url https://pypi.nvidia.com tensorrt-llm==1.3.0` stalled >45 min at 395 MB cached on repeated `ReadTimeoutError` / `RemoteDisconnected` from `pypi.nvidia.com` and `files.pythonhosted.org`.
+
+Decision verified via `python tools/llm_nvidia_bench.py --decide` on both `r1_alone` and `r1_with_load`: `winner = ollama_cuda`, `passed = false`. Raw JSON outputs retained locally on `D:\llm-runtimes-nvidia-1202\results\`.
