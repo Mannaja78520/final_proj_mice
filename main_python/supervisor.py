@@ -412,8 +412,10 @@ class Supervisor:
         except OSError:
             pass
 
-    def run(self):
+    def run(self, ai_jobs=None):
         self.start_child()
+        if ai_jobs is not None:
+            threading.Thread(target=ai_jobs.run, args=(self.stop_flag,), daemon=True).start()
         try:
             while not self.stop_flag.is_set():
                 self.check()
@@ -519,8 +521,13 @@ def main(argv=None, open_page=None):
             opener = webbrowser.open
     sup = Supervisor(cmd, HERE, cfg, root=root, env=env, open_page=opener)
     serve_commands(lock, sup)
+    from ai_jobs import AiJobs
+
+    jobs = None if a.child else AiJobs(sup.log.note)
+    if jobs is not None:
+        env["MICE_AI_JOBS_MANAGED"] = "1"
     try:
-        sup.run()
+        sup.run(jobs)
     except KeyboardInterrupt:
         sup.stop_flag.set()
     return 0

@@ -78,6 +78,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/gacha-wall-connectors.md`
 - `handoff/tasks/gachapon.md`
 - `handoff/tasks/gemini-studio-tv-help-1024.md`
+- `handoff/tasks/hardware-auto-1202.md`
 - `handoff/tasks/help-cute-1122.md`
 - `handoff/tasks/help-friend-apps-1124.md`
 - `handoff/tasks/help-friend-repos-1124.md`
