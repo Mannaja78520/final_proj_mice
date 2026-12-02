@@ -51,13 +51,10 @@ def _brain(cfg=None):
 
 
 def run(t):
-    prompt_brain = _brain()
-    import registry
-
-    cfg = registry.load(F.CODE / "config" / "voice.json")
+    cfg = json.loads((F.CODE / "config" / "voice.json").read_text(encoding="utf-8"))
     strict = cfg["answer"]["faqStrict"]
     t.eq(strict["enabled"], False, "FAQ-strict starts disabled")
-    prompt_brain.cfg = cfg
+    prompt_brain = _brain(cfg)
     for lang in ("th", "en", "zh", "ja", "ko"):
         history = [{"role": "user", "content": "Where is the library?"}]
         strict["enabled"] = False
@@ -229,7 +226,6 @@ def run(t):
 
     # THE WORDS AND THE BUDGETS ARE DATA, so the next particle or a different
     # apology costs an entry in config/voice.json, not a code change.
-    cfg = json.loads((F.CODE / "config" / "voice.json").read_text(encoding="utf-8"))
     a = cfg.get("answer") or {}
     t.ok(a.get("politeParticle"), "the store says which particle the robot uses")
     t.ok(a.get("politeParticles") and len(a["politeParticles"]) >= 4,

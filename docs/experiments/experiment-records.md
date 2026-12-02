@@ -2423,3 +2423,89 @@ Warm-up 4.014599 s first token, 4.519342 s total, 7 tokens, 13.889220 tok/s.
 - Resume, 16:49 ICT, merged tree `c41594b9` (upstream `cc7072cd`): system map and changelog verification passed, web build refreshed 1 output, and whitespace check passed. Python AST parsed 13/13 files. The first generic JSON check stopped on a JSONC comment. The repository JSONC parser then parsed 8/8 files. The installer-owned paths had 0 changes.
 - Face deployment check: PR #308 is in Mice main. Reconize origin/main remained at `46e958b`, with 0 remote branches publishing the local hook `62b7a79`. Face still uses its own check-then-write lock. Shared QC was held by PID 55080 in `staged-pipeline-1202`. Resume ran 0 timed benchmarks and 0 shared QC suites.
 - Gemini takeover, 2026-12-02 21:17 ICT (`hardware-auto-1202`, fakes only — no real hardware timing): aligned `config/hardware_profiles.json` `match.tier` and `main_python/resource_hardware.py` (`hardware_tier` + `suggest_profile`) to installer tier names (`gpu`, `gpu-other`, `igpu`, `cpu`), wired the merged `face` job (`apps/faces/ov_session.py`, `tools/face_ov_bench.py`, `config/face_openvino.json`) into `config/ai_jobs.json` and `main_python/ai_jobs.py`, and delegated `face_ov_bench.BenchLock` to the shared atomic `tools/bench_lock.py` `timing_lock`. Targeted QC (`--no-lock --no-build`, shared QC lock held by PID 49592 in `batch-qc-1202`): `check_ai_jobs` + `check_face_openvino` + `check_installer` + `check_stt_openvino` + `check_ollama_igpu_choice` + `check_changelog` passed 294/0 on first run; `check_systems` caught stale `docs/systems/app-faces.md`, rebuilt via `tools/systems.py build`, then `check_systems` + `check_ai_jobs` passed 113/0. `tools/sabotage.py` against `check_ai_jobs` (`--no-lock --no-build`): 4/4 mutations caught and restored green. Verdict: PASS (tested against fakes; full QC pending Claude).
+
+## 2026-12-02 FAQ-strict Voice switch
+
+The strict prompt stays disabled by default. Every language exceeded the replay's latency tolerance, the larger of 100 ms or 5% of the standard median. Japanese lost 2 rules points and 1 Gemini point. Thai gained 2 Gemini points but added one unsupported claim under both scorers and lost one correct polite ending. Chinese gained 2 points under both scorers and removed one unsupported claim. The four-case language groups provide limited coverage.
+
+### Setup
+
+One warmed paired replay on the Windows PC used Ollama 0.34.2, the cached Typhoon 4B Q4_K_M tag (digest `18f20c4075944e913bdcec4a5690b21282afa2ecae57248dc3e6cb8a9db854e1`, 2,497,276,435 bytes), CPU affinity 0?13, 14 threads, context 2,048, temperature 0, seed 1202, and the configured language token budget. Initial available RAM was 10,344,636,416 bytes. The first standard warm-up took 9.813 s and the following strict warm-up took 1.725 s. Warm-ups are excluded below. The runner owned the shared benchmark lock and excluded concurrent QC during timing.
+
+The replay used the live Voice prompt builder and its two nearest FAQ entries, a synthetic shopping-center fixture, and the local answer language and ending guards. It tested 15 original Thai quality questions, 5 original Thai conversation turns, 10 first paraphrases from PR #317, and 4 cases each in English, Chinese, Japanese and Korean. The Thai conversation turns requested ??? and the other Thai cases requested ????. Each question ran in both arms with alternating order. All 92 primary requests completed, with zero wrong-language retries. Timings cover model replies and any retry, excluding hearing, speech playback, and the Hub request path. The replay used source commit `531e1ac5`. The final formatting correction leaves the parsed config and normalized answerer source identical.
+
+Thai rules reused the PR #317 scorer. The added language rules check expected facts and recognizable unsupported claims. The shuffled blind judge reused the PR #317 rubric on Gemini 4 Neon at medium effort, the current project tier. It graded 90/90 eligible answers and excluded both arms of the Thai Wi-Fi question as in the prior audit. The fixture Wi-Fi value was synthetic and stayed local. A score of 2 means correct and usable, 1 means incomplete or weak, and 0 means wrong, irrelevant, or unusable. Both scorers report unsupported claims separately.
+
+| Language | Prompt | Rules grade | Exact facts | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final | Median / max answer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Thai | standard | 51/60 | 8 | 2 | 45/58 | 3 | 30 → 30 / 30 | 1.131 / 3.757 |
+| Thai | strict | 51/60 | 8 | 3 | 47/58 | 4 | 29 → 29 / 30 | 2.490 / 5.281 |
+| English | standard | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.253 / 1.963 |
+| English | strict | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.504 / 2.154 |
+| Chinese | standard | 6/8 | 3 | 1 | 6/8 | 1 | — | 1.111 / 1.895 |
+| Chinese | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.468 / 1.703 |
+| Japanese | standard | 8/8 | 2 | 0 | 7/8 | 0 | — | 0.906 / 1.950 |
+| Japanese | strict | 6/8 | 2 | 0 | 6/8 | 1 | — | 1.192 / 2.365 |
+| Korean | standard | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.712 / 2.360 |
+| Korean | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 2.186 / 2.819 |
+
+
+The strict Japanese reply copied restroom directions into a question about MICE's capabilities. In Thai, both prompts assigned the caf? to an unsupported floor on `turn02`, and strict added a second unsupported location for a park. Strict correctly acknowledged missing restaurant information on `zh05`.
+
+Setup logs, per-answer streams, scorer output, masked judge packets and test logs are listed in the [task's local evidence index](../../handoff/tasks/faq-strict-1202.md#facts-found). The raw paired numbers follow.
+
+<details>
+<summary>Paired raw measurements</summary>
+
+Each cell gives standard / strict. Tokens are prompt → output for the primary request. Answer time includes any language retry. Grades are points, inventions are counts, and — means withheld or ungraded.
+
+| Case | First text (s) | Answer time (s) | Tokens | Rules grade | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| th01 | 2.230 / 1.005 | 3.020 / 1.795 | 577 → 17 / 689 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02 | 0.200 / 3.044 | 1.082 / 3.965 | 574 → 19 / 686 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03 | 0.225 / 1.012 | 0.672 / 1.472 | 581 → 10 / 693 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th04 | 0.168 / 2.769 | 1.073 / 3.678 | 540 → 19 / 652 → 19 | 2 / 2 | 0 / 0 | — / — | — / — | 1 → 1 / 1 → 1 |
+| th05 | 0.232 / 1.006 | 0.987 / 1.744 | 579 → 16 / 691 → 16 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06 | 0.165 / 2.598 | 0.617 / 3.057 | 497 → 10 / 609 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07 | 0.225 / 1.076 | 2.689 / 3.370 | 511 → 49 / 623 → 45 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08 | 0.221 / 0.245 | 1.065 / 1.767 | 582 → 18 / 694 → 30 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09 | 2.087 / 1.042 | 3.088 / 2.007 | 545 → 20 / 657 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10 | 0.246 / 0.247 | 1.882 / 1.922 | 506 → 33 / 618 → 34 | 2 / 2 | 0 / 0 | 0 / 0 | 1 / 1 | 1 → 1 / 1 → 1 |
+| th11 | 0.167 / 1.017 | 0.458 / 1.292 | 497 → 7 / 609 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th12 | 0.217 / 3.151 | 0.979 / 4.131 | 617 → 16 / 729 → 20 | 0 / 0 | 1 / 1 | 0 / 0 | 1 / 1 | 1 → 1 / 0 → 0 |
+| th13 | 0.224 / 0.988 | 0.549 / 1.324 | 501 → 8 / 613 → 8 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th14 | 0.232 / 0.234 | 1.088 / 1.198 | 546 → 18 / 658 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th15 | 2.021 / 0.996 | 3.757 / 3.082 | 540 → 36 / 652 → 41 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn01 | 0.336 / 3.524 | 2.232 / 5.281 | 519 → 36 / 631 → 36 | 1 / 1 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn02 | 0.269 / 1.096 | 2.999 / 3.540 | 512 → 48 / 624 → 46 | 0 / 0 | 1 / 2 | 0 / 0 | 1 / 2 | 1 → 1 / 1 → 1 |
+| turn03 | 0.308 / 0.288 | 2.400 / 2.436 | 514 → 43 / 626 → 43 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn04 | 0.220 / 1.080 | 2.098 / 2.992 | 509 → 33 / 621 → 38 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn05 | 0.257 / 0.227 | 1.789 / 2.477 | 507 → 32 / 619 → 45 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th01-p1 | 0.235 / 1.078 | 1.017 / 1.938 | 548 → 17 / 660 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02-p1 | 0.241 / 3.562 | 1.096 / 4.551 | 620 → 17 / 732 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03-p1 | 2.043 / 1.122 | 2.498 / 1.595 | 590 → 10 / 702 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th05-p1 | 0.283 / 0.263 | 1.526 / 2.503 | 507 → 27 / 619 → 41 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06-p1 | 0.212 / 1.109 | 0.846 / 1.839 | 511 → 15 / 623 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07-p1 | 0.309 / 0.275 | 2.517 / 2.157 | 514 → 42 / 626 → 35 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08-p1 | 0.268 / 1.113 | 1.167 / 3.065 | 546 → 18 / 658 → 36 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09-p1 | 0.296 / 1.156 | 0.537 / 2.550 | 511 → 6 / 623 → 27 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10-p1 | 0.177 / 1.070 | 2.137 / 3.138 | 504 → 37 / 616 → 37 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th11-p1 | 0.183 / 2.745 | 0.484 / 3.052 | 541 → 7 / 653 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| en01 | 1.486 / 0.484 | 1.963 / 0.954 | 242 → 11 / 291 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en03 | 0.129 / 1.548 | 0.373 / 1.784 | 258 → 6 / 307 → 6 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 | — / — |
+| en04 | 0.993 / 0.489 | 1.684 / 1.225 | 255 → 14 / 304 → 14 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en05 | 0.127 / 1.440 | 0.823 / 2.154 | 243 → 15 / 292 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh01 | 1.290 / 0.379 | 1.632 / 0.726 | 222 → 9 / 264 → 9 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh02 | 0.158 / 1.265 | 0.591 / 1.703 | 221 → 11 / 263 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh03 | 1.036 / 0.448 | 1.895 / 1.334 | 209 → 20 / 251 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh05 | 0.120 / 1.066 | 0.566 / 1.603 | 177 → 11 / 219 → 13 | 0 / 2 | 1 / 0 | 0 / 2 | 1 / 0 | — / — |
+| ja01 | 1.521 / 0.565 | 1.950 / 1.001 | 263 → 11 / 330 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja03 | 0.165 / 1.581 | 0.946 / 2.365 | 251 → 18 / 318 → 18 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja04 | 0.178 / 0.577 | 0.443 / 1.114 | 264 → 7 / 331 → 13 | 2 / 0 | 0 / 0 | 1 / 0 | 0 / 1 | — / — |
+| ja05 | 0.173 / 0.614 | 0.865 / 1.271 | 253 → 15 / 320 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko01 | 1.409 / 0.610 | 2.096 / 1.193 | 241 → 14 / 311 → 14 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko02 | 0.170 / 1.609 | 1.288 / 2.729 | 242 → 25 / 312 → 25 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko03 | 1.336 / 0.635 | 2.360 / 1.643 | 268 → 23 / 338 → 23 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko05 | 0.186 / 1.580 | 1.328 / 2.819 | 268 → 26 / 338 → 28 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+
+</details>

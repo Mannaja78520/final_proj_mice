@@ -6,7 +6,7 @@ Lease-until: 2026-12-02 23:03 +0700
 Status: doing
 Updated: 2026-12-02 22:18 +0700
 Branch: claude/faq-strict-1202
-Last commit: 531e1ac5
+Last commit: 1fe95f37
 Plan: A60-FAQ-1202
 
 
@@ -17,11 +17,13 @@ MoE round 2 (PR #317, docs/experiments/experiment-records.md section about why T
 ## Doing now
 Round 3 of 3: fix the JSON and changelog format errors, rerun targeted QC and sabotage, record evidence, and publish the draft PR.
 ## Done
+- Completed the paired replay and masked grading. Removed the config comment and changelog placeholders. Compared complete parsed config and normalized answerer source against 531e1ac5 before reusing the timed evidence.
 - Added the default-off config switch, five language instructions, a prompt regression check, and a changelog entry.
 - Claimed as codex in conversation 01a23743-11c6-76e0-a2f3-e605259f34b4.
 ## Next
 - Repeat quick Voice/changelog QC after the format corrections and demonstrate three mutations. Build an isolated package if the checks are green. Publish a draft and leave full QC to Claude.
 ## Facts found
+- Local evidence: [paired JSONL](../../.local/perf/faq-strict-1202/paired-1.jsonl), [grading log](../../.local/perf/faq-strict-1202/grading.log), [judge IDs](../../.local/perf/faq-strict-1202/blind-map.json), and [initial QC](../../.local/perf/faq-strict-1202/qc-final.log). The numeric measurements are in the [experiment record](../../docs/experiments/experiment-records.md#2026-12-02-faq-strict-voice-switch).
 - 92/92 paired requests, 90/90 masked Gemini grades. Stop prompt tuning: Japanese fell from 8/8 to 6/8 rules and 7/8 to 6/8 Gemini. Thai median rose from 1.131 s to 2.490 s and strict was slower in every language. Default remains disabled.
 - Scoped QC ran 58 passing assertions and found 2 failures in 5.3 s. The new comment must be removed from strict JSON and changelog placeholders must be filled. Neither correction changes the evaluated prompt text.
 - Preflight found one withheld Wi-Fi ID absent from the #317 paraphrase set. The first ten available historical paraphrases now give 30 Thai cases, plus 4 cases each in English, Chinese, Japanese, and Korean. Thai female voice selects ??? with a 96-token budget.
@@ -36,11 +38,12 @@ Round 3 of 3: fix the JSON and changelog format errors, rerun targeted QC and sa
 |---|---|---|---|---|
 | handoff/tasks/faq-strict-1202.md | Lease and Round 1 plan | uncommitted | not run | uncommitted |
 | apps/voice/answerer.py | Select configured instruction for generated non-verse replies | pushed | not run | 850ae788 |
-| config/voice.json | Default-off switch and five localized instructions | pushed | paired replay; JSON format correction pending | 531e1ac5 |
-| qc/checks/check_voice_answers.py | Exercise enabled, disabled, old config and verse paths | pushed | 54 passed before existing raw JSON parse failed | 531e1ac5 |
-| docs/CHANGELOG.md | Regenerated changelog | pushed | not run | 850ae788 |
-| docs/changelog/entries/2026-12-02-voice-faq-strict.md | Record switch | pushed | not run | 850ae788 |
+| config/voice.json | Default-off switch and five localized instructions | uncommitted | not run | uncommitted |
+| qc/checks/check_voice_answers.py | Exercise enabled, disabled, old config and verse paths | uncommitted | not run | uncommitted |
+| docs/CHANGELOG.md | Regenerated changelog | uncommitted | not run | uncommitted |
+| docs/changelog/entries/2026-12-02-voice-faq-strict.md | Record switch | uncommitted | not run | uncommitted |
 | docs/system_integral.html | Plan entry | pushed | not run | 850ae788 |
 | docs/system_integral_state.js | Generated plan state | pushed | not run | 850ae788 |
+| docs/experiments/experiment-records.md | Paired results and 46 raw measurement rows | uncommitted | 92/92 replay and 90/90 judge outcomes | uncommitted |
 ## Result
 - FAQ-strict remains opt-in. The paired replay failed the promotion gate.

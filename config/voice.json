@@ -64,7 +64,6 @@
   "maxTokens": 32
  },
  "answer": {
-  // Internal prompt trial for generated venue and event answers.
   "faqStrict": {
    "enabled": false,
    "instructions": {
