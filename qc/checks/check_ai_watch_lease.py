@@ -389,6 +389,7 @@ def _check_queued_resume_guards(t):
         w.event = lambda text: None
         w._editing_other = lambda row: None
         w._lock_sync = lambda: None
+        w._claim_resume = lambda *args: (True, "fake published lease")
         with patch.object(W.brief, "session_task", return_value=(str(root), str(task))), \
              patch.object(W.brief, "remote_head_matches", return_value=True), \
              patch.object(W, "session_running", return_value=False):
@@ -406,7 +407,14 @@ def _check_queued_resume_guards(t):
             t.ok(desktop["status"] == "pending" and not w.launcher.calls,
                  "desktop or unknown session waits when activity cannot be verified", repr(desktop))
             with patch.object(W.brief, "resumable_cli_source", return_value=True):
+                failed_claim = job("failed-claim")
+                w.state = {"jobs": [failed_claim]}
+                w._claim_resume = lambda *args: (False, "push refused")
+                w._fire_due(now)
+                t.ok(failed_claim["status"] == "pending" and not w.launcher.calls,
+                     "refused lease publication never launches", repr(failed_claim))
                 w.state = {"jobs": [ready]}
+                w._claim_resume = lambda *args: (True, "fake published lease")
                 w._fire_due(now)
             t.ok(ready["status"] == "running" and w.launcher.calls == ["ready"],
                  "verified eligible CLI resume reaches only fake launcher", repr(ready))

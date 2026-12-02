@@ -220,6 +220,13 @@ class Watcher:
                 "stdin": fmt(cmd["stdin"]) if cmd.get("stdin") else None}
 
     # ---- act ----------------------------------------------------------------
+    def _claim_resume(self, root, path, task, now):
+        if not self.registry or not self.pinger:
+            return False, "lease dispatcher unavailable"
+        dispatcher = LeaseDispatcher(self.registry, self.pinger, root, self.state,
+                                     now=self.now, event_fn=self.event)
+        return dispatcher._claim_and_push(Path(path), task.owner, task.f.get("Conversation", ""), now)
+
     def _fire_due(self, now):
         for job in self.state["jobs"]:
             if job["status"] != "pending" or _t(job["due"]) > now:
@@ -237,7 +244,12 @@ class Watcher:
                 self.event("SKIP %s: conversation or task no longer matches" % job["id"])
                 continue
             from handoff_lease import Task
-            task = Task(Path(task_file).stem, Path(task_file).read_text(encoding="utf-8"))
+            try:
+                task = Task(Path(task_file).stem, Path(task_file).read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                job["status"] = "skipped"
+                self.event("SKIP %s: task cannot be read" % job["id"])
+                continue
             if task.live(now):
                 self.event("WAIT %s: task has a live lease" % job["id"])
                 continue
@@ -261,6 +273,10 @@ class Watcher:
                 if job.get("waiting_for") != other:
                     job["waiting_for"] = other
                     self.event("WAIT %s: %s is editing; one AI at a time" % (job["id"], other))
+                continue
+            claimed, why = self._claim_resume(match[0], task_file, task, now)
+            if not claimed:
+                self.event("WAIT %s: could not publish a lease (%s)" % (job["id"], why))
                 continue
             try:
                 self.launcher.start(job)
