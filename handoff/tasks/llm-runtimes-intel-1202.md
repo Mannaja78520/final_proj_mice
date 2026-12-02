@@ -6,16 +6,16 @@ Lease-until: 2026-12-02 17:55 +0700
 Conversation: 01a23625-faf1-7ee2-ab1b-feda56c0c0d7
 Updated: 2026-12-02 17:10 +0700
 Branch: claude/llm-runtimes-intel-1202
-Last commit: affc919a
+Last commit: 7fa631e0
 Plan: A58-5 (system)
 
 Test every alternative runtime for the Voice's answer LLM on the Intel parts of this PC (Core Ultra 9 275HX: CPU, Arc iGPU GPU.0, NPU; RTX hidden: OLLAMA_LLM_LIBRARY=cpu / CUDA_VISIBLE_DEVICES=-1), vs today's Ollama (llama.cpp CPU, and Vulkan iGPU with OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1): (1) OpenVINO GenAI (openvino-genai, LLMPipeline) on CPU / GPU.0 / NPU, (2) IPEX-LLM (Intel's llama.cpp / Ollama build for Arc iGPU), (3) llama.cpp Vulkan build directly. Each in its OWN venv or folder on D:. Models: Typhoon 2.5 4B (current shipped) and, when the MoE round 2 (handoff/tasks/moe-round2-1202.md, another Codex task) names its best quant, the Typhoon 2.5 30B-A3B MoE. Same Thai question set and same scoring as PR #305 (15 quality + 5 turn questions, rubric in the records; add the blind second-judge check from moe-round2 if it exists by then). Measure first-token, tok/s write, total p50/p95 ALONE and WITH face (tools/face_ov_bench.py load-style 10 fps loop or perf_load) + Voice hearing load running, RAM/VRAM, and the NUC_H-mask estimate (mask 0x3FFF; scaling in the NUC record). NPU: check which LLM sizes/formats it supports (static shapes, int4) and report plainly if Typhoon 4B does not fit. A runtime is auto-picked per PC only if Thai quality is NOT worse than Ollama and it is faster; Ollama stays the fallback. Wire the verdict only as config + tool in the style of tools/stt_ov_bench.py and tools/face_ov_bench.py (opt-in, default unchanged). Table to the coordinator at the end.
 
 ## Doing now
-Publish the measured checkpoint in Hub's latest results while the remaining round-three phases wait for the machine. Verify the actual report entry and preserve the existing catalog.
 Finish round 3 under BENCH_LOCK. Hypothesis: FP16 avoids the IPEX warm-up assertion and batched OpenVINO can return CPU metrics. Fixed inputs: 4B GGUF, 20 Thai prompts, greedy decode, 2048 context/96 output tokens. One try per missing phase, at most 480 seconds per phase. Stop on preflight failure or no model verdict, and stop after round 3.
 
 ## Done
+- Published the in-progress report, per-prompt Markdown download and matching front-page link under the real Hub's results folder. The local links and generated report were checked. Hub port 8642 refused the live route; leave the running services alone during shared QC and timing.
 - IPEX ALL loaded exceeded the 120-second per-request limit. The benchmark released BENCH_LOCK. The opt-in CLI replayed the current scored full-PC file and saved Ollama CPU as both runtime and fallback.
 - Draft PR #318 opened. IPEX FP16 ran all 20 full-PC alone prompts. It scored 0/30 on Thai answers and 0/5 polite turns. Median totals were 7.49 s for Thai answers and 7.33 s for turns. The timing traces and OpenVINO's NPU format documentation are in the experiment record.
 - Merged origin/main at cc7072cd as 49aa1821. Resolved generated-file conflicts from merged sources, and preserved the pre-existing untracked dispatcher in a temp backup. Claimed lease in 4531ba6c.
@@ -45,6 +45,10 @@ Baseline: cc7072cd after merge. The pre-existing dispatcher was copied out of th
 | `docs/experiments/experiment-records.md` | Intel benchmark report with complete and partial measurements | committed | generator checked; shared QC pending | this checkpoint |
 | docs/systems/agents.md | Generated task ownership | implemented | full QC pending | 569e171d |
 | docs/systems/qc.md | Generated check ownership | implemented | full QC pending | 569e171d |
+| `results/index.html` (real root) | Latest-results link to Intel report | PC-local | local route and target checked; Hub offline | local |
+| `results/intel-answer-runtime-1202/index.html` (real root) | Report summary | PC-local | HTML and link checked | local |
+| `results/intel-answer-runtime-1202/measurements.md` (real root) | Downloadable timings | PC-local | file checked | local |
+| `.local/latest-results-1105/build_catalog.py` (real root) | Preserve report link in normal rebuild | PC-local | matching link verified | local |
 ## Facts found
 IPEX r2 SYCL allocated all model layers but asserted K type F16/F32/I8 at warm-up. NPU r2 compiled up to Broadcast_196, then failed because target sequence size was zero. PR #305 replay prompt evaluations top out at 600 tokens.
 tools/systems.py verify on the original tree flags the pre-existing untracked tools/codex_dispatch.py. Preserve it. Run the repository gate in a clean detached checkout of the exact tested commit.
