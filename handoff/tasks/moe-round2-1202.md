@@ -11,17 +11,20 @@ Scoring check: say who/what scored 22/30 vs 16/30 (rule-based or judge; it was m
 Decision rule: switch the shipped default only if the MoE is BOTH faster AND equal or better in Thai by the blind scores; then as a config switch only. Otherwise keep Typhoon 4B and say why. Table to send to the coordinator: per quant: size GiB, RAM, first token, tok/s, total p50, quality score by each scorer, invented facts, agreement.
 
 ## Doing now
-Round 1 preparation and execution. Hypothesis: more quantization bits recover exact Thai facts. Hold PR #305 prompts, scoring, and temperature 0 fixed. Replay at most one 20-question pass per fitting precision; allow 7 minutes per model and wait up to 45 minutes for BENCH_LOCK. Preserve errors and stop the precision approach if gain is under 2%. Run the cached-answer scoring audit while weights or the lock are pending.
+Prepare the Round 2 template-only ablation while the Round 1 replay waits for BENCH_LOCK. Round 1 preparation and execution. Hypothesis: more quantization bits recover exact Thai facts. Hold PR #305 prompts, scoring, and temperature 0 fixed. Replay at most one 20-question pass per fitting precision; allow 7 minutes per model and wait up to 45 minutes for BENCH_LOCK. Preserve errors and stop the precision approach if gain is under 2%. Run the cached-answer scoring audit while weights or the lock are pending.
 ## Done
 - Recovered PR #305 raw evidence and harness. The 15-question fixture and five Voice turns used different system prompts within each model, identical across models. Voice already forbids invented venue facts but passes at most two nearest FAQs. BENCH_LOCK was held by the Face benchmark during preflight.
+- Completed blind re-score of saved PR #305 answers. Quality scores (4B/IQ2) manual 22/16 out of 30, rules 26/16 out of 30, Gemini 18/11 out of 28 (Wi-Fi excluded). Exact agreement on the common 28 answers: manual/rules 20, manual/Gemini 23, all three 18. Rules/Gemini agree on 28/38 across both sets. The first Gemini call lacked the shopping-center persona and was corrected and retained as invalid evidence.
 ## Next
 - Checkpoint the precision comparison and blind baseline audit, then test card template/sampling and strict grounding if evidence and budget allow.
 ## Blocked
 - More-precise models must fit the available physical RAM. Benchmark start waits for the shared lock.
 ## Facts found
+- Original IQ2 tag template used `\r\r\n` at each boundary. The baseline tag and official tool-free template use one LF. The official 30B template contains no thinking mode. Blind judge logs and local score rules are in `.local/perf/moe-round2-1202/`.
+- Real plan A58-4 is owned by this session.
 - `apps/voice/answerer.py:390?511` builds the real Voice prompt. Prior private replay harness and raw streams live in worktree moe-cpu-1202 under `.local/perf/moe-cpu-1202/`.
 ## Last commit
-e8ed5cb0 (preflight WIP)
+ee56ee76 (Round 1 intake)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
