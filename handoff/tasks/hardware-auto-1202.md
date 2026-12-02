@@ -1,11 +1,11 @@
 # hardware-auto-1202 — New machine: everything picks itself (hardware detect + one registry + installer + status line)
 
-Owner: gemini
+Owner:
 Status: doing
-Lease-until: 2026-12-02 21:53 +0700
+Lease-until:
 Conversation: 606c8c53-727a-4587-9610-a39821fa38e0
 Branch: claude/hardware-auto-1202
-Updated: 2026-12-02 21:08 +0700
+Updated: 2026-12-02 21:19 +0700
 Last commit: 47f426d9
 Plan: A60-1202 (system)
 
