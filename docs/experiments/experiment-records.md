@@ -1129,3 +1129,99 @@ NVIDIA skipped). With CUDA hidden, OpenVINO names the devices differently ("GPU"
 (4 min, same verdict: 2.88 vs 7.40 s), as a PC without NVIDIA would. Then 3 real /transcribe calls: 3.42 s (incl. load), 2.14, 2.03 s,
 resident device openvino:GPU fp16, text "เดินตรงไปจะเห็นป้ายห้องน้ำทางซ้ายครับ" every time (the CPU path wrote "ป้า"). Normal start afterwards: CUDA fp16 as before.
 Full QC on the branch: 11445 passed, 1 failed (check_voice_first_sentence, fails on main too).
+
+## 2026-12-02 CPU-only MoE for Thai Voice (NUC_H emulation)
+
+Keep Typhoon 2.5 4B as the shipped Voice model. The 30B MoE finished the 15 Thai answers 51% sooner at the median, but gave more wrong facts.
+LFM2 decoded faster and gave much weaker Thai answers. One round resolved both decisions.
+
+**Setup.** Core Ultra 9 275HX, 31.4 GiB, NUC_H affinity mask `0x3FFF` (6P+8E), BelowNormal priority.
+A task-only instance of Ollama 0.34.2 on `127.0.0.2:11435` ran through `tools/ollama_serve.py` with `OLLAMA_LLM_LIBRARY=cpu`.
+The llama-server logs show 14 threads and zero GPU layers. The Ollama running-model API reported zero VRAM for all three models.
+Weights were on D:. One model was loaded at a time and the shared `BENCH_LOCK` was held through the whole run.
+The two cached 30B Q4_K_M weights were 17.3 GiB each, above the 7.6–10.6 GiB free in preflight and immediately before loads.
+The Thai-trained 30B uses the IQ2_XXS weights from the linked quant and the same chat template as the cached Typhoon 30B.
+LFM2-8B-A1B is a smaller non-reasoning MoE whose model card does not list Thai. [Typhoon quant](https://huggingface.co/mradermacher/typhoon2.5-qwen3-30b-a3b-i1-GGUF/tree/ca2ff056890e51c001c907adc040c6e7a8ce3b28) · [LFM2 tag](https://ollama.com/maternion/lfm2:8b)
+
+**Protocol.** Reused the November 4 Voice fixture's 15 Thai questions, FAQ prompt and 2/1/0 manual grade. Also replayed the first five Thai
+`perf_turn.py` questions used by the earlier NUC timing script, with the Voice system prompt captured in `think_prompts.jsonl`.
+The second prompt uses a female voice, so its expected ending is ค่ะ. All three models used temperature 0, `think=false`, context 2048,
+96 output tokens, q8_0 KV cache and the same order. A single warm-up per model included cold load. First token means the first streamed answer
+text. Write speed uses Ollama's decode counters. Total runs from request start to stream end. One wrong-language retry was available and none fired.
+
+| 15 Thai quality prompts, p50 | First token s | Write tok/s | Total s | Output tokens | Cold load + warm-up s | llama CPU buffers GiB | Lowest available PC RAM GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B Q4_K_M (18f20c407594) | 0.31 | 7.61 | 2.37 | 16 | 13.66 | 2.55 | 7.83 |
+| LFM2 8B-A1B Q4_K_M (66cb8a6af115) | 2.79 | 25.71 | 6.39 | 96 | 24.92 | 4.76 | 5.58 |
+| Typhoon 2.5 30B-A3B IQ2_XXS (c8eeed394acb) | 0.32 | 21.70 | 1.15 | 17 | 16.49 | 7.80 | 4.00 |
+
+RAM is the sum of llama-server's logged CPU model, KV, recurrent, compute and output buffers. System available RAM is the minimum
+sampled at completed requests and warm-up. It includes the effects of other processes and can vary with their activity. The Voice
+helper was resident at about 0.9 GiB. Face-related processes were present at about 0.04 GiB, and no concurrent face loop was driven.
+The earlier fully warmed Voice helper used 5.6–6.0 GB and Face used about 0.65 GB. On this host's background workload, the remaining
+4.00 GiB with the 30B model would leave too little room for those warmer services. This run does not establish loaded Voice + Face fit.
+
+| Five Voice turn questions, p50 | First token s | Write tok/s | Total s | Output tokens | Ends ค่ะ |
+|---|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 0.45 | 7.33 | 7.37 | 45 | 5/5 |
+| LFM2 8B-A1B | 2.85 | 26.57 | 6.57 | 96 | 0/5 |
+| Typhoon 2.5 30B-A3B | 0.47 | 21.17 | 2.18 | 38 | 5/5 |
+
+| Thai quality (15 prompts) | Score /30 | Exact FAQ facts /5 | Ends ครับ /15 | Invented venue facts or rules | Reached 96-token cap |
+|---|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 22 | 5 | 15 | 2 | 0 |
+| LFM2 8B-A1B | 5 | 3 | 4 | 1 | 12 |
+| Typhoon 2.5 30B-A3B IQ2_XXS | 16 | 4 | 14 | 4 | 1 |
+
+One manual rubric applied to all answers. A grade of 2 means right, 1 means weak or incomplete, and 0 means wrong or invented.
+Exact FAQ facts score the requested detail even if the answer has a weak ending. Invented claims count concrete unsupported or
+contradicted venue facts or rules. The baseline invented a café location and denied photos without a stated rule. LFM2 copied FAQ
+fragments into unrelated replies, directed a meeting-room visitor to the restroom, and hit the cap in 12 of 15 quality replies.
+Typhoon 30B said the venue opens Saturday, invented a café location and 200-baht entry price, and gave restroom directions for the
+meeting room. Typhoon 4B also invented a café floor on the separate five-question turn set.
+
+**28 W Core Ultra 7 155H estimate.** Per the NUC record above, use the upper halves of the 155H ranges for dual-channel DDR5.
+First-token and other non-decode time scale by 1.425–1.60, and decode time by 1.10–1.20. Total ranges rescale each row before taking
+the median. Model loading, power draw, sustained clocks, real 28 W MSI hardware, fully warmed concurrent Voice + Face, microphone
+and end-to-end speech were not measured. The prior 14.9–16.1 tok/s 4B record is a separate run. This round compares models only within
+its shared settings.
+
+| 28 W estimate | Quality set first token s | Write tok/s | Total s | Turn set first token s | Write tok/s | Total s |
+|---|---:|---:|---:|---:|---:|---:|
+| Typhoon 2.5 4B | 0.45–0.50 | 6.34–6.92 | 2.70–2.96 | 0.65–0.73 | 6.11–6.66 | 8.28–9.06 |
+| LFM2 8B-A1B | 3.98–4.47 | 21.42–23.37 | 7.92–8.77 | 4.06–4.56 | 22.14–24.16 | 8.15–9.03 |
+| Typhoon 2.5 30B-A3B | 0.45–0.50 | 18.09–19.73 | 1.37–1.51 | 0.67–0.75 | 17.64–19.24 | 2.54–2.79 |
+
+<details>
+<summary>Per-question timings and quality grades</summary>
+
+Each cell gives first token seconds / write tokens per second / total seconds / quality grade (Thai quality set only).
+
+| Question | Typhoon 2.5 4B | LFM2 8B-A1B | Typhoon 2.5 30B-A3B IQ2_XXS |
+|---|---:|---:|---:|
+| th01 | 0.29 / 7.6 / 2.79 / 2 | 3.33 / 19.2 / 5.20 / 2 | 0.32 / 20.8 / 1.66 / 2 |
+| th02 | 0.34 / 7.5 / 2.34 / 2 | 3.25 / 18.1 / 8.48 / 1 | 0.27 / 21.0 / 1.79 / 2 |
+| th03 | 0.33 / 7.9 / 2.60 / 2 | 3.09 / 24.8 / 5.30 / 0 | 0.28 / 20.9 / 4.86 / 0 |
+| th04 | 0.27 / 7.6 / 2.24 / 2 | 2.79 / 21.1 / 4.22 / 2 | 0.27 / 22.1 / 0.94 / 2 |
+| th05 | 0.29 / 7.7 / 2.37 / 2 | 2.80 / 22.0 / 7.11 / 0 | 0.27 / 22.6 / 0.98 / 2 |
+| th06 | 0.31 / 7.7 / 1.62 / 2 | 2.76 / 25.4 / 6.49 / 0 | 0.26 / 22.7 / 0.83 / 0 |
+| th07 | 0.43 / 7.2 / 6.83 / 2 | 3.03 / 27.2 / 6.52 / 0 | 0.44 / 21.4 / 2.36 / 2 |
+| th08 | 0.30 / 7.2 / 3.75 / 0 | 2.70 / 25.4 / 6.43 / 0 | 0.32 / 22.3 / 0.94 / 0 |
+| th09 | 0.30 / 8.4 / 1.02 / 1 | 2.77 / 26.3 / 6.39 / 0 | 0.35 / 21.3 / 1.15 / 0 |
+| th10 | 0.34 / 7.2 / 5.75 / 1 | 2.58 / 26.5 / 6.17 / 0 | 0.40 / 22.7 / 0.88 / 2 |
+| th11 | 0.28 / 7.8 / 1.18 / 2 | 2.65 / 27.1 / 6.16 / 0 | 0.26 / 21.1 / 1.20 / 1 |
+| th12 | 0.32 / 7.5 / 2.46 / 0 | 2.76 / 25.7 / 6.45 / 0 | 0.33 / 21.7 / 1.07 / 1 |
+| th13 | 0.32 / 7.9 / 1.46 / 1 | 2.86 / 26.9 / 6.37 / 0 | 0.33 / 22.3 / 0.91 / 1 |
+| th14 | 0.32 / 8.3 / 1.05 / 1 | 2.82 / 26.5 / 6.41 / 0 | 0.36 / 22.1 / 1.22 / 0 |
+| th15 | 0.28 / 7.1 / 4.78 / 2 | 2.79 / 26.4 / 6.38 / 0 | 0.28 / 21.3 / 2.96 / 1 |
+| turn01 | 5.09 / 7.0 / 9.09 | 8.95 / 26.6 / 12.52 | 4.45 / 21.1 / 7.95 |
+| turn02 | 0.45 / 7.3 / 8.09 | 2.84 / 27.0 / 6.36 | 0.47 / 21.1 / 2.09 |
+| turn03 | 0.53 / 6.9 / 7.37 | 2.89 / 25.8 / 6.57 | 0.49 / 21.2 / 2.34 |
+| turn04 | 0.37 / 7.4 / 5.10 | 2.85 / 25.0 / 6.64 | 0.42 / 21.9 / 1.15 |
+| turn05 | 0.38 / 7.6 / 6.27 | 2.75 / 27.9 / 6.15 | 0.42 / 21.5 / 2.18 |
+
+</details>
+
+Raw streams, answer text, model metadata, memory samples and server logs are retained locally under the benchmark worktree's
+`.local/perf/moe-cpu-1202/`. The reduced Thai weights were verified against SHA-256
+`ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8`.

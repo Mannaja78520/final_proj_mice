@@ -12,16 +12,17 @@ Max 3 rounds. Do NOT change the shipped default unless the MoE is BOTH faster AN
 - All heavy jobs low priority (BelowNormal). No `--no-verify`. Do not touch the friend repos. Delete only your own temp files.
 - Records: docs/experiments/experiment-records.md (raw numbers + table, include untested-on-real-NUC list), changelog entry via `python tools/changelog.py new moe-cpu "<title>" --kind new --area voice` then `python tools/changelog.py build`. Help only if user-visible. Run QC as the repo says (python qc/run_qc.py --quiet <checks>, full QC once before merge; Sonnet qc-runner is Claude-only, you run it yourself).
 - Finish: PR from claude/moe-cpu-1202, ready (not draft), label auto-merge. Report numbers in the task file `| handoff/tasks/moe-cpu-1202.md | Round checkpoints and evidence | Doing | Git diff check | this checkpoint |
-| docs/experiments/experiment-records.md | CPU-only MoE measurements and 28 W estimate | Pending | not run | uncommitted |
-| docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Pending | not run | uncommitted |
-| docs/CHANGELOG.md | Generated changelog | Pending | not run | uncommitted |
+| docs/experiments/experiment-records.md | CPU-only MoE measurements and 28 W estimate | Done | 60 rows; grade and log reconciliation | this checkpoint |
+| docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Done | created by changelog tool | this checkpoint |
+| docs/CHANGELOG.md | Generated changelog | Done | tools/changelog.py build | this checkpoint |
+| results/index.html | Live results index link in the main PC tree | Pending | not run | uncommitted (PC only) |
 ## Facts found
 - Main PC .local/think_bench_2026-11-04/bench.py: Thai fixture, one language retry, 96-token cap, manual 2/1/0 rubric. .local/perf/nuc/ollama_raw.py: first five Thai perf_turn questions and captured Voice system prompt.
 - docs/experiments/experiment-records.md:1010: derive 28 W 155H from NUC_H using the upper half of the measured-reference ranges (compute 1.425-1.6x, decode time 1.1-1.2x).
 ## Result`.
 
 ## Doing now
-Write the experiment record and build the changelog. Grade the fixed quality set, save raw row metrics and derive 28 W estimates. No runtime changes.
+Run focused quiet QC for changelog, handoff, systems and Voice Ollama checks. Hold the shared QC claim and BENCH_LOCK. Validate the public diff has measured numbers only and no private fixture text.
 ## Done
 - Preflight: A58-3 in the live system plan; 275HX / 24 logical CPUs, 31.4 GiB RAM, 7.6-8.2 GiB available. Shared Ollama 0.34.2 on 127.0.0.1:11435; no CPU override found. Cached Thai 30B MoEs each have 17.3 GiB weights. Claude held BENCH_LOCK.
 - Runner compiles and starts isolated CPU Ollama 0.34.2 in BelowNormal on 127.0.0.2:11435 with NUC_H inherited. LFM2 download started. Matched the existing 15 Thai prompts and original NUC perf_turn inputs.
@@ -29,17 +30,18 @@ Write the experiment record and build the changelog. Grade the fixed quality set
 - The Hugging Face client stalled after 1,163,919,360 bytes. A pinned 4 MiB request returned the expected 206 range.
 - Both candidate files acquired. Typhoon GGUF 8,181,261,280 bytes and full SHA-256 ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8 verified. Isolated import in progress. Scratch lock cleanup checks 3/3.
 - Round 1: 60 timed first-pass answers, zero retries, one model at a time, lock released on exit. The two endpoint-specific model folders remained isolated from the default service. Evidence: .local/perf/moe-cpu-1202/r1.jsonl and r1-ollama.log (private, no raw credentials in Git).
+- Experiment record has all 60 timing rows, manual grades and 28 W estimates. Built changelog. CPU memory comes from llama-server buffer logs plus measured system headroom; daemon RSS alone excluded the runner.
 ## Next
-Review records and exact diff; run targeted and full QC under the shared lock, then publish the ready PR if green.
+Run full quiet QC once after focused checks are green. Publish ready PR and label only after full QC.
 ## Last commit
-1a609097 (round start); round evidence and decision in this checkpoint.
+85123a7f (round evidence); record and changelog in this checkpoint.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | handoff/tasks/moe-cpu-1202.md | Round checkpoints and evidence | Doing | Git diff check | this checkpoint |
-| docs/experiments/experiment-records.md | CPU-only MoE measurements and 28 W estimate | Pending | not run | uncommitted |
-| docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Pending | not run | uncommitted |
-| docs/CHANGELOG.md | Generated changelog | Pending | not run | uncommitted |
+| docs/experiments/experiment-records.md | CPU-only MoE measurements and 28 W estimate | Done | 60 rows; grade and log reconciliation | this checkpoint |
+| docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Done | created by changelog tool | this checkpoint |
+| docs/CHANGELOG.md | Generated changelog | Done | tools/changelog.py build | this checkpoint |
 ## Result
 - Typhoon 4B / LFM2 8B / Typhoon 30B IQ2: 15-question p50 TTFT 0.31 / 2.79 / 0.32 s, decode 7.61 / 25.71 / 21.70 tok/s, answer 2.37 / 6.39 / 1.15 s; llama CPU buffers 2.55 / 4.76 / 7.80 GiB.
 - Thai quality 22 / 5 / 16 out of 30, exact FAQ 5 / 3 / 4 out of 5, polite ending 15 / 4 / 14 out of 15. Typhoon 30B is 51% quicker to finish with worse Thai facts. One round is sufficient to reject both candidates; keep Typhoon 4B.
