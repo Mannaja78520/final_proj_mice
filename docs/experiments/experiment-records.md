@@ -1339,7 +1339,7 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. IPEX SYCL with FP16 KV finished the full-PC alone phase, but its Thai answers were corrupted (0/30). Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
+**Verdict.** Round 3 is in progress. The selector replayed the measured full-PC evidence and chose Ollama CPU. IPEX FP16 scored 0/30 alone and exceeded 120 seconds on the loaded request. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 20 answers in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
@@ -1736,6 +1736,7 @@ GGUF reader FRONTEND, NPU prompt limit 1024 tokens.
 Raw stream [r3-recovered-ipex-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ipex-all.jsonl). Mask all, 24 threads, 11300777984 bytes free before start, KV f16.
 Warm-up 2.364762 s first token, 5.872854 s total, 16 tokens, 4.564367 tok/s.
 - alone GPU bytes: `{"dedicated": 0, "shared": 4329988096}`.
+- loaded: completion exceeded 120 seconds
 
 | Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
