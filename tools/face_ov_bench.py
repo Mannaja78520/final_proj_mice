@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 OUT = ROOT / ".local" / "face" / "bench"
 FRIEND = Path(os.environ.get("FACE_REGONIZE", "E:/final_proj/mice/Face_Regonize"))
 DET = (320, 320)
+DET_SIZE = 320
 
 # config name -> (det engine, rec engine); engine = ort_cpu | ort_cuda | ov:<DEVICE>
 CONFIGS = {
@@ -47,6 +48,39 @@ CONFIGS = {
     "ov_cpu_det_npu_rec": ("ov:CPU", "ov:NPU"),
     "ort_cuda_det_npu_rec": ("ort_cuda", "ov:NPU"),
 }
+
+
+LOCK = Path(os.environ.get("MICE_BENCH_LOCK", "E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK"))
+
+
+class BenchLock:
+    """One timing benchmark at a time on this PC (they share the CPU): wait while the lock file exists
+    (a lock older than 2 h is a crashed run and is taken over), write ours, remove it on exit."""
+
+    def __enter__(self):
+        LOCK.parent.mkdir(parents=True, exist_ok=True)
+        while LOCK.exists() and time.time() - LOCK.stat().st_mtime < 7200:
+            time.sleep(10)
+        LOCK.write_text("claude face_ov_bench %s\n" % time.strftime("%H:%M:%S"), encoding="utf-8")
+        return self
+
+    def __exit__(self, *a):
+        try:
+            LOCK.unlink()
+        except OSError:
+            pass
+
+
+def engines(cfg):
+    """(det engine, rec engine) of a config name: a row of CONFIGS, or "det/rec" (e.g. ov:GPU.0/ov:NPU)."""
+    if cfg in CONFIGS:
+        return CONFIGS[cfg]
+    det, rec = cfg.split("/")
+    return det, rec
+
+
+def fname(cfg):
+    return cfg.replace(":", "-").replace("/", "__")
 
 
 def low_priority():
@@ -77,9 +111,9 @@ def variants(img):
     return {"clean": img, "lowres": low, "dark": dark, "blur": cv2.GaussianBlur(img, (0, 0), 3)}
 
 
-def build(cfg):
+def build(cfg, det_size=DET):
     from insightface.app import FaceAnalysis
-    det, rec = CONFIGS[cfg]
+    det, rec = engines(cfg)
     cuda = "ort_cuda" in (det, rec)
     if cuda:
         sys.path.insert(0, str(FRIEND / "backend"))
@@ -87,15 +121,15 @@ def build(cfg):
         cuda_dlls.enable()
     prov = ["CUDAExecutionProvider", "CPUExecutionProvider"] if cuda else ["CPUExecutionProvider"]
     app = FaceAnalysis(name="buffalo_l", providers=prov, allowed_modules=["detection", "recognition"])
-    app.prepare(ctx_id=0 if cuda else -1, det_size=DET)
+    app.prepare(ctx_id=0 if cuda else -1, det_size=det_size)
     import ov_session
     for key, eng in (("det", det), ("rec", rec)):
         if eng.startswith("ov:"):
             files = ov_session.model_files(app)
             m = app.det_model if key == "det" else app.models["recognition"]
-            size = DET if key == "det" else tuple(m.input_size)
+            size = det_size if key == "det" else tuple(m.input_size)
             m.session = ov_session.OVSession(files[key], eng[3:], str(OUT / "cache"), size=size)
-    if cfg == "ort_cuda":
+    if (det, rec) == ("ort_cuda", "ort_cuda"):
         assert "CUDAExecutionProvider" in app.models["recognition"].session.get_providers(), "CUDA did not start"
     return app
 
@@ -149,11 +183,198 @@ class Sampler:
                 "vramMB": round(float(np.max(self.vram)), 0) if self.vram else None}
 
 
+FACE_PX = (12, 16, 20, 24, 32, 48, 80)
+
+
+def scenes(people):
+    """[(person id, face px, 640x360 frame, true box)]: each registered photo shrunk so the face is
+    `px` wide and dropped at a random spot in a frame like the hub's (ffmpeg scale=640, 10 fps)."""
+    import cv2
+    rng = np.random.default_rng(11)
+    app = build("ort_cpu", (640, 640))
+    out = []
+    for pid, emb, path in people:
+        img = cv2.imread(str(path)) if path.exists() else None
+        if img is None:
+            continue
+        h, w = img.shape[:2]
+        k = 1024.0 / max(h, w)
+        if k < 1:
+            img = cv2.resize(img, (int(w * k), int(h * k)))
+        bb, _ = app.det_model.detect(img, max_num=0, metric="default")
+        if len(bb) == 0:
+            continue
+        x1, y1, x2, y2 = bb[int(np.argmax(bb[:, 4])), :4]
+        for px in FACE_PX:
+            f = px / float(x2 - x1)
+            small = cv2.resize(img, (max(int(img.shape[1] * f), 8), max(int(img.shape[0] * f), 8)), interpolation=cv2.INTER_AREA)
+            if small.shape[0] > 340 or small.shape[1] > 620:
+                small = small[:340, :620]
+            frame = np.full((360, 640, 3), img.reshape(-1, 3).mean(0), np.uint8)
+            frame = np.clip(frame + rng.normal(0, 4, frame.shape), 0, 255).astype(np.uint8)
+            fx1, fy1 = int(x1 * f), int(y1 * f)
+            ox = int(rng.integers(0, max(1, 640 - small.shape[1])))
+            oy = int(rng.integers(0, max(1, 360 - small.shape[0])))
+            frame[oy:oy + small.shape[0], ox:ox + small.shape[1]] = small
+            out.append((pid, px, frame, np.array([ox + fx1, oy + fy1, ox + fx1 + px, oy + fy1 + (y2 - y1) * f], np.float32)))
+    return out
+
+
+def size_test(cfg, sizes):
+    """Recall / identity / time per detection size and face width, on the frames above (low priority, locked)."""
+    import cv2
+    with BenchLock():
+        low_priority()
+        people = gallery()
+        G = {p[0]: p[1] / np.linalg.norm(p[1]) for p in people}
+        Gm = np.stack(list(G.values()))
+        ids = list(G.keys())
+        sc = scenes(people)
+        rows = []
+        for sz in sizes:
+            app = build(cfg, (sz, sz))
+            for _, _, f, _ in sc[:8]:
+                step(app, f)
+            stat = {}
+            ms = []
+            for pid, px, frame, box in sc:
+                t = time.perf_counter()
+                faces = step(app, frame)
+                ms.append((time.perf_counter() - t) * 1000)
+                hit = [f for f in faces if iou(f.bbox, box) > 0.3]
+                d = stat.setdefault(px, {"n": 0, "found": 0, "ok": 0, "wrong": 0})
+                d["n"] += 1
+                if hit:
+                    d["found"] += 1
+                    sim = Gm @ hit[0].normed_embedding
+                    b = int(np.argmax(sim))
+                    if sim[b] >= 0.45:
+                        d["ok" if ids[b] == pid else "wrong"] += 1
+            rows.append({"config": cfg, "detSize": sz, "ms": {"p50": pct(ms, 50), "p95": pct(ms, 95)},
+                         "byFacePx": {str(k): v for k, v in sorted(stat.items())}})
+            print(json.dumps(rows[-1]))
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / ("size_" + fname(cfg) + ".json")).write_text(json.dumps(rows, indent=1), encoding="utf-8")
+
+
+def burn_cpu():
+    """Busy loop (the Voice's and Ollama's CPU work stands in as this)."""
+    x = np.random.rand(256, 256).astype(np.float32)
+    while True:
+        x = (x @ x) % 1.0 + 0.1
+
+
+def burn_gpu(kind):
+    """Saturate one GPU with the detector at 640: kind cuda = the RTX (Ollama / Whisper CUDA stand-in),
+    igpu = the Intel iGPU (the Voice's OpenVINO Whisper stand-in)."""
+    import ov_session
+    sys.path.insert(0, str(FRIEND / "backend"))
+    m = Path.home() / ".insightface" / "models" / "buffalo_l" / "det_10g.onnx"
+    x = np.random.rand(1, 3, 640, 640).astype(np.float32)
+    if kind == "cuda":
+        import onnxruntime as ort
+        from app.face_recognition import cuda_dlls
+        cuda_dlls.enable()
+        s = ort.InferenceSession(str(m), providers=["CUDAExecutionProvider"])
+        name = s.get_inputs()[0].name
+        names = [o.name for o in s.get_outputs()]
+        while True:
+            s.run(names, {name: np.repeat(x, 4, axis=0)[:1]})
+    else:
+        s = ov_session.OVSession(m, "GPU.0", str(OUT / "cache"), size=(640, 640))
+        while True:
+            s.run(None, {"x": x})
+
+
+# scenario -> (load generators, CPU cores the face loop and the CPU burners may use)
+SCENARIOS = {
+    "this_pc": ({"gen": ["cuda", "cuda"], "cpu": 2}, None),               # RTX shared with LLM + hearing, a little CPU
+    "nuc_like": ({"gen": ["igpu"], "cpu": 8}, list(range(14))),           # no NVIDIA: iGPU hearing + CPU LLM, 6P+8E mask
+}
+
+
+def load_test(cfg, scenario, seconds=60, hz=10.0):
+    """The face loop paced at `hz` (the hub's 10 fps) beside synthetic load, per stage latency p50/p95/p99."""
+    import cv2
+    import psutil
+    spec, mask = SCENARIOS[scenario]
+    with BenchLock():
+        low_priority()
+        gens = []
+        me = [sys.executable, str(Path(__file__).resolve())]
+        env = dict(os.environ)
+        for kind in spec["gen"]:
+            gens.append(subprocess.Popen(me + ["gen", kind], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        for _ in range(spec["cpu"]):
+            gens.append(subprocess.Popen(me + ["gen", "cpu"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        try:
+            for g in gens:
+                try:
+                    psutil.Process(g.pid).nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                    if mask:
+                        psutil.Process(g.pid).cpu_affinity(mask)
+                except Exception:                                  # noqa: BLE001
+                    pass
+            if mask:
+                psutil.Process().cpu_affinity(mask)
+            people = gallery()
+            frames = []
+            for pid, emb, path in people[:40]:
+                img = cv2.imread(str(path))
+                if img is not None:
+                    frames.append(variants(img)["clean"])
+            app = build(cfg, (DET_SIZE, DET_SIZE))
+            from insightface.app.common import Face
+            for f in frames[:10]:
+                step(app, f)
+            time.sleep(3)
+            sam = Sampler()
+            sam.start()
+            det_ms, rec_ms, tot_ms, late = [], [], [], 0
+            t_end = time.perf_counter() + seconds
+            tick = time.perf_counter()
+            i = 0
+            while time.perf_counter() < t_end:
+                tick += 1.0 / hz
+                im = frames[i % len(frames)]
+                i += 1
+                a = time.perf_counter()
+                bb, kk = app.det_model.detect(im, max_num=0, metric="default")
+                b = time.perf_counter()
+                for j in range(bb.shape[0]):
+                    app.models["recognition"].get(im, Face(bbox=bb[j, :4], kps=kk[j], det_score=bb[j, 4]))
+                c = time.perf_counter()
+                det_ms.append((b - a) * 1000)
+                rec_ms.append((c - b) * 1000 / max(bb.shape[0], 1))
+                tot_ms.append((c - a) * 1000)
+                wait = tick - time.perf_counter()
+                if wait > 0:
+                    time.sleep(wait)
+                else:
+                    late += 1
+            pw = sam.stop()
+        finally:
+            for g in gens:
+                g.kill()
+    res = {"config": cfg, "scenario": scenario, "detSize": DET_SIZE, "steps": len(tot_ms), "late": late, "power": pw,
+           "det": {"p50": pct(det_ms, 50), "p95": pct(det_ms, 95), "p99": pct(det_ms, 99)},
+           "rec": {"p50": pct(rec_ms, 50), "p95": pct(rec_ms, 95), "p99": pct(rec_ms, 99)},
+           "step": {"p50": pct(tot_ms, 50), "p95": pct(tot_ms, 95), "p99": pct(tot_ms, 99)}}
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / ("load_%s_%s_%d.json" % (scenario, fname(cfg), DET_SIZE))).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print(json.dumps(res))
+
+
 def pct(a, q):
     return round(float(np.percentile(a, q)), 2)
 
 
 def run(cfg, photos=None, seconds=20):
+    with BenchLock():
+        return _run(cfg, seconds)
+
+
+def _run(cfg, seconds):
     import cv2
     import psutil
     low_priority()
@@ -199,7 +420,7 @@ def run(cfg, photos=None, seconds=20):
     el = time.perf_counter() - tb
     b = burst.stop()
     s = sam.stop()
-    res = {"config": cfg, "engines": CONFIGS[cfg], "queries": len(queries), "loadS": round(load_s, 1),
+    res = {"config": cfg, "engines": engines(cfg), "queries": len(queries), "loadS": round(load_s, 1),
            "ms": {"p50": pct(ms, 50), "p95": pct(ms, 95), "p99": pct(ms, 99), "mean": round(float(np.mean(ms)), 2)},
            "rssMB": round(proc.memory_info().rss / 1e6 - rss0, 0), "idle": base, "run": s, "burst": b,
            "burstPerS": round(n / el, 2),
@@ -207,8 +428,8 @@ def run(cfg, photos=None, seconds=20):
            "burstJoulesPerStepPkgAboveIdle": round(max(b["pkgW"] - base["pkgW"], 0) * el / n, 3) if b["pkgW"] and base["pkgW"] else None,
            "burstJoulesPerStepGpu": round(b["gpuW"] * el / n, 3) if b["gpuW"] else None,
            "burstJoulesPerStepGpuAboveIdle": round(max(b["gpuW"] - base["gpuW"], 0) * el / n, 3) if b["gpuW"] and base["gpuW"] else None}
-    (OUT / (cfg + ".json")).write_text(json.dumps(res, indent=1), encoding="utf-8")
-    np.savez_compressed(OUT / (cfg + ".npz"), ms=np.array(ms), found=np.array(found), boxes=np.array(boxes), embs=np.array(embs),
+    (OUT / (fname(cfg) + ".json")).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    np.savez_compressed(OUT / (fname(cfg) + ".npz"), ms=np.array(ms), found=np.array(found), boxes=np.array(boxes), embs=np.array(embs),
                         pid=np.array([q[0] for q in queries]), kind=np.array([q[1] for q in queries]))
     print(json.dumps(res))
     return res
@@ -223,7 +444,7 @@ def iou(a, b):
 
 def accuracy(cfg, ref, people, threshold):
     """Identity numbers of one config against the gallery (the stored embeddings), and vs `ref` (ort_cuda)."""
-    d, r = np.load(OUT / (cfg + ".npz")), np.load(OUT / (ref + ".npz"))
+    d, r = np.load(OUT / (fname(cfg) + ".npz")), np.load(OUT / (fname(ref) + ".npz"))
     ids = [p[0] for p in people]
     G = np.stack([p[1] / np.linalg.norm(p[1]) for p in people])
     index = {p: i for i, p in enumerate(ids)}
@@ -255,6 +476,93 @@ def accuracy(cfg, ref, people, threshold):
             "cosMean": round(float(cos.mean()), 5), "cosMin": round(float(cos.min()), 4), "iouMean": round(float(np.mean(ious)), 4)}
 
 
+def judge(a, bar, tol):
+    """(inside the tolerance?, why not) of one config's accuracy numbers against today's path (user 2026-12-02)."""
+    why = []
+    if a["identityRate"] < bar["identityRate"] - tol["identityPoints"]:
+        why.append("identity %.2f vs %.2f" % (a["identityRate"], bar["identityRate"]))
+    if a["wrongPerson"] > bar["wrongPerson"] or a["falseAcceptLeaveOut"] > bar["falseAcceptLeaveOut"]:
+        why.append("wrong-person matches %d/%d vs %d/%d" % (a["wrongPerson"], a["falseAcceptLeaveOut"], bar["wrongPerson"], bar["falseAcceptLeaveOut"]))
+    if a["facesPer100Lost"] > tol["facesLostPer100"]:
+        why.append("faces lost %.2f per 100" % a["facesPer100Lost"])
+    if a["cosMean"] < tol["cosineMean"]:
+        why.append("cosine %.4f" % a["cosMean"])
+    return not why, "; ".join(why)
+
+
+def available_engines():
+    """Engines this PC can try: onnxruntime CPU always, CUDA when the NVIDIA card answers, OpenVINO devices that are not NVIDIA."""
+    out = ["ort_cpu"]
+    try:
+        subprocess.run(["nvidia-smi", "-L"], check=True, capture_output=True, timeout=15)
+        out.insert(0, "ort_cuda")
+    except Exception:                                            # noqa: BLE001
+        pass
+    import openvino as ov
+    core = ov.Core()
+    for d in core.available_devices:
+        name = str(core.get_property(d, "FULL_DEVICE_NAME"))
+        if "NVIDIA" not in name.upper():
+            out.append("ov:" + d)
+    return out
+
+
+def sub(*args):
+    """One step of `auto` as its own process (clean memory numbers, own lock turn)."""
+    subprocess.run([sys.executable, str(Path(__file__).resolve())] + [str(x) for x in args], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def auto(seconds=40):
+    """Measure this PC once and save the verdict (.local/face/face_openvino.json); the reason goes to the log.
+    1) every engine alone: accuracy; 2) the accuracy-passing ones under load; 3) per stage the one with the
+    lowest p95 under load, then that pair verified the same way; 4) ov_session.decide()."""
+    import ov_session
+    cfgj = ov_session.load_config()
+    tol, people = cfgj["tolerance"], gallery()
+    engs = available_engines()
+    bar_e = engs[0]
+    scen = "this_pc" if bar_e == "ort_cuda" else "nuc_like"
+    stats = {}
+
+    def measure(det, rec):
+        cfg = "%s/%s" % (det, rec)
+        if cfg not in stats:
+            sub("run", cfg, "--seconds", 5)
+            sub("load", cfg, "--scenario", scen, "--seconds", seconds, "--det", DET_SIZE)
+            acc = accuracy(cfg, "%s/%s" % (bar_e, bar_e), people, cfgj["matchThreshold"])
+            ld = json.loads((OUT / ("load_%s_%s_%d.json" % (scen, fname(cfg), DET_SIZE))).read_text(encoding="utf-8"))
+            stats[cfg] = {"det": det, "rec": rec, "acc": acc, "load": ld, "p95": ld["step"]["p95"]}
+        return stats[cfg]
+    bar = measure(bar_e, bar_e)
+    for e in engs[1:]:
+        measure(e, e)
+    for c in list(stats.values()):
+        c["ok"], c["why"] = judge(c["acc"], bar["acc"], tol)
+    good = [c for c in stats.values() if c["ok"] and c["det"] == c["rec"]]
+    best_det = min(good, key=lambda c: c["load"]["det"]["p95"])
+    best_rec = min(good, key=lambda c: c["load"]["rec"]["p95"])
+    if best_det["det"] != best_rec["rec"]:
+        mix = measure(best_det["det"], best_rec["rec"])
+        mix["ok"], mix["why"] = judge(mix["acc"], bar["acc"], tol)
+    best, why = ov_session.decide({"det": bar_e, "rec": bar_e, "p95": bar["p95"]}, list(stats.values()), tol, cfgj["freeOrder"],
+                                  cfgj.get("p95Slack", 0.0))
+    use = {}
+    if best:
+        use = {"det": best["det"][3:], "rec": best["rec"][3:]} if best["det"].startswith("ov:") and best["rec"].startswith("ov:") else {}
+        if not use and best:
+            why += " (a pair that keeps an onnxruntime stage is not switched by this adapter yet: path kept)"
+    verdict = {"key": ov_session.hardware_key(DET_SIZE), "use": use, "reason": why, "scenario": scen, "detSize": DET_SIZE,
+               "bar": {"engine": bar_e, "p95": bar["p95"]},
+               "tried": {k: {"p95": v["p95"], "ok": v["ok"], "why": v["why"], "acc": v["acc"]} for k, v in stats.items()},
+               "measuredAt": time.strftime("%Y-%m-%d %H:%M:%S")}
+    ov_session.STATE.parent.mkdir(parents=True, exist_ok=True)
+    ov_session.STATE.write_text(json.dumps(verdict, indent=1), encoding="utf-8")
+    ov_session.log("verdict: " + why)
+    print(why)
+    return verdict
+
+
 def report(write=False):
     import ov_session
     cfgj = ov_session.load_config()
@@ -262,7 +570,7 @@ def report(write=False):
     people = gallery()
     ref = "ort_cuda" if (OUT / "ort_cuda.npz").exists() else "ort_cpu"
     rows = []
-    for p in sorted(OUT.glob("*.json")):
+    for p in sorted(q for q in OUT.glob("*.json") if not q.name.startswith(("size_", "load_"))):
         res = json.loads(p.read_text(encoding="utf-8"))
         res["acc"] = accuracy(res["config"], ref, people, cfgj["matchThreshold"])
         rows.append(res)
@@ -273,21 +581,32 @@ def report(write=False):
         print("%-22s %6.1f %6.1f %6.1f %7.2f %4d/%-4d %7d %6.4f %6s %6s %7.0f" % (
             r["config"], r["ms"]["p50"], r["ms"]["p95"], r["ms"]["p99"], a["identityRate"], a["wrongPerson"], a["falseAcceptLeaveOut"],
             a["facesFound"], a["cosMean"], r["burst"]["pkgW"], r["burst"]["gpuW"], r["rssMB"]))
-        a["passes"] = (a["identityRate"] >= bar["acc"]["identityRate"] - tol["identityPoints"]
-                       and a["wrongPerson"] <= bar["acc"]["wrongPerson"] and a["falseAcceptLeaveOut"] <= bar["acc"]["falseAcceptLeaveOut"]
-                       and a["facesPer100Lost"] <= tol["facesLostPer100"] and a["cosMean"] >= tol["cosineMean"])
+        a["passes"], a["why"] = judge(a, bar["acc"], tol)
     return rows, bar
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "report", "configs"])
+    ap.add_argument("cmd", choices=["run", "report", "configs", "size", "load", "gen", "auto"])
     ap.add_argument("config", nargs="?")
     ap.add_argument("--seconds", type=int, default=20)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--sizes", default="320,480,640")
+    ap.add_argument("--scenario", default="this_pc", choices=list(SCENARIOS))
+    ap.add_argument("--det", type=int, default=320)
     a = ap.parse_args()
+    global DET_SIZE
+    DET_SIZE = a.det
     if a.cmd == "configs":
         print("\n".join(CONFIGS))
+    elif a.cmd == "auto":
+        auto(a.seconds)
+    elif a.cmd == "gen":
+        burn_cpu() if a.config == "cpu" else burn_gpu(a.config)
+    elif a.cmd == "load":
+        load_test(a.config, a.scenario, a.seconds)
+    elif a.cmd == "size":
+        size_test(a.config, [int(x) for x in a.sizes.split(",")])
     elif a.cmd == "run":
         run(a.config, seconds=a.seconds)
     else:

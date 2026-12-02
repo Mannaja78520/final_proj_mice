@@ -13,6 +13,16 @@
   "matchThreshold": 0.45,
   // Compiled-kernel cache (per PC, not in git).
   "cacheFolder": ".local/face/cache",
-  // Devices to try, in this order of preference when two pass and are equal: new chip = new row.
-  "devices": ["NPU", "GPU.0", "CPU"]
+  // Of the device pairs that pass, the one that frees the most for the other apps wins (lower = frees more):
+  // the NPU takes nothing from the RTX, the CPU or the iGPU the Voice's hearing uses; CUDA takes VRAM; the CPU
+  // takes cores from the LLM and the Voice. New chip = new name here.
+  "freeOrder": ["NPU", "GPU.0", "CUDA", "CPU"],
+  // A pair must be at most this much slower than today's at p95 under full load (0 = not slower at all).
+  "p95Slack": 0.0,
+  // Detection size (user 2026-12-02): the friend's engine fixes 320x320 (Face_Regonize engine.py:161,174,219) and shrinks
+  // the hub's 640 px frames 2x again before detecting. Measured on 125 registered people dropped into a 640x360
+  // frame (faces found of 125 / step time on the RTX): face 12 px 3 / 58 / 107 at 320 / 480 / 640, 16 px 32 / 87 / 115,
+  // 20 px 68 / 109 / 122, 24 px 80 / 119 / 123, 32 px 102 / 122 / 123; 48 px and up all 123. No new wrong-person match.
+  // Step 21.6 / 26.4 / 30.0 ms on the RTX. 320 stays the default (the friend's path unchanged); 480 or 640 is opt-in.
+  "detSize": 320
 }

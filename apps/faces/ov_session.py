@@ -107,22 +107,79 @@ def model_files(app):
     return {"det": app.det_model.model_file, "rec": app.models["recognition"].model_file}
 
 
-def chosen():
+def hardware_key(det_size=320):
+    """What a verdict is only valid for: this PC's OpenVINO devices + driver versions, and the detection size.
+    A new chip, a new NPU/GPU driver, a new OpenVINO or another det size = measure again."""
+    try:
+        import openvino as ov
+        core = ov.Core()
+        rows = []
+        for d in core.available_devices:
+            row = [d, str(core.get_property(d, "FULL_DEVICE_NAME"))]
+            for prop in ("NPU_DRIVER_VERSION", "DRIVER_VERSION", "DEVICE_ARCHITECTURE"):
+                try:
+                    row.append(str(core.get_property(d, prop)))
+                    break
+                except Exception:                                # noqa: BLE001
+                    pass
+            rows.append(row)
+        return {"openvino": str(ov.__version__), "devices": rows, "detSize": int(det_size)}
+    except Exception:                                            # noqa: BLE001 - no OpenVINO: no verdict can hold
+        return {}
+
+
+def rank(engine, order):
+    """Position of an engine in config 'freeOrder' (lower = frees more VRAM / CPU for the other apps)."""
+    key = {"ort_cuda": "CUDA", "ort_cpu": "CPU"}.get(engine, engine[3:] if engine.startswith("ov:") else engine)
+    return order.index(key) if key in order else len(order)
+
+
+def decide(bar, tried, tol, order, slack=0.0):
+    """The device pair this PC should use, or None (= keep the path it has today), and why.
+
+    bar:   {"det": engine, "rec": engine, "p95": ms of one face step under full load} = today's path.
+    tried: [{"det", "rec", "p95", "ok" (accuracy inside the tolerance), "why" (if not ok)}].
+    A candidate passes when accuracy is inside the tolerance AND its p95 under full load is not worse than
+    today's (times 1 + slack). Of those, the one that frees the most (sum of freeOrder ranks, NPU first),
+    then the lowest p95. Accuracy is never traded for speed or for freeing memory.
+    """
+    passing, notes = [], []
+    for c in tried:
+        pair = "%s+%s" % (c["det"], c["rec"])
+        if (c["det"], c["rec"]) == (bar["det"], bar["rec"]):
+            continue
+        if not c.get("ok"):
+            notes.append("%s: accuracy outside tolerance (%s)" % (pair, c.get("why", "")))
+        elif c["p95"] > bar["p95"] * (1.0 + slack):
+            notes.append("%s: p95 %.1f ms under load is worse than today's %.1f ms" % (pair, c["p95"], bar["p95"]))
+        else:
+            passing.append(c)
+    if not passing:
+        return None, "kept %s+%s: nothing passed. %s" % (bar["det"], bar["rec"], "; ".join(notes) or "no candidate")
+    best = min(passing, key=lambda c: (rank(c["det"], order) + rank(c["rec"], order), c["p95"]))
+    return best, "%s+%s: p95 %.1f ms under load vs today's %.1f ms, accuracy inside the tolerance; frees the most of %d passing" % (
+        best["det"], best["rec"], best["p95"], bar["p95"], len(passing))
+
+
+def chosen(det_size=320):
     """{'det': device, 'rec': device} to use on this PC, or {} (= keep the friend's path)."""
     force = os.environ.get("FACE_OV_FORCE", "").strip()
     if force:
         return dict(p.split("=", 1) for p in force.split(",") if "=" in p)
     try:
         state = json.loads(STATE.read_text(encoding="utf-8"))
-        return dict(state.get("use") or {})
     except (OSError, ValueError):
         return {}
+    if state.get("key") != hardware_key(det_size):
+        log("verdict is for other hardware, drivers or det size: not used; run tools/face_ov_bench.py auto")
+        return {}
+    return dict(state.get("use") or {})
 
 
 def apply(app, det_size=(320, 320)):
     """Swap the sessions of a prepared insightface FaceAnalysis for OpenVINO ones when this PC's
     verdict says so. Returns the {'det':..,'rec':..} devices used, or {} when nothing changed."""
-    use = chosen()
+    use = chosen(det_size[0])
     if not use:
         return {}
     try:
