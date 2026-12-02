@@ -1,0 +1,13 @@
+{
+  // OPTIONAL ADD-ONS for the one-command installer (user 2026-12-02: camera features such as
+  // Logitech BRIO control and IR must install by themselves on another PC).
+  // Each group is installed on its own; a failure only warns, the hub stays usable and the
+  // feature skips itself. Re-running retries only what is missing.
+  // A group: { "id": "camera-control", "name": "Camera control",
+  //            "pip": ["pkg", ...],              // into the MICE Python (one by one if the batch fails)
+  //            "winget": [{"id": "Vendor.App", "exe": "app.exe"}],   // optional; skipped when exe is already on PATH
+  //            "imports": ["module", ...],       // checked on a re-run; missing = installed again
+  //            "windowsOnly": true }
+  // Adding a group is an edit here only; words for the step are in config/install_text.json.
+  "groups": []
+}

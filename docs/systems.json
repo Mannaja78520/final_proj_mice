@@ -174,7 +174,7 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_ov_pipeline_bench.py"],
+               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py", "tools/face_ov_pipeline_bench.py"],
      "checks": ["check_face_openvino", "check_face_ov_pipeline"],
      "depends": []},
 
@@ -243,6 +243,7 @@
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
+               "tools/build_ai_rules.py", "docs/ai_rules/",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/memory.py", "HANDOFF.md", "handoff/"],
      "depends": []},
@@ -258,7 +259,7 @@
      "depends": []},
 
     {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words.",
-     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json"],
+     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "config/install_optional.json", "docs/install/*"],
      "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 
