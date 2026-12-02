@@ -73,6 +73,7 @@ def run(t):
 
     poem = [{"role": "user", "content": "ขอกลอนหนึ่งบท"}]
     enabled = prompt_brain._think_prompt(poem, "th", "", "")
+    t.eq(enabled[2], True, "the fixture reaches the Thai poetry prompt")
     strict["enabled"] = False
     t.eq(prompt_brain._think_prompt(poem, "th", "", ""), enabled,
          "FAQ-strict leaves the poetry prompt intact")

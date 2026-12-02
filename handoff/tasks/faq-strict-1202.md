@@ -6,7 +6,7 @@ Lease-until: 2026-12-02 22:47 +0700
 Status: doing
 Updated: 2026-12-02 22:02 +0700
 Branch: claude/faq-strict-1202
-Last commit: a2f3808d
+Last commit: 850ae788
 Plan: A60-FAQ-1202
 
 
@@ -23,20 +23,22 @@ Round 2 of 3: run one paired suite of 30 Thai and 16 multilingual cases, score b
 - Judge the masked answers, compare each language, record the raw results, run sabotage, and open the draft PR.
 - One cached Typhoon 4B tag, 92 paired primary requests plus language retries, 12 minutes total inference budget. Stop after this round if the promotion gate fails.
 ## Facts found
+- Preflight found one withheld Wi-Fi ID absent from the #317 paraphrase set. The first ten available historical paraphrases now give 30 Thai cases, plus 4 cases each in English, Chinese, Japanese, and Korean. Thai female voice selects ??? with a 96-token budget.
+- Timing promotion gate per language: both scorers must match or improve, with no extra inventions or lost Thai endings, and median answer time inside the larger of 100 ms or 5% of baseline. One paired warm replay, no prompt tuning after a clear regression.
 - First scoped QC launch reached the machine lock while PID 53836 held it and ran zero checks.
 - PR #317 retained the scorer, judge, fixtures and rule prompts in its local evidence directory. The Thai instruction applied only to venue and event facts.
 
 ## Last commit
-- a2f3808d (lease claim)
+- 850ae788 (initial switch, QC assertions, and changelog)
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | handoff/tasks/faq-strict-1202.md | Lease and Round 1 plan | uncommitted | not run | uncommitted |
-| apps/voice/answerer.py | Select configured instruction for generated non-verse replies | uncommitted | not run | uncommitted |
+| apps/voice/answerer.py | Select configured instruction for generated non-verse replies | pushed | not run | 850ae788 |
 | config/voice.json | Default-off switch and five localized instructions | uncommitted | not run | uncommitted |
 | qc/checks/check_voice_answers.py | Exercise enabled, disabled, old config and verse paths | uncommitted | not run | uncommitted |
-| docs/CHANGELOG.md | Regenerated changelog | uncommitted | not run | uncommitted |
-| docs/changelog/entries/2026-12-02-voice-faq-strict.md | Record switch | uncommitted | not run | uncommitted |
-| docs/system_integral.html | Plan entry | uncommitted | not run | uncommitted |
-| docs/system_integral_state.js | Generated plan state | uncommitted | not run | uncommitted |
+| docs/CHANGELOG.md | Regenerated changelog | pushed | not run | 850ae788 |
+| docs/changelog/entries/2026-12-02-voice-faq-strict.md | Record switch | pushed | not run | 850ae788 |
+| docs/system_integral.html | Plan entry | pushed | not run | 850ae788 |
+| docs/system_integral_state.js | Generated plan state | pushed | not run | 850ae788 |
 ## Result
