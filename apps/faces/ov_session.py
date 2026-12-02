@@ -12,6 +12,7 @@ Data: config/face_openvino.json.
 """
 import json
 import os
+import queue
 import sys
 import threading
 from pathlib import Path
@@ -53,11 +54,15 @@ class OVSession:
 
     shape: {"batch": 1, "size": (w, h) or None}. NPU needs static shapes, so the model is
     reshaped once to batch x 3 x h x w; a larger batch is run in slices of `batch`.
+    `hint` ("LATENCY" or "THROUGHPUT") and `num_requests` (>= 1) allow concurrent async
+    infer requests for the staged multi-camera pipeline without breaking single-lane callers.
     """
 
-    def __init__(self, model_file, device, cache_dir, size=None, batch=1, core=None):
+    def __init__(self, model_file, device, cache_dir, size=None, batch=1, core=None, hint="LATENCY", num_requests=1):
         import openvino as ov
         self.device = device
+        self.hint = str(hint or "LATENCY")
+        self.num_requests = max(1, int(num_requests))
         core = core or ov.Core()
         model = core.read_model(str(model_file))
         inp = model.inputs[0]
@@ -71,15 +76,26 @@ class OVSession:
             self._dims = [d.get_length() for d in shape]
         self.batch = batch
         model.reshape({self._in_name: [batch] + self._dims})
-        cfg = {"PERFORMANCE_HINT": "LATENCY"}
+        cfg = {"PERFORMANCE_HINT": self.hint}
+        if self.hint == "THROUGHPUT" and self.num_requests > 1:
+            cfg["PERFORMANCE_HINT_NUM_REQUESTS"] = self.num_requests
         if cache_dir:
-            # one folder per device and shape: blobs of two devices / det sizes never meet (Gemini review 2026-12-02)
-            sub = Path(cache_dir) / device.replace(":", "_") / "x".join(str(n) for n in [batch] + self._dims)
+            # one folder per device, shape, and hint (when non-default): blobs never collide
+            tag = "x".join(str(n) for n in [batch] + self._dims)
+            if self.hint != "LATENCY":
+                tag += "_" + self.hint.lower()
+            sub = Path(cache_dir) / device.replace(":", "_") / tag
             sub.mkdir(parents=True, exist_ok=True)
             cfg["CACHE_DIR"] = str(sub)
         self.compiled = core.compile_model(model, device, cfg)
         self._req = self.compiled.create_infer_request()
-        self._lock = threading.Lock()                           # one request object: two lanes must not infer at once
+        self._lock = threading.Lock()                           # used when num_requests == 1
+        self._pool = None
+        if self.num_requests > 1:
+            self._pool = queue.Queue(maxsize=self.num_requests)
+            self._pool.put(self._req)
+            for _ in range(self.num_requests - 1):
+                self._pool.put(self.compiled.create_infer_request())
         self._inputs = [_Meta(self._in_name, [batch] + self._dims)]
         self._outputs = [_Meta(o.get_any_name(), None) for o in self.compiled.outputs]
         # ONNX output names ("448") can sit under a second name in OpenVINO: match on any of them.
@@ -97,24 +113,40 @@ class OVSession:
     def set_providers(self, providers):
         """insightface calls this with CPU when ctx_id < 0: the OpenVINO device stays."""
 
+    def _infer_one(self, req, chunk, order):
+        feed = {self._in_name: chunk}
+        if hasattr(req, "start_async") and hasattr(req, "wait"):
+            req.start_async(feed)
+            req.wait()
+        else:
+            req.infer(feed)
+        return [req.get_output_tensor(k).data.copy() for k in order]
+
+    def _run_with_req(self, req, x, order):
+        if x.shape[0] == self.batch:                         # det (outputs have no batch axis) and rec batch 1
+            return self._infer_one(req, x, order)
+        parts = []                                           # rec with another batch: slices of the static batch
+        for i in range(0, x.shape[0], self.batch):
+            chunk = x[i:i + self.batch]
+            if chunk.shape[0] < self.batch:
+                chunk = np.concatenate([chunk, np.zeros((self.batch - chunk.shape[0],) + chunk.shape[1:], np.float32)])
+            parts.append(self._infer_one(req, chunk, order))
+        return [np.concatenate([p[k] for p in parts])[:x.shape[0]] for k in range(len(order))]
+
     def run(self, output_names, feed):
         x = np.ascontiguousarray(next(iter(feed.values())), dtype=np.float32)
         if x.shape[0] == 0 or list(x.shape[1:]) != self._dims:
             raise ValueError("input %s does not fit the compiled shape %s" % (list(x.shape), [self.batch] + self._dims))
         names = output_names or [m.name for m in self._outputs]
         order = [self._by_name[o] for o in names]                # a wrong name must fail, never map to another tensor
+        if self._pool is not None:
+            req = self._pool.get()
+            try:
+                return self._run_with_req(req, x, order)
+            finally:
+                self._pool.put(req)
         with self._lock:
-            if x.shape[0] == self.batch:                         # det (outputs have no batch axis) and rec batch 1
-                self._req.infer({self._in_name: x})
-                return [self._req.get_output_tensor(k).data.copy() for k in order]
-            parts = []                                           # rec with another batch: slices of the static batch
-            for i in range(0, x.shape[0], self.batch):
-                chunk = x[i:i + self.batch]
-                if chunk.shape[0] < self.batch:
-                    chunk = np.concatenate([chunk, np.zeros((self.batch - chunk.shape[0],) + chunk.shape[1:], np.float32)])
-                self._req.infer({self._in_name: chunk})
-                parts.append([self._req.get_output_tensor(k).data.copy() for k in order])
-        return [np.concatenate([p[k] for p in parts])[:x.shape[0]] for k in range(len(order))]
+            return self._run_with_req(self._req, x, order)
 
 
 def model_files(app):

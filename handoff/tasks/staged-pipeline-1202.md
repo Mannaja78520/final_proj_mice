@@ -12,17 +12,28 @@ User asks (2026-12-02): full parallelism, not just 2 lanes. Build the multi-came
 Deliver: apps/faces/ov_pipeline.py (classes), tools/face_ov_cams.py extension (or a new tools/face_ov_pipeline_bench.py) measuring cameras sustained (1/2/4/8/16) at det 320 and 640, p50/p95/p99, drops, watts, versus today's single pipeline and versus the 2-lane spread; verdict logic added to the router (decide by cameras x fps needed; spread lanes when one device saturates); QC check with fakes proven by tools/sabotage.py; records + changelog; PR. Keep ov_session.py / config key names stable (detSize, tolerance, freeOrder). Send the coordinator the table when done.
 
 ## Doing now
-Step 1: Add pipeline config keys to `config/face_openvino.json`, extend `apps/faces/ov_session.py` with optional throughput/async-request support (keeping existing API stable), and build `apps/faces/ov_pipeline.py` (OOP: `CameraSlot`, `StageQueue`, `DeviceLane`, `WorkerPool`, `Stage`, `StagedPipeline`, `decide_pipeline`).
+Step 2: Run PC multi-camera staged-pipeline benchmarks (`tools/face_ov_pipeline_bench.py sweep`, `run`, `router`, `table`) at det 320 and 640 under `E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK`.
 ## Done
-- Claimed task `staged-pipeline-1202` as `gemini` (conversation `6d763eff-42b8-41c7-88c2-3e11fba587b9`).
-- Read `CLAUDE.md`, `HANDOFF.md`, `tools/ai_brief.txt`, `docs/systems/app-faces.md`, `apps/faces/ov_session.py`, `config/face_openvino.json`, `tools/face_ov_bench.py`, `tools/face_ov_cams.py`, `qc/checks/check_face_openvino.py`, and baseline JSONs in `D:/mice_tmp/face_raw/bench/`.
+- Claimed task `staged-pipeline-1202` as `gemini` (conversation `fc9300cf-54f9-47c9-8028-34b8983da49f`).
+- Implemented pipeline config keys in `config/face_openvino.json` (`pipeline` block, `enabled: false` opt-in).
+- Extended `apps/faces/ov_session.py` with optional `hint` (`THROUGHPUT`/`LATENCY`) and `num_requests` async-request support while preserving existing API.
+- Built `apps/faces/ov_pipeline.py` (OOP: `FrameJob`, `CameraSlot`, `CameraBank`, `StageQueue`, `DeviceLane`, `WorkerPool`, `Stage`, `DetectStage`, `AlignStage`, `EmbedStage`, `MatchStage`, `StagedPipeline`, `select_best_requests`, `decide_pipeline`, `apply_pipeline`).
+- Built `qc/checks/check_face_ov_pipeline.py` (fakes) and verified: `python qc/run_qc.py --quiet face_openvino face_ov_pipeline` PASS (52 passed, 0 failed in 1.8s); `tools/sabotage.py --check face_ov_pipeline` caught 4 of 4 sabotages.
+- Built `tools/face_ov_pipeline_bench.py` (`sweep`, `run`, `router`, `table`) and registered files in `docs/systems.json`.
 ## Next
-1. Implement `config/face_openvino.json` pipeline keys + `apps/faces/ov_pipeline.py`.
-2. Write `qc/checks/check_face_ov_pipeline.py` (fakes) and verify with `tools/sabotage.py`.
-3. Build `tools/face_ov_pipeline_bench.py` and run PC benchmarks once `BENCH_LOCK` is free.
-4. Update `docs/systems.json`, `docs/experiments/experiment-records.md`, changelog, run full QC, open PR with `auto-merge`.
+1. Run PC benchmarks (`sweep` + `run` + `router` + `table`) at det 320 and 640 using `BENCH_LOCK`.
+2. Record numbers in `docs/experiments/experiment-records.md`, add changelog entry (`tools/changelog.py new` + `build`).
+3. Run targeted QC (`face_openvino face_ov_pipeline systems changelog`) and full QC, open PR with `auto-merge`.
 ## Last commit
+WIP pending commit
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
+| `config/face_openvino.json` | Add opt-in `pipeline` config keys | modified | `face_openvino`, `face_ov_pipeline` PASS | uncommitted |
+| `apps/faces/ov_session.py` | Optional `hint` + `num_requests` async infer support | modified | `face_openvino`, `face_ov_pipeline` PASS | uncommitted |
+| `apps/faces/ov_pipeline.py` | Staged multi-camera pipeline classes & router | new | `face_ov_pipeline` PASS; sabotage 4/4 | uncommitted |
+| `qc/checks/check_face_ov_pipeline.py` | Fake-based QC check for staged pipeline | new | 52 passed, 0 failed; sabotage 4/4 | uncommitted |
+| `tools/face_ov_pipeline_bench.py` | Per-PC sweep, N-cam bench, router & table CLI | new | not run on PC yet | uncommitted |
+| `docs/systems.json` | Register `face_ov_pipeline_bench.py` & check | modified | `systems.py build` next | uncommitted |
+| `docs/systems/app-faces.md` | Regenerated system header | modified | `systems.py build` next | uncommitted |
 ## Result
