@@ -1,6 +1,10 @@
 # ai-watch-lease-1202 — limit watcher: lease-aware reassign, cheap ping, return after reset
 
-Owner: (unclaimed: run python tools/handoff.py check ai-watch-lease-1202 --agent gemini, then claim with your agy conversation id). Coordinator: Claude. Read CLAUDE.md, HANDOFF.md (board only), tools/ai_brief.txt first. Keep THIS file current at every step and push a WIP commit around every step. Standing user permissions: run anything, bypass prompts; PR with label auto-merge after full QC green (python qc/run_qc.py --quiet, once before merge). Never touch friend repos, APOE/Kittifirst. Changelog: python tools/changelog.py new <slug> "<title>" --kind improved --area tools, then build. Every fix needs a QC check proven by python tools/sabotage.py. Max 3 rounds.
+Owner: gemini
+Updated: 2026-12-02 14:44 +0700
+Status: doing
+Lease-until: 2026-12-02 15:29 +0700
+Conversation: 146ea826-7db2-41cf-8e37-c41c20ba47f1
 
 Context: tools/ai_watch.py + tools/limitwatch/ + config/ai_watch.json already exist (2026-10-29): they read usage-limit messages from the AIs' logs, resume the worker after the reset, and when the reset is far (handoff_if_reset_over_hours) hand open handoff/tasks to the next AI in handoff_order. PR #309 (merged) added leases: tools/handoff_lease.py (Task, claim, release, board, verdicts), tools/handoff.py check|claim|renew|release|board, QC check_handoff_lease, and ai_watch.refresh_board() writing .local/handoff_board.md and logging LOST tasks. Read tools/handoff_lease.py first (its docstring is the rule).
 
