@@ -15,6 +15,7 @@ Steps, all at low priority:
 Why: docs/experiments/experiment-records.md "Whisper on OpenVINO" (2026-12-02).
 """
 import argparse
+import math
 import difflib
 import glob
 import json
@@ -47,16 +48,17 @@ def score(texts, reference):
     return {"similarity": round(sum(sims) / len(sims), 4) if sims else 0.0, "exact": exact}
 
 
-def decide(bar, tried, exact_slack=0):
+def decide(bar, tried, exact_slack=0, minimum_gain=0):
     """bar/tried rows: {similarity, exact, seconds, ok, ...}. The best passing candidate or None, and why.
 
     Passing = character similarity >= the bar (every character counts, no slack), exact clips
     >= the bar minus `exact_slack`, AND faster. PC run 2026-12-02 on the 7 clips: iGPU beam 5
     0.984 vs CPU 0.978 (fewer wrong characters) but 3 exact vs 4: one clip is 14% of the set,
-    so a strict exact count measured noise, not quality (config/stt_openvino.json exactSlack).
+    so a strict exact count measured noise, not quality (config/ai_jobs.json exactSlack).
     """
     ok = [c for c in tried if c.get("ok") and c["similarity"] >= bar["similarity"]
-          and c["exact"] >= bar["exact"] - exact_slack and c["seconds"] < bar["seconds"]]
+          and c["exact"] >= bar["exact"] - exact_slack and c["seconds"] < bar["seconds"]
+          and c["seconds"] <= bar["seconds"] * (1 - minimum_gain)]
     if not ok:
         why = "no candidate was as accurate and faster than the CPU path (sim %.3f, %d exact, %.2f s)" % (
             bar["similarity"], bar["exact"], bar["seconds"])
@@ -89,7 +91,8 @@ def timed(fn, paths):
         t0 = time.perf_counter()
         texts.append(fn(p))
         secs.append(time.perf_counter() - t0)
-    return texts, round(statistics.median(secs), 3)
+    return texts, {"seconds": round(statistics.median(secs), 3),
+                   "p95Seconds": round(sorted(secs)[math.ceil(len(secs) * .95) - 1], 3)}
 
 
 class _ShippedListener:
@@ -150,8 +153,8 @@ def reference_and_bar(mid, lang, paths):
     del ref
     shipped = _ShippedListener()
     cpu = WhisperModel(mid, device="cpu", compute_type="int8")
-    texts, secs = timed(lambda p: shipped.text(cpu, p, lang), paths)
-    bar = dict(score(texts, reference), seconds=secs, ok=True, path="ct2 cpu int8 (as the Voice runs it)")
+    texts, latency = timed(lambda p: shipped.text(cpu, p, lang), paths)
+    bar = dict(score(texts, reference), **latency, ok=True, path="ct2 cpu int8 (as the Voice runs it)")
     return reference, bar, {"reference": "ct2 %s" % ("cuda float16" if cuda else "cpu float32"), "texts": texts}
 
 
@@ -161,8 +164,8 @@ def candidate(mid, cfg, cand, device, lang, paths, reference):
         t0 = time.perf_counter()
         model = ovw.OvWhisper(mid, device, cand["beams"], cfg=cfg)
         row["loadSeconds"] = round(time.perf_counter() - t0, 1)
-        texts, secs = timed(lambda p: "".join(s.text for s in model.transcribe(p, language=lang)[0]).strip(), paths)
-        row.update(score(texts, reference), seconds=secs, ok=True, texts=texts)
+        texts, latency = timed(lambda p: "".join(s.text for s in model.transcribe(p, language=lang)[0]).strip(), paths)
+        row.update(score(texts, reference), **latency, ok=True, texts=texts)
     except Exception as e:                                      # noqa: BLE001 - e.g. NPU refuses a shape
         row.update(ok=False, error="%s: %s" % (e.__class__.__name__, str(e)[:200]))
     return row
@@ -233,7 +236,7 @@ def measure(mid, cfg, verdicts):
         for dev, _name in devs:
             if dev.split(".")[0] == cand["device"] and ovw.usable(cfg, dev, _name):
                 tried.append(candidate(mid, cfg, cand, dev, lang, paths, reference))
-    choice, why = decide(bar, tried, int(cfg.get("exactSlack", 0)))
+    choice, why = decide(bar, tried, cfg["exactSlack"], cfg["minimumGain"])
     row = {"key": k, "choice": choice, "why": why, "bar": bar, "tried": tried, "clips": len(paths),
            "at": time.strftime("%Y-%m-%d %H:%M:%S"), **extra, "referenceTexts": reference}
     verdicts.put(mid, row)
@@ -241,7 +244,7 @@ def measure(mid, cfg, verdicts):
     return choice
 
 
-def main(argv=None):
+def run_locked(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("model", nargs="?")
     ap.add_argument("--force", action="store_true", help="measure again even if this PC has a result")
@@ -251,7 +254,9 @@ def main(argv=None):
     for mid in [a.model] if a.model else list(cfg["models"]):
         row = verdicts.get(mid) or {}
         version, devs = ovw.devices()
-        if not a.force and row.get("key") == ovw.key(cfg, mid, version, devs) and "choice" in row:
+        valid = row.get("key") == ovw.key(cfg, mid, version, devs)
+        has_export = (ovw.folder(cfg, mid) / "openvino_encoder_model.xml").is_file()
+        if not a.force and valid and "choice" in row and (not row["choice"] or has_export):
             print("%s: measured already: %s" % (mid, row.get("why")))
             continue
         try:
@@ -262,6 +267,15 @@ def main(argv=None):
             ovw.log("stt %s: measurement failed (%s)" % (mid, e))
         print("%s: %s" % (mid, (verdicts.get(mid) or {}).get("why")))
     return 0
+
+
+def main(argv=None):
+    from bench_lock import timing_lock
+
+    if any(arg in ("--help", "-h") for arg in (sys.argv[1:] if argv is None else argv)):
+        return run_locked(argv)
+    with timing_lock("stt_ov_bench"):
+        return run_locked(argv)
 
 
 if __name__ == "__main__":

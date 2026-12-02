@@ -24,9 +24,9 @@
      "names": ["jobsched", "Scheduler", "_gpu(", "/api/scheduler"],
      "checks": ["check_job_scheduler*"], "depends": []},
     {"id": "hub-resources", "summary": "Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, next-load Voice budgets and independent client display choices.",
-     "files": ["main_python/resource_policy.py", "main_python/resource_hardware.py", "main_python/resource_settings.py", "main_python/hub_api_resources.py", "config/resource_policy.json"],
+     "files": ["main_python/resource_policy.py", "main_python/resource_hardware.py", "main_python/resource_settings.py", "main_python/hub_api_resources.py", "config/resource_policy.json", "main_python/ai_jobs.py", "config/ai_jobs.json", "config/hardware_profiles.json"],
      "names": ["/api/resources", "ResourcePolicy", "VoiceResources", "MiceResources"],
-     "checks": ["check_resource_policy*"], "depends": ["hub-auth"]},
+     "checks": ["check_resource_policy*", "check_ai_jobs"], "depends": ["hub-auth"]},
     {"id": "hub", "summary": "The hub program: HTTP server, the device routes (dev, modules, USB proxy, pairing, robot proxy), startup. Split into hub-* systems (A26-76, A26-93).",
      "files": ["main_python/main.py", "main_python/hub_compress.py", "main_python/hub_legacy.py", "main_python/app_window.py", "main_python/build_stamp.py",
                "main_python/partner_launch.py", "main_python/partner_version.py", "main_python/children.py", "main_python/stop_hub.bat", "config/children.json", "main_python/run_hub.*", "main_python/README.md",
@@ -165,8 +165,8 @@
      "depends": []},
 
     {"id": "app-voice", "summary": "Voice helper: speech in, answers, speech out.",
-     "files": ["apps/voice/", "main_python/voice_helper.py", "config/voice_helper.json", "config/voice.json", "config/voice_intents.json", "config/voice_providers.json", "config/voice_styles.json", "config/voice_profiles.json", "config/voice_profiles/", "config/voice_people.json", "config/voice_clips.json", "tools/voice_clips.py", "tools/voice_spark_test.py", "llm/", "config/local_ai.json", "config/gpu_vendors.json", "config/perf_profile.json", "config/perf_load.json", "tools/perf_profile.py", "tools/perf_load.py", "tools/perf_turn.py", "tools/voice_idle_measure.py", "requirements-torch-cuda.txt", "tools/ollama_serve.py", "tools/ollama_backend.py", "config/stt_openvino.json", "tools/stt_ov_bench.py", "config/llm_nvidia_runtimes.json", "tools/llm_nvidia_bench.py", "requirements-openvino-export.txt", "tools/ai_latency.py", "qc/data/voice_conversation.mjs"],
-     "checks": ["check_voice*", "check_ollama_kv", "check_stt_openvino", "check_llm_nvidia_bench"],
+     "files": ["apps/voice/", "main_python/voice_helper.py", "config/voice_helper.json", "config/voice.json", "config/voice_intents.json", "config/voice_providers.json", "config/voice_styles.json", "config/voice_profiles.json", "config/voice_profiles/", "config/voice_people.json", "config/voice_clips.json", "tools/voice_clips.py", "tools/voice_spark_test.py", "llm/", "config/local_ai.json", "config/gpu_vendors.json", "config/perf_profile.json", "config/perf_load.json", "tools/perf_profile.py", "tools/perf_load.py", "tools/perf_turn.py", "tools/voice_idle_measure.py", "requirements-torch-cuda.txt", "tools/ollama_serve.py", "tools/ollama_backend.py", "config/stt_openvino.json", "tools/stt_ov_bench.py", "config/llm_nvidia_runtimes.json", "tools/llm_nvidia_bench.py", "tools/llm_runtime_choice.py", "config/llm_runtime_choice.json", "requirements-openvino-export.txt", "tools/ai_latency.py", "qc/data/voice_conversation.mjs"],
+     "checks": ["check_voice*", "check_ollama_kv", "check_stt_openvino", "check_llm_nvidia_bench", "check_llm_runtime_choice"],
      "depends": []},
 
     {"id": "app-gacha", "summary": "Prize machines (gachapon): several gacha boards, kinds, hand-over when one is empty, rules per event and person (local or Google Sheet), webhooks, the prize log; and which Voice answers give a prize plus the Voice question log (A47-2, A47-3); wins in the friend's games (/play/<id>/ + apps/all-jao/link.js) and app keys for other PCs (A47-6, A47-7).",
@@ -178,10 +178,10 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py",
+               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py", "tools/face_ov_pipeline_bench.py",
                "main_python/photo_mode.py", "config/photo_mode.json", "tools/cam_range_sim.py", "config/cam_range_sim.json",
                "main_python/cam_liveness.py", "config/liveness.json", "tools/cam_lab.py", "config/cam_lab.json"],
-     "checks": ["check_face_openvino", "check_photo_mode", "check_cam_range_sim", "check_cam_liveness", "check_cam_lab"],
+     "checks": ["check_face_openvino", "check_face_ov_pipeline", "check_photo_mode", "check_cam_range_sim", "check_cam_liveness", "check_cam_lab"],
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
@@ -234,7 +234,7 @@
 
     {"id": "qc", "summary": "The QC suite, its gate and the promotion tool.",
      "files": ["qc/", "promote.py", "tools/sabotage.py", "tools/sim_sweep.py", "tools/studio_sweep.py", "tools/many_boards_probe.py", "tools/helpers_probe.py", "tools/legacy_probe.py",
-      "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/snapshot.py",
+      "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/batch_land.py", "config/batch_qc.json", "tools/snapshot.py",
                "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "tools/lab_menu.py", "config/lab_tests.json", "docs/pc_assistant.md"],
      "depends": []},
 
@@ -249,9 +249,9 @@
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
-               "tools/build_ai_rules.py", "docs/ai_rules/",
+               "tools/build_ai_rules.py", "docs/ai_rules/", "config/ai_model_tiers.json",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
-               "tools/handoff.py", "tools/memory.py", "HANDOFF.md", "handoff/"],
+               "tools/handoff.py", "tools/memory.py", "tools/codex_dispatch.py", "HANDOFF.md", "handoff/"],
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
@@ -270,9 +270,9 @@
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 
     {"id": "hub-always-on", "summary": "Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status.",
-     "files": ["main_python/supervisor.py", "config/supervisor.json"],
-     "names": ["Supervisor", "RotatingLog", "DiskGuard", "--no-browser", "MICE_NO_BROWSER"],
-     "checks": ["check_supervisor"], "depends": ["hub"]},
+     "files": ["main_python/supervisor.py", "main_python/hub_lifecycle.py", "config/supervisor.json", "tools/bench_lock.py"],
+     "names": ["Supervisor", "RotatingLog", "DiskGuard", "--no-browser", "MICE_NO_BROWSER", "Lifecycle", "api/lifecycle"],
+     "checks": ["check_supervisor", "check_hub_lifecycle"], "depends": ["hub"]},
 
     {"id": "misc", "summary": "One-off scripts and experiments kept for reference, and any loose file at the top of the tree. Move a file out of here when it becomes part of a system.",
      "listFiles": false,

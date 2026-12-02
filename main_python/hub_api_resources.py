@@ -4,6 +4,7 @@ import os
 import threading
 from urllib.parse import urlsplit
 
+from ai_jobs import read_status
 from resource_policy import ResourcePolicy
 from resource_settings import StaleSettings
 
@@ -64,7 +65,9 @@ class ResourceRoutes:
                 manager.store.save(data["settings"], data["revision"])
             elif method != "GET":
                 return self.send_err("GET or POST only", 405)
-            return self.send_bytes(json.dumps(manager.status(), ensure_ascii=False).encode(),
+            status = manager.status()
+            status["aiJobs"] = read_status(_hub.DATA)
+            return self.send_bytes(json.dumps(status, ensure_ascii=False).encode(),
                                    "application/json; charset=utf-8", headers=[("Cache-Control", "no-store")])
         except StaleSettings as exc:
             return self.send_err(str(exc), 409)

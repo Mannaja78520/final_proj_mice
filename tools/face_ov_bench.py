@@ -54,21 +54,15 @@ LOCK = Path(os.environ.get("MICE_BENCH_LOCK", "E:/final_proj/mice/mice_system/.l
 
 
 class BenchLock:
-    """One timing benchmark at a time on this PC (they share the CPU): wait while the lock file exists
-    (a lock older than 2 h is a crashed run and is taken over), write ours, remove it on exit."""
+    """One timing benchmark at a time on this PC: delegates to the shared atomic BENCH_LOCK."""
 
     def __enter__(self):
-        LOCK.parent.mkdir(parents=True, exist_ok=True)
-        while LOCK.exists() and time.time() - LOCK.stat().st_mtime < 7200:
-            time.sleep(10)
-        LOCK.write_text("claude face_ov_bench %s\n" % time.strftime("%H:%M:%S"), encoding="utf-8")
-        return self
+        from bench_lock import timing_lock
+        self._ctx = timing_lock("face_ov_bench", path=LOCK)
+        return self._ctx.__enter__()
 
     def __exit__(self, *a):
-        try:
-            LOCK.unlink()
-        except OSError:
-            pass
+        return self._ctx.__exit__(*a)
 
 
 def engines(cfg):
