@@ -1339,7 +1339,7 @@ Raw: PC `.local/face/hires/` (`round1_jpeg.json`, `round1_*.json`, `round2_*.jso
 
 ## 2026-12-02 Intel answer runtime versus Ollama (A58-5)
 
-**Verdict.** Round 3 is in progress. The selector replayed the scored full-PC evidence and chose Ollama CPU. The direct Intel Vulkan retry scored 25/30 in both phases and had longer median response times. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
+**Verdict.** Round 3 is in progress. The selector chose Ollama CPU on scored full-PC evidence. OpenVINO CPU stopped after 11/20 loaded prompts on the NUC_H mask at the phase guard. Keep Ollama CPU as fallback. The opt-in selector requires the full PC, 15 Thai answers and 5 turns in each phase,
 non-regressing Thai quality, and at least 2% lower median end-to-end latency in both phases.
 On the full PC, measured Ollama Vulkan and OpenVINO GPU.0 are slower in both alone cohorts and have 4/5
 polite turns versus 5/5 on Ollama CPU. OpenVINO GPU.0 is also slower under the tested load.
@@ -1390,13 +1390,17 @@ Partial phases are retained below and excluded from this table. Load is complete
 | Ollama Intel Vulkan | ALL | alone | 0.54 / 0.57 / 12.94 / 1.69 / 4.30 | 0.56 / 7.09 / 12.42 / 4.14 / 9.31 | 3.17 / 10.99 | 2.54 allocated | — |
 | Ollama Intel Vulkan | ALL | loaded | 0.58 / 0.64 / 12.06 / 1.82 / 4.62 | 0.64 / 4.08 / 11.75 / 4.39 / 6.44 | 3.14 / 7.65 | 0.00 / 2.89 | 1.66 / 0.016 |
 | Ollama Intel Vulkan | NUC_H | alone | 0.52 / 0.56 / 12.97 / 1.67 / 4.27 | 0.57 / 3.69 / 12.55 / 4.09 / 5.89 | 3.15 / 11.16 | 0.00 / 2.89 | — |
+| Ollama Intel Vulkan | NUC_H | loaded | 0.63 / 1.23 / 13.54 / 1.72 / 4.25 | 0.69 / 4.10 / 13.13 / 4.12 / 6.22 | 3.14 / 8.14 | 0.00 / 2.89 | 0.75 / 0.016 |
 | OpenVINO CPU | ALL | alone | 0.90 / 0.98 / 10.79 / 1.91 / 4.10 | 0.95 / 4.70 / 10.80 / 3.93 / 7.34 | 6.86 / 6.31 | 0.00 / 0.01 | — |
 | OpenVINO CPU | ALL | loaded | 6.57 / 21.75 / 0.98 / 17.69 / 42.82 | 6.68 / 19.95 / 1.00 / 40.30 / 49.17 | 8.66 / 4.81 | 0.00 / 0.01 | 1.58 / 0.014 |
+| OpenVINO CPU | NUC_H | alone | 1.32 / 1.46 / 7.11 / 2.85 / 6.27 | 1.38 / 7.69 / 7.34 / 5.76 / 11.63 | 6.84 / 5.59 | 0.00 / 0.01 | — |
 | OpenVINO GPU.0 | ALL | alone | 0.52 / 0.62 / 14.48 / 1.35 / 3.21 | 0.52 / 2.51 / 14.60 / 3.48 / 4.01 | 4.41 / 7.97 | 0.00 / 3.50 | — |
 | OpenVINO GPU.0 | ALL | loaded | 0.69 / 2.86 / 11.42 / 1.51 / 4.09 | 0.73 / 3.73 / 12.53 / 4.06 / 5.46 | 5.75 / 7.37 | 0.00 / 3.51 | 1.43 / 0.018 |
 | IPEX-LLM SYCL | ALL | alone | 0.80 / 0.94 / 14.32 / 7.49 / 7.82 | 0.82 / 2.50 / 14.78 / 7.33 / 9.00 | 6.68 / 3.99 | 0.00 / 4.03 | — |
 | llama.cpp Vulkan | ALL | alone | 0.52 / 3.23 / 11.42 / 1.84 / 4.98 | 0.57 / 6.76 / 10.99 / 4.88 / 9.29 | 5.12 / 6.76 | 0.00 / 2.59 | — |
 | llama.cpp Vulkan | ALL | loaded | 0.55 / 1.35 / 10.84 / 1.93 / 5.23 | 0.60 / 1.87 / 10.63 / 4.53 / 5.92 | 5.12 / 5.45 | 0.00 / 2.59 | 1.70 / 0.016 |
+| llama.cpp Vulkan | NUC_H | alone | 0.51 / 0.54 / 12.93 / 1.69 / 4.43 | 0.55 / 3.71 / 12.43 / 4.36 / 5.93 | 5.09 / 7.30 | 0.00 / 2.59 | — |
+| llama.cpp Vulkan | NUC_H | loaded | 0.55 / 2.43 / 11.26 / 1.93 / 4.99 | 0.59 / 3.11 / 11.00 / 4.87 / 5.67 | 5.09 / 5.88 | 0.00 / 2.59 | 0.78 / 0.015 |
 
 ### Thai quality
 
@@ -1413,13 +1417,17 @@ Automatic approval review blocked the fresh blind judging request. Selection req
 | Ollama Intel Vulkan | ALL | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | Ollama Intel Vulkan | ALL | loaded | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | Ollama Intel Vulkan | NUC_H | alone | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
+| Ollama Intel Vulkan | NUC_H | loaded | 24 | 28 | 5 | 1 / 2 | 4 | 18/24 |
 | OpenVINO CPU | ALL | alone | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
 | OpenVINO CPU | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
+| OpenVINO CPU | NUC_H | alone | 23 | 26 | 5 | 2 / 1 | 5 | 12/14 |
 | OpenVINO GPU.0 | ALL | alone | 25 | 28 | 5 | 1 / 1 | 4 | 10/14 |
 | OpenVINO GPU.0 | ALL | loaded | 23 | 26 | 5 | 2 / 1 | 4 | 13/16 |
 | IPEX-LLM SYCL | ALL | alone | 0 | 2 | 0 | 0 / 0 | 0 | 0/0 |
 | llama.cpp Vulkan | ALL | alone | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
 | llama.cpp Vulkan | ALL | loaded | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
+| llama.cpp Vulkan | NUC_H | alone | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
+| llama.cpp Vulkan | NUC_H | loaded | 25 | 28 | 5 | 1 / 2 | 5 | 16/20 |
 
 ### 155H NUC projection
 
@@ -1430,6 +1438,7 @@ These ranges are estimates from the PC.
 | Runtime | Thai answers | Turns |
 |---|---|---|
 | Ollama CPU | 0.23–0.26 / 18.17–19.82 / 1.01–1.11 / 2.71–2.97 | 0.33–0.38 / 17.81–19.43 / 2.77–3.04 / 6.89–7.69 |
+| OpenVINO CPU | 1.89–2.12 / 5.93–6.47 / 3.38–3.72 / 7.05–7.71 | 1.96–2.20 / 6.12–6.67 / 6.58–7.21 / 15.11–16.81 |
 
 ### Per-prompt measurements and failed attempts
 
@@ -1871,6 +1880,39 @@ Warm-up 8.947086 s first token, 10.253839 s total, 16 tokens, 12.253353 tok/s.
 </details>
 
 <details>
+<summary>r3-recovered-ollama-vulkan-nuc</summary>
+
+Raw stream [r3-recovered-ollama-vulkan-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ollama-vulkan-nuc.jsonl). Mask nuc, 14 threads, 13705949184 bytes free before start, KV q8_0.
+Warm-up 7.532892 s first token, 8.719453 s total, 16 tokens, 13.491988 tok/s.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 3102457856}`.
+- Loaded: face 42 calls in 55.750 s, hearing 1 calls in 62.094 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| loaded | th01 | 0.539668 | 13.396471 | 1.958652 | 19 | 3316301824 | 8844206080 |
+| loaded | th02 | 0.607840 | 13.538187 | 1.717183 | 15 | 3317059584 | 8892768256 |
+| loaded | th03 | 0.621348 | 13.414786 | 1.963029 | 18 | 3317174272 | 8819761152 |
+| loaded | th04 | 0.586875 | 13.549120 | 1.695650 | 15 | 3317235712 | 8869089280 |
+| loaded | th05 | 0.603469 | 13.474399 | 1.792474 | 16 | 3317276672 | 8906125312 |
+| loaded | th06 | 0.596577 | 13.965895 | 1.313522 | 10 | 3317305344 | 8883269632 |
+| loaded | th07 | 0.700699 | 12.958820 | 4.248811 | 46 | 3317891072 | 8771387392 |
+| loaded | th08 | 0.925639 | 13.184082 | 2.821345 | 25 | 3318169600 | 8927346688 |
+| loaded | th09 | 0.643631 | 14.931279 | 1.047765 | 6 | 3318214656 | 8818954240 |
+| loaded | th10 | 0.639781 | 12.916539 | 3.813932 | 41 | 3318308864 | 8739262464 |
+| loaded | th11 | 1.228889 | 14.678006 | 1.706183 | 7 | 3318468608 | 8890437632 |
+| loaded | th12 | 0.701823 | 15.013212 | 1.105658 | 6 | 3318620160 | 8899547136 |
+| loaded | th13 | 0.603233 | 14.116717 | 1.237630 | 9 | 3318665216 | 8950087680 |
+| loaded | th14 | 0.786683 | 14.948689 | 1.188408 | 6 | 3318693888 | 9141211136 |
+| loaded | th15 | 0.630198 | 13.102913 | 3.072933 | 32 | 3318636544 | 9321361408 |
+| loaded | turn01 | 4.096610 | 13.207690 | 6.218880 | 28 | 3368681472 | 9056292864 |
+| loaded | turn02 | 0.752972 | 13.091330 | 4.119392 | 44 | 3368951808 | 8971055104 |
+| loaded | turn03 | 0.694547 | 13.104676 | 4.281841 | 47 | 3368972288 | 8982347776 |
+| loaded | turn04 | 0.676938 | 13.216613 | 3.249592 | 34 | 3368988672 | 8987877376 |
+| loaded | turn05 | 0.660886 | 13.134736 | 3.859281 | 42 | 3368345600 | 8984858624 |
+
+</details>
+
+<details>
 <summary>r3-recovered-ov-cpu-all</summary>
 
 Raw stream [r3-recovered-ov-cpu-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ov-cpu-all.jsonl). Mask all, 24 threads, 14018924544 bytes free before start, KV q8_0.
@@ -1925,6 +1967,57 @@ Warm-up 7.875162 s first token, 8.962582 s total, 16 tokens, 10.870314 tok/s.
 </details>
 
 <details>
+<summary>r3-recovered-ov-cpu-nuc</summary>
+
+Raw stream [r3-recovered-ov-cpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ov-cpu-nuc.jsonl). Mask nuc, 14 threads, 13489790976 bytes free before start, KV q8_0.
+Warm-up 12.650403 s first token, 14.298112 s total, 16 tokens, 7.156634 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 11296768}`.
+- loaded: 8-minute phase budget or 1 GiB free RAM reached
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 1.455232 | 7.009694 | 3.580566 | 19 | 7317516288 | 6250909696 |
+| alone | th02 | 1.342911 | 7.105244 | 2.876436 | 15 | 7319732224 | 6257893376 |
+| alone | th03 | 1.359253 | 7.083646 | 3.315448 | 18 | 7319764992 | 6253023232 |
+| alone | th04 | 1.310835 | 7.199087 | 2.829165 | 15 | 7322341376 | 6228201472 |
+| alone | th05 | 1.324364 | 7.113549 | 2.850325 | 15 | 7324352512 | 6217048064 |
+| alone | th06 | 1.317231 | 7.021558 | 2.152880 | 10 | 7324721152 | 6224863232 |
+| alone | th07 | 1.071622 | 7.084467 | 6.265072 | 41 | 7326941184 | 6242357248 |
+| alone | th08 | 1.379727 | 7.114736 | 3.329044 | 18 | 7329902592 | 6238269440 |
+| alone | th09 | 1.388595 | 7.043211 | 1.666635 | 6 | 7331934208 | 6238806016 |
+| alone | th10 | 1.435999 | 7.231120 | 3.507817 | 19 | 7335108608 | 6198439936 |
+| alone | th11 | 1.274004 | 7.289476 | 1.669254 | 7 | 7335165952 | 6200164352 |
+| alone | th12 | 1.062815 | 12.067649 | 1.228631 | 6 | 7335227392 | 6113333248 |
+| alone | th13 | 1.238033 | 7.761287 | 1.755310 | 8 | 7337144320 | 6007255040 |
+| alone | th14 | 1.404631 | 7.141782 | 1.682784 | 6 | 7339966464 | 5998202880 |
+| alone | th15 | 1.274822 | 7.288741 | 5.108649 | 32 | 7340052480 | 6062329856 |
+| alone | turn01 | 7.686461 | 7.339276 | 11.628845 | 33 | 7343534080 | 6128279552 |
+| alone | turn02 | 1.375739 | 7.255678 | 5.649891 | 35 | 7343747072 | 6146625536 |
+| alone | turn03 | 1.415615 | 7.907230 | 6.419057 | 44 | 7346024448 | 6002749440 |
+| alone | turn04 | 1.344152 | 7.178598 | 5.371729 | 33 | 7346028544 | 6007107584 |
+| alone | turn05 | 1.302739 | 7.380003 | 5.758724 | 37 | 7346167808 | 6132486144 |
+| loaded | th01 | 48.425659 | 0.460570 | 80.465063 | 19 | 9114038272 | 4510617600 |
+| loaded | th02 | 13.777778 | 0.466871 | 37.328436 | 15 | 9116610560 | 4405719040 |
+| loaded | th03 | 13.681264 | 0.464961 | 43.772670 | 18 | 9120129024 | 4474126336 |
+| loaded | th04 | 13.818538 | 0.469412 | 37.080312 | 15 | 9133518848 | 4444270592 |
+| loaded | th05 | 13.359135 | 0.472911 | 36.683559 | 15 | 9124679680 | 4456742912 |
+| loaded | th06 | 13.344018 | 0.479117 | 25.895100 | 10 | 9135181824 | 4735156224 |
+| loaded | th07 | 11.967458 | 0.473643 | 90.042444 | 41 | 9141751808 | 4669530112 |
+| loaded | th08 | 13.963707 | 0.472182 | 43.423571 | 18 | 9146519552 | 4684775424 |
+| loaded | th09 | 13.975973 | 0.452962 | 18.445910 | 6 | 9140670464 | 4587388928 |
+| loaded | th10 | 14.217416 | 0.468707 | 46.233879 | 19 | 9152299008 | 4619538432 |
+| loaded | th11 | 13.510266 | 0.461896 | 19.878644 | 7 | 9162956800 | 4624531456 |
+
+</details>
+
+<details>
+<summary>r3-recovered-ov-gpu-nuc</summary>
+
+Raw stream [r3-recovered-ov-gpu-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-ov-gpu-nuc.jsonl). Mask nuc, 14 threads, 13957648384 bytes free before start, KV q8_0.
+
+</details>
+
+<details>
 <summary>r3-recovered-vulkan-all</summary>
 
 Raw stream [r3-recovered-vulkan-all.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-vulkan-all.jsonl). Mask all, 24 threads, 14101348352 bytes free before start, KV q8_0.
@@ -1936,5 +2029,52 @@ Raw stream [r3-recovered-vulkan-all.jsonl](../../.local/perf/llm-runtimes-intel-
 <summary>r3-recovered-vulkan-nuc</summary>
 
 Raw stream [r3-recovered-vulkan-nuc.jsonl](../../.local/perf/llm-runtimes-intel-1202/r3-recovered-vulkan-nuc.jsonl). Mask nuc, 14 threads, 13283336192 bytes free before start, KV q8_0.
+Warm-up 4.014599 s first token, 4.519342 s total, 7 tokens, 13.889220 tok/s.
+- alone GPU bytes: `{"dedicated": 0, "shared": 2775773184}`.
+- loaded GPU bytes: `{"dedicated": 0, "shared": 2775773184}`.
+- Loaded: face 48 calls in 61.219 s, hearing 1 calls in 67.687 s. Worker errors: none.
+
+| Phase | Prompt | First token s | Write tok/s | Total s incl. retry | Tokens | Process-tree RSS bytes | Available bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| alone | th01 | 0.504715 | 12.688771 | 2.002881 | 19 | 5416771584 | 7886327808 |
+| alone | th02 | 0.499166 | 12.935071 | 1.659372 | 15 | 5416796160 | 7884967936 |
+| alone | th03 | 0.512507 | 12.794950 | 1.919418 | 18 | 5416820736 | 7906897920 |
+| alone | th04 | 0.527180 | 12.925797 | 1.688127 | 15 | 5416845312 | 7882055680 |
+| alone | th05 | 0.496353 | 12.857044 | 1.741358 | 16 | 5416865792 | 7897821184 |
+| alone | th06 | 0.498352 | 13.390305 | 1.245622 | 10 | 5416890368 | 7898939392 |
+| alone | th07 | 0.536588 | 12.326688 | 4.431703 | 48 | 5416914944 | 7897137152 |
+| alone | th08 | 0.510399 | 12.904506 | 1.751072 | 16 | 5416935424 | 7904509952 |
+| alone | th09 | 0.524333 | 14.510699 | 0.938748 | 6 | 5416960000 | 7908888576 |
+| alone | th10 | 0.523696 | 12.503725 | 2.923573 | 30 | 5416984576 | 7891607552 |
+| alone | th11 | 0.493194 | 14.091539 | 0.990420 | 7 | 5417009152 | 7896309760 |
+| alone | th12 | 0.497588 | 13.439174 | 0.944626 | 6 | 5417033728 | 7884935168 |
+| alone | th13 | 0.520663 | 13.500925 | 1.188352 | 9 | 5417267200 | 7881347072 |
+| alone | th14 | 0.534745 | 13.706798 | 0.973517 | 6 | 5417295872 | 7881752576 |
+| alone | th15 | 0.501636 | 12.479652 | 3.066757 | 32 | 5417324544 | 7878205440 |
+| alone | turn01 | 3.707731 | 12.598754 | 5.931297 | 28 | 5470212096 | 7836831744 |
+| alone | turn02 | 0.555854 | 12.345815 | 5.093330 | 56 | 5470236672 | 7837437952 |
+| alone | turn03 | 0.551818 | 12.358161 | 4.355858 | 47 | 5470257152 | 7850844160 |
+| alone | turn04 | 0.530359 | 12.476493 | 3.496684 | 37 | 5470273536 | 7846289408 |
+| alone | turn05 | 0.543664 | 12.425418 | 3.924414 | 42 | 5470294016 | 7844802560 |
+| loaded | th01 | 2.425593 | 11.042794 | 4.147399 | 19 | 5466001408 | 6553681920 |
+| loaded | th02 | 0.553302 | 11.626717 | 1.837105 | 15 | 5466017792 | 6448713728 |
+| loaded | th03 | 0.540702 | 10.997155 | 2.178683 | 18 | 5466017792 | 6577315840 |
+| loaded | th04 | 0.554643 | 10.943601 | 1.926150 | 15 | 5466017792 | 6587346944 |
+| loaded | th05 | 0.552847 | 10.996390 | 2.008670 | 16 | 5466017792 | 6451675136 |
+| loaded | th06 | 0.548952 | 11.335876 | 1.431863 | 10 | 5466017792 | 6527774720 |
+| loaded | th07 | 0.586034 | 10.899232 | 4.990843 | 48 | 5466017792 | 6515060736 |
+| loaded | th08 | 0.551607 | 11.256745 | 1.974148 | 16 | 5466017792 | 6534209536 |
+| loaded | th09 | 0.571909 | 12.262215 | 1.061732 | 6 | 5466017792 | 6567366656 |
+| loaded | th10 | 0.583581 | 11.017398 | 3.300428 | 30 | 5466017792 | 6495203328 |
+| loaded | th11 | 0.532081 | 11.700833 | 1.130970 | 7 | 5466017792 | 6436581376 |
+| loaded | th12 | 0.540358 | 12.817856 | 1.009222 | 6 | 5466017792 | 6452850688 |
+| loaded | th13 | 0.538099 | 12.042647 | 1.286451 | 9 | 5466017792 | 6442098688 |
+| loaded | th14 | 0.559437 | 12.389859 | 1.044781 | 6 | 5466017792 | 6508015616 |
+| loaded | th15 | 0.538410 | 10.893595 | 3.476723 | 32 | 5466017792 | 6529286144 |
+| loaded | turn01 | 3.109913 | 10.842037 | 5.601068 | 27 | 5470248960 | 6347915264 |
+| loaded | turn02 | 0.580434 | 10.996926 | 5.673793 | 56 | 5470248960 | 6323015680 |
+| loaded | turn03 | 0.605825 | 11.034695 | 4.865967 | 47 | 5470248960 | 6315732992 |
+| loaded | turn04 | 0.578018 | 10.981070 | 3.948280 | 37 | 5470248960 | 6314381312 |
+| loaded | turn05 | 0.588273 | 11.062935 | 4.385549 | 42 | 5470232576 | 6317846528 |
 
 </details>
