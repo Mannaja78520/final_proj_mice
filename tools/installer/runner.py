@@ -11,7 +11,7 @@ class Installer:
     def __init__(self, ctx):
         self.ctx = ctx
         self.say = ctx.say
-        self.results = []                                   # [(step name, "ok"|"skip"|"warn"|"fail")]
+        self.results = []                                   # [(step name, "ok"|"have"|"skip"|"warn"|"fail")]
         self._buffer = []
         self.say.log = self.log
         ctx.run.log = self.log
@@ -39,6 +39,14 @@ class Installer:
             names = [n for n in names if n in c.opt.only]
         return [n for n in names if n not in c.opt.skip]
 
+    def status_of(self, key):
+        """How a step that ended with Skip(key) is shown: "have" = checked and already installed, "warn" = something is
+        missing, else "skip" = not needed here (config install.json haveKeys / warnKeys; "skipped" read as "not done")."""
+        c = self.ctx.config
+        if key in c.get("haveKeys", ["skip_have", "skip_done"]):
+            return "have"
+        return "warn" if key in c.get("warnKeys", ["skip_none"]) else "skip"
+
     # ---- one run ---------------------------------------------------------------------------------
     def run(self):
         c, names = self.ctx, self.names()
@@ -60,7 +68,7 @@ class Installer:
                 self.results.append((name, "ok"))
             except Skip as s:
                 self.say.say(s.key, **s.words)
-                self.results.append((name, "skip"))
+                self.results.append((name, self.status_of(s.key)))
             except Abort as a:
                 code = self.fail(name, a, name in optional) or code
                 if code:

@@ -191,7 +191,7 @@ def run(t):
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")
     used = set(re.findall(r'(?:Abort|Skip|say|warn|both)\(\s*"([a-z_\-]+)"', src)) | {"step_" + n for n in base_cfg["steps"]} | \
         set(re.findall(r'"(hw_plan_[a-z\-]+|sum_[a-z]+|st_[a-z]+)"', src))
-    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "cpu")} | {"st_ok", "st_skip", "st_warn", "st_fail"}
+    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "cpu")} | {"st_ok", "st_have", "st_skip", "st_warn", "st_fail"}
     used.discard("hw_plan_")
     t.ok(not (used - set(texts["th"])), "every message the code uses has words", repr(used - set(texts["th"])))
     t.ok(not any(re.search("[\u0e00-\u0e7f]", v) for k, v in texts["en"].items()), "English words contain no Thai")
@@ -287,6 +287,10 @@ def run(t):
         flat2 = [" ".join(c) for c in runner.cmds[n_before:]]
         t.ok(code2 == 0, "running the installer again finishes", out2.getvalue()[-500:])
         t.ok(len(dl.fetched) == f_before, "second run: nothing is downloaded again")
+        t.ok("skipped" not in out2.getvalue().lower() and "ข้าม" not in out2.getvalue().split("====")[-1],
+             "a step that was already installed is shown as 'already installed (checked)', never as 'skipped' (it read as 'not done', user 2026-12-02)", out2.getvalue()[-700:])
+        t.ok(any(l.split()[0] in ("python_env", "node") and "ตรวจแล้ว" in l for l in out2.getvalue().splitlines()[-25:] if l.split()),
+             "the summary lists the finished steps as already installed and checked", out2.getvalue()[-700:])
         t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c for c in flat2),
              "second run: no model pulled, no packages reinstalled, no friend setup repeated for the same version", "\n".join(flat2))
 

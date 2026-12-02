@@ -38,6 +38,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- The install summary says 'already installed ✓ (checked)' for finished steps instead of 'skipped', which read as 'not done' — `installer`
+  - *Problem:* the NUC summary listed finished steps as "ข้าม" (skipped), which the user read as "not done".
+  - *Method:* a step that found its work already done is shown as "มีอยู่แล้ว ✓ (ตรวจแล้ว)" / "already installed ✓ (checked)"; "not needed" and "could not be done" stay separate. Words come from config (haveKeys, warnKeys).
 - A private friend app (All-Jao) installs with a key already on the PC, a key on a USB stick, one browser sign-in, or a new key for that PC — `installer`
   - *Problem:* All-Jao-Games is private; on a new PC the install could only skip it, and no key may ever be in the public repo or a download.
   - *Method:* after the public apps the installer tries, in order, a key in ~/.ssh, a key on a plugged-in USB stick (folder mice_keys, passphrase typed once or MICE_KEY_PASS and never logged, --forget-key removes the copy), ONE browser sign-in (Git Credential Manager), and last a new per-PC ed25519 key that you paste on GitHub once. Nobody at the screen or --no-signin: skipped with the manual steps.
