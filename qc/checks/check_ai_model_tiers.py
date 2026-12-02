@@ -1,0 +1,70 @@
+"""Tiered AI model routing stays in config/ai_model_tiers.json, dispatchers, and rules.
+
+User order (2026-12-02, ai-model-tiers-1202):
+- Codex: simple -> gpt-6.2-terra (low/medium), hard -> gpt-6.2-sol (medium)
+- Gemini: simple -> gemini-4-hydrogen-low (low), hard -> gemini-4-neon-medium (medium)
+- Neither dispatcher defaults to high or xhigh.
+- CLAUDE.md, AGENTS.md, and GEMINI.md all carry the tiered model & limit-takeover rule.
+"""
+import importlib.util
+import json
+import sys
+import qc as F
+
+AREA = "tools"
+TITLE = "tiered AI model routing stays in config, dispatchers, and generated rules"
+
+FORBIDDEN_DEFAULT_EFFORTS = ("high", "xhigh", "extra-high")
+
+
+def _load_mod(name, rel_path):
+    path = F.CODE / rel_path
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run(t):
+    cfg_path = F.CODE / "config" / "ai_model_tiers.json"
+    t.ok(cfg_path.is_file(), "config/ai_model_tiers.json exists", str(cfg_path))
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+
+    for provider in ("codex", "gemini"):
+        t.ok(provider in data, "config defines %s" % provider, "missing key")
+        tiers = data[provider].get("tiers", {})
+        t.ok("simple" in tiers and "hard" in tiers,
+             "%s defines simple and hard tiers" % provider,
+             "got: %s" % sorted(tiers))
+        for tier_name in ("simple", "hard"):
+            eff = str(tiers[tier_name].get("effort", "")).lower()
+            t.ok(eff not in FORBIDDEN_DEFAULT_EFFORTS,
+                 "%s %s tier does not default to high/xhigh" % (provider, tier_name),
+                 "got effort=%r" % eff)
+
+    codex = _load_mod("mice_codex_dispatch", "tools/codex_dispatch.py")
+    gemini = _load_mod("mice_gemini_dispatch", "tools/gemini_dispatch.py")
+
+    t.eq(codex.resolve_model_effort(tier="simple", config_path=cfg_path),
+         ("gpt-6.2-terra", "low"), "codex simple tier resolves to gpt-6.2-terra low")
+    t.eq(codex.resolve_model_effort(tier="hard", config_path=cfg_path),
+         ("gpt-6.2-sol", "medium"), "codex hard tier resolves to gpt-6.2-sol medium")
+    t.eq(codex.resolve_model_effort(config_path=cfg_path),
+         ("gpt-6.2-sol", "medium"), "codex default resolves to hard tier (medium)")
+    t.eq(codex.resolve_model_effort(tier="simple", effort="medium", config_path=cfg_path),
+         ("gpt-6.2-terra", "medium"), "codex explicit effort override works")
+
+    t.eq(gemini.resolve_model_effort(tier="simple", config_path=cfg_path),
+         ("gemini-4-hydrogen-low", "low"), "gemini simple tier resolves to gemini-4-hydrogen-low low")
+    t.eq(gemini.resolve_model_effort(tier="hard", config_path=cfg_path),
+         ("gemini-4-neon-medium", "medium"), "gemini hard tier resolves to gemini-4-neon-medium medium")
+    t.eq(gemini.resolve_model_effort(config_path=cfg_path),
+         ("gemini-4-neon-medium", "medium"), "gemini default resolves to hard tier (medium)")
+    t.eq(gemini.resolve_model_effort(tier="simple", model="gemini-4-hydrogen-medium", effort="medium", config_path=cfg_path),
+         ("gemini-4-hydrogen-medium", "medium"), "gemini explicit model/effort override works")
+
+    for name in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
+        text = (F.CODE / name).read_text(encoding="utf-8", errors="replace")
+        for needle in ("config/ai_model_tiers.json", "gpt-6.2-terra", "gpt-6.2-sol", "gemini-4-hydrogen-low", "gemini-4-neon-medium"):
+            t.ok(needle in text, "%s mentions %s" % (name, needle), "missing from %s" % name)
