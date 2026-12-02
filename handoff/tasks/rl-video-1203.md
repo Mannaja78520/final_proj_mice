@@ -12,7 +12,7 @@ Plan: rl-video-1203 (system)
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Prepare one bounded audio extraction and alignment pass after reclaiming a QC quiet window. Hypothesis: common audio yields an alignment candidate for each camera pair; one pass, no sweeps, stop on decode failure or low/ambiguous correlation and mark for review. Keep AI Watch OFF; do not stop Voice or VM.
+Prepare one bounded audio extraction and alignment pass after reclaiming a QC quiet window. Hypothesis: common audio yields candidates for each full-take camera pair; one pass, budget 20 minutes total, no parameter sweep or automatic acceptance, stop on decode failure and flag low/ambiguous scores for review. Keep AI Watch OFF; do not stop Voice or VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
