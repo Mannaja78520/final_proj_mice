@@ -31,7 +31,9 @@ class Runner:
     def __init__(self, log=None):
         self.log = log                                      # callable(str)
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, stdin_text=None):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, hide=(), stdin_text=None):
+        """hide: words (a passphrase) that never reach the log."""
+        self._hide = [h for h in hide if h]
         self._note("$ " + " ".join(str(c) for c in cmd))
         try:
             p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
@@ -72,6 +74,8 @@ class Runner:
         return Result(p.returncode, "\n".join(lines))
 
     def _note(self, line):
+        for h in getattr(self, "_hide", []):
+            line = line.replace(h, "****")
         if self.log:
             self.log(line)
 
@@ -201,6 +205,12 @@ class Hardware:
             return []
         return [l.strip() for l in out.splitlines() if l.strip()]
 
+    def cameras(self):
+        """Names of the cameras plugged in or built in (Windows only); [] when it cannot say."""
+        if os.name != "nt":
+            return []
+        return self._powershell("Get-PnpDevice -Class Camera,Image -PresentOnly -ErrorAction SilentlyContinue | ForEach-Object { $_.FriendlyName }")
+
     def _cpu(self):
         if os.name == "nt":
             got = self._powershell("(Get-CimInstance Win32_Processor).Name")
@@ -260,6 +270,39 @@ class Chooser:
             return bool(sys.stdin and sys.stdin.isatty() and sys.stdout.isatty())
         except (OSError, ValueError):
             return False
+
+    def secret(self, prompt):
+        """A typed secret that is not shown on screen; "" when nobody can type."""
+        if not self.interactive():
+            return ""
+        import getpass
+        try:
+            return getpass.getpass(prompt)
+        except (EOFError, KeyboardInterrupt):
+            return ""
+
+    def checklist(self, count, default, seconds):
+        """A set of 0-based indexes. Enter takes `default`; numbers toggle (1 3), a = all, n = none; no answer in `seconds` = default."""
+        end = time.time() + seconds
+        buf, chosen = "", set(default)
+        while time.time() < end:
+            ch = self._key(min(0.5, max(0.0, end - time.time())))
+            if ch is None:
+                continue
+            if ch in ("\r", "\n"):
+                for tok in re.split(r"[,\s]+", buf.strip().lower()):
+                    if tok == "a":
+                        chosen = set(range(count))
+                    elif tok == "n":
+                        chosen = set()
+                    elif tok.isdigit() and 1 <= int(tok) <= count:
+                        chosen ^= {int(tok) - 1}
+                return chosen
+            elif ch in ("\b", "\x7f"):
+                buf = buf[:-1]
+            else:
+                buf += ch
+        return set(default)
 
     def pick(self, count, default, seconds):
         """Returns a 0-based index. Enter takes the default; a bad answer asks again."""

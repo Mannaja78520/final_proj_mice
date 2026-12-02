@@ -830,7 +830,9 @@ if __name__ == "__main__":
         if jobguard.install(cpu_cap_percent=_cap, below_normal=_polite, job_memory_gb=_mem) and _polite:
             GOVERNOR = polite.Governor(_st, pids=jobguard.job_pids, clock=PAUSE_CLOCK,
                                        set_cap=jobguard.set_cpu_cap, base_cap=_cap,
-                                       say=lambda m: print(m, flush=True))
+                                       say=lambda m: print(m, flush=True),
+                                       job_mem_gb=jobguard.job_current_memory_gb,
+                                       job_mem_limit_gb=_mem)
         jobguard.install_exit_hooks()
     sys.argv = [a for a in sys.argv if a != "--no-job"]
     _lock = _take_run_lock(sys.argv)

@@ -6,7 +6,7 @@ Lease-until: 2026-12-02 23:16 +0700
 Status: doing
 Updated: 2026-12-02 22:31 +0700
 Branch: claude/faq-strict-1202
-Last commit: e0360120
+Last commit: bc9a6e56
 Plan: A60-FAQ-1202
 
 
@@ -24,6 +24,7 @@ Round 3 of 3: complete the final scoped gate and record evidence on draft PR #33
 ## Next
 - Repeat quick Voice/changelog QC after the format corrections and demonstrate three mutations. Build an isolated package if the checks are green. Publish a draft and leave full QC to Claude.
 ## Facts found
+- Draft #334 encountered one experiment-record conflict when main advanced to 9924c62b. The merge keeps the complete upstream record and appends this task?s unchanged replay section. The queued QC was withdrawn before it started and requeued against the reconciled tree.
 - The first corrected-tree queue timed out after 600 seconds behind a live full QC driver. It started zero checks. The same scoped verification is queued again after confirmed progress of the live driver. No further prompt trials.
 - Local evidence: [paired JSONL](../../.local/perf/faq-strict-1202/paired-1.jsonl), [grading log](../../.local/perf/faq-strict-1202/grading.log), [judge IDs](../../.local/perf/faq-strict-1202/blind-map.json), and [initial QC](../../.local/perf/faq-strict-1202/qc-format-failure.log). The numeric measurements are in the [experiment record](../../docs/experiments/experiment-records.md#2026-12-02-faq-strict-voice-switch).
 - 92/92 paired requests, 90/90 masked Gemini grades. Stop prompt tuning: Japanese fell from 8/8 to 6/8 rules and 7/8 to 6/8 Gemini. Thai median rose from 1.131 s to 2.490 s and strict was slower in every language. Default remains disabled.
