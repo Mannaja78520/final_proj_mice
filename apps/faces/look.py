@@ -34,13 +34,29 @@ import friend_api                                        # noqa: E402
 import cam_relay                                         # noqa: E402
 
 
-def hub_frames(hub, dev):
+def face_stream_name(cfg):
+    """Opt-in face stream name from config/faces.json pcCamera.faceStream (default off)."""
+    fs = ((cfg or {}).get("pcCamera") or {}).get("faceStream") or {}
+    if not fs.get("enabled"):
+        return ""
+    return str(fs.get("streamName") or "face")
+
+
+def stream_path(dev, stream=""):
+    """Hub cam.stream path for `dev`; opts into `stream` for PC cameras only."""
+    path = "/api/dev/cam.stream?dev=" + quote(dev, safe=":")
+    if stream and str(dev).startswith("pc:"):
+        path += "&stream=" + quote(str(stream), safe="")
+    return path
+
+
+def hub_frames(hub, dev, stream=""):
     """next_frame(seen, timeout) over the hub's live view of board `dev`.
 
     Joined on the first frame asked for, so a board is not kept streaming
     while their app has no look to send it to."""
     relay = cam_relay.CamRelay(urlparse(hub).netloc or "127.0.0.1:8642",
-                               "/api/dev/cam.stream?dev=" + quote(dev, safe=":"))
+                               stream_path(dev, stream=stream))
 
     def frames(seen, timeout):
         if not relay.viewers:
@@ -48,6 +64,7 @@ def hub_frames(hub, dev):
         return relay.next_frame(seen, timeout)
     # Let the board rest again while their app has no look (step()).
     frames.rest = lambda: relay.viewers and relay.leave()
+    frames.path = relay.path
     return frames
 
 
@@ -141,7 +158,7 @@ class Looker:
         return self
 
 
-def sync(state, hub, every=10.0, ask=None):
+def sync(state, hub, every=10.0, ask=None, stream=""):
     """Follow the Cameras page (user 2026-11-23): a camera switched on there for
     face recognition starts being looked at within `every` seconds, and one
     switched off is let go - no restart of this watcher. Cameras named in
@@ -157,6 +174,7 @@ def sync(state, hub, every=10.0, ask=None):
 
     mine = {}                                  # dev -> Looker started here
     fixed = {c.get("dev") for c in state.look.get("cameras") or []}
+    use_stream = stream or getattr(state, "face_stream", "")
 
     def once():
         try:
@@ -165,7 +183,7 @@ def sync(state, hub, every=10.0, ask=None):
             return                              # the hub is away: keep what runs
         for dev, c in want.items():
             if dev not in mine and dev not in fixed:
-                mine[dev] = Looker(state, c["name"], hub_frames(hub, dev),
+                mine[dev] = Looker(state, c["name"], hub_frames(hub, dev, stream=use_stream),
                                    per_second=state.look.get("perSecond") or 4).start()
                 state.lookers.append(mine[dev])
         for dev in [d for d in mine if d not in want]:

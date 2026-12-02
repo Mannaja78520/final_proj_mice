@@ -1064,14 +1064,15 @@ def main(argv=None):
     # Cameras app by itself, say) - the same pictures at the same addresses.
     state.look = (cfg or {}).get("look") or {}
     import look
+    state.face_stream = look.face_stream_name(cfg)
     cam_hub = peers.where(state.greeter.hub, "camera")
     for cam in state.look.get("cameras") or []:
         if cam.get("name") and cam.get("dev"):
             state.lookers.append(look.Looker(
-                state, cam["name"], look.hub_frames(cam_hub, cam["dev"]),
+                state, cam["name"], look.hub_frames(cam_hub, cam["dev"], stream=state.face_stream),
                 per_second=state.look.get("perSecond") or 4).start())
     # Cameras switched on for faces on the Cameras page (cam_sources).
-    look.sync(state, cam_hub)
+    look.sync(state, cam_hub, stream=state.face_stream)
     if state.partners_error:
         print("[faces] %s" % state.partners_error)
     elif not state.partner():

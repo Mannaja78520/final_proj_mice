@@ -20,6 +20,9 @@ Proves against three fake ffmpeg DirectShow outputs (no real webcam needed):
 """
 import copy
 import sys
+import tempfile
+import time
+from pathlib import Path
 
 import qc as F
 
@@ -202,3 +205,131 @@ def run(t):
     swapped_caps = cam_caps.CamCaps(profiles=swapped, runner=fake_runner)
     lap_swapped = swapped_caps.plan(laptop, job="realtime_face")
     t.eq(lap_swapped.mode.codec, "nv12", "codec preference comes from config data, not hardcoded Python")
+
+    # 9. Two-output face stream: default OFF in config/faces.json, opt-in builds single-ffmpeg dual output
+    faces_dir = str(F.CODE / "apps" / "faces")
+    if faces_dir not in sys.path:
+        sys.path.insert(0, faces_dir)
+    import look as faces_look
+
+    t.eq(cam_caps.DualOutputBuilder.is_enabled(pc_cfg), False,
+         "pcCamera.faceStream is OFF by default in config/faces.json")
+    t.eq(faces_look.face_stream_name(faces_cfg), "",
+         "faces look path does not request face stream when config is default off")
+    t.eq(faces_look.hub_frames("http://127.0.0.1:8642", "pc:").path,
+         "/api/dev/cam.stream?dev=pc:",
+         "default off look URL stays unchanged")
+
+    opt_cfg = copy.deepcopy(faces_cfg)
+    opt_cfg["pcCamera"]["faceStream"]["enabled"] = True
+    opt_pc = opt_cfg["pcCamera"]
+    t.eq(faces_look.face_stream_name(opt_cfg), "face",
+         "faces look opts into face stream when pcCamera.faceStream.enabled is true")
+    t.eq(faces_look.stream_path("pc:", "face"), "/api/dev/cam.stream?dev=pc:&stream=face",
+         "PC camera look path requests &stream=face when opted in")
+    t.eq(faces_look.stream_path("wifi:192.168.4.2", "face"), "/api/dev/cam.stream?dev=wifi:192.168.4.2",
+         "ESP32 board camera never appends &stream=face")
+
+    # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, preview 640@10 + full-res face at job fps
+    lap_dual, lap_dual_plan = cam_relay.build_pc_run(opt_pc, laptop, caps=caps)
+    t.eq(lap_dual_plan.job, "realtime_face", "opt-in faceStream uses realtime_face profile job")
+    t.eq(lap_dual.count("-i"), 1, "laptop dual output opens camera only once (-i count == 1)")
+    t.ok("-video_size" in lap_dual and lap_dual[lap_dual.index("-video_size") + 1] == "1920x1080",
+         "laptop dual output captures at 1080p realtime_face mode", lap_dual)
+    t.ok("scale=640:-2,fps=10" in lap_dual and "-" in lap_dual,
+         "laptop dual output preserves 640@10 preview output on stdout", lap_dual)
+    t.ok("fps=30" in lap_dual and "tcp://127.0.0.1:{face_port}" in lap_dual,
+         "laptop dual output adds full-res face stream at job fps on loopback sink", lap_dual)
+
+    # 9b. BRIO 4K opt-in: ONE -i at 4K30, ROI filter_complex with preview + 4 crop tiles
+    brio_dual, brio_dual_plan = cam_relay.build_pc_run(opt_pc, brio, caps=caps)
+    t.eq(brio_dual.count("-i"), 1, "BRIO dual output opens camera only once (-i count == 1)")
+    t.ok("-filter_complex" in brio_dual, "BRIO 4K dual output uses filter_complex for ROI tiles", brio_dual)
+    fc = brio_dual[brio_dual.index("-filter_complex") + 1]
+    t.ok("scale=640:-2,fps=10[prev]" in fc and fc.count("crop=") == 4 and "interleave=nb_inputs=4[face]" in fc,
+         "BRIO filter_complex splits 640@10 preview and 2x2 ROI tiles", fc)
+    t.ok(brio_dual.count("-map") == 2 and "-" in brio_dual and "tcp://127.0.0.1:{face_port}" in brio_dual,
+         "BRIO dual output maps preview to stdout and ROI tiles to face sink", brio_dual)
+
+    # 9c. BRIO 4K with useRoiTiles=False: full-res face stream (no crop)
+    opt_no_roi = copy.deepcopy(opt_pc)
+    opt_no_roi["faceStream"]["useRoiTiles"] = False
+    brio_full, _ = cam_relay.build_pc_run(opt_no_roi, brio, caps=caps)
+    t.ok("-filter_complex" not in brio_full and "fps=30" in brio_full,
+         "disabling useRoiTiles emits full-res face stream instead of ROI crops", brio_full)
+
+    # 10. Live dual-output PcCamRelay: ONE fake ffmpeg serves both preview and face_channel + calls UVC
+    tmp = Path(tempfile.mkdtemp(prefix="mice_dual_"))
+    fake_script = tmp / "dual_fake.py"
+    open_log = tmp / "opens.log"
+    fake_script.write_text(
+        "import socket, sys, time\n"
+        "log_path, sink = sys.argv[1], sys.argv[2]\n"
+        "with open(log_path, 'a') as f:\n"
+        "    f.write('open\\n')\n"
+        "port = int(sink.rsplit(':', 1)[1])\n"
+        "s = socket.create_connection(('127.0.0.1', port), timeout=5)\n"
+        "out = sys.stdout.buffer\n"
+        "for i in range(1, 200):\n"
+        "    out.write(b'\\xff\\xd8PREV-' + str(i).encode() + b'\\xff\\xd9')\n"
+        "    out.flush()\n"
+        "    s.sendall(b'\\xff\\xd8FACE-' + str(i).encode() + b'\\xff\\xd9')\n"
+        "    time.sleep(0.02)\n",
+        encoding="utf-8",
+    )
+
+    applied_uvc = []
+
+    class _SpyUvc:
+        def probe_supported(self, dev):
+            return {"exposure", "backlight"}
+
+        def apply_plan(self, plan):
+            applied_uvc.append((plan.device.name, dict(plan.uvc_controls)))
+            return {}
+
+    dual_cfg = {
+        "run": [sys.executable, str(fake_script), str(open_log)],
+        "probe": ["fake-probe", "video={device}"],
+        "faceStream": {
+            "enabled": True,
+            "profileJob": "realtime_face",
+            "streamName": "face",
+            "useRoiTiles": False,
+            "output": ["{face_sink}"],
+        },
+    }
+    cam_name = "QC_DualTest"
+    with cam_relay.CamRelay._all_lock:
+        cam_relay.CamRelay._all.pop("pc:" + cam_name, None)
+    try:
+        spy_uvc = _SpyUvc()
+        prev_rel, why1 = cam_relay.pc_relay(dual_cfg, cam_name, caps=caps, stream="", uvc=spy_uvc)
+        face_ch, why2 = cam_relay.pc_relay(dual_cfg, cam_name, caps=caps, stream="face", uvc=spy_uvc)
+        t.ok(prev_rel is not None and face_ch is not None and why1 == "" and why2 == "",
+             "pc_relay returns preview relay and secondary face channel", (why1, why2))
+        t.ok(getattr(face_ch, "parent", None) is prev_rel,
+             "face stream channel shares the exact same PcCamRelay owner")
+
+        prev_rel.join()
+        face_ch.join()
+        try:
+            _, p_jpg = prev_rel.next_frame(0, timeout=5.0)
+            _, f_jpg = face_ch.next_frame(0, timeout=5.0)
+        finally:
+            prev_rel.leave()
+            face_ch.leave()
+        t.ok(bool(p_jpg) and b"PREV-" in p_jpg, "preview channel receives preview JPEG from stdout", p_jpg)
+        t.ok(bool(f_jpg) and b"FACE-" in f_jpg, "face channel receives face JPEG from secondary sink", f_jpg)
+        opens = open_log.read_text(encoding="utf-8").splitlines() if open_log.is_file() else []
+        t.eq(len(opens), 1, "dual-output relay starts ONE ffmpeg process for preview + face viewers")
+        t.ok(len(applied_uvc) >= 1 and applied_uvc[0][0] == cam_name and "exposure" in applied_uvc[0][1],
+             "PcCamRelay applies planned UvcControls when opening camera", applied_uvc)
+        # Let reader wind down briefly so temp dir isn't left holding handles.
+        until = time.time() + cam_relay.IDLE_CLOSE + 3
+        while time.time() < until and prev_rel.thread is not None:
+            time.sleep(0.1)
+    finally:
+        with cam_relay.CamRelay._all_lock:
+            cam_relay.CamRelay._all.pop("pc:" + cam_name, None)
+

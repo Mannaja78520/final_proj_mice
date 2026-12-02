@@ -45,6 +45,19 @@
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-"],
     "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
     "profileJob": "preview",
+    // Opt-in high-res / ROI face stream from the SAME single ffmpeg process
+    // (default false = behaviour unchanged). Set enabled=true to capture at
+    // profileJob (realtime_face) and emit preview on stdout + face stream on
+    // the secondary loopback socket.
+    "faceStream": {
+      "enabled": false,
+      "profileJob": "realtime_face",
+      "streamName": "face",
+      "fps": null,
+      "useRoiTiles": true,
+      "output": ["-vf", "{face_vf}", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}"],
+      "roiOutput": ["-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}"]
+    },
     "list": ["ffmpeg", "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
     // Phone and screen-share cameras that show black (measured on the PC).
     "skip": ["Virtual Camera"]

@@ -544,3 +544,111 @@ class CamCaps:
                 idx = run.index("-i")
                 run = run[:idx] + list(cap_plan.ffmpeg_input_args) + run[idx:]
         return run, cap_plan
+
+
+class DualOutputBuilder:
+    """Builds a single-ffmpeg, two-output command (preview + full-res/ROI face stream).
+
+    Windows lets ONE program hold a webcam, so preview (640@10 on stdout) and
+    the opt-in face stream (full-res at job fps, or profile ROI tiles) come out
+    of one ffmpeg process opened once at the chosen realtime_face mode.
+    All output templates and toggles live in ``config/faces.json`` pcCamera.faceStream.
+    """
+
+    @staticmethod
+    def config(pc_cfg):
+        fs = (pc_cfg or {}).get("faceStream")
+        return dict(fs) if isinstance(fs, dict) else {}
+
+    @classmethod
+    def is_enabled(cls, pc_cfg):
+        return bool(cls.config(pc_cfg).get("enabled"))
+
+    @classmethod
+    def stream_name(cls, pc_cfg):
+        fs = cls.config(pc_cfg)
+        if not fs.get("enabled"):
+            return ""
+        return str(fs.get("streamName") or "face")
+
+    @classmethod
+    def job_name(cls, pc_cfg, explicit_job=None):
+        if explicit_job:
+            return explicit_job
+        fs = cls.config(pc_cfg)
+        if fs.get("enabled"):
+            return str(fs.get("profileJob") or "realtime_face")
+        return (pc_cfg or {}).get("profileJob")
+
+    @staticmethod
+    def _resolve_fps(plan, face_cfg, profiles=None):
+        if face_cfg.get("fps") is not None:
+            return float(face_cfg["fps"])
+        if plan is not None and plan.fps is not None:
+            return float(plan.fps)
+        if profiles is not None:
+            job = profiles.job(plan.job if plan is not None else face_cfg.get("profileJob"))
+            if job.get("targetFps"):
+                return float(job["targetFps"])
+        return 15.0
+
+    @staticmethod
+    def _build_roi_filter_complex(preview_vf, tiles, fps_str):
+        n = len(tiles)
+        max_w = max(int(t["w"]) for t in tiles)
+        max_h = max(int(t["h"]) for t in tiles)
+        uniform = all(int(t["w"]) == max_w and int(t["h"]) == max_h for t in tiles)
+        t_labels = "".join("[t%d]" % i for i in range(n))
+        c_labels = "".join("[c%d]" % i for i in range(n))
+        parts = [
+            "[0:v]split=2[p][f]",
+            "[p]%s[prev]" % preview_vf,
+            "[f]fps=%s,split=%d%s" % (fps_str, n, t_labels),
+        ]
+        for i, tile in enumerate(tiles):
+            crop = "crop=%d:%d:%d:%d" % (int(tile["w"]), int(tile["h"]), int(tile["x"]), int(tile["y"]))
+            if not uniform:
+                crop += ",pad=%d:%d:0:0" % (max_w, max_h)
+            parts.append("[t%d]%s[c%d]" % (i, crop, i))
+        parts.append("%sinterleave=nb_inputs=%d[face]" % (c_labels, n))
+        return ";".join(parts)
+
+    @classmethod
+    def build(cls, base_run, plan, face_cfg, face_sink, profiles=None):
+        """Extend a single-output `base_run` into a two-output command for one camera."""
+        run = list(base_run)
+        if not face_cfg or not face_sink:
+            return run
+        fps_str = _fmt_fps(cls._resolve_fps(plan, face_cfg, profiles=profiles))
+        tiles = tuple(plan.roi_tiles) if (plan is not None and plan.roi_tiles) else ()
+        use_roi = bool(face_cfg.get("useRoiTiles", True)) and len(tiles) > 1
+
+        if use_roi and "-vf" in run:
+            vf_idx = run.index("-vf")
+            if vf_idx + 1 < len(run):
+                preview_vf = run[vf_idx + 1]
+                prefix = run[:vf_idx]
+                preview_out = run[vf_idx + 2:]
+                fc = cls._build_roi_filter_complex(preview_vf, tiles, fps_str)
+                roi_tpl = face_cfg.get("roiOutput") or [
+                    "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}",
+                ]
+                roi_out = [str(a).replace("{face_sink}", str(face_sink)) for a in roi_tpl]
+                return (
+                    prefix
+                    + ["-filter_complex", fc, "-map", "[prev]"]
+                    + preview_out
+                    + ["-map", "[face]"]
+                    + roi_out
+                )
+
+        out_tpl = face_cfg.get("output") or [
+            "-vf", "{face_vf}", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}",
+        ]
+        face_vf = "fps=%s" % fps_str
+        extra = [
+            str(a).replace("{face_vf}", face_vf).replace("{face_sink}", str(face_sink))
+            for a in out_tpl
+        ]
+        return run + extra
+
