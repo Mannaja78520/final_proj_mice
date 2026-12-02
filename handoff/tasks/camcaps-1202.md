@@ -12,6 +12,9 @@ Codex job A + Gemini job B dispatched (see Sessions). Claude waits and reviews.
 ### Codex job A
 Implement job A in claimed paths, register new runtime files, generate changelog, and add simulated QC.
 
+### Gemini job B
+Write (1) main_python/cam_ir.py, (2) config/photo_mode.json + main_python/photo_mode.py, (3) config/app_modes.json + main_python/app_modes.py, QC checks, docs/systems.json entries, and changelog entry. Shell denied; Claude runs build/QC/git.
+
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
   `ffmpeg -list_options` output), config/camera_profiles.json (per-job mode preference), hub pcCamera mode choice in
@@ -36,7 +39,9 @@ Implement job A in claimed paths, register new runtime files, generate changelog
 - Timing lock: plan.py RUNNING AND file .local/perf/BENCH_LOCK (held 2026-12-02 by codex llm-runtimes-intel-1202).
 
 ## Sessions
-Codex A: codex:12021226-5883. Claude retains task ownership and integration.
+- 2026-12-02 12:36 job A: Codex hit its usage limit (retry 4:45 PM) after only claim commits; job A handed to Gemini 4 Neon, session 'camcaps: cam_caps.py', log .local/geminiA.log (user order via coordinator, cmsg_01R7BbYxaTb3Yv9YS3gQaaA32VZjC8NqHLW1PzuAN6RD76).
+- job B: Gemini 4 Neon, session 'camcaps: IR + photo mode + app modes', log .local/geminiB2.log.
+Codex A: codex:12021226-5883. Gemini B: gemini:camcaps-1202 (camcaps: IR + photo mode + app modes). Claude retains task ownership and integration.
 
 ## Done
 
@@ -61,3 +66,12 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | docs/systems/README.md | Job A registry or changelog | pending | not run | - |
 | docs/changelog/entries/2026-12-02-camera-capabilities.md | Job A registry or changelog | pending | not run | - |
 | docs/CHANGELOG.md | Job A registry or changelog | pending | not run | - |
+| main_python/cam_ir.py | Job B (1) WinRT IR reader | pending | not run | uncommitted |
+| config/photo_mode.json | Job B (2) photo mode config | pending | not run | uncommitted |
+| main_python/photo_mode.py | Job B (2) offline tiled detector | pending | not run | uncommitted |
+| config/app_modes.json | Job B (3) per-app mode data | pending | not run | uncommitted |
+| main_python/app_modes.py | Job B (3) app mode registry | pending | not run | uncommitted |
+| qc/checks/check_cam_ir.py | Job B (1) IR QC check | pending | not run | uncommitted |
+| qc/checks/check_photo_mode.py | Job B (2) photo mode QC check | pending | not run | uncommitted |
+| qc/checks/check_app_modes.py | Job B (3) app modes QC check | pending | not run | uncommitted |
+| docs/changelog/entries/2026-12-02-ir-photo-app-modes.md | Job B changelog entry | pending | not run | uncommitted |
