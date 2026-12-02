@@ -147,14 +147,14 @@ class Sampler:
     """Package power (Windows Energy Meter, RAPL, mW) and GPU power / memory (nvidia-smi) while a block runs."""
 
     def __init__(self):
-        self.pkg, self.gpu, self.vram = [], [], []
+        self.pkg, self.gpu, self.vram, self.util = [], [], [], []
         self._procs = []
 
     def start(self):
         self._procs = [
             subprocess.Popen(["typeperf", r"\Energy Meter(RAPL_Package0_PKG)\Power", "-si", "1"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True),
-            subprocess.Popen(["nvidia-smi", "--query-gpu=power.draw,memory.used", "--format=csv,noheader,nounits", "-lms", "500"],
+            subprocess.Popen(["nvidia-smi", "--query-gpu=power.draw,memory.used,utilization.gpu", "--format=csv,noheader,nounits", "-lms", "500"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)]
         for p, fn in zip(self._procs, (self._read_pkg, self._read_gpu)):
             threading.Thread(target=fn, args=(p,), daemon=True).start()
@@ -169,9 +169,10 @@ class Sampler:
     def _read_gpu(self, p):
         for line in p.stdout:
             try:
-                w, m = line.split(",")
+                w, m, u = line.split(",")
                 self.gpu.append(float(w))
                 self.vram.append(float(m))
+                self.util.append(float(u))
             except ValueError:
                 pass
 
@@ -180,7 +181,8 @@ class Sampler:
             p.kill()
         return {"pkgW": round(float(np.mean(self.pkg)), 2) if self.pkg else None,
                 "gpuW": round(float(np.mean(self.gpu)), 2) if self.gpu else None,
-                "vramMB": round(float(np.max(self.vram)), 0) if self.vram else None}
+                "vramMB": round(float(np.max(self.vram)), 0) if self.vram else None,
+                "gpuUtilPct": round(float(np.mean(self.util)), 1) if self.util else None}
 
 
 FACE_PX = (12, 16, 20, 24, 32, 48, 80)
@@ -507,6 +509,14 @@ def available_engines():
     return out
 
 
+def foreign_gpu_pct(seconds=8):
+    """Mean NVIDIA GPU use over a few seconds while none of OUR programs run (a game, a render, a video call)."""
+    sam = Sampler()
+    sam.start()
+    time.sleep(seconds)
+    return sam.stop().get("gpuUtilPct") or 0.0
+
+
 def sub(*args):
     """One step of `auto` as its own process (clean memory numbers, own lock turn)."""
     subprocess.run([sys.executable, str(Path(__file__).resolve())] + [str(x) for x in args], check=True,
@@ -522,6 +532,13 @@ def auto(seconds=40):
     tol, people = cfgj["tolerance"], gallery()
     engs = available_engines()
     bar_e = engs[0]
+    busy = foreign_gpu_pct() if bar_e == "ort_cuda" else 0.0
+    if busy > cfgj["foreignGpuMaxPct"]:
+        why = "not measured: another program uses %.0f %% of the NVIDIA GPU (limit %d %%); numbers taken now would be wrong. Run again when it is free" % (
+            busy, cfgj["foreignGpuMaxPct"])
+        ov_session.log(why)
+        print(why)
+        return None
     scen = "this_pc" if bar_e == "ort_cuda" else "nuc_like"
     stats = {}
 
@@ -552,7 +569,8 @@ def auto(seconds=40):
         use = {"det": best["det"][3:], "rec": best["rec"][3:]} if best["det"].startswith("ov:") and best["rec"].startswith("ov:") else {}
         if not use and best:
             why += " (a pair that keeps an onnxruntime stage is not switched by this adapter yet: path kept)"
-    verdict = {"key": ov_session.hardware_key(DET_SIZE), "use": use, "reason": why, "scenario": scen, "detSize": DET_SIZE,
+    seen = max([v["load"]["power"].get("gpuUtilPct") or 0 for v in stats.values() if v["det"] != "ort_cuda" and v["rec"] != "ort_cuda"] or [0])
+    verdict = {"foreignGpuPctBefore": busy, "gpuUtilPctWhileOnlyOpenVINORan": seen, "key": ov_session.hardware_key(DET_SIZE), "use": use, "reason": why, "scenario": scen, "detSize": DET_SIZE,
                "bar": {"engine": bar_e, "p95": bar["p95"]},
                "tried": {k: {"p95": v["p95"], "ok": v["ok"], "why": v["why"], "acc": v["acc"]} for k, v in stats.items()},
                "measuredAt": time.strftime("%Y-%m-%d %H:%M:%S")}

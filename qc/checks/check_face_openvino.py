@@ -90,7 +90,7 @@ class _Port:
         return {self.name, "alias_" + self.name}
 
     def get_partial_shape(self):
-        return [types.SimpleNamespace(get_length=lambda d=d: d) for d in self.dims]
+        return [types.SimpleNamespace(get_length=lambda d=d: d, is_dynamic=d < 0) for d in self.dims]
 
 
 class _FakeOV(types.ModuleType):
@@ -145,11 +145,29 @@ def _adapter(t, ovs):
         shape = s.get_inputs()[0].shape
         t.ok(shape == [1, 3, 320, 320] and not any(isinstance(d, str) for d in shape),
              "an NPU needs a static shape: the model is reshaped once and insightface reads fixed numbers", repr(shape))
-        t.ok(("compile", "NPU", {"PERFORMANCE_HINT": "LATENCY"}) in fake.calls and (tmp / "cache").is_dir(),
-             "compiled for the chosen device with the latency hint and a kernel cache folder", repr(fake.calls[:4]))
+        comp = [c for c in fake.calls if c[0] == "compile"]
+        t.ok(comp and comp[0][1] == "NPU" and comp[0][2]["PERFORMANCE_HINT"] == "LATENCY"
+             and comp[0][2]["CACHE_DIR"].replace("\\", "/").endswith("cache/NPU/1x3x320x320"),
+             "compiled for the chosen device with the latency hint and a kernel cache folder of its own per device and shape", repr(comp))
         out = s.run(["box", "score"], {"images": np.zeros((1, 3, 320, 320), np.float32)})
         t.ok([float(o[0, 0]) for o in out] == [1.0, 0.0] and out[0].shape == (7, 2),
              "outputs come back in the order asked by name, and a detector's many rows are not cut to the batch", repr([o.shape for o in out]))
+        for bad, label in ((np.zeros((0, 3, 320, 320), np.float32), "an empty batch"), (np.zeros((1, 3, 640, 640), np.float32), "another size")):
+            try:
+                s.run(None, {"x": bad})
+                t.ok(False, label + " must be refused, not run", "")
+            except ValueError:
+                t.ok(True, label + " is refused", "")
+        try:
+            s.run(["nope"], {"x": np.zeros((1, 3, 320, 320), np.float32)})
+            t.ok(False, "an unknown output name must fail, never map to another tensor", "")
+        except KeyError:
+            t.ok(True, "an unknown output name fails (no silent wrong tensor)", "")
+        try:
+            ovs.OVSession("det.onnx", "NPU", None)
+            t.ok(False, "a dynamic input without a size must be refused", "")
+        except ValueError:
+            t.ok(True, "a dynamic input without a size is refused (kernels need one shape)", "")
         r = ovs.OVSession("rec.onnx", "NPU", None, size=(112, 112))
         fake.calls.clear()
         out = r.run(None, {"data": np.zeros((3, 3, 112, 112), np.float32)})

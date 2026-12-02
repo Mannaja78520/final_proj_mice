@@ -11,6 +11,9 @@
   },
   // The friend's own match threshold (Face_Regonize FACE_RECOGNITION_THRESHOLD default).
   "matchThreshold": 0.45,
+  // The router will not save a verdict while a program that is not ours (a game) uses more than this share of the
+  // NVIDIA GPU: its numbers would be wrong (user 2026-12-02). It logs why and measures again on the next run.
+  "foreignGpuMaxPct": 20,
   // Compiled-kernel cache (per PC, not in git).
   "cacheFolder": ".local/face/cache",
   // Of the device pairs that pass, the one that frees the most for the other apps wins (lower = frees more):

@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-02
 
+**New**
+
+- Face recognition can run on the Intel NPU / built-in GPU, chosen per PC only where it measured as accurate — `faces`
+  - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
+  - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
+  - *Numbers:* docs/experiments/experiment-records.md "Face on the NPU".
+
 **Improved**
 
 - Thai hearing on an Intel NUC's built-in GPU when it measures as accurate as the CPU (about 2.6x faster on the laptop iGPU) — `voice`

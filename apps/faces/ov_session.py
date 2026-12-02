@@ -13,6 +13,7 @@ Data: config/face_openvino.json.
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -58,18 +59,28 @@ class OVSession:
         import openvino as ov
         self.device = device
         core = core or ov.Core()
-        if cache_dir:
-            Path(cache_dir).mkdir(parents=True, exist_ok=True)
-            core.set_property({"CACHE_DIR": str(cache_dir)})
         model = core.read_model(str(model_file))
         inp = model.inputs[0]
         self._in_name = inp.get_any_name()
-        dims = [3, size[1], size[0]] if size else [d.get_length() for d in list(inp.get_partial_shape())[1:]]
+        shape = list(inp.get_partial_shape())[1:]
+        if size:
+            self._dims = [3, size[1], size[0]]
+        elif any(d.is_dynamic for d in shape):
+            raise ValueError("a dynamic input needs a size: NPU / GPU kernels are built for one static shape")
+        else:
+            self._dims = [d.get_length() for d in shape]
         self.batch = batch
-        model.reshape({self._in_name: [batch] + dims})
-        self.compiled = core.compile_model(model, device, {"PERFORMANCE_HINT": "LATENCY"})
+        model.reshape({self._in_name: [batch] + self._dims})
+        cfg = {"PERFORMANCE_HINT": "LATENCY"}
+        if cache_dir:
+            # one folder per device and shape: blobs of two devices / det sizes never meet (Gemini review 2026-12-02)
+            sub = Path(cache_dir) / device.replace(":", "_") / "x".join(str(n) for n in [batch] + self._dims)
+            sub.mkdir(parents=True, exist_ok=True)
+            cfg["CACHE_DIR"] = str(sub)
+        self.compiled = core.compile_model(model, device, cfg)
         self._req = self.compiled.create_infer_request()
-        self._inputs = [_Meta(self._in_name, [batch] + dims)]
+        self._lock = threading.Lock()                           # one request object: two lanes must not infer at once
+        self._inputs = [_Meta(self._in_name, [batch] + self._dims)]
         self._outputs = [_Meta(o.get_any_name(), None) for o in self.compiled.outputs]
         # ONNX output names ("448") can sit under a second name in OpenVINO: match on any of them.
         self._by_name = {n: k for k, o in enumerate(self.compiled.outputs) for n in o.get_names()}
@@ -88,17 +99,21 @@ class OVSession:
 
     def run(self, output_names, feed):
         x = np.ascontiguousarray(next(iter(feed.values())), dtype=np.float32)
-        order = [self._by_name.get(o, k) for k, o in enumerate(output_names or [m.name for m in self._outputs])]
-        if x.shape[0] == self.batch:                             # det (outputs have no batch axis) and rec batch 1
-            self._req.infer({self._in_name: x})
-            return [self._req.get_output_tensor(k).data.copy() for k in order]
-        parts = []                                               # rec with another batch: slices of the static batch
-        for i in range(0, x.shape[0], self.batch):
-            chunk = x[i:i + self.batch]
-            if chunk.shape[0] < self.batch:
-                chunk = np.concatenate([chunk, np.zeros((self.batch - chunk.shape[0],) + chunk.shape[1:], np.float32)])
-            self._req.infer({self._in_name: chunk})
-            parts.append([self._req.get_output_tensor(k).data.copy() for k in order])
+        if x.shape[0] == 0 or list(x.shape[1:]) != self._dims:
+            raise ValueError("input %s does not fit the compiled shape %s" % (list(x.shape), [self.batch] + self._dims))
+        names = output_names or [m.name for m in self._outputs]
+        order = [self._by_name[o] for o in names]                # a wrong name must fail, never map to another tensor
+        with self._lock:
+            if x.shape[0] == self.batch:                         # det (outputs have no batch axis) and rec batch 1
+                self._req.infer({self._in_name: x})
+                return [self._req.get_output_tensor(k).data.copy() for k in order]
+            parts = []                                           # rec with another batch: slices of the static batch
+            for i in range(0, x.shape[0], self.batch):
+                chunk = x[i:i + self.batch]
+                if chunk.shape[0] < self.batch:
+                    chunk = np.concatenate([chunk, np.zeros((self.batch - chunk.shape[0],) + chunk.shape[1:], np.float32)])
+                self._req.infer({self._in_name: chunk})
+                parts.append([self._req.get_output_tensor(k).data.copy() for k in order])
         return [np.concatenate([p[k] for p in parts])[:x.shape[0]] for k in range(len(order))]
 
 
