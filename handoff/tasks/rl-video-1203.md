@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 03:45 +0700
-Lease-until: 2026-12-03 04:30 +0700
+Updated: 2026-12-03 03:56 +0700
+Lease-until: 2026-12-03 04:41 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -17,16 +17,16 @@ Implement watcher safety guards and focused simulated checks in this worktree: n
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | prevent live takeover, placeholder IDs and reset on failed push | doing | fake live lease/reservation/refused-push probes; real reservation and QC pending | uncommitted |
-| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | uncommitted |
-| tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | uncommitted |
-| qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | uncommitted |
-| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | uncommitted |
-| main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | uncommitted |
-| main_python/web/help.html | generated Help | doing | rebuilt; QC pending | uncommitted |
-| docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | uncommitted |
-| docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | uncommitted |
-| docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | uncommitted |
+| tools/limitwatch/lease_dispatch.py | prevent live takeover, placeholder IDs and reset on failed push | doing | fake live lease/reservation/refused-push probes; real reservation and QC pending | 0a4a68ec |
+| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | acdbd94c |
+| tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | c92a7a26 |
+| qc/checks/check_ai_watch_lease.py | lease and queued-resume regressions | doing | syntax only; shared QC not run | 354e9ef4 |
+| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | 5d97c646 |
+| main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
+| main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
+| docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | 5d97c646 |
+| docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | 5d97c646 |
+| docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | 354e9ef4 |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | prepared | synthetic 1 clip / fake HTTP passed; real audio not run | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
