@@ -11,7 +11,7 @@ Any AI at its limit: its part moves to another AI from this file, no asking.
 
 ## Doing now
 Claude: BRIO real features done on the real camera (FOV via XU, IR lit frames, face_stream job, IDs of 2 registered people OK). Waiting for the QC lock (queued: check_cam_ir, XU sabotage). Gemini job F (liveness: main_python/cam_liveness.py, config/liveness.json, check_cam_liveness) running, log .local/geminiF.log. Then: Help for liveness, docs, full QC (after #315), draft PR, label auto-merge.
-Gemini job F (IR + colour liveness): Step 3 — register `main_python/cam_liveness.py` + `config/liveness.json` in `docs/systems.json`, rebuild systems & changelog (`cam-liveness`), run final checks, push.
+Gemini job F (IR + colour liveness): DONE (pushed on `claude/project-thread-db4sdd`; simulated fakes only, no hardware spoof test yet).
 
 ## Split
 - A (Codex gpt-6.2-sol medium): main_python/cam_caps.py (CamCaps probe class, cache by device name + USB id; parses
@@ -64,6 +64,7 @@ Step 2: added plain-language Help box (`#hub-camera-modes`) in `main_python/web/
   Step 1 done: config/camera_profiles.json (uvcControls, uvcFlags, uvcLabStubs.logitech_brio_fov) + main_python/cam_uvc.py (UvcControls) + qc/checks/check_cam_uvc.py (pass + sabotage 4/4, simulated).
   Step 2 done: DualOutputBuilder (cam_caps.py), FaceStreamChannel + UvcControls hook (cam_relay.py), ?stream= routing (cam_sources.py, main.py), opt-in faceStream default off (config/faces.json, apps/faces/look.py, service.py), extended check_cam_caps (pass + sabotage 5/5, simulated).
   Step 3 done: registered cam_uvc.py in docs/systems.json, rebuilt docs/systems/ + docs/CHANGELOG.md (2026-12-02-cam-uvc-face-stream.md); QC check_cam_caps + check_cam_uvc + check_pc_camera + check_changelog + check_handoff_first + check_no_console_window passed (simulated; no real hardware/BRIO tested).
+- job F (Gemini 4 Neon, .local/geminiF.log): `config/liveness.json` (all apps default `off`, all thresholds/N/tolerance in data), `main_python/cam_liveness.py` (`LivenessChecker`, `LivenessResult`, per-camera affine auto-calibration cached in `.local/cam_liveness/<key>.json`, re-learn on camera/res change, IR skin cues, embedding stub off, never raises), `qc/checks/check_cam_liveness.py` (44/44 pass + `sabotage.py` 6/6 caught, simulated fakes only), registered in `docs/systems.json` (`app-faces`) + rebuilt `docs/systems/app-faces.md` & `docs/CHANGELOG.md` (`2026-12-02-cam-liveness.md`). `check_handoff_first` pass; `check_systems`/`check_changelog` had only 2 unrelated other-AI flags (`tools/cam_mode_bench.py`, `2026-12-02-brio-desk.md`).
 
 ## Next
 - Gemini job G 'camcaps: lab runner' (user 2026-12-02: finish everything except the real-camera lab test, which is tomorrow; starts after job F exits): new tools/cam_lab.py + config/cam_lab.json (all lists in config): guided lab runner for non-engineers, Thai prompts (th/en). `python tools/cam_lab.py` asks session name; per person (registered or not) and per distance in config [1,2,3,4,5,6,8,10,12,15] m says 'ไปยืนที่ X เมตร หันหน้าเข้ากล้อง แล้วกด Enter', waits for a face (timeout, skip allowed), captures per config mode list (BRIO 1080p30, 4K30 with 2x2 ROI, FOV 65/78/90 via cam_uvc XU; skip modes the camera lacks), runs detect + identify via existing modules (OvSession per-PC verdict, detSize from config/face_openvino.json, Face_Regonize gallery READ-ONLY), records face px, detected, top match + score + margin, latency; then 'ย้ายจุดถัดไปได้'. Then spoof section (phone photo, printout, real face at 0.5-1 m, liveness on via cam_liveness, IR when present) and lighting section (normal / backlight / dim at 2 m, backlight comp + exposure on/off). Saves raw JSON + markdown summary table + chart PNG under .local/cam_lab/<session>/ (never commit images or names; public docs use person A/B). Resume-able. QC check with fakes (fake camera frames + fake gallery), proven by sabotage. Then the rest of open items here: 2 silent XU sabotage cases, check_cam_liveness + sabotage, Help in 4 languages for liveness + lab runner, ONE full QC at the end, draft PR (body starts with the two attribution lines from the earlier task), mark ready + label auto-merge when full QC passes.
@@ -109,9 +110,9 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | shared/web/lang/help/zh.json | Job C Chinese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
 | shared/web/lang/help/ja.json | Job C Japanese Help translations (6 keys) | done | check_language + help checks | 67645f61 |
 | main_python/web/help.html | Job C rebuilt via tools/build_web.py | done | check_build_web + designer_first | 67645f61 |
-| docs/systems.json | Job A+B+D+E registered range sim in app-faces | done | systems.py build ok | this checkpoint |
-| docs/systems/app-faces.md | Job E rebuilt subsystem header | done | systems.py build ok | this checkpoint |
-| docs/CHANGELOG.md | Job E rebuilt changelog | pending | not run | uncommitted |
+| docs/systems.json | Job A+B+D+E+F registered cam_liveness + liveness.json in app-faces | done | systems.py build ok; job F files owned (unrelated: tools/cam_mode_bench.py) | this checkpoint |
+| docs/systems/app-faces.md | Job E+F rebuilt subsystem header | done | systems.py build ok | this checkpoint |
+| docs/CHANGELOG.md | Job E+F rebuilt changelog | done | changelog.py build ok (unrelated: 2026-12-02-brio-desk.md) | this checkpoint |
 | config/cam_range_sim.json | Job E camera/det/tiling/distance sim config | done | check_ref pass; check_cam_range_sim running | this checkpoint |
 | tools/cam_range_sim.py | Job E OOP face range simulator (reuses OVSession) | done | 2-photo OV smoke pass (ov:GPU.0+ov:NPU); check_cam_range_sim running | this checkpoint |
 | docs/ref_data.js | Job E add pinhole face_px formula + source | done | check_ref pass (441/441) | this checkpoint |
@@ -120,5 +121,5 @@ Review A and B diffs; step 3 once BRIO plugged in and lock free; quick QC, full 
 | docs/changelog/entries/2026-12-02-cam-range-sim.md | Job E changelog entry | pending | not run | uncommitted |
 | config/liveness.json | Job F IR+RGB liveness config (all apps default off, thresholds) | done | check_cam_liveness 44/44 + sabotage 6/6 (simulated) | 0cedf4b9 |
 | main_python/cam_liveness.py | Job F LivenessChecker OOP module | done | check_cam_liveness 44/44 + sabotage 6/6 (simulated) | 0cedf4b9 |
-| qc/checks/check_cam_liveness.py | Job F fake-only liveness QC check + sabotage | done | 44/44 pass + sabotage 6/6 caught (simulated) | this checkpoint |
-| docs/changelog/entries/2026-12-02-cam-liveness.md | Job F changelog entry | pending | not run | uncommitted |
+| qc/checks/check_cam_liveness.py | Job F fake-only liveness QC check + sabotage | done | 44/44 pass + sabotage 6/6 caught (simulated) | bef00dc0 |
+| docs/changelog/entries/2026-12-02-cam-liveness.md | Job F changelog entry | done | changelog.py build ok; valid entry | this checkpoint |
