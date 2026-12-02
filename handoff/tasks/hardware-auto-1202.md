@@ -74,6 +74,8 @@ The installer is split into selectable machine-type profiles (NVIDIA PC / Intel 
 (c) the first-run per-task auto-pick inside the apps (registry, low-priority benchmarks through BENCH_LOCK, verdict + reason per PC, re-measure on hardware/driver/model change, Ollama/CPU fallback until a verdict exists, never blocks first start), plus the status line (4 languages) and hidden-device tests.
 Write the profile list (ids, names, runtimes, pipExtras) into THIS file under ## Profiles so the installer thread can read it, and push it EARLY (before building the rest).
 
+NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched config/install.json, tools/installer/steps.py, tools/installer/system.py, main_python/supervisor.py. The installer thread owns the installer files: revert your edits to config/install.json and tools/installer/* (keep supervisor.py only if needed for the first-run bench start); the installer will import your detect module.
+
 ## Doing now
 Round 3: verify fake inventories, lock ownership and runtime wiring. Prove the four device cases with sabotage. Run full QC only under the real BENCH_LOCK with the QC driver claim.
 
