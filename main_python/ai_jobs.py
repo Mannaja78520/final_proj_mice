@@ -189,7 +189,7 @@ class AiJobs:
                         return
                     self.log(f"AI measurement: {Path(args[1]).name}")
                     subprocess.run(prefix + args, cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL, **flags)
+                                   stderr=subprocess.DEVNULL, creationflags=flags.get("creationflags", 0))
                 if queue:
                     status, _ = self.plan(registry)
                     pending.write_text(json.dumps(status), encoding="utf-8")
