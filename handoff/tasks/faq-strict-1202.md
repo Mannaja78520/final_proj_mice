@@ -1,10 +1,10 @@
 # FAQ-strict Voice system prompt for Typhoon 4B as a config switch
 
-Owner:
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
-Updated: 2026-12-02 21:35 +0700
+Owner: codex
+Conversation: 01a23743-11c6-76e0-a2f3-e605259f34b4
+Lease-until: 2026-12-02 22:43 +0700
+Status: doing
+Updated: 2026-12-02 21:58 +0700
 Branch: <branch, or main>
 Last commit: <sha>
 Plan: <plan ids, e.g. A45-11>
