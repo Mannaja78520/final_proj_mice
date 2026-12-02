@@ -14,10 +14,24 @@ The app may need a restart (or reopening the project) to refresh its list once.
 Standard library only. Never edits the user's config.toml.
 """
 import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
+from pathlib import Path
 
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
 PFX = chr(92) * 2 + "?" + chr(92)  # Windows long-path prefix
+TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
+
+
+def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
+    cfg_path = Path(config_path) if config_path else TIERS_PATH
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    provider = data["codex"]
+    chosen_tier = tier or provider["default_tier"]
+    tiers = provider["tiers"]
+    if chosen_tier not in tiers:
+        raise ValueError(f"Unknown codex tier {chosen_tier!r}; expected one of {sorted(tiers)}")
+    spec = tiers[chosen_tier]
+    return (model or spec["model"]), (effort or spec["effort"])
 
 
 def codex_js():
@@ -53,16 +67,18 @@ def flip(tid, rollout=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
-    ap.add_argument("--model", default="gpt-6.2-sol"); ap.add_argument("--effort", default="medium")
+    ap.add_argument("--tier", choices=("simple", "hard"), default=None)
+    ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()
+    model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     bk = HOME + "/backups_visible"; os.makedirs(bk, exist_ok=True)
     s = sqlite3.connect(DB); d = sqlite3.connect(f"{bk}/state_5.{int(time.time())}.sqlite"); s.backup(d); d.close(); s.close()
     t0 = time.time()
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
     out = open(a.log, "ab"); err = open(a.log + ".err", "ab")
-    p = subprocess.Popen(["node", codex_js(), "exec", "-m", a.model, "-c", f"model_reasoning_effort={a.effort}",
+    p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
                           "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd)
     mine, flipped = norm(a.cwd), set()
 
