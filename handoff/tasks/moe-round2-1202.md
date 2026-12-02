@@ -1,6 +1,10 @@
 # moe-round2-1202 — Make the Thai MoE (Typhoon 2.5 30B-A3B) good enough, or keep Typhoon 4B
 
-Owner: codex:12021146-9413
+Owner: codex
+Updated: 2026-12-02 16:47 +0700
+Status: doing
+Lease-until: 2026-12-02 17:32 +0700
+Conversation: 01a23625-faf1-7d63-9c93-3e232a2111bc
 
 Round 2 of PR #305 (docs/experiments/experiment-records.md section 2026-12-02 CPU-only MoE). Same setup: Ollama via tools/ollama_serve.py with OLLAMA_LLM_LIBRARY=cpu, NUC_H mask 0x3FFF, same 15 Thai quality questions + 5 turn questions, same grade rubric.
 User asks: find WHY the 30B Thai is lower (16/30 vs 22/30 for Typhoon 4B) and why it invents event facts (venue opens Saturday, cafe location, 200-baht price), fix it, and CHECK THE SCORING ITSELF. Leads in order:
