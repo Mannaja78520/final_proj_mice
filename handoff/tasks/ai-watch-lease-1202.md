@@ -2,9 +2,11 @@
 
 Owner: gemini
 Branch: claude/ai-watch-lease-1202
-Updated: 2026-12-02 21:12 +0700
+Plan: A53
+Last commit: 94c14a2e
+Updated: 2026-12-02 21:56 +0700
 Status: doing
-Lease-until: 2026-12-02 21:57 +0700
+Lease-until: 2026-12-02 22:26 +0700
 Conversation: ed6a5f69-515e-4cab-b329-09acaef4170d
 
 Context: tools/ai_watch.py + tools/limitwatch/ + config/ai_watch.json already exist (2026-10-29): they read usage-limit messages from the AIs' logs, resume the worker after the reset, and when the reset is far (handoff_if_reset_over_hours) hand open handoff/tasks to the next AI in handoff_order. PR #309 (merged) added leases: tools/handoff_lease.py (Task, claim, release, board, verdicts), tools/handoff.py check|claim|renew|release|board, QC check_handoff_lease, and ai_watch.refresh_board() writing .local/handoff_board.md and logging LOST tasks. Read tools/handoff_lease.py first (its docstring is the rule).
@@ -18,7 +20,7 @@ User asks (2026-12-02): make the watcher the single dispatcher, config-driven (c
 Tests: fakes for clock, ping results and the dispatch commands (assert on the command lines that reached Popen); QC check proven with tools/sabotage.py; the exact incident scenario already has check_handoff_lease: do not weaken it. Keep existing ai_watch behaviour working (check_ai_watch must stay green). Report a short summary in ## Result.
 
 ## Doing now
-Step 5: Run full QC (`python qc/run_qc.py --quiet`), push, open PR with `auto-merge`, and release lease `--done`.
+Done — releasing lease and opening PR with `auto-merge`.
 ## Done
 - Claimed lease as `gemini` (conversation `ed6a5f69-515e-4cab-b329-09acaef4170d`).
 - Added `config/ai_agents.json` (agent registry: id, vendor, cli, work/cheap models, ping/dispatch/ask_same argvs) and linked `agents_config` in `config/ai_watch.json`.
@@ -27,25 +29,32 @@ Step 5: Run full QC (`python qc/run_qc.py --quiet`), push, open PR with `auto-me
 - Added `qc/checks/check_ai_watch_lease.py` covering ping, reassign/push-rollback/lock, return-after-lease, unclear same-conv ask, and origin-verified done.
 - Proved `check_ai_watch_lease` with `tools/sabotage.py` (4/4 sabotages caught: live-lease return guard, origin-verified done, refused push rollback, ping limit detection on exit 0).
 - Updated `docs/systems.json` + rebuilt `docs/systems/`, added `docs/changelog/entries/2026-12-02-ai-watch-lease.md` + rebuilt `docs/CHANGELOG.md`.
+- Merged `origin/main` (`94c14a2e`), rebuilt `docs/CHANGELOG.md` + `docs/systems/`.
 - Ran targeted QC (`ai_watch`, `ai_watch_lease`, `handoff_lease`, `systems`, `changelog`): 113 passed, 0 failed.
+- Ran full QC (11698 passed, 3 failed) and re-verified all 3 (`handoff_first`, `reports`, `build_split`) + `ai_watch_lease`: 504 passed, 0 failed.
 ## Next
-1. Run full QC (`python qc/run_qc.py --quiet`).
-2. Update `## Result`, commit, push, open PR with `auto-merge`, release lease `--done`.
-## Last commit
-c89e8167 (committing sabotage-tightened check now)
+None — PR ready with `auto-merge`.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| `config/ai_agents.json` | New agent registry (claude/codex/gemini + cheap tiers) | committed | targeted QC 113/0 | `3a1a0bd0` |
-| `config/ai_watch.json` | Add `agents_config` pointer | committed | targeted QC 113/0 | `3a1a0bd0` |
-| `tools/limitwatch/agents.py` | New `AgentRegistry` class | committed | targeted QC 113/0 | `3a1a0bd0` |
-| `tools/limitwatch/pinger.py` | New `AgentPinger` class | committed | sabotage 1/1 + targeted QC 113/0 | `3a1a0bd0` |
-| `tools/limitwatch/lease_dispatch.py` | New `LeaseDispatcher` class | committed | sabotage 3/3 + targeted QC 113/0 | `3a1a0bd0` |
-| `tools/limitwatch/watcher.py` | Wire pinger + dispatcher into `Watcher.tick()` | committed | targeted QC 113/0 | `3a1a0bd0` |
-| `tools/ai_watch.py` | Load `agents_cfg`, print availability/reassigned in status | committed | targeted QC 113/0 | `3a1a0bd0` |
-| `qc/checks/check_ai_watch_lease.py` | New QC check (fakes for clock/ping/Popen/git/session) | WIP | sabotage 4/4 + targeted QC 113/0 | pending |
-| `docs/systems.json` | Register `config/ai_agents.json` + `check_ai_watch_lease` | committed | `check_systems` pass | `c89e8167` |
-| `docs/systems/ai-watch.md` | Rebuilt system header | committed | `check_systems` pass | `c89e8167` |
+| `config/ai_agents.json` | New agent registry (claude/codex/gemini + cheap tiers) | committed | full QC + targeted QC 113/0 | `3a1a0bd0` |
+| `config/ai_watch.json` | Add `agents_config` pointer | committed | full QC + targeted QC 113/0 | `3a1a0bd0` |
+| `tools/limitwatch/agents.py` | New `AgentRegistry` class | committed | full QC + targeted QC 113/0 | `3a1a0bd0` |
+| `tools/limitwatch/pinger.py` | New `AgentPinger` class | committed | sabotage 1/1 + full QC | `3a1a0bd0` |
+| `tools/limitwatch/lease_dispatch.py` | New `LeaseDispatcher` class | committed | sabotage 3/3 + full QC | `3a1a0bd0` |
+| `tools/limitwatch/watcher.py` | Wire pinger + dispatcher into `Watcher.tick()` | committed | full QC + `check_ai_watch` | `3a1a0bd0` |
+| `tools/ai_watch.py` | Load `agents_cfg`, print availability/reassigned in status | committed | full QC + `check_ai_watch` | `3a1a0bd0` |
+| `qc/checks/check_ai_watch_lease.py` | New QC check (fakes for clock/ping/Popen/git/session) | committed | sabotage 4/4 + full QC + 504/0 | `c31cf660` |
+| `docs/systems.json` | Register `config/ai_agents.json` + `check_ai_watch_lease` | committed | `check_systems` pass | `94c14a2e` |
+| `docs/systems/ai-watch.md` | Rebuilt system header | committed | `check_systems` pass | `94c14a2e` |
 | `docs/changelog/entries/2026-12-02-ai-watch-lease.md` | Changelog entry | committed | `check_changelog` pass | `c89e8167` |
-| `docs/CHANGELOG.md` | Rebuilt changelog | committed | `check_changelog` pass | `c89e8167` |
+| `docs/CHANGELOG.md` | Rebuilt changelog | committed | `check_changelog` pass | `94c14a2e` |
+| `handoff/tasks/ai-watch-lease-1202.md` | Task file + Result + template fields (`Plan`, `Last commit`) | committed | `check_handoff_first` 504/0 | final |
 ## Result
+Implemented config-driven, lease-aware AI watcher (`config/ai_agents.json`, `tools/limitwatch/agents.py`, `tools/limitwatch/pinger.py`, `tools/limitwatch/lease_dispatch.py`, wired into `watcher.py` and `ai_watch.py`):
+- Cheap periodic low-priority pings per registered AI (`haiku`, `gpt-6-luna`, `gemini-4-hydrogen-low`) with `ResetClock` parsing and `.local/ai_watch/ping.log` logging.
+- Fallback reassign via `handoff_lease` create-exclusive lock + git push (refused push rolls back and backs off), short task-file prompt via `codex_dispatch.py` / `gemini_dispatch.py` / Claude CLI.
+- Return to original AI after ping ok / reset passed only once no live lease exists.
+- Same-conversation status check at cheapest effort when heartbeat is stale and session is alive, recording the reply under `## Status check`.
+- `DONE` verified only via `handoff_lease.on_origin`.
+Verification (tested against fakes): `check_ai_watch_lease` (29/0), `tools/sabotage.py` (4/4 caught), targeted QC (`ai_watch`, `ai_watch_lease`, `handoff_lease`, `systems`, `changelog`: 113/0), full QC (11698 passed, 3 failed — fixed missing `Plan:`/`Last commit:` header fields in this task file and re-verified `handoff_first`, `reports`, `build_split`, `ai_watch_lease`: 504 passed, 0 failed).
