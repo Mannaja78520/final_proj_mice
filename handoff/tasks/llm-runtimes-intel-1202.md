@@ -6,14 +6,15 @@ Test every alternative runtime for the Voice's answer LLM on the Intel parts of 
 
 ## Doing now
 Round 1 timing. Run Ollama CPU and Intel Vulkan, then direct Vulkan and IPEX-LLM as their installs finish. Reuse all 20 PR #305 prompts, greedy decode, 2048 context and 96 tokens. Measure ALL and 0x3FFF, alone and with isolated CPU face and Thai hearing load. Budget 8 minutes per phase; do not continue tuning at <2% gain.
-Round 2 recovery in progress. Ollama CPU alone finished both masks. Loaded mode stalled on a missing cached tokenizer. Use cached Thai hearing weights plus tokenizer in an isolated D: folder and the pinned same-GGUF OpenVINO reader. Try each runtime once in round 2, with one remaining compatibility round and <2% stop rule.
+Round 3, final compatibility and missing rows. Fix the GenAI Python result mode and use the shipped Voice hearing batch, beam and VAD with cached paths. Refill incomplete modes under BENCH_LOCK only. Hold 20 prompts, weights and greedy decode fixed. No extra tuning round. Stop at three rounds or under 2% gain.
 ## Done
+Round 2: OpenVINO CPU loaded Typhoon GGUF and returned text. Script expected DecodedResults from string overload, corrected to batch-of-one. CPU loaded retry failed warm-up or import; use shipped hearing options and fixed import. Reused A58-4 peer blind evidence and rules. Auto-review rejected a new Gemini payload, so fresh blind scores remain unavailable.
 Round 1 alone: Ollama CPU ALL and NUC_H exactly matched all 20 historical answers. Ollama Intel Vulkan ALL/NUC_H medians were slower. Loaded startup stalled on Thai tokenizer retrieval; preserve those failures. Downloaded/extracted llama.cpp b9994 and IPEX-LLM 2.3.0b20250729 to separate D: folders.
 Opt-in selector and 12 direct assertions passed. Separate app defaults untouched. OpenVINO 2026.5 enumerates CPU, Intel GPU.0, RTX GPU.1 and Intel NPU. Intel runs select explicit devices.
 A58-5 claimed in system plan. Pinned runtime installs launched on D:. Local benchmark and load runner compile. Face service port 8000 is down, so use isolated FaceAnalysis stages and the Voice Thai model with cached clips. No timed call started.
 Recovered PR #305 fixture, baseline evidence, model locations and NUC estimates. Existing face owner holds BENCH_LOCK. PC assistant check already on.
 ## Next
-Run cached Thai listening and two-stage face load with the full device matrix. Reuse A58-4 rule and redacted Gemini blind checks for changed answers. Preserve base prompt identity.
+Fill missing matrix cells, rerun both masks as applicable, record exact errors and verdict, then run shared QC when its driver is free.
 ## Last commit
 569e171d (opt-in selector)
 ## File status
