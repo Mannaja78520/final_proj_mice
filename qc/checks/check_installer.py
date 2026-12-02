@@ -99,13 +99,14 @@ class FakeRunner:
 
     def __init__(self, ctx_box, fail=()):
         self.cmds, self.ctx_box, self.fail, self.log = [], ctx_box, fail, None
-        self.envs, self.node_version = [], "v24.22.3"
+        self.envs, self.stdins, self.node_version = [], [], "v24.22.3"
         self.py_installed, self.install_works = False, True          # `py -3.13` answers once winget or the installer ran
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, stdin_text=None):
         cmd = [str(c) for c in cmd]
         self.cmds.append(cmd)
         self.envs.append(env)
+        self.stdins.append(stdin_text)
         text = " ".join(cmd)
         if cmd[0] == "py":
             return type("R", (), {"code": 0 if self.py_installed else 1, "out": "", "ok": self.py_installed})()
@@ -121,6 +122,7 @@ class FakeRunner:
             (dest / ".git").mkdir(parents=True)
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
+            (dest / "scripts" / "install-main.ps1").write_text("x")
         elif "rev-parse" in cmd:
             out = "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
@@ -132,6 +134,11 @@ class FakeRunner:
             out = "\n".join("ok " + n for n in cmd[2:])
         elif "-Mode" in cmd:
             out = "== setup ==\nadmin password: Xyz123abc\n"
+        elif "install-main.ps1" in text and cwd:
+            main_scripts = Path(cwd).parent.parent / "Main" / "app" / "scripts"
+            main_scripts.mkdir(parents=True, exist_ok=True)
+            (main_scripts / "run-main.ps1").write_text("x")
+            out = "MAIN INSTALLED\n"
         if on_line:
             for l in out.splitlines():
                 on_line(l)
@@ -251,6 +258,17 @@ def run(t):
         t.ok("MICE พร้อมแล้ว" in said or "MICE เปิดอยู่แล้ว" in said, "the hub is reported running", said[-500:])
         t.ok((ctx.local / "reconize_first_login.txt").exists() and "Xyz123abc" in (ctx.local / "reconize_first_login.txt").read_text(),
              "the first admin password Reconize prints is saved for the user")
+        pb_idx = next((i for i, c in enumerate(flat) if "install-main.ps1" in c), None)
+        pb_pw = (runner.stdins[pb_idx] or "").strip() if pb_idx is not None else ""
+        pb_note = ctx.local / "photobooth_first_login.txt"
+        t.ok(pb_idx is not None and len(pb_pw) >= 12 and pb_note.exists() and pb_pw in pb_note.read_text(encoding="utf-8"),
+             "Photobooth gets a 12+ char admin password on stdin and saves it for the user", repr((pb_idx, len(pb_pw))))
+        t.ok(any("Photobooth" in c and "--depth" not in c for c in flat if "clone" in c),
+             "Photobooth is cloned with full tags so -Release finds its annotated tag")
+        t.ok((ctx.root / "Photobooth" / "Dummy" / "tools" / "node24").is_dir(),
+             "Photobooth gets a plain Node 24 copy at Dummy/tools/node24")
+        t.ok(any("add_app.py" in c and "Main" in c and "Photobooth" in c and "Dummy" not in c for c in flat),
+             "Photobooth registers Main/app (not Dummy/app) with the hub", "\n".join(c for c in flat if "add_app.py" in c))
         t.ok("ติดตั้งเสร็จแล้ว" in said or "ติดตั้งเสร็จ แต่" in said, "the summary says it is finished", said[-400:])
         t.ok(flat.index(next(c for c in flat if "-m venv" in c)) < flat.index(next(c for c in flat if "pull " in c)),
              "the Python space is made before the model is pulled (steps run in order)")
@@ -265,7 +283,7 @@ def run(t):
         flat2 = [" ".join(c) for c in runner.cmds[n_before:]]
         t.ok(code2 == 0, "running the installer again finishes", out2.getvalue()[-500:])
         t.ok(len(dl.fetched) == f_before, "second run: nothing is downloaded again")
-        t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c for c in flat2),
+        t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c or "install-main.ps1" in c for c in flat2),
              "second run: no model pulled, no packages reinstalled, no friend setup repeated for the same version", "\n".join(flat2))
 
         # NVIDIA: GPU libraries for Whisper, Reconize in GPU mode
@@ -412,7 +430,7 @@ def run(t):
         code = Installer(ctx).run()
         said = out.getvalue()
         clones = [(c, e) for c, e in zip(runner.cmds, runner.envs) if "clone" in c]
-        t.ok(code == 0 and len(clones) == 2 * base_cfg["friendGit"]["tries"] and "Reconize" in said and "All-Jao" in said,
+        t.ok(code == 0 and len(clones) == len(base_cfg["friendApps"]) * base_cfg["friendGit"]["tries"] and "Reconize" in said and "All-Jao" in said and "Photobooth" in said,
              "a friend repo that cannot be cloned is tried a few times, then skipped and named; the hub still installs", said[-500:])
         t.ok(all(e.get("GIT_TERMINAL_PROMPT") == "0" and e.get("GCM_INTERACTIVE") == "never" for _, e in clones),
              "a clone never waits for a sign-in prompt or window nobody sees (the NUC waited 18 minutes)")
@@ -442,6 +460,11 @@ def run(t):
         ctx.config["optionalPackages"] = []
         Installer(ctx).run()
         t.ok(not any("pip" in c for c in runner.cmds), "with no add-ons listed the step installs nothing")
+        # default path: loads config/install_optional.json via registry (NUC log 2026-12-02 hit NameError: registry)
+        ctx, runner, dl, out = setup("defaultaddons", opt={"only": ["optional_packages"]})
+        code = Installer(ctx).run()
+        t.ok(code == 0 and "NameError" not in out.getvalue(),
+             "optional_packages loads config/install_optional.json without crashing", out.getvalue()[-300:])
 
         # Node: Reconize's frontend build needs 22.12+, so an older system Node is not enough (checked on its setup script 2026-12-02)
         which_node = lambda n: "/usr/bin/" + n if n in ("git", "node") else None             # noqa: E731

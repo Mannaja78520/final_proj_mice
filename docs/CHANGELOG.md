@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Needed measured evidence on whether ExLlamaV3, ExLlamaV2, ONNX Runtime GenAI (CUDA/DirectML), or TensorRT-LLM beats Ollama llama.cpp CUDA for Thai Voice on RTX 5070 Ti 12 GB.
   - *Method:* Added opt-in registry `config/llm_nvidia_runtimes.json`, evaluator `tools/llm_nvidia_bench.py`, and QC gate `qc/checks/check_llm_nvidia_bench.py`; benchmarked 20 PR #305 Thai prompts ALONE and WITH Face + Whisper CUDA load.
   - *Numbers:* Ollama CUDA 4B stayed best (28/30 Thai, 0.291s ALONE / 0.434s WITH_LOAD); ExLlamaV3 dropped to 26/30 and 1.997s WITH_LOAD, DirectML 22/30 and 9.881s, ExLlamaV2 17/30; shipped default unchanged (`docs/experiments/experiment-records.md`).
+- Compare Intel answer runtimes with scored Thai evidence — `voice`
+- Add Photobooth to one-command installer and fix optional_packages registry import — `tools`
+  - *Problem:* Photobooth was missing from the one-command installer's friendApps list, and optional_packages crashed with NameError: registry on fresh installs.
+  - *Method:* Added Photobooth to config/install.json (clones Dummy/app with full tags, copies Node 24, runs install-main.ps1 -Release with a generated stdin password, registers Main/app) and imported registry in tools/installer/steps.py.
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
   - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
   - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
@@ -34,6 +38,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Record why Thai Voice keeps Typhoon 4B (#317) — `voice`
 - Every AI records its tests and measurements in the experiment records and proves each fix with a sabotaged QC check — `tools`
   - *Problem:* the rule that every measurement is recorded with raw numbers and every fix is proven by sabotage was in no AI entry file, so Codex and Gemini jobs could skip it.
   - *Method:* one short line in CLAUDE.md, AGENTS.md, GEMINI.md and tools/ai_brief.txt (the shared rules generator will own it later).
@@ -54,6 +59,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
   - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
+- Tiered AI model routing for Codex and Gemini plus immediate limit takeover — `tools`
+  - *Problem:* Routine AI tasks (reading logs, status checks, docs, small edits) burned heavy-model quota and Gemini dispatch still defaulted to high effort; paused Codex tasks waited for reset instead of moving to Gemini.
+  - *Method:* Added config/ai_model_tiers.json (Codex Terra/Sol, Gemini Hydrogen/Neon medium), wired --tier simple|hard into tools/codex_dispatch.py and tools/gemini_dispatch.py, updated docs/ai_rules/ + regenerated AI rule files, and added check_ai_model_tiers.py.
 
 **Fixed**
 
