@@ -466,7 +466,7 @@ def serve_commands(lock, sup):
     threading.Thread(target=loop, daemon=True).start()
 
 
-def main(argv=None):
+def main(argv=None, open_page=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--open-page", action="store_true", help="open the hub page once it answers")
@@ -501,13 +501,22 @@ def main(argv=None):
     lock = lock_socket(lock_port)
     if lock is None:
         print("the hub is already kept running by another supervisor on this PC")
+        if a.open_page:
+            opener = open_page
+            if opener is None:
+                import webbrowser
+                opener = webbrowser.open
+            opener("http://127.0.0.1:%d/" % cfg["hubPort"])
         return 0
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1")
     cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]
     opener = None
     if a.open_page:
-        import webbrowser
-        opener = webbrowser.open
+        if open_page is not None:
+            opener = open_page
+        else:
+            import webbrowser
+            opener = webbrowser.open
     sup = Supervisor(cmd, HERE, cfg, root=root, env=env, open_page=opener)
     serve_commands(lock, sup)
     try:
