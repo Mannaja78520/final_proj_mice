@@ -39,6 +39,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on a PC with no NVIDIA card Thai hearing ran on the CPU (~8 s per clip on the NUC) and competed with face recognition; the first try on the built-in GPU wrote worse Thai (0.54 vs 0.74).
   - *Method:* exported the exact model version the CPU path uses and stopped repeated words; each PC measures once in the background and uses its built-in GPU only when the text is as good as the CPU path on the same clips and faster; any error falls back to the CPU.
   - *Numbers:* laptop iGPU 2.99 s vs CPU 7.9 s per clip, similarity 0.754 vs 0.738 (shipped clips: 2.92 vs 7.10 s, 0.984 vs 0.978); the NPU read worse (0.653) and stays unused. docs/experiments/experiment-records.md "Whisper on OpenVINO, rounds 1-2".
+- The installer has a place for optional add-ons (camera control and similar): each installs alone and only warns if it fails — `installer`
+  - *Problem:* the camera work needs extra Windows packages that must install on any PC without risking the main install.
+  - *Method:* config/install_optional.json lists add-on groups (pip, winget); each is tried alone, a broken one only warns.
+- Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
+  - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
+  - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
+  - *Numbers:* CLAUDE.md 160L -> 75L; AGENTS.md 76L; GEMINI.md 72L; tools/ai_brief.txt 50L; 2/2 sabotages caught.
 
 **Fixed**
 
@@ -49,6 +56,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- Friend apps install more reliably: Python 3.13 and Node are added when needed, a clone never hangs — `installer`
+  - *Problem:* on the NUC the install log showed Reconize failing (it needs `py -3.13`, the PC had 3.12) and a clone waiting 18 minutes for a GitHub sign-in nobody could see, so the first install took 40 minutes and ended with a broken Reconize tile.
+  - *Method:* the installer installs Python 3.13 for Reconize when `py -3.13` is missing (winget, else python.org), requires Node 22.12+, clones with no sign-in prompt, a 30-second stall limit and three tries, adds a friend app to the hub only after its setup finished, and prints only one address when there is no network.
 
 ## 2026-12-01
 
