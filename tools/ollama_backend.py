@@ -56,10 +56,11 @@ def ollama_version():
 class Backend:
     """The env Ollama starts with, from the adapters, the vendor table and the saved measurement."""
 
-    def __init__(self, table, adapters, state_path=STATE, log_path=LOG, version=None):
+    def __init__(self, table, adapters, state_path=STATE, log_path=LOG, version=None, model=""):
         self.table, self.adapters = table, adapters
         self.state_path, self.log_path = Path(state_path), Path(log_path)
         self._version = version
+        self.model = model
 
     def version(self):
         if self._version is None:
@@ -67,7 +68,8 @@ class Backend:
         return self._version
 
     def key(self):
-        return "|".join(sorted(a["name"] for a in self.adapters)) + "|" + self.version()
+        return json.dumps([sorted((a["name"], a.get("driver", "")) for a in self.adapters),
+                           self.version(), self.model], ensure_ascii=False)
 
     def saved(self):
         try:
@@ -120,7 +122,11 @@ class Backend:
         g, c = secs(gpu), secs(cpu)
         if gpu and gpu.get("ok") and not gpu.get("onGpu"):
             g = None
-        choice = "gpu" if g is not None and (c is None or g < c) else "cpu"
+        sys.path.insert(0, str(ROOT / "main_python"))
+        from ai_jobs import load_jobs
+
+        gain = load_jobs(ROOT)["jobs"]["llm"]["tolerance"]["minimumGain"]
+        choice = "gpu" if g is not None and (c is None or g < c and g <= c * (1 - gain)) else "cpu"
         why = "measured one answer: built-in GPU %s, CPU %s -> %s" % (
             "%.1f s" % g if g is not None else "failed/not used", "%.1f s" % c if c is not None else "failed",
             "GPU" if choice == "gpu" else "CPU")

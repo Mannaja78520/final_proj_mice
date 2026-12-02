@@ -38,7 +38,7 @@
   },
 
   // Disk the install needs, in GB (checked before anything is downloaded).
-  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 4 },
+  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 5 },
 
   // Python packages: the hub's own requirements.txt minus the huge optional ones
   // (the local model runs in Ollama; torch is only a fallback nobody needs on a fresh PC).
@@ -84,7 +84,15 @@
       "approxGB": 2.0, "secretNote": "Reconize prints its new admin password ONCE during setup" },
     { "id": "all-jao", "name": "All-Jao Games", "repo": "https://github.com/Kittifirst/All-Jao-Games.git",
       "folder": "All-Jao-Games", "needs": ["node"],
-      "setup": ["{npm}", "ci"], "approxGB": 0.3 }
+      "setup": ["{npm}", "ci"], "approxGB": 0.3 },
+    { "id": "photobooth", "name": "Photobooth", "repo": "https://github.com/ChocolateOwO/Photobooth.git",
+      "folder": "Photobooth/Dummy/app", "appFolder": "Photobooth/Main/app",
+      "doneFile": "scripts/run-main.ps1", "nodeCopy": "Photobooth/Dummy/tools/node24",
+      "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
+      "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\install-main.ps1",
+                "-Release", "dummy-patch-008-sticker-corner-handles", "-AdminPasswordStdin"],
+      "stdinPassword": true, "approxGB": 1.2,
+      "secretNote": "Photobooth admin password generated during setup (user: admin)" }
   ],
 
   // Cloning a friend's repo (public or private): never wait on a hidden sign-in window (a NUC waited 18 minutes,

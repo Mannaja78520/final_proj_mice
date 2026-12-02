@@ -31,17 +31,24 @@ class Runner:
     def __init__(self, log=None):
         self.log = log                                      # callable(str)
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, hide=()):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, hide=(), stdin_text=None):
         """hide: words (a passphrase) that never reach the log."""
         self._hide = [h for h in hide if h]
         self._note("$ " + " ".join(str(c) for c in cmd))
         try:
             p = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
                                  creationflags=NO_WINDOW if hidden else 0)
         except OSError as e:
             self._note("  could not start: %s" % e)
             return Result(127, str(e))
+        if stdin_text is not None:
+            try:
+                p.stdin.write(stdin_text.encode("utf-8"))
+                p.stdin.close()
+            except OSError:
+                pass
         lines, buf, started = [], b"", time.time()
         while True:
             ch = p.stdout.read(1)
