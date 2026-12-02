@@ -191,7 +191,7 @@ Claims, mutex, one QC driver: `docs/COORDINATION.md`; `docs/BRIDGE.md` is the cl
 - Apps per PC (extensions): [docs/extensions.md](docs/extensions.md) (`mice-app.json`, add/remove/update, code `main_python/extensions.py`); client-PC install guide [docs/INSTALL.md](docs/INSTALL.md).
 - Hub (MiceHub) http://127.0.0.1:8642, log in as admin yourself. Exe: `python -m PyInstaller --clean --noconfirm MiceHub.spec` (always the spec). After a pull: `python tools/systems.py build`.
 - Nong Studio http://127.0.0.1:8642/studio/. Web sources `nong/main_python_set_nong/web/app_parts/*.js` -> `python tools/build_web.py`.
-- Voice helper port 8767, our faces watcher 8769 (`python -u apps/faces/service.py --partner reconize --port 8769`).
+- Voice helper port 8767, our faces watcher 8769 (`python -u apps/faces/service.py --partner reconize --port 8769`). VirtualBox: `C:\Program Files\Oracle\VirtualBox\VBoxManage.exe` (not on PATH). VMs: ursimmmm, ubuntu_install_22.04, ubuntu-ext-disk, tv-sim (Linux / Android TV). No Windows VM yet. Memory: `virtualbox-on-pc`.
 - Friend's Face_Regonize: backend 8000 (start with `E:\final_proj\mice\Face_Regonize\Start Reconize.vbs`), web 5173.
 - Robot nong: ESP32, RS485 on COM21 (bus id 67), joins the PC hotspot "manny", flashed over WiFi. Firmware `pio run -e mice_nong`. Module page http://nong.local/ (type the http://).
 - QC: `pip install pyserial psutil platformio`, `pio run -e mice_nong`, then `python qc/run_qc.py --quick` / full `python qc/run_qc.py`. QC rewrites reports/*.json: never `git add -A` after QC.
