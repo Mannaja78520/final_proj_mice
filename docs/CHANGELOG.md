@@ -11,6 +11,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Choose your kind of PC when installing, plus a step-by-step install guide — `installer`
   - *Problem:* one all-in-one install path was hard to follow for a newcomer and installed the same way on every PC.
   - *Method:* the installer now asks which kind of PC this is (NVIDIA, AMD, Intel with no separate card, processor only), suggests the one it detects, and installs only what that kind needs. Each kind also has its own one-line command. AMD is marked as not tested on real hardware. The Help page has a step-by-step guide in four languages.
+- Hub checks which chips this PC can use for speech and local answers — `hub`
 - AI task files get a lease, a resume check and a status board, so a returning AI never redoes finished work — `agents`
   - *Problem:* an AI that hit its usage limit came back with stale memory and redid, then overwrote, work another AI had finished.
   - *Method:* task files get Owner, Conversation, Lease-until, Status and Last commit; `handoff.py check` (STOP / HANDS_OFF / NEWER_HEAD / CLAIM) runs first on every resume; `claim` takes an exclusive lock and pushes the Owner line; the status board in HANDOFF.md is generated from the task files and `ai_watch` logs LOST tasks.

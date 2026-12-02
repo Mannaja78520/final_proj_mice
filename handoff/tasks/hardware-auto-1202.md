@@ -31,7 +31,7 @@ NOTE: an earlier run of this task (commits 3059dd03, cbd6653b) already touched c
 | cpu | CPU only | none | none |
 
 ## Doing now
-Round 3 complete. Rebuild generated files after the origin/main merge and verify the Face deployment dependency and shared QC availability. No additional benchmark round.
+Round 3 complete. Post-merge checks and evidence recorded. Await the shipped Face hook and compatible BENCH_LOCK entry point.
 
 ## Design
 - One Windows inventory supplies adapter and driver identity plus optional runtime device discovery. The installer uses the inventory before optional runtimes exist.
@@ -46,19 +46,21 @@ Round 3 complete. Rebuild generated files after the origin/main merge and verify
 - Final isolated checks: 330 assertions passed (AI jobs 63, Ollama choice 15, Ollama inventory 6, STT 47, handoff 181, subsystem map 13, changelog 5). tools/sabotage.py caught all 4 mutations in an isolated copy and restored green. Node VM checked Settings rendering, detail isolation, generated source and 45 translation entries. Read-only review of 182dcae9 confirmed schema, packaged configuration and installer path parity; it found the known Face dependency.
 - Installer-owned install.ps1, config/install_profiles.json, config/install.json and tools/installer/* have zero diff from baseline. Intel Arc Graphics is recognized as integrated. Ollama uses one inventory result per server start.
 
+- Resume merged origin/main `cc7072cd` in `c41594b9`, rebuilt the generated files, and kept the branch STT profile assertion and dispatcher. System map, changelog, web build, whitespace, 13 Python AST parses and 8 JSONC parses passed. Installer-owned paths still have zero diff. See [experiment records](../../docs/experiments/experiment-records.md).
+
 ## Next
-- After Face lands with a compatible lock entry point, wire its detection and embedding verdicts. Run full QC with the exclusive QC driver claim and real BENCH_LOCK, then promote through the normal workflow.
+- After Reconize ships the opt-in hook and Face uses the shared BENCH_LOCK contract, wire its detection and embedding verdicts. Run full QC with the exclusive QC driver claim and real BENCH_LOCK, then promote through the normal workflow.
 
 ## Blocked
-- Face bench and runtime remain on claude/project-thread-cf5kru. Face status reports the partner app's default.
-- BENCH_LOCK is owned by another task. The QC machine lock was also held by a separate installer run. The waiting command was cancelled before it acquired the QC lock. Only isolated checks ran. Full QC, browser QC, hardware measurements, merge and promotion remain pending.
+- Mice Face bench and adapter landed in PR #308. Reconize origin/main `46e958b` lacks the local-only opt-in hook `62b7a79`. Face's lock uses check-then-write with stale takeover, which is incompatible with the shared atomic ownership contract. Face status still reports the partner app default.
+- Shared QC lock was held by PID 55080 in `staged-pipeline-1202` during resume. No shared QC launched. Full QC, browser QC, hardware measurements, landing to main and promotion remain pending.
 
 ## Facts found
 - main_python/resource_hardware.py supplies adapter identity to the installer and Ollama.
 - apps/voice/ov_whisper.py validates model keys. tools/stt_ov_bench.py owns acceptance.
 
 ## File status
-Baseline: 02fffbf5. Derived from branch diff, working diff and untracked files.
+Baseline: origin/main `cc7072cd`. Derived from branch diff, working diff and untracked files.
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
 | `apps/voice/ov_whisper.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
@@ -66,20 +68,20 @@ Baseline: 02fffbf5. Derived from branch diff, working diff and untracked files.
 | `config/gpu_vendors.json` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | this checkpoint |
 | `config/hardware_profiles.json` | Installer profiles and job candidates | verified in isolation | check_ai_jobs 63/0; independent schema review | 182dcae9 |
 | `config/stt_openvino.json` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
-| `docs/CHANGELOG.md` | Change log source or generated page | verified in isolation | check_changelog 5/0 | 182dcae9 |
-| `docs/PLAN.html` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `docs/CHANGELOG.md` | Regenerated after merge | verified | changelog check passed | this checkpoint |
 | `docs/changelog/entries/2026-12-02-hardware-auto-1202.md` | Change log source or generated page | verified in isolation | check_changelog 5/0 | 182dcae9 |
-| `docs/plan_state.js` | Existing branch metadata or launcher | inherited | not run | 4d93ae1a |
+| `docs/experiments/experiment-records.md` | Round 3 and post-merge counts | recorded | Historical and current results linked | this checkpoint |
 | `docs/systems.json` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
-| `docs/systems/agents.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/agents.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
 | `docs/systems/app-voice.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/build.md` | Regenerated check index | verified | systems verify passed | this checkpoint |
 | `docs/systems/hub-always-on.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | cbd6653b |
-| `docs/systems/hub-resources.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
+| `docs/systems/hub-resources.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
 | `docs/systems/hub-show.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
 | `docs/systems/installer.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
-| `docs/systems/motion-smooth.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
-| `docs/systems/qc.md` | System ownership or generated headers | verified in isolation | check_systems 13/0 | 182dcae9 |
-| `handoff/tasks/hardware-auto-1202.md` | Final-round evidence and blockers | verified in isolation | check_handoff_first 181/0 before final evidence update | this checkpoint |
+| `docs/systems/motion-smooth.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
+| `docs/systems/qc.md` | Regenerated after merge | verified | systems verify passed | this checkpoint |
+| `handoff/tasks/hardware-auto-1202.md` | Round 3 and post-merge handoff | recorded | Prior isolated check_handoff_first 181/0 | this checkpoint |
 | `main_python/ai_jobs.py` | AI device selection | verified in isolation | 330 isolated assertions; full gate pending | 182dcae9 |
 | `main_python/hub_api_resources.py` | Startup queue or Settings API | pending integration QC | source review; full gate pending | cbd6653b |
 | `main_python/resource_hardware.py` | Shared lock, inventory or device fixtures | verified in isolation | check_ai_jobs 63/0; isolated sabotage 4/4 | 182dcae9 |
