@@ -1,8 +1,8 @@
 # Opt-in staged OpenVINO pipeline / second lane in the friend's Face_Regonize engine
 
-Owner:
-Conversation: agy -r bf817bdb-67a1-414f-bdf5-2104503b045d
-Lease-until:
+Owner: codex
+Conversation: 01a23743-bbab-7bc2-90f0-03c3ad230f86
+Lease-until: 2026-12-02 22:43 +0700
 Status: doing
 Updated: 2026-12-02 21:58 +0700
 Branch: claude/friend-ov-lane-1202
