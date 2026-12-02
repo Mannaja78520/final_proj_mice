@@ -11,6 +11,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
 
+**Fixed**
+
+- The installer QC check no longer depends on how much disk the PC running it has free — `tools`
+  - *Problem:* check_installer failed on a PC with 24.8 GB free on C: because the Intel kind of PC needs about 26 GB and the check asked the real drive; the 26 GB estimate itself is the installer's honest figure.
+  - *Method:* the fresh-install runs use a fake roomy drive; the too-small-disk case still stops (it asks for 10**9 GB).
+
 ## 2026-12-02
 
 **New**
@@ -24,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Needed measured evidence on whether ExLlamaV3, ExLlamaV2, ONNX Runtime GenAI (CUDA/DirectML), or TensorRT-LLM beats Ollama llama.cpp CUDA for Thai Voice on RTX 5070 Ti 12 GB.
   - *Method:* Added opt-in registry `config/llm_nvidia_runtimes.json`, evaluator `tools/llm_nvidia_bench.py`, and QC gate `qc/checks/check_llm_nvidia_bench.py`; benchmarked 20 PR #305 Thai prompts ALONE and WITH Face + Whisper CUDA load.
   - *Numbers:* Ollama CUDA 4B stayed best (28/30 Thai, 0.291s ALONE / 0.434s WITH_LOAD); ExLlamaV3 dropped to 26/30 and 1.997s WITH_LOAD, DirectML 22/30 and 9.881s, ExLlamaV2 17/30; shipped default unchanged (`docs/experiments/experiment-records.md`).
+- Lab tests for OTA, RS485, ESP-NOW, gachapon, dance, TV and network drop start with one command — `bench`
+  - *Problem:* lab day needed hours of setup before each board test.
+  - *Method:* `python tools/lab_noncam.py` runs a pre-flight that fixes or names what is missing, then Thai step prompts, then saves numbers to experiment-records.md; rehearsed with a fake lab.
+  - *Numbers:* dry-run only, 7/7 tests pass against fakes (docs/experiments/experiment-records.md).
 - Compare Intel answer runtimes with scored Thai evidence — `voice`
 - Add Photobooth to one-command installer and fix optional_packages registry import — `tools`
   - *Problem:* Photobooth was missing from the one-command installer's friendApps list, and optional_packages crashed with NameError: registry on fresh installs.
@@ -82,6 +92,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
   - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.
   - *Numbers:* 8 PRs all good 8 runs -> 1; one bad PR in 16: 16 runs -> 7; 3/3 sabotages caught (modelled with T=406 s, fakes only).
+- AI watcher: lease-aware reassign, cheap periodic pings, return after reset, and same-conversation status checks — `tools`
+  - *Problem:* ai_watch handed off tasks from log scrapes without checking per-AI availability pings, lease locks, return-after-reset safety, or live-session status checks.
+  - *Method:* Added config/ai_agents.json and small OOP classes (AgentRegistry, AgentPinger, LeaseDispatcher) on top of tools/handoff_lease.py, wired into Watcher.tick() and covered by check_ai_watch_lease.
 - Generate CLAUDE.md, AGENTS.md, GEMINI.md, and ai_brief.txt from one shared docs/ai_rules source — `tools`
   - *Problem:* Shared AI rules were duplicated across CLAUDE.md, AGENTS.md, GEMINI.md, and tools/ai_brief.txt and drifted out of sync.
   - *Method:* Added data-driven docs/ai_rules/ parts + manifest.json and OOP tools/build_ai_rules.py (CRLF-preserving), enforced by check_read_rules.
