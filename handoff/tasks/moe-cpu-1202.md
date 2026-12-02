@@ -16,13 +16,14 @@ Max 3 rounds. Do NOT change the shipped default unless the MoE is BOTH faster AN
 | docs/changelog/entries/2026-12-02-moe-cpu.md | Experiment entry | Done | created by changelog tool | this checkpoint |
 | docs/CHANGELOG.md | Generated changelog | Done | tools/changelog.py build | this checkpoint |
 | results/index.html | Live results index link in the main PC tree | Pending | not run | uncommitted (PC only) |
+| tools/codex_dispatch.py | Incoming bootstrap only; remove from merge diff, preserve blob | Pending | system ownership check reports unowned | 6fc5f2c2 |
 ## Facts found
 - Main PC .local/think_bench_2026-11-04/bench.py: Thai fixture, one language retry, 96-token cap, manual 2/1/0 rubric. .local/perf/nuc/ollama_raw.py: first five Thai perf_turn questions and captured Voice system prompt.
 - docs/experiments/experiment-records.md:1010: derive 28 W 155H from NUC_H using the upper half of the measured-reference ranges (compute 1.425-1.6x, decode time 1.1-1.2x).
 ## Result`.
 
 ## Doing now
-Run focused quiet QC for changelog, handoff, systems and Voice Ollama checks. Hold the shared QC claim and BENCH_LOCK. Validate the public diff has measured numbers only and no private fixture text.
+Scope the merge diff: preserve the branch-incoming tools/codex_dispatch.py blob in its original commit and a private byte copy. Exclude this unrelated bootstrap script from the merge tree before restarting QC.
 ## Done
 - Preflight: A58-3 in the live system plan; 275HX / 24 logical CPUs, 31.4 GiB RAM, 7.6-8.2 GiB available. Shared Ollama 0.34.2 on 127.0.0.1:11435; no CPU override found. Cached Thai 30B MoEs each have 17.3 GiB weights. Claude held BENCH_LOCK.
 - Runner compiles and starts isolated CPU Ollama 0.34.2 in BelowNormal on 127.0.0.2:11435 with NUC_H inherited. LFM2 download started. Matched the existing 15 Thai prompts and original NUC perf_turn inputs.
@@ -31,10 +32,11 @@ Run focused quiet QC for changelog, handoff, systems and Voice Ollama checks. Ho
 - Both candidate files acquired. Typhoon GGUF 8,181,261,280 bytes and full SHA-256 ad5e5a4f2629298439dae97163af83ce106fd87e50f63a89aac067c0a10cf6a8 verified. Isolated import in progress. Scratch lock cleanup checks 3/3.
 - Round 1: 60 timed first-pass answers, zero retries, one model at a time, lock released on exit. The two endpoint-specific model folders remained isolated from the default service. Evidence: .local/perf/moe-cpu-1202/r1.jsonl and r1-ollama.log (private, no raw credentials in Git).
 - Experiment record has all 60 timing rows, manual grades and 28 W estimates. Built changelog. CPU memory comes from llama-server buffer logs plus measured system headroom; daemon RSS alone excluded the runner.
+- Focused QC wrapper was stopped while Claude still held BENCH_LOCK. No QC checks started. Found that the initial 6fc5f2c2 checkpoint added the unowned bootstrap tool alongside the task file.
 ## Next
 Run full quiet QC once after focused checks are green. Publish ready PR and label only after full QC.
 ## Last commit
-85123a7f (round evidence); record and changelog in this checkpoint.
+a120745f (record and changelog); bootstrap scope checkpoint here.
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
