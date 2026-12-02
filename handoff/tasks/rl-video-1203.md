@@ -11,7 +11,7 @@ Baseline: 40bcd8ac
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Inventory existing Voice test interfaces and RL baseline/evaluation paths while QC runs; prepare an isolated experiment plan. Keep AI Watch OFF and avoid shared QC/GPU and heavy disk until explicitly released.
+Prepare isolated Voice audio-to-FAQ experiment and review RL baseline while QC runs; preserve production Voice. Keep AI Watch OFF pending #329 fixes and simulated regression checks.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -27,6 +27,11 @@ Inventory existing Voice test interfaces and RL baseline/evaluation paths while 
 
 - 2026-12-03: manifest inventory: 30 distinct clip paths and well-formed unique SHA-256 strings; all clips and nonempty reference-audio paths exist. Hash contents NOT checked (~10.17 GB); wait until QC is free. Six song/take groups have four clips; two short-clip groups have three.
 - PR #329 OPEN, head 8e0ab74a23805be7335e68f2e571bd79dc272911, merge state DIRTY; its watcher files overlap and an active process runs its scoped QC. Do not edit those files or enable AI Watch before reconciliation. PC assistant keep-running remains on.
+
+- ffprobe read headers of all 30 clips: 30/30 succeeded, all have an audio stream; private output E:/final_proj/mice/mice_system/_out/rl-video-1203/ffprobe.json. No transcription or hash verification yet.
+- PR #329 head 8e0ab74a: isolated mocked probes show an unavailable owner with a live lease reaches force_release_limited=True, and an already expired short limit creates a past-due resume job. No real claim or launch; evidence _out/rl-video-1203/watcher-probe/{live-lease-probe,expired-limit-probe}.json. Dispatcher scans only its configured repo_root/handoff/tasks: branch-only task discovery remains unproven.
+- Voice: apps/voice/service.py accepts --config, --faq and --port; /transcribe accepts audio bytes and /ask takes JSON. Brain still uses shared GPU scheduler/resources; isolate config, disable face/TTS/network and do not run models during QC.
+- RL baseline: .local/rl_playlist_1030/delivery_available_1101/ and results/come-four-view/arm-clearance/; metrics tools/rl_compare/metrics.py and studio_eval.cjs. Come 41/49 retractions, 77/99 lifts, 54/66 lowers at 0.30 s; overhead X remains. Do not compare across different reference/mask/rig.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
