@@ -48,6 +48,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer reads the hardware thread's profile file without breaking the suggestion — `installer`
   - *Problem:* the hardware thread's profile file uses its own match words (any, integrated, none); merged over ours, every PC would have suggested the processor-only kind.
   - *Method:* the installer takes runtimes, packages, drivers and size from that file but keeps its own detection match.
+- Camera names plugged into the PC no longer count as untranslated text in the language check — `qc`
+  - *Problem:* Plugging in a camera such as the Logitech BRIO made the language check fail: its device name on the camera page counted as English text left untranslated, so every PR failed QC on that PC.
+  - *Method:* The camera page marks each device name as data (`data-user-text`), which the check already skips; no camera names are listed in the check.
 
 ## 2026-12-01
 

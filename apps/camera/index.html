@@ -180,7 +180,7 @@ class CameraApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obje
     const streamUrl = location.origin + '/api/dev/cam.stream?dev=' + enc;
     const watching = c.viewers ? c.viewers + ' watching' : '';
     d.innerHTML =
-      `<h2>${this.esc(c.name)} <span class="kind">${this.esc(kind)}</span></h2>` +
+      `<h2><span data-user-text>${this.esc(c.name)}</span> <span class="kind">${this.esc(kind)}</span></h2>` +
       `<div class="shotbox"><img class="shot" hidden alt="the view from ${this.esc(c.name)}">` +
       `<div class="ph shot">No picture yet. Tick “live view” or press “Take a picture”.</div></div>` +
       `<div class="row" style="margin-top:var(--sp-2)">` +
