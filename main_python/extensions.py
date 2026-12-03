@@ -155,12 +155,14 @@ class Extensions:
         return st["guest"]
 
     def guest_apps(self, apps):
-        """Filter already-visible apps to the ones chosen for the guest / TV screen."""
+        """Filter already-visible apps to the ones chosen for the guest / TV screen.
+        Technical-only tools (AI work, Lab Test) never appear on the guest screen."""
+        public = [a for a in apps if not a.get("tech")]
         chosen = self.guest_ids()
         if chosen is None:
-            return [a for a in apps if not a.get("tech")]
+            return public
         wanted = set(chosen)
-        return [a for a in apps if a.get("id") in wanted]
+        return [a for a in public if a.get("id") in wanted]
 
     def _shipped_ids(self):
         return {a.get("id") for a in (self.apps() or [])}

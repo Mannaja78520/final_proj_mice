@@ -85,7 +85,7 @@ class MiceAppsManager {
   }
   toggleGuest(appId, on) {
     const d = this.lastList || {};
-    const current = new Set(Array.isArray(d.guest) ? d.guest : (d.apps || []).filter(x => x.shown).map(x => x.id));
+    const current = new Set(Array.isArray(d.guest) ? d.guest : (d.apps || []).filter(x => x.shown && !x.tech).map(x => x.id));
     if (on) current.add(appId);
     else current.delete(appId);
     return this.saveGuest(Array.from(current));
