@@ -138,6 +138,8 @@ Wait for the requested quiet window for one 15-second isolated CPU MICE transcri
 
 - Real read-only Desktop status probe: app connector reports this conversation active; independent local codex app-server thread/read for the same ID returns notLoaded. No new thread or prompt, own probe process terminated. `notLoaded` is not evidence of idle; a supported shared-status bridge is needed before safe external watcher resume.
 
+- Watcher registry currently names `gemini-4-neon-high`, while config/ai_model_tiers.json hard tier names `gemini-4-neon-medium`; reconcile model routing to the existing single source before enabling real fallback. No global model settings were changed.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
