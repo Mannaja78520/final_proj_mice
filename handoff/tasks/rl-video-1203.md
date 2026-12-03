@@ -142,6 +142,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Read-only lookup against this Desktop conversation’s actual rollout found the named rl-video-1203 task in its correct worktree (1/1); no prompt or dispatch. Other transcript histories and status/activity verification remain unproven.
 
+- `qc/checks/check_ai_fallback.py` still targets legacy unclaimed handoff and lock behavior; it needs equivalent regression coverage under the scoped tracker before any full QC or promotion. No tests disabled or passed by assumption.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
