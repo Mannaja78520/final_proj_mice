@@ -13,6 +13,8 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
+User questioned CPU throughput. Keep the already queued isolated CPU batch intact; prepare a single matched CUDA-only Voice smoke to run in the next shared slot and prefer CUDA for future batches if it actually passes. No production Voice configuration change.
+
 Heartbeat queued PID 52168; native FIFO gave it the lock at 01:05 and it finished at 01:07, exit 0. All six short clips have receipts: 8 text segments, 1 no-speech, 9/354 overall, still machine-only. Refresh local report and queue first full take indices 0 1 2 3 next. QC PID 19088 acquired the lock in order after Voice released it. Do not start a duplicate.
 
 ## File status
