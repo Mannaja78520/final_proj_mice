@@ -2448,3 +2448,7 @@ Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.healt
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+
+## 2026-12-03 - APOE Photobooth local installation
+
+Setup: Windows PC, APOE commit 8e5491c in .local/photobooth-apoe/app, isolated Main database, kiosk port 8131 and delivery port 8133. Local admin password set from private file. Build: Vite 250 modules, success. Health: HTTP 200, status ok, database ok; home HTTP 200; paired admin login HTTP 200. Hub Extensions logic: partner installed true, app visible true. DeliveryPage frontend tests: 10/10 passed; Drive delivery integration test: 1/1 passed with test doubles. Verdict: local startup, login and automated delivery checks pass; real phone scan, real Google Drive account and live Hub UI were not tested. Main Photobooth was not running concurrently during this check.
