@@ -42,7 +42,8 @@ Claim quiet window for one 15-second isolated CPU MICE transcription smoke test 
 | _out/rl-video-1203/voice-isolated/audio-file-ledger.csv | individual extracted audio paths and hashes | done | 354 rows, 30 extraction receipts | private |
 | _out/rl-video-1203/voice-isolated/validate_alignment.py | fixed-window timing evidence helper | done | 24/24 candidate windows computed | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
-| _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
+| _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | lazy CPU models; service not started | private |
+| _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | syntax only; PID/port, RAM and 5-minute guards; not run | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
 | _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | not run | private |
