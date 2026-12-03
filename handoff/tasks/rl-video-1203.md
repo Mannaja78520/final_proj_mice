@@ -23,7 +23,7 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | acdbd94c |
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | c92a7a26 |
 | qc/checks/check_ai_watch_lease.py | lease, queued resume and worktree regressions | doing | syntax only; shared QC not run | uncommitted |
-| qc/checks/check_ai_watch.py | stale/resume/discovery regressions | doing | not run | 5d97c646 |
+| qc/checks/check_ai_watch.py | stale/resume/scoped-event regressions | doing | rewritten for new flow; syntax only, QC not run | uncommitted |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
 | docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | 5d97c646 |
@@ -124,7 +124,7 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - Segment windows now estimate video time from stream offset plus cumulative measured decoded durations, instead of n*15; source PTS gaps and word timestamps remain unverified. Batch code participates in its own output fingerprint to prevent stale timing reuse.
 
-- WIP long-limit events now bind a unique conversation/task/worktree and use a scoped dispatcher. Local bare-Git simulation with fake provider callbacks: active original blocks, idle reassign pushes reserved ID, live/active fallback blocks return, idle return pushes original ID. An initial dirty fixture correctly blocked; corrected fixture passed. No real status/reservation/launcher adapters exist, old watcher check still needs reconciliation, QC/sabotage unrun, watcher OFF.
+- WIP long-limit events now bind a unique conversation/task/worktree and use a scoped dispatcher. Local bare-Git simulation with fake provider callbacks: active original blocks, idle reassign pushes reserved ID, live/active fallback blocks return, idle return pushes original ID. An initial dirty fixture correctly blocked; corrected fixture passed. No real status/reservation/launcher adapters exist, old watcher check has been rewritten for event-bound behavior but is unrun; QC/sabotage unrun, watcher OFF.
 
 - Scoped handoff now rechecks both conversations and original transcript immediately before fake launch; simulated source change during claim blocked launch and retained lease (1/1). Matching QC assertion added but not run.
 

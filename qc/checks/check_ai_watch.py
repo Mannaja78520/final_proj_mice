@@ -20,9 +20,9 @@ samples copied 2026-10-29 from ~/.codex/sessions and ~/.claude/projects):
 - a Codex limit becomes ONE resume of that session, not before reset + 60 s;
 - a limit someone already resumed by hand (its log grew) is skipped;
 - a short Claude limit does nothing; a quoted limit inside a tool result is no limit;
-- a Claude weekly limit starts Codex on the task files the session named, the
-  prompt points at HANDOFF.md, and a second round runs until "Status: done";
-- with Codex itself limited, the handoff goes to Gemini 4 Argon instead (then regular Gemini, small steps: check_ai_fallback);
+- a weekly limit is bound to the exact task without starting an unclaimed worker;
+- a second conversation binds only its own task; scoped fallback and return
+  are exercised with fakes in check_ai_watch_lease;
 - a limit older than the history window is ignored.
 """
 import datetime as dt
@@ -194,117 +194,127 @@ def run(t):
         subprocess.run(["git", "init", "-q", str(repo)], check=True)
         clock = [dt.datetime(2026, 10, 29, 3, 23, tzinfo=BKK)]
         w = Watcher(_cfg(tmp), tmp / "out", repo, now=lambda: clock[0], home=str(home))
+        w.out.mkdir(parents=True, exist_ok=True)
 
-        # An old short limit read for the first time must not resume an old chat.
-        from limitwatch.sources import LimitHit
-        stale = LimitHit("codex", str(tmp / "old.jsonl"), "old-session", str(repo),
-                         "You've hit your usage limit. Try again at 3:20 AM.",
-                         clock[0] - dt.timedelta(minutes=10), 0)
-        w.on_hit(stale, clock[0])
-        t.eq(len(w.state["jobs"]), 0, "expired short limit schedules no resume")
+        from unittest.mock import patch
+        from limitwatch import brief
+        def locate(_repo, session, provider, source):
+            chosen = repo / "handoff" / "tasks" / ("next.md" if session == "s2" else "cad-wall.md")
+            return (str(repo), str(chosen)) if chosen.exists() else None
+        w._claim_resume = lambda *args: (True, "fake published lease")
+        with patch.object(brief, "session_task", side_effect=locate), \
+             patch.object(brief, "resumable_cli_source", return_value=True), \
+             patch.object(brief, "remote_head_matches", return_value=True):
+            # An old short limit read for the first time must not resume an old chat.
+            from limitwatch.sources import LimitHit
+            stale = LimitHit("codex", str(tmp / "old.jsonl"), "old-session", str(repo),
+                             "You've hit your usage limit. Try again at 3:20 AM.",
+                             clock[0] - dt.timedelta(minutes=10), 0)
+            w.on_hit(stale, clock[0])
+            t.eq(len(w.state["jobs"]), 0, "expired short limit schedules no resume")
 
-        # --- Codex: resume once, at reset + 60 s -----------------------------------
-        sess = "01a1842a-0000-7000-8000-000000000001"  # not a real session: the real one may be running
-        roll = home / ".codex" / "sessions" / "2026" / "10" / "29" / ("rollout-2026-10-29T03-18-50-%s.jsonl" % sess)
-        roll.parent.mkdir(parents=True)
-        _line(roll, {"timestamp": "2026-10-28T20:18:51Z", "type": "session_meta",
-                     "payload": {"session_id": sess, "cwd": str(tmp)}})
-        _line(roll, {"timestamp": "2026-10-28T20:22:51.109Z", "type": "event_msg", "payload": {
-            "type": "task_complete", "error": {"message": "You’ve hit your usage limit. Upgrade to Pro "
-                                               "or try again at 3:26 AM.",
-                                               "codex_error_info": "usage_limit_exceeded"}}})
-        w.tick()
-        jobs = [j for j in w.state["jobs"] if j["provider"] == "codex"]
-        t.ok(len(jobs) == 1 and jobs[0]["kind"] == "resume", "a Codex limit schedules one resume", str(jobs))
-        t.ok(jobs and jobs[0]["due"].startswith("2026-10-28T20:27:00"), "due at reset + 60 s (03:27 local)",
-             jobs and jobs[0]["due"])
-        w.tick()
-        t.eq(len([j for j in w.state["jobs"] if j["provider"] == "codex"]), 1, "the same notice is not counted twice")
-        clock[0] = dt.datetime(2026, 10, 29, 3, 26, 30, tzinfo=BKK)
-        w.tick()
-        t.eq(jobs[0]["status"] if jobs else None, "pending", "nothing is sent before reset + 60 s")
-        clock[0] = dt.datetime(2026, 10, 29, 3, 27, 5, tzinfo=BKK)
-        _settle(w, clock, t, lambda: w.state["jobs"][0]["status"] == "done", "the resume job runs and ends")
-        sent = marks / ("codex-resume-%s.txt" % sess)
-        t.ok(sent.exists() and "usage limit" in sent.read_text(encoding="utf-8"),
-             "the continue prompt reached Codex for that session", str(list(marks.iterdir())))
-
-        # --- resumed by hand already: skipped ----------------------------------------
-        sess2 = "01a1842a-0000-7000-8000-000000000002"
-        roll2 = roll.with_name("rollout-2026-10-29T03-30-00-%s.jsonl" % sess2)
-        _line(roll2, {"timestamp": "2026-10-28T20:30:00Z", "type": "session_meta", "payload": {"session_id": sess2, "cwd": str(tmp)}})
-        _line(roll2, {"timestamp": "2026-10-28T20:31:00Z", "type": "event_msg", "payload": {
-            "type": "task_complete", "error": {"message": "hit your usage limit. try again at 3:40 AM.",
-                                               "codex_error_info": "usage_limit_exceeded"}}})
-        w.tick()
-        _line(roll2, {"timestamp": "2026-10-28T20:41:00Z", "type": "event_msg", "payload": {"type": "task_started", "pad": "x" * 200}})
-        clock[0] = dt.datetime(2026, 10, 29, 3, 41, 30, tzinfo=BKK)
-        w.tick()
-        j2 = [j for j in w.state["jobs"] if j["session"] == sess2]
-        t.ok(j2 and j2[0]["status"] == "skipped", "a session already resumed by hand is not resumed again",
-             j2 and j2[0]["status"])
-
-        # --- Claude: short limit = nothing; quoted text = nothing --------------------
-        proj = home / ".claude" / "projects" / "E--x"
-        proj.mkdir(parents=True)
-        tr = proj / "s1.jsonl"
-        _line(tr, {"type": "user", "timestamp": "2026-10-28T20:40:00Z", "cwd": str(repo), "sessionId": "s1",
-                   "message": {"role": "user", "content": [{"type": "tool_result",
-                               "content": "You've hit your weekly limit · resets Nov 3, 9am <synthetic>"}]}})
-        _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:40:30Z", "cwd": str(repo), "sessionId": "s1",
-                   "message": {"model": "claude-opus-5-5", "content": [{"type": "text",
-                               "text": "Codex wrote: You've hit your weekly limit · resets Nov 3, 9am (model <synthetic>)"}]}})
-        _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:41:00Z", "cwd": str(repo), "sessionId": "s1",
-                   "message": {"model": "claude-opus-5-5", "content": [{"type": "text",
-                               "text": "Working on handoff/tasks/cad-wall.md step 3."}]}})
-        _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:42:00Z", "cwd": str(repo), "sessionId": "s1",
-                   "message": {"model": "<synthetic>", "content": [{"type": "text",
-                               "text": "You've hit your session limit · resets 5am (Asia/Bangkok)"}]}})
-        n = len(w.state["jobs"])
-        w.tick()
-        t.eq(len(w.state["jobs"]), n, "a short Claude limit or a quoted limit starts nothing")
-
-        # --- Claude weekly: hand off to Codex, rounds until done ----------------------
-        _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:43:00Z", "cwd": str(repo), "sessionId": "s1",
-                   "message": {"model": "<synthetic>", "content": [{"type": "text",
-                               "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
-        _settle(w, clock, t, lambda: any(g.get("finished") for g in w.state["goals"].values()),
-                "the handed-off work runs to an end")
-        goals = list(w.state["goals"].values())
-        g = goals[0] if goals else {}
-        t.ok(g.get("worker") == "codex" and g.get("finished") == "done" and g.get("rounds") == 1,
-             "weekly -> Codex, a second round, then done", str(g))
-        hand = marks / "codex-start-new.txt"
-        body = hand.read_text(encoding="utf-8") if hand.exists() else ""
-        t.ok("HANDOFF.md" in body and "cad-wall.md" in body and "step 3" in body,
-             "the handoff prompt names HANDOFF.md, the session's task file and its last words", body[:300])
-        t.ok("Status: done" in task.read_text(encoding="utf-8"), "the worker really edited the task file")
-
-        # --- Codex limited -> Gemini --------------------------------------------------
-        w.state["limited"]["codex"] = (clock[0] + dt.timedelta(hours=3)).isoformat()
-        task2 = repo / "handoff" / "tasks" / "next.md"
-        task2.write_text("# next\n", encoding="utf-8")
-        tr2 = proj / "s2.jsonl"
-        _line(tr2, {"type": "assistant", "timestamp": "2026-10-28T20:44:00Z", "cwd": str(repo), "sessionId": "s2",
-                    "message": {"model": "claude-opus-5-5", "content": [{"type": "text", "text": "on handoff/tasks/next.md"}]}})
-        _line(tr2, {"type": "assistant", "timestamp": "2026-10-28T20:45:00Z", "cwd": str(repo), "sessionId": "s2",
-                    "message": {"model": "<synthetic>", "content": [{"type": "text",
-                                "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
-        w.tick()
-        g2 = [g for g in w.state["goals"].values() if any("next.md" in x for x in g["tasks"])]
-        t.ok(g2 and g2[0].get("worker") == "gemini_argon",
-             "Codex limited: the handoff goes to Gemini 4 Argon (the full fallback; regular Gemini only after it, small steps)", str(g2))
-
-        # --- old notice ignored ---------------------------------------------------------
-        tr3 = proj / "s3.jsonl"
-        _line(tr3, {"type": "assistant", "timestamp": "2026-10-26T20:45:00Z", "cwd": str(repo), "sessionId": "s3",
-                    "message": {"model": "<synthetic>", "content": [{"type": "text",
-                                "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
-        n = len(w.state["goals"])
-        w.tick()
-        t.eq(len(w.state["goals"]), n, "a limit older than the history window is ignored")
-        for _ in range(100):  # let the fake workers end before the folder goes
+            # --- Codex: resume once, at reset + 60 s (all provider effects are fakes) ---
+            sess = "01a1842a-0000-7000-8000-000000000001"  # not a real session: the real one may be running
+            task.write_text("# demo\nOwner: codex:fixture\nConversation: codex " + sess + "\nBranch: main\nStatus: doing\n", encoding="utf-8")
+            roll = home / ".codex" / "sessions" / "2026" / "10" / "29" / ("rollout-2026-10-29T03-18-50-%s.jsonl" % sess)
+            roll.parent.mkdir(parents=True)
+            _line(roll, {"timestamp": "2026-10-28T20:18:51Z", "type": "session_meta",
+                         "payload": {"session_id": sess, "cwd": str(tmp)}})
+            _line(roll, {"timestamp": "2026-10-28T20:22:51.109Z", "type": "event_msg", "payload": {
+                "type": "task_complete", "error": {"message": "You’ve hit your usage limit. Upgrade to Pro "
+                                                   "or try again at 3:26 AM.",
+                                                   "codex_error_info": "usage_limit_exceeded"}}})
             w.tick()
-            if not any(j["status"] == "running" for j in w.state["jobs"]):
-                break
-            time.sleep(0.1)
+            jobs = [j for j in w.state["jobs"] if j["provider"] == "codex"]
+            t.ok(len(jobs) == 1 and jobs[0]["kind"] == "resume", "a Codex limit schedules one resume", str(jobs))
+            t.ok(jobs and jobs[0]["due"].startswith("2026-10-28T20:27:00"), "due at reset + 60 s (03:27 local)",
+                 jobs and jobs[0]["due"])
+            w.tick()
+            t.eq(len([j for j in w.state["jobs"] if j["provider"] == "codex"]), 1, "the same notice is not counted twice")
+            clock[0] = dt.datetime(2026, 10, 29, 3, 26, 30, tzinfo=BKK)
+            w.tick()
+            t.eq(jobs[0]["status"] if jobs else None, "pending", "nothing is sent before reset + 60 s")
+            clock[0] = dt.datetime(2026, 10, 29, 3, 27, 5, tzinfo=BKK)
+            _settle(w, clock, t, lambda: w.state["jobs"][0]["status"] == "done", "the resume job runs and ends")
+            sent = marks / ("codex-resume-%s.txt" % sess)
+            t.ok(sent.exists() and "usage limit" in sent.read_text(encoding="utf-8"),
+                 "the continue prompt reached Codex for that session", str(list(marks.iterdir())))
+
+            # --- resumed by hand already: skipped ----------------------------------------
+            sess2 = "01a1842a-0000-7000-8000-000000000002"
+            task.write_text("# demo\nOwner: codex:fixture\nConversation: codex " + sess2 + "\nBranch: main\nStatus: doing\n", encoding="utf-8")
+            roll2 = roll.with_name("rollout-2026-10-29T03-30-00-%s.jsonl" % sess2)
+            _line(roll2, {"timestamp": "2026-10-28T20:30:00Z", "type": "session_meta", "payload": {"session_id": sess2, "cwd": str(tmp)}})
+            _line(roll2, {"timestamp": "2026-10-28T20:31:00Z", "type": "event_msg", "payload": {
+                "type": "task_complete", "error": {"message": "hit your usage limit. try again at 3:40 AM.",
+                                                   "codex_error_info": "usage_limit_exceeded"}}})
+            w.tick()
+            _line(roll2, {"timestamp": "2026-10-28T20:41:00Z", "type": "event_msg", "payload": {"type": "task_started", "pad": "x" * 200}})
+            clock[0] = dt.datetime(2026, 10, 29, 3, 41, 30, tzinfo=BKK)
+            w.tick()
+            j2 = [j for j in w.state["jobs"] if j["session"] == sess2]
+            t.ok(j2 and j2[0]["status"] == "skipped", "a session already resumed by hand is not resumed again",
+                 j2 and j2[0]["status"])
+
+            # --- Claude: short limit = nothing; quoted text = nothing --------------------
+            proj = home / ".claude" / "projects" / "E--x"
+            proj.mkdir(parents=True)
+            tr = proj / "s1.jsonl"
+            _line(tr, {"type": "user", "timestamp": "2026-10-28T20:40:00Z", "cwd": str(repo), "sessionId": "s1",
+                       "message": {"role": "user", "content": [{"type": "tool_result",
+                                   "content": "You've hit your weekly limit · resets Nov 3, 9am <synthetic>"}]}})
+            _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:40:30Z", "cwd": str(repo), "sessionId": "s1",
+                       "message": {"model": "claude-opus-5-5", "content": [{"type": "text",
+                                   "text": "Codex wrote: You've hit your weekly limit · resets Nov 3, 9am (model <synthetic>)"}]}})
+            _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:41:00Z", "cwd": str(repo), "sessionId": "s1",
+                       "message": {"model": "claude-opus-5-5", "content": [{"type": "text",
+                                   "text": "Working on handoff/tasks/cad-wall.md step 3."}]}})
+            _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:42:00Z", "cwd": str(repo), "sessionId": "s1",
+                       "message": {"model": "<synthetic>", "content": [{"type": "text",
+                                   "text": "You've hit your session limit · resets 5am (Asia/Bangkok)"}]}})
+            n = len(w.state["jobs"])
+            w.tick()
+            t.eq(len(w.state["jobs"]), n, "a short Claude limit or a quoted limit starts nothing")
+
+            # Weekly limit must bind a specific task but never use the old unclaimed handoff path.
+            task.write_text("# demo\nOwner: claude:x\nConversation: claude s1\nBranch: main\nStatus: doing\n", encoding="utf-8")
+            _line(tr, {"type": "assistant", "timestamp": "2026-10-28T20:43:00Z", "cwd": str(repo), "sessionId": "s1",
+                       "message": {"model": "<synthetic>", "content": [{"type": "text",
+                                   "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
+            w.tick()
+            pending = list(w.state["pending_handoffs"].values())
+            t.ok(len(pending) == 1 and pending[0]["session"] == "s1" and pending[0]["task_file"] == str(task),
+                 "weekly limit binds the exact task and conversation for lease-aware dispatch", repr(pending))
+            t.ok(not any(j["kind"] == "handoff" for j in w.state["jobs"]),
+                 "weekly limit does not launch unclaimed legacy workers", repr(w.state["jobs"]))
+            t.ok("progress" not in task.read_text(encoding="utf-8"),
+                 "no worker edits task without a verified claim", "")
+
+            # Another limit binds only its own task; provider selection is tested in check_ai_watch_lease.
+            w.state["limited"]["codex"] = (clock[0] + dt.timedelta(hours=3)).isoformat()
+            task2 = repo / "handoff" / "tasks" / "next.md"
+            task2.write_text("# next\nOwner: claude:x\nConversation: claude s2\nBranch: main\nStatus: doing\n", encoding="utf-8")
+            tr2 = proj / "s2.jsonl"
+            _line(tr2, {"type": "assistant", "timestamp": "2026-10-28T20:44:00Z", "cwd": str(repo), "sessionId": "s2",
+                        "message": {"model": "claude-opus-5-5", "content": [{"type": "text", "text": "on handoff/tasks/next.md"}]}})
+            _line(tr2, {"type": "assistant", "timestamp": "2026-10-28T20:45:00Z", "cwd": str(repo), "sessionId": "s2",
+                        "message": {"model": "<synthetic>", "content": [{"type": "text",
+                                    "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
+            w.tick()
+            p2 = [x for x in w.state["pending_handoffs"].values() if x["session"] == "s2"]
+            t.ok(len(p2) == 1 and p2[0]["task_file"] == str(task2),
+                 "second limit binds only its own task without generic fallback", repr(p2))
+
+            # --- old notice ignored ---------------------------------------------------------
+            tr3 = proj / "s3.jsonl"
+            _line(tr3, {"type": "assistant", "timestamp": "2026-10-26T20:45:00Z", "cwd": str(repo), "sessionId": "s3",
+                        "message": {"model": "<synthetic>", "content": [{"type": "text",
+                                    "text": "You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)"}]}})
+            n = len(w.state["pending_handoffs"])
+            w.tick()
+            t.eq(len(w.state["pending_handoffs"]), n, "a limit older than the history window is ignored")
+            for _ in range(100):  # let the fake workers end before the folder goes
+                w.tick()
+                if not any(j["status"] == "running" for j in w.state["jobs"]):
+                    break
+                time.sleep(0.1)
