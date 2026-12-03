@@ -88,6 +88,15 @@ def child_env(entry):
     for key, value in want.items():
         if not key.startswith("_") and key not in os.environ:
             env[key] = str(value).replace("{hub}", _hub_url[0])
+    # Auto-enable Face OpenVINO (Intel NPU / iGPU) when this PC has a passing verdict saved by face_ov_autotest / face_ov_bench.
+    if "MICE_FACE_OV" not in os.environ and "MICE_HUB_URL" in want:
+        state = Path(__file__).resolve().parents[1] / ".local" / "face" / "face_openvino.json"
+        if state.is_file():
+            try:
+                if json.loads(state.read_text(encoding="utf-8")).get("use"):
+                    env["MICE_FACE_OV"] = str(Path(__file__).resolve().parents[1] / "apps" / "faces")
+            except (OSError, ValueError):
+                pass
     return env
 
 
