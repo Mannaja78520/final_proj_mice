@@ -46,6 +46,19 @@
      "tools/layout.py",
      "build"
     ]
+   },
+   {
+    "files": [
+     "AI_RULES.md",
+     "CLAUDE.md",
+     "AGENTS.md",
+     "GEMINI.md",
+     "tools/ai_brief.txt"
+    ],
+    "cmd": [
+     "python",
+     "tools/build_ai_rules.py"
+    ]
    }
   ]
  },

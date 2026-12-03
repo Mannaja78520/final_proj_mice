@@ -135,6 +135,18 @@ class AutoResolve:
                    "commit", "--no-edit", check=False).returncode == 0
 
 
+    def refresh(self, git, wt):
+        """Rebuild every generated file after the merges and commit any change. Two PRs that each
+        regenerated correctly can still leave a stale file together (PC land7 2026-12-03: AI_RULES.md
+        out of sync after #335 + #340), and a PR that missed a newer generator gets it here too."""
+        for rule in self.regenerate:
+            subprocess.run(rule["cmd"], cwd=wt, capture_output=True)
+            git("add", "-A", "--", *rule["files"], check=False)
+        if git("diff", "--cached", "--quiet", check=False).returncode:
+            git("-c", "user.name=batch-qc", "-c", "user.email=batch-qc@localhost",
+                "commit", "-q", "-m", "batch: rebuild generated files", check=False)
+
+
 class GitBatch:
     """Builds `base + PRs merged in order` in one throwaway worktree and runs the QC command there."""
 
@@ -168,6 +180,7 @@ class GitBatch:
                 self.conflicts.append(n)
             else:
                 ok.append(n)
+        self.resolve.refresh(self._git, self.wt)
         return ok
 
     def passes(self, prs):
@@ -224,6 +237,7 @@ def sync_pr(cfg, n, resolve):
     if r.returncode and not resolve.settle(git, wt):
         git("merge", "--abort", check=False)
         return False
+    resolve.refresh(git, wt)
     return git("push", "-q", "origin", "HEAD:refs/heads/" + ref, check=False).returncode == 0
 
 

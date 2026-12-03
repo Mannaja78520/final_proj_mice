@@ -138,6 +138,13 @@ def run(t):
                  repr((wt / "gen.txt").read_text()))
         finally:
             gb.cleanup()
+        gb = L.GitBatch(repo, wt, "main", [sys.executable, "qc.py"], heads, resolve=resolve)
+        try:
+            gb.build([3])                                 # no conflict at all: generated file still rebuilt
+            t.ok((wt / "gen.txt").read_text() == "rebuilt\n", "generated files are rebuilt after every batch merge",
+                 repr((wt / "gen.txt").read_text()))
+        finally:
+            gb.cleanup()
 
         # Lander: one PR at a time; the next starts only after GitHub merged the previous one.
         log, done = [], set()
