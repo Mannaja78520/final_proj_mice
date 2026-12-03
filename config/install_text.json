@@ -4,6 +4,8 @@
   "banner": "ติดตั้ง MICE บนเครื่องนี้ — ใช้เวลาประมาณ 20-40 นาทีในครั้งแรก (ขึ้นกับอินเทอร์เน็ต) เปิดหน้าต่างนี้ทิ้งไว้ ถ้าหยุดกลางทางให้รันคำสั่งเดิมอีกครั้ง มันจะทำต่อจากที่ค้าง",
   "step_preflight": "ตรวจเครื่องและอินเทอร์เน็ต",
   "step_hardware": "ดูว่าเครื่องนี้มีอะไร (CPU, RAM, การ์ดจอ) และเลือกแบบเครื่อง",
+  "step_ffmpeg": "เตรียม ffmpeg (สำหรับกล้องและวิดีโอ)",
+  "ffmpeg_get": "กำลังติดตั้ง ffmpeg...",
   "step_node": "เตรียม Node.js (สำหรับแอปของเพื่อน)",
   "step_python_env": "ติดตั้งแพ็กเกจ Python ของ MICE",
   "step_optional_packages": "ติดตั้งส่วนเสริม (ควบคุมกล้อง ฯลฯ)",
@@ -24,6 +26,7 @@
   "step_keep_awake": "ตั้งไม่ให้เครื่องหลับตอนเสียบไฟ",
   "step_autostart": "ตั้งให้ MICE เปิดเองเมื่อเปิดเครื่อง",
   "step_first_start": "เปิด MICE ครั้งแรก",
+  "step_verify": "ทดสอบการใช้งานจริงทุกส่วน (ฮับ เสียง กล้อง และเชื่อมต่อ Reconize)",
   "net_ok": "อินเทอร์เน็ตใช้ได้",
   "hw_found": "เครื่องนี้: {cpu} | RAM {ram} GB | การ์ดจอ: {gpu}",
   "hw_plan_gpu": "พบการ์ดจอ NVIDIA: จะใช้การ์ดจอเร่งความเร็ว (เสียงและ AI)",
@@ -119,12 +122,20 @@
   "friend_retry": "ต่อไม่ได้ ลองอีกครั้ง ({n}/{tries})...",
   "friend_getpython": "{app}: ต้องใช้ Python {ver} กำลังติดตั้งให้ (อาจมีหน้าต่างขอสิทธิ์ ให้กดใช่)",
   "friend_nopython": "{app}: ติดตั้ง Python {ver} ให้ไม่สำเร็จ จึงข้ามไป ลองเอง: winget install --id Python.Python.{ver} -e แล้วรันคำสั่งเดิมอีกครั้ง",
-  "hub_up_local": "MICE พร้อมแล้ว: เปิด {url} บนเครื่องนี้ (ตอนนี้ไม่มีเครือข่ายในวงเดียวกัน จึงยังเปิดจากมือถือไม่ได้)"
+  "hub_up_local": "MICE พร้อมแล้ว: เปิด {url} บนเครื่องนี้ (ตอนนี้ไม่มีเครือข่ายในวงเดียวกัน จึงยังเปิดจากมือถือไม่ได้)",
+  "friend_machine_ok": "{app}: ตั้งบัญชีเชื่อมต่อ {user} ให้ MICE เรียบร้อยแล้ว",
+  "friend_machine_failed": "{app}: ตั้งบัญชีเชื่อมต่อ {user} ไม่สำเร็จ ({why})",
+  "verify_ok": "ตรวจผ่านครบทุกส่วนแล้ว ({count} รายการ)",
+  "verify_item_ok": "  ✓ {name}",
+  "verify_item_fail": "  ✗ {name}: {why}",
+  "verify_failed": "ตรวจหลังติดตั้งไม่ผ่าน: {failures} — แก้ตามรายการด้านบนแล้วรันคำสั่งเดิมอีกครั้ง"
  },
  "en": {
   "banner": "Installing MICE on this PC. The first time takes about 20-40 minutes (depends on the internet). Keep this window open. If it stops halfway, run the same command again and it continues where it stopped.",
   "step_preflight": "Checking the PC and the internet",
   "step_hardware": "Looking at what this PC has (CPU, memory, graphics card) and choosing the kind of PC",
+  "step_ffmpeg": "Getting ffmpeg ready (for cameras and video)",
+  "ffmpeg_get": "Installing ffmpeg...",
   "step_node": "Getting Node.js ready (for the friend apps)",
   "step_python_env": "Installing the Python packages MICE needs",
   "step_optional_packages": "Installing add-ons (camera control and similar)",
@@ -145,6 +156,7 @@
   "step_keep_awake": "Keeping the PC awake while plugged in",
   "step_autostart": "Making MICE start by itself when Windows starts",
   "step_first_start": "Starting MICE for the first time",
+  "step_verify": "Verifying every component works (Hub, Voice, cameras, and Reconize bridge)",
   "net_ok": "The internet works",
   "hw_found": "This PC: {cpu} | {ram} GB memory | graphics: {gpu}",
   "hw_plan_gpu": "NVIDIA graphics card found: it will speed up voice and AI",
@@ -240,6 +252,12 @@
   "friend_retry": "Could not connect, trying again ({n}/{tries})...",
   "friend_getpython": "{app}: needs Python {ver}, installing it now (a window may ask for permission: press Yes)",
   "friend_nopython": "{app}: could not install Python {ver}, skipped. Try it yourself: winget install --id Python.Python.{ver} -e then run the same command again",
-  "hub_up_local": "MICE is ready: open {url} on this PC (there is no network at the moment, so a phone cannot open it yet)"
+  "hub_up_local": "MICE is ready: open {url} on this PC (there is no network at the moment, so a phone cannot open it yet)",
+  "friend_machine_ok": "{app}: configured machine account '{user}' for MICE",
+  "friend_machine_failed": "{app}: could not set up machine account '{user}' ({why})",
+  "verify_ok": "All post-install checks passed ({count} checks)",
+  "verify_item_ok": "  ✓ {name}",
+  "verify_item_fail": "  ✗ {name}: {why}",
+  "verify_failed": "Post-install verification failed: {failures} — fix the items above and run the same command again"
  }
 }

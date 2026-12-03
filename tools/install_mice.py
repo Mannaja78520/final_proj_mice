@@ -56,7 +56,7 @@ def build(argv=None):
                   hub_port=a.hub_port or None, task_name=a.task_name,
                   profile=a.profile, ask_profile=a.ask_profile, signin=not a.no_signin, forget_key=a.forget_key, optional=a.optional, ask_optional=a.ask_optional)
     # the code lives in <root>\mice_system; run from somewhere else (a checkout) and its parent is the root
-    root = Path(a.root) if a.root else (CODE.parent if CODE.name == config["ourFolder"] else Path(config["defaultRoot"]))
+    root = Path(a.root) if a.root else (CODE.parent if CODE.name.lower() == config["ourFolder"].lower() else Path(config["defaultRoot"]))
     # installing from a checkout that is not <root>\\mice_system: that checkout IS our folder
     ours = root / config["ourFolder"]
     ours = ours if ours.exists() else CODE

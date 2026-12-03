@@ -22,7 +22,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
-from .jobs import NO_WINDOW, session_running  # noqa: E402
+from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 
 UTC = dt.timezone.utc
 
@@ -57,7 +57,7 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
-                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None):
+                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None, pid_alive_fn=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -68,6 +68,8 @@ class LeaseDispatcher:
         self.git_fn = git_fn or self._default_git
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
+        self.pid_alive_fn = pid_alive_fn or pid_alive
+        self.state.setdefault("auto_jobs", {})
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
@@ -148,12 +150,12 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
-    def _launch(self, agent_id, task_name, prompt):
+    def _launch(self, agent_id, task_name, prompt, section="dispatch", **extra):
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         argv = self.registry.format_argv(
-            agent_id, "dispatch",
-            cwd=str(self.repo_root), log=log, prompt=prompt,
+            agent_id, section,
+            cwd=str(self.repo_root), log=log, prompt=prompt, **extra,
         )
         kwargs = {
             "cwd": str(self.repo_root),
@@ -251,3 +253,97 @@ class LeaseDispatcher:
         path.write_bytes(_append_status_note(text, L.stamp(now), owner_agent, answer).encode("utf-8"))
         self.event("UNCLEAR %s: asked %s (%s)" % (task.name, owner_agent, cid))
         return True
+
+    def fresh_resume_board(self, now=None):
+        """After a reset, start a fresh lean session for every unfinished/lost task."""
+        if not self.registry.fresh_resume or not self.tasks_dir.exists():
+            return []
+        now = now or self.now()
+        actions = []
+        for path in sorted(self.tasks_dir.glob("*.md")):
+            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+            if self.is_done(task) or task.live(now):
+                continue
+            owner_agent = self.registry.resolve(task.owner)
+            if owner_agent and self.pinger.is_available(owner_agent, now):
+                target = owner_agent
+            else:
+                cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
+                         if self.pinger.is_available(c, now)]
+                if not cands:
+                    continue
+                target = cands[0]
+            board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
+            rel = "handoff/tasks/%s.md" % task.name
+            prompt = self.registry.prompt(
+                "fresh_resume", task=task.name, task_file=rel,
+                board_line=board_line, agent=target, head=task.last_commit or "HEAD",
+            )
+            spec = self.registry.get(target) or {}
+            section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
+            self._launch(target, task.name, prompt, section=section)
+            actions.append(("fresh_resume", task.name, target))
+            self.event("FRESH_RESUME %s -> %s" % (task.name, target))
+        return actions
+
+    # ---- auto-dispatch: no human in the loop (user 2026-12-02) -------------------
+    # Codex sat idle after its 21:46 reset until the user asked (cmsg ...Y4tVYKz).
+    # Every tick: each AI that is available and under its max_parallel cap gets the
+    # next unclaimed task (board order), on the tier its task file names. The claim
+    # (lease + push) comes first, so a task is never started twice.
+
+    def task_tier(self, task):
+        tier = (task.f.get("Tier") or "").strip().lower()
+        return tier if tier in self.registry.tiers else self.registry.default_tier
+
+    def running_jobs(self):
+        """{agent: count} of auto-dispatched jobs whose process is still alive."""
+        jobs = self.state.setdefault("auto_jobs", {})
+        for name, job in list(jobs.items()):
+            if not self.pid_alive_fn(job.get("pid")):
+                jobs.pop(name)
+                self.event("AUTO_DONE %s (%s)" % (name, job.get("agent")))
+        counts = {}
+        for job in jobs.values():
+            counts[job["agent"]] = counts.get(job["agent"], 0) + 1
+        return counts
+
+    def auto_dispatch(self, now=None):
+        if not self.registry.auto_dispatch or not self.tasks_dir.exists():
+            return []
+        now = now or self.now()
+        counts = self.running_jobs()
+        jobs = self.state["auto_jobs"]
+        actions = []
+        for path in sorted(self.tasks_dir.glob("*.md")):
+            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+            if task.f.get("Queue", "").strip().lower() != "auto":
+                continue                     # only queued tasks start without a person (handoff.py queue)
+            if task.name in jobs or task.live(now) or self.is_done(task):
+                continue
+            owner = self.registry.resolve(task.owner)
+            order = ([owner] if owner else []) + self.registry.fallback_candidates(exclude=[owner] if owner else ())
+            free = [a for a in order if self.pinger.is_available(a, now)
+                    and counts.get(a, 0) < self.registry.max_parallel(a)]
+            if not free:
+                continue
+            target = free[0]
+            ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now)
+            if not ok:
+                self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
+                continue
+            tier = self.task_tier(task)
+            prompt = self.registry.prompt(
+                "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+                board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
+                agent=target, head=task.last_commit or "HEAD",
+            )
+            spec = self.registry.get(target) or {}
+            section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
+            proc = self._launch(target, task.name, prompt, section=section, tier=tier,
+                                tier_model=self.registry.tier_model(target, tier))
+            jobs[task.name] = {"agent": target, "tier": tier, "at": _iso(now), "pid": getattr(proc, "pid", None)}
+            counts[target] = counts.get(target, 0) + 1
+            actions.append(("auto_dispatch", task.name, target, tier))
+            self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
+        return actions

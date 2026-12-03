@@ -1,0 +1,124 @@
+"""Auto-dispatch: a free AI takes the next unclaimed task with no human (user 2026-12-02).
+
+Incident 2026-12-02: Codex's limit reset at 21:46 Thai time and it sat idle until the
+user asked "why does Codex have no work?". The rule: when an AI's limit resets, or it
+has no running job, the watchdog (tools/ai_watch.py -> Watcher.tick ->
+LeaseDispatcher.auto_dispatch) claims the next unclaimed task from the board, reads its
+`Tier:` line (simple|hard, config/ai_agents.json default_tier), and starts a fresh lean
+session through the vendor dispatcher with --tier. A per-AI max_parallel cap holds;
+DONE tasks and tasks under another AI's live lease are never started.
+Fakes only: clock, ping state, Popen, git, pid liveness. No AI is called.
+"""
+import datetime as dt
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "A free AI takes the next unclaimed task by itself, on the task's tier"
+SLOW = False
+
+sys.path.insert(0, str(F.CODE / "tools"))
+BKK = dt.timezone(dt.timedelta(hours=7))
+
+
+def _task(owner="", lease="", status="doing", tier="", last="aaaa1111", queue="auto"):
+    return ("# demo\n\nOwner: %s\nConversation: \nLease-until: %s\nStatus: %s\nQueue: %s\n%s"
+            "Updated: 2026-12-02 10:00 +0700\nBranch: claude/demo\nLast commit: %s\n\n## Next\n1. go\n"
+            % (owner, lease, status, queue, ("Tier: %s\n" % tier) if tier else "", last))
+
+
+class Proc:
+    n = 1000
+
+    def __init__(self):
+        Proc.n += 1
+        self.pid = Proc.n
+
+
+def run(t):
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.reset_time import ResetClock
+
+    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    t.ok(cfg.get("auto_dispatch") is True, "auto-dispatch is on in config/ai_agents.json", repr(cfg.get("auto_dispatch")))
+    for aid in ("codex", "gemini"):
+        argv = " ".join(cfg["agents"][aid]["tier_dispatch"]["argv"])
+        t.ok("--tier {tier}" in argv and "_dispatch.py" in argv, aid + " dispatches through its tool with --tier", argv)
+    watcher = (F.CODE / "tools" / "limitwatch" / "watcher.py").read_text(encoding="utf-8")
+    t.ok("self.dispatcher.auto_dispatch(now)" in watcher, "the watchdog tick runs auto-dispatch", "not wired")
+
+    cfg = json.loads(json.dumps(cfg))
+    cfg["agents"]["codex"]["max_parallel"] = 1
+    now = dt.datetime(2026, 12, 2, 21, 40, tzinfo=BKK)
+    reset = now + dt.timedelta(minutes=6)
+    far = now + dt.timedelta(hours=5)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "a-hard.md").write_text(_task(owner="codex:old", lease="2026-12-02 18:00 +0700", tier="hard"), encoding="utf-8")
+        (tasks / "b-simple.md").write_text(_task(tier="simple"), encoding="utf-8")
+        (tasks / "c-done.md").write_text(_task(owner="codex:1", status="done", last="dddd1111"), encoding="utf-8")
+        (tasks / "d-live.md").write_text(_task(owner="gemini:2", lease="2026-12-02 23:00 +0700"), encoding="utf-8")
+        (tasks / "e-default.md").write_text(_task(), encoding="utf-8")
+        (tasks / "f-old-unqueued.md").write_text(_task(queue=""), encoding="utf-8")   # one of ~90 stale files
+
+        launched, alive = [], set()
+
+        def popen(argv, **kw):
+            p = Proc()
+            alive.add(p.pid)
+            launched.append(list(argv))
+            return p
+
+        def git(*args):
+            if args[:2] == ("merge-base", "--is-ancestor"):
+                return (0, "", "") if args[2] == "dddd1111" else (1, "", "")
+            return (0, "", "")
+
+        state = {"limited": {"codex": reset.isoformat(), "gemini": far.isoformat(), "claude": far.isoformat()}}
+        reg = AgentRegistry(cfg)
+        pinger = AgentPinger(reg, ResetClock({}), root, state)
+        disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
+                               pid_alive_fn=lambda pid: pid in alive)
+
+        t.ok(disp.auto_dispatch(now) == [] and not launched, "every AI limited: nothing starts", repr(launched))
+
+        later = reset + dt.timedelta(minutes=1)          # Codex's limit resets; nobody types anything
+        got = disp.auto_dispatch(later)
+        t.ok(got == [("auto_dispatch", "a-hard", "codex", "hard")], "reset: Codex takes the next task by itself", repr(got))
+        t.ok(launched and "codex_dispatch.py" in " ".join(launched[-1]) and launched[-1][launched[-1].index("--tier") + 1] == "hard",
+             "the task's Tier: hard reaches codex_dispatch --tier", repr(launched[-1:]))
+        t.ok("--resume" not in launched[-1] and "handoff/tasks/a-hard.md" in launched[-1][-1],
+             "a fresh lean session on the task file", repr(launched[-1:]))
+        claimed = (tasks / "a-hard.md").read_text(encoding="utf-8")
+        t.ok("Owner: codex" in claimed, "the lease is claimed before the start", claimed[:120])
+
+        t.ok(disp.auto_dispatch(later) == [], "cap 1: Codex gets no second job while one runs", repr(launched))
+
+        alive.clear()                                    # Codex finished: it is idle now
+        got = disp.auto_dispatch(later + dt.timedelta(minutes=1))
+        t.ok(got == [("auto_dispatch", "b-simple", "codex", "simple")], "idle: Codex takes the next task", repr(got))
+        t.ok(launched[-1][launched[-1].index("--tier") + 1] == "simple", "Tier: simple reaches --tier", repr(launched[-1:]))
+
+        alive.clear()
+        got = disp.auto_dispatch(later + dt.timedelta(minutes=2))
+        t.ok(got == [("auto_dispatch", "e-default", "codex", "simple")], "no Tier line: default tier", repr(got))
+        alive.clear()
+        rest = disp.auto_dispatch(later + dt.timedelta(minutes=3))
+        t.ok(rest == [], "nothing queued is left: nothing starts", repr(rest))
+        names = {a[-1] for a in launched}
+        t.ok(not any("c-done" in a or "d-live" in a or "f-old" in a for a in names),
+             "done, live-lease and unqueued old tasks never start",
+             repr(names))
+
+        off = LeaseDispatcher(AgentRegistry(dict(cfg, auto_dispatch=False)), pinger, root, {"limited": {}},
+                              popen_fn=popen, git_fn=git, pid_alive_fn=lambda pid: False)
+        (tasks / "g-new.md").write_text(_task(), encoding="utf-8")
+        t.ok(off.auto_dispatch(later) == [], "auto_dispatch false: the switch turns it off", "")

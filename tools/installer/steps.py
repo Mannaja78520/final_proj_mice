@@ -20,6 +20,7 @@ from pathlib import Path
 from .context import Abort, Skip, CODE, registry
 from .addons import AddonPicker, loc
 from .gitkey import GithubKey
+from .verify import PostInstallVerifier
 
 REGISTRY = {}
 
@@ -209,6 +210,30 @@ class NodeStep(Step):
         res = self.sh([exe, "--version"])
         m = re.match(r"v(\d+)\.(\d+)", res.out.strip())
         return (int(m.group(1)), int(m.group(2))) if res.ok and m else (0, 0)
+
+
+@step
+class FfmpegStep(Step):
+    """Cameras, face watching and video links all read through ffmpeg; a new PC has none."""
+    name = "ffmpeg"
+
+    def run(self):
+        c = self.ctx
+        if not c.is_windows:
+            raise Skip("skip_not_needed")
+        if self.found():
+            raise Skip("skip_have", what="ffmpeg")
+        self.say("ffmpeg_get")
+        res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
+                       "--accept-package-agreements", "--accept-source-agreements"])
+        if not res.ok and not self.found():      # winget answers "already installed" with a failure code
+            raise Abort("tool_broken", what="ffmpeg")
+
+    def found(self):
+        base = os.environ.get("LOCALAPPDATA")
+        winget = Path(base) / "Microsoft" / "WinGet" if base else None
+        return bool(shutil.which("ffmpeg")) or bool(winget and (
+            (winget / "Links" / "ffmpeg.exe").is_file() or next(winget.glob("Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe"), None)))
 
 
 @step
@@ -550,6 +575,10 @@ class FriendApps(Step):
             self.say("skip_have", what=app["name"])
             return
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
+            if app.get("machineUser"):
+                self.ensure_machine_user(app, folder, env)
+            if app.get("id") == "reconize":
+                self.ensure_face_ov(folder, env)
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
         # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
@@ -573,6 +602,10 @@ class FriendApps(Step):
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
+        if app.get("machineUser"):
+            self.ensure_machine_user(app, folder, env)
+        if app.get("id") == "reconize":
+            self.ensure_face_ov(folder, env)
         if gen_pw is not None:
             note = c.local / ("%s_first_login.txt" % app["id"])
             note.write_text("username: admin\npassword: %s\n" % gen_pw, encoding="utf-8")
@@ -583,6 +616,20 @@ class FriendApps(Step):
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    def ensure_face_ov(self, folder, env):
+        """On Intel NPU / iGPU PCs (openvino runtime), install OpenVINO into Reconize and benchmark NPU/iGPU vs CPU once."""
+        c = self.ctx
+        prof = c.current_profile() or {}
+        if "openvino" not in (prof.get("runtimes") or []):
+            return
+        script = c.ours / "tools" / "face_ov_autotest.py"
+        if not script.is_file():
+            return
+        py = str(c.venv_python) if c.venv_python.exists() else c.python
+        self.sh([py, str(script), "--root", str(c.ours), "--friend", str(folder)],
+                cwd=c.ours, env=env, timeout=600,
+                on_line=lambda l: self.ctx.say.raw("    " + l[:90]))
 
     def ensure_node_copy(self, app, env):
         """Photobooth expects a plain (non-symlink) Node 24 copy at Dummy\\tools\\node24."""
@@ -677,6 +724,41 @@ class FriendApps(Step):
             env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
         if not probe():
             raise Abort("friend_nopython", app=app["name"], ver=ver)
+
+    def ensure_machine_user(self, app, folder, env):
+        """Provision a machine account (e.g. Reconize robot-hub) and write gitignored faces_login.json
+        so MICE's face watcher never hits 401 after a one-command install. Safe to re-run."""
+        c, mu = self.ctx, app["machineUser"]
+        user = mu["username"]
+        partner = mu["partnerKey"]
+        login_path = c.ours / mu["loginFile"]
+        existing = c.read_json(login_path)
+        cur = existing.get(partner) if isinstance(existing.get(partner), dict) else {}
+        if cur.get("username") == user and cur.get("password"):
+            return
+        script = folder / mu["script"]
+        if not script.is_file():
+            raise Abort("friend_machine_failed", app=app["name"], user=user, why="missing %s" % mu["script"])
+        venv_py = folder / mu.get("venvPython", "")
+        py = str(venv_py) if mu.get("venvPython") and venv_py.is_file() else str(c.venv_python)
+        cwd = script.parent.parent
+        res = self.sh([py, str(script), "create", "--username", user], cwd=cwd, env=env)
+        if not res.ok and (res.code == 2 or "already exists" in res.out):
+            res = self.sh([py, str(script), "reset", "--username", user], cwd=cwd, env=env)
+        pw = self._parse_machine_password(res.out) if res.ok else ""
+        if not res.ok or not pw:
+            raise Abort("friend_machine_failed", app=app["name"], user=user, why=self.tail(res, 2) or "no password returned")
+        existing[partner] = {"username": user, "password": pw}
+        c.save_json(login_path, existing)
+        self.say("friend_machine_ok", app=app["name"], user=user)
+
+    @staticmethod
+    def _parse_machine_password(text):
+        lines = [l.strip() for l in (text or "").splitlines() if l.strip()]
+        for i, line in enumerate(lines):
+            if "password" in line.lower() and i + 1 < len(lines):
+                return lines[i + 1]
+        return ""
 
     @staticmethod
     def interesting(line):
@@ -825,6 +907,25 @@ class FirstStart(Step):
             # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
             if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
                 c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
+
+
+@step
+class VerifyStep(Step):
+    name = "verify"
+
+    def run(self):
+        c = self.ctx
+        if not c.opt.start_hub:
+            raise Skip("skip_not_needed")
+        vcfg = self.cfg.get("verify") or {}
+        if not vcfg:
+            raise Skip("skip_not_needed")
+        verifier = PostInstallVerifier(c, vcfg, ffmpeg_found=FfmpegStep(c).found)
+        passed, failures = verifier.run()
+        if failures:
+            summary = "; ".join("%s (%s)" % (n, w) for n, w in failures)
+            raise Abort("verify_failed", failures=summary)
+        self.say("verify_ok", count=passed)
 
 
 def lan_ip():
