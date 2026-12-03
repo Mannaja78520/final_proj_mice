@@ -134,6 +134,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - Private transcription cache fingerprint now includes config, source code, faster-whisper version and cached model revision/size/mtime; digest constructed successfully without loading a model. Model weights were not fully hashed.
 
+- Real read-only Desktop status probe: app connector reports this conversation active; independent local codex app-server thread/read for the same ID returns notLoaded. No new thread or prompt, own probe process terminated. `notLoaded` is not evidence of idle; a supported shared-status bridge is needed before safe external watcher resume.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
