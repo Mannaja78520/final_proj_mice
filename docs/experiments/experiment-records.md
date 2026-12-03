@@ -2475,6 +2475,12 @@ Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026
 - Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
 
 
+## 2026-12-04 NUC every model on every chip (average, lowest, highest)
+- Setup: Core Ultra 7 155H, one job at a time. `2026-12-03_nuc/bench_all.py <MICE> face stt llm`, then `plot_all.py`.
+- Raw: `2026-12-03_nuc/bench_nuc.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
+- Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
+- Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
+
 ## fresh-resume-1202: Input tokens per resume (2026-12-02)
 - Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
 - Old (resumed transcript): 83,974 chars (~20,993 tokens).
