@@ -19,6 +19,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Speech is heard again on a new install — `install`
+  - *Problem:* a new install got PyAV 19 and every transcription failed (metadata_errors).
+  - *Method:* requirements keep PyAV below 19.
 - The hub no longer restarts while all apps are running; the installer adds ffmpeg for cameras — `install`
   - *Problem:* on a 16 GB NUC the hub was restarted (closing every app) when voice, Ollama and friend apps passed 4096 MB; cameras showed no picture without ffmpeg.
   - *Method:* the memory limit rises to 75% of the PC's RAM; a new install step adds ffmpeg.
