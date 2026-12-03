@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Shared QC remains active (batch 28204 and QC 46384). Validate bounded camera alignment windows from cached PCM and map existing comparison baselines while waiting. Guarded fallback standalone fake checks passed; remaining watcher blocker is reliable provider activity and lifecycle integration.
+Shared QC still active (batch 28204 moved to QC 63448). Camera/audio checks and baseline mapping prepared; private review-index.html links the evidence. Ready to claim isolated smoke window once shared QC releases. Guarded fallback standalone fake checks passed; remaining watcher blocker is reliable provider activity and lifecycle integration.
 
 Wait for the requested quiet window for one 4.46-second isolated CPU MICE transcription smoke test (5-minute budget). Watcher remains OFF/WIP; production state now accurately records two dead jobs as unknown. Do not stop batch QC, live Voice or VM, and do not move hardware.
 
