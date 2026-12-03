@@ -107,7 +107,7 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 - Real read-only Desktop status probe: app connector reports this conversation active; independent local codex app-server thread/read for the same ID returns notLoaded. No new thread or prompt, own probe process terminated. `notLoaded` is not evidence of idle; a supported shared-status bridge is needed before safe external watcher resume.
 - Watcher registry currently names `gemini-4-neon-high`, while config/ai_model_tiers.json hard tier names `gemini-4-neon-medium`; reconcile model routing to the existing single source before enabling real fallback. No global model settings were changed.
 - Read-only lookup against this Desktop conversation’s actual rollout found the named rl-video-1203 task in its correct worktree (1/1); no prompt or dispatch. Other transcript histories and status/activity verification remain unproven.
-- `qc/checks/check_ai_fallback.py` still targets legacy unclaimed handoff and lock behavior; it needs equivalent regression coverage under the scoped tracker before any full QC or promotion. No tests disabled or passed by assumption.
+- The old fallback checks were replaced by guarded three-AI fixture coverage per Dec 2 rules. Shared QC and sabotage still pending.
 
 - WIP watcher now records one explicit wait reason if a handoff lifecycle tracker is missing (fake check: 1 notice, 0 dispatch). No provider adapter, live watcher or shared QC run yet.
 
@@ -126,6 +126,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 - Long limits with a known reset can queue the same original conversation if handoff never occurs. A tracked reassignment supersedes that queued resume. Standalone fake coverage: fallback 18/18, lease 57/57; this does not establish production provider integration.
 
 - Camera diagnostic added 108 measured windows across 36 pairs; max local residual 0.10 s, some low peaks. Midpoint stills inspected 24/24; CMU 21:22 target dancer partially occluded in glass-wall view. Matching old audio independently rehashed for Come and Entaneer only; old R4 deliverable is MPC. No full-time sync or model run.
+
+- Old defect review: Entaneer raised-arm observation visible near the provisional song time; Come overhead appears at nearby repeated poses, not at the provisional exact event. Four single-frame CMU group tracking seeds recorded for review. No new RL scores.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
