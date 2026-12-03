@@ -2448,6 +2448,39 @@ Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.healt
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+
+## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
+
+Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.
+Scoped QC (`python qc/run_qc.py --quiet installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed in 91.1 s (against fake servers/hub).
+Sabotage (`python tools/sabotage.py`): `extensions` 2/2 caught (guest filter disabled; web apps dropped from `EXT`), `installer` 1/1 caught (`ApoeAdapter` 8121->8131 env migration disabled).
+Verdict: green against fakes and sabotage proofs; real NUC re-install and physical touchscreen TV click-through remain to be verified after merge.
+
+## 2026-12-03 Real NUC (155H, DESKTOP-KJ6BUUF): NPU, iGPU and CPU, against the laptop
+
+Setup: Core Ultra 7 155H, Intel iGPU + AI Boost NPU, 15.5 GB, no NVIDIA, OpenVINO 2026.5.0, main a352746, Hub and partner apps running idle, one measurement at a time.
+Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026-12-03_nuc/` (script + JSON); STT verdict `.local/voice/stt_openvino.json`, face verdict `.local/face/face_openvino.json`.
+
+| model, warm p50 / p95 ms | NUC iGPU | NUC NPU | NUC CPU ORT | laptop iGPU | laptop NPU | laptop CPU ORT |
+|---|---|---|---|---|---|---|
+| det_10g 320 | 3.9 / 4.6 | 32.7 / 37.3 | 15.7 / 18.2 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 |
+| det_10g 640 | 12.5 / 14.4 | 131.2 / 143.0 | 49.5 / 52.4 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 |
+| w600k_r50 112 | 7.8 / 9.5 | 6.1 / 8.0 | 76.8 / 82.7 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 |
+
+- Face autotest (4 camera variants of a 6-face picture, detection + recognition): iGPU det + NPU embed 53.1 ms, NPU all 81.4, iGPU all 57.2, ORT CPU 967.6. The old script timed all 5 models and ranked by chip, and chose NPU all; fixed (`pick`).
+- Thai hearing (6 clips): iGPU beam 5 sim 0.984, 2.90 s/clip (laptop 2.92); beam 1 2.51; NPU 2.68; CPU int8 5.05 (laptop 7.10). Live /transcribe on openvino:GPU 2.09-2.15 s (first 8.3 s with load; laptop 2.03-2.14).
+- Answer model typhoon25-4b (Ollama): iGPU write 10-12.5 tok/s, CPU 12 tok/s; first prompt of 535 tokens iGPU 2.3 s, CPU 6.4 s; later 0.3 s. `ai_latency` warm first word 0.14 s, whole answer 2.1 s (laptop RTX: 0.02-0.03 s and 0.2 s).
+- Verdict: iGPU/NPU choices on the NUC are right for hearing and the answer model. NOT used: Face_Regonize main has no OpenVINO hook (laptop-only branch), so Reconize still runs on the CPU.
+- Apps opened: Studio, Voice, TV, Gacha, AI work (login), Cameras (none connected), Help, All-Jao (page + game), APOE card, Reconize login, Photobooth health 200 after pointing the card back at Photobooth/Main/app; booth screen says "not paired" until paired on this PC.
+- Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
+
+
+## 2026-12-04 NUC every model on every chip (average, lowest, highest)
+- Setup: Core Ultra 7 155H, one job at a time. `2026-12-03_nuc/bench_all.py <MICE> face stt llm`, then `plot_all.py`.
+- Raw: `2026-12-03_nuc/bench_nuc.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
+- Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
+- Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
+
 ## fresh-resume-1202: Input tokens per resume (2026-12-02)
 - Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
 - Old (resumed transcript): 83,974 chars (~20,993 tokens).
@@ -2478,6 +2511,25 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Every app by every way in, and what a silent friend app costs (laptop, real friend apps)
+
+Setup: laptop, Windows 11, spare hub on port 8742 (`main.py --port`, own password and app-list files), All-Jao Games, Photobooth, Photobooth APOE and Reconize installed and started by the hub. Edge headless through Playwright. A VM install test ran on the same PC. "Phone" = 360 px touch by the PC's network address from the same PC, not a second device.
+Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
+
+| route | before (s) | after, first (s) | after, asked again within 1 s (s) |
+| --- | --- | --- | --- |
+| `/api/partners` | 4.015, 4.010 | 0.465 | 0.011 |
+| `/api/partners/health?id=photobooth` | 5.016, 5.016 | 0.159 | 0.009 |
+| `/api/partners/health?id=reconize` | 5.014, 5.036 | 0.462 | 0.010 |
+
+Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
+Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
+Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Final code (2026-12-04, 11 apps, Reconize left out because a full QC was using the PC; it passed 6 of 6 on 2026-12-03): 72 of 76 ways; the 4 were Voice answering 401 to its own model warm-up for a person not signed in, which is its rule, and the checker now says so. One app by itself (`--alone`, 6 apps) opened with its page.
+Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/mice-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
+Not the hub: a browser process that has just started held every page about 11 s on this laptop (4 of 4 cold starts; 0.7 s with `--no-proxy-server`, 1.5 s after 15 s idle; the hub answered other callers in under 0.3 s meanwhile). Windows "automatically detect settings" (proxy search) is on. A kiosk PC that opens its browser at start-up should have it off.
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
 
 ## 2026-12-03 Why one AI looked faster, and a light QC lane (fast-lane-qc-1203, PC)
 

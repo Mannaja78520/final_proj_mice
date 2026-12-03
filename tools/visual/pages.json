@@ -324,7 +324,7 @@
   "^this PC$",
   "^(or use the|view buttons|stays|pause|only where you want the robot to stand still\\.|monitor|live)$",
   "\\.yaml$",
-  "(Nong Studio|All-Jao Games|Photobooth|A Place on earth|Google Sheet)$",
+  "(Nong Studio|All-Jao Games|Photobooth( APOE)?|A Place on earth|Google Sheet)$",
   "^[\u00b7\\s]*CPU\\b",
   "^Sources:$",
   "COMMANDS\\.md",

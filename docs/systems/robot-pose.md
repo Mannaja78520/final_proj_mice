@@ -37,7 +37,7 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 
 - nothing
 
-## Checks that test it (8)
+## Checks that test it (9)
 
 - `check_face_openvino`
 - `check_qc_parallel`
@@ -47,5 +47,6 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 - `check_stt_openvino`
 - `check_voice_bench`
 - `check_voice_faq_speed`
+- `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_face_openvino check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_stt_openvino check_voice_bench check_voice_faq_speed`
+Run them: `python qc/run_qc.py --no-build check_face_openvino check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_stt_openvino check_voice_bench check_voice_faq_speed check_ways_in`
