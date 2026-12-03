@@ -289,9 +289,8 @@ def run(t):
              "the first admin password Reconize prints is saved for the user")
         pb_idx = next((i for i, c in enumerate(flat) if "install-main.ps1" in c), None)
         pb_pw = (runner.stdins[pb_idx] or "").strip() if pb_idx is not None else ""
-        pb_note = ctx.local / "photobooth_first_login.txt"
-        t.ok(pb_idx is not None and len(pb_pw) >= 12 and pb_note.exists() and pb_pw in pb_note.read_text(encoding="utf-8"),
-             "Photobooth gets a 12+ char admin password on stdin and saves it for the user", repr((pb_idx, len(pb_pw))))
+        t.ok(pb_idx is not None and not pb_pw and "-AdminPasswordStdin" not in flat[pb_idx],
+             "Photobooth gets no generated password: its script sets the factory login admin / admin123 itself", repr((pb_idx, pb_pw)))
         t.ok(any("Photobooth" in c and "--depth" not in c for c in flat if "clone" in c),
              "Photobooth is cloned with full tags so -Release finds its annotated tag")
         t.ok((ctx.root / "Photobooth" / "Dummy" / "tools" / "node24").is_dir(),
