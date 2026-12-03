@@ -2533,3 +2533,9 @@ Verdict: works on the laptop. Not tested: a real second device, the NUC, real ca
 - GPU+GPU vs GPU+NPU alone: mean 13.7 vs 18.9 ms; process RAM 1333 vs 941 MB; GPU memory 341 vs 70 MB (+98 MB NPU); CPU 1.0 vs 0.4 %; capacity 104.5 vs 126.6 steps/s (20 vs 25 cameras at 5 fps, 6 vs 8 at 15 fps).
 - With Thai speech running on the GPU: GPU+GPU 16.6 ms (p95 29.6), GPU+NPU 23.0 ms (p95 32.4).
 - Verdict: GPU+NPU for RAM and camera count; GPU+GPU for lowest delay of one camera. Not tested with real video or in the app.
+
+## 2026-12-04 NUC with the laptop's test pack: faces (126 people), speech apps alone and together
+- Face: `facetest.py` from the pack (780 pictures, 3 looks each), every detect x recognise chip pair; counts and times only in `2026-12-03_nuc/face_nuc.json`. All 16 pairs: 126 of 126 registered photos named right and the same names as the app's own CPU way on 780 of 780; largest score gap 0.015. Mean ms: APP+APP 147.0, GPU+GPU 8.6, GPU+NPU 10.1, NPU+NPU 39.2.
+- Speech apps together (`tools/perf_load.py` 30 s, voice+stt+llm; face left out, no Reconize login; `load_nuc.json`): STT median 3.25 -> 6.20 s, LLM 3.40 -> 9.48 s, voice answer p95 1.7 -> 9.3 s.
+- Voice latency (`tools/ai_latency.py --rounds 3`, `latency_nuc.json`): warm first word 0.12 s, whole answer 1.77 s median.
+- Verdict: face GPU+GPU or GPU+NPU; running the voice apps at once is 2-3x slower on this NUC. Same eight speech clips as the pack (byte-identical). Laptop comparison pending.

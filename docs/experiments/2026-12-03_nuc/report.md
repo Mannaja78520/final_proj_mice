@@ -9,6 +9,7 @@
 | Model only: face recognise 112 | GPU 5.9 ms |
 | Model only: detect 320 + recognise | GPU + GPU 11.1 ms |
 | Model only: detect 640 + recognise | GPU + GPU 20.3 ms |
+| Real pictures: one picture through Reconize's engine | GPU+GPU 8.6 ms |
 | Thai hearing, one clip | GPU OpenVINO beam 1 2594.0 ms |
 | Answer model, whole answer | GPU 3292.3 ms |
 | Cameras' share: most face steps a second | GPU+NPU 126.6 steps/s |
@@ -21,6 +22,22 @@
 
 | PC | pair | registered photos named right | same names as the app's own way | largest score gap |
 |---|---|---|---|---|
+| nuc | APP+APP | 126 of 126 | 780 of 780 | 0.0 |
+| nuc | APP+CPU | 126 of 126 | 780 of 780 | 0.0 |
+| nuc | APP+GPU | 126 of 126 | 780 of 780 | 0.0017 |
+| nuc | APP+NPU | 126 of 126 | 780 of 780 | 0.0004 |
+| nuc | CPU+APP | 126 of 126 | 780 of 780 | 0.0002 |
+| nuc | CPU+CPU | 126 of 126 | 780 of 780 | 0.0002 |
+| nuc | CPU+GPU | 126 of 126 | 780 of 780 | 0.0015 |
+| nuc | CPU+NPU | 126 of 126 | 780 of 780 | 0.0005 |
+| nuc | GPU+APP | 126 of 126 | 780 of 780 | 0.0149 |
+| nuc | GPU+CPU | 126 of 126 | 780 of 780 | 0.0149 |
+| nuc | GPU+GPU | 126 of 126 | 780 of 780 | 0.0149 |
+| nuc | GPU+NPU | 126 of 126 | 780 of 780 | 0.015 |
+| nuc | NPU+APP | 126 of 126 | 780 of 780 | 0.0028 |
+| nuc | NPU+CPU | 126 of 126 | 780 of 780 | 0.0028 |
+| nuc | NPU+GPU | 126 of 126 | 780 of 780 | 0.0026 |
+| nuc | NPU+NPU | 126 of 126 | 780 of 780 | 0.0029 |
 
 ## Model only: face detect 320 (ms, lower is better)
 
@@ -90,6 +107,27 @@
 | nuc | NPU + CPU | 174.3 | 160.5 | 225.0 | 64.5 |
 | nuc | NPU + CPU onnxruntime | 348.7 | 337.8 | 366.2 | 28.4 |
 | nuc | CPU onnxruntime + CPU onnxruntime | 512.2 | 408.2 | 613.4 | 205.2 |
+
+## Real pictures: one picture through Reconize's engine (ms, lower is better)
+
+| PC | chip | average | lowest | highest | spread |
+|---|---|---|---|---|---|
+| nuc | GPU+GPU | 8.6 | 5.8 | 33.4 | 27.6 |
+| nuc | GPU+NPU | 10.1 | 6.0 | 33.0 | 27.0 |
+| nuc | GPU+CPU | 17.4 | 6.3 | 106.8 | 100.5 |
+| nuc | APP+GPU | 22.9 | 19.6 | 58.3 | 38.7 |
+| nuc | APP+NPU | 23.8 | 19.3 | 63.0 | 43.7 |
+| nuc | CPU+NPU | 29.2 | 23.4 | 75.8 | 52.4 |
+| nuc | CPU+GPU | 29.3 | 25.5 | 79.5 | 54.0 |
+| nuc | CPU+CPU | 34.1 | 24.5 | 123.6 | 99.1 |
+| nuc | NPU+NPU | 39.2 | 36.8 | 61.8 | 25.1 |
+| nuc | GPU+APP | 39.5 | 8.8 | 260.2 | 251.4 |
+| nuc | APP+CPU | 40.5 | 19.1 | 251.2 | 232.1 |
+| nuc | NPU+GPU | 41.1 | 37.4 | 72.0 | 34.5 |
+| nuc | NPU+CPU | 49.1 | 37.6 | 138.5 | 100.9 |
+| nuc | CPU+APP | 65.6 | 39.7 | 315.1 | 275.5 |
+| nuc | NPU+APP | 86.7 | 63.0 | 351.3 | 288.4 |
+| nuc | APP+APP | 147.0 | 57.3 | 794.5 | 737.3 |
 
 ## Thai hearing, one clip (ms, lower is better)
 
