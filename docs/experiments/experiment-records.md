@@ -2500,3 +2500,5 @@ Desktop activity read-only probe: the Codex app connector reported this task con
 2026-12-03 production watcher state reconciliation: with stop flag present, no watcher process, and both recorded PIDs absent, only jobs `12030241-a2d6` and `12030241-b80e` were changed from running to unknown. Original bytes saved as `_out/ai_watch/state.before-stale-reconcile-20261203-113700.json`; object comparison verified all other values unchanged. `python tools/ai_watch.py status --all` displayed OFF and both unknown. No watcher or worker was started. This corrects status only; automated recovery remains unverified.
 
 Current Desktop rollout read-only lookup: the recent transcript contained one named task, `rl-video-1203.md`, and exact conversation/branch lookup returned this task worktree (1/1). No user prompt or worker was sent. This proves discovery for this saved transcript only; a long or different transcript, activity detection and actual dispatch remain unverified.
+
+Extracted-file inventory check: 354 ledger paths were unique (354/354), all existed, and none was header-only. This was a stat check, not a second segment-content hash or transcription.

@@ -40,7 +40,7 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 | _out/rl-video-1203/voice-isolated/alignment-candidates.json | camera and song timing candidates | doing | 24 computed; ambiguous peaks not accepted | private |
 | _out/rl-video-1203/voice-isolated/alignment-window-checks.json | fixed three-window timing evidence | done | 24 candidates assessed; not human-reviewed | private |
 | _out/rl-video-1203/voice-isolated/timing-preflight.md | readable timing candidate report | done | 24 rows generated from evidence; not accepted as ground truth | private |
-| _out/rl-video-1203/voice-isolated/audio-file-ledger.csv | individual extracted audio paths and hashes | done | 354 rows, 30 extraction receipts | private |
+| _out/rl-video-1203/voice-isolated/audio-file-ledger.csv | individual extracted audio paths and hashes | done | 354 unique files exist/nonempty; content not rehashed | private |
 | _out/rl-video-1203/voice-isolated/validate_alignment.py | fixed-window timing evidence helper | done | 24/24 candidate windows computed | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | lazy CPU models; service not started | private |
