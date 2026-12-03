@@ -110,8 +110,7 @@ class AloneMode:
         back to the same page. It shows only while a hub runs on this PC, and
         goes there (user 2026-12-03). Added in front of /mice-ui.js."""
         hub = peers.peers(app="hub", skip_port=self.port)
-        return ("window.MICE_ALONE=%s;
-" % json.dumps(
+        return ("window.MICE_ALONE=%s;\n" % json.dumps(
             {"home": hub[0]["url"].rstrip("/") + "/" if hub else ""})).encode()
 
     # ------------------------------------------------------ the neighbours
