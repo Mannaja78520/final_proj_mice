@@ -14,7 +14,7 @@
   // Order the steps run in. Each name is a class in tools/installer/steps.py.
   // A step first looks at the disk, so a finished one is skipped (safe to re-run).
   "steps": ["preflight", "hardware", "node", "ffmpeg", "python_env", "optional_packages", "ollama", "models",
-            "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start"],
+            "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start", "verify"],
   // These only warn when they fail: the hub is still installed and usable without them.
   // a step that ends with one of these words is shown as "already installed (checked)", not as skipped (user 2026-12-02: "skipped" read as "not done")
   "haveKeys": ["skip_have", "skip_done"],
@@ -81,6 +81,9 @@
       "folder": "Face_Regonize", "needs": ["python", "node"], "needsPython": "3.13",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-windows.ps1",
                 "-Mode", "{faceMode}"],
+      "machineUser": { "username": "robot-hub", "script": "backend/scripts/manage_machine_user.py",
+                       "venvPython": "backend/.venv/Scripts/python.exe",
+                       "loginFile": "main_python/faces_login.json", "partnerKey": "reconize" },
       "approxGB": 2.0, "secretNote": "Reconize prints its new admin password ONCE during setup" },
     { "id": "all-jao", "name": "All-Jao Games", "repo": "https://github.com/Kittifirst/All-Jao-Games.git",
       "folder": "All-Jao-Games", "needs": ["node"],
@@ -119,5 +122,19 @@
   "shortcuts": { "hub": "MICE Hub", "remove": ["MICE Hub page.url", "MICE stop.lnk", "MICE update.lnk"] },
 
   // Ports the first-start check looks at.
-  "hubPort": 8642
+  "hubPort": 8642,
+
+  // Post-install verification (tools/installer/verify.py): every core page, voice/STT runtime,
+  // ffmpeg and the Reconize->MICE bridge must actually pass before install claims success.
+  "verify": {
+    "hubPages": ["/", "/help", "/studio", "/tv", "/gacha"],
+    "pythonImports": ["av", "faster_whisper", "edge_tts", "serial", "requests", "numpy"],
+    "facesWatcher": {
+      "partner": "reconize",
+      "startPath": "/api/faces/start",
+      "healthUrl": "http://127.0.0.1:8769/health",
+      "waitSeconds": 45
+    },
+    "timeoutSeconds": 8
+  }
 }
