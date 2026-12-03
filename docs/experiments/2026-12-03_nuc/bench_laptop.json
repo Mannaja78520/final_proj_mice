@@ -1,0 +1,863 @@
+{
+ "pc": {
+  "label": "laptop",
+  "date": "2026-12-04",
+  "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+  "cores": 24,
+  "openvino": {
+   "CPU": "Intel(R) Core(TM) Ultra 9 275HX",
+   "GPU.0": "Intel(R) Graphics (iGPU)",
+   "GPU.1": "NVIDIA GeForce RTX 5070 Ti Laptop GPU (dGPU)",
+   "NPU": "Intel(R) AI Boost"
+  },
+  "nvidia": "NVIDIA GeForce RTX 5070 Ti Laptop GPU, 621.40"
+ },
+ "face_model_ms": {
+  "detect 320 | CPU onnxruntime": {
+   "n": 200,
+   "mean": 32.96,
+   "min": 25.15,
+   "p50": 31.44,
+   "p95": 43.93,
+   "max": 54.13
+  },
+  "detect 320 | CUDA onnxruntime": {
+   "n": 200,
+   "mean": 13.43,
+   "min": 10.96,
+   "p50": 12.5,
+   "p95": 19.32,
+   "max": 25.86
+  },
+  "detect 320 | CPU": {
+   "n": 200,
+   "mean": 20.14,
+   "min": 15.53,
+   "p50": 20.17,
+   "p95": 22.95,
+   "max": 23.46
+  },
+  "detect 320 | GPU.0": {
+   "n": 200,
+   "mean": 4.77,
+   "min": 4.37,
+   "p50": 4.71,
+   "p95": 5.17,
+   "max": 6.34
+  },
+  "detect 320 | GPU.1": {
+   "n": 200,
+   "mean": 7.83,
+   "min": 7.58,
+   "p50": 7.77,
+   "p95": 8.3,
+   "max": 8.92
+  },
+  "detect 320 | NPU": {
+   "n": 200,
+   "mean": 29.2,
+   "min": 28.59,
+   "p50": 29.13,
+   "p95": 29.89,
+   "max": 31.81
+  },
+  "detect 640 | CPU onnxruntime": {
+   "n": 200,
+   "mean": 58.86,
+   "min": 47.95,
+   "p50": 55.67,
+   "p95": 75.22,
+   "max": 98.39
+  },
+  "detect 640 | CUDA onnxruntime": {
+   "n": 200,
+   "mean": 9.17,
+   "min": 5.79,
+   "p50": 7.53,
+   "p95": 22.08,
+   "max": 37.31
+  },
+  "detect 640 | CPU": {
+   "n": 200,
+   "mean": 64.98,
+   "min": 55.45,
+   "p50": 64.56,
+   "p95": 73.44,
+   "max": 77.33
+  },
+  "detect 640 | GPU.0": {
+   "n": 200,
+   "mean": 13.32,
+   "min": 12.74,
+   "p50": 13.24,
+   "p95": 14.25,
+   "max": 15.48
+  },
+  "detect 640 | GPU.1": {
+   "n": 200,
+   "mean": 24.23,
+   "min": 23.12,
+   "p50": 24.03,
+   "p95": 25.46,
+   "max": 36.93
+  },
+  "detect 640 | NPU": {
+   "n": 130,
+   "mean": 115.93,
+   "min": 114.95,
+   "p50": 116.0,
+   "p95": 116.43,
+   "max": 116.73
+  },
+  "recognise 112 | CPU onnxruntime": {
+   "n": 200,
+   "mean": 55.78,
+   "min": 44.77,
+   "p50": 52.69,
+   "p95": 75.51,
+   "max": 96.05
+  },
+  "recognise 112 | CUDA onnxruntime": {
+   "n": 200,
+   "mean": 6.66,
+   "min": 4.73,
+   "p50": 6.16,
+   "p95": 11.85,
+   "max": 16.69
+  },
+  "recognise 112 | CPU": {
+   "n": 200,
+   "mean": 35.62,
+   "min": 30.71,
+   "p50": 35.2,
+   "p95": 39.82,
+   "max": 41.17
+  },
+  "recognise 112 | GPU.0": {
+   "n": 200,
+   "mean": 6.46,
+   "min": 6.1,
+   "p50": 6.29,
+   "p95": 7.38,
+   "max": 9.13
+  },
+  "recognise 112 | GPU.1": {
+   "n": 200,
+   "mean": 26.74,
+   "min": 26.33,
+   "p50": 26.72,
+   "p95": 27.0,
+   "max": 27.22
+  },
+  "recognise 112 | NPU": {
+   "n": 200,
+   "mean": 5.16,
+   "min": 4.71,
+   "p50": 4.91,
+   "p95": 6.72,
+   "max": 9.98
+  }
+ },
+ "face_failed": {},
+ "face_step_ms": {
+  "CPU onnxruntime + CPU onnxruntime": {
+   "n": 15,
+   "mean": 408.94,
+   "min": 352.63,
+   "p50": 403.8,
+   "p95": 454.23,
+   "max": 456.02
+  },
+  "CPU onnxruntime + CUDA onnxruntime": {
+   "n": 98,
+   "mean": 61.57,
+   "min": 43.77,
+   "p50": 56.95,
+   "p95": 86.58,
+   "max": 172.4
+  },
+  "CPU onnxruntime + CPU": {
+   "n": 37,
+   "mean": 163.21,
+   "min": 141.95,
+   "p50": 164.31,
+   "p95": 182.16,
+   "max": 182.93
+  },
+  "CPU onnxruntime + GPU.0": {
+   "n": 123,
+   "mean": 49.03,
+   "min": 37.62,
+   "p50": 45.75,
+   "p95": 64.41,
+   "max": 102.09
+  },
+  "CPU onnxruntime + GPU.1": {
+   "n": 96,
+   "mean": 62.79,
+   "min": 55.45,
+   "p50": 59.74,
+   "p95": 77.83,
+   "max": 89.55
+  },
+  "CPU onnxruntime + NPU": {
+   "n": 123,
+   "mean": 48.85,
+   "min": 39.77,
+   "p50": 46.75,
+   "p95": 62.47,
+   "max": 68.3
+  },
+  "CUDA onnxruntime + CPU onnxruntime": {
+   "n": 67,
+   "mean": 89.71,
+   "min": 74.08,
+   "p50": 85.44,
+   "p95": 112.01,
+   "max": 207.75
+  },
+  "CUDA onnxruntime + CUDA onnxruntime": {
+   "n": 200,
+   "mean": 21.59,
+   "min": 15.71,
+   "p50": 20.11,
+   "p95": 33.77,
+   "max": 44.37
+  },
+  "CUDA onnxruntime + CPU": {
+   "n": 93,
+   "mean": 64.55,
+   "min": 57.42,
+   "p50": 64.05,
+   "p95": 71.64,
+   "max": 77.62
+  },
+  "CUDA onnxruntime + GPU.0": {
+   "n": 200,
+   "mean": 22.91,
+   "min": 18.82,
+   "p50": 22.08,
+   "p95": 29.97,
+   "max": 33.57
+  },
+  "CUDA onnxruntime + GPU.1": {
+   "n": 145,
+   "mean": 41.49,
+   "min": 38.67,
+   "p50": 40.46,
+   "p95": 46.99,
+   "max": 53.38
+  },
+  "CUDA onnxruntime + NPU": {
+   "n": 200,
+   "mean": 24.9,
+   "min": 20.57,
+   "p50": 24.14,
+   "p95": 30.8,
+   "max": 36.76
+  },
+  "CPU + CPU onnxruntime": {
+   "n": 42,
+   "mean": 145.91,
+   "min": 124.47,
+   "p50": 145.73,
+   "p95": 164.76,
+   "max": 182.26
+  },
+  "CPU + CUDA onnxruntime": {
+   "n": 189,
+   "mean": 31.75,
+   "min": 24.9,
+   "p50": 29.8,
+   "p95": 47.59,
+   "max": 107.7
+  },
+  "CPU + CPU": {
+   "n": 112,
+   "mean": 53.85,
+   "min": 48.91,
+   "p50": 52.91,
+   "p95": 60.57,
+   "max": 64.44
+  },
+  "CPU + GPU.0": {
+   "n": 200,
+   "mean": 27.93,
+   "min": 22.75,
+   "p50": 27.7,
+   "p95": 31.89,
+   "max": 34.03
+  },
+  "CPU + GPU.1": {
+   "n": 104,
+   "mean": 58.11,
+   "min": 51.35,
+   "p50": 58.28,
+   "p95": 63.08,
+   "max": 64.79
+  },
+  "CPU + NPU": {
+   "n": 178,
+   "mean": 33.71,
+   "min": 27.45,
+   "p50": 33.17,
+   "p95": 38.62,
+   "max": 41.35
+  },
+  "GPU.0 + CPU onnxruntime": {
+   "n": 96,
+   "mean": 62.91,
+   "min": 50.3,
+   "p50": 61.13,
+   "p95": 81.36,
+   "max": 90.31
+  },
+  "GPU.0 + CUDA onnxruntime": {
+   "n": 200,
+   "mean": 13.77,
+   "min": 10.23,
+   "p50": 12.34,
+   "p95": 26.8,
+   "max": 35.71
+  },
+  "GPU.0 + CPU": {
+   "n": 143,
+   "mean": 42.02,
+   "min": 38.17,
+   "p50": 41.51,
+   "p95": 46.28,
+   "max": 47.89
+  },
+  "GPU.0 + GPU.0": {
+   "n": 200,
+   "mean": 11.65,
+   "min": 10.69,
+   "p50": 11.45,
+   "p95": 13.25,
+   "max": 14.71
+  },
+  "GPU.0 + GPU.1": {
+   "n": 184,
+   "mean": 32.68,
+   "min": 31.5,
+   "p50": 32.72,
+   "p95": 33.29,
+   "max": 33.95
+  },
+  "GPU.0 + NPU": {
+   "n": 200,
+   "mean": 10.68,
+   "min": 9.67,
+   "p50": 10.31,
+   "p95": 12.44,
+   "max": 15.67
+  },
+  "GPU.1 + CPU onnxruntime": {
+   "n": 71,
+   "mean": 84.51,
+   "min": 56.19,
+   "p50": 82.89,
+   "p95": 117.26,
+   "max": 125.7
+  },
+  "GPU.1 + CUDA onnxruntime": {
+   "n": 200,
+   "mean": 15.68,
+   "min": 12.61,
+   "p50": 14.82,
+   "p95": 19.72,
+   "max": 38.91
+  },
+  "GPU.1 + CPU": {
+   "n": 117,
+   "mean": 51.74,
+   "min": 40.47,
+   "p50": 46.36,
+   "p95": 82.38,
+   "max": 99.28
+  },
+  "GPU.1 + GPU.0": {
+   "n": 200,
+   "mean": 16.22,
+   "min": 14.36,
+   "p50": 15.59,
+   "p95": 17.29,
+   "max": 33.25
+  },
+  "GPU.1 + GPU.1": {
+   "n": 172,
+   "mean": 34.89,
+   "min": 34.35,
+   "p50": 34.84,
+   "p95": 35.5,
+   "max": 36.24
+  },
+  "GPU.1 + NPU": {
+   "n": 200,
+   "mean": 15.75,
+   "min": 13.94,
+   "p50": 15.75,
+   "p95": 16.92,
+   "max": 20.27
+  },
+  "NPU + CPU onnxruntime": {
+   "n": 49,
+   "mean": 123.66,
+   "min": 88.83,
+   "p50": 122.34,
+   "p95": 144.19,
+   "max": 151.86
+  },
+  "NPU + CUDA onnxruntime": {
+   "n": 125,
+   "mean": 48.06,
+   "min": 41.89,
+   "p50": 48.07,
+   "p95": 53.21,
+   "max": 64.66
+  },
+  "NPU + CPU": {
+   "n": 51,
+   "mean": 118.78,
+   "min": 89.68,
+   "p50": 120.72,
+   "p95": 127.27,
+   "max": 129.61
+  },
+  "NPU + GPU.0": {
+   "n": 153,
+   "mean": 39.33,
+   "min": 37.42,
+   "p50": 39.54,
+   "p95": 40.22,
+   "max": 41.6
+  },
+  "NPU + GPU.1": {
+   "n": 104,
+   "mean": 58.27,
+   "min": 56.97,
+   "p50": 58.01,
+   "p95": 60.09,
+   "max": 63.13
+  },
+  "NPU + NPU": {
+   "n": 173,
+   "mean": 34.68,
+   "min": 33.62,
+   "p50": 34.74,
+   "p95": 35.26,
+   "max": 36.08
+  }
+ },
+ "face_step640_ms": {
+  "CPU onnxruntime + CPU onnxruntime": {
+   "n": 12,
+   "mean": 518.32,
+   "min": 479.2,
+   "p50": 521.55,
+   "p95": 547.69,
+   "max": 549.2
+  },
+  "CPU onnxruntime + CUDA onnxruntime": {
+   "n": 67,
+   "mean": 91.12,
+   "min": 74.96,
+   "p50": 85.71,
+   "p95": 109.61,
+   "max": 230.38
+  },
+  "CPU onnxruntime + CPU": {
+   "n": 34,
+   "mean": 178.94,
+   "min": 161.96,
+   "p50": 175.89,
+   "p95": 197.46,
+   "max": 208.66
+  },
+  "CPU onnxruntime + GPU.0": {
+   "n": 79,
+   "mean": 76.25,
+   "min": 62.57,
+   "p50": 74.24,
+   "p95": 95.29,
+   "max": 114.42
+  },
+  "CPU onnxruntime + GPU.1": {
+   "n": 55,
+   "mean": 110.58,
+   "min": 82.34,
+   "p50": 102.91,
+   "p95": 145.72,
+   "max": 196.14
+  },
+  "CPU onnxruntime + NPU": {
+   "n": 72,
+   "mean": 83.7,
+   "min": 67.8,
+   "p50": 82.17,
+   "p95": 103.6,
+   "max": 117.85
+  },
+  "CUDA onnxruntime + CPU onnxruntime": {
+   "n": 64,
+   "mean": 94.94,
+   "min": 73.14,
+   "p50": 92.22,
+   "p95": 110.12,
+   "max": 259.61
+  },
+  "CUDA onnxruntime + CUDA onnxruntime": {
+   "n": 200,
+   "mean": 14.26,
+   "min": 9.66,
+   "p50": 13.26,
+   "p95": 20.86,
+   "max": 55.68
+  },
+  "CUDA onnxruntime + CPU": {
+   "n": 130,
+   "mean": 46.46,
+   "min": 42.0,
+   "p50": 46.05,
+   "p95": 51.04,
+   "max": 52.66
+  },
+  "CUDA onnxruntime + GPU.0": {
+   "n": 200,
+   "mean": 15.61,
+   "min": 13.45,
+   "p50": 14.9,
+   "p95": 19.86,
+   "max": 23.8
+  },
+  "CUDA onnxruntime + GPU.1": {
+   "n": 169,
+   "mean": 35.54,
+   "min": 33.17,
+   "p50": 35.0,
+   "p95": 38.86,
+   "max": 43.13
+  },
+  "CUDA onnxruntime + NPU": {
+   "n": 200,
+   "mean": 14.29,
+   "min": 11.72,
+   "p50": 14.0,
+   "p95": 16.87,
+   "max": 20.03
+  },
+  "CPU + CPU onnxruntime": {
+   "n": 26,
+   "mean": 236.21,
+   "min": 210.35,
+   "p50": 233.33,
+   "p95": 260.22,
+   "max": 270.61
+  },
+  "CPU + CUDA onnxruntime": {
+   "n": 68,
+   "mean": 89.03,
+   "min": 76.5,
+   "p50": 89.34,
+   "p95": 99.86,
+   "max": 112.02
+  },
+  "CPU + CPU": {
+   "n": 62,
+   "mean": 97.34,
+   "min": 84.78,
+   "p50": 96.04,
+   "p95": 109.34,
+   "max": 110.68
+  },
+  "CPU + GPU.0": {
+   "n": 85,
+   "mean": 70.95,
+   "min": 62.65,
+   "p50": 69.98,
+   "p95": 79.94,
+   "max": 82.28
+  },
+  "CPU + GPU.1": {
+   "n": 45,
+   "mean": 134.73,
+   "min": 101.93,
+   "p50": 135.74,
+   "p95": 168.31,
+   "max": 216.34
+  },
+  "CPU + NPU": {
+   "n": 82,
+   "mean": 73.44,
+   "min": 63.11,
+   "p50": 72.64,
+   "p95": 83.58,
+   "max": 84.64
+  },
+  "GPU.0 + CPU onnxruntime": {
+   "n": 78,
+   "mean": 77.13,
+   "min": 57.26,
+   "p50": 73.28,
+   "p95": 96.25,
+   "max": 114.42
+  },
+  "GPU.0 + CUDA onnxruntime": {
+   "n": 200,
+   "mean": 23.32,
+   "min": 19.33,
+   "p50": 21.79,
+   "p95": 36.45,
+   "max": 43.89
+  },
+  "GPU.0 + CPU": {
+   "n": 118,
+   "mean": 51.21,
+   "min": 46.58,
+   "p50": 51.21,
+   "p95": 54.82,
+   "max": 61.16
+  },
+  "GPU.0 + GPU.0": {
+   "n": 200,
+   "mean": 20.39,
+   "min": 19.17,
+   "p50": 20.3,
+   "p95": 21.97,
+   "max": 23.52
+  },
+  "GPU.0 + GPU.1": {
+   "n": 143,
+   "mean": 42.01,
+   "min": 40.73,
+   "p50": 41.93,
+   "p95": 43.16,
+   "max": 44.44
+  },
+  "GPU.0 + NPU": {
+   "n": 200,
+   "mean": 23.38,
+   "min": 21.61,
+   "p50": 23.39,
+   "p95": 24.31,
+   "max": 25.45
+  },
+  "GPU.1 + CPU onnxruntime": {
+   "n": 66,
+   "mean": 91.6,
+   "min": 69.58,
+   "p50": 87.84,
+   "p95": 118.59,
+   "max": 136.04
+  },
+  "GPU.1 + CUDA onnxruntime": {
+   "n": 192,
+   "mean": 31.27,
+   "min": 28.78,
+   "p50": 30.59,
+   "p95": 35.09,
+   "max": 55.97
+  },
+  "GPU.1 + CPU": {
+   "n": 85,
+   "mean": 71.36,
+   "min": 58.45,
+   "p50": 66.03,
+   "p95": 100.15,
+   "max": 111.56
+  },
+  "GPU.1 + GPU.0": {
+   "n": 177,
+   "mean": 34.03,
+   "min": 30.4,
+   "p50": 34.06,
+   "p95": 36.28,
+   "max": 38.49
+  },
+  "GPU.1 + GPU.1": {
+   "n": 119,
+   "mean": 50.62,
+   "min": 49.49,
+   "p50": 50.61,
+   "p95": 51.39,
+   "max": 52.8
+  },
+  "GPU.1 + NPU": {
+   "n": 161,
+   "mean": 37.43,
+   "min": 35.4,
+   "p50": 37.32,
+   "p95": 39.07,
+   "max": 44.08
+  },
+  "NPU + CPU onnxruntime": {
+   "n": 33,
+   "mean": 183.55,
+   "min": 169.41,
+   "p50": 178.46,
+   "p95": 210.05,
+   "max": 219.57
+  },
+  "NPU + CUDA onnxruntime": {
+   "n": 44,
+   "mean": 138.6,
+   "min": 137.34,
+   "p50": 138.44,
+   "p95": 140.06,
+   "max": 141.58
+  },
+  "NPU + CPU": {
+   "n": 34,
+   "mean": 177.91,
+   "min": 167.39,
+   "p50": 177.89,
+   "p95": 183.51,
+   "max": 184.0
+  },
+  "NPU + GPU.0": {
+   "n": 48,
+   "mean": 125.25,
+   "min": 123.38,
+   "p50": 125.42,
+   "p95": 126.27,
+   "max": 126.48
+  },
+  "NPU + GPU.1": {
+   "n": 31,
+   "mean": 198.6,
+   "min": 144.55,
+   "p50": 202.55,
+   "p95": 203.52,
+   "max": 219.44
+  },
+  "NPU + NPU": {
+   "n": 50,
+   "mean": 120.81,
+   "min": 119.55,
+   "p50": 120.81,
+   "p95": 121.76,
+   "max": 122.0
+  }
+ },
+ "stt_ms": {
+  "CPU int8 (without OpenVINO)": {
+   "error": "No module named 'httpx2'"
+  },
+  "CUDA float16": {
+   "error": "No module named 'httpx2'"
+  },
+  "CUDA int8_float16": {
+   "error": "No module named 'httpx2'"
+  },
+  "CPU OpenVINO beam 5": {
+   "n": 18,
+   "mean": 8430.92,
+   "min": 5663.96,
+   "p50": 7561.8,
+   "p95": 14136.55,
+   "max": 14139.56,
+   "load_s": 7.7,
+   "similarity": 0.0,
+   "exact": 0
+  },
+  "CPU OpenVINO beam 1": {
+   "n": 18,
+   "mean": 5467.56,
+   "min": 4333.98,
+   "p50": 5070.64,
+   "p95": 7832.17,
+   "max": 7838.08,
+   "load_s": 5.0,
+   "similarity": 0.0,
+   "exact": 0
+  },
+  "GPU OpenVINO beam 5": {
+   "n": 18,
+   "mean": 3395.07,
+   "min": 2068.07,
+   "p50": 2969.47,
+   "p95": 6159.91,
+   "max": 6180.73,
+   "load_s": 8.6,
+   "similarity": 0.0,
+   "exact": 0
+  },
+  "GPU OpenVINO beam 1": {
+   "n": 18,
+   "mean": 2387.91,
+   "min": 1554.15,
+   "p50": 2132.04,
+   "p95": 4126.56,
+   "max": 4127.5,
+   "load_s": 3.4,
+   "similarity": 0.0,
+   "exact": 0
+  },
+  "NPU OpenVINO beam 5": {
+   "error": "openvino NPU: Exception from src\\core\\src\\runtime\\tensor.cpp:88:\nException from src\\plugins\\intel_npu\\src\\utils\\src\\zero\\zero_remote_tensor.cpp:259:\nCannot set a new bigger shape to this tensor.\n\n"
+  },
+  "NPU OpenVINO beam 1": {
+   "error": "openvino NPU: Exception from src\\inference\\src\\cpp\\infer_request.cpp:246:\nException from src\\plugins\\intel_npu\\src\\utils\\src\\zero\\zero_wrappers.cpp:206:\nL0 pfnAppendGraphExecute result: ZE_RESULT_ERRO"
+  }
+ },
+ "llm": {
+  "GPU": {
+   "model": "typhoon25-4b",
+   "in_gpu_memory_share": 1.0,
+   "first_load_and_answer_s": 7.4,
+   "answer_ms": {
+    "n": 15,
+    "mean": 287.07,
+    "min": 108.3,
+    "p50": 256.78,
+    "p95": 463.81,
+    "max": 472.44
+   },
+   "write_tok_s": {
+    "n": 15,
+    "mean": 144.92,
+    "min": 135.19,
+    "p50": 142.83,
+    "p95": 153.26,
+    "max": 166.96
+   },
+   "prompt_ms": {
+    "n": 15,
+    "mean": 23.77,
+    "min": 7.91,
+    "p50": 22.39,
+    "p95": 33.56,
+    "max": 33.73
+   }
+  },
+  "CPU": {
+   "model": "typhoon25-4b",
+   "in_gpu_memory_share": 0.0,
+   "first_load_and_answer_s": 7.67,
+   "answer_ms": {
+    "n": 15,
+    "mean": 1777.97,
+    "min": 608.17,
+    "p50": 1068.92,
+    "p95": 3150.33,
+    "max": 3155.06
+   },
+   "write_tok_s": {
+    "n": 15,
+    "mean": 21.39,
+    "min": 20.51,
+    "p50": 21.29,
+    "p95": 22.48,
+    "max": 22.91
+   },
+   "prompt_ms": {
+    "n": 15,
+    "mean": 176.55,
+    "min": 52.19,
+    "p50": 190.78,
+    "p95": 208.25,
+    "max": 209.77
+   }
+  }
+ }
+}

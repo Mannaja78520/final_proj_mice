@@ -1,0 +1,495 @@
+{
+ "APP+APP": {
+  "ms": {
+   "whole": {
+    "mean": 14.4,
+    "p50": 12.42,
+    "p95": 24.25,
+    "max": 43.51
+   },
+   "detect": {
+    "mean": 11.13,
+    "p50": 11.57,
+    "p95": 14.51,
+    "max": 18.18
+   },
+   "recognise": {
+    "mean": 3.14,
+    "p50": 0.0,
+    "p95": 10.47,
+    "max": 29.51
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "CUDAExecutionProvider",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0
+ },
+ "APP+CPU": {
+  "ms": {
+   "whole": {
+    "mean": 26.68,
+    "p50": 12.8,
+    "p95": 60.07,
+    "max": 128.83
+   },
+   "detect": {
+    "mean": 12.33,
+    "p50": 12.52,
+    "p95": 15.51,
+    "max": 20.62
+   },
+   "recognise": {
+    "mean": 14.16,
+    "p50": 0.0,
+    "p95": 47.28,
+    "max": 111.26
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:CPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0004
+ },
+ "APP+GPU": {
+  "ms": {
+   "whole": {
+    "mean": 15.37,
+    "p50": 12.35,
+    "p95": 27.47,
+    "max": 44.45
+   },
+   "detect": {
+    "mean": 11.84,
+    "p50": 11.73,
+    "p95": 16.55,
+    "max": 21.98
+   },
+   "recognise": {
+    "mean": 3.39,
+    "p50": 0.0,
+    "p95": 10.97,
+    "max": 27.38
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:GPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0018
+ },
+ "APP+NPU": {
+  "ms": {
+   "whole": {
+    "mean": 16.4,
+    "p50": 12.55,
+    "p95": 29.37,
+    "max": 52.96
+   },
+   "detect": {
+    "mean": 11.95,
+    "p50": 11.89,
+    "p95": 16.42,
+    "max": 19.92
+   },
+   "recognise": {
+    "mean": 4.32,
+    "p50": 0.0,
+    "p95": 12.87,
+    "max": 35.67
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:NPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0004
+ },
+ "CPU+APP": {
+  "ms": {
+   "whole": {
+    "mean": 29.65,
+    "p50": 24.5,
+    "p95": 49.2,
+    "max": 102.98
+   },
+   "detect": {
+    "mean": 23.65,
+    "p50": 23.21,
+    "p95": 30.0,
+    "max": 40.36
+   },
+   "recognise": {
+    "mean": 5.8,
+    "p50": 0.01,
+    "p95": 22.46,
+    "max": 66.29
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "CUDAExecutionProvider",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0014
+ },
+ "CPU+CPU": {
+  "ms": {
+   "whole": {
+    "mean": 35.19,
+    "p50": 23.52,
+    "p95": 64.86,
+    "max": 142.66
+   },
+   "detect": {
+    "mean": 21.97,
+    "p50": 21.66,
+    "p95": 25.89,
+    "max": 28.58
+   },
+   "recognise": {
+    "mean": 13.0,
+    "p50": 0.01,
+    "p95": 39.99,
+    "max": 114.62
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:CPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0014
+ },
+ "CPU+GPU": {
+  "ms": {
+   "whole": {
+    "mean": 26.67,
+    "p50": 23.86,
+    "p95": 38.53,
+    "max": 64.59
+   },
+   "detect": {
+    "mean": 22.75,
+    "p50": 22.39,
+    "p95": 27.28,
+    "max": 37.74
+   },
+   "recognise": {
+    "mean": 3.74,
+    "p50": 0.01,
+    "p95": 11.12,
+    "max": 26.94
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:GPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0031
+ },
+ "CPU+NPU": {
+  "ms": {
+   "whole": {
+    "mean": 27.88,
+    "p50": 23.73,
+    "p95": 42.74,
+    "max": 73.97
+   },
+   "detect": {
+    "mean": 23.17,
+    "p50": 22.55,
+    "p95": 29.27,
+    "max": 37.94
+   },
+   "recognise": {
+    "mean": 4.52,
+    "p50": 0.01,
+    "p95": 12.98,
+    "max": 35.58
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:NPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0014
+ },
+ "GPU+APP": {
+  "ms": {
+   "whole": {
+    "mean": 12.14,
+    "p50": 7.89,
+    "p95": 27.48,
+    "max": 40.2
+   },
+   "detect": {
+    "mean": 7.88,
+    "p50": 7.73,
+    "p95": 9.18,
+    "max": 10.97
+   },
+   "recognise": {
+    "mean": 4.12,
+    "p50": 0.0,
+    "p95": 19.21,
+    "max": 30.12
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "CUDAExecutionProvider",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 779,
+  "largest_score_gap": 0.0118
+ },
+ "GPU+CPU": {
+  "ms": {
+   "whole": {
+    "mean": 22.22,
+    "p50": 7.97,
+    "p95": 54.36,
+    "max": 132.72
+   },
+   "detect": {
+    "mean": 8.02,
+    "p50": 7.84,
+    "p95": 9.53,
+    "max": 11.01
+   },
+   "recognise": {
+    "mean": 14.01,
+    "p50": 0.0,
+    "p95": 46.0,
+    "max": 122.38
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:CPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 779,
+  "largest_score_gap": 0.0118
+ },
+ "GPU+GPU": {
+  "ms": {
+   "whole": {
+    "mean": 10.85,
+    "p50": 7.86,
+    "p95": 18.06,
+    "max": 35.91
+   },
+   "detect": {
+    "mean": 7.74,
+    "p50": 7.65,
+    "p95": 8.79,
+    "max": 10.47
+   },
+   "recognise": {
+    "mean": 2.96,
+    "p50": 0.0,
+    "p95": 9.24,
+    "max": 25.5
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:GPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 779,
+  "largest_score_gap": 0.0118
+ },
+ "GPU+NPU": {
+  "ms": {
+   "whole": {
+    "mean": 12.15,
+    "p50": 8.07,
+    "p95": 21.82,
+    "max": 39.49
+   },
+   "detect": {
+    "mean": 7.95,
+    "p50": 7.84,
+    "p95": 9.31,
+    "max": 10.82
+   },
+   "recognise": {
+    "mean": 4.06,
+    "p50": 0.0,
+    "p95": 12.7,
+    "max": 29.45
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:NPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 779,
+  "largest_score_gap": 0.0118
+ },
+ "NPU+APP": {
+  "ms": {
+   "whole": {
+    "mean": 39.91,
+    "p50": 32.99,
+    "p95": 57.39,
+    "max": 108.07
+   },
+   "detect": {
+    "mean": 32.85,
+    "p50": 32.74,
+    "p95": 34.36,
+    "max": 47.14
+   },
+   "recognise": {
+    "mean": 6.9,
+    "p50": 0.0,
+    "p95": 22.88,
+    "max": 68.1
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "CUDAExecutionProvider",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0028
+ },
+ "NPU+CPU": {
+  "ms": {
+   "whole": {
+    "mean": 59.87,
+    "p50": 33.24,
+    "p95": 127.11,
+    "max": 213.51
+   },
+   "detect": {
+    "mean": 40.71,
+    "p50": 33.01,
+    "p95": 66.83,
+    "max": 68.46
+   },
+   "recognise": {
+    "mean": 18.97,
+    "p50": 0.0,
+    "p95": 60.7,
+    "max": 146.57
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:CPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0028
+ },
+ "NPU+GPU": {
+  "ms": {
+   "whole": {
+    "mean": 36.38,
+    "p50": 32.96,
+    "p95": 45.0,
+    "max": 64.47
+   },
+   "detect": {
+    "mean": 32.62,
+    "p50": 32.56,
+    "p95": 33.86,
+    "max": 39.82
+   },
+   "recognise": {
+    "mean": 3.62,
+    "p50": 0.0,
+    "p95": 10.99,
+    "max": 28.05
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:GPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0029
+ },
+ "NPU+NPU": {
+  "ms": {
+   "whole": {
+    "mean": 34.95,
+    "p50": 32.87,
+    "p95": 40.95,
+    "max": 55.27
+   },
+   "detect": {
+    "mean": 32.34,
+    "p50": 32.23,
+    "p95": 33.25,
+    "max": 34.58
+   },
+   "recognise": {
+    "mean": 2.48,
+    "p50": 0.0,
+    "p95": 7.61,
+    "max": 21.52
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "OpenVINO:NPU",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0029
+ },
+ "APP on CPU+APP on CPU": {
+  "ms": {
+   "whole": {
+    "mean": 200.73,
+    "p50": 147.79,
+    "p95": 463.35,
+    "max": 1051.3
+   },
+   "detect": {
+    "mean": 102.75,
+    "p50": 132.7,
+    "p95": 178.12,
+    "max": 239.18
+   },
+   "recognise": {
+    "mean": 97.58,
+    "p50": 0.01,
+    "p95": 296.23,
+    "max": 883.05
+   },
+   "looks": 2340
+  },
+  "registered_right": "126 of 126",
+  "provider": "CPUExecutionProvider",
+  "people": 126,
+  "pictures": 780,
+  "same_names_as_app": 780,
+  "largest_score_gap": 0.0015
+ }
+}
