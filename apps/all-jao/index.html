@@ -18,7 +18,7 @@
 
 <!-- No hub login here (user 2026-09-17): the games have their own login. -->
 
-<div class="card">
+<div class="card staff">
   <h2>Play Games</h2>
   <p class="mini" id="whatIs">All-Jao Games runs beside MICE on this PC. The server starts automatically when opening this page.</p>
   <p class="mini" id="prizeNote">A win here can give a real prize from the prize machines: choose which game and which result gives what on the <a href="/app/gacha/#games">Prize machines</a> page.</p>
@@ -56,6 +56,7 @@ class AllJaoApp extends Mice.App {
   }
 
   showFrame(where) {
+    if (Mice.Visitor.on()) return Mice.Stage.show(where, "All-Jao Games");
     const frame = this.$("gameFrame");
     if (frame && (!frame.src || frame.src === "about:blank")) frame.src = where;
     const container = this.$("gameFrameContainer");
@@ -83,6 +84,8 @@ class AllJaoApp extends Mice.App {
   }
 
   async look() {
+    const visitor = Mice.Visitor.on();
+    if (visitor) Mice.Stage.say("Getting it ready. This can take a minute the first time.");
     if (await this.playHere()) {
       this.status.ready("All-Jao Games is ready. A win can give a prize.");
       return this.showFrame(this.playPath);
@@ -94,6 +97,7 @@ class AllJaoApp extends Mice.App {
     } catch (err) {
       const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
       this.status.error(words, detail);
+      if (visitor) Mice.Stage.say(words, () => this.look());
     }
   }
 }

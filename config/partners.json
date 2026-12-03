@@ -93,9 +93,17 @@
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", "scripts\\stop-main.ps1", "&&",
                 "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", "scripts\\run-main.ps1"],
+                "-File", "scripts\\run-main.ps1", "-NoBrowser"],
         "check": "http://127.0.0.1:8121/api/health" }
     ],
+    // Both booths only answer a browser paired with a one-time code ("Kiosk not
+    // paired", user 2026-12-03). The hub pairs the browser when somebody opens
+    // the booth, so their script no longer opens a tab of its own (-NoBrowser).
+    // runtime = their folder with launcher.token + pairing.code, from `folder`.
+    "pair": { "cookie": "pb_device_main", "runtime": "../config/runtime" },
+    // Their own page for a TV or tablet on the WiFi (PHOTOBOOTH_SCREEN_PORT);
+    // it asks for the short code their admin page shows.
+    "screen": "http://127.0.0.1:8125/booth",
     "login": { "kind": "none", "path": "" },
     "events": [
       { "kind": "status", "path": "/api/health", "reports": ["booth_state"],
@@ -114,9 +122,10 @@
     "launch": [
       { "name": "booth", "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", "scripts\\start-studio.ps1"],
+                "-File", "scripts\\start-studio.ps1", "-NoBrowser"],
         "check": "http://127.0.0.1:8131/api/health" }
     ],
+    "pair": { "cookie": "pb_device_main", "runtime": ".local/Main/config/runtime" },
     "login": { "kind": "none", "path": "" }
   },
 

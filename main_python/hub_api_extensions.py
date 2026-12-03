@@ -25,10 +25,11 @@ def listing(include_found=False):
     partners and (when requested) the folders that hold an app not added yet."""
     ext = _hub.EXT
     partners = ext.partners_here(_hub._partner_templates())
-    shown = {a.get("id") for a in _hub.hub_apps(partners=partners)}
+    visible = _hub.hub_apps(partners=partners)
+    shown = {a.get("id") for a in visible}
     st = ext.state()
     guest = st.get("guest")
-    guest_set = shown if guest is None else set(guest)
+    guest_set = {a.get("id") for a in ext.guest_apps(visible)}
     apps = [{"id": a.get("id"), "name": a.get("name"), "icon": a.get("icon"), "image": a.get("image"),
              "blurb": a.get("blurb"), "needs": a.get("needs") or "",
              "shown": a.get("id") in shown, "guest": a.get("id") in guest_set,

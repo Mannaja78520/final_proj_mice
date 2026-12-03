@@ -11,7 +11,7 @@ class MiceAppsManager {
     const guestOpen = document.getElementById('guest-open');
     if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
-    if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestUrl = document.getElementById('guest-url');
@@ -94,7 +94,7 @@ class MiceAppsManager {
   }
   toggleGuest(appId, on) {
     const d = this.lastList || {};
-    const current = new Set(Array.isArray(d.guest) ? d.guest : (d.apps || []).filter(x => x.shown && !x.tech).map(x => x.id));
+    const current = new Set((d.apps || []).filter(x => x.guest).map(x => x.id));
     if (on) current.add(appId);
     else current.delete(appId);
     return this.saveGuest(Array.from(current));

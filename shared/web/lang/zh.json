@@ -1796,6 +1796,26 @@
   "Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.": "再按一次“更新 MICE”：MICE 会关闭，从 GitHub 自行更新后再次启动，需要几分钟。",
   "MICE is stopping. Use the MICE Hub icon on the desktop to start it again.": "MICE 正在停止。要再次启动，请使用桌面上的 MICE Hub 图标。",
   "The update window is open. This page reconnects when MICE is back.": "更新窗口已打开。MICE 恢复后，此页面会重新连接。",
-  "That did not work. Stopping and updating only work on the PC where MICE runs.": "没有成功。只有在运行 MICE 的电脑上才能停止和更新。"
+  "That did not work. Stopping and updating only work on the PC where MICE runs.": "没有成功。只有在运行 MICE 的电脑上才能停止和更新。",
+    "← Back to activities": "← 返回活动页",
+    "back to the page where you pick something to play": "回到选择项目的页面",
+    "Getting it ready. This can take a minute the first time.": "正在准备，第一次可能需要一分钟。",
+    "Photobooth runs beside MICE on this PC. The buttons start it when it is not running.": "Photobooth 与 MICE 一起在这台电脑上运行。如果没有运行，按按钮会自动启动。",
+    "Photobooth APOE runs beside MICE on this PC. The buttons start it when it is not running.": "Photobooth APOE 与 MICE 一起在这台电脑上运行。如果没有运行，按按钮会自动启动。",
+    "the event photo booth: guests take pictures and take them home": "活动拍照亭：来宾拍照并带走照片",
+    "the APOE photo booth: guests take pictures and get them by QR code": "APOE 拍照亭：来宾拍照，用二维码取照片",
+    "The app is not running yet.": "应用还没有运行。",
+    "The booth did not let this screen in. Close it and open it again.": "拍照亭不允许此屏幕进入。请关闭后重新打开。",
+    "The booth did not let this screen in. Press the button to try again.": "拍照亭不允许此屏幕进入。请按按钮重试。",
+    "{} is running.": "{} 正在运行。",
+    "{} is not running. Press Open and it starts by itself.": "{} 没有运行。按“打开”会自动启动。",
+    "{} could not be started.": "无法启动 {}。",
+    "{} could not be opened.": "无法打开 {}。",
+    "Starting {}… this can take about twenty seconds": "正在启动 {}…大约需要 20 秒",
+    "Starting {}…": "正在启动 {}…",
+    "{} is taking too long to start.": "{} 启动时间过长。",
+    "{} is not installed on this PC.": "这台电脑没有安装 {}。",
+    "{} can only be started from the PC that runs MICE, or after signing in on the hub page.": "{} 只能在运行 MICE 的电脑上启动，或先在 Hub 页面登录。",
+    "{} opens on the PC that has its camera. Use that PC's screen.": "{} 只能在连接相机的电脑屏幕上使用。"
  }
 }

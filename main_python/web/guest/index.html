@@ -13,7 +13,7 @@
     display: flex;
     flex-direction: column;
     background: var(--bg);
-    color: var(--fg);
+    color: var(--txt);
   }
   .guest-lang { position: absolute; top: 12px; right: 16px; padding: 8px; font-size: 1rem; }
   .guest-head {
@@ -27,7 +27,7 @@
   }
   .guest-head p {
     margin: 8px 0 0;
-    color: var(--muted);
+    color: var(--mut);
     font-size: clamp(1rem, 1.6vw, 1.35rem);
   }
   .guest-wrap {
@@ -56,7 +56,7 @@
     border-radius: 24px;
     background: var(--card);
     border: 2px solid var(--line);
-    color: var(--fg);
+    color: var(--txt);
     text-decoration: none;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
@@ -66,7 +66,7 @@
   .guest-card:hover,
   .guest-card:focus-visible {
     transform: translateY(-4px);
-    border-color: var(--accent);
+    border-color: var(--acc);
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
     outline: none;
   }
@@ -89,15 +89,15 @@
   }
   .guest-blurb {
     font-size: clamp(0.95rem, 1.3vw, 1.15rem);
-    color: var(--muted);
+    color: var(--mut);
     max-width: 30ch;
   }
   .guest-cta {
     margin-top: 6px;
     padding: 12px 28px;
     border-radius: 999px;
-    background: var(--accent);
-    color: #fff;
+    background: var(--acc);
+    color: var(--on-acc);
     font-weight: 700;
     font-size: 1.05rem;
   }
@@ -107,7 +107,7 @@
     border-radius: 999px;
     background: var(--bg);
     border: 1px solid var(--line);
-    color: var(--muted);
+    color: var(--mut);
   }
   .guest-empty {
     text-align: center;
@@ -246,6 +246,7 @@ class GuestLauncher {
     if (Object.prototype.hasOwnProperty.call(T, st)) chip.textContent = T[st];
   }
   showMessage(text, retry) {
+    this.lastKey = "";        // the cards are gone: the next good answer must draw them again
     var box = document.createElement("div");
     box.className = "guest-empty";
     var p = document.createElement("p");
@@ -267,6 +268,9 @@ class GuestLauncher {
     var res = await Mice.Api.get("/api/apps?view=guest");
     if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
       this.showMessage(T.offline, true);
+      var again = this;
+      clearTimeout(this.soon);
+      this.soon = setTimeout(function () { again.load(false); }, 5000);   // nobody has to touch the TV after a hub restart
       return;
     }
     var apps = res.data.apps;

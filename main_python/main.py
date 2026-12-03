@@ -124,6 +124,7 @@ import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
 import partner_launch                                      # noqa: E402
+import partner_enter                                       # noqa: E402
 import play_proxy                                          # noqa: E402
 import show_mode                                           # noqa: E402
 import partner_version                                     # noqa: E402
@@ -304,9 +305,22 @@ def read_partners():
     # This PC's folder for each ({parent}/... expanded), and whether it is
     # installed here at all; then where each one REALLY answered last time it
     # was started - their ports can change with any update of theirs.
-    cfg = {k: partner_launch.live(k, v) if isinstance(v, dict) else v
-           for k, v in EXT.partners_here(cfg).items()}
-    return {"ok": True, "partners": cfg}
+    here = EXT.partners_here(cfg)
+    with ThreadPoolExecutor(max_workers=max(1, len(here))) as pool:
+        got = pool.map(lambda kv: partner_launch.live(*kv) if isinstance(kv[1], dict) else kv[1],
+                       here.items())
+        return {"ok": True, "partners": dict(zip(here, got))}
+
+
+def read_partner(pid):
+    """(entry, error) of ONE partner, without asking where the others answer."""
+    try:
+        entry = EXT.partners_here(_partner_templates()).get(pid)
+    except Exception as e:                                  # noqa: BLE001
+        return None, "config/partners.json could not be read (%s)" % e
+    if not isinstance(entry, dict):
+        return None, "config/partners.json has no entry called %r" % pid
+    return partner_launch.live(pid, entry), ""
 
 
 def hub_apps(everything=False, *, partners=None):
@@ -1756,7 +1770,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         self.end_headers()
         self.wfile.write(data)
 
-    def send_redirect(self, where, code=302):
+    def send_redirect(self, where, code=302, headers=()):
         """Send the browser somewhere else. 302, not 301: a permanent redirect
         is cached by the browser forever, and a wrong one can only be undone by
         the user clearing their history."""
@@ -1764,6 +1778,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             self.drain()
         self.send_response(code)
         self.send_header("Location", where)
+        for k, v in headers:
+            self.send_header(k, v)
         self.send_header("Content-Length", "0")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -2266,6 +2282,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             app = app_by_id(app_id)
             if not app:
                 return self.send_err("no such app: " + app_id, 404)
+            if "/" not in rest:         # typed without the last slash: its own files would be asked one folder up
+                return self.send_redirect("/app/%s/%s" % (app_id, "?" + url.query if url.query else ""))
             base = Path(app["dir"]).resolve()
             f = (base / (rel or app["entry"])).resolve()
             if base not in f.parents and f != base:
@@ -2505,7 +2523,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         game reaches /api/gacha/game. Their files are never written: the
         script is added to the bytes on the way out."""
         pid, _, rel = path[len("/play/"):].partition("/")
-        entry = (read_partners().get("partners") or {}).get(pid)
+        # Its folder is all this needs: asking where it answers cost a second per file.
+        try:
+            entry = EXT.partners_here(_partner_templates()).get(pid)
+        except Exception:                                   # noqa: BLE001
+            entry = None
         play = entry.get("play") if isinstance(entry, dict) else None
         if not isinstance(play, dict):
             return self.send_err("no such game folder: " + pid, 404)
