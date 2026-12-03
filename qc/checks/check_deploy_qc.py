@@ -4,6 +4,7 @@ User 2026-12-03: simulate the install in a VM, but only when asked. This check d
 tools/deploy_vm code against a pretend VBoxManage that behaves like the real one (a copy appears in the list, files land
 in the result folder). What only a real VM shows is the test itself: python tools/deploy_qc.py run.
 """
+import base64
 import json
 import re
 import shutil
@@ -25,7 +26,8 @@ class FakeVBox:
     def __init__(self, script=None, desktop=True, hang=()):
         self.vms, self.running, self.calls = {"clean", "other"}, {"other"}, []
         self.script, self.desktop, self.hang = script or {}, desktop, hang
-        self.files, self.states, self.boots = {}, 0, 1
+        self.files, self.states, self.boots, self.ejected = {}, 0, 1, set()
+        self.asked = self.yes = False
 
     def answer(self, phase, name):
         a = {"phase": phase, "ok": True, "problems": []}
@@ -44,7 +46,14 @@ class FakeVBox:
             names = self.vms if args[1] == "vms" else self.running
             return 0, "\n".join('"%s" {%s}' % (n, "0a-" * 4) for n in sorted(names))
         if verb == "showvminfo":
-            return 0, 'CfgFile="%s"\nSnapshotName="snap"\n' % str(self.home / "clean" / "clean.vbox").replace("\\", "\\\\")
+            disc = "" if args[1] in self.ejected else 'D:/win11.viso'
+            return 0, 'CfgFile="%s"\nSnapshotName="snap"\n"SATA-0-0"="disk.vdi"\n"SATA-1-0"="%s"\n' % (str(self.home / "clean" / "clean.vbox").replace("\\", "\\\\"), disc)
+        if verb == "storageattach" and args[-1] == "emptydrive":
+            self.ejected.add(args[1])
+        if verb == "controlvm" and args[2] == "keyboardputscancode":
+            self.yes = self.yes or (self.asked and args[3:] == ["38", "15", "95", "b8"])      # Alt+Y on the window that asks
+        if verb == "startvm" and args[1] not in self.ejected:
+            self.desktop = False                             # what the first real run met: Windows setup starts instead of Windows
         if verb == "clonevm":
             self.vms.add(args[args.index("--name") + 1])
         elif verb == "startvm":
@@ -53,14 +62,18 @@ class FakeVBox:
             self.vms.discard(args[1])
             self.running.discard(args[1])
         elif verb == "guestcontrol":
-            text = args[-1]
+            text = base64.b64decode(args[-1]).decode("utf-16-le") if "-EncodedCommand" in args else args[-1]
+            if "miceqc0" in text:
+                self.asked = True
+            if "00_ready" in text:
+                return 0, "finished" if self.yes else ""
             if "explorer" in text:
                 return (0, "desktop") if self.desktop else (1, "not signed in")
             if "boot=" in text:
                 return 0, "boot=%d" % self.boots
             if "shutdown.exe" in text:
                 self.boots += 1
-            m = re.search(r"-Phase (\w+) -Name (\w+)'", text)
+            m = re.search(r'"phase": "(\w+)", "name": "(\w+)"', text)
             if m:
                 self.files[m.group(2) + ".json"] = json.dumps(self.answer(*m.groups()))
                 return 0, "started"

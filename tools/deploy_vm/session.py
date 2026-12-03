@@ -36,7 +36,13 @@ class Host:
 
     def branch_head(self, repo, ref):
         """The commit a branch is on at GitHub: the raw file of a commit is never an old cached copy."""
-        p = subprocess.run(["git", "ls-remote", "https://github.com/%s.git" % repo, "refs/heads/" + ref], capture_output=True, text=True, timeout=60)
+        for wait in (5, 15, 0):                               # a dropped connection is not a missing branch (first real run, 2026-12-03)
+            p = subprocess.run(["git", "ls-remote", "https://github.com/%s.git" % repo, "refs/heads/" + ref], capture_output=True, text=True, timeout=60)
+            if p.returncode == 0:
+                break
+            time.sleep(wait)
+        else:
+            raise Problem("GitHub could not be reached: %s" % p.stderr.strip()[-200:])
         sha = p.stdout.split()[0] if p.stdout.split() else ""
         if not sha:
             raise Problem("The branch '%s' is not on GitHub. The test PC installs from there like a customer, so push it first." % ref)
@@ -93,6 +99,7 @@ class DeployTest:
                 env["MICE_OPTIONAL"] = lv["optional"]
             g.put({"root": self.cfg["root"], "port": self.cfg["port"], "hubWaitSeconds": 300, "installUrl": raw + "install.ps1",
                    "uninstallUrl": raw + "uninstall.ps1", "env": env})
+            g.take_rights()
             before = g.phase("baseline", "00_baseline", 10, shot=False)
             result["windows"] = before.get("windows", "")
             for n, step in enumerate(steps, 1):
@@ -107,6 +114,8 @@ class DeployTest:
         except Problem as e:
             result["problem"] = str(e)
             self.say("PROBLEM: %s" % e)
+            if made and self.vbox.screenshot(name, str(self.out / "problem.png")):
+                self.say("    picture of its screen: %s" % (self.out / "problem.png"))
         finally:
             result["minutes"] = round((self.clock() - t0) / 60, 1)
             if made and name in self.vbox.vms():

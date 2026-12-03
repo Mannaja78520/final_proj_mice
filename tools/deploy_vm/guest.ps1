@@ -3,6 +3,17 @@
 param([string]$Phase, [string]$Name, [string]$Settings = 'C:\qc\settings.json')
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
+$args0 = '-NoProfile -ExecutionPolicy Bypass -File C:\qc\guest.ps1'
+if ($Phase -eq 'elevate') { Start-Process powershell.exe -Verb RunAs -ArgumentList "$args0 -Phase register -Name 00_ready"; exit }
+if ($Phase -eq 'register') {
+    # the task every phase runs from: on the desktop, with administrator rights; what to do is in next.json
+    $set = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName miceqc -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "$args0 -Phase next") -Settings $set `
+        -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest) -Force -ErrorAction Stop | Out-Null
+    Unregister-ScheduledTask -TaskName miceqc0 -Confirm:$false
+    [IO.File]::WriteAllText('C:\qc\00_ready.done', 'x'); exit
+}
+if ($Phase -eq 'next') { $n = Get-Content -Raw C:\qc\next.json | ConvertFrom-Json; $Phase = $n.phase; $Name = $n.name }
 $S = Get-Content -Raw -LiteralPath $Settings | ConvertFrom-Json
 $Root = $S.root
 $Ours = Join-Path $Root 'mice_system'
@@ -15,7 +26,7 @@ function Get-State {
                    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall') {
         foreach ($i in @(Get-ChildItem $k -ErrorAction SilentlyContinue)) { if ($i.GetValue('DisplayName')) { $o += "program $($i.GetValue('DisplayName'))" } }
     }
-    $o += @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.TaskName -ne 'miceqc' } | ForEach-Object { "task $($_.TaskName)" })
+    $o += @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.TaskName -notlike 'miceqc*' } | ForEach-Object { "task $($_.TaskName)" })
     $o += @(Get-CimInstance Win32_Service | Where-Object { $_.PathName -notmatch '(?i)\\Windows\\' } | ForEach-Object { "service $($_.Name)" })
     foreach ($d in 'Desktop', 'CommonDesktopDirectory', 'Startup', 'CommonStartup', 'Programs', 'CommonPrograms') {
         $o += @(Get-ChildItem ([Environment]::GetFolderPath($d)) -Recurse -File -Include *.lnk, *.url -ErrorAction SilentlyContinue | ForEach-Object { "shortcut $($_.FullName)" })

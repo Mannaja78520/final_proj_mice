@@ -91,7 +91,16 @@ class VBox:
         self.call("clonevm", b["vm"], "--snapshot", b["snapshot"], "--options", "link", "--name", self.mine(name),
                   "--basefolder", folder, "--register", timeout=600)
         self.call("modifyvm", name, "--memory", memory, "--cpus", cpus, "--audio-enabled", "off", "--clipboard-mode", "disabled",
-                  "--drag-and-drop", "disabled", "--nic1", "nat", "--cpuexecutioncap", "100")
+                  "--drag-and-drop", "disabled", "--nic1", "nat", "--cpuexecutioncap", "100",
+                  "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
+        self.eject(name)
+
+    def eject(self, name):
+        """The snapshot may still hold the Windows install disc: the first real copy started it and installed Windows again (2026-12-03)."""
+        for key, value in self.info(self.mine(name)).items():
+            m = re.match(r"(.+)-(\d+)-(\d+)$", key)
+            if m and re.search(r"\.v?iso$", value, re.I):
+                self.call("storageattach", name, "--storagectl", m.group(1), "--port", m.group(2), "--device", m.group(3), "--type", "dvddrive", "--medium", "emptydrive")
 
     def start(self, name, show=False):
         self.call("startvm", self.mine(name), "--type", "gui" if show else "headless", timeout=300)
@@ -107,6 +116,9 @@ class VBox:
             if worked or name not in self.vms():
                 return
         raise Problem("The test copy '%s' could not be deleted: %s" % (name, out.strip()[-300:]))
+
+    def keys(self, name, codes):
+        return self.call("controlvm", self.mine(name), "keyboardputscancode", *codes, ok=True)[0]
 
     def screenshot(self, name, path):
         return self.call("controlvm", name, "screenshotpng", path, ok=True)[0]

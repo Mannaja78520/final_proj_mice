@@ -3,6 +3,7 @@
 A phase runs from a scheduled task on the signed-in desktop, so the installer meets what a person has (a real window,
 a Desktop folder, the same rights as after pressing Yes) and keeps running when the connection drops. The host only
 asks "is the .done file there yet?" now and then."""
+import base64
 import json
 import time
 from pathlib import Path
@@ -10,11 +11,12 @@ from pathlib import Path
 from .vbox import Problem
 
 HERE = Path(__file__).resolve().parent
-TASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\\qc\\guest.ps1 -Phase %s -Name %s'; "
-        "$p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest; "
-        "$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; "
-        "Register-ScheduledTask -TaskName miceqc -Action $a -Principal $p -Settings $s -Force -ErrorAction Stop | Out-Null; "
-        "Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'")
+# A task the signed-in person may make without administrator rights; it asks for them once (the "Yes" window).
+ASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\\qc\\guest.ps1 -Phase elevate -Name 00_ask'; "
+       "Register-ScheduledTask -TaskName miceqc0 -Action $a -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) -Force -ErrorAction Stop | Out-Null; "
+       "Start-ScheduledTask -TaskName miceqc0 -ErrorAction Stop; 'asked'")
+NEXT = "[IO.File]::WriteAllText('C:\\qc\\next.json', '%s'); Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'"
+ALT_Y, LEFT_ENTER = ("38", "15", "95", "b8"), ("e0", "4b", "e0", "cb", "1c", "9c")      # keyboard codes: Alt+Y (English), or Left then Enter
 
 
 class Guest:
@@ -27,8 +29,9 @@ class Guest:
         return self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
 
     def ps(self, text, timeout=90):
+        code = base64.b64encode(("$ProgressPreference='SilentlyContinue'; " + text).encode("utf-16-le")).decode()      # no quoting rules on the way in
         return self._control("run", "--exe", "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "--timeout", timeout * 1000,
-                             "--wait-stdout", "--wait-stderr", "--", "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", text, timeout=timeout + 30)
+                             "--wait-stdout", "--wait-stderr", "--", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", code, timeout=timeout + 30)
 
     def wait_desktop(self, seconds=900):
         """Signed in, and the desktop program is running (a task 'on the desktop' does nothing before that)."""
@@ -49,6 +52,21 @@ class Guest:
             if not worked:
                 raise Problem("Could not copy %s into the test VM: %s" % (f.name, out.strip()[-300:]))
 
+    def take_rights(self, seconds=600):
+        """Administrator rights for the test's own task, by pressing Yes as a person does. All phases then run without a question."""
+        end, out = self.clock() + seconds, ""
+        for n in range(1000):
+            if n % 6 == 0:                                   # the window can be missed while Windows is still busy signing in
+                worked, out = self.ps(ASK)
+                self.sleep(8)
+            self.vbox.keys(self.vm, ALT_Y if n % 2 == 0 else LEFT_ENTER)
+            self.sleep(5)
+            worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 60)
+            if worked and "finished" in got:
+                return
+            if self.clock() > end:
+                raise Problem("The test PC did not give administrator rights in %d minutes: %s" % (seconds // 60, out.strip()[-300:]))
+
     def get(self, name):
         """Copy C:\\qc\\<name> to the result folder; False when it is not there."""
         worked, _ = self._control("copyfrom", "--target-directory", str(self.out), "C:\\qc\\" + name, timeout=120)
@@ -57,7 +75,7 @@ class Guest:
     def phase(self, phase, name, minutes, shot=True):
         """Run one phase to its end and return its answer."""
         for attempt in range(3):
-            worked, out = self.ps(TASK % (phase, name))
+            worked, out = self.ps(NEXT % json.dumps({"phase": phase, "name": name}))
             if worked and "started" in out:
                 break
             self.sleep(10)
