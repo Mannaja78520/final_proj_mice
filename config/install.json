@@ -127,7 +127,7 @@
   // Post-install verification (tools/installer/verify.py): every core page, voice/STT runtime,
   // ffmpeg and the Reconize->MICE bridge must actually pass before install claims success.
   "verify": {
-    "hubPages": ["/", "/help", "/studio", "/tv", "/gacha"],
+    "hubPages": ["/", "/help", "/studio/", "/app/tv/", "/app/camera/", "/app/voice/", "/app/gacha/", "/app/faces/"],
     "pythonImports": ["av", "faster_whisper", "edge_tts", "serial", "requests", "numpy"],
     "facesWatcher": {
       "partner": "reconize",

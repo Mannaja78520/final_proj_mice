@@ -810,11 +810,11 @@ def run(t):
             hub_srv.faces_logged_in, hub_srv.faces_error = True, ""
 
         # Verify fails loudly when a core Hub page returns 500
-        hub_srv.fail_paths = {"/studio"}
+        hub_srv.fail_paths = {"/studio/"}
         try:
             ctx_500, _, _, out_500 = setup("verify_500", vendor="intel")
             code_500 = Installer(ctx_500).run()
-            t.ok(code_500 == 1 and "/studio" in out_500.getvalue(),
+            t.ok(code_500 == 1 and "/studio/" in out_500.getvalue(),
                  "post-install verify fails when a core Hub page is broken", out_500.getvalue()[-400:])
         finally:
             hub_srv.fail_paths = set()
