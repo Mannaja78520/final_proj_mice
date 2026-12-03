@@ -111,6 +111,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Production `.local/ai_active.lock` exists, untagged, tool codex, since 02:41:19 +0700 matching old job starts within ~1 s. This is correlation, not proof of release; left untouched. WIP correctly blocks unowned locks; design safe reconciliation before enabling.
 
+- Read-only fallback review: legacy check expects an unbound immediate job and dereferences None on the new path. Preserve ordered fallback, resets, full/small scope, exclusive editor and safe hand-back in equivalent guarded tests. WIP dispatcher uses ai_agents fallback_order (missing gemini_argon) and does not include ai_watch scope_small in the Gemini prompt; reconcile both before enabling. No QC run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
