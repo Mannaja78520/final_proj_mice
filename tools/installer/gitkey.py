@@ -18,7 +18,8 @@ from pathlib import Path
 
 
 class GithubKey:
-    def __init__(self, run, cfg, home, is_windows):
+    def __init__(self, run, cfg, home, is_windows, made=None):
+        self.made = made or (lambda path: None)              # told about every key file this class creates (the uninstall list)
         self.run, self.cfg, self.is_windows = run, cfg, is_windows
         self.key = Path(home) / ".ssh" / cfg["keyName"]
         self.imported = []                                   # key files this run copied in (--forget-key removes them again)
@@ -45,6 +46,9 @@ class GithubKey:
             return True
         self.key.parent.mkdir(parents=True, exist_ok=True)
         res = self.run(["ssh-keygen", "-t", "ed25519", "-N", "", "-C", "mice-%s" % socket.gethostname(), "-f", str(self.key)])
+        for f in (self.key, Path(str(self.key) + ".pub")):
+            if f.exists():
+                self.made(f)
         return bool(res.ok and self.public())
 
     def use_existing(self):
@@ -102,6 +106,9 @@ class GithubKey:
                             f.unlink(missing_ok=True)
                         continue
                     self.imported.append(dest)
+                    for f in (dest, Path(str(dest) + ".pub")):
+                        if f.exists():
+                            self.made(f)
                     got = True
         return got
 

@@ -9,6 +9,7 @@ TOOLS = Path(__file__).resolve().parent.parent
 CODE = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 import registry  # noqa: E402
+from .manifest import Manifest  # noqa: E402
 from .profiles import Profiles  # noqa: E402
 
 TEXT = CODE / "config" / "install_text.json"
@@ -120,7 +121,7 @@ class Context:
     """Paths + config + the doers. A test builds one with fakes for runner, downloader and net."""
 
     def __init__(self, root, config, options, say, runner, downloader, net, hardware, python=None, is_windows=None, ours=None,
-                 chooser=None, profiles=None):
+                 chooser=None, profiles=None, manifest=None):
         self.root = Path(root)
         self.config = config
         self.opt = options
@@ -135,6 +136,8 @@ class Context:
         self.local = self.ours / ".local"
         self.logs = self.local / "logs"
         self.venv = self.local / "venv"
+        # what this run puts on the PC (uninstall.ps1 reads it); a test that gives none writes inside its own folder
+        self.manifest = manifest or Manifest(self.local / "install_manifest.jsonl", self.root)
         self.facts = {}                                    # what earlier steps learned (hardware, node dir ...)
         self.notes = []                                    # lines for the final summary (passwords, skipped apps)
         self.chooser = chooser                             # asks the person (None: nobody is asked)
@@ -179,6 +182,14 @@ class Context:
         dirs = [str(d) for d in extra_dirs] + [str(d) for d in self.facts.get("pathDirs", [])]
         env["PATH"] = os.pathsep.join(dirs + [env.get("PATH", "")])
         return env
+
+    def keep_caches_inside(self, env):
+        """Download caches (pip, npm ...) go into our folder, so they leave with it. A PC that already has such a cache
+        keeps using its own: that one belongs to other programs too (config install.json "caches")."""
+        for c in self.config.get("caches", []):
+            if env.get(c["env"]) or Path(os.path.expandvars(c["usual"])).exists():
+                continue
+            env[c["env"]] = str(self.local / "cache" / c["folder"])
 
     def save_json(self, path, data):
         path = Path(path)

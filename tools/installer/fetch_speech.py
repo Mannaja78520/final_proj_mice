@@ -6,6 +6,7 @@ faster-whisper keeps them in the Hugging Face cache, so the first spoken questio
 wait for a 1.5 GB download. A model already in the cache is not downloaded again.
 """
 import sys
+from pathlib import Path
 
 
 def main(names):
@@ -16,7 +17,8 @@ def main(names):
         except Exception:                                  # noqa: BLE001 - not cached yet
             print("get %s" % name, flush=True)
             try:
-                download_model(name)
+                got = download_model(name)                 # .../models--owner--name/snapshots/<id>
+                print("at %s" % Path(got).parent.parent, flush=True)
             except Exception as e:                         # noqa: BLE001
                 print("failed %s: %s" % (name, e), flush=True)
                 continue
