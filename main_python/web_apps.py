@@ -132,7 +132,7 @@ class WebApps:
                  "order": e.get("order", 100), "help": e.get("help") or "web-apps",
                  "show": e.get("show", True), "path": "/app/%s/" % i, "url": "",
                  "dir": self.page_dir, "manifest_dir": self.page_dir, "entry": "index.html",
-                 "web": True, "needs_internet": e["needs_internet"]}
+                 "web": True, "play": e.get("play", True), "needs_internet": e["needs_internet"]}
                 for i, e in self.entries().items()]
 
     # ---- can it open? --------------------------------------------------------

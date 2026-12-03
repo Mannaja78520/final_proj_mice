@@ -2022,6 +2022,12 @@
   "There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings; icons that older installs made are removed when you run the line again.": "桌面上只有一个图标“MICE Hub”：它会启动 MICE 并打开页面。要停止 MICE，请按中心“设置”里的“停止 MICE”；旧版安装创建的图标会在你再次运行该命令时被删除。",
   "Choose the add-ons": "选择附加组件",
   "Near the end the installer shows a short list of add-ons, each with its name and what it is for, for example extras for the camera. The ones that suit your PC, such as the extras for a Logitech BRIO camera when one is plugged in, are already ticked and marked (recommended). Press Enter to take them as they are, or type a number to tick or untick an add-on, a for all and n for none, then press Enter. If nobody answers in 30 seconds, the recommended ones are installed, so an install nobody is watching is never held up.": "安装接近尾声时，安装程序会显示一个简短的附加组件列表，每项都有名称和用途，例如摄像头的附加功能。适合您电脑的项目（例如插着 Logitech BRIO 摄像头时的相关附加功能）已经勾选，并标有（推荐）。按 Enter 即按此安装，或输入编号来勾选或取消勾选，输入 a 全选，输入 n 全不选，然后按 Enter。如果 30 秒内无人回答，就安装推荐的项目，因此无人看守的安装不会被卡住。",
-  "To skip the question, set the choice first: MICE_OPTIONAL=all, MICE_OPTIONAL=none, or a list such as MICE_OPTIONAL=camera-extras. Your answer is remembered, so running the line again does not ask again; to choose again, use MICE_ARGS='--ask-optional'.": "想跳过提问，可先设置选择：MICE_OPTIONAL=all、MICE_OPTIONAL=none，或像 MICE_OPTIONAL=camera-extras 这样的列表。您的选择会被记住，再次运行同一行不会再问；要重新选择，请使用 MICE_ARGS='--ask-optional'。"
+  "To skip the question, set the choice first: MICE_OPTIONAL=all, MICE_OPTIONAL=none, or a list such as MICE_OPTIONAL=camera-extras. Your answer is remembered, so running the line again does not ask again; to choose again, use MICE_ARGS='--ask-optional'.": "想跳过提问，可先设置选择：MICE_OPTIONAL=all、MICE_OPTIONAL=none，或像 MICE_OPTIONAL=camera-extras 这样的列表。您的选择会被记住，再次运行同一行不会再问；要重新选择，请使用 MICE_ARGS='--ask-optional'。",
+    "ผู้ร่วมงานเข้าแอป:": "来宾打开应用：",
+    "ถ้ายังไม่เคยเลือก จอ TV จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีปุ่มใหญ่ กลับหน้ากิจกรรม เสมอ แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง": "在您选择之前，电视只显示游戏和拍照亭。从那里打开的每个应用都有一个大的“返回活动页”按钮。没有运行的应用会自动启动。拍照亭会在连接相机的电脑上自动配对屏幕。",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง": "每台电脑只有已安装的应用。朋友的应用（Reconize、Photobooth、Photobooth APOE、All-Jao）各有自己的卡片。技术工具，例如",
+    "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "会一直隐藏，直到打开",
+    "แสดงรายละเอียดทางเทคนิค": "显示技术细节",
+    "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": "。主办方可以立即只把来宾的活动放到触摸电视上，不会删除任何文件。"
  }
 }

@@ -93,7 +93,7 @@
       "doneFile": "scripts/run-main.ps1", "nodeCopy": "Photobooth/Dummy/tools/node24",
       "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\install-main.ps1",
-                "-Release", "dummy-patch-008-sticker-corner-handles"],
+                "-Release", "dummy-patch-010-factory-login"],
       "approxGB": 1.2,
       // user 2026-12-03: factory login admin / admin123 (the script prints it; an old release tag falls back to a random one, saved by secretNote)
       "secretNote": "Photobooth factory login: admin / admin123 (change it after the first sign-in)" },

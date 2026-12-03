@@ -135,11 +135,11 @@ class Extensions:
         self._save(st)
 
     def guest_ids(self):
-        """App ids selected for the touchscreen TV / guest screen, or None for all visible."""
+        """App ids selected for the touchscreen TV / guest screen, or None: nobody chose yet."""
         return self.state().get("guest")
 
     def set_guest(self, ids):
-        """Save which tools appear on the touchscreen TV / guest screen (None = all visible)."""
+        """Save which tools appear on the touchscreen TV / guest screen (None = the default)."""
         st = self.state()
         if ids is None:
             st["guest"] = None
@@ -163,12 +163,16 @@ class Extensions:
         return st["showMode"]
 
     def guest_apps(self, apps):
-        """Filter already-visible apps to the ones chosen for the guest / TV screen."""
+        """Filter already-visible apps to the ones chosen for the guest / TV screen.
+        Technical-only tools (AI work, Lab Test) never appear on the guest screen.
+        Nothing chosen yet = the apps made for visitors ("play" in app.json): a
+        fresh install must not offer the studio or the board tools on the TV."""
+        public = [a for a in apps if not a.get("tech")]
         chosen = self.guest_ids()
         if chosen is None:
-            return list(apps)
+            return [a for a in public if a.get("play")]
         wanted = set(chosen)
-        return [a for a in apps if a.get("id") in wanted]
+        return [a for a in public if a.get("id") in wanted]
 
     def _shipped_ids(self):
         return {a.get("id") for a in (self.apps() or [])}
@@ -224,10 +228,14 @@ class Extensions:
             if not got or got.get("error"):
                 continue
             cfg = got["manifest"]
+            # The same partner already has a shipped card: an older install added
+            # its own page for it, and the person saw Photobooth APOE twice.
+            if cfg.get("needs") and any(a.get("needs") == cfg["needs"] for a in self.apps() or []):
+                continue
             out.append({"id": app_id, "name": cfg.get("name") or app_id,
                         "blurb": cfg.get("blurb") or "", "icon": cfg.get("icon") or "", "image": cfg.get("image") or "",
                         "order": cfg.get("order", 100), "help": cfg.get("help") or "",
-                        "needs": cfg.get("needs") or "", "entry": cfg.get("entry") or "index.html",
+                        "needs": cfg.get("needs") or "", "play": bool(cfg.get("play")), "entry": cfg.get("entry") or "index.html",
                         "manifest_dir": Path(got["folder"]),
                         "dir": Path(got["folder"]) / (cfg.get("root") or ""),
                         "path": cfg.get("url") or "/app/%s/" % app_id, "added": True})

@@ -2480,3 +2480,50 @@ Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026
 - Raw: `2026-12-03_nuc/nuc_bench.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
 - Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
 - Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
+
+## fresh-resume-1202: Input tokens per resume (2026-12-02)
+- Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
+- Old (resumed transcript): 83,974 chars (~20,993 tokens).
+- New (board line + task file + `tools/ai_brief.txt`): 8,209 chars (~2,052 tokens).
+- Verdict: 90.2% input-token reduction (~10.2x smaller) on resume.
+
+## 2026-12-03 - Auto-dispatch with no human (simulated limit reset)
+
+Setup: cloud container, fakes only (clock, ping state, Popen, git, pid liveness); `qc/checks/check_auto_dispatch.py`. Five task files: hard / simple / default-tier queued tasks, one done, one under another AI's live lease, one old unqueued file. Codex limited until 21:46, Gemini and Claude limited for 5 h, Codex max_parallel 1.
+Raw: before reset 0 launches; reset +1 min -> 1 launch (`codex_dispatch.py --tier hard`, task file in a fresh prompt, lease claimed first); same minute again -> 0 (cap); job ends -> next task `--tier simple`; next -> default tier `simple`; then 0 (nothing queued left). Done / live-lease / unqueued old tasks: 0 launches. Human actions: 0. QC 16/16; sabotage 6/6 caught (watchdog not wired, tier ignored, no cap, no lease claim, finished job never frees the AI, Queue guard removed).
+Finding: on main, 88 of 93 handoff/tasks files are unfinished with no live lease, so a dispatcher without an explicit `Queue: auto` marker would have started old work. Only queued tasks start.
+Verdict: works against fakes. Real check: the next real Codex/Gemini limit reset on the PC (watch `.local/ai_watch/events.log` for AUTO_DISPATCH).
+
+## 2026-12-03 - Batch land stalled on shared files (3 batches, 0 merged)
+
+Setup: PC batch_land runs 2026-12-02 21:00Z, 2026-12-03 04:50Z (4191 s), plus GitHub mergeability. Raw: land3 held #334/#337 as "does not merge cleanly", #333 failed on a main regression (uninstall.ps1 layout, fixed in #343); after that, #333/#334/#335/#342 all conflicted pairwise only in `docs/experiments/experiment-records.md` (all append at the end) and generated `docs/systems/*.md` / `docs/CHANGELOG.md` (git merge-tree, cloud container).
+Fix: `config/batch_qc.json` autoResolve (union for append-only, rebuild for generated, anything else still held) + `Lander` (one PR at a time: merge main into the PR, push, label, wait for GitHub's merge).
+Check: `check_batch_land` 15/15 on real throwaway git repos (records of both PRs kept, generated file rebuilt, real conflict held, lander order sync/label/wait). Sabotage 5/5 caught (after one weak assertion was tightened: the first lander fake merged instantly, so removing the wait passed).
+Verdict: works on throwaway repos; the real proof is the next PC batch landing all four PRs.
+PC run land6 (2026-12-03 07:16Z): crashed on the first merge, `AttributeError: 'NoneType' object has no attribute 'encode'` in AutoResolve.settle (a text-mode `git show` of the Thai records returned None on Windows). Fixed: stage files read as bytes, git output read as UTF-8 with replace; check now uses a non-UTF-8 byte and an add/add file (16/16, sabotage of the text read caught).
+Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md stale after #335 + #340). batch_land now rebuilds every generated file after the merges (AI rules added to autoResolve.regenerate); check 17/17, sabotage of the refresh caught.
+
+## 2026-12-03 Auto-merge workflow: startup_failure on pull_request_target, timer sweep added
+
+- Setup: GitHub Actions run list for `.github/workflows/auto-merge.yml` (REST `actions/workflows/.../runs`), read from the cloud session.
+- Raw: pull_request_target runs: 54 success, then 45 startup_failure from 2026-12-03T03:48Z (0 jobs, no annotations); workflow_run runs still success; no `.github/` change on main in that window. PR #344 was merged by hand.
+- Fix: `schedule` every 10 min + `workflow_dispatch` sweep of open PRs labelled `auto-merge`, same gates (owner label, required checks green, head sha pinned); sweep never comments on a refused merge.
+- Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
+- Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
+- Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Every app by every way in, and what a silent friend app costs (laptop, real friend apps)
+
+Setup: laptop, Windows 11, spare hub on port 8742 (`main.py --port`, own password and app-list files), All-Jao Games, Photobooth, Photobooth APOE and Reconize installed and started by the hub. Edge headless through Playwright. A VM install test ran on the same PC. "Phone" = 360 px touch by the PC's network address from the same PC, not a second device.
+Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
+
+| route | before (s) | after, first (s) | after, asked again within 1 s (s) |
+| --- | --- | --- | --- |
+| `/api/partners` | 4.015, 4.010 | 0.465 | 0.011 |
+| `/api/partners/health?id=photobooth` | 5.016, 5.016 | 0.159 | 0.009 |
+| `/api/partners/health?id=reconize` | 5.014, 5.036 | 0.462 | 0.010 |
+
+Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
+Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
+Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.

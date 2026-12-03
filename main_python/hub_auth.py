@@ -304,7 +304,7 @@ OPEN = {
     # own). AppRoutes.start_refused still asks a caller on the network, or a
     # website open on this PC, to log in - and takes POST only.
     "/api/all-jao/start", "/api/reconize/start",
-    "/api/partners/start",
+    "/api/partners/start", "/api/partners/enter", "/api/partners/go",
     # This PC's apps (A51-2): the list is open like /api/apps; changing it
     # goes through the same start_refused (login, or this PC's own page or
     # program - an app's installer calls /api/extensions/add itself).

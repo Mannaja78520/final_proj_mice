@@ -38,7 +38,12 @@
     if (n.nodeType === 3) {
       if (n.parentNode && SKIP[n.parentNode.nodeName]) return;
       var hit = lookup(n.nodeValue);
-      if (hit) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, hit.to);
+      // A status line names an app ("Photobooth is running."): the {} entries, only there,
+      // because trying every pattern on every text of a page would be slow.
+      var says = !hit && dict && /\S/.test(n.nodeValue) && n.parentNode && n.parentNode.closest &&
+                 n.parentNode.closest(".statline,[role=status]") ? pattern(n.nodeValue) : null;
+      if (says) hit = {to: says};
+      if (hit) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, function () { return hit.to; });
       return;
     }
     if (n.nodeType !== 1 || n.nodeName === "SCRIPT" || n.nodeName === "STYLE") return;

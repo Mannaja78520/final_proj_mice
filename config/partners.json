@@ -77,8 +77,9 @@
   // stop-main.ps1 first: an unclean exit leaves data/run/main-processes.json
   // and run-main then refuses (measured 2026-10-04). stop-main only kills a
   // process whose pid, start time and exe all match, and drops dead ones.
-  // Their backend sends X-Frame-Options: DENY (backend/src/photobooth/main.py:126),
-  // so the hub opens it in a new tab - it cannot sit inside a hub page.
+  // X-Frame-Options: DENY (backend/src/photobooth/main.py:126) is on their LAN
+  // delivery port only; the booth itself may sit inside a hub page (2026-12-03),
+  // which is how a visitor keeps the way back.
   "photobooth": {
     "name": "Photobooth",
     "open": "http://127.0.0.1:8121/booth",
@@ -93,9 +94,17 @@
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", "scripts\\stop-main.ps1", "&&",
                 "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", "scripts\\run-main.ps1"],
+                "-File", "scripts\\run-main.ps1", "-NoBrowser"],
         "check": "http://127.0.0.1:8121/api/health" }
     ],
+    // Both booths only answer a browser paired with a one-time code ("Kiosk not
+    // paired", user 2026-12-03). The hub pairs the browser when somebody opens
+    // the booth, so their script no longer opens a tab of its own (-NoBrowser).
+    // runtime = their folder with launcher.token + pairing.code, from `folder`.
+    "pair": { "cookie": "pb_device_main", "runtime": "../config/runtime" },
+    // Their own page for a TV or tablet on the WiFi (PHOTOBOOTH_SCREEN_PORT);
+    // it asks for the short code their admin page shows.
+    "screen": "http://127.0.0.1:8125/booth",
     "login": { "kind": "none", "path": "" },
     "events": [
       { "kind": "status", "path": "/api/health", "reports": ["booth_state"],
@@ -114,9 +123,10 @@
     "launch": [
       { "name": "booth", "cwd": "",
         "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", "scripts\\start-studio.ps1"],
+                "-File", "scripts\\start-studio.ps1", "-NoBrowser"],
         "check": "http://127.0.0.1:8131/api/health" }
     ],
+    "pair": { "cookie": "pb_device_main", "runtime": ".local/Main/config/runtime" },
     "login": { "kind": "none", "path": "" }
   },
 
@@ -168,7 +178,7 @@
     // REPORTED on the Reconize screen (A9) - nothing turns off. 46e958b =
     // their 2026-12-01 head (hub cameras, GPU queue, hybrid embedding, phone
     // layout, machine account); read against our hub 2026-12-01.
-    "testedWith": ["46e958b"],
+    "testedWith": ["46e958b", "cca7b86"],   // cca7b86 (2026-12-03): opened through the hub; the diff is the help build and the opt-in NPU hook
 
     // THEIR SWITCHES THAT KEEP OUR SIDE OF THE LINK (2026-12-01). All three
     // are off in their app until set, so nothing was using what we built:

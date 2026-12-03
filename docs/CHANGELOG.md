@@ -8,9 +8,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - โหมดโชว์ลูกค้า: ผู้เข้าชมเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทาง /admin — `hub`
+  - *By:* 2026-12-03 21:51 claude - show mode, /admin and the face device pair, on the NUC
 - Separate Photobooth APOE card/ports and selectable Hub/TV guest launcher — `hub`
   - *Problem:* main only cloned Photobooth APOE without its Hub card, partner config, or port separation (colliding on 8121/8123), web apps like APOE could not be hidden, and organizers lacked a separate touchscreen TV guest screen.
   - *Method:* Added apps/photobooth-apoe/, config/partners.json photobooth-apoe (8131/8133), ApoeAdapter with 8121->8131 env migration for existing NUCs, web-app hide support, per-tool TV guest selection (/api/extensions/guest), and the /guest/ touchscreen launcher.
+  - *By:* 2026-12-03 20:53 gemini - Photobooth APOE card and ports, the visitor screen, tools to choose for it → 2026-12-03 21:54 gemini - Lab Test card behind the technical switch → 2026-12-03 22:01 gemini - fixes the user asked for while trying it: way back, hidden tools, slow list, hide button, flicker
+- A free AI starts the next queued task by itself when its limit resets or it has nothing running — `tools`
+  - *Problem:* Codex's limit reset at 21:46 (2026-12-02) and it sat idle until the user asked why it had no work.
+  - *Method:* each watchdog tick, an AI that is back or has nothing running claims the next task marked `Queue: auto` (python tools/handoff.py queue <name> simple|hard) and starts a fresh session on that task's tier; per-AI max_parallel cap (Gemini 4, others 3); old unqueued task files are never started.
+  - *Numbers:* simulated limit reset with fakes: 0 human steps, 6 of 6 sabotages caught (check_auto_dispatch).
 
 **Improved**
 
@@ -23,12 +29,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
+- The change log says which AI did what and when, in order (#354) — `tools`
+  - *Problem:* No entry named who made the change or when; with several AIs on one change the order was only in git and the task files.
+  - *Method:* One "By:" line per AI, oldest first, required from 2026-12-04 (`tools/changelog.py new --by`, then `by`); check_changelog refuses a missing, unknown or out-of-order name. Older entries are left as they are, not guessed.
+  - *By:* 2026-12-03 23:20 claude - the field, the tool and the check
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
 
 **Fixed**
 
+- Use verified Photobooth factory-login release — `installer`
+  - *Problem:* The installer used a release that generated a random Photobooth password.
+  - *Method:* Use the verified factory-login milestone.
 - Speech is heard again on a new install — `install`
   - *Problem:* a new install got PyAV 19 and every transcription failed (metadata_errors).
   - *Method:* requirements keep PyAV below 19.
@@ -48,6 +61,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The installer QC check no longer depends on how much disk the PC running it has free — `tools`
   - *Problem:* check_installer failed on a PC with 24.8 GB free on C: because the Intel kind of PC needs about 26 GB and the check asked the real drive; the 26 GB estimate itself is the installer's honest figure.
   - *Method:* the fresh-install runs use a fake roomy drive; the too-small-disk case still stops (it asks for 10**9 GB).
+- Every app opens by every way in: card, visitor screen, show mode, typed address, admin, phone (#354) — `hub`
+  - *Problem:* Both photo booths said "Kiosk not paired" unless their own start script had opened the tab; visitors had no way back from Photobooth, All-Jao and Reconize, saw staff buttons and an invisible "Tap to play"; the visitor screen stayed on "cannot connect" after a hub restart; /app/gacha without the last slash was broken; in show mode a visitor at the hub PC could stop the hub.
+  - *Method:* The hub pairs the browser when the booth is opened (main_python/partner_enter.py); one visitor mode for every page (Mice.Visitor, Mice.Stage, Mice.PartnerPage); apps made for visitors are the default on the visitor screen; tools/entry_check.py opens every app by 9 ways in a real browser.
+  - *Numbers:* Status of a friend app that is not running 5.0 s to 0.2-0.5 s, list of friend apps 4.0 s to 0.5 s (laptop, 2026-12-03, docs/experiments/experiment-records.md).
+  - *By:* 2026-12-03 22:37 claude - reviewed Gemini's and the NUC thread's work, fixed the ways in and the speed
+- Batch merge no longer stalls on the shared records and generated docs, and lands PRs one at a time — `tools`
+  - *Problem:* three batch runs in a row (2026-12-02/03) landed nothing: every PR appends to experiment-records.md and rebuilds CHANGELOG.md / docs/systems, so any two PRs 'conflicted', and GitHub could not merge the next PR after the first landed.
+  - *Method:* config/batch_qc.json autoResolve unions append-only files and rebuilds generated ones (any other conflict still goes back to the owner); --apply lands good PRs one at a time (merge main into the PR, push, label, wait for the merge).
+  - *Numbers:* check_batch_land 15/15 with real throwaway git repos; sabotage of each new part caught.
+- Auto-merge works again: it checks labelled PRs every 10 minutes instead of using the blocked PR event — `tools`
+  - *Problem:* from 2026-12-03 03:48 UTC every pull_request_target run of auto-merge ended in startup_failure (0 jobs), so labelled PRs such as #344 had to be merged by hand. Cause (run page): GitHub now restricts pull_request_target on public repositories by default.
+  - *Method:* removed pull_request_target; a 10-minute schedule and a manual run re-check every open PR labelled auto-merge with the same rules; CI finishing still merges at once.
 
 ## 2026-12-02
 
@@ -120,6 +145,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Clicking MICE Hub while already running opens the Hub web page — `hub`
   - *Problem:* Clicking the MICE Hub desktop shortcut while the supervisor was already running exited silently without opening the browser, so users who closed the tab could not reopen the Hub from the shortcut.
   - *Method:* Updated main_python/supervisor.py --open-page to open http://127.0.0.1:<hubPort>/ when another supervisor already holds the lock, and verified in qc/checks/check_supervisor.py.
+- Fresh lean sessions on limit reset — `tools`
+  - *Problem:* after a usage-limit reset an AI resumed its old long conversation and re-read everything (23% of a Claude limit in one resume, 2026-12-02).
+  - *Method:* a resume starts a fresh short session from the board line + task file + ai_brief only (config/ai_agents.json fresh_resume).
+  - *Numbers:* resume input ~20,993 -> ~2,052 tokens (-90.2%), docs/experiments/experiment-records.md.
 - Batch full QC: one full run for all ready PRs, bisect to the PR that breaks it — `tools`
   - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
   - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.

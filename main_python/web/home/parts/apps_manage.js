@@ -9,11 +9,11 @@ class MiceAppsManager {
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
     const guestAll = document.getElementById('guest-all');
-    if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestUrl = document.getElementById('guest-url');
-    if (guestUrl) guestUrl.textContent = 'จอ TV ผู้ร่วมงาน: ' + location.origin + '/guest/';
+    if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
     this.lastList = null;
   }
@@ -44,11 +44,13 @@ class MiceAppsManager {
     return row;
   }
   async ask(path, body, good, opts) {
-    this.say.loading('กำลังทำ…');
     const ans = await Mice.Api.post(path, body, opts);
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return ans; }
     this.say.from(ans, good);
-    if (ans.ok) { this.draw(ans.data.list); if (window.miceTools) window.miceTools.load(); }
+    if (ans.ok) {
+      this.draw(ans.data.list);
+      if (path !== '/api/extensions/guest' && window.miceTools) window.miceTools.load();
+    }
     return ans;
   }
   add(folder) {
@@ -65,7 +67,7 @@ class MiceAppsManager {
     const open = box.hidden;
     box.hidden = !open;
     document.getElementById('apps-toggle').setAttribute('aria-expanded', String(open));
-    if (open) this.load();      // opening it is the scan for apps not added yet
+    if (open) this.load(true);  // opening it is the scan for apps not added yet
   }
   async check() {
     this.say.loading('กำลังเช็กอัปเดต…');
@@ -90,7 +92,7 @@ class MiceAppsManager {
   }
   toggleGuest(appId, on) {
     const d = this.lastList || {};
-    const current = new Set(Array.isArray(d.guest) ? d.guest : (d.apps || []).filter(x => x.shown).map(x => x.id));
+    const current = new Set((d.apps || []).filter(x => x.guest).map(x => x.id));
     if (on) current.add(appId);
     else current.delete(appId);
     return this.saveGuest(Array.from(current));
@@ -111,9 +113,10 @@ class MiceAppsManager {
       const p = a.needs ? partners[a.needs] : null;
       const hidden = (d.hidden || []).includes(a.id);
       let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
-      if (a.shown && a.guest) sub += ' · จอ TV';
+      if (a.tech) sub += ' · แสดงเมื่อเปิดรายละเอียดทางเทคนิค';
+      else if (a.shown && a.guest) sub += ' · จอ TV';
       const btns = [];
-      if (a.shown) {
+      if (a.shown && !a.tech) {
         const lbl = document.createElement('label');
         lbl.className = 'mini';
         lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:8px;white-space:nowrap';
@@ -154,8 +157,9 @@ class MiceAppsManager {
     box.replaceChildren(this.row(msg, '', '', needLogin ? [] : [retry]));
     document.getElementById('apps-found').replaceChildren();
   }
-  async load() {
-    const ans = await Mice.Api.get('/api/extensions');
+  async load(scanFound) {
+    const url = scanFound ? '/api/extensions?found=1' : '/api/extensions';
+    const ans = await Mice.Api.get(url, {timeout: 30000});
     if (!ans.ok) {
       this.say.error('โหลดรายการแอปไม่ได้', ans.tech || ans.says);
       this.drawFailed(ans.status === 401 || ans.status === 403);

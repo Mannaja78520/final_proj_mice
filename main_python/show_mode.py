@@ -19,7 +19,9 @@ class ShowMode:
         return bool(self.ext.state().get("showMode"))
 
     def allows(self, path, apps):
-        """May a visitor GET this address? apps = the visible app cards.
+        """May a visitor GET this address? apps = the visible app cards, or a
+        function that lists them: only a screen needs the list, and a page asks
+        for twenty scripts and pictures that do not.
 
         Scripts and pictures stay readable; only screens are held back."""
         parts = [p for p in unquote(path).split("/") if p]
@@ -32,6 +34,7 @@ class ShowMode:
             return False
         if parts[0] in self.OPEN:
             return True
+        apps = apps() if callable(apps) else apps
         ids = {a.get("id") for a in self.ext.guest_apps(apps)}
         if parts[0] in ("app", "play"):
             return len(parts) > 1 and parts[1] in ids
