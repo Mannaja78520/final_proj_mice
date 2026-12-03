@@ -6,8 +6,8 @@ Status: waiting for the cameras (not run: none connected on 2026-12-03)
 ## ทดสอบกล้องจริง (ทำตามลำดับ ใช้เวลาประมาณ 15 นาที)
 เตรียม: ต่อกล้อง USB / เปิดบอร์ด ESP32-CAM ให้อยู่ WiFi วงเดียวกับ NUC แล้วเปิด Hub
 
-0. รีสตาร์ท NUC หนึ่งครั้งก่อนเริ่ม แล้วเปิด Hub ใหม่ (เพื่อให้ Reconize ใช้ GPU+NPU) เช็คว่าท้ายไฟล์ `C:\MICE\MICE_system\.localaceace_openvino.log` มีบรรทัด `applied` ของวันนี้หลังเปิด Reconize
-1. เปิด PowerShell ที่ `C:\MICE\MICE_system\.claude\worktreeseverent-einstein-ef3fe3` (สคริปต์นี้ยังไม่เข้า main) รัน `C:\MICE\MICE_system\.localenv\Scripts\python.exe tools\cam_day.py` ต้องขึ้น PASS ทุกกล้อง (รูปอยู่ใน `.local\cam_day` ของโฟลเดอร์นั้น)
+0. รีสตาร์ท NUC หนึ่งครั้งก่อนเริ่ม แล้วเปิด Hub ใหม่ (เพื่อให้ Reconize ใช้ GPU+NPU) เช็คว่าท้ายไฟล์ `C:\MICE\MICE_system\.local\face\face_openvino.log` มีบรรทัด `applied` ของวันนี้หลังเปิด Reconize
+1. เปิด PowerShell ที่ `C:\MICE\MICE_system\.claude\worktrees\reverent-einstein-ef3fe3` (สคริปต์นี้ยังไม่เข้า main) รัน `C:\MICE\MICE_system\.local\venv\Scripts\python.exe tools\cam_day.py` ต้องขึ้น PASS ทุกกล้อง (รูปอยู่ใน `.local\cam_day` ของโฟลเดอร์นั้น)
 2. หน้า Cameras (`/app/camera/`): เห็นภาพสดครบทุกตัว เปิดดูซ้อน 2 หน้าต่างได้ และกดถ่ายภาพได้
 3. กดเพิ่มกล้องเครือข่าย 1 ตัว (ถ้ามี) แล้วลบออก
 4. บอร์ด ESP32-CAM: เข้า Settings ที่การ์ด ลองปรับความละเอียด ภาพต้องเปลี่ยน
