@@ -1,6 +1,6 @@
 {
  "ok": true,
- "about": "Mice hub API. Docs: docs/HUB_API.md. Errors are {ok:false, error}. Moving things needs POST /api/login first.",
+ "about": "MICE hub API. Docs: docs/HUB_API.md. Errors are {ok:false, error}. Moving things needs POST /api/login first.",
  "endpoints": [
   {
    "path": "/api/access",

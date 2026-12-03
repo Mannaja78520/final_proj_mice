@@ -156,7 +156,7 @@ dropdown or type `#3 ...` commands.
 
 > A COM port belongs to **one program at a time**. `pio device monitor`,
 > `tools/usb-console.html` and Nong Studio's *USB direct (Web Serial)* mode
-> each take the cable for themselves. The Mice hub instead opens the port
+> each take the cable for themselves. The MICE hub instead opens the port
 > once and **shares** it, so the module website (`/mod?dev=usb:COM7`) and
 > Nong Studio's *USB (shared)* link can drive one cable at the same time.
 > Close the exclusive tools before using the hub on that port, and vice versa.

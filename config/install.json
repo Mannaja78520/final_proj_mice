@@ -8,8 +8,8 @@
   // Public repo: no keys, no passwords. Re-running is always safe.
 
   // Folder everything goes in; the user may choose another one (install.ps1 -Root / MICE_ROOT).
-  "defaultRoot": "C:\\Mice",
-  "ourFolder": "mice_system",
+  "defaultRoot": "C:\\MICE",
+  "ourFolder": "MICE_system",
 
   // Order the steps run in. Each name is a class in tools/installer/steps.py.
   // A step first looks at the disk, so a finished one is skipped (safe to re-run).

@@ -240,7 +240,7 @@ def run(t):
 
     def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None):
         root = box / name
-        ours = root / "mice_system"
+        ours = root / "MICE_system"
         (ours / "tools").mkdir(parents=True)
         shutil.copy(str(F.CODE / "requirements.txt"), str(ours / "requirements.txt"))
         for n in ("ollama_serve.py", "add_app.py"):
@@ -755,7 +755,7 @@ def run(t):
 
         # dry run changes nothing
         ctx, runner, dl, out = setup("dry", opt={"dry_run": True})
-        shutil.rmtree(str(ctx.root / "mice_system" / ".local"), ignore_errors=True)
+        shutil.rmtree(str(ctx.root / "MICE_system" / ".local"), ignore_errors=True)
         code = Installer(ctx).run()
         t.ok(code == 0 and not runner.cmds and not (ctx.local).exists(), "--dry-run only lists the steps")
 

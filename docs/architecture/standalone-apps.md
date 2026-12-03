@@ -13,14 +13,14 @@
    no `mice.local` name, no friend programs resumed). It never looks for a hub and
    never needs one. One code base, so a fix is made once; the "hub" is the same
    program with every app switched on.
-2. **Together.** Every running Mice program (the full hub or an app alone) writes
+2. **Together.** Every running MICE program (the full hub or an app alone) writes
    one small file into `<temp>/mice-peers` (`main_python/peers.py`, override with
    `MICE_PEERS_DIR`) and deletes it on exit; a crashed one is dropped when read
    (its port no longer answers). A program finds a neighbour by what it can DO
    (`caps` in `app.json`: `prize`, `speak`, `camera`, ...), never by name or port:
    `GET /api/peers?cap=prize`, or `peers.find("speak")`.
 3. **One owner per camera.** `peers.claim_camera(dev, port)` creates one file with
-   O_EXCL. First asker owns the webcam; every other Mice program READS the owner's
+   O_EXCL. First asker owns the webcam; every other MICE program READS the owner's
    `/api/dev/cam.stream?dev=...` through the same ffmpeg link reader
    (`cam_sources._pc_or_peer`). Second opens gave black frames (measured 2026-10).
    The claim is released when the owner exits; a claim whose owner is gone is
@@ -41,7 +41,7 @@
 
 ## Not done / honest limits
 
-- Two Mice programs on one PC do not share a USB cable: the first to open it owns it
+- Two MICE programs on one PC do not share a USB cable: the first to open it owns it
   (hub_usb). Boards by WiFi are shared freely. Alone apps started together that both
   want the same cable: the second says the cable is busy.
 - Prize wins are given by the process that serves the game page. Two prize

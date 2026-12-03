@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QC — re-check every part of the mice project after any change.
+"""QC — re-check every part of the MICE project after any change.
 
     python qc/run_qc.py              everything (browser checks included, ~2 min)
     python qc/run_qc.py --quick      skip the browser checks (~10 s)

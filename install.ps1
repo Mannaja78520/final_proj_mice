@@ -4,10 +4,10 @@
 #   irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex
 #
 # What it does: checks the internet, makes sure Git and Python 3.13 exist (winget, else a
-# direct download), gets the MICE program into <root>\mice_system, then hands over to
+# direct download), gets the MICE program into <root>\MICE_system, then hands over to
 # tools\install_mice.py which does everything else in plain language. Safe to run again.
 # Options are environment variables set BEFORE the command (iex cannot take parameters):
-#   $env:MICE_ROOT = 'D:\Mice'        install folder (default C:\Mice)
+#   $env:MICE_ROOT = 'D:\MICE'        install folder (default C:\MICE)
 #   $env:MICE_BRANCH = 'main'         which version of the program
 #   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
 #   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, cpu, or auto (without it a person is asked,
@@ -21,8 +21,8 @@
 
     $Repo   = 'Mannaja78520/final_proj_mice'
     $Branch = if ($env:MICE_BRANCH) { $env:MICE_BRANCH } else { 'main' }
-    $Root   = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\Mice' }
-    $Ours   = Join-Path $Root 'mice_system'
+    $Root   = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\MICE' }
+    $Ours   = Join-Path $Root 'MICE_system'
     $PyUrl  = 'https://www.python.org/ftp/python/3.13.12/python-3.13.12-amd64.exe'
 
     $M = @{
@@ -79,6 +79,20 @@
     }
     if (-not $online) { Say 'net'; return }
 
+    # Older installs are C:\Mice\mice_system. Windows ignores letter case in paths, so nothing breaks
+    # either way; this only fixes the spelling people SEE. Two steps, because one rename to a
+    # name that differs only by case is refused. A folder in use is left alone (best effort).
+    function Fix-Case([string]$path, [string]$want) {
+        try {
+            if (-not (Test-Path -LiteralPath $path)) { return }
+            if ((Get-Item -LiteralPath $path).Name -ceq $want) { return }
+            $tmp = $want + '.case-tmp'
+            Rename-Item -LiteralPath $path -NewName $tmp
+            Rename-Item -LiteralPath (Join-Path (Split-Path $path -Parent) $tmp) -NewName $want
+        } catch { Write-Host "  (the folder name stays as it is: $path)" }
+    }
+    if ((Split-Path $Root -Leaf) -ieq 'MICE') { Fix-Case $Root 'MICE' }
+    Fix-Case $Ours 'MICE_system'
     New-Item -ItemType Directory -Force -Path $Root | Out-Null
 
     # 2. Git (optional: without it the program comes as a zip)

@@ -13,7 +13,7 @@ irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.
 เลือกโฟลเดอร์หรือตัวเลือกอื่น: ตั้งตัวแปรก่อนรันคำสั่ง เช่น
 
 ```
-$env:MICE_ROOT = 'D:\Mice'          # โฟลเดอร์ติดตั้ง (ปกติ C:\Mice)
+$env:MICE_ROOT = 'D:\MICE'          # โฟลเดอร์ติดตั้ง (ปกติ C:\MICE)
 $env:MICE_ARGS = '--lang en --no-autostart'
 ```
 
@@ -26,7 +26,7 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | ตรวจเครื่อง | Windows 64 บิต, อินเทอร์เน็ต, พื้นที่ดิสก์ (ประมาณ 15 GB), เขียนโฟลเดอร์ได้ |
 | ดูฮาร์ดแวร์ | CPU, RAM, การ์ดจอ NVIDIA / AMD / Intel / ไม่มี แล้วเลือกให้เองตามตารางข้างล่าง |
 | Git + Python 3.13 | ใช้ winget ถ้ามี ไม่มีก็โหลดตรง (อาจมีหน้าต่างถามสิทธิ์ ให้กดใช่) |
-| โปรแกรม MICE | ลงที่ `<โฟลเดอร์>\mice_system` (git clone; อัปเดตด้วย git pull) |
+| โปรแกรม MICE | ลงที่ `<โฟลเดอร์>\MICE_system` (git clone; อัปเดตด้วย git pull) |
 | Python packages | ใน `.local\venv` จาก `requirements.txt` (ไม่ลง torch ที่ใหญ่และไม่จำเป็น) |
 | Ollama + โมเดลไทย | Ollama แบบ zip ใน `.local\ollama` (ไม่ใช่ตัวถาดของ Windows จึงไม่เปิดเอง) แล้วโหลด `typhoon25-4b` และทดสอบตอบ 1 ครั้ง |
 | โมเดลฟังเสียง | `Thaweewat/whisper-th-medium-ct2`, `medium`, `small` โหลดไว้ก่อน |
@@ -86,12 +86,12 @@ hub คือศูนย์กลาง แอปอื่นทั้งหม
 | จากซอร์ส | Python 3.8+ แล้ว `pip install -r requirements.txt` | `python main_python/main.py` หรือ `main_python/run_hub.bat` |
 
 เปิดแล้วไปที่ `http://127.0.0.1:8642/` จะมีลิงก์ WiFi ให้มือถือในวงเดียวกันเปิดได้ด้วย
-แนะนำให้วางโฟลเดอร์ของเรา (`mice_system`, ชื่อเดิม `code`) ไว้ข้าง ๆ โฟลเดอร์แอปอื่น
+แนะนำให้วางโฟลเดอร์ของเรา (`MICE_system`, ชื่อเดิม `code`) ไว้ข้าง ๆ โฟลเดอร์แอปอื่น
 เช่น
 
 ```
-D:\mice\
-  mice_system\        hub + แอปของเรา
+D:\MICE\
+  MICE_system\        hub + แอปของเรา
   Face_Regonize\      (ถ้ามี) แอปจดจำหน้า
   All-Jao-Games\      (ถ้ามี) เกมแจกรางวัล
   photobooth\         (ถ้ามี) ตู้ถ่ายรูป
@@ -130,7 +130,7 @@ hub จะเจอแอปที่อยู่ข้าง ๆ เองโ�
 หลังก๊อปไฟล์เสร็จ ตัวติดตั้งเรียกอย่างใดอย่างหนึ่ง (บนเครื่องเดียวกับ hub ไม่ต้องล็อกอิน)
 
 ```
-python tools/add_app.py "D:\mice\LuckyDraw" --wait
+python tools/add_app.py "D:\MICE\LuckyDraw" --wait
 ```
 
 หรือเครื่องที่ไม่มี Python (PowerShell):

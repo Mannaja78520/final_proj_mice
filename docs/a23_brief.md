@@ -1,6 +1,6 @@
 # A23-1 — the shared brief both versions answer
 
-Two complete front-end designs of the Mice hub are built from THIS brief:
+Two complete front-end designs of the MICE hub are built from THIS brief:
 one by Gemini Pro, one by ox-alpha. The user judges which wins.
 Fair-comparison rule (user, 2026-08-24): both answer the same brief, full
 UX + UI — flows, interaction design, information architecture, wording, all

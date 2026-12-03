@@ -1,4 +1,4 @@
-# Mice Hub & Robot Control Core
+# MICE Hub & Robot Control Core
 pyserial>=3.5
 pygame>=2.5.0
 requests>=2.28.0
