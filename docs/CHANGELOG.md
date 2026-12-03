@@ -16,6 +16,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Friend apps start after a restart; no repeating face measurement on a new PC — `install`
+  - *Problem:* after a restart Reconize and All-Jao Games did not start ('npm'/'node' is not recognized); the face speed test crashed every 5 minutes.
+  - *Method:* the installer's Node goes first on a friend's PATH; the face test waits until somebody is registered and the parts it needs exist.
 - uninstall.ps1 is listed in the repo-root map so the root-tidy QC check passes again — `tools`
   - *Problem:* main failed "every root entry is in config/layout.json" (uninstall.ps1 was added at the repo root without a layout line), so every batch land failed on its own.
   - *Method:* one line in config/layout.json.
