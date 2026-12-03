@@ -146,4 +146,7 @@ class VBox:
         return self.call("controlvm", self.mine(name), "keyboardputscancode", *codes, ok=True)[0]
 
     def screenshot(self, name, path):
+        if name.startswith(self.cfg["clonePrefix"]):
+            self.keys(name, ("2a", "aa"))                    # Shift: a screen that went dark shows its last picture, hours old
+            time.sleep(self.retry)
         return self.call("controlvm", name, "screenshotpng", path, ok=True)[0]

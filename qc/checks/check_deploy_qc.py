@@ -27,7 +27,7 @@ class FakeVBox:
         self.vms, self.running, self.calls = {"clean", "other"}, {"other"}, []
         self.script, self.desktop, self.hang = script or {}, desktop, hang
         self.files, self.states, self.boots, self.ejected = {}, 0, 1, set()
-        self.asked = self.yes = self.locked = False
+        self.asked = self.yes = self.locked = self.busy = False
 
     def answer(self, phase, name):
         a = {"phase": phase, "ok": True, "problems": []}
@@ -69,6 +69,9 @@ class FakeVBox:
                 self.asked = True
             if "00_ready" in text:
                 return 0, "finished" if self.yes else ""
+            if "explorer" in text and not self.busy:
+                self.busy = True                             # the first one is refused while the test PC is busy
+                return 1, "VBoxManage.exe: error: Error starting guest session (current status is: starting)"
             if "explorer" in text:
                 return (0, "desktop") if self.desktop else (1, "not signed in")
             if "boot=" in text:

@@ -27,7 +27,12 @@ class Guest:
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
-        return self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
+        for n in range(8):
+            worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
+            if worked or "starting guest session" not in out:   # a busy test PC answers "current status is: starting": it did nothing yet
+                break
+            self.sleep(15)
+        return worked, out
 
     def ps(self, text, timeout=90):
         code = base64.b64encode(("$ProgressPreference='SilentlyContinue'; " + text).encode("utf-16-le")).decode()      # no quoting rules on the way in
