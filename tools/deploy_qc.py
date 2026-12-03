@@ -89,6 +89,9 @@ def run(cfg, vbox, a):
     known = {s for v in cfg["levels"].values() for s in v["steps"]}
     if steps and set(steps) - known:
         raise Problem("Unknown step: %s. Use %s." % (", ".join(sorted(set(steps) - known)), ", ".join(sorted(known))))
+    if sys.platform == "win32":                               # this PC slept in the middle of the first long run (2026-12-03)
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     ok = True
     for kind in kinds:
         if not a.now:

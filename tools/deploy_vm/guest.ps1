@@ -60,7 +60,8 @@ function Run-Logged([string]$command, [string]$log) {
     $file = "C:\qc\$Name.run.ps1"
     [IO.File]::WriteAllText($file, "Start-Transcript -Path '$log' -Force | Out-Null`r`n$command`r`nStop-Transcript | Out-Null`r`n", $utf8)
     $t = Get-Date
-    $p = Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $file -PassThru -Wait
+    $p = Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $file -PassThru
+    $null = $p.Handle; $p.WaitForExit()                       # not -Wait: that also waits for the hub the install starts, so for ever
     return [int]((Get-Date) - $t).TotalSeconds
 }
 

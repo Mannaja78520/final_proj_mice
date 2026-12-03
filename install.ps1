@@ -101,7 +101,8 @@
         }
         $runCmd = if ($PSCommandPath -and (Test-Path $PSCommandPath)) { "& '$($PSCommandPath -replace "'","''")'" } else { "irm https://raw.githubusercontent.com/$Repo/$Branch/install.ps1 | iex" }
         try {
-            $ep = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "$setEnv $runCmd")
+            # no -Wait: it also waits for the hub the install starts, so this window would never come back (test PC, 2026-12-03)
+            Start-Process -FilePath 'powershell.exe' -Verb RunAs -ErrorAction Stop -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "$setEnv $runCmd")
             return
         } catch {
             Write-Host '  (continuing without administrator permission)'
