@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Real isolated Voice smoke completed, HTTP 200 Thai, quiet window released. The next action is to claim a fresh shared QC window and run private voice-isolated/run_voice_batch.py --max-new 4 --budget-seconds 200 --clip-indices 20 21 22 27 28 29. After the smoke release, scoped QC passed through PR #334 (PID 59236) and is now on PR #335 (PID 24180); the new Voice batch had not started by 23:13. Preserve transcript receipts and resume by segment. No transcripts are manually verified yet. Watcher remains OFF/WIP.
+Heartbeat claimed the window and attempted the first resumable batch. Clip 20 completed; clip 21 was interrupted when uncoordinated QC acquired its own lock, and the owned Voice worker was stopped. Next: wait for native QC lock to clear, claim the BRIDGE window, then run private voice-isolated/run_voice_batch.py --max-new 4 --budget-seconds 200 --clip-indices 20 21 22 27 28 29. The runner now uses QC's actual lock and leaves existing receipts. Do independent cached-audio and review work alongside QC. No transcripts are manually verified yet. Watcher remains OFF/WIP.
 
 ## File status
 | File | Change | State | Verification | Commit |
