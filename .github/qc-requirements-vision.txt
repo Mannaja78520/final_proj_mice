@@ -1,0 +1,4 @@
+# Shard 2 only (torch is the CPU build there).
+opencv-python-headless
+mujoco
+torch
