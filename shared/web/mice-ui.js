@@ -199,6 +199,22 @@
     }
   }
 
+  // Kept here and not in mice.css: that file is compiled into every board, whose
+  // flash is nearly full, and no board has a play screen.
+  const VISITOR_LOOK = `
+    /* A visitor from the play screen (Mice.Visitor): a way back big enough for a TV, no staff controls. */
+    .visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
+                          font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+    .visitor .staff,.staged .card,.staged .topbar .sub{display:none}
+    /* Another program under our head (Mice.Stage sets top). */
+    #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
+    #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
+    #mice-stage-say button{min-height:56px;padding:0 var(--sp-6);font-size:20px}
+    .staged #mice-stage-say{display:none}
+    body.staged{overflow:hidden;max-width:none;padding:var(--sp-2) var(--sp-4)}
+    .staged .topbar{margin-bottom:0;padding-bottom:var(--sp-2)}
+  `;
+
   /* ------------------------------------------------------------ Visitor */
   // Did this person come from the play screen (/guest/)? Then the way back is
   // that screen, and staff buttons are not shown. The mark is ?from=guest on
@@ -286,7 +302,12 @@
       if (el.dataset.mounted) return;
       el.dataset.mounted = "1";
       const visitor = Visitor.on();
-      if (visitor) document.body.classList.add("visitor");
+      if (visitor) {
+        document.body.classList.add("visitor");
+        const look = document.createElement("style");
+        look.textContent = VISITOR_LOOK;
+        document.head.appendChild(look);
+      }
       const alone = window.MICE_ALONE;      // this app runs by itself (alone.py): back only while a hub runs
       if (el.dataset.home !== "none" && !(alone && !alone.home)) {
         const home = document.createElement("a");

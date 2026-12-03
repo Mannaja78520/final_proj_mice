@@ -1856,6 +1856,7 @@
     "ทดสอบไม่ผ่าน: {}": "不合格：{}",
     "Reconize has been updated since MICE was tested with it. Everything keeps working as before; if greetings or counts stop, this is the first place to look.": "ReconizeはMICEで確認した後に更新されています。これまでどおり動きますが、あいさつや人数の数えが止まったら、まずここを見てください。",
     "แสดง {} บนจอ TV ผู้ร่วมงาน": "{}を来場者のテレビに出す",
-    "Lab Test": "ラボテスト"
+    "Lab Test": "ラボテスト",
+    "🧪 Lab Test": "🧪 ラボテスト"
  }
 }

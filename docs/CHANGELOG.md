@@ -59,7 +59,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a run of only small safe checks takes a light slot beside the full run; `run_qc.py --changed` picks the checks of the files a branch changed; a git hook (tools/git_guard.py) refuses a push to main and code without a change-log entry.
 - The change log says which AI did what and when, in order (#354) — `tools`
   - *Problem:* No entry named who made the change or when; with several AIs on one change the order was only in git and the task files.
-  - *Method:* One "By:" line per AI, oldest first, required from 2026-12-04 (`tools/changelog.py new --by`, then `by`); check_changelog refuses a missing, unknown or out-of-order name. Older entries are left as they are, not guessed.
+  - *Method:* One "By:" line per AI, oldest first, required from 2026-12-05 (`tools/changelog.py new --by`, then `by`); check_changelog refuses a missing, unknown or out-of-order name. Older entries are left as they are, not guessed.
   - *By:* 2026-12-03 23:20 claude - the field, the tool and the check
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.

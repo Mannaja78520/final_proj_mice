@@ -244,17 +244,6 @@ body.page{max-width:980px;margin:0 auto;padding:var(--sp-6) var(--sp-4)}
              padding:0 var(--sp-3);border:1px solid var(--line);border-radius:var(--r-sm);
              background:var(--btn);color:var(--txt);text-decoration:none;font-size:14px}
 .topbar-home:hover{border-color:var(--acc);background:var(--acc-soft)}
-/* A visitor from the play screen (Mice.Visitor): a way back big enough for a TV, no staff controls. */
-.visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
-                      font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-.visitor .staff,.staged .card,.staged .topbar .sub{display:none}
-/* Another program under our head (Mice.Stage sets top). */
-#mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
-#mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
-#mice-stage-say button{min-height:56px;padding:0 var(--sp-6);font-size:20px}
-.staged #mice-stage-say{display:none}
-body.staged{overflow:hidden;max-width:none;padding:var(--sp-2) var(--sp-4)}
-.staged .topbar{margin-bottom:0;padding-bottom:var(--sp-2)}
 .topbar-adv{display:inline-flex;gap:var(--sp-2);align-items:center;margin-left:auto}
 /* The corner: language + technical switch, always last on the head's first line. */
 .topbar-end{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-left:auto;order:2}

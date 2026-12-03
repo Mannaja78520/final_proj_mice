@@ -3,6 +3,11 @@
 Owner: claude
 Status: waiting for the cameras (not run: none connected on 2026-12-03)
 
+Branch: -
+Last commit: -
+Plan: -
+Updated: -
+
 ## ทดสอบกล้องจริง (ทำตามลำดับ ใช้เวลาประมาณ 15 นาที)
 เตรียม: ต่อกล้อง USB / เปิดบอร์ด ESP32-CAM ให้อยู่ WiFi วงเดียวกับ NUC แล้วเปิด Hub
 
