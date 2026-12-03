@@ -133,6 +133,8 @@ First full take plus six short clips finished, 68/354 unique Voice receipts acro
 
 - Independently reconstructed the saved Come replay clock slice and velocity/acceleration from all 1,101 archived 50 Hz motion samples; exact match to stored figures. This certifies archive consistency only.
 
+- Clip 0 paired CPU/CUDA audit: 8/8 same outcome type, 6/8 same normalized transcript. Listen first at approximate video 15.18–30.17 s and 30.17–45.17 s where text differs. Private clip-00-cpu-cuda-overlap.json.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

@@ -2558,3 +2558,5 @@ Archived Come corrected-apex replay identity: all 1,101 50 Hz music frames were 
 2026-12-04 01:40 +0700: second strict CUDA Voice batch finished with 24 new receipts and exit 0. Total 49/354 unique, 20 text and 29 no-speech, across 10 clips. These are unchanged-model machine observations. Test settings and source/segment fingerprints preserved in the local receipts.
 
 2026-12-04 01:43 +0700: third strict CUDA batch exit 0, 27 saved segments inclusive of eight overlapping prior CPU segments. Total 68 unique inputs across 10 clips (28 text and 40 no-speech). Indices 0–3 and the six short clips are complete by receipt. No verified human transcripts, FAQ, or RL training in this batch.
+
+2026-12-04 05:56 +0700: audited eight actual clip-0 CPU/CUDA MICE receipt pairs by exact WAV SHA. All 8 agreed on text versus no-speech outcome, but only 6/8 had identical text after removing spaces. Two disagreements need listening review (~15.18–30.17 s, ~30.17–45.17 s within the first camera clip). Private paired manifest clip-00-cpu-cuda-overlap.json. Equal or different machine text is not a verified accuracy result.
