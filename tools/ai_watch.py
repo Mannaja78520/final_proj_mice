@@ -41,8 +41,18 @@ def load_cfg(path=None):
     return json.loads(Path(path or LAYOUT.work / "config" / "ai_watch.json").read_text(encoding="utf-8"))
 
 
+def load_agents_cfg(cfg):
+    rel = cfg.get("agents_config")
+    if not rel or not cfg.get("providers"):
+        return None
+    path = Path(rel) if Path(rel).is_absolute() else (LAYOUT.work / rel)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def make(args):
-    return Watcher(load_cfg(args.config), Path(args.out or LAYOUT.out("ai_watch")), LAYOUT.real)
+    cfg = load_cfg(args.config)
+    return Watcher(cfg, Path(args.out or LAYOUT.out("ai_watch")), LAYOUT.real,
+                   agents_cfg=load_agents_cfg(cfg))
 
 
 def control(cfg):
@@ -217,7 +227,9 @@ def _common(args):
 
 
 def cmd_tick(args):
-    make(args).tick()
+    w = make(args)
+    w.tick()
+    refresh_board(w)
     return cmd_status(args)
 
 
@@ -229,6 +241,10 @@ def cmd_status(args):
         t = dt.datetime.fromisoformat(until)
         if t > w.now():
             print("limited: %s until %s" % (p, t.astimezone().strftime("%Y-%m-%d %H:%M")))
+    for aid, info in sorted(w.state.get("availability", {}).items()):
+        print("agent %-8s %-11s until=%s" % (aid, info.get("status", "?"), info.get("unavailable_until") or "-"))
+    for name, rec in sorted(w.state.get("reassigned", {}).items()):
+        print("reassigned %-24s %s -> %s" % (name, rec.get("original_agent"), rec.get("current_agent")))
     for j in w.state["jobs"]:
         if j["status"] in ("pending", "running") or args.all:
             print("job %s %-7s %-6s %-8s due %s %s" % (j["id"], j["kind"], j["provider"], j["status"],

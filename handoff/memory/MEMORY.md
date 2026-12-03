@@ -20,3 +20,4 @@ Read this index, open only the files that match your task. Add a fact with
 ## project
 
 - [robot-lab-rules](robot-lab-rules.md): Hardware and lab rules for robot work
+- [virtualbox-on-pc](virtualbox-on-pc.md): VirtualBox is on the PC (not on PATH); 4 Linux/Android-TV VMs, no Windows VM
