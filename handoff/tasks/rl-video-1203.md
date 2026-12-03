@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 23:58 +0700
-Lease-until: 2026-12-04 00:43 +0700
+Updated: 2026-12-04 00:35 +0700
+Lease-until: 2026-12-04 01:20 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Voice is queued in the native shared FIFO, PID 58388, ticket created 00:00 +0700, maximum 1,800 s wait and 220 s of actual audio after lock. Do not spawn a second waiter. Before model work the runner rechecks this task/branch/lease and writes its BRIDGE claim under the project mutex; it saves segment receipts and releases both locks on clean exit. While waiting assess the cached Come motion references without loading a model.
+Voice waiter 58388 timed out after 30 minutes while earlier QC tickets ran; it launched no model and preserved receipts. Heartbeat confirmed it exited, renewed the task lease and is re-entering native FIFO. The current QC holder is PID 63956. Do not start a duplicate. The runner checks native lock, branch/lease and BRIDGE before Voice work.
 
 ## File status
 | File | Change | State | Verification | Commit |
