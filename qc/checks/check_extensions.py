@@ -248,5 +248,47 @@ def run(t):
          "GET /api/lab-tests lists config/lab_tests.d/ entries and POST /api/lab-tests/run rejects unknown ids",
          "%s %d %s" % (code_lt, len(lt_tests), code_bad))
 
+    # ---- show mode: a visitor stays on the play pages (2026-12-03) --------------------
+    import show_mode
+    sm = show_mode.ShowMode(X.Extensions(box / "show.json", data, partners=lambda: {}, apps=lambda: []))
+    cards = [{"id": "apoe", "path": "/app/apoe/"}, {"id": "studio", "path": "/studio/"}]
+    sm.ext.set_guest(["apoe"])
+    t.ok(not sm.on() and sm.ext.set_show_mode(True) and sm.on(), "show mode is off until an admin turns it on")
+    shut = [p for p in ("/", "/hub", "/studio/", "/mod", "/module.html", "/docs/PLAN.html",
+                        "/app/studio/", "/app/apoe/../studio/", "/app/", "/play/other/") if sm.allows(p, cards)]
+    t.ok(not shut, "admin screens and unticked apps are held back", str(shut))
+    lost = [p for p in ("/guest/", "/admin", "/app/apoe/", "/play/apoe/x", "/mice.js")
+            if not sm.allows(p, cards)]
+    t.ok(not lost, "the play page, the sign-in and ticked apps stay open", str(lost))
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    import urllib.error
+    import urllib.request
+
+    def visitor(path, body=None):               # no cookie: F.get/post are signed in
+        req = urllib.request.Request(base + path, data=body, method="POST" if body else "GET")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.read().decode(errors="replace")
+        except urllib.error.HTTPError as e:
+            return e.code, ""
+
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    code_anon, _ = visitor("/api/extensions/show", b'{"on": true}')
+    code_on, _ = F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
+    try:
+        _, front = visitor("/")
+        _, admin = visitor("/admin")
+        _, signed = F.get(base + "/")
+        code_chg, _ = visitor("/api/extensions/guest", b'{"ids": null}')
+    finally:
+        F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
+        F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    t.ok(code_anon == 401 and code_on == 200, "only a signed-in admin turns show mode on",
+         "%s %s" % (code_anon, code_on))
+    play = "/api/apps?view=guest"
+    t.ok(play in front and play not in admin and play not in signed,
+         "in show mode a visitor's front page is the play page; /admin and an admin get the hub")
+    t.eq(code_chg, 401, "in show mode a visitor cannot change the list, even on the hub PC")
+
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))

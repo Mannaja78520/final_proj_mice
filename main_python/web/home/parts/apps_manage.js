@@ -12,6 +12,8 @@ class MiceAppsManager {
     if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    const show = document.getElementById('show-mode');
+    if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestUrl = document.getElementById('guest-url');
     if (guestUrl) guestUrl.textContent = 'จอ TV ผู้ร่วมงาน: ' + location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
@@ -82,6 +84,11 @@ class MiceAppsManager {
       : 'ทุกแอปเป็นรุ่นล่าสุดแล้ว');
     await this.load();
   }
+  async setShowMode(on) {
+    const ans = await this.ask('/api/extensions/show', {on},
+      on ? 'เปิดโหมดโชว์ลูกค้าแล้ว แอดมินเข้าทาง /admin' : 'ปิดโหมดโชว์ลูกค้าแล้ว');
+    if (!ans.ok) document.getElementById('show-mode').checked = !on;
+  }
   saveGuest(ids, msg) {
     return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว');
   }
@@ -95,6 +102,8 @@ class MiceAppsManager {
   draw(d) {
     if (!d) return;
     this.lastList = d;
+    const show = document.getElementById('show-mode');
+    if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');
     found.replaceChildren(...(d.found || []).map(f =>
       this.row(f.name, 'พร้อมเพิ่ม', f.folder, [this.button('เพิ่ม', () => this.add(f.folder), 'primary')])));
