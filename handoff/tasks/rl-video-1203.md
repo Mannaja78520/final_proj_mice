@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Publish the current verified progress report as a local Results link without replacing any existing result. Continue the isolated batch if the shared window opens.
+The local Results page is published, links verified. Update it after new verified progress with private voice-isolated/render_progress.py (claim the report file first). Latest receipt count is 2/354 (2/30 clips); RL 0/4 new validated results. A different full batch took QC at 23:30; continue the isolated batch when the shared window opens.
 
 Heartbeat claimed the window and attempted the first resumable batch. Clip 20 completed; clip 21 was interrupted when uncoordinated QC acquired its own lock, and the owned Voice worker was stopped. Next: wait for native QC lock to clear, claim the BRIDGE window, then run private voice-isolated/run_voice_batch.py --max-new 4 --budget-seconds 200 --clip-indices 20 21 22 27 28 29. The runner now uses QC's actual lock and leaves existing receipts. Do independent cached-audio and review work alongside QC. No transcripts are manually verified yet. Watcher remains OFF/WIP.
 
@@ -128,6 +128,8 @@ Heartbeat claimed the window and attempted the first resumable batch. Clip 20 co
 - Camera diagnostic added 108 measured windows across 36 pairs; max local residual 0.10 s, some low peaks. Midpoint stills inspected 24/24; CMU 21:22 target dancer partially occluded in glass-wall view. Matching old audio independently rehashed for Come and Entaneer only; old R4 deliverable is MPC. No full-time sync or model run.
 
 - Old defect review: Entaneer raised-arm observation visible near the provisional song time; Come overhead appears at nearby repeated poses, not at the provisional exact event. Four single-frame CMU group tracking seeds recorded for review. No new RL scores.
+
+- Local-only progress page at results/rl-video-1203/index.html, entry from results/index.html and local catalog generator. 2/2 navigation links checked. No old result/bundle change. Scheduler updates the report when verified results change. Raw evidence/local media remain untracked.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
