@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Add the separate APOE app to the one-command installer for other PCs, retaining its QR and admin/admin123 default.
 
 ## Doing now
-Installer and Hub integration implemented. Wait for the existing batch QC driver to finish; run scoped installer/extensions checks and review exact diff. Do not claim release until required QC and merge.
+User requests real tests. Test actual isolated Windows installer and generated Wi-Fi QR delivery; assess real Google Drive OAuth availability without exposing credentials. Existing batch QC driver is active, so avoid overlapping gates and heavy downloads.
 
 ## File status
 Baseline: c99c61d3; promt.md is pre-existing and not ours. Other generated files changed during builds; preserve unrelated work.
