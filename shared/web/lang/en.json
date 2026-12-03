@@ -333,6 +333,7 @@
     "เข้าสู่ระบบก่อนรันการทดสอบ": "Sign in before running a test",
     "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง": "Sign in on the Hub page and try again",
     "ทดสอบผ่าน: {}": "Passed: {}",
-    "ทดสอบไม่ผ่าน: {}": "Did not pass: {}"
+    "ทดสอบไม่ผ่าน: {}": "Did not pass: {}",
+    "แสดง {} บนจอ TV ผู้ร่วมงาน": "Show {} on the visitors' TV"
  }
 }
