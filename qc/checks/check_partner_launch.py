@@ -137,8 +137,17 @@ def run(t):
     t.ok(env.get("MICE_HUB_URL") == "{hub}" and env.get("MICE_HUB_GPU_LEASE") == "1"
          and "RECONIZE_HYBRID_EMBED" in env,
          "Reconize's entry switches on the hub cameras, the GPU queue and hybrid embedding", env)
+    real_dirs = PL.TOOL_DIRS
+    PL.TOOL_DIRS = []
     t.ok(PL.child_env({"env": {}}) is None and PL.child_env({}) is None,
          "no env in the entry = the child gets the hub's own environment, untouched")
+    node_dir = tmp / "nodebin"
+    node_dir.mkdir(exist_ok=True)
+    (node_dir / ("node.exe" if sys.platform == "win32" else "node")).write_bytes(b"")
+    PL.TOOL_DIRS = [node_dir]
+    t.eq((PL.child_env({}) or {}).get("PATH", "").split(os.pathsep)[0], str(node_dir),
+         "the installer's Node is first on a friend's PATH")
+    PL.TOOL_DIRS = real_dirs
     PL.set_hub_port(18642)
     keep = "QC_PARTNER_ENV_KEEP"
     os.environ[keep] = "from-windows"
