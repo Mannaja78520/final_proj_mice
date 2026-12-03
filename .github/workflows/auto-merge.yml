@@ -5,15 +5,14 @@
 #   - the CI check "quick-qc" passed on the PR's latest commit
 # The label is added by tools/batch_land.py --apply only after the BATCH full QC is green (PRs wait with
 # the label batch-ready first; see config/batch_qc.json), or by hand after a full QC on the PC. Remove the label to stop.
-# Safe by design: pull_request_target runs this file from main, and it never checks out
-# or runs PR code. It only calls the GitHub API.
+# Safe by design: workflow_run, schedule and manual runs all run this file from main, and it never
+# checks out or runs PR code. It only calls the GitHub API.
 name: Auto-merge
-# Sweep (2026-12-03): since 03:48Z every pull_request_target run ended in startup_failure with no job
-# (cause not visible from the API; PR #344 had to be merged by hand), so a label added after CI was never
-# acted on. The schedule + manual run re-check every labelled PR, so nothing waits on one event type.
+# No pull_request_target (2026-12-03): from 03:48Z GitHub blocked that event on public repos by default
+# (run annotation: "GitHub restricts pull_request_target on public repositories by default"), every such run
+# ended in startup_failure with 0 jobs and PR #344 had to be merged by hand. A label added after CI is green
+# is now picked up by the 10-minute sweep (schedule) or a manual run; CI finishing still merges at once.
 on:
-  pull_request_target:
-    types: [labeled, ready_for_review, synchronize, reopened]
   workflow_run:
     workflows: [CI]
     types: [completed]

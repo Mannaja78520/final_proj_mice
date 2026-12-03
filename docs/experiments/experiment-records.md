@@ -2476,4 +2476,5 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Raw: pull_request_target runs: 54 success, then 45 startup_failure from 2026-12-03T03:48Z (0 jobs, no annotations); workflow_run runs still success; no `.github/` change on main in that window. PR #344 was merged by hand.
 - Fix: `schedule` every 10 min + `workflow_dispatch` sweep of open PRs labelled `auto-merge`, same gates (owner label, required checks green, head sha pinned); sweep never comments on a refused merge.
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
-- Verdict: merge no longer depends on the failing event. Root cause of the startup_failure not yet found (Actions settings API blocked from the cloud; to read from the PC).
+- Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
+- Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
