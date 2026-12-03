@@ -119,6 +119,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - 72 paired listening windows prepared from existing offsets; 14 priority. See private paired-listening-review.csv. Queued watcher resumes now wait for a later confirmed reset; production not enabled.
 
+- Isolated replay_faq_audio.py prepared for manually verified clip cases; 9/9 response-verdict fakes. Pose pilot adapter rejects failed seeks, input changes and truncated extraction; records decoder timestamps separately. Syntax only, no model or RL run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
