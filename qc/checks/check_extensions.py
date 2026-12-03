@@ -227,8 +227,10 @@ def run(t):
          "guest=%s hub=%d" % (g_ids, len(h_ids)))
     code_page, page_body = F.get(base + "/guest/")
     code_plain, _ = F.get(base + "/guest")
-    t.ok(code_page == 200 and code_plain == 200 and "/api/apps?view=guest" in page_body,
-         "/guest/ serves the touchscreen TV guest launcher without login",
+    ui_js = (F.CODE / "shared/web/mice-ui.js").read_text(encoding="utf-8")
+    t.ok(code_page == 200 and code_plain == 200 and "/api/apps?view=guest" in page_body
+         and '"from", "guest"' in page_body and '"/guest/"' in ui_js,
+         "/guest/ serves the touchscreen TV guest launcher and keeps back navigation inside /guest/",
          "%s %s" % (code_page, code_plain))
 
     # ---- tech-only tools (AI work, Lab Test) gated behind tech switch & excluded from guest TV ----

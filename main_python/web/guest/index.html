@@ -148,6 +148,7 @@ class GuestLauncher {
     if (!app || typeof app.path !== "string" || !app.path.trim()) return "";
     var url = new URL(app.path, location.href);
     if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    if (url.origin === location.origin) url.searchParams.set("from", "guest");
     return url.href;
   }
   card(app) {
