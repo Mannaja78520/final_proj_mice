@@ -1,0 +1,256 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เลือกกิจกรรม — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+<script src="/mice-ui.js"></script>
+<style>
+  /* Full-screen touch-friendly launcher for visitors on a touchscreen TV. */
+  body.guest-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .guest-head {
+    text-align: center;
+    padding: clamp(20px, 4vh, 44px) 24px 12px;
+  }
+  .guest-head h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 3.6vw, 3rem);
+    letter-spacing: -0.01em;
+  }
+  .guest-head p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.6vw, 1.35rem);
+  }
+  .guest-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px clamp(16px, 4vw, 48px) 40px;
+  }
+  .guest-grid {
+    width: 100%;
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: clamp(16px, 2.4vw, 28px);
+  }
+  .guest-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    min-height: 240px;
+    padding: 28px 24px;
+    border-radius: 24px;
+    background: var(--card);
+    border: 2px solid var(--line);
+    color: var(--fg);
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .guest-card:hover,
+  .guest-card:focus-visible {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+    outline: none;
+  }
+  .guest-card:active {
+    transform: scale(0.98);
+  }
+  .guest-pic {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border-radius: 18px;
+  }
+  .guest-emoji {
+    font-size: 4rem;
+    line-height: 1;
+  }
+  .guest-name {
+    font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+    font-weight: 700;
+  }
+  .guest-blurb {
+    font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+    color: var(--muted);
+    max-width: 30ch;
+  }
+  .guest-cta {
+    margin-top: 6px;
+    padding: 12px 28px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .guest-chip {
+    font-size: 0.9rem;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .guest-empty {
+    text-align: center;
+    padding: 40px 24px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .guest-empty button {
+    margin-top: 16px;
+    padding: 12px 24px;
+    font-size: 1rem;
+  }
+</style>
+<body class="guest-page">
+
+<header class="guest-head">
+  <h1>เลือกกิจกรรมที่ต้องการเล่น</h1>
+  <p>แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย</p>
+</header>
+
+<main class="guest-wrap">
+  <div id="guestGrid" class="guest-grid" aria-live="polite" aria-busy="true">
+    <div class="guest-empty">กำลังโหลดรายการกิจกรรม…</div>
+  </div>
+</main>
+
+<script>
+// Plain ES2017 for Chrome 93+ and touchscreen TV browsers.
+class GuestLauncher {
+  constructor(gridId) {
+    this.grid = document.getElementById(gridId);
+    this.lastKey = "";
+    this.timer = null;
+  }
+  destination(app) {
+    if (!app || typeof app.path !== "string" || !app.path.trim()) return "";
+    var url = new URL(app.path, location.href);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.href;
+  }
+  card(app) {
+    var href = this.destination(app);
+    var a = document.createElement("a");
+    a.className = "guest-card";
+    a.href = href || "#";
+    var img = (typeof app.image === "string" && /^\/[A-Za-z0-9_\/.-]+$/.test(app.image)) ? app.image : "";
+    if (img) {
+      var pic = document.createElement("img");
+      pic.className = "guest-pic";
+      pic.src = img;
+      pic.alt = "";
+      pic.width = 96;
+      pic.height = 96;
+      a.appendChild(pic);
+    } else {
+      var em = document.createElement("span");
+      em.className = "guest-emoji";
+      em.setAttribute("aria-hidden", "true");
+      em.textContent = app.icon || "✨";
+      a.appendChild(em);
+    }
+    var nm = document.createElement("span");
+    nm.className = "guest-name";
+    nm.textContent = app.name || app.id || "กิจกรรม";
+    a.appendChild(nm);
+    if (app.blurb) {
+      var bl = document.createElement("span");
+      bl.className = "guest-blurb";
+      bl.textContent = app.blurb;
+      a.appendChild(bl);
+    }
+    if (app.web) {
+      var chip = document.createElement("span");
+      chip.className = "guest-chip";
+      chip.textContent = app.needs_internet ? "กำลังเช็กสัญญาณ…" : "พร้อมเล่น";
+      a.appendChild(chip);
+      this.checkWeb(app, chip);
+    }
+    var cta = document.createElement("span");
+    cta.className = "guest-cta";
+    cta.textContent = "แตะเพื่อเข้าเล่น";
+    a.appendChild(cta);
+    return a;
+  }
+  async checkWeb(app, chip) {
+    var words = {
+      ready: "พร้อมเล่น",
+      local: "พร้อมเล่น (ในร้าน)",
+      "no-internet": "ตอนนี้ไม่มีอินเทอร์เน็ต",
+      "site-down": "เว็บกำลังอัปเดต",
+      "not-running": "ยังไม่พร้อมใช้งาน"
+    };
+    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
+    var st = ans.ok && ans.data ? ans.data.state : "";
+    if (words[st]) chip.textContent = words[st];
+  }
+  showMessage(text, retry) {
+    var box = document.createElement("div");
+    box.className = "guest-empty";
+    var p = document.createElement("p");
+    p.textContent = text;
+    box.appendChild(p);
+    if (retry) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "primary";
+      btn.textContent = "ลองอีกครั้ง";
+      var self = this;
+      btn.onclick = function () { self.load(true); };
+      box.appendChild(btn);
+    }
+    this.grid.replaceChildren(box);
+    this.grid.setAttribute("aria-busy", "false");
+  }
+  async load(force) {
+    var res = await Mice.Api.get("/api/apps?view=guest");
+    if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
+      this.showMessage("เชื่อมต่อระบบไม่ได้ กรุณาแตะลองอีกครั้ง", true);
+      return;
+    }
+    var apps = res.data.apps;
+    var key = JSON.stringify(apps.map(function (x) { return [x.id, x.name, x.path]; }));
+    if (!force && key === this.lastKey) return;
+    this.lastKey = key;
+    if (!apps.length) {
+      this.showMessage("ยังไม่ได้เลือกกิจกรรมสำหรับหน้าจอนี้ กรุณาเลือกใน Hub → แอปในเครื่องนี้", true);
+      return;
+    }
+    var self = this;
+    this.grid.replaceChildren.apply(this.grid, apps.map(function (a) { return self.card(a); }));
+    this.grid.setAttribute("aria-busy", "false");
+  }
+  start() {
+    var self = this;
+    this.load(true);
+    window.addEventListener("focus", function () { self.load(false); });
+    this.timer = setInterval(function () { if (!document.hidden) self.load(false); }, 30000);
+  }
+}
+
+var guestLauncher = new GuestLauncher("guestGrid");
+window.guestLauncher = guestLauncher;
+guestLauncher.start();
+</script>

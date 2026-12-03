@@ -182,7 +182,8 @@ def run(t):
     t.contains(ignored, "main_python/extensions.json", "git never keeps this PC's list")
     t.contains((F.CODE / "promote.py").read_text(encoding="utf-8"), '"extensions.json"',
                "and a promote never copies one PC's list over another's")
-    for app, pid in (("faces", "reconize"), ("photobooth", "photobooth"), ("all-jao", "all-jao")):
+    for app, pid in (("faces", "reconize"), ("photobooth", "photobooth"),
+                     ("photobooth-apoe", "photobooth-apoe"), ("all-jao", "all-jao")):
         cfg = json.loads("\n".join(l for l in (F.CODE / "apps" / app / "app.json")
                                    .read_text(encoding="utf-8").splitlines()
                                    if not l.strip().startswith("//")))
@@ -203,5 +204,32 @@ def run(t):
     t.ok(code == 200 and gone and back,
          "removing through the hub hides the tile, restoring brings it back",
          "%s %s %s" % (code, gone, back))
+
+    # ---- web app hiding + touchscreen TV guest tool selection (2026-12-03) ----------
+    code_w, _ = F.post(base + "/api/extensions/remove", json.dumps({"id": "apoe"}).encode())
+    _, apps_w = F.get(base + "/api/apps")
+    apoe_gone = "apoe" not in [a["id"] for a in json.loads(apps_w).get("apps", [])]
+    F.post(base + "/api/extensions/restore", json.dumps({"id": "apoe"}).encode())
+    _, apps_w2 = F.get(base + "/api/apps")
+    apoe_back = "apoe" in [a["id"] for a in json.loads(apps_w2).get("apps", [])]
+    t.ok(code_w == 200 and apoe_gone and apoe_back,
+         "online web apps (apoe) can be hidden and restored in the Hub",
+         "%s %s %s" % (code_w, apoe_gone, apoe_back))
+
+    code_g, _ = F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    _, g_apps = F.get(base + "/api/apps?view=guest")
+    _, h_apps = F.get(base + "/api/apps")
+    g_ids = [a["id"] for a in json.loads(g_apps).get("apps", [])]
+    h_ids = [a["id"] for a in json.loads(h_apps).get("apps", [])]
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    t.ok(code_g == 200 and g_ids == ["apoe"] and len(h_ids) > 1,
+         "guest TV view shows only the selected tools while Hub keeps all visible tools",
+         "guest=%s hub=%d" % (g_ids, len(h_ids)))
+    code_page, page_body = F.get(base + "/guest/")
+    code_plain, _ = F.get(base + "/guest")
+    t.ok(code_page == 200 and code_plain == 200 and "/api/apps?view=guest" in page_body,
+         "/guest/ serves the touchscreen TV guest launcher without login",
+         "%s %s" % (code_page, code_plain))
+
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))

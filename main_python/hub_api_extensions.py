@@ -26,17 +26,20 @@ def listing():
     ext = _hub.EXT
     partners = _hub.read_partners().get("partners") or {}
     shown = {a.get("id") for a in _hub.hub_apps()}
+    st = ext.state()
+    guest = st.get("guest")
+    guest_set = shown if guest is None else set(guest)
     apps = [{"id": a.get("id"), "name": a.get("name"), "icon": a.get("icon"), "image": a.get("image"),
              "blurb": a.get("blurb"), "needs": a.get("needs") or "",
-             "shown": a.get("id") in shown, "added": bool(a.get("added"))}
+             "shown": a.get("id") in shown, "guest": a.get("id") in guest_set,
+             "web": bool(a.get("web")), "added": bool(a.get("added"))}
             for a in _hub.hub_apps(everything=True)]
     outside = [{"id": k, "name": v.get("name") or k, "folder": v.get("folder") or "",
                 "installed": bool(v.get("installed")),
                 "update": bool(ext.update_command(k, v)[1])}
                for k, v in partners.items() if isinstance(v, dict)]
-    st = ext.state()
     return {"ok": True, "apps": apps, "partners": outside, "hidden": st["hidden"],
-            "added": st["added"], "found": ext.candidates()}
+            "guest": guest, "added": st["added"], "found": ext.candidates()}
 
 
 def check_all():
@@ -81,6 +84,9 @@ class ExtensionRoutes:
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/restore":
                 ext.restore(d.get("id") or "")
+                return self.send_json({"ok": True, "list": listing()})
+            if path == "/api/extensions/guest":
+                ext.set_guest(d.get("ids"))
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/update":
                 pid = d.get("id") or ""

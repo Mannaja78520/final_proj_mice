@@ -280,18 +280,18 @@ def _partner_templates():
             else json.loads(path.read_text(encoding="utf-8")))
 
 
+# Online apps (config/web_apps.json, 2026-12-01): one shared page, main_python/web/webapp/.
+WEB_APPS = web_apps.WebApps(
+    lambda: os.environ.get("MICE_WEB_APPS") or asset("config", "web_apps.json"),
+    asset("main_python", "web", "webapp"),
+    load=lambda p, d: registry.load(p, d) if registry else d)
 # This PC's apps (A51-2): which are installed here and where. Written at
 # runtime beside hub_auth.json, like it never promoted and never in git.
 PLAY_GAMES = play_proxy.Games(lambda: _partner_templates())
 EXT = extensions.Extensions(
     os.environ.get("MICE_EXTENSIONS") or (HERE / "extensions.json"), DATA,
     partners=lambda: _partner_templates(),
-    apps=lambda: registry.apps() if registry else [])
-# Online apps (config/web_apps.json, 2026-12-01): one shared page, main_python/web/webapp/.
-WEB_APPS = web_apps.WebApps(
-    lambda: os.environ.get("MICE_WEB_APPS") or asset("config", "web_apps.json"),
-    asset("main_python", "web", "webapp"),
-    load=lambda p, d: registry.load(p, d) if registry else d)
+    apps=lambda: (registry.apps() if registry else []) + WEB_APPS.cards())
 
 
 def read_partners():
@@ -2400,6 +2400,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_bytes(trial, MIME[".html"])
         if path in ("/tv", "/tv/", "/monitor", "/monitor/"):
             return self.send_redirect("/app/tv/")
+        if path in ("/guest", "/guest/"):
+            # Touchscreen TV / guest launcher: big cards for only the tools chosen for visitors.
+            return self.send_bytes((HUB_WEB / "guest" / "index.html").read_bytes(), MIME[".html"])
         if path == "/api":              # people type it without the slash
             return self.send_redirect("/api/")
         if path in ("/help", "/help.html"):

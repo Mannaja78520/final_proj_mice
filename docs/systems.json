@@ -74,7 +74,7 @@
 
     {"id": "hub-apps", "summary": "The hub's routes for the app launcher, page access, partner programs and the voice helper.",
      "files": ["main_python/hub_api_apps.py", "main_python/ai_status.py", "config/ai_status.json", "apps/ai-status/",
-               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/"],
+               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/", "main_python/web/guest/"],
      "names": ["/api/apps", "/api/ai-status", "/api/access", "/api/partners", "/api/voice", "/api/all-jao", "/api/reconize",
                "/api/web-apps", "WebApps", "web_apps.json"],
      "checks": ["check_ai_status", "check_web_apps"],
@@ -184,7 +184,7 @@
      "depends": ["shared-web"]},
 
     {"id": "app-small", "summary": "Small apps: help, All-Jao, Photobooth, TV Remote.",
-     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/tv/"],
+     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/photobooth-apoe/", "apps/tv/"],
      "checks": ["check_tv_remote", "check_remote_scripts"],
      "depends": ["shared-web"]},
 
@@ -259,7 +259,7 @@
      "depends": []},
 
     {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words.",
-     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "config/install_optional.json", "docs/install/*"],
+     "files": ["install.ps1", "tools/install_mice.py", "tools/installer/*", "tools/face_ov_autotest.py", "config/install.json", "config/install_text.json", "config/install_profiles.json", "config/install_optional.json", "docs/install/*"],
      "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
      "checks": ["check_installer"], "depends": ["hub-extensions"]},
 

@@ -1,10 +1,13 @@
   <div class="card" data-tab="tools" id="apps-manage">
     <h2>แอปในเครื่องนี้</h2>
-    <p class="mini">เครื่องนี้มีแอปไหนบ้าง การถอดแค่ซ่อนแอปจากเครื่องนี้ ไม่ลบไฟล์</p>
+    <p class="mini">เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์</p>
     <div class="row">
-      <button id="apps-check" type="button" class="primary">เช็กอัปเดต</button>
+      <a class="btn primary" id="guest-open" href="/guest/" target="_blank" rel="noopener">เปิดหน้าจอผู้ร่วมงาน (TV) ↗</a>
+      <button id="guest-all" type="button">เลือกทุกแอปให้จอ TV</button>
+      <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
     </div>
+    <div id="guest-url" class="tech mini"></div>
     <div id="apps-say" class="mini" aria-live="polite"></div>
     <div id="apps-addbox" hidden>
       <div class="row">

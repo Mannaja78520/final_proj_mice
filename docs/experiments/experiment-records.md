@@ -2448,3 +2448,10 @@ Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.healt
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+
+## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
+
+Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.
+Scoped QC (`python qc/run_qc.py --quiet installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed in 91.1 s (against fake servers/hub).
+Sabotage (`python tools/sabotage.py`): `extensions` 2/2 caught (guest filter disabled; web apps dropped from `EXT`), `installer` 1/1 caught (`ApoeAdapter` 8121->8131 env migration disabled).
+Verdict: green against fakes and sabotage proofs; real NUC re-install and physical touchscreen TV click-through remain to be verified after merge.

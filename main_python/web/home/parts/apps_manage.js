@@ -8,7 +8,12 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
+    const guestAll = document.getElementById('guest-all');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    const guestUrl = document.getElementById('guest-url');
+    if (guestUrl) guestUrl.textContent = 'จอ TV ผู้ร่วมงาน: ' + location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
+    this.lastList = null;
   }
   button(text, fn, cls) {
     const b = document.createElement('button');
@@ -73,8 +78,19 @@ class MiceAppsManager {
       : 'ทุกแอปเป็นรุ่นล่าสุดแล้ว');
     await this.load();
   }
+  saveGuest(ids, msg) {
+    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว');
+  }
+  toggleGuest(appId, on) {
+    const d = this.lastList || {};
+    const current = new Set(Array.isArray(d.guest) ? d.guest : (d.apps || []).filter(x => x.shown).map(x => x.id));
+    if (on) current.add(appId);
+    else current.delete(appId);
+    return this.saveGuest(Array.from(current));
+  }
   draw(d) {
     if (!d) return;
+    this.lastList = d;
     const found = document.getElementById('apps-found');
     found.replaceChildren(...(d.found || []).map(f =>
       this.row(f.name, 'พร้อมเพิ่ม', f.folder, [this.button('เพิ่ม', () => this.add(f.folder), 'primary')])));
@@ -85,10 +101,23 @@ class MiceAppsManager {
     list.replaceChildren(...(d.apps || []).map(a => {
       const p = a.needs ? partners[a.needs] : null;
       const hidden = (d.hidden || []).includes(a.id);
-      let sub = a.shown ? 'แสดงอยู่' : hidden ? 'ถอดออกจากเครื่องนี้แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
+      let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
+      if (a.shown && a.guest) sub += ' · จอ TV';
       const btns = [];
+      if (a.shown) {
+        const lbl = document.createElement('label');
+        lbl.className = 'mini';
+        lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:8px;white-space:nowrap';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!a.guest;
+        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนจอ TV ผู้ร่วมงาน');
+        cb.onchange = () => this.toggleGuest(a.id, cb.checked);
+        lbl.append(cb, document.createTextNode('จอ TV'));
+        btns.push(lbl);
+      }
       if (hidden) btns.push(this.button('ใส่กลับ', () => this.ask('/api/extensions/restore', {id: a.id}, 'ใส่กลับแล้ว')));
-      else btns.push(this.button('ถอด', () => this.ask('/api/extensions/remove', {id: a.id}, 'ถอดแล้ว')));
+      else btns.push(this.button('ซ่อน', () => this.ask('/api/extensions/remove', {id: a.id}, 'ซ่อนแล้ว')));
       const upId = p ? p.id : (a.added ? a.id : '');
       const up = this.updates && upId ? this.updates[upId] : null;
       if (up && !hidden) {

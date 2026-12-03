@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photobooth APOE — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+
+<script src="/mice-ui.js"></script>
+<body class="page">
+
+<!-- The head every page has (Mice.TopBar puts "← Hub" first and the
+     technical switch last). -->
+<header class="topbar">
+  <h1>📸 Photobooth APOE</h1>
+  <span class="statline" id="stat">กำลังตรวจสถานะ…</span>
+  <span class="sub">ตู้ถ่ายภาพ APOE: ผู้ร่วมงานถ่ายภาพและสแกนรับรูปผ่าน QR</span>
+</header>
+
+<!-- No hub login here: Photobooth APOE has its own admin password. -->
+
+<div class="card">
+  <h2>เปิดตู้ถ่ายภาพ APOE</h2>
+  <p class="mini">Photobooth APOE ทำงานแยกพอร์ตจาก Photobooth หลักบนเครื่องนี้ การเปิดครั้งแรกจะเปิดหน้าจอตู้ถ่ายภาพให้โดยอัตโนมัติ</p>
+  <div class="row" style="margin-bottom:var(--sp-3)">
+    <button class="primary" id="boothBtn" onclick="booth.open('open', this)">เปิดหน้าจอตู้ถ่ายภาพ ↗</button>
+    <button id="adminBtn" onclick="booth.open('admin', this)">เปิดหน้าผู้ดูแล ↗</button>
+    <button id="checkBtn" onclick="booth.check()">ตรวจอีกครั้ง</button>
+  </div>
+  <div class="statline tech mini" id="where"></div>
+</div>
+
+<script>
+// OOP PhotoboothApoeApp - encapsulated application lifecycle
+class PhotoboothApoeApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+  constructor() {
+    super("photobooth-apoe", {statusId: "stat"});
+    this.partner = new Mice.Partner("photobooth-apoe", {status: this.status});
+  }
+
+  async init() {
+    const links = await this.partner.load();
+    if (!links) return;
+    const where = this.$("where");
+    if (where) {
+      where.textContent = "booth " + this.partner.url("open") + " · admin " + this.partner.url("admin") + " · folder " + (links.folder || "");
+    }
+    await this.partner.check();
+  }
+}
+
+const boothApp = new PhotoboothApoeApp();
+window.boothApp = boothApp;
+const booth = boothApp.partner;
+boothApp.init();
+</script>

@@ -71,15 +71,19 @@ class AppRoutes:
             try:
                 # this PC's list (A51-2): removed ones and ones whose
                 # partner is not installed here are left out
+                view = (q.get("view") or [""])[0]
+                visible = [a for a in _hub.hub_apps() if a.get("show", True)]
+                if view == "guest":
+                    visible = _hub.EXT.guest_apps(visible)
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
                                               "needs_internet")}
-                       for a in _hub.hub_apps() if a.get("show", True)]
+                       for a in visible]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
                                        "error": str(e)[:300]})
-            return self.send_json({"ok": True, "apps": out})
+            return self.send_json({"ok": True, "apps": out, "view": view or "hub"})
 
         if path == "/api/access":
             # Which pages work with no login, and which cards on the hub ask
