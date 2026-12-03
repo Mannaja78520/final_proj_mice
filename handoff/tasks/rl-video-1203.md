@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Claim the shared quiet window and re-run 30 hashes with size/mtime, then extract real audio and derive camera/song alignment candidates. One pass, 20-minute budget, no sweep; stop on decode error or changed source. Inspect candidates before any fusion; keep watcher OFF and leave real Voice/VM alone.
+Check the 24 fixed audio alignment candidates across three equal overlap windows. Hypothesis: a real alignment remains correlated through the take; 1 validation pass, 5-minute budget, no tuning, label weak/ambiguous rather than accept. Shared quiet-window claim remains held; watcher OFF, no Voice/VM/hardware changes.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -35,7 +35,8 @@ Claim the shared quiet window and re-run 30 hashes with size/mtime, then extract
 | _out/rl-video-1203/voice-isolated/origins.json | clip audio/video stream start offsets | done | 30 header probes; range -0.0713 to +0.3599 s | private |
 | _out/rl-video-1203/voice-isolated/reference-audio-hashes.json | four song source fingerprints | done | 4/4 hashed; no expected hashes supplied | private |
 | _out/rl-video-1203/voice-isolated/decode-probe.wav | first second of real clip audio | done | decoded 0.842125 s; no transcription | private |
-| _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | prepared | synthetic 4.0 s offset recovered; real audio not run | private |
+| _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | doing | 24 real candidates computed; validation pending | private |
+| _out/rl-video-1203/voice-isolated/alignment-candidates.json | camera and song timing candidates | doing | 24 computed; ambiguous peaks not accepted | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
@@ -111,6 +112,8 @@ Claim the shared quiet window and re-run 30 hashes with size/mtime, then extract
 - WIP reassign/return requires a launcher explicitly bound to the reserved ID and a clean, matching, published worktree branch. Wrong-branch fake blocked before reservation/Git/launch (1/1). Actual provider adapter remains missing and the overall watcher remains OFF.
 
 - User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. WIP recovery tested on a copy: both become unknown, not successful, and no dispatch; real state unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
+
+- Rehashed all 30 source clips with size/mtime receipt (30/30 match), extracted all 30 to immutable hashed audio segments, and computed 24 camera/song alignment candidates. Not yet accepted: some song peaks are close to alternatives; fixed-window validation next.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
