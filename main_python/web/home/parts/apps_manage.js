@@ -8,14 +8,12 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
-    const guestOpen = document.getElementById('guest-open');
-    if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestUrl = document.getElementById('guest-url');
-    if (guestUrl) guestUrl.textContent = 'จอ TV ผู้ร่วมงาน: ' + location.origin + '/guest/';
+    if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
     this.lastList = null;
   }

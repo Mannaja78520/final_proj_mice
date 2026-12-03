@@ -2261,7 +2261,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         mode = ALONE[0]
         if mode:
             # started with --alone <app>: this window is that app (alone.py)
-            if path in ("/", "/hub"):
+            if path in ("/", "/hub", "/admin", "/guest", "/guest/"):
                 return self.send_redirect(mode.app["path"])
             other = mode.other_app_page(path, registry.apps() if registry else [])
             if other:
@@ -2331,6 +2331,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             source = (SHARED_WEB / path[1:]).read_bytes()
             if path == "/mice.js":
                 source = hub_api_resources.browser_bootstrap() + source
+            if path == "/mice-ui.js" and ALONE[0]:
+                source = ALONE[0].way_back() + source
             return self.send_bytes(source, "text/javascript; charset=utf-8")
 
         # Pictures (shared/web/img/): the mascot, the app icons, the Help drawings. Small PNG/WebP

@@ -287,10 +287,11 @@
       el.dataset.mounted = "1";
       const visitor = Visitor.on();
       if (visitor) document.body.classList.add("visitor");
-      if (el.dataset.home !== "none") {
+      const alone = window.MICE_ALONE;      // this app runs by itself (alone.py): back only while a hub runs
+      if (el.dataset.home !== "none" && !(alone && !alone.home)) {
         const home = document.createElement("a");
         home.className = "topbar-home";
-        home.href = visitor ? "/guest/" : (el.dataset.home || "/");
+        home.href = visitor ? "/guest/" : alone ? here(alone.home) : (el.dataset.home || "/");
         home.textContent = visitor ? "← Back to activities" : "← Hub";
         home.title = visitor ? "back to the page where you pick something to play"
                              : "back to the hub's Home page";
@@ -409,6 +410,7 @@
       throw [a.says || this.name + " could not be opened.", a.tech];
     }
     _where(got) { return here(got.open || (this.links && this.links.open) || ""); }
+    running() { return this._answers(); }
     async _answers() {
       const a = await Api.get("/api/partners/health?id=" + encodeURIComponent(this.id));
       return a.ok && !!a.data.up;

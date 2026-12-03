@@ -178,6 +178,10 @@
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
 body:not(.adv) .mod.tool-tile.tech{display:none}
+/* The way to the visitor screen: the one filled button of the page, with the TV's own picture. */
+.guest-open{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-md);
+            background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
+.guest-open img{border-radius:var(--r-sm)}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */
@@ -460,7 +464,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   <div class="card" data-tab="home" style="grid-column:1/-1">
     <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
       <h2 style="margin:0">เครื่องมือ</h2>
-      <button type="button" class="primary" onclick="window.open('/guest/','_blank','noopener')">✨ เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
     </div>
     <div class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่ การควบคุมอุปกรณ์ต้องเข้าสู่ระบบ</div>
     <div class="js-tools" id="homeTools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
@@ -864,7 +868,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
         <h2 style="margin:0">เครื่องมือ</h2>
         <p class="mini" style="margin:4px 0 0">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่</p>
       </div>
-      <button type="button" class="primary" onclick="window.open('/guest/','_blank','noopener')">✨ เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
     </div>
     <div id="tools" class="js-tools" aria-busy="true" style="margin-top:12px">กำลังโหลดเครื่องมือ…</div>
   </div>
@@ -1961,14 +1965,12 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
-    const guestOpen = document.getElementById('guest-open');
-    if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
     const guestUrl = document.getElementById('guest-url');
-    if (guestUrl) guestUrl.textContent = 'จอ TV ผู้ร่วมงาน: ' + location.origin + '/guest/';
+    if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
     this.lastList = null;
   }

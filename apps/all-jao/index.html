@@ -71,29 +71,36 @@ class AllJaoApp extends Mice.App {
     }
   }
 
+  // Where to play: through the hub (a win can give a prize), started first when
+  // it is silent. Its own address only when the hub cannot show it: opened that
+  // way right after a start, the first visitor's win never reached the hub.
+  async where() {
+    if (await this.partner.running() && await this.playHere()) return this.playPath;
+    const own = await this.partner.ensure();
+    return await this.playHere() ? this.playPath : own;
+  }
+
   async openGames() {
     const tab = window.open("about:blank", "_blank");
     if (!tab) return this.status.error("เปิดแท็บไม่ได้ อนุญาตป๊อปอัปแล้วกดลองอีกครั้ง");
     try {
-      const where = await this.playHere() ? this.playPath : await this.partner.ensure();
+      const where = await this.where();
       if (!tab.closed) tab.location.href = where;
     } catch (error) {
       tab.close();
-      this.status.error("เปิดเกมไม่ได้ ลองอีกครั้ง", String(error));
+      const [words, detail] = Array.isArray(error) ? error : ["เปิดเกมไม่ได้ ลองอีกครั้ง", String(error)];
+      this.status.error(words, detail);
     }
   }
 
   async look() {
     const visitor = Mice.Visitor.on();
     if (visitor) Mice.Stage.say("Getting it ready. This can take a minute the first time.");
-    if (await this.playHere()) {
-      this.status.ready("All-Jao Games is ready. A win can give a prize.");
-      return this.showFrame(this.playPath);
-    }
-    if (await this.partner.check()) return this.showFrame(this.partner.url("open"));
     try {
-      this.showFrame(await this.partner.ensure());
-      this.status.ready("All-Jao Games is running.");
+      const where = await this.where();
+      this.status.ready(where === this.playPath ? "All-Jao Games is ready. A win can give a prize."
+                                                : "All-Jao Games is running.");
+      this.showFrame(where);
     } catch (err) {
       const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
       this.status.error(words, detail);

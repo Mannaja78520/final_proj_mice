@@ -1,6 +1,7 @@
 """Change log for every change: one small file per change, one generated page.
 
-    python tools/changelog.py new <slug> "<plain one-line title>" --kind new|improved|fixed --area <area> [--pr N] (today's date)
+    python tools/changelog.py new <slug> "<plain one-line title>" --kind new|improved|fixed --area <area> --by <ai> [--pr N] (today's date)
+    python tools/changelog.py by <slug> <ai> "<what you did>"              the next AI on the same change adds its line
     python tools/changelog.py build                                        write docs/CHANGELOG.md
     python tools/changelog.py check                                        validate (QC runs this)
 
@@ -13,9 +14,14 @@ the "version"; the PR number is the version tag inside it).
 Style = game patch notes (user 2026-11-25): short, plain, non-engineer wording; notable items
 keep a one-line Problem/Method/Numbers so the report book can still trace the method.
 Group trivial fixes (typo, spacing) into one entry.
+WHO AND WHEN (user 2026-12-03: "every fix by every AI says what it was, how, who is responsible, and
+in order when several work on it"). Each entry from BY_FROM on carries one "By:" line per AI that worked
+on it, oldest first: `By: 2026-12-03 20:27 gemini - the first version`. The names are the agents of
+config/ai_agents.json, or "person". Entries before that date never recorded it, and it is not guessed.
 Public repo: no keys, no friend code, no private data.
 """
 import datetime
+import json
 import pathlib
 import re
 import sys
@@ -27,6 +33,9 @@ PAGE = ROOT / "docs" / "CHANGELOG.md"
 KINDS = (("new", "New"), ("improved", "Improved"), ("fixed", "Fixed"))   # page order; data
 FIELDS = ("Problem", "Method", "Numbers")          # optional sub-lines, only for notable items
 REQUIRED = ()
+BY_FROM = "2026-12-04"
+BY = re.compile(r"^By:[ \t]*(.*)$", re.M)
+BY_LINE = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) ([a-z0-9-]+) - (\S.*)")
 HEAD = re.compile(r"\A---\ndate: (\d{4}-\d{2}-\d{2})\nkind: (new|improved|fixed)\nprs: ([^\n]*)\narea: ([a-z0-9-]+)\ntitle: ([^\n]+)\n---\n", re.S)
 SECRET = re.compile(r"(sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
 TEMPLATE = """---
@@ -39,7 +48,42 @@ title: {title}
 Problem: (optional, notable items only) what was wrong, one line.
 Method: (optional) how we solved it, one line.
 Numbers: (optional) measured before/after; link docs/experiments/.
+By: {now} {by} - {title}
 """
+
+
+def agents():
+    """Who may sign: the registered AIs, and a person working by hand."""
+    try:
+        got = json.loads((ROOT / "config" / "ai_agents.json").read_text(encoding="utf-8"))["agents"]
+    except (OSError, ValueError, KeyError):
+        got = {}
+    return set(got) | {"person"}
+
+
+def by_problems(e, known):
+    """What is wrong with an entry's list of who did what, when."""
+    if not e["by"]:
+        return ["say who did it and when: python tools/changelog.py by <slug> <ai> \"<what>\""] if e["date"] >= BY_FROM else []
+    bad, last = [], ""
+    for line in e["by"]:
+        m = BY_LINE.fullmatch(line)
+        if not m:
+            bad.append("write 'By: YYYY-MM-DD HH:MM <ai> - <what>', not '%s'" % line)
+            continue
+        if m.group(2) not in known:
+            bad.append("'%s' is not one of %s" % (m.group(2), ", ".join(sorted(known))))
+        if m.group(1) < last:
+            bad.append("the By lines are not oldest first")
+        last = m.group(1)
+    return bad
+
+
+def sign(path, who, what):
+    """Add one line at the end: the order in the file is the order it happened."""
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")
+    path.write_text("%s\nBy: %s %s - %s\n" % (text, now, who, " ".join(what.split())), encoding="utf-8", newline="\n")
 
 
 def parse(path):
@@ -50,12 +94,12 @@ def parse(path):
     body = text[m.end():]
     fields = {}
     for name in FIELDS:
-        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS)), body, re.S | re.M)
+        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS + ("By",))), body, re.S | re.M)
         if f:
             fields[name] = f.group(1).strip()
     prs = [p.strip().lstrip("#") for p in m.group(3).split(",") if p.strip() and p.strip() != "-"]
     return {"date": m.group(1), "prs": prs, "kind": m.group(2), "area": m.group(4), "title": m.group(5).strip(),
-            "fields": fields, "file": path.name, "text": text}
+            "fields": fields, "by": [b.strip() for b in BY.findall(body)], "file": path.name, "text": text}
 
 
 def entries():
@@ -63,7 +107,7 @@ def entries():
 
 
 def problems():
-    bad = []
+    bad, known = [], agents()
     for p, e in entries():
         if e is None:
             bad.append("%s: header must be ---/date/kind/prs/area/title/---" % p.name)
@@ -80,6 +124,7 @@ def problems():
         for name, val in e["fields"].items():
             if val.startswith("(optional"):
                 bad.append("%s: delete or fill the '%s:' placeholder" % (p.name, name))
+        bad += ["%s: %s" % (p.name, b) for b in by_problems(e, known)]
         if SECRET.search(e["text"]):
             bad.append("%s: looks like a secret (public repo)" % p.name)
     if PAGE.exists() and PAGE.read_text(encoding="utf-8").replace("\r\n", "\n") != render():
@@ -108,6 +153,8 @@ def render():
                 sub = [" ".join(e["fields"][n].split()) for n in FIELDS if e["fields"].get(n)]
                 for n, v in zip([n for n in FIELDS if e["fields"].get(n)], sub):
                     out.append("  - *%s:* %s" % (n, v))
+                if e["by"]:
+                    out.append("  - *By:* " + " → ".join(e["by"]))
             out.append("")
     return "\n".join(out) + "\n"
 
@@ -117,7 +164,7 @@ def slugify(s):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("new", "build", "check"):
+    if not argv or argv[0] not in ("new", "build", "check", "by"):
         print(__doc__)
         return 2
     if argv[0] == "build":
@@ -128,10 +175,18 @@ def main(argv):
         bad = problems()
         print("\n".join(bad) or "changelog ok")
         return 1 if bad else 0
+    if argv[0] == "by":
+        found = sorted(ENTRIES.glob("*%s.md" % slugify(argv[1]))) if len(argv) == 4 else []
+        if len(found) != 1 or argv[2] not in agents():
+            print("need: by <slug of one entry> <%s> \"<what you did>\"" % "|".join(sorted(agents())))
+            return 2
+        sign(found[0], argv[2], argv[3])
+        print("signed", found[0].relative_to(ROOT), "- now run: python tools/changelog.py build")
+        return 0
     if len(argv) < 3:
         print(__doc__)
         return 2
-    area, pr, kind = "misc", "-", "improved"
+    area, pr, kind, by = "misc", "-", "improved", ""
     rest = argv[3:]
     for i, a in enumerate(rest):
         if a == "--area" and i + 1 < len(rest):
@@ -140,10 +195,16 @@ def main(argv):
             kind = rest[i + 1]
         if a == "--pr" and i + 1 < len(rest):
             pr = rest[i + 1]
+        if a == "--by" and i + 1 < len(rest):
+            by = rest[i + 1]
+    if by not in agents():
+        print("say who did it: --by " + "|".join(sorted(agents())))
+        return 2
     date = datetime.date.today().isoformat()
     path = ENTRIES / ("%s-%s.md" % (date, slugify(argv[1])))
     ENTRIES.mkdir(parents=True, exist_ok=True)
-    path.write_text(TEMPLATE.format(date=date, kind=kind, pr=pr, area=area, title=argv[2]), encoding="utf-8", newline="\n")
+    path.write_text(TEMPLATE.format(date=date, kind=kind, pr=pr, area=area, title=argv[2], by=by,
+                                    now=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")), encoding="utf-8", newline="\n")
     print("created", path.relative_to(ROOT), "- fill it in, then run: python tools/changelog.py build")
     return 0
 

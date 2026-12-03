@@ -52,6 +52,13 @@ class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obj
     b.onclick = fn;
     return b;
   }
+  // The list's own names: the page's language, then English.
+  nameOf(item) {
+    var lang = "th";
+    try { lang = localStorage.getItem("mice.lang") || "th"; } catch (e) { /* private mode */ }
+    var n = item.names || {};
+    return n[lang] || n.en || n.th || item.id;
+  }
   render(tests) {
     var box = this.$("labList");
     if (!tests || !tests.length) {
@@ -66,10 +73,12 @@ class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obj
       info.className = "lab-info";
       var title = document.createElement("div");
       title.className = "lab-title";
-      title.textContent = (item.names && (item.names.th || item.names.en)) || item.id;
+      title.textContent = self.nameOf(item);
       var needs = document.createElement("div");
       needs.className = "lab-needs";
-      needs.textContent = "ต้องใช้: " + ((item.needs || []).join(", ") || "-");
+      var lead = document.createElement("span");
+      lead.textContent = "ต้องใช้:";
+      needs.append(lead, " " + ((item.needs || []).join(", ") || "-"));
       var cmd = document.createElement("div");
       cmd.className = "tech mini";
       cmd.textContent = item.id + " · " + item.command;
@@ -101,7 +110,7 @@ class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obj
   async run(item, mode) {
     if (this.running) return;
     this.running = true;
-    var label = (item.names && (item.names.th || item.names.en)) || item.id;
+    var label = this.nameOf(item);
     this.status.loading("กำลังรัน " + label + " (" + mode + ")…");
     this.$("labMeta").textContent = "กำลังรัน: " + label + " · โหมด " + mode;
     this.$("labOut").textContent = "กรุณารอสักครู่…";

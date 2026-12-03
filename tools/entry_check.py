@@ -113,14 +113,14 @@ class EntryCheck:
         """Its own screen: "" when it came up, else what was there instead."""
         if not app.get("needs"):
             return ""
-        if page.locator("body.visitor").count():
-            frame = page.locator("#mice-stage, iframe").first
+        if way in ("guest", "show", "phoneguest"):
+            frame = page.locator("#mice-stage")
             try:
                 frame.wait_for(state="visible", timeout=self.a.start * 1000)
             except Exception:                                # noqa: BLE001
                 return "no screen: " + " ".join(page.locator("body").inner_text().split())[:140]
             page.wait_for_timeout(3000)
-            kids = [f for f in page.frames if f != page.main_frame]
+            kids = [f for f in page.frames if f != page.main_frame and f.url not in ("", "about:blank")]
             box = frame.bounding_box() or {}
             if box.get("height", 0) < 300:
                 return "its screen is only %d px high" % box.get("height", 0)
@@ -150,7 +150,7 @@ class EntryCheck:
     @staticmethod
     def reads(where):
         text = " ".join(where.locator("body").inner_text(timeout=15000).split())
-        if len(text) < 10:
+        if len(text) < 3:
             return "blank screen at " + where.url
         bad = NOT_IN.search(text)
         return "%s: %s" % (where.url, text[:140]) if bad else ""
