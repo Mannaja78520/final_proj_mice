@@ -46,7 +46,7 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 | _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | syntax only; PID/port, RAM and 5-minute guards; not run | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
-| _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | not run | private |
+| _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | schema validated; 2 threads, 1 worker, 2 GiB reserve; no model run | private |
 | _out/rl-video-1203/voice-isolated/faq-preflight.json | synthetic FAQ preflight | done | exact / unmatched / empty cases | private |
 | _out/rl-video-1203/voice-isolated/faq-incomplete-preflight.json | synthetic incomplete and wrong-entity FAQ | done | incorrect blue-room answer for incomplete and red-room questions | private |
 | _out/rl-video-1203/watcher-probe/live-lease-probe.json | live-lease simulation | done | PR #329 attempted forced claim; claim stubbed | private |
