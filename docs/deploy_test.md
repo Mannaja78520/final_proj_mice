@@ -31,7 +31,7 @@ User 2026-12-03: simulate a real install in a VM, only when asked, and choose ho
   with administrator rights, as after pressing Yes once.
 - `tools/deploy_vm/session.py`: memory and disk first (a short PC gives the VM less memory, under 4 GB it is refused and
   the running VMs are named), then the steps, then the verdict.
-- It waits while a normal QC run is going on (`--now` does not).
+- It waits while a normal QC run is going on (`--now` does not). With `--wait` it also waits until the PC has enough free memory.
 - Results: `_out/deploy_qc/<time>_<level>_<kind>/`: `result.json`, the window's text and `install.log` of each step, a picture of the screen.
 
 ## What it cannot prove

@@ -53,18 +53,19 @@ def show(cfg, vbox):
         return 1
 
 
-def wait_for_qc(say, sleep=time.sleep):
+def wait_for_turn(say, room=lambda: "", sleep=time.sleep):
     """A normal QC run on this PC measures times: never start a second Windows beside it."""
     sys.path.insert(0, str(CODE / "qc" / "lib"))
     import runlock
-    said = False
+    said = ""
     while True:
         h = runlock.holder()
-        if not h or not runlock.pid_alive(h.get("pid")):
+        why = "A normal QC run is going on (pid %s)." % h.get("pid") if h and runlock.pid_alive(h.get("pid")) else room()
+        if not why:
             return
-        if not said:
-            say("A normal QC run is going on (pid %s). The deploy test starts when it is finished." % h.get("pid"))
-            said = True
+        if why.split("(")[0][:20] != said:
+            say(why + " The deploy test starts by itself when that is over.")
+            said = why.split("(")[0][:20]
         sleep(30)
 
 
@@ -91,7 +92,13 @@ def run(cfg, vbox, a):
     ok = True
     for kind in kinds:
         if not a.now:
-            wait_for_qc(print)
+            def room():
+                try:
+                    DeployTest(cfg, CODE, OUT, vbox).ready(a.level, a.memory)
+                    return ""
+                except Problem as e:
+                    return str(e) if "memory" in str(e) else ""      # only memory comes back by waiting
+            wait_for_turn(print, room if a.wait else lambda: "")
         out = OUT / (datetime.now().strftime("%Y%m%d-%H%M%S") + "_%s_%s" % (a.level, kind))
         r = DeployTest(cfg, CODE, out, vbox, say=lambda s: print(datetime.now().strftime("%H:%M:%S ") + s, flush=True)).run(
             level=a.level, profile=kind, ref=a.ref, steps=steps, memory=a.memory, cpus=a.cpus, keep=a.keep, show=a.show)
@@ -136,6 +143,7 @@ def main(argv=None):
     ap.add_argument("--cpus", type=int, default=0)
     ap.add_argument("--keep", action="store_true", help="do not delete the test PC afterwards")
     ap.add_argument("--show", action="store_true", help="show the test PC's screen while it works")
+    ap.add_argument("--wait", action="store_true", help="wait until this PC has the memory, instead of stopping")
     ap.add_argument("--now", action="store_true", help="do not wait for a normal QC run to finish")
     a = ap.parse_args(argv)
     vbox = VBox(cfg)

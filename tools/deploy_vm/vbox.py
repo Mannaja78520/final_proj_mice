@@ -21,6 +21,7 @@ class VBox:
         self.cfg = cfg
         self.exe = next((p for p in cfg["vboxmanage"] if Path(p).exists()), shutil.which("VBoxManage"))
         self._run = run or self._real
+        self.retry = 2                                       # seconds between tries to delete a copy
 
     def _real(self, args, timeout=120):
         if not self.exe:
@@ -106,16 +107,26 @@ class VBox:
         self.call("startvm", self.mine(name), "--type", "gui" if show else "headless", timeout=300)
 
     def delete(self, name):
-        """Switch off and remove the copy with its disk. Tried a few times: VirtualBox keeps a VM locked for a moment after it stops."""
+        """Switch off and remove the copy with its disk. Tried a few times: VirtualBox keeps a VM locked for up to a minute after it stops."""
         self.mine(name)
         self.call("controlvm", name, "poweroff", ok=True)
         out = ""
-        for _ in range(10):
-            time.sleep(2)
+        for n in range(60):
+            if n == 8:                                       # 16 s: the copy is off but its program hangs on a cut-off command
+                self.end_helpers(name)
+            time.sleep(self.retry)
             worked, out = self.call("unregistervm", name, "--delete", ok=True, timeout=300)
             if worked or name not in self.vms():
                 return
         raise Problem("The test copy '%s' could not be deleted: %s" % (name, out.strip()[-300:]))
+
+    def end_helpers(self, name):
+        """End the programs VirtualBox runs for THIS copy. A command cut off by an interrupted run kept a switched-off copy locked,
+        and its 4.6 GB of memory, until its VBoxHeadless was ended (2026-12-03)."""
+        if self._run == self._real:
+            find = ("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(VBoxHeadless|VirtualBoxVM|VBoxManage)' -and "
+                    "($_.CommandLine -split ' ') -contains '%s' } | ForEach-Object { taskkill /F /T /PID $_.ProcessId }" % self.mine(name))
+            subprocess.run(["powershell", "-NoProfile", "-Command", find], capture_output=True, timeout=60, creationflags=NO_WINDOW)
 
     def keys(self, name, codes):
         return self.call("controlvm", self.mine(name), "keyboardputscancode", *codes, ok=True)[0]
