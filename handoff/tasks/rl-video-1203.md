@@ -110,6 +110,8 @@ Fix stale running-job recovery in the watcher without activating it; in parallel
 
 - WIP reassign/return requires a launcher explicitly bound to the reserved ID and a clean, matching, published worktree branch. Wrong-branch fake blocked before reservation/Git/launch (1/1). Actual provider adapter remains missing and the overall watcher remains OFF.
 
+- User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. WIP recovery tested on a copy: both become unknown, not successful, and no dispatch; real state unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

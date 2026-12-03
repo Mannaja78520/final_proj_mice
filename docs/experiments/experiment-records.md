@@ -2480,3 +2480,5 @@ Additional fake races: conversation ID changed after lock acquisition was reject
 ID/worktree safety probes: injected fake launcher received exactly the synthetic reserved ID and correct temporary worktree (1/1); absence of an ID-bound launcher prevented reservation and claim (1/1). In a throwaway bare Git origin, another checked-out branch with the same commit was refused (1/1). Transcript guard accepted unchanged bytes and refused same-size rewrite, one-byte growth and missing source. No real provider ID, launcher or resume was used.
 
 Additional fake guard: an unverified task branch blocked reservation, Git and launch (1/1). QC assertions were added for this and a missing ID-bound launcher; they remain unrun pending the shared QC slot.
+
+Watcher recovery simulation: on a copy of real `_out/ai_watch/state.json`, both 02:41 running entries had no live PID and became `unknown` (2/2); actual state was not modified and no worker was launched. Separate fakes classified exit code 1 as failed, 0 as done, and missing exit status as unknown; only the successful fake could advance a goal. This is source-level WIP, not a live watcher run.

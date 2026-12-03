@@ -371,6 +371,25 @@ def _check_unclear_and_done(t, reg, ResetClock):
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
 
 
+def _check_stale_running_jobs(t):
+    from limitwatch.watcher import Watcher
+    class Launcher:
+        def running(self, job):
+            return False, {"unknown": None, "failed": 1, "done": 0}[job["id"]]
+    w = object.__new__(Watcher)
+    w.state = {"jobs": [{"id": key, "status": "running", "provider": "codex", "goal": "g"}
+                        for key in ("unknown", "failed", "done")]}
+    w.providers = {"codex": {}}
+    w.launcher, w.event = Launcher(), lambda msg: None
+    rounds = []
+    w._next_round = lambda job, now: rounds.append(job["id"])
+    w._lock_sync = lambda: None
+    w._check_running(dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK))
+    states = [job["status"] for job in w.state["jobs"]]
+    t.ok(states == ["unknown", "failed", "done"] and rounds == ["done"],
+         "vanished or failed worker never counts as success or starts next round", repr((states, rounds)))
+
+
 def _check_worktree_task_lookup(t):
     from types import SimpleNamespace
     from unittest.mock import patch
@@ -532,3 +551,4 @@ def run(t):
     _check_queued_resume_guards(t)
     _check_claim_race(t, reg)
     _check_worktree_task_lookup(t)
+    _check_stale_running_jobs(t)

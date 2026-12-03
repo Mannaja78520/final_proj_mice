@@ -321,11 +321,13 @@ class Watcher:
             alive, rc = self.launcher.running(job)
             if alive:
                 continue
-            job["status"] = "done"
+            # After restart a vanished PID has no known exit code; it is not
+            # evidence of success and must not trigger another handoff round.
+            job["status"] = "unknown" if rc is None else ("done" if rc == 0 else "failed")
             job["rc"] = rc
             job["ended"] = _iso(now)
-            self.event("END %s rc=%s" % (job["id"], rc))
-            if job.get("goal"):
+            self.event("END %s status=%s rc=%s" % (job["id"], job["status"], rc))
+            if job["status"] == "done" and job.get("goal"):
                 self._next_round(job, now)
         self._lock_sync()
 
