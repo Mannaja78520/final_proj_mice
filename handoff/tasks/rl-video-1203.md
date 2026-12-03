@@ -128,6 +128,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - Scoped handoff now rechecks both conversations and original transcript immediately before fake launch; simulated source change during claim blocked launch and retained lease (1/1). Matching QC assertion added but not run.
 
+- WIP resume acquires an exclusive activity lock before lease publication; foreign/unknown locks are preserved and block work. Fake fixture passed; actual handoff worker lifecycle/activity-lock tracking and recovery of stale owned locks remain unimplemented. Do not enable watcher.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

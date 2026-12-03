@@ -62,6 +62,7 @@ class Watcher:
         self.matcher = Matcher(self.providers)
         self.clock = ResetClock(cfg)
         self.launcher = Launcher(self.out / "logs")
+        self._lock_owner = uuid.uuid4().hex
         self.state_path = self.out / "state.json"
         self.state = self._load()
         self.sources = [KINDS[s["kind"]](name, s, self.matcher, self._expand)
@@ -353,12 +354,20 @@ class Watcher:
                     job["waiting_for"] = other
                     self.event("WAIT %s: %s is editing; one AI at a time" % (job["id"], other))
                 continue
-            claimed, why = self._claim_resume(match[0], task_file, task, now)
+            if not self._acquire_activity(job):
+                self.event("WAIT %s: activity lock is unavailable" % job["id"])
+                continue
+            try:
+                claimed, why = self._claim_resume(match[0], task_file, task, now)
+            except Exception as e:
+                claimed, why = False, "lease publication failed: %s" % e
             if not claimed:
+                self._lock_sync()
                 self.event("WAIT %s: could not publish a lease (%s)" % (job["id"], why))
                 continue
             if not brief.source_unchanged(g) or session_running(job["session"]):
                 job["status"] = "skipped"
+                self._lock_sync()
                 self.event("SKIP %s: conversation resumed during claim; lease needs reconciliation" % job["id"])
                 continue
             try:
@@ -366,6 +375,7 @@ class Watcher:
             except Exception as e:  # missing CLI etc.: say it, do not loop on it
                 job["status"] = "failed"
                 job["error"] = str(e)
+                self._lock_sync()
                 self.event("FAIL %s: %s" % (job["id"], e))
                 continue
             job["status"] = "running"
@@ -400,14 +410,38 @@ class Watcher:
         self._lock_sync()
 
     def _editing_other(self, job):
-        """The other AI that is running right now (the single-editor rule), or None."""
+        """An unknown or foreign lock blocks work; never infer release."""
         for j in self.state["jobs"]:
-            if j is not job and j["status"] == "running" and j["provider"] != job["provider"]:
+            if j is not job and j["status"] == "running":
                 return j["provider"]
+        rel = self.cfg.get("active_lock")
+        path = Path(self.repo_root) / rel if rel else None
+        if path and path.exists():
+            try:
+                lock = json.loads(path.read_text(encoding="utf-8"))
+                if lock.get("watcher_instance") != self._lock_owner:
+                    return lock.get("tool") or "another owner"
+            except (OSError, ValueError, AttributeError):
+                return "unknown owner"
         return None
 
+    def _acquire_activity(self, job):
+        rel = self.cfg.get("active_lock")
+        if not rel:
+            return False
+        path = Path(self.repo_root) / rel
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"tool": job["provider"], "since": _iso(self.now()),
+                           "watcher_instance": self._lock_owner}, f)
+            return True
+        except OSError:
+            return False
+
     def _lock_sync(self):
-        """.local/ai_active.lock names the AI that is editing; gone when none runs."""
+        """Only create or remove this watcher's own diagnostic lock."""
         rel = self.cfg.get("active_lock")
         if not rel:
             return
@@ -416,10 +450,18 @@ class Watcher:
         try:
             if running:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(json.dumps({"tool": running[0], "since": _iso(self.now())}), encoding="utf-8")
+                try:
+                    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                except FileExistsError:
+                    return
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump({"tool": running[0], "since": _iso(self.now()),
+                               "watcher_instance": self._lock_owner}, f)
             elif path.exists():
-                path.unlink()
-        except OSError:
+                lock = json.loads(path.read_text(encoding="utf-8"))
+                if lock.get("watcher_instance") == self._lock_owner:
+                    path.unlink()
+        except (OSError, ValueError, AttributeError):
             pass
 
     def _next_round(self, job, now):

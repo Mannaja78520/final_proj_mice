@@ -486,6 +486,28 @@ def _check_handoff_source_race(t):
              "source change during handoff prevents launch and retains lease", repr((calls, rec)))
 
 
+def _check_activity_lock(t):
+    from limitwatch.watcher import Watcher
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        path = root / ".local" / "ai_active.lock"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"tool": "gemini", "watcher_instance": "other"}), encoding="utf-8")
+        before = path.read_bytes()
+        w = object.__new__(Watcher)
+        w.repo_root, w.cfg, w._lock_owner = str(root), {"active_lock": ".local/ai_active.lock"}, "ours"
+        w.state = {"jobs": []}
+        w.now = lambda: dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
+        job = {"provider": "codex"}
+        blocked = w._editing_other(job) == "gemini" and not w._acquire_activity(job)
+        w._lock_sync()
+        t.ok(blocked and path.read_bytes() == before, "foreign activity lock blocks and is preserved", "")
+        path.unlink()  # only this temporary test fixture
+        acquired = w._acquire_activity(job)
+        w._lock_sync()
+        t.ok(acquired and not path.exists(), "own temporary activity lock can be released", "")
+
+
 def _check_stale_running_jobs(t):
     from limitwatch.watcher import Watcher
     class Launcher:
@@ -610,6 +632,7 @@ def _check_queued_resume_guards(t):
         w.event = lambda text: None
         w._editing_other = lambda row: None
         w._lock_sync = lambda: None
+        w._acquire_activity = lambda job: True
         w._claim_resume = lambda *args: (True, "fake published lease")
         with patch.object(W.brief, "session_task", return_value=(str(root), str(task))), \
              patch.object(W.brief, "remote_head_matches", return_value=True), \
@@ -667,5 +690,6 @@ def run(t):
     _check_claim_race(t, reg)
     _check_worktree_task_lookup(t)
     _check_stale_running_jobs(t)
+    _check_activity_lock(t)
     _check_scoped_handoff(t)
     _check_handoff_source_race(t)
