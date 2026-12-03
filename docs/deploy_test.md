@@ -1,7 +1,7 @@
 # The deploy test (install MICE in a throw-away Windows PC)
 
 User 2026-12-03: simulate a real install in a VM, only when asked, and choose how. `python qc/run_qc.py` never starts it
-(`check_deploy_qc` holds that); it takes 10 minutes to 2 hours, so ask for it before a release or after an installer change.
+(`check_deploy_qc` holds that); it takes from half an hour to several hours (it downloads what a customer downloads), so ask for it before a release or after an installer change.
 
     python tools/deploy_qc.py                       what can be chosen, and whether this PC is ready
     python tools/deploy_qc.py run                   quick, main version, kind of PC picked by itself

@@ -183,6 +183,12 @@ class Context:
         env["PATH"] = os.pathsep.join(dirs + [env.get("PATH", "")])
         return env
 
+    def stay_awake(self):
+        """No sleep while the install runs (an hour on a slow line, and a new PC sleeps after 15 minutes). Ends with this program."""
+        if self.is_windows and not self.opt.dry_run:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)      # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+
     def keep_caches_inside(self, env):
         """Download caches (pip, npm ...) go into our folder, so they leave with it. A PC that already has such a cache
         keeps using its own: that one belongs to other programs too (config install.json "caches")."""

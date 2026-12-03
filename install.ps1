@@ -42,6 +42,16 @@
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     }
+    # A new PC sleeps after 15 minutes without a key press; on a slow line the tools alone take 30 (test PC, 2026-12-03).
+    # Awake only while this runs; the installer's own step sets it for good later.
+    function Keep-Awake([bool]$on) {
+        try {
+            if (-not ('MiceAwakeApi' -as [type])) {
+                Add-Type -Name MiceAwakeApi -Namespace '' -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);' | Out-Null
+            }
+            [void][MiceAwakeApi]::SetThreadExecutionState($(if ($on) { [uint32]2147483649 } else { [uint32]2147483648 }))
+        } catch { }
+    }
     function Run-Quiet([string]$exe, [string[]]$arguments) {
         $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
         return $p.ExitCode
@@ -98,6 +108,7 @@
         }
     }
     Say 'intro'
+    Keep-Awake $true
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'This installer needs 64-bit Windows 10 or 11.' }
 
     # 1. internet + warm up Windows Root CA store via Schannel (a brand-new Windows 11 PC lazy-loads
@@ -266,5 +277,5 @@
     } catch {
         Write-Host ('  ' + $_.Exception.Message)
         Say 'fail'
-    }
+    } finally { Keep-Awake $false }
 }

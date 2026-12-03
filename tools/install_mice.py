@@ -89,6 +89,7 @@ def main(argv=None):
         print_profiles(ctx)
         return 0
     ctx.keep_caches_inside(os.environ)
+    ctx.stay_awake()
     return Installer(ctx).run()
 
 

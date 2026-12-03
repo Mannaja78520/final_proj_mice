@@ -20,13 +20,14 @@
   "root": "C:\\Mice",
   "port": 8642,
 
+  // minutes: the longest one step may take. Generous: the first real run needed over an hour on a line of about 1 MB/s.
   // steps: install, check, reboot (Windows restarts, MICE must come back by itself), repeat (run the same command again), uninstall, leftovers
   "levels": {
-    "quick": { "about": "the program, Python, shortcut and auto-start; no AI models, no friend apps",
-               "args": "--no-models --no-friend-apps --no-signin", "optional": "none", "minutes": 60,
+    "quick": { "about": "the program, Python, shortcut and auto-start; no Ollama, no AI models, no friend apps",
+               "args": "--no-models --no-friend-apps --no-signin --skip ollama", "optional": "none", "minutes": 120,
                "steps": ["install", "check", "uninstall", "leftovers"] },
     "full":  { "about": "everything a customer gets, plus a Windows restart and a second run of the command",
-               "args": "--no-signin", "optional": "", "minutes": 150,
+               "args": "--no-signin", "optional": "", "minutes": 300,
                "steps": ["install", "check", "reboot", "check", "repeat", "check", "uninstall", "leftovers"] }
   },
 
