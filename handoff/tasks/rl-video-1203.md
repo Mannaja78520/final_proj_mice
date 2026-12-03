@@ -140,6 +140,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Watcher registry currently names `gemini-4-neon-high`, while config/ai_model_tiers.json hard tier names `gemini-4-neon-medium`; reconcile model routing to the existing single source before enabling real fallback. No global model settings were changed.
 
+- Read-only lookup against this Desktop conversation’s actual rollout found the named rl-video-1203 task in its correct worktree (1/1); no prompt or dispatch. Other transcript histories and status/activity verification remain unproven.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
