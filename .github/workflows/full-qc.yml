@@ -1,0 +1,46 @@
+# Full QC on GitHub's machines (user 2026-12-04: make QC faster still). The suite is cut into
+# shards that run at the same time, so a PR's full QC does not wait for the user's PC and any number
+# of PRs are tested side by side. Every check is in exactly one shard (qc/run_qc.py --shard).
+name: Full QC
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: full-qc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shard:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        k: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      MICE_POLITE: "0"
+      PYTHONUTF8: "1"
+      MICE_QC_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -q pyserial requests numpy scipy pillow edge-tts
+      - run: npm ci --prefix tools
+      - run: python qc/run_qc.py --quiet --shard ${{ matrix.k }}/8 --jobs 4 --browsers 2
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-${{ matrix.os }}-${{ matrix.k }}
+          path: |
+            qc/last_run.log
+            qc/last_timing.json

@@ -5,6 +5,7 @@
     python qc/run_qc.py --quick      skip the browser checks (~10 s)
     python qc/run_qc.py connection   only areas/files matching "connection"
     python qc/run_qc.py --changed    only the checks this branch's changes need
+    python qc/run_qc.py --shard 2/8  one eighth of the suite, for CI (every check is in exactly one shard)
     python qc/run_qc.py --list       what is covered today
     python qc/run_qc.py --help       this text (runs nothing)
 
@@ -119,18 +120,21 @@ TIMING_SEED = QC / "data" / "qc_durations.json"
 
 def load_durations():
     """{check stem: seconds} from the last run, else the seed, else empty."""
+    return {**_durations_in(TIMING_SEED), **_durations_in(TIMING_FILE)}      # the newer file wins
+
+
+def _durations_in(path):
     import json
     out = {}
-    for path in (TIMING_SEED, TIMING_FILE):          # the newer file wins
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return out
+    for stem, row in (data.get("checks") or {}).items():
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for stem, row in (data.get("checks") or {}).items():
-            try:
-                out[stem] = float(row["secs"] if isinstance(row, dict) else row)
-            except (TypeError, ValueError, KeyError):
-                pass
+            out[stem] = float(row["secs"] if isinstance(row, dict) else row)
+        except (TypeError, ValueError, KeyError):
+            pass
     return out
 
 
@@ -343,7 +347,7 @@ def _patterns(argv):
     for a in argv:
         if skip_next:
             skip_next = False
-        elif a in ("--jobs", "--browsers", "--done-file"):
+        elif a in ("--jobs", "--browsers", "--done-file", "--shard"):
             skip_next = True
         elif not a.startswith("-"):
             pats.append(a.lower())
@@ -377,6 +381,34 @@ def _asked_for(f, mod, pats, exact):
         return False
     return not pats or any(p in getattr(mod, "AREA", "?").lower() or p in f.stem.lower()
                            or p in getattr(mod, "TITLE", f.stem).lower() for p in pats)
+
+
+def _shard_of(argv):
+    """`--shard 2/8` as (2, 8), or None."""
+    for i, a in enumerate(argv):
+        v = a.split("=", 1)[1] if a.startswith("--shard=") else argv[i + 1] if a == "--shard" and i + 1 < len(argv) else ""
+        if v:
+            k, n = (int(x) for x in v.split("/"))
+            if not 1 <= k <= n:
+                raise SystemExit("--shard needs k/n with 1 <= k <= n, not %s" % v)
+            return k, n
+    return None
+
+
+def shard(stems, k, n, durations, together):
+    """The stems of shard k of n: longest first into the emptiest shard, so the machines finish
+    together. Every stem lands in exactly one shard. `together` = checks that read each
+    other's output (the firmware build) and must share a machine."""
+    unit = {s: "+" + str(i) for i, g in enumerate(together or []) for s in g}
+    groups = {}
+    for s in sorted(stems):
+        groups.setdefault(unit.get(s, s), []).append(s)
+    load, out = [0.0] * n, [[] for _ in range(n)]
+    for _name, g in sorted(groups.items(), key=lambda kv: (-sum(durations.get(s, 5.0) for s in kv[1]), kv[0])):
+        i = load.index(min(load))
+        load[i] += sum(durations.get(s, 5.0) for s in g)
+        out[i] += g
+    return set(out[k - 1])
 
 
 LIGHT = [False]                      # this run holds a light slot, not the machine lock
@@ -484,7 +516,8 @@ def main(argv):
     except Exception as e:                            # noqa: BLE001
         print("%sgen_tables failed:%s %s" % (R, D, e))
 
-    full_run = not pats and not quick and exact is None
+    part = _shard_of(argv)
+    full_run = not pats and not quick and exact is None and part is None
     before_tree = None
     if full_run:
         print('Fingerprinting QC inputs...', flush=True)
@@ -503,6 +536,12 @@ def main(argv):
             skipped.append(title)
             continue
         wanted.append((f, mod))
+
+    if part:
+        # the committed times, not this machine's last run: every machine must cut the same way
+        mine = shard([f.stem for f, _m in wanted], part[0], part[1],
+                     _durations_in(TIMING_SEED), SPEED.get("shardTogether"))
+        wanted = [(f, m) for f, m in wanted if f.stem in mine]
 
     def report(f, mod, case_results, secs, crash, printed):
         """Print one check's block and count it. Same output, either path."""
@@ -860,7 +899,7 @@ def _take_run_lock(argv):
     say = lambda m: print(m, file=sys.__stderr__, flush=True)      # noqa: E731
     slots = int((SPEED.get("lightLane") or {}).get("slots") or 0)
     if not runlock.inherited():
-        why = _light_reason(argv)
+        why = _light_reason(argv[1:])          # argv[0] is this script, not a check name
         lock = light_lane.take(CODE, slots, say=say) if why is None else None
         if lock:
             LIGHT[0] = True
