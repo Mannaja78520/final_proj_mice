@@ -133,8 +133,6 @@ class Watcher:
         reset = self.clock.parse(hit.text, hit.written_at)
         far = dt.timedelta(hours=self.cfg["handoff_if_reset_over_hours"])
         long = self.matcher.is_long(hit.provider, hit.text) or bool(reset and reset - hit.written_at > far)
-        self.state["limited"][hit.provider] = _iso(reset or now + dt.timedelta(
-            minutes=self.cfg["unknown_reset_retry_minutes"]))
         goal = self._goal_of(hit)
         self.event("LIMIT %s %s reset=%s long=%s session=%s :: %s" % (
             hit.provider, "(handed-off work)" if goal else "", _iso(reset), long, hit.session,
@@ -142,6 +140,10 @@ class Watcher:
         if reset and reset <= now:
             self.event("  limit already over, nothing to do")
             return
+        until = reset or now + dt.timedelta(minutes=self.cfg["unknown_reset_retry_minutes"])
+        previous = _t(self.state["limited"].get(hit.provider))
+        if previous is None or previous < until:
+            self.state["limited"][hit.provider] = _iso(until)
         if long:
             # Bind the event to exactly one conversation and checked-out task.
             match = brief.session_task(self.repo_root, hit.session, hit.provider, hit.source)

@@ -91,7 +91,9 @@ class AgentPinger:
                 "last_ping": _iso(now),
                 "reason": output.strip()[:160] or "usage limit",
             }
-            self.state["limited"][agent_id] = _iso(until)
+            previous = _t(self.state["limited"].get(agent_id))
+            if previous is None or previous < until:
+                self.state["limited"][agent_id] = _iso(until)
         elif rc == 0:
             rec = {
                 "status": "available",
@@ -100,8 +102,10 @@ class AgentPinger:
                 "last_ok": _iso(now),
                 "reason": "ok",
             }
-            self.state["limited"].pop(agent_id, None)
-            if prev == "unavailable":
+            work_limit = _t(self.state["limited"].get(agent_id))
+            if work_limit is not None and work_limit <= now:
+                self.state["limited"].pop(agent_id, None)
+            if prev == "unavailable" and (work_limit is None or work_limit <= now):
                 self.event("PING BACK %s: available again" % agent_id)
         else:
             until = reset or (now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))

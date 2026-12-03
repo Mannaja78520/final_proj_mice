@@ -259,6 +259,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         ping_resp["claude"] = (0, "ok")
         clk.advance(minutes=30)  # 10:30: codex lease until 10:45 is still live
         state["availability"]["claude"]["unavailable_until"] = (clk() - dt.timedelta(minutes=1)).isoformat()
+        state["limited"]["claude"] = state["availability"]["claude"]["unavailable_until"]
         pinger.tick()
         t.ok(pinger.is_available("claude"), "claude is back after ping ok", repr(state["availability"]["claude"]))
         actions = disp.tick()

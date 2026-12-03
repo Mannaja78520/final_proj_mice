@@ -26,7 +26,7 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | d28d437f |
 | qc/checks/check_ai_watch_lease.py | lease, queued resume and worktree regressions | doing | syntax only; shared QC not run | 1843f2c1 |
 | qc/checks/check_ai_watch.py | stale/resume/scoped-event regressions | doing | rewritten for new flow; syntax only, QC not run | 723ac96a |
-| qc/checks/check_ai_fallback.py | legacy fallback/lock compatibility | pending | existing assertions target old path; reconcile, do not skip | unchanged |
+| qc/checks/check_ai_fallback.py | guarded three-AI fallback and limit preservation | doing | 15/15 standalone fake assertions; shared QC pending | this checkpoint |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
 | docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | 5d97c646 |
@@ -114,6 +114,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 - Production `.local/ai_active.lock` exists, untagged, tool codex, since 02:41:19 +0700 matching old job starts within ~1 s. This is correlation, not proof of release; left untouched. WIP correctly blocks unowned locks; design safe reconciliation before enabling.
 
 - Read-only fallback review: legacy check expects an unbound immediate job and dereferences None on the new path. Preserve ordered fallback, resets, full/small scope, exclusive editor and safe hand-back in equivalent guarded tests. WIP dispatcher uses ai_agents fallback_order (missing gemini_argon) and does not include ai_watch scope_small in the Gemini prompt; reconcile both before enabling. No QC run.
+
+- Dec 2 board/model-tier rules supersede the legacy November four-provider order for the guarded path. Standalone fake checks: fallback 15/15, lease 55/55. Stale events and cheap pings preserve a live limit, and Gemini hard model matches the tier config. No real watcher or shared QC run. Terra timing review prioritizes CMU 21:22 reference, La Phuping reference and both stairs/glass pairs; fixed windows alone cannot prove drift.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.

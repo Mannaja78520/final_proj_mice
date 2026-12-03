@@ -121,7 +121,7 @@
    "vendor": "gemini",
    "cli": "agy",
    "models": {
-    "work": "gemini-4-neon-high",
+    "work": "gemini-4-neon-medium",
     "cheap": "gemini-4-hydrogen-low"
    },
    "ping": {
