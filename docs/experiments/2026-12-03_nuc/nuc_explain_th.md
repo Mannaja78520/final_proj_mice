@@ -1,6 +1,6 @@
 # สรุปความเร็วบน NUC (Core Ultra 7 155H) วัดเมื่อ 2026-12-04
 
-กราฟ: `nuc_summary.png` ตัวเลขครบ: `nuc_summary.md` ค่าดิบ: `nuc_bench.json`
+กราฟ: `nuc_summary.png` ตัวเลขครบ: `nuc_summary.md` ค่าดิบ: `bench_nuc.json`
 
 ## วิธีอ่านกราฟ
 - แท่ง = เวลาเฉลี่ย ยิ่งสั้นยิ่งเร็ว (ยกเว้นช่อง tokens per second ยิ่งยาวยิ่งดี)

@@ -1,4 +1,4 @@
-"""nuc_bench.json -> nuc_summary.png (bar = average, line = lowest to highest) and nuc_summary.md."""
+"""bench_nuc.json -> nuc_summary.png (bar = average, line = lowest to highest) and nuc_summary.md."""
 import json
 from pathlib import Path
 
@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).resolve().parent
-d = json.loads((HERE / "nuc_bench.json").read_text(encoding="utf-8"))
+d = json.loads((HERE / "bench_nuc.json").read_text(encoding="utf-8"))
 COL = {"CPU": "#8a8f98", "GPU": "#2f6fdb", "iGPU": "#2f6fdb", "NPU": "#e07b1f", "laptop": "#2a9d63"}
 # laptop p50 from the 2026-12-02 records (275HX); only what was measured there
 LAPTOP = {"detect 320": {"CPU onnxruntime": 17.7, "CPU": 17.2, "GPU": 4.8, "NPU": 29.4},
