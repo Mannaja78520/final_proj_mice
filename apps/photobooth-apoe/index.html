@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photobooth APOE — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+
+<script src="/mice-ui.js"></script>
+<body class="page">
+
+<!-- The head every page has (Mice.TopBar puts "← Hub" first and the
+     technical switch last). -->
+<header class="topbar">
+  <h1>📸 Photobooth APOE</h1>
+  <span class="statline" id="stat">checking…</span>
+  <span class="sub">the event photo booth: guests take pictures and take them home</span>
+</header>
+
+<!-- No hub login here: Photobooth APOE has its own admin password. -->
+
+<div class="card">
+  <h2>Open the booth</h2>
+  <p class="mini">Photobooth APOE runs beside MICE on this PC. The first start also opens a
+    browser tab that becomes the booth screen.</p>
+  <div class="row" style="margin-bottom:var(--sp-3)">
+    <button class="primary" id="boothBtn" onclick="booth.open('open', this)">Open booth screen ↗</button>
+    <button id="adminBtn" onclick="booth.open('admin', this)">Open admin ↗</button>
+    <button id="checkBtn" onclick="booth.check()">Check again</button>
+  </div>
+  <div class="statline tech mini" id="where"></div>
+</div>
+
+<script>
+// OOP PhotoboothApoeApp (A48-17) - encapsulated application lifecycle
+class PhotoboothApoeApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+  constructor() {
+    super("photobooth-apoe", {statusId: "stat"});
+    this.partner = new Mice.Partner("photobooth-apoe", {status: this.status});
+  }
+
+  async init() {
+    const links = await this.partner.load();
+    if (!links) return;
+    const where = this.$("where");
+    if (where) {
+      where.textContent = "booth " + this.partner.url("open") + " · admin " + this.partner.url("admin") + " · folder " + (links.folder || "");
+    }
+    await this.partner.check();
+  }
+}
+
+const boothApp = new PhotoboothApoeApp();
+window.boothApp = boothApp;
+const booth = boothApp.partner;
+boothApp.init();
+</script>

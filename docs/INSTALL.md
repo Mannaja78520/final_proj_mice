@@ -19,6 +19,8 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 
 ตัวเลือกของ `tools/install_mice.py` (ผ่าน `MICE_ARGS`): `--lang en`, `--no-autostart` (ไม่ตั้งให้เปิดเอง), `--no-keep-awake` (ไม่ตั้งไม่ให้เครื่องหลับ), `--no-friend-apps`, `--no-models` (ข้ามการโหลด AI), `--no-start`, `--dry-run` (ดูแผนเฉยๆ), `--only ชื่อขั้น`
 
+ตัวติดตั้งยังลง Photobooth APOE เป็นอีกแอปใน Hub พร้อมระบบรับรูปผ่าน QR โดยใช้พอร์ต 8131 และ 8133 แยกจาก Photobooth หลัก บัญชีเริ่มต้นคือ admin / admin123 ควรเปลี่ยนรหัสหลังติดตั้ง และเชื่อม Google Drive เพิ่มเมื่อจะใช้ส่งรูปผ่าน Drive
+
 ### มันทำอะไรให้
 
 | ขั้น | ทำอะไร |

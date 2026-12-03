@@ -38,7 +38,7 @@
   },
 
   // Disk the install needs, in GB (checked before anything is downloaded).
-  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 5 },
+  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 6.2 },
 
   // Python packages: the hub's own requirements.txt minus the huge optional ones
   // (the local model runs in Ollama; torch is only a fallback nobody needs on a fresh PC).
@@ -93,7 +93,12 @@
                 "-Release", "dummy-patch-008-sticker-corner-handles"],
       "approxGB": 1.2,
       // user 2026-12-03: factory login admin / admin123 (the script prints it; an old release tag falls back to a random one, saved by secretNote)
-      "secretNote": "Photobooth factory login: admin / admin123 (change it after the first sign-in)" }
+      "secretNote": "Photobooth factory login: admin / admin123 (change it after the first sign-in)" },
+    { "id": "photobooth-apoe", "name": "Photobooth APOE", "repo": "https://github.com/Kittifirst/Photobooth-APOE.git",
+      "folder": "Photobooth-APOE", "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
+      "revision": "8e5491c9952c0e4d642bc806e93cc53383a12df6", "adapter": "photobooth-apoe",
+      "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-local.ps1"],
+      "approxGB": 1.2 }
   ],
 
   // Cloning a friend's repo (public or private): never wait on a hidden sign-in window (a NUC waited 18 minutes,

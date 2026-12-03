@@ -184,7 +184,7 @@
      "depends": ["shared-web"]},
 
     {"id": "app-small", "summary": "Small apps: help, All-Jao, Photobooth, TV Remote.",
-     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/tv/"],
+     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/photobooth-apoe/", "apps/tv/"],
      "checks": ["check_tv_remote", "check_remote_scripts"],
      "depends": ["shared-web"]},
 

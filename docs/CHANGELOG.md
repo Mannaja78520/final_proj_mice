@@ -5,6 +5,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-03
 
+**New**
+
+- Install Photobooth APOE with Mice — `installer`
+  - *Method:* The one-command installer sets up Photobooth APOE separately with its QR delivery and its own ports.
+
 **Improved**
 
 - Photobooth starts with admin / admin123 — `installer`

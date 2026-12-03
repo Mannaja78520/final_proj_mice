@@ -152,8 +152,15 @@ class FakeRunner:
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
             (dest / "scripts" / "install-main.ps1").write_text("x")
+            if "Photobooth-APOE.git" in text:
+                (dest / "scripts" / "setup-local.ps1").write_text("x")
+                (dest / "scripts" / "start-studio.ps1").write_bytes(b"http://127.0.0.1:8121\nforeach ($port in 8121, 8123)")
+                (dest / "START-WEB-APP.cmd").write_bytes(b"http://127.0.0.1:8121/")
+                guard = dest / "backend/src/photobooth/core/instance_guard.py"
+                guard.parent.mkdir(parents=True)
+                guard.write_bytes(b"PortPair(kiosk=8121, delivery=8123, ui=None)")
         elif "rev-parse" in cmd:
-            out = "abc123"
+            out = "8e5491c9952c0e4d642bc806e93cc53383a12df6" if "Photobooth-APOE" in text else "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
             c.venv_python.parent.mkdir(parents=True, exist_ok=True)
             c.venv_python.write_text("py")
@@ -193,6 +200,33 @@ def run(t):
     from installer.profiles import Profiles
     from installer.system import Chooser
     import registry
+
+    from installer.apoe import ApoeAdapter
+
+    # A fresh clone gets separate ports; rerunning must preserve the operator's password.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        files = {
+            "backend/src/photobooth/core/instance_guard.py": b"PortPair(kiosk=8121, delivery=8123, ui=None)",
+            "scripts/start-studio.ps1": b"http://127.0.0.1:8121\nforeach ($port in 8121, 8123)",
+            "START-WEB-APP.cmd": b"http://127.0.0.1:8121/",
+        }
+        for name, content in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        ApoeAdapter(root).apply()
+        password = root / ".local/Main/config/admin-password.txt"
+        default_ok = password.read_text(encoding="utf-8").strip() == "admin123"
+        password.write_text("operator-changed", encoding="utf-8")
+        ApoeAdapter(root).apply()
+        t.ok(default_ok and password.read_text(encoding="utf-8") == "operator-changed",
+             "APOE initializes the requested login once and preserves changes")
+        t.ok(b"kiosk=8131, delivery=8133" in (root / "backend/src/photobooth/core/instance_guard.py").read_bytes()
+             and b"8131, 8133" in (root / "scripts/start-studio.ps1").read_bytes(),
+             "APOE kiosk and QR delivery use ports separate from the main booth")
+        t.ok(json.loads((root / "mice-app.json").read_text(encoding="utf-8"))["id"] == "photobooth-apoe",
+             "APOE registers as its own Hub partner")
 
     base_cfg = registry.load(F.CODE / "config" / "install.json")
     texts = registry.load(F.CODE / "config" / "install_text.json")
