@@ -131,6 +131,8 @@ Voice is queued in the native shared FIFO, PID 58388, ticket created 00:00 +0700
 
 - Found archived Come Nov 7 pose observations for same four manifest filenames, 330 samples/camera at 15 Hz spanning nominal song 96–117.933 s. Current file fingerprints checked; archive did not save original source hashes. Reuse only as declared cached pilot after confirming identity/clocks; rear arm visibility is poor. See private come-pose-cache-preflight.json.
 
+- Independently reconstructed the saved Come replay clock slice and velocity/acceleration from all 1,101 archived 50 Hz motion samples; exact match to stored figures. This certifies archive consistency only.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
