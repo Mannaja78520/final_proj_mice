@@ -5,6 +5,4 @@ prs: -
 area: lab
 title: Lab test menu also lists the non-camera lab tests (one menu for the whole lab day)
 ---
-Problem: (optional, notable items only) what was wrong, one line.
-Method: (optional) how we solved it, one line.
-Numbers: (optional) measured before/after; link docs/experiments/.
+The MICE Lab Test menu reads extra test files from config/lab_tests.d/, so the camera test and the seven non-camera lab tests start from one menu.
