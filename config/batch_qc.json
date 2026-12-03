@@ -6,8 +6,7 @@
  "base": "origin/main",
  "qcCommand": [
   "python",
-  "qc/run_qc.py",
-  "--quiet"
+  "tools/ci_qc.py"
  ],
  "worktreeDir": ".local/batch_qc/wt",
  "resultFile": ".local/batch_qc/last.json",

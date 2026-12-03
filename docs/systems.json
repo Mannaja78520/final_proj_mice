@@ -228,7 +228,7 @@
 
     {"id": "qc", "summary": "The QC suite, its gate and the promotion tool.",
      "files": ["qc/", "promote.py", "tools/sabotage.py", "tools/sim_sweep.py", "tools/studio_sweep.py", "tools/many_boards_probe.py", "tools/helpers_probe.py", "tools/legacy_probe.py",
-      "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/batch_land.py", "config/batch_qc.json", "tools/snapshot.py",
+      "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/batch_land.py", "tools/ci_qc.py", "config/batch_qc.json", "tools/snapshot.py",
                "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "docs/pc_assistant.md"],
      "depends": []},
 
@@ -238,9 +238,9 @@
      "depends": []},
 
     {"id": "agents", "summary": "Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files.",
-     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
+     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/git_guard.py", "tools/gemini_guard.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
                "tools/local_panel.py", "tools/ai_brief.txt", "tools/next_batch.py",
-               "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/",
+               "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/", ".github/qc-requirements.txt", ".github/qc-requirements-vision.txt",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
                "CLAUDE.md", "AGENTS.md", "GEMINI.md", "README.md",
                "tools/build_ai_rules.py", "docs/ai_rules/", "config/ai_model_tiers.json",

@@ -1,0 +1,33 @@
+# main is not locked (the user's decision, 2026-12-04), so a commit that reached it without a pull request is
+# reported instead: one open issue, with who pushed what. Merges made by auto-merge.yml do not start this
+# (GitHub starts no workflow for its own token), and Full QC tests the pushed commit as well.
+name: Direct push to main
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const rows = [];
+            for (const c of context.payload.commits || []) {
+              const {data: prs} = await github.rest.repos.listPullRequestsAssociatedWithCommit({owner, repo, commit_sha: c.id});
+              if (prs.some(p => p.merged_at)) continue;
+              const files = [...c.added, ...c.modified, ...c.removed];
+              const entry = files.some(f => f.startsWith('docs/changelog/entries/'));
+              rows.push(`- ${c.id.slice(0, 8)} ${c.message.split('\n')[0]} (${files.length} files, change-log entry: ${entry ? 'yes' : 'NO'})`);
+            }
+            if (!rows.length) return core.info('every commit came from a merged pull request');
+            const title = 'Pushed to main without a pull request';
+            const body = `${rows.join('\n')}\n\nThe next AI that starts work: look at "Full QC" on main, repair what is red in a pull request, add the missing change-log entry, then close this issue.`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {owner, repo, state: 'open', labels: 'direct-push', per_page: 100});
+            if (open.length) await github.rest.issues.createComment({owner, repo, issue_number: open[0].number, body});
+            else await github.rest.issues.create({owner, repo, title, body, labels: ['direct-push']});

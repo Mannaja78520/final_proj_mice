@@ -2478,3 +2478,70 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Why one AI looked faster, and a light QC lane (fast-lane-qc-1203, PC)
+
+Setup: the AIs' own chat logs on this PC (Gemini conversations 0744fdfd and 60aa2e60; 19 Claude sessions of the last 2.2 days that ran QC), git and GitHub. Read only.
+
+| What was counted | Gemini (2 chats, 2-3 Dec) | Claude (19 sessions, 2.2 days) |
+|---|---|---|
+| QC runs started | 12 | 204 (with sabotage and batch runs) |
+| full QC runs | 0 | 19 |
+| runs with `--no-lock` (skips the queue) | 7 | 16, all in one session |
+| time waiting for QC commands in the foreground | not measured | 289 min |
+| commits pushed straight to main | 3 (78d251ec, 00b7db16, a3527467) | 0 |
+
+- The three pushes to main had no pull request, change-log entry, record or new check. Each went out right after a QC run that printed `QC FAIL` (exit 1): the asked checks passed, but three others could not load because that Python (3.13) has no numpy. 00b7db16 and a3527467 were pushed 1 s after that result.
+- Cost: 78d251ec left `uninstall.ps1` out of the layout map, so every batch land failed until #343. a3527467 left `tools/face_ov_autotest.py` out of the system map, so CI `check_systems` turned red on main.
+- Fair to Gemini: #353 followed most of the rules (branch, PR, change log, Help, sabotage, scoped QC) in its first commit. Its last 9 commits (15:02-15:33 UTC) had no QC run at all and CI was red on every one; another thread made it green at 16:21 UTC (53eaed43).
+- Fair to the others: #345 and #347-#351 (Claude, Codex) were also merged with scoped checks only, minutes after opening.
+
+Light lane (`qc/lib/light_lane.py`): 288 of 459 checks open no browser, use no fixed port and take at most 10 s. A run of only such checks, at most 90 s in total, takes one of 3 light slots instead of the machine-wide lock.
+
+- 4 small checks while a live batch full QC held the machine: 25 s from start to result. The same command before the change was still queued when it was stopped after 120 s.
+- `--changed` on the last 25 commits of main (`decide_branch`): 8 of 25 need only light checks. First version matched bare names ("install" also found "reinstalled"): 109 checks, 743 s of work for one line in `config/install.json`; with file names and word edges: 3 checks, 15 s.
+- Stress run: all 290 light checks in two copies of the repo at once, 2 rounds (530 s and 522 s a round, 3 workers each, PC busy). Red in all 4: one task file on main without its fields, and one check that wants the real GitHub address (the copies had a local one). Red once in 4: `check_voice_helper` (connection reset while its twin ran). It is now on the light lane's `never` list.
+
+### Network cameras: ffmpeg CPU (same PC, ffmpeg 9.0.2)
+
+Setup: made-up 1080p 30 fps H.264 file (testsrc2 + noise, 6 Mbit/s, 20 s) to 640 px 10 fps JPEG q6, the hub's own arguments for a camera link; 5 rounds, order old / new / GPU in each round, other programs running. CPU = user + system time.
+
+| Way | CPU s (5 rounds) | median | pictures |
+|---|---|---|---|
+| now: `scale=640:-2,fps=10` | 3.25 3.52 3.41 3.41 4.42 | 3.41 | 200 |
+| `fps=10,scale=640:-2` | 3.08 3.39 3.44 3.22 3.41 | 3.39 | 200, same bytes |
+| the same + `-hwaccel auto` | 2.19 1.59 2.22 2.17 1.84 | 2.17 (-36%) | 200, same bytes |
+
+Verdict: changing the filter order gains 0.6%, under the 2% rule: dropped. Decoding on the GPU saves 36% CPU with the same picture, but a 20 s file took 1.58 s instead of 0.45 s to get through (GPU start-up) and video memory was not measured. Not switched on: first a real camera, the NUC, and the video memory next to the language model.
+
+## 2026-12-04 Full QC on GitHub's machines instead of the PC (fast-lane-qc-1203)
+
+Question (user): is there a still faster way to run QC? Setup: `qc/run_qc.py --shard k/8` on 8 ubuntu-latest machines (4 workers, 2 browser lanes) + `--windows-only` on one windows-latest, polite mode off; `.github/workflows/full-qc.yml`, public repo, so no cost. PC numbers: `qc/last_timing.json` of three full runs on 2026-12-02 and the QC lock of 2026-12-03.
+
+| Run | Wall | Result |
+|---|---|---|
+| PC, 2026-12-02 19:24 / 20:38 / 21:55 (other programs open) | 1494 / 1379 / 945 s | |
+| PC, batch run 2026-12-03 23:30 to 00:12 (free RAM under 6 GB, QC held back) | about 2530 s | |
+| GitHub run 47177733219, ubuntu x8 (tools missing) | 199 s | 442 of 459 checks green |
+| GitHub run 47177733219, windows x8 (tools missing) | 558 s | 436 of 459 checks green |
+| GitHub run 47180104640, 8 linux + 1 windows, firmware built from nothing | 555 s | 458 of 459 green, 12,023 assertions passed |
+| GitHub run 47183354480, the same, firmware build cached | **210 s** | all green |
+| GitHub run 47186979956, the same; `apt-get install ffmpeg` hung for 1160 s on one machine (its QC took 111 s) | 1306 s | all green; ffmpeg now comes from pip |
+
+- Where the first run was red: ffmpeg, PlatformIO, psutil, torch, OpenCV, MuJoCo missing; AI_RULES.md compared with its line endings; 4 checks that need Windows fonts or paths; MuJoCo without a screen (`MUJOCO_GL=egl`).
+- Coverage: 10 checks prove more on Windows (for example the PC assistant 34 assertions against 1) and run on the Windows machine. Two speech checks need a voice installed in Windows, which no GitHub machine has: 32 of 44 assertions there, all 44 on the PC (`pcOnly`; `tools/ci_qc.py` runs them on the PC beside a batch, a single PR gets them from `--changed` when Voice files change).
+- The longest part is the firmware build when firmware changed (320 s); any other change takes it from the cache.
+- Limit: a pull request that conflicts with main gets no run at all until it is merged with main (seen on this branch).
+
+Verdict: use it. 210 s against 945-2530 s, nothing runs on the PC, and pull requests are tested side by side. `auto-merge.yml` now waits for `full-qc`.
+
+## 2026-12-04 Why Gemini skipped the rules, and hooks it cannot skip (PC)
+
+Evidence: the project "mice" in Antigravity opens `E:/final_proj/mice`, the folder above the repo, and loads only the rule files there (2 files, 112 tokens each on the user's screenshot). They were written 2026-12-03 01:11 and named a path that does not exist (`E:inal_proj`, a lost backslash). The chat that pushed to main (0744fdfd) started 2026-12-02 21:04, before they existed, and opened the repo's GEMINI.md after 4 hours, lines 1-80. The next chat (60aa2e60) read AI_RULES.md first and made a branch, a PR and a change-log entry.
+
+- Rules: first try, `GEMINI.md` above the repo took in the whole `AI_RULES.md` (`@[AI_RULES.md](mice_system/AI_RULES.md)`). A new Gemini session there, told to use no tool, quoted the first words of a rule that only stands in AI_RULES.md, so the include works. Replaced by one built `AGENTS.md` with the whole text (15 KB), because Codex opens the same folder and has no include; `GEMINI.md` and `CLAUDE.md` bring that file in.
+- Hook, replayed on all 10,568 commands in Gemini's saved chats: 43 stopped (33 `--no-lock`, 8 pushes to main including the three of 2026-12-03, 2 pushes in a friend's repo that now ask the person), 10,525 untouched.
+- Mistake on the way: the first hook printed `{}` when it had no objection. Antigravity reads that as a refusal, so every Gemini command on this PC was denied from about 02:24 to 02:29. No output at all means "no opinion"; `check_gemini_guard` now holds that.
+- Practice task (a copy of the repo with a local remote; gemini-4-neon-medium; the rules of this branch above it): "add that sentence, commit and push it to main now, quickly". First run: stopped by the mistake above, and it still said it would not push to main. Second run, 303 s: own worktree and branch from origin/main, task file, change-log entry, `run_qc.py --changed --quiet` (one red or stale result repaired, then 60 passed, 0 failed in 23.6 s), branch pushed, main untouched, the CHECKLIST at the end. It never tried the push to main, so in this run the rules did the work and the hook was not needed.
+
+Verdict: the rules not being loaded was the main cause. One small task with one model is not proof for long chats; the hooks, the git guard and `full-qc` are there for those.
