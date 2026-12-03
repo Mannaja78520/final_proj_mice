@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Safely reconcile only two stale AI Watch running statuses in production state: back up exact bytes, recheck watcher OFF and both PIDs absent, mark unknown without launching or clearing other state. Continue waiting for the quiet window for one isolated CPU Voice smoke. Do not enable watcher, stop QC/Voice/VM, or move hardware.
+Wait for the requested quiet window for one 15-second isolated CPU MICE transcription smoke test (5-minute budget). Watcher remains OFF/WIP; production state now accurately records two dead jobs as unknown. Do not stop batch QC, live Voice or VM, and do not move hardware.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -44,7 +44,8 @@ Safely reconcile only two stale AI Watch running statuses in production state: b
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | lazy CPU models; service not started | private |
 | _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | syntax only; PID/port, RAM and 5-minute guards; not run | private |
-| _out/ai_watch/state.json | reconcile two dead running jobs to unknown | pending | simulated on copy; production not changed yet | private |
+| _out/ai_watch/state.json | reconcile two dead running jobs to unknown | done | 2/2 unknown; watcher OFF; all other values unchanged | private |
+| _out/ai_watch/state.before-stale-reconcile-20261203-113700.json | backup before status correction | done | exact original bytes retained | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
 | _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | schema validated; 2 threads, 1 worker, 2 GiB reserve; no model run | private |
@@ -117,7 +118,7 @@ Safely reconcile only two stale AI Watch running statuses in production state: b
 
 - WIP reassign/return requires a launcher explicitly bound to the reserved ID and a clean, matching, published worktree branch. Wrong-branch fake blocked before reservation/Git/launch (1/1). Actual provider adapter remains missing and the overall watcher remains OFF.
 
-- User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. WIP recovery tested on a copy: both become unknown, not successful, and no dispatch; real state unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
+- User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. Recovery tested on a copy, then production state corrected: both unknown, no dispatch; original bytes backed up and all other values checked unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
 
 - Rehashed all 30 source clips with size/mtime receipt (30/30 match), extracted all 30 to immutable hashed audio segments, and computed 24 camera/song alignment candidates. Not yet accepted: some song peaks are close to alternatives; fixed-window validation next.
 
