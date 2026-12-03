@@ -27,7 +27,7 @@ class FakeVBox:
         self.vms, self.running, self.calls = {"clean", "other"}, {"other"}, []
         self.script, self.desktop, self.hang = script or {}, desktop, hang
         self.files, self.states, self.boots, self.ejected = {}, 0, 1, set()
-        self.asked = self.yes = False
+        self.asked = self.yes = self.locked = False
 
     def answer(self, phase, name):
         a = {"phase": phase, "ok": True, "problems": []}
@@ -45,6 +45,8 @@ class FakeVBox:
         if verb == "list":
             names = self.vms if args[1] == "vms" else self.running
             return 0, "\n".join('"%s" {%s}' % (n, "0a-" * 4) for n in sorted(names))
+        if verb == "showvminfo" and self.locked and args[1].startswith("mice-deploy-"):
+            return 1, "error: The machine '%s' is already locked for a session (or being unlocked)" % args[1]
         if verb == "showvminfo":
             disc = "" if args[1] in self.ejected else 'D:/win11.viso'
             return 0, 'CfgFile="%s"\nSnapshotName="snap"\n"SATA-0-0"="disk.vdi"\n"SATA-1-0"="%s"\n' % (str(self.home / "clean" / "clean.vbox").replace("\\", "\\\\"), disc)
@@ -203,6 +205,13 @@ def run(t):
     t.ok(r["ok"] and real["vmSettings"]["minMemoryMB"] <= int(got[got.index("--memory") + 1]) < real["vmSettings"]["memoryMB"], "a short PC gives the copy less memory", repr(got))
     r, fake, said = go("nodisk", host=FakeHost(gb=5))
     t.ok("disk" in r["problem"] and not any(c[0] == "clonevm" for c in fake.calls), "too little disk is said before anything is made", repr(r))
+
+    fake = FakeVBox()
+    fake.vms.add(cfg["clonePrefix"] + "old")
+    fake.locked = True
+    r, fake, said = go("stuck", fake)
+    t.ok("hangs" in r["problem"] and "Save the machine state" in r["problem"] and not any(c[0] == "clonevm" for c in fake.calls),
+         "a VirtualBox that hangs is said in plain words before another copy is made", repr(r))
 
     # ---- the guards ------------------------------------------------------------------------------------------------------------
     fake = FakeVBox()

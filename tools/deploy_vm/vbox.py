@@ -109,24 +109,38 @@ class VBox:
     def delete(self, name):
         """Switch off and remove the copy with its disk. Tried a few times: VirtualBox keeps a VM locked for up to a minute after it stops."""
         self.mine(name)
+        self.settle(name)
         self.call("controlvm", name, "poweroff", ok=True)
         out = ""
         for n in range(60):
             if n == 8:                                       # 16 s: the copy is off but its program hangs on a cut-off command
-                self.end_helpers(name)
+                for pid in self.helpers(name, "VBoxHeadless|VirtualBoxVM"):
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, creationflags=NO_WINDOW)
             time.sleep(self.retry)
             worked, out = self.call("unregistervm", name, "--delete", ok=True, timeout=300)
             if worked or name not in self.vms():
                 return
         raise Problem("The test copy '%s' could not be deleted: %s" % (name, out.strip()[-300:]))
 
-    def end_helpers(self, name):
-        """End the programs VirtualBox runs for THIS copy. A command cut off by an interrupted run kept a switched-off copy locked,
-        and its 4.6 GB of memory, until its VBoxHeadless was ended (2026-12-03)."""
-        if self._run == self._real:
-            find = ("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(VBoxHeadless|VirtualBoxVM|VBoxManage)' -and "
-                    "($_.CommandLine -split ' ') -contains '%s' } | ForEach-Object { taskkill /F /T /PID $_.ProcessId }" % self.mine(name))
-            subprocess.run(["powershell", "-NoProfile", "-Command", find], capture_output=True, timeout=60, creationflags=NO_WINDOW)
+    def helpers(self, name, programs):
+        """Process ids of the VirtualBox programs working for THIS copy."""
+        if self._run != self._real:
+            return []
+        find = ("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(%s)' -and ($_.CommandLine -split ' ') -contains '%s' } | "
+                "ForEach-Object { $_.ProcessId }" % (programs, self.mine(name)))
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", find], capture_output=True, text=True, timeout=60, creationflags=NO_WINDOW).stdout
+        return [w for w in out.split() if w.isdigit()]
+
+    def settle(self, name, seconds=90):
+        """Let a command an interrupted run left behind finish BEFORE the copy is switched off. Switching off under it hung
+        VirtualBox's background service, and no copy could be changed any more until every VM was closed (2026-12-03)."""
+        end = time.time() + seconds
+        while time.time() < end and self.helpers(name, "VBoxManage"):
+            time.sleep(3)
+
+    def stuck(self):
+        """The copies VirtualBox itself can no longer read: its background service hangs."""
+        return [n for n in self.clones() if "already locked" in self.call("showvminfo", n, "--machinereadable", ok=True)[1]]
 
     def keys(self, name, codes):
         return self.call("controlvm", self.mine(name), "keyboardputscancode", *codes, ok=True)[0]

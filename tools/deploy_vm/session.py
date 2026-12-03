@@ -68,6 +68,10 @@ class DeployTest:
 
     def ready(self, level, memory=0):
         folder = self.vbox.base_ready()
+        hung = self.vbox.stuck()
+        if hung:
+            raise Problem("VirtualBox's background service hangs (it can no longer read %s). Close every VM (Save the machine state keeps "
+                          "its work) and all VirtualBox windows, wait a minute, then run: python tools/deploy_qc.py clean" % ", ".join(hung))
         login = self.vbox.login(self.code_dir, folder)
         need, free = self.cfg["vmSettings"]["diskGB"].get(level, 45), self.host.free_gb(folder)
         if free < need:
