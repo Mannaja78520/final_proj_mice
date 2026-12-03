@@ -45,7 +45,7 @@ def build(det, rec):
 def child(det, rec):
     """One face pipeline; prints ready, then its step times once told to stop by the clock."""
     runs = build(det, rec)
-    print("ready", flush=True)
+    print("ready %d" % os.getpid(), flush=True)
     sys.stdin.readline()
     ms, end, due = [], time.perf_counter() + SECONDS, time.perf_counter()
     while time.perf_counter() < end:
@@ -97,7 +97,7 @@ def hog():
         for p in paths:
             "".join(s.text for s in m.transcribe(p, language=row.get("language"))[0])
             if first:
-                print("ready", flush=True)
+                print("ready %d" % os.getpid(), flush=True)
                 first = False
 
 
@@ -130,7 +130,8 @@ def start(*args):
     p = subprocess.Popen([sys.executable, __file__, str(ROOT), *args], stdin=subprocess.PIPE,
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     for line in p.stdout:
-        if line.strip() == "ready":
+        if line.startswith("ready "):
+            p.real = int(line.split()[1])
             return p
     raise RuntimeError("did not start: " + " ".join(args))
 
@@ -138,7 +139,7 @@ def start(*args):
 def one(pair):
     free = psutil.virtual_memory().available
     p = start("child", *pair.split("+"))
-    proc = psutil.Process(p.pid)
+    proc = psutil.Process(p.real)
     time.sleep(2)
     got = {"ram_private_mb": round(proc.memory_info().private / 1e6),
            "system_ram_taken_mb": round((free - psutil.virtual_memory().available) / 1e6)}
@@ -146,7 +147,7 @@ def one(pair):
     p.stdin.flush()
     time.sleep(3)
     box = {}
-    t = threading.Thread(target=lambda: box.update(counters(p.pid)))
+    t = threading.Thread(target=lambda: box.update(counters(p.real)))
     cpu0, t0 = sum(proc.cpu_times()[:2]), time.perf_counter()
     t.start()
     time.sleep(12)
@@ -167,8 +168,8 @@ def main():
     except Exception:                                           # noqa: BLE001 - no NVIDIA card
         pass
     pairs = ["%s+%s" % (d, r) for d in chips for r in chips]
-    out["capacity"] = {}
     path = HERE / ("res_%s.json" % os.environ.get("BENCH_LABEL", "nuc"))
+    out["capacity"] = json.loads(path.read_text(encoding="utf-8")).get("capacity", {}) if path.is_file() else {}
     for case in ("alone", "gpu_busy"):
         other = start("hog") if case == "gpu_busy" else None
         try:
@@ -182,7 +183,7 @@ def main():
         finally:
             if other:
                 other.kill()
-    for pair in pairs:
+    for pair in [] if os.environ.get("SKIP_CAPACITY") else pairs:
         r = subprocess.run([sys.executable, __file__, str(ROOT), "capacity", *pair.split("+")],
                            capture_output=True, text=True, timeout=600)
         try:

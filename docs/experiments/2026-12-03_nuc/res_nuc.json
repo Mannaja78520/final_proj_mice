@@ -1,0 +1,621 @@
+{
+ "setup": {
+  "fps": 15,
+  "seconds": 20,
+  "date": "2026-12-04"
+ },
+ "alone": {
+  "ORT+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 249,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 2.6,
+    "mean": 360.29,
+    "min": 232.13,
+    "p95": 467.26,
+    "max": 512.69
+   }
+  },
+  "ORT+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 549,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 14.8,
+    "mean": 55.58,
+    "min": 45.44,
+    "p95": 69.71,
+    "max": 146.13
+   }
+  },
+  "ORT+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 561,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 28.07,
+    "min": 24.41,
+    "p95": 30.69,
+    "max": 68.83
+   }
+  },
+  "ORT+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 247,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 30.76,
+    "min": 28.77,
+    "p95": 32.78,
+    "max": 37.95
+   }
+  },
+  "CPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 330,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 8.6,
+    "mean": 116.98,
+    "min": 100.55,
+    "p95": 129.96,
+    "max": 207.87
+   }
+  },
+  "CPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 538,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 45.65,
+    "min": 39.31,
+    "p95": 52.39,
+    "max": 66.54
+   }
+  },
+  "CPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 597,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 42.34,
+    "min": 31.95,
+    "p95": 48.14,
+    "max": 55.54
+   }
+  },
+  "CPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 331,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 43.87,
+    "min": 34.85,
+    "p95": 48.27,
+    "max": 55.9
+   }
+  },
+  "GPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 403,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 11.5,
+    "mean": 87.08,
+    "min": 77.18,
+    "p95": 92.57,
+    "max": 132.74
+   }
+  },
+  "GPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 695,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 35.73,
+    "min": 31.88,
+    "p95": 40.02,
+    "max": 57.58
+   }
+  },
+  "GPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 576,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 13.58,
+    "min": 12.1,
+    "p95": 15.63,
+    "max": 18.16
+   }
+  },
+  "GPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 387,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 18.57,
+    "min": 17.22,
+    "p95": 20.19,
+    "max": 24.89
+   }
+  },
+  "NPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 305,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 6.2,
+    "mean": 161.16,
+    "min": 149.2,
+    "p95": 168.81,
+    "max": 178.21
+   }
+  },
+  "NPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 538,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 14.8,
+    "mean": 64.77,
+    "min": 60.07,
+    "p95": 71.57,
+    "max": 98.26
+   }
+  },
+  "NPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 553,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 44.13,
+    "min": 41.92,
+    "p95": 50.14,
+    "max": 75.1
+   }
+  },
+  "NPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 284,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 41.39,
+    "min": 38.98,
+    "p95": 45.8,
+    "max": 79.06
+   }
+  }
+ },
+ "gpu_busy": {
+  "ORT+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 293,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 2.2,
+    "mean": 428.72,
+    "min": 225.11,
+    "p95": 562.42,
+    "max": 607.07
+   }
+  },
+  "ORT+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 513,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 12.4,
+    "mean": 79.68,
+    "min": 56.29,
+    "p95": 108.9,
+    "max": 162.38
+   }
+  },
+  "ORT+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 559,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 40.22,
+    "min": 26.69,
+    "p95": 45.54,
+    "max": 98.75
+   }
+  },
+  "ORT+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 296,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 34.58,
+    "min": 32.31,
+    "p95": 36.63,
+    "max": 55.86
+   }
+  },
+  "CPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 314,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 7.7,
+    "mean": 130.04,
+    "min": 111.07,
+    "p95": 141.96,
+    "max": 186.2
+   }
+  },
+  "CPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 527,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 14.3,
+    "mean": 63.66,
+    "min": 46.84,
+    "p95": 84.16,
+    "max": 106.23
+   }
+  },
+  "CPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 572,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 43.88,
+    "min": 35.68,
+    "p95": 57.81,
+    "max": 65.57
+   }
+  },
+  "CPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 298,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 47.51,
+    "min": 40.69,
+    "p95": 53.95,
+    "max": 63.5
+   }
+  },
+  "GPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 359,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 10.6,
+    "mean": 94.98,
+    "min": 81.59,
+    "p95": 106.48,
+    "max": 169.06
+   }
+  },
+  "GPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 489,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 44.43,
+    "min": 36.03,
+    "p95": 56.32,
+    "max": 77.38
+   }
+  },
+  "GPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 393,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 21.82,
+    "min": 13.92,
+    "p95": 37.57,
+    "max": 49.92
+   }
+  },
+  "GPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 342,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 15.0,
+    "mean": 22.0,
+    "min": 19.56,
+    "p95": 28.29,
+    "max": 40.67
+   }
+  },
+  "NPU+ORT": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 147,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 5.8,
+    "mean": 173.45,
+    "min": 161.61,
+    "p95": 182.26,
+    "max": 215.26
+   }
+  },
+  "NPU+CPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 498,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 10.5,
+    "mean": 95.25,
+    "min": 82.02,
+    "p95": 103.19,
+    "max": 127.59
+   }
+  },
+  "NPU+GPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 512,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 14.8,
+    "mean": 65.33,
+    "min": 52.86,
+    "p95": 72.96,
+    "max": 91.36
+   }
+  },
+  "NPU+NPU": {
+   "ram_private_mb": 1,
+   "system_ram_taken_mb": 281,
+   "cpu_percent_of_pc": 0.0,
+   "busy_percent": {},
+   "memory_mb": {},
+   "step_ms": {
+    "steps_per_s": 14.8,
+    "mean": 63.63,
+    "min": 48.74,
+    "p95": 70.12,
+    "max": 97.85
+   }
+  }
+ },
+ "capacity": {
+  "ORT+ORT": {
+   "steps_per_s_by_parallel": {
+    "1": 2.4,
+    "2": 1.6,
+    "4": 2.0,
+    "8": 2.1
+   },
+   "cameras_at_5fps": 0,
+   "cameras_at_15fps": 0
+  },
+  "ORT+CPU": {
+   "steps_per_s_by_parallel": {
+    "1": 14.6,
+    "2": 3.2,
+    "4": 2.8,
+    "8": 3.5
+   },
+   "cameras_at_5fps": 2,
+   "cameras_at_15fps": 0
+  },
+  "ORT+GPU": {
+   "steps_per_s_by_parallel": {
+    "1": 32.1,
+    "2": 5.9,
+    "4": 5.8,
+    "8": 6.0
+   },
+   "cameras_at_5fps": 6,
+   "cameras_at_15fps": 2
+  },
+  "ORT+NPU": {
+   "steps_per_s_by_parallel": {
+    "1": 33.0,
+    "2": 10.4,
+    "4": 7.5,
+    "8": 7.9
+   },
+   "cameras_at_5fps": 6,
+   "cameras_at_15fps": 2
+  },
+  "CPU+ORT": {
+   "steps_per_s_by_parallel": {
+    "1": 8.9,
+    "2": 3.2,
+    "4": 3.6,
+    "8": 5.0
+   },
+   "cameras_at_5fps": 1,
+   "cameras_at_15fps": 0
+  },
+  "CPU+CPU": {
+   "steps_per_s_by_parallel": {
+    "1": 20.6,
+    "2": 20.2,
+    "4": 22.1,
+    "8": 25.9
+   },
+   "cameras_at_5fps": 5,
+   "cameras_at_15fps": 1
+  },
+  "CPU+GPU": {
+   "steps_per_s_by_parallel": {
+    "1": 27.8,
+    "2": 44.5,
+    "4": 48.8,
+    "8": 53.8
+   },
+   "cameras_at_5fps": 10,
+   "cameras_at_15fps": 3
+  },
+  "CPU+NPU": {
+   "steps_per_s_by_parallel": {
+    "1": 28.0,
+    "2": 45.5,
+    "4": 49.8,
+    "8": 52.1
+   },
+   "cameras_at_5fps": 10,
+   "cameras_at_15fps": 3
+  },
+  "GPU+ORT": {
+   "steps_per_s_by_parallel": {
+    "1": 11.4,
+    "2": 3.0,
+    "4": 3.1,
+    "8": 2.6
+   },
+   "cameras_at_5fps": 2,
+   "cameras_at_15fps": 0
+  },
+  "GPU+CPU": {
+   "steps_per_s_by_parallel": {
+    "1": 30.5,
+    "2": 32.6,
+    "4": 35.8,
+    "8": 36.6
+   },
+   "cameras_at_5fps": 7,
+   "cameras_at_15fps": 2
+  },
+  "GPU+GPU": {
+   "steps_per_s_by_parallel": {
+    "1": 104.5,
+    "2": 102.2,
+    "4": 91.5,
+    "8": 81.4
+   },
+   "cameras_at_5fps": 20,
+   "cameras_at_15fps": 6
+  },
+  "GPU+NPU": {
+   "steps_per_s_by_parallel": {
+    "1": 75.1,
+    "2": 117.5,
+    "4": 124.1,
+    "8": 126.6
+   },
+   "cameras_at_5fps": 25,
+   "cameras_at_15fps": 8
+  },
+  "NPU+ORT": {
+   "steps_per_s_by_parallel": {
+    "1": 6.2,
+    "2": 4.1,
+    "4": 4.1,
+    "8": 4.4
+   },
+   "cameras_at_5fps": 1,
+   "cameras_at_15fps": 0
+  },
+  "NPU+CPU": {
+   "steps_per_s_by_parallel": {
+    "1": 15.5,
+    "2": 17.9,
+    "4": 20.9,
+    "8": 21.5
+   },
+   "cameras_at_5fps": 4,
+   "cameras_at_15fps": 1
+  },
+  "NPU+GPU": {
+   "steps_per_s_by_parallel": {
+    "1": 22.6,
+    "2": 25.5,
+    "4": 26.4,
+    "8": 24.6
+   },
+   "cameras_at_5fps": 5,
+   "cameras_at_15fps": 1
+  },
+  "NPU+NPU": {
+   "steps_per_s_by_parallel": {
+    "1": 22.4,
+    "2": 23.9,
+    "4": 25.4,
+    "8": 25.5
+   },
+   "cameras_at_5fps": 5,
+   "cameras_at_15fps": 1
+  }
+ }
+}
