@@ -15,6 +15,7 @@
     background: var(--bg);
     color: var(--fg);
   }
+  .guest-lang { position: absolute; top: 12px; right: 16px; padding: 8px; font-size: 1rem; }
   .guest-head {
     text-align: center;
     padding: clamp(20px, 4vh, 44px) 24px 12px;
@@ -126,18 +127,62 @@
 <body class="guest-page">
 
 <header class="guest-head">
-  <h1>เลือกกิจกรรมที่ต้องการเล่น</h1>
-  <p>แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย</p>
+  <select id="guestLang" class="guest-lang" aria-label="Language">
+    <option value="th">ไทย</option><option value="en">English</option>
+    <option value="zh">中文</option><option value="ja">日本語</option>
+  </select>
+  <h1 data-w="title">เลือกกิจกรรมที่ต้องการเล่น</h1>
+  <p data-w="sub">แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย</p>
 </header>
 
 <main class="guest-wrap">
   <div id="guestGrid" class="guest-grid" aria-live="polite" aria-busy="true">
-    <div class="guest-empty">กำลังโหลดรายการกิจกรรม…</div>
+    <div class="guest-empty" data-w="loading">กำลังโหลดรายการกิจกรรม…</div>
   </div>
 </main>
 
 <script>
 // Plain ES2017 for Chrome 93+ and touchscreen TV browsers.
+// The visitor picks the language here; the pick is the hub's own "mice.lang".
+const WORDS = {
+  th: {title: "เลือกกิจกรรมที่ต้องการเล่น", sub: "แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย",
+       loading: "กำลังโหลดรายการกิจกรรม…", play: "แตะเพื่อเข้าเล่น", thing: "กิจกรรม",
+       retry: "ลองอีกครั้ง", offline: "เชื่อมต่อระบบไม่ได้ กรุณาแตะลองอีกครั้ง",
+       empty: "ยังไม่มีกิจกรรมเปิดให้เล่น กรุณาติดต่อเจ้าหน้าที่", checking: "กำลังเช็กสัญญาณ…",
+       ready: "พร้อมเล่น", local: "พร้อมเล่น (ในร้าน)", "no-internet": "ตอนนี้ไม่มีอินเทอร์เน็ต",
+       "site-down": "เว็บกำลังอัปเดต", "not-running": "ยังไม่พร้อมใช้งาน"},
+  en: {title: "Pick something to play", sub: "Tap a card below to start",
+       loading: "Loading…", play: "Tap to play", thing: "Activity",
+       retry: "Try again", offline: "Cannot reach the system. Tap to try again.",
+       empty: "Nothing is open to play yet. Please ask the staff.", checking: "Checking the connection…",
+       ready: "Ready", local: "Ready (on site)", "no-internet": "No internet right now",
+       "site-down": "The site is updating", "not-running": "Not ready yet"},
+  zh: {title: "选择要玩的项目", sub: "点按下面的卡片即可开始",
+       loading: "正在加载…", play: "点按开始", thing: "活动",
+       retry: "再试一次", offline: "无法连接系统，请点按重试。",
+       empty: "还没有开放的项目，请联系工作人员。", checking: "正在检查网络…",
+       ready: "可以玩", local: "可以玩（本场地）", "no-internet": "目前没有网络",
+       "site-down": "网站正在更新", "not-running": "尚未准备好"},
+  ja: {title: "遊ぶものを選んでください", sub: "下のカードをタッチすると始まります",
+       loading: "読み込み中…", play: "タッチして遊ぶ", thing: "アクティビティ",
+       retry: "もう一度", offline: "システムに接続できません。タッチしてもう一度お試しください。",
+       empty: "まだ遊べるものがありません。スタッフにお声がけください。", checking: "接続を確認中…",
+       ready: "遊べます", local: "遊べます（会場内）", "no-internet": "インターネットに接続していません",
+       "site-down": "サイト更新中です", "not-running": "準備中です"}
+};
+function guestLangNow() {
+  try { const v = localStorage.getItem("mice.lang"); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
+}
+const LANG = guestLangNow();
+const T = WORDS[LANG];
+document.documentElement.lang = LANG;
+document.querySelectorAll("[data-w]").forEach(function (el) { el.textContent = T[el.dataset.w]; });
+const picker = document.getElementById("guestLang");
+picker.value = LANG;
+picker.onchange = function () {
+  try { localStorage.setItem("mice.lang", picker.value); } catch (e) { return; }
+  location.reload();
+};
 class GuestLauncher {
   constructor(gridId) {
     this.grid = document.getElementById(gridId);
@@ -173,7 +218,7 @@ class GuestLauncher {
     }
     var nm = document.createElement("span");
     nm.className = "guest-name";
-    nm.textContent = app.name || app.id || "กิจกรรม";
+    nm.textContent = app.name || app.id || T.thing;
     a.appendChild(nm);
     if (app.blurb) {
       var bl = document.createElement("span");
@@ -184,27 +229,20 @@ class GuestLauncher {
     if (app.web) {
       var chip = document.createElement("span");
       chip.className = "guest-chip";
-      chip.textContent = app.needs_internet ? "กำลังเช็กสัญญาณ…" : "พร้อมเล่น";
+      chip.textContent = app.needs_internet ? T.checking : T.ready;
       a.appendChild(chip);
       this.checkWeb(app, chip);
     }
     var cta = document.createElement("span");
     cta.className = "guest-cta";
-    cta.textContent = "แตะเพื่อเข้าเล่น";
+    cta.textContent = T.play;
     a.appendChild(cta);
     return a;
   }
   async checkWeb(app, chip) {
-    var words = {
-      ready: "พร้อมเล่น",
-      local: "พร้อมเล่น (ในร้าน)",
-      "no-internet": "ตอนนี้ไม่มีอินเทอร์เน็ต",
-      "site-down": "เว็บกำลังอัปเดต",
-      "not-running": "ยังไม่พร้อมใช้งาน"
-    };
     var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
     var st = ans.ok && ans.data ? ans.data.state : "";
-    if (words[st]) chip.textContent = words[st];
+    if (Object.prototype.hasOwnProperty.call(T, st)) chip.textContent = T[st];
   }
   showMessage(text, retry) {
     var box = document.createElement("div");
@@ -216,7 +254,7 @@ class GuestLauncher {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "primary";
-      btn.textContent = "ลองอีกครั้ง";
+      btn.textContent = T.retry;
       var self = this;
       btn.onclick = function () { self.load(true); };
       box.appendChild(btn);
@@ -227,7 +265,7 @@ class GuestLauncher {
   async load(force) {
     var res = await Mice.Api.get("/api/apps?view=guest");
     if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
-      this.showMessage("เชื่อมต่อระบบไม่ได้ กรุณาแตะลองอีกครั้ง", true);
+      this.showMessage(T.offline, true);
       return;
     }
     var apps = res.data.apps;
@@ -235,7 +273,7 @@ class GuestLauncher {
     if (!force && key === this.lastKey) return;
     this.lastKey = key;
     if (!apps.length) {
-      this.showMessage("ยังไม่ได้เลือกกิจกรรมสำหรับหน้าจอนี้ กรุณาเลือกใน Hub → แอปในเครื่องนี้", true);
+      this.showMessage(T.empty, true);
       return;
     }
     var self = this;

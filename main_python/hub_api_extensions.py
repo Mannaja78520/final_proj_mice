@@ -39,7 +39,7 @@ def listing():
                 "update": bool(ext.update_command(k, v)[1])}
                for k, v in partners.items() if isinstance(v, dict)]
     return {"ok": True, "apps": apps, "partners": outside, "hidden": st["hidden"],
-            "guest": guest, "added": st["added"], "found": ext.candidates()}
+            "guest": guest, "showMode": st["showMode"], "added": st["added"], "found": ext.candidates()}
 
 
 def check_all():
@@ -73,8 +73,15 @@ class ExtensionRoutes:
         refused = self.start_refused(method)       # POST, logged in or this PC
         if refused is not None:
             return refused
-        d = self._ext_body()
         ext = _hub.EXT
+        # In show mode the visitor's screen is often this PC itself, so "this
+        # PC" is no proof: changing the list (or the mode) needs a real login.
+        if (path == "/api/extensions/show" or ext.state()["showMode"]) and not self.logged_in():
+            self.drain()
+            return self.send_bytes(json.dumps(
+                {"ok": False, "need_login": True, "error": "log in first"}).encode(),
+                _hub.MIME[".json"], 401)
+        d = self._ext_body()
         try:
             if path == "/api/extensions/add":
                 got = ext.add(d.get("folder") or "")
@@ -84,6 +91,9 @@ class ExtensionRoutes:
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/restore":
                 ext.restore(d.get("id") or "")
+                return self.send_json({"ok": True, "list": listing()})
+            if path == "/api/extensions/show":
+                ext.set_show_mode(d.get("on") is True)
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/guest":
                 ext.set_guest(d.get("ids"))

@@ -1,6 +1,16 @@
 {
  "name": "English",
  "strings": {
+    "เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์": "Choose which apps show on the home page, and tick the ones visitors may open on the touch TV. Removing only hides; no file is deleted.",
+    "เปิดหน้าจอผู้ร่วมงาน (TV) ↗": "Open the visitor screen (TV) ↗",
+    "เลือกทุกแอปให้จอ TV": "Show every app on the TV",
+    "แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว": "Every visible app is now on the TV",
+    "อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว": "Visitor screen (TV) updated",
+    "เปิดโหมดโชว์ลูกค้าแล้ว แอดมินเข้าทาง /admin": "Show mode is on. The admin goes in at /admin",
+    "ปิดโหมดโชว์ลูกค้าแล้ว": "Show mode is off",
+    "จอ TV": "TV screen",
+  "โหมดโชว์ลูกค้า": "Customer show mode",
+    "— คนทั่วไปเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทางที่อยู่ /admin": "— visitors see only the play screen; the admin signs in at /admin",
   "เปิด {} (แท็บใหม่)": "Open {} (new tab)",
   "AI work": "AI work",
   "AI work — MICE": "AI work — MICE",

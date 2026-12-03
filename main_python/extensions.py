@@ -61,7 +61,8 @@ class Extensions:
             guest = None
         return {"version": 1, "added": dict(got.get("added") or {}),
                 "hidden": list(got.get("hidden") or []),
-                "guest": guest}
+                "guest": guest,
+                "showMode": got.get("showMode") is True}
 
     def _save(self, st):
         self.store.parent.mkdir(parents=True, exist_ok=True)
@@ -153,6 +154,13 @@ class Extensions:
             st["guest"] = clean
         self._save(st)
         return st["guest"]
+
+    def set_show_mode(self, on):
+        """Visitors land on /guest/ and admin screens ask for a login (show_mode.py)."""
+        st = self.state()
+        st["showMode"] = on is True
+        self._save(st)
+        return st["showMode"]
 
     def guest_apps(self, apps):
         """Filter already-visible apps to the ones chosen for the guest / TV screen."""

@@ -125,6 +125,7 @@ import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
 import partner_launch                                      # noqa: E402
 import play_proxy                                          # noqa: E402
+import show_mode                                           # noqa: E402
 import partner_version                                     # noqa: E402
 import route_latency                                       # noqa: E402
 import shows as shows_mod                                  # noqa: E402
@@ -2191,6 +2192,13 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         q = urllib.parse.parse_qs(url.query)
         path = url.path
 
+        # Show mode: a visitor stays on the play pages (show_mode.py).
+        if method == "GET" and not path.startswith("/api/"):
+            show = show_mode.ShowMode(EXT)
+            if show.on() and not self.logged_in() and not show.allows(
+                    path, [a for a in hub_apps() if a.get("show", True)]):
+                return self.send_redirect(show.HOME)
+
         # A friend's game behind its own server (play_proxy.py): before the hub's
         # own routes, so its /api/state/* is not taken for one of ours.
         hit = play_proxy.target(PLAY_GAMES.of(), path)
@@ -2239,7 +2247,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if other:
                 page, code = mode.landing_for(other)
                 return self.send_bytes(page.encode(), MIME[".html"], code)
-        if path == "/" or path == "/hub":
+        if path in ("/", "/hub", "/admin"):     # /admin: the way in during show mode
             f = HUB_WEB / "hub.html"
             return self.send_bytes(f.read_bytes(), MIME[".html"])
         # Registered web apps. An app is a folder with an app.json (see
