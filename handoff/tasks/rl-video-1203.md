@@ -13,11 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Fix queue starvation by letting isolated Voice acquire a native FIFO ticket while QC is busy. It must not load a model until it holds the native lock, verifies this task lease, and claims BRIDGE. Begin a bounded wait while doing cached RL diagnostics.
-
-The local Results page is published, links verified. Update it after new verified progress with private voice-isolated/render_progress.py (claim the report file first). Latest receipt count is 2/354 (2/30 clips); RL 0/4 new validated results. A different full batch took QC at 23:30; continue the isolated batch when the shared window opens.
-
-Heartbeat claimed the window and attempted the first resumable batch. Clip 20 completed; clip 21 was interrupted when uncoordinated QC acquired its own lock, and the owned Voice worker was stopped. Next: wait for native QC lock to clear, claim the BRIDGE window, then run private voice-isolated/run_voice_batch.py --max-new 4 --budget-seconds 200 --clip-indices 20 21 22 27 28 29. The runner now uses QC's actual lock and leaves existing receipts. Do independent cached-audio and review work alongside QC. No transcripts are manually verified yet. Watcher remains OFF/WIP.
+Voice is queued in the native shared FIFO, PID 58388, ticket created 00:00 +0700, maximum 1,800 s wait and 220 s of actual audio after lock. Do not spawn a second waiter. Before model work the runner rechecks this task/branch/lease and writes its BRIDGE claim under the project mutex; it saves segment receipts and releases both locks on clean exit. While waiting assess the cached Come motion references without loading a model.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -139,10 +135,10 @@ Heartbeat claimed the window and attempted the first resumable batch. Clip 20 co
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Smoke complete, 1/1 real segment returned Thai text. When QC is released, claim a shared quiet window and run the bounded batch command above. Repeat with later clips; track all 354 segment receipts and verify source provenance. Review alignment-candidates.json plus alignment-window-checks.json; weak song matches require further verification. Build a simulated FAQ only from verifiable speech; test incomplete and absent answers with approximate timing explicitly marked.
-2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
-3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
-4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
+1. Look for run_voice_batch.py and its native ticket first. After an existing waiter finishes, account for its saved receipts and refresh the local Results page. With a live claimed handoff and no duplicate runner, queue the next bounded batch: private voice-isolated/run_voice_batch.py --max-new 8 --budget-seconds 220 --queue-wait-seconds 1800 --clip-indices 20 21 22 27 28 29 --agent <current owner> --conversation <current ID>. The runner acquires QC first and claims BRIDGE before loading models. Then queue later clip indices.
+2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
+3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
+4. Verify real watcher/provider activity and lifecycle before the old watcher may be enabled.
 
 ## Blocked
 - 2026-12-03: Previous QC pairs exited; batch_land PID 51252 started before the transcription smoke window could be claimed. Requested the next quiet window in BRIDGE; verify current drivers and claim before model work. A live VBoxManage guestcontrol install was observed in mice-win11-test; do not stop or save that VM while another task uses it. No training or transcription has run for these inputs yet.
