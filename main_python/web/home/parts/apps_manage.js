@@ -8,6 +8,8 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
+    const guestOpen = document.getElementById('guest-open');
+    if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const guestUrl = document.getElementById('guest-url');

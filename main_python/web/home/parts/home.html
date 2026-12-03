@@ -11,7 +11,10 @@
        login gate anyway, so the Home tab showed "Sign in to use this" under
        the login card - two login boxes on one screen (audit, 2026-10-14). -->
   <div class="card" data-tab="home" style="grid-column:1/-1">
-    <h2>เครื่องมือ</h2>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0">เครื่องมือ</h2>
+      <button type="button" class="primary" onclick="window.open('/guest/','_blank','noopener')">📺 เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
+    </div>
     <div class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่ การควบคุมอุปกรณ์ต้องเข้าสู่ระบบ</div>
     <div class="js-tools" id="homeTools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
   </div>

@@ -458,7 +458,10 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
        login gate anyway, so the Home tab showed "Sign in to use this" under
        the login card - two login boxes on one screen (audit, 2026-10-14). -->
   <div class="card" data-tab="home" style="grid-column:1/-1">
-    <h2>เครื่องมือ</h2>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0">เครื่องมือ</h2>
+      <button type="button" class="primary" onclick="window.open('/guest/','_blank','noopener')">📺 เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
+    </div>
     <div class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่ การควบคุมอุปกรณ์ต้องเข้าสู่ระบบ</div>
     <div class="js-tools" id="homeTools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
   </div>
@@ -865,7 +868,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
     <h2>แอปในเครื่องนี้</h2>
     <p class="mini">เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์</p>
     <div class="row">
-      <a class="btn primary" id="guest-open" href="/guest/" target="_blank" rel="noopener">เปิดหน้าจอผู้ร่วมงาน (TV) ↗</a>
+      <button id="guest-open" type="button" class="primary">📺 เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
       <button id="guest-all" type="button">เลือกทุกแอปให้จอ TV</button>
       <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
@@ -1942,6 +1945,8 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
+    const guestOpen = document.getElementById('guest-open');
+    if (guestOpen) guestOpen.onclick = () => window.open('/guest/', '_blank', 'noopener');
     const guestAll = document.getElementById('guest-all');
     if (guestAll) guestAll.onclick = () => this.saveGuest(null, 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const guestUrl = document.getElementById('guest-url');
