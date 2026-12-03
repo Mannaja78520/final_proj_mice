@@ -16,7 +16,7 @@ Status: waiting for the cameras (not run: none connected on 2026-12-03)
 7. เปิดกล้อง 2 ตัวพร้อมกันกับ Reconize นาน 5 นาที ดู Task Manager ว่า NPU ทำงาน และภาพไม่ค้าง
 8. Photobooth และ Photobooth APOE: ถ่าย 1 รอบต่อแอป ต้องได้รูป (ปิดแอปกล้องอื่นก่อนถ้ากล้องไม่ว่าง)
 
-จดผล: ข้อไหนไม่ผ่านให้ถ่ายรูปหน้าจอ แล้วส่งกลับพร้อมไฟล์ `.local\cam_day\result.json`
+จดผล: ข้อไหนไม่ผ่านให้ถ่ายรูปหน้าจอ แล้วส่งกลับพร้อมไฟล์ `C:\MICE\MICE_system\.claude\worktrees\reverent-einstein-ef3fe3\.local\cam_day\result.json`
 
 ## Next
 1. After the user's run: record the numbers in docs/experiments/experiment-records.md.
