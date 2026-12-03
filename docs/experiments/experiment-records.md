@@ -2527,3 +2527,9 @@ Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one 
 Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
 Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
 Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
+
+## 2026-12-04 NUC face chip pairs: resources at 15 steps/s and capacity
+- Setup: 155H, `2026-12-03_nuc/bench_res.py` (det320 + recognise112, random input, one face per frame, no video decode). Raw `2026-12-03_nuc/res_nuc.json`; every pair speed `bench_nuc.json`.
+- GPU+GPU vs GPU+NPU alone: mean 13.7 vs 18.9 ms; process RAM 1333 vs 941 MB; GPU memory 341 vs 70 MB (+98 MB NPU); CPU 1.0 vs 0.4 %; capacity 104.5 vs 126.6 steps/s (20 vs 25 cameras at 5 fps, 6 vs 8 at 15 fps).
+- With Thai speech running on the GPU: GPU+GPU 16.6 ms (p95 29.6), GPU+NPU 23.0 ms (p95 32.4).
+- Verdict: GPU+NPU for RAM and camera count; GPU+GPU for lowest delay of one camera. Not tested with real video or in the app.
