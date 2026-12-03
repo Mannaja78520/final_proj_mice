@@ -38,6 +38,7 @@ Claim quiet window for one 15-second isolated CPU MICE transcription smoke test 
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | doing | 24 real candidates computed; validation pending | private |
 | _out/rl-video-1203/voice-isolated/alignment-candidates.json | camera and song timing candidates | doing | 24 computed; ambiguous peaks not accepted | private |
 | _out/rl-video-1203/voice-isolated/alignment-window-checks.json | fixed three-window timing evidence | done | 24 candidates assessed; not human-reviewed | private |
+| _out/rl-video-1203/voice-isolated/timing-preflight.md | readable timing candidate report | done | 24 rows generated from evidence; not accepted as ground truth | private |
 | _out/rl-video-1203/voice-isolated/audio-file-ledger.csv | individual extracted audio paths and hashes | done | 354 rows, 30 extraction receipts | private |
 | _out/rl-video-1203/voice-isolated/validate_alignment.py | fixed-window timing evidence helper | done | 24/24 candidate windows computed | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
@@ -130,5 +131,5 @@ Claim quiet window for one 15-second isolated CPU MICE transcription smoke test 
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
 
 ## Blocked
-- 2026-12-03: QC drivers 62216, 21572, 63568 and 31476 exited; a later pair 22976 and 63356 remains active. Requested a quiet window in BRIDGE; wait for gate completion and claim before heavy processing. A live VBoxManage guestcontrol install was observed in mice-win11-test; do not stop or save that VM while another task uses it. No training or transcription has run for these inputs yet.
+- 2026-12-03: Previous QC pairs exited; batch_land PID 51252 started before the transcription smoke window could be claimed. Requested the next quiet window in BRIDGE; verify current drivers and claim before model work. A live VBoxManage guestcontrol install was observed in mice-win11-test; do not stop or save that VM while another task uses it. No training or transcription has run for these inputs yet.
 - AI Watch was OFF. Starting main watcher 2026-12-03 02:41 read expired historical limits and started two unwanted old resumes; stopped watcher and our spawned jobs. Logs _out/ai_watch/events.log and logs/codex-12030241-*.log. One failed app runtime provisioning. Check no collateral changes. Watcher remains OFF; task on task/rl-video-1203, not main, so fallback task discovery may miss it. PR #329 has merged; this task now owns separate WIP changes in its worktree. Desktop rollout metadata cwd is E:/final_proj/mice (not repo); validate long-handoff discovery and actual desktop resume before relying on it.
