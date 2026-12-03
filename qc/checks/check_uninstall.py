@@ -167,6 +167,7 @@ def windows_runs(t, box):
         (root / "Friend_App" / "storage" / "face.db").write_text("faces")
         hub = lab.home / ".cache" / "huggingface" / "hub"
         (hub / "models--ours").mkdir(parents=True)
+        (hub / "version.txt").write_text("1")                # Hugging Face's own file, left when the last model is gone
         key = lab.home / ".ssh" / "id_ed25519_mice"
         key.parent.mkdir()
         key.write_text("k")
