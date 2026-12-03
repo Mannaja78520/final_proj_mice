@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 00:35 +0700
-Lease-until: 2026-12-04 01:20 +0700
+Updated: 2026-12-04 01:07 +0700
+Lease-until: 2026-12-04 01:52 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Voice waiter 58388 timed out after 30 minutes while earlier QC tickets ran; it launched no model and preserved receipts. Heartbeat confirmed it exited, renewed the task lease and is re-entering native FIFO. The current QC holder is PID 63956. Do not start a duplicate. The runner checks native lock, branch/lease and BRIDGE before Voice work.
+Heartbeat queued PID 52168; native FIFO gave it the lock at 01:05 and it finished at 01:07, exit 0. All six short clips have receipts: 8 text segments, 1 no-speech, 9/354 overall, still machine-only. Refresh local report and queue first full take indices 0 1 2 3 next. QC PID 19088 acquired the lock in order after Voice released it. Do not start a duplicate.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -137,7 +137,7 @@ Voice waiter 58388 timed out after 30 minutes while earlier QC tickets ran; it l
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Look for run_voice_batch.py and its native ticket first. After an existing waiter finishes, account for its saved receipts and refresh the local Results page. With a live claimed handoff and no duplicate runner, queue the next bounded batch: private voice-isolated/run_voice_batch.py --max-new 8 --budget-seconds 220 --queue-wait-seconds 1800 --clip-indices 20 21 22 27 28 29 --agent <current owner> --conversation <current ID>. The runner acquires QC first and claims BRIDGE before loading models. Then queue later clip indices.
+1. Detect existing run_voice_batch.py and its native ticket first. With a live claimed handoff and no duplicate, run bounded FIFO command: private voice-isolated/run_voice_batch.py --max-new 8 --budget-seconds 220 --queue-wait-seconds 1800 --clip-indices 0 1 2 3 --agent <current owner> --conversation <current ID>. Continue that take until all segments have receipts, update local Results and then queue the next take. Runner checks QC, lease and BRIDGE before loading models.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
 3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
 4. Verify real watcher/provider activity and lifecycle before the old watcher may be enabled.
