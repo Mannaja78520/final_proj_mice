@@ -22,8 +22,9 @@ AREA = "tools"
 TITLE = "small safe QC runs use a light lane; --changed works on a git branch"
 SLOW = False
 
+BROWSER = "import " + "browser"      # split: run_qc.py reads this very file for the same words
 RULES = {"slots": 2, "maxCheckSecs": 10, "maxTotalSecs": 20, "unknownSecs": 5,
-         "heavyMarks": ["import browser"], "soloInOwnTree": ["check_tree"], "never": ["check_never"]}
+         "heavyMarks": [BROWSER], "soloInOwnTree": ["check_tree"], "never": ["check_never"]}
 
 
 def _git(cwd, *a):
@@ -39,7 +40,7 @@ def run(t):
     def why(stems, secs=None, src="", slow=(), solo=(), rules=RULES):
         return L.why_not(stems, {s: src for s in stems}, set(slow), set(solo), secs or {}, rules)
     t.eq(why(["check_a", "check_b"], {"check_a": 2}), None, "two small checks may use the light lane")
-    t.ok(why(["check_a"], src="import browser"), "a browser check may not")
+    t.ok(why(["check_a"], src=BROWSER), "a browser check may not")
     t.ok(why(["check_a"], slow=["check_a"]), "a slow check may not")
     t.ok(why(["check_port"], solo=["check_port"]), "a check that needs the machine to itself may not")
     t.eq(why(["check_tree"], solo=["check_tree"]), None, "one that only reads its own tree may")

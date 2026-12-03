@@ -865,6 +865,8 @@ def _take_run_lock(argv):
         if lock:
             LIGHT[0] = True
             return lock
+        if why and runlock.holder():
+            say("QC: this set needs the machine to itself (%s)." % why)
     lock = runlock.RunLock(say=say, tree=CODE)
     lock.acquire()
     while lock.held and light_lane.tree_busy(CODE, light_lane.slot_paths(slots)):

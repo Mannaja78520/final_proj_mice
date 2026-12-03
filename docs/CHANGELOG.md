@@ -24,9 +24,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
 - Small QC runs no longer wait for a full QC, and git refuses a push straight to main — `tools`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* every QC run, even a 5-second check, queued behind any full QC on the PC (one wait was 25 minutes). One AI got round the queue with --no-lock and pushed three commits straight to main; two of them broke checks for everybody.
+  - *Method:* a run of only small safe checks takes a light slot beside the full run; `run_qc.py --changed` picks the checks of the files a branch changed; a git hook (tools/git_guard.py) refuses a push to main and code without a change-log entry; full QC still runs once per batch.
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
