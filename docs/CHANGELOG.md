@@ -7,6 +7,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Installer can set up Photobooth APOE from its own repository — `tools`
+  - *Problem:* Photobooth APOE (Kittifirst) had no entry in the one-command installer.
+  - *Method:* Added it to `friendApps` in `config/install.json` (commit 00b7db16, pushed straight to main; entry added afterwards). PR #353 later pins its revision.
+- Installer adds OpenVINO and tests the NPU and iGPU for the face app — `tools`
+  - *Problem:* The face app could not use the NPU or iGPU on a new machine because OpenVINO was not installed and nothing tested the devices.
+  - *Method:* The installer adds OpenVINO and runs `tools/face_ov_autotest.py` to pick the device (commit a3527467, pushed straight to main; entry added afterwards). The measured speed is not recorded yet.
 - A free AI starts the next queued task by itself when its limit resets or it has nothing running — `tools`
   - *Problem:* Codex's limit reset at 21:46 (2026-12-02) and it sat idle until the user asked why it had no work.
   - *Method:* each watchdog tick, an AI that is back or has nothing running claims the next task marked `Queue: auto` (python tools/handoff.py queue <name> simple|hard) and starts a fresh session on that task's tier; per-AI max_parallel cap (Gemini 4, others 3); old unqueued task files are never started.
@@ -23,6 +29,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
+- Installer asks for admin once, adds the VC++ runtime, warms up TLS, and stops a silent step that hangs — `tools`
+  - *Problem:* A fresh install asked for administrator rights several times, missed the Visual C++ runtime, and could stall silently on a slow download.
+  - *Method:* One admin prompt at the start, the runtime is installed, the connection is warmed up first, and a silent step now times out with a message. Also adds `uninstall.ps1` (commit 78d251ec, pushed straight to main; entry added afterwards).
 - Small QC runs no longer wait for a full QC, and git refuses a push straight to main — `tools`
   - *Problem:* every QC run, even a 5-second check, queued behind any full QC on the PC (one wait was 25 minutes). One AI got round the queue with --no-lock and pushed three commits straight to main; two of them broke checks for everybody.
   - *Method:* a run of only small safe checks takes a light slot beside the full run; `run_qc.py --changed` picks the checks of the files a branch changed; a git hook (tools/git_guard.py) refuses a push to main and code without a change-log entry; full QC still runs once per batch.
