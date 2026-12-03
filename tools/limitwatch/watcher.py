@@ -201,7 +201,11 @@ class Watcher:
                 or not self.dispatcher.handoff_tracker_fn):
             # Until a verified lifecycle tracker exists, this route cannot
             # safely hold the activity lock across a worker's entire run.
+            if self.state.get("pending_handoffs") and not self.state.get("handoff_tracker_warning"):
+                self.event("WAIT handoff: verified worker lifecycle tracker is unavailable")
+                self.state["handoff_tracker_warning"] = True
             return
+        self.state.pop("handoff_tracker_warning", None)
         for item in self.state.get("pending_handoffs", {}).values():
             if item.get("status") != "pending":
                 continue
@@ -350,7 +354,7 @@ class Watcher:
                 self.event("WAIT %s: task has a live lease" % job["id"])
                 continue
             if not brief.resumable_cli_source(job.get("provider", ""), (g or {}).get("path", "")):
-                self.event("WAIT %s: desktop or unknown session activity cannot be verified" % job["id"])
+                self.event("WAIT %s: session activity cannot be verified" % job["id"])
                 continue
             if not brief.remote_head_matches(match[0], task.branch):
                 self.event("WAIT %s: branch is dirty, stale, or its remote is unavailable" % job["id"])
