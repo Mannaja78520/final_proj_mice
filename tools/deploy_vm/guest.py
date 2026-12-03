@@ -111,7 +111,7 @@ class Guest:
         self.ps("Remove-Item C:\\qc\\up.txt -ErrorAction SilentlyContinue; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
         before = self._boot()
         self.ps("shutdown.exe /r /t 2 /f")
-        end = self.clock() + 900
+        end = self.clock() + 3600
         while self.clock() < end:
             self.sleep(10)
             now = self._boot()

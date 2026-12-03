@@ -6,6 +6,11 @@ $ProgressPreference = 'SilentlyContinue'
 $args0 = '-NoProfile -ExecutionPolicy Bypass -File C:\qc\guest.ps1'
 if ($Phase -eq 'elevate') { Start-Process powershell.exe -Verb RunAs -ArgumentList "$args0 -Phase register -Name 00_ready"; exit }
 if ($Phase -eq 'register') {
+    # no Windows Update in the test PC: it took the line from the install, and a restart then needed half an hour (2026-12-03)
+    $au = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
+    New-Item -Path $au -Force | Out-Null
+    New-ItemProperty -Path $au -Name NoAutoUpdate -Value 1 -PropertyType DWord -Force | Out-Null
+    foreach ($s in 'UsoSvc', 'wuauserv') { Set-Service $s -StartupType Disabled; Stop-Service $s -Force -ErrorAction SilentlyContinue }
     # the task every phase runs from: on the desktop, with administrator rights; what to do is in next.json
     $set = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     Register-ScheduledTask -TaskName miceqc -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "$args0 -Phase next") -Settings $set `
