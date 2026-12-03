@@ -2505,3 +2505,19 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Every app by every way in, and what a silent friend app costs (laptop, real friend apps)
+
+Setup: laptop, Windows 11, spare hub on port 8742 (`main.py --port`, own password and app-list files), All-Jao Games, Photobooth, Photobooth APOE and Reconize installed and started by the hub. Edge headless through Playwright. A VM install test ran on the same PC. "Phone" = 360 px touch by the PC's network address from the same PC, not a second device.
+Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
+
+| route | before (s) | after, first (s) | after, asked again within 1 s (s) |
+| --- | --- | --- | --- |
+| `/api/partners` | 4.015, 4.010 | 0.465 | 0.011 |
+| `/api/partners/health?id=photobooth` | 5.016, 5.016 | 0.159 | 0.009 |
+| `/api/partners/health?id=reconize` | 5.014, 5.036 | 0.462 | 0.010 |
+
+Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
+Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
+Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.

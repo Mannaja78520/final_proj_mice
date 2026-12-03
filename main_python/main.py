@@ -2216,7 +2216,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if method == "GET" and not path.startswith("/api/"):
             show = show_mode.ShowMode(EXT)
             if show.on() and not self.logged_in() and not show.allows(
-                    path, [a for a in hub_apps() if a.get("show", True)]):
+                    path, lambda: [a for a in hub_apps() if a.get("show", True)]):
                 return self.send_redirect(show.HOME)
 
         # A friend's game behind its own server (play_proxy.py): before the hub's
