@@ -171,8 +171,21 @@ class LeaseDispatcher:
         except (OSError, ValueError, TypeError):
             return False
 
+    def _conversation_idle(self, agent, conversation, task_name):
+        cid = _conv_id(conversation)
+        if not cid or not self.status_probe_fn:
+            return False
+        try:
+            return self.status_probe_fn(agent, cid, task_name) == "idle"
+        except Exception as e:
+            self.event("WAIT %s: session status failed (%s)" % (task_name, e))
+            return False
+
     def _try_reassign(self, path, task, owner_agent, now):
         if self.pinger.is_available(owner_agent, now) or task.live(now):
+            return False
+        if not self._conversation_idle(owner_agent, task.f.get("Conversation", ""), task.name):
+            self.event("WAIT %s: original conversation is active or unverified" % task.name)
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
                       if self.pinger.is_available(c, now)]
@@ -205,6 +218,7 @@ class LeaseDispatcher:
         rec = self.state["reassigned"].setdefault(task.name, {
             "original_agent": owner_agent,
             "original_owner": task.owner,
+            "original_conversation": task.f.get("Conversation", ""),
         })
         rec["current_agent"] = target
         rec["moved_at"] = _iso(now)
@@ -212,8 +226,12 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
+        if not self._conversation_idle(owner_agent, rec["original_conversation"], task.name):
+            rec["launch_error"] = "original conversation active or unverified after claim"
+            self.event("WAIT %s: original conversation changed; lease retained" % task.name)
+            return False
         try:
-            self.launch_reserved_fn(target, task.name, conv, prompt, str(self.repo_root))
+            self.launch_reserved_fn(target, task.name, conv, prompt, str(self.repo_root), "reassign")
         except Exception as e:
             rec["launch_error"] = str(e)
             self.event("WAIT %s: reserved launch failed; lease retained" % task.name)
@@ -230,20 +248,17 @@ class LeaseDispatcher:
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
+        current_agent = self.registry.resolve(task.owner)
+        if not current_agent or not self._conversation_idle(current_agent, task.f.get("Conversation", ""), task.name):
+            self.event("WAIT %s: current conversation is active or unverified" % task.name)
+            return False
         new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
-        if not self.reserve_conversation_fn or not self.launch_reserved_fn:
-            self.event("WAIT %s: no verified conversation reservation and launcher" % task.name)
+        conv = rec.get("original_conversation", "")
+        if not self.launch_reserved_fn or not self._conversation_idle(orig, conv, task.name):
+            self.event("WAIT %s: original conversation is active or unverified" % task.name)
             return False
         if not self._worktree_ready(path, task):
             self.event("WAIT %s: task worktree or branch is not verified" % task.name)
-            return False
-        try:
-            conv = self.reserve_conversation_fn(orig, task)
-        except Exception as e:
-            self.event("WAIT %s: conversation reservation failed (%s)" % (task.name, e))
-            return False
-        if not isinstance(conv, str) or not conv.strip() or conv.strip().lower().endswith(" dispatch"):
-            self.event("WAIT %s: conversation id unavailable" % task.name)
             return False
         ok, why = self._claim_and_push(path, new_owner, conv, now,
                                        expected_owner=task.owner,
@@ -256,8 +271,13 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
+        if (not self._conversation_idle(orig, conv, task.name)
+                or not self._conversation_idle(current_agent, task.f.get("Conversation", ""), task.name)):
+            rec["launch_error"] = "conversation active or unverified after claim"
+            self.event("WAIT %s: conversation changed; lease retained" % task.name)
+            return False
         try:
-            self.launch_reserved_fn(orig, task.name, conv, prompt, str(self.repo_root))
+            self.launch_reserved_fn(orig, task.name, conv, prompt, str(self.repo_root), "return")
         except Exception as e:
             rec["launch_error"] = str(e)
             self.event("WAIT %s: reserved return failed; lease retained" % task.name)

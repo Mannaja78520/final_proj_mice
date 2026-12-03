@@ -198,8 +198,9 @@ def _check_reassign_and_return(t, reg, ResetClock):
         disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
                                session_alive_fn=lambda cid: False, event_fn=events.append,
                                reserve_conversation_fn=lambda aid, task: aid + " test-conversation-id",
-                               launch_reserved_fn=lambda aid, name, cid, prompt, cwd: dispatched.append([aid, cid, prompt]),
-                               branch_verified_fn=lambda root, branch: True)
+                               launch_reserved_fn=lambda aid, name, cid, prompt, cwd, mode: dispatched.append([aid, cid, mode, prompt]),
+                               branch_verified_fn=lambda root, branch: True,
+                               status_probe_fn=lambda aid, cid, name: "idle")
 
         # A limited provider does not cancel another owner's live lease.
         pinger.tick()
@@ -266,14 +267,19 @@ def _check_reassign_and_return(t, reg, ResetClock):
              "never return task (or attempt claim) while fallback AI holds a live lease",
              repr((actions, dispatched, events[-2:])))
 
-        # 5. Return succeeds once fallback lease expires
+        # 5. Expiry alone is not evidence that the fallback conversation stopped.
         clk.advance(minutes=20)  # 10:50: codex lease (10:45) has expired
+        disp.status_probe_fn = lambda aid, cid, name: "active" if aid == "codex" else "idle"
+        t.ok(disp.tick() == [] and not dispatched and "Owner: codex:ai-watch" in task_path.read_text(encoding="utf-8"),
+             "expired fallback lease with active conversation still blocks return", repr(dispatched))
+        disp.status_probe_fn = lambda aid, cid, name: "idle"
         actions = disp.tick()
         body = task_path.read_text(encoding="utf-8")
         t.ok(actions == [("return", "demo")] and "Owner: claude:orig" in body,
              "after fallback lease expires, task returns to original AI", repr((actions, body[:220])))
-        t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and "handoff/tasks/demo.md" in dispatched[0][-1],
-             "return dispatches original AI (claude CLI) with short prompt", repr(dispatched))
+        t.ok(len(dispatched) == 1 and dispatched[0][0] == "claude" and dispatched[0][1] == "claude sess-1"
+             and dispatched[0][2] == "return" and "handoff/tasks/demo.md" in dispatched[0][-1],
+             "return uses original verified-idle conversation and task", repr(dispatched))
 
         # 6. Fallback chain: if both claude and codex are unavailable, dispatch gemini via gemini_dispatch.py
         dispatched.clear()
@@ -369,6 +375,65 @@ def _check_unclear_and_done(t, reg, ResetClock):
              "done with commit on origin is verified DONE", "")
         board_after = (tmp / ".local" / "handoff_board.md").read_text(encoding="utf-8")
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
+
+
+def _check_scoped_handoff(t):
+    from unittest.mock import patch
+    import handoff_lease as L
+    import limitwatch.watcher as W
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    now = dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
+    class Registry:
+        lease_minutes = 45
+        def resolve(self, owner):
+            return owner.split(":", 1)[0]
+        def fallback_candidates(self, exclude):
+            return [x for x in ("codex", "gemini") if x not in exclude]
+        def prompt(self, kind, **kwargs):
+            return kind
+    class Pinger:
+        available = {"codex": False, "gemini": True}
+        def is_available(self, name, now):
+            return self.available[name]
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        task = root / "handoff" / "tasks" / "demo.md"
+        task.parent.mkdir(parents=True)
+        task.write_text(_task_text(owner="codex:original", conv="codex old-id", branch="task/demo",
+                                   lease=L.stamp(now - dt.timedelta(minutes=10))), encoding="utf-8")
+        source = root / "source.jsonl"
+        source.write_text("limit", encoding="utf-8")
+        guard = W.brief.capture_source_guard(str(source), 5)
+        item = {"repo": str(root), "task_file": str(task), "session": "old-id", "provider": "codex",
+                "guard": guard, "owner": "codex:original", "conversation": "codex old-id",
+                "branch": "task/demo", "status": "pending", "dispatcher_state": {}}
+        statuses = {"codex": "active", "gemini": "idle"}
+        calls, registry, pinger = [], Registry(), Pinger()
+        w = object.__new__(W.Watcher)
+        w.repo_root, w.registry, w.pinger, w.dispatcher = str(root), registry, pinger, object()
+        w.state, w.event = {"pending_handoffs": {"one": item}}, lambda message: None
+        w._scoped_dispatcher = lambda repo, state, guard: LeaseDispatcher(
+            registry, pinger, repo, state, git_fn=lambda *args: (0, "", ""),
+            reserve_conversation_fn=lambda *args: "gemini new-id",
+            launch_reserved_fn=lambda aid, name, cid, prompt, cwd, mode: calls.append((aid, cid, mode, cwd)),
+            branch_verified_fn=lambda *args: True, status_probe_fn=lambda aid, cid, name: statuses[aid])
+        with patch.object(W.brief, "session_task", return_value=(str(root), str(task))):
+            w._dispatch_pending(now)
+            t.ok(not calls, "active original conversation blocks scoped handoff", repr(calls))
+            statuses["codex"] = "idle"
+            w._dispatch_pending(now)
+            t.ok(calls == [("gemini", "gemini new-id", "reassign", str(root))],
+                 "scoped handoff uses exact reserved ID and worktree", repr(calls))
+            pinger.available["codex"] = True
+            w._dispatch_pending(now + dt.timedelta(minutes=10))
+            t.ok(len(calls) == 1, "live fallback lease blocks return", repr(calls))
+            statuses["gemini"] = "active"
+            w._dispatch_pending(now + dt.timedelta(minutes=46))
+            t.ok(len(calls) == 1, "active fallback blocks return after lease expiry", repr(calls))
+            statuses["gemini"] = "idle"
+            w._dispatch_pending(now + dt.timedelta(minutes=46))
+            t.ok(calls[-1] == ("codex", "codex old-id", "return", str(root)) and item["status"] == "returned",
+                 "verified-idle return uses original conversation and worktree", repr(calls))
 
 
 def _check_stale_running_jobs(t):
@@ -552,3 +617,4 @@ def run(t):
     _check_claim_race(t, reg)
     _check_worktree_task_lookup(t)
     _check_stale_running_jobs(t)
+    _check_scoped_handoff(t)

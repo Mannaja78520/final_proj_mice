@@ -124,6 +124,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - Segment windows now estimate video time from stream offset plus cumulative measured decoded durations, instead of n*15; source PTS gaps and word timestamps remain unverified. Batch code participates in its own output fingerprint to prevent stale timing reuse.
 
+- WIP long-limit events now bind a unique conversation/task/worktree and use a scoped dispatcher. Local bare-Git simulation with fake provider callbacks: active original blocks, idle reassign pushes reserved ID, live/active fallback blocks return, idle return pushes original ID. An initial dirty fixture correctly blocked; corrected fixture passed. No real status/reservation/launcher adapters exist, old watcher check still needs reconciliation, QC/sabotage unrun, watcher OFF.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

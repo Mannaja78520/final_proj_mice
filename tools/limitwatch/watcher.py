@@ -84,7 +84,7 @@ class Watcher:
             st = {}
         for k, v in (("offsets", {}), ("meta", {}), ("seen", {}), ("jobs", []), ("limited", {}),
                      ("goals", {}), ("events", []), ("availability", {}), ("reassigned", {}),
-                     ("status_asked", {})):
+                     ("status_asked", {}), ("pending_handoffs", {})):
             st.setdefault(k, v)
         return st
 
@@ -123,7 +123,7 @@ class Watcher:
         if self.pinger:
             self.pinger.tick(now)
         if self.dispatcher:
-            self.dispatcher.tick(now)
+            self._dispatch_pending(now)
         self.save()
 
     # ---- decide ---------------------------------------------------------------
@@ -142,8 +142,25 @@ class Watcher:
             self.event("  limit already over, nothing to do")
             return
         if long:
-            # The old handoff path launches without an atomic task claim.
-            self.event("  long-limit handoff requires lease-aware dispatch")
+            # Bind the event to exactly one conversation and checked-out task.
+            match = brief.session_task(self.repo_root, hit.session, hit.provider, hit.source)
+            guard = brief.capture_source_guard(hit.source, hit.size_after)
+            if not match or not guard:
+                self.event("  no unique task or unchanged transcript; not handing off")
+                return
+            from handoff_lease import Task
+            try:
+                task = Task(Path(match[1]).stem, Path(match[1]).read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                self.event("  task cannot be read; not handing off")
+                return
+            key = os.path.normcase(match[1])
+            pending = self.state.setdefault("pending_handoffs", {})
+            pending[key] = {"repo": match[0], "task_file": match[1], "session": hit.session,
+                            "provider": hit.provider, "guard": guard, "owner": task.owner,
+                            "conversation": task.f.get("Conversation", ""), "branch": task.branch,
+                            "status": "pending", "dispatcher_state": {}}
+            self.event("  handoff bound to %s; waiting for lease and verified status" % task.name)
             return
         if p.get("auto_resume"):
             self.event("  %s resumes by itself" % hit.provider)
@@ -164,6 +181,57 @@ class Watcher:
         job["goal"] = goal and goal["id"]
         self.state["jobs"].append(job)
         self.event("  RESUME %s scheduled %s" % (job["id"], job["due_local"]))
+
+    def _scoped_dispatcher(self, root, state, guard):
+        launch = self.dispatcher.launch_reserved_fn
+        def guarded_launch(*args):
+            if not brief.source_unchanged(guard):
+                raise RuntimeError("original transcript changed during claim")
+            return launch(*args)
+        return LeaseDispatcher(self.registry, self.pinger, root, state, now=self.now, event_fn=self.event,
+                               reserve_conversation_fn=self.dispatcher.reserve_conversation_fn,
+                               launch_reserved_fn=guarded_launch if launch else None,
+                               status_probe_fn=self.dispatcher.status_probe_fn,
+                               branch_verified_fn=self.dispatcher.branch_verified_fn)
+
+    def _dispatch_pending(self, now):
+        from handoff_lease import Task
+        if not self.registry or not self.pinger or not self.dispatcher:
+            return
+        for item in self.state.get("pending_handoffs", {}).values():
+            if item.get("status") != "pending":
+                continue
+            if not brief.source_unchanged(item.get("guard")):
+                item["status"] = "skipped"
+                self.event("SKIP handoff: original transcript changed or vanished")
+                continue
+            path = Path(item["task_file"])
+            try:
+                task = Task(path.stem, path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                item["status"] = "skipped"
+                continue
+            if task.status != "doing" or task.branch != item["branch"]:
+                item["status"] = "skipped"
+                continue
+            scope = item.setdefault("dispatcher_state", {})
+            dispatcher = self._scoped_dispatcher(item["repo"], scope, item["guard"])
+            rec = scope.get("reassigned", {}).get(task.name)
+            if rec:
+                if task.owner != rec.get("current_agent", "") + ":ai-watch":
+                    item["status"] = "skipped"
+                    continue
+                if dispatcher._try_return(path, task, now):
+                    item["status"] = "returned"
+            else:
+                match = brief.session_task(self.repo_root, item["session"], item["provider"], item["guard"]["path"])
+                if (not match or os.path.normcase(match[1]) != os.path.normcase(str(path))
+                        or task.owner != item["owner"] or task.f.get("Conversation", "") != item["conversation"]):
+                    item["status"] = "skipped"
+                    continue
+                owner_agent = self.registry.resolve(task.owner)
+                if owner_agent:
+                    dispatcher._try_reassign(path, task, owner_agent, now)
 
     def _goal_of(self, hit):
         """The handed-off work a limited worker was doing, so it carries over."""
