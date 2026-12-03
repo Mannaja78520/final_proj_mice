@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import zipfile
@@ -49,29 +50,42 @@ class Runner:
                 p.stdin.close()
             except OSError:
                 pass
-        lines, buf, started = [], b"", time.time()
-        while True:
-            ch = p.stdout.read(1)
-            if not ch:
-                break
-            if ch in (b"\n", b"\r"):
-                if buf:
-                    line = buf.decode("utf-8", "replace").rstrip()
-                    buf = b""
-                    lines.append(line)
-                    self._note("  " + line)
-                    if on_line:
-                        on_line(line)
-            else:
-                buf += ch
-            if timeout and time.time() - started > timeout:
-                p.kill()
-                lines.append("(stopped: took longer than %d s)" % timeout)
-                break
+        lines, buf, timed_out = [], b"", [False]
+        timer = None
+        if timeout:
+            def _abort():
+                timed_out[0] = True
+                try:
+                    self.kill(p)
+                except Exception:                              # noqa: BLE001
+                    p.kill()
+            timer = threading.Timer(timeout, _abort)
+            timer.daemon = True
+            timer.start()
+        try:
+            while True:
+                ch = p.stdout.read(1)
+                if not ch:
+                    break
+                if ch in (b"\n", b"\r"):
+                    if buf:
+                        line = buf.decode("utf-8", "replace").rstrip()
+                        buf = b""
+                        lines.append(line)
+                        self._note("  " + line)
+                        if on_line:
+                            on_line(line)
+                else:
+                    buf += ch
+        finally:
+            if timer is not None:
+                timer.cancel()
         if buf:
             lines.append(buf.decode("utf-8", "replace").rstrip())
+        if timed_out[0]:
+            lines.append("(stopped: took longer than %d s)" % timeout)
         p.wait()
-        return Result(p.returncode, "\n".join(lines))
+        return Result(124 if timed_out[0] else p.returncode, "\n".join(lines))
 
     def _note(self, line):
         for h in getattr(self, "_hide", []):
@@ -172,15 +186,34 @@ class Net:
     def unreachable(self, urls):
         bad = []
         for u in urls:
-            try:
-                req = urllib.request.Request(u, headers={"User-Agent": "mice-installer"}, method="GET")
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    r.read(256)
-            except urllib.error.HTTPError:
-                pass                                       # the site answered (403 etc.): it is reachable
-            except Exception:                              # noqa: BLE001 - DNS, timeout, proxy, TLS
+            if not self._reach(u):
+                # Brand-new Windows 11 lazy-loads Root CAs only on Schannel requests; warm once and retry.
+                if os.name == "nt" and self._warm_win_tls(u) and self._reach(u):
+                    continue
                 bad.append(u)
         return bad
+
+    def _reach(self, u):
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "mice-installer"}, method="GET")
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                r.read(256)
+            return True
+        except urllib.error.HTTPError:
+            return True                                    # the site answered (403 etc.): it is reachable
+        except Exception:                                  # noqa: BLE001 - DNS, timeout, proxy, TLS
+            return False
+
+    @staticmethod
+    def _warm_win_tls(u):
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "try { Invoke-WebRequest -Uri '%s' -Method Head -UseBasicParsing -TimeoutSec 10 | Out-Null } catch { }"
+                            % u.replace("'", "''")],
+                           capture_output=True, timeout=15, creationflags=NO_WINDOW)
+            return True
+        except (OSError, subprocess.SubprocessError):
+            return False
 
     @staticmethod
     def get_json(url, timeout=5):
