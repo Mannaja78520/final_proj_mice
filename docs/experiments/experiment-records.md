@@ -2539,3 +2539,8 @@ Verdict: works on the laptop. Not tested: a real second device, the NUC, real ca
 - Speech apps together (`tools/perf_load.py` 30 s, voice+stt+llm; face left out, no Reconize login; `load_nuc.json`): STT median 3.25 -> 6.20 s, LLM 3.40 -> 9.48 s, voice answer p95 1.7 -> 9.3 s.
 - Voice latency (`tools/ai_latency.py --rounds 3`, `latency_nuc.json`): warm first word 0.12 s, whole answer 1.77 s median.
 - Verdict: face GPU+GPU or GPU+NPU; running the voice apps at once is 2-3x slower on this NUC. Same eight speech clips as the pack (byte-identical). Laptop comparison pending.
+
+## 2026-12-04 NUC face test on four event videos from the shared Drive (Micromouse)
+- Setup: cam01/cam02 clips of 2026-09-03 (143511/2, 150034/5), 1920x1080 15 fps; every 10th frame (115 frames, 317 faces), 3 looks each; pack database (126 people). Counts only in `2026-12-03_nuc/drive_nuc.json`; videos kept outside git.
+- Mean ms a frame: app as it is 587 (p95 833), GPU+GPU 30.2, GPU+NPU 29.6, NPU+NPU 58.3. All pairs: same names as the app's own way on 115 of 115 frames; 241 faces named, 8 different people.
+- Verdict: with crowd frames the app without OpenVINO manages under 2 frames a second; GPU+NPU about 34. No ground truth for who was in the frames, so this does not measure wrong names.
