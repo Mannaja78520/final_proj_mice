@@ -289,6 +289,24 @@ def run(t):
             }]
         }, root=F.CODE)
         t.ok(extra_cat.by_id("voice_lab") is not None, "adding a test to lab_tests.json works with zero code edits")
+        # Drop-ins: another thread's own file in config/lab_tests.d/ joins the menu (PR #330 noncam.json),
+        # a one-string command runs with the menu's own Python, and a repeated id never doubles an entry.
+        drop_main = tmp_path / "lab_tests.json"
+        drop_main.write_text('{"tests":[{"id":"cam_lab","names":{"en":"Cam"},"command":["{python}","tools/cam_lab.py"]}]}',
+                             encoding="utf-8")
+        (tmp_path / "lab_tests.d").mkdir()
+        (tmp_path / "lab_tests.d" / "x.json").write_text(
+            '{"tests":[{"id":"x.one","names":{"en":"One"},"command":"python tools/x.py one"},'
+            '{"id":"cam_lab","names":{"en":"Dup"},"command":"python dup.py"}]}', encoding="utf-8")
+        drop_cat = lab_menu.LabMenuCatalog.load(drop_main, root=tmp_path)
+        ids = [e.id for e in drop_cat.tests]
+        t.ok(ids == ["cam_lab", "x.one"], "drop-in tests join after the main file, a repeated id is skipped", repr(ids))
+        one = drop_cat.by_id("x.one")
+        t.ok(one is not None and one.resolved_command(python_exe="PY")[:3] == ["PY", "tools/x.py", "one"],
+             "a one-string drop-in command runs with the menu's Python", repr(one and one.command))
+        real = lab_menu.LabMenuCatalog.load(F.CODE / "config" / "lab_tests.json", root=F.CODE)
+        t.ok(any(e.id.startswith("noncam.") for e in real.tests) == (F.CODE / "config" / "lab_tests.d").is_dir(),
+             "the shipped menu includes the non-camera lab tests from config/lab_tests.d")
 
         checker = lab_menu.NeedsChecker(
             root=F.CODE,

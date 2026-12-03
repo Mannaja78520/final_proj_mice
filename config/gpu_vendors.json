@@ -27,6 +27,8 @@
   // Added to ollamaEnv when the chosen GPU is integrated; cpuEnv when the CPU measured faster.
   "integratedEnv": { "OLLAMA_IGPU_ENABLE": "1" },
   "cpuEnv": { "OLLAMA_LLM_LIBRARY": "cpu" },
+  // Seconds one Windows device/driver read is reused (it takes ~7 s; health must not wait).
+  "inventoryCacheSeconds": 3600,
   // Adapters that are not real compute GPUs and must never count.
   "ignore": ["microsoft basic", "remote display", "virtual", "displaylink", "parsec"]
 }

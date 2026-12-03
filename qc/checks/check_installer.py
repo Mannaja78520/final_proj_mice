@@ -21,6 +21,10 @@ from unittest import mock
 
 import qc as F
 
+# A roomy drive for the fresh-install runs: this check must not depend on the free space of the PC that runs it
+# (2026-12-03: C: had 24.8 GB, the Intel kind of PC needs about 26 GB, so every fresh install here stopped on disk space).
+ROOMY_DISK = lambda _p: shutil._ntuple_diskusage(2 * 1024 ** 4, 10 * 1024 ** 3, 2 * 1024 ** 4 - 10 * 1024 ** 3)  # noqa: E731
+
 AREA = "tools"
 TITLE = "the installer picks the backend by hardware, skips what is done, and says plainly what is wrong"
 
@@ -259,7 +263,7 @@ def run(t):
         return ctx, runner, dl, out
 
     which = lambda n: "/usr/bin/" + n if n in ("git",) else None     # noqa: E731
-    with mock.patch.object(S.shutil, "which", which):
+    with mock.patch.object(S.shutil, "which", which), mock.patch.object(S.shutil, "disk_usage", ROOMY_DISK):
         # Intel-only laptop: CPU/iGPU path
         ctx, runner, dl, out = setup("intel", vendor="intel")
         ollama_srv.models = []

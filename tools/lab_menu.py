@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import argparse
 import importlib
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,18 @@ _NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def _load_jsonc(path):
     import registry
     return registry.load(Path(path), {})
+
+
+def _command_tokens(command):
+    """A command list as-is; a drop-in may give one string ("python tools/x.py a"),
+    split like a shell would, and a leading bare "python" becomes {python} so it
+    runs with the same interpreter as the menu (the PC has several Pythons)."""
+    if isinstance(command, str):
+        parts = shlex.split(command, posix=True)
+        if parts and parts[0].lower() in ("python", "python3", "py"):
+            parts[0] = "{python}"
+        return tuple(parts)
+    return tuple(command or ())
 
 
 @dataclass(frozen=True)
@@ -80,7 +93,7 @@ class LabMenuCatalog:
                 id=str(item["id"]),
                 names=dict(item.get("names", {})),
                 description=dict(item.get("description", {})),
-                command=tuple(item.get("command", [])),
+                command=_command_tokens(item.get("command")),
                 needs=tuple(item.get("needs", [])),
             )
             for item in self.raw.get("tests", [])
@@ -89,7 +102,21 @@ class LabMenuCatalog:
 
     @classmethod
     def load(cls, path=DEFAULT_CONFIG, root=ROOT):
-        return cls(_load_jsonc(path), root=root)
+        """The main file plus every drop-in <name>.d/*.json beside it, in file-name
+        order: another thread adds its lab tests as its own file (PR #330 wrote
+        config/lab_tests.d/noncam.json) and never edits ours. A drop-in id that
+        is already listed is skipped, so the main file wins."""
+        data = dict(_load_jsonc(path) or {})
+        tests = list(data.get("tests") or [])
+        seen = {t.get("id") for t in tests if isinstance(t, dict)}
+        drop_dir = Path(path).with_suffix(".d")
+        for extra in sorted(drop_dir.glob("*.json")) if drop_dir.is_dir() else ():
+            for item in (_load_jsonc(extra) or {}).get("tests") or []:
+                if isinstance(item, dict) and item.get("id") and item["id"] not in seen:
+                    seen.add(item["id"])
+                    tests.append(item)
+        data["tests"] = tests
+        return cls(data, root=root)
 
     def by_id(self, test_id):
         for t in self.tests:
