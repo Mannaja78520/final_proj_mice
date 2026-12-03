@@ -19,16 +19,17 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
-| tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | uncommitted |
-| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | acdbd94c |
-| tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | c92a7a26 |
-| qc/checks/check_ai_watch_lease.py | lease, queued resume and worktree regressions | doing | syntax only; shared QC not run | uncommitted |
-| qc/checks/check_ai_watch.py | stale/resume/scoped-event regressions | doing | rewritten for new flow; syntax only, QC not run | uncommitted |
+| tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | 1843f2c1 |
+| tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | 1843f2c1 |
+| tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | d28d437f |
+| qc/checks/check_ai_watch_lease.py | lease, queued resume and worktree regressions | doing | syntax only; shared QC not run | 1843f2c1 |
+| qc/checks/check_ai_watch.py | stale/resume/scoped-event regressions | doing | rewritten for new flow; syntax only, QC not run | 723ac96a |
+| qc/checks/check_ai_fallback.py | legacy fallback/lock compatibility | pending | existing assertions target old path; reconcile, do not skip | unchanged |
 | main_python/web/help/parts/hub.html | explain safe continuation | doing | build completed; QC pending | c2066b67 |
 | main_python/web/help.html | generated Help | doing | rebuilt; QC pending | c2066b67 |
 | docs/CHANGELOG.md | generated changelog | doing | rebuilt; QC pending | 5d97c646 |
 | docs/changelog/entries/2026-12-03-ai-watch-safe-resume.md | watcher changelog | doing | generated; QC pending | 5d97c646 |
-| docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | 354e9ef4 |
+| docs/experiments/experiment-records.md | isolated preflight and safety-guard probes | doing | fake probes recorded; real activity and QC not run | 9cfedd9b |
 | _out/rl-video-1203/ffprobe.json | private header inventory | done | 30/30 audio present | private |
 | _out/rl-video-1203/voice-isolated/batch_voice.py | hash, extract, transcribe batch | doing | 30/30 actual hashes match; transcription not run | private |
 | _out/rl-video-1203/voice-isolated/hashes.json | source clip integrity evidence | done | 30/30 match manifest | private |
@@ -62,93 +63,55 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 - Main checkout is dirty and behind origin; isolated worktree from origin/main preserves other work. AI_RULES.md absent both main and origin/main.
 - PC assistant keep-running check reports on; ai_watch config scans Codex rollout files and auto_resume=false means it must launch the resume itself. No running ai_watch process found and actual desktop-chat detection/resume is unverified; do not assert it works.
 - Voice service PID 45284 occupies GPU; do not stop it. Multiple qc/run_qc.py processes active; avoid heavy processing during QC.
-
 - 2026-12-03: manifest inventory: 30 distinct clip paths and well-formed unique SHA-256 strings; all clips and nonempty reference-audio paths exist. Hash contents NOT checked (~10.17 GB); wait until QC is free. Six song/take groups have four clips; two short-clip groups have three.
 - PR #329 merged at 00c221f7 and was merged into this worktree. Earlier head 8e0ab74a was probed; WIP safety work now exists on this task branch and must not be activated/promoted before completion and QC. PC assistant keep-running remains on.
-
 - ffprobe read headers of all 30 clips: 30/30 succeeded, all have an audio stream; private output E:/final_proj/mice/mice_system/_out/rl-video-1203/ffprobe.json. No transcription or hash verification yet.
 - PR #329 head 8e0ab74a: isolated mocked probes show an unavailable owner with a live lease reaches force_release_limited=True, and an already expired short limit creates a past-due resume job. No real claim or launch; evidence _out/rl-video-1203/watcher-probe/{live-lease-probe,expired-limit-probe}.json. Dispatcher scans only its configured repo_root/handoff/tasks: branch-only task discovery remains unproven.
 - Voice: apps/voice/service.py accepts --config, --faq and --port; /transcribe accepts audio bytes and /ask takes JSON. Brain still uses shared GPU scheduler/resources; isolate config, disable face/TTS/network and do not run models during QC.
 - RL baseline: .local/rl_playlist_1030/delivery_available_1101/ and results/come-four-view/arm-clearance/; metrics tools/rl_compare/metrics.py and studio_eval.cjs. Come 41/49 retractions, 77/99 lifts, 54/66 lowers at 0.30 s; overhead X remains. Do not compare across different reference/mask/rig.
-
 - Isolated /ask preflight with a synthetic English FAQ: exact match returned FAQ (score 1.0), unrelated question returned local-model-disabled error, empty question HTTP 400. No audio or model used; _out/rl-video-1203/voice-isolated/faq-preflight.json. This is not the requested clip-derived FAQ test.
 - branch discovery synthetic test: repo-root find_tasks did not find this task and returned six other files; worktree found the named task. _out/rl-video-1203/watcher-probe/task-discovery-probe.json.
-
 - Private audio harness syntax-checked, then 1 synthetic clip hash/extract/HTTP upload passed with a fake recognizer. Candidate alignment recovered +4.0 s and -7.0 s on synthetic shifted features; actual clips still unprocessed. Six other_short_clips excluded from camera alignment because they are not established synchronized takes.
-
 - Synthetic FAQ risk: English blue-room FAQ answered "where is" at 0.80 and "where is the red room" at 0.88 with blue-room answer; "where is the blue" 0.87 also answered. This is fixture evidence, not measured Thai clip performance. PR #334 FAQ-strict remains OPEN (head 15510a3e); evaluate its scope without taking its files.
-
 - Old pose extractor .local/cheer_rig_1027/extract_raw.py uses fixed image-position anchors from earlier footage; must evaluate on new footage rather than assume identities transfer. New per-camera adapter is syntax checked only; do not fuse or train before alignment/identity review.
-
 - PR #329 merged at origin/main 00c221f7; reconciled into this branch. Two safety guards implemented in own worktree: live lease checked under lock, stale short limit ignored. Isolated probes pass; QC/sabotage and remaining queued-job/worktree protections not yet run or complete.
-
 - Added session_task lookup over checked-out worktrees using exact conversation, provider, task status and checked-out branch. Real read-only probe located this worktree and returned none for an unknown conversation. Not yet connected to dispatch; ambiguity and stale remote checks remain.
-
 - WIP only: watcher refuses unbound queued jobs and waits for live leases, unknown/Desktop activity, dirty or stale/unreachable remote. Fake CLI launch 1/1 and refused lease publication blocked launch; actual lease publication/CLI flow not yet tested. Provider session activity cannot yet be verified reliably, so all real resumes deliberately wait (the successful CLI case used an injected fake verifier). Legacy long handoff is temporarily blocked pending a safe replacement; do not enable or promote. Existing check_ai_watch expects old behavior and requires reconciliation; no checks disabled or claimed passed. PR #329 wrote placeholder Conversation IDs for dispatched workers; WIP now refuses reassign/return without an injected reservation function. Real provider-backed reservation/capture still needs design and verification before takeover. A refused push now retains the local claim for reconciliation without git reset; fake probe passed.
-
 - Provider availability: `agy` and `codex` are on PowerShell PATH; `claude` and `gemini` commands are not. Desktop session metadata says source vscode / originator Codex Desktop; local app-server daemon control socket could not be reached. Treat Desktop activity as unknown, not idle.
-
 - Local Git fixture verified clean published HEAD accepted; dirty and unpushed commits refused. Ambiguous duplicate conversation/worktree matches refused; synthetic future limit resolved the correct task/worktree without launching. All provider activity verifiers currently fail closed; not production-ready.
-
 - Fake lock-race test: lease turned live during lock acquisition was refused with zero git calls. Added corresponding QC assertion; shared QC and sabotage remain unrun.
-
 - Real input verification: all 30 clip SHA-256 hashes matched the manifest in one pass; private hashes.json. Reference-audio hashes not supplied or verified.
-
 - WIP status checks now require an injected read-only probe and never resume the live conversation or write its task. Simulated callback used exact ID, launched nothing and preserved task bytes. A real external status adapter is still missing.
-
 - Local Codex app-server schema in _out/rl-video-1203/app-server-schema: thread/start returns a generated thread ID before separate turn/start, and thread/read exposes active/idle. This is schema evidence only: Desktop server socket access, persistence, exact activity semantics, lease atomicity and other providers are unverified. App connector read_thread reported this conversation active without messaging; external watcher cannot yet use that connector.
-
 - Fake dispatcher simulation: expired Codex lease -> Gemini, no return while Gemini lease live, return after expiry, each 1/1. Fake registry/Git/conversation IDs/launcher only; real reservation, activity detection and worktree integration remain incomplete.
-
 - Added focused QC assertions for exact/ambiguous/missing worktree matches, fake lease race, queued identity and safe status; tests not run while shared QC is active. The older check_ai_watch must be reconciled with the new safe handoff behavior before full validation.
-
 - Real timing preflight: first clip audio starts 0.157896 s after video; first 1 s media interval yields 0.842125 s audio. All 30 audio/video start offsets nonzero (range -0.0713..+0.3599 s). WIP alignment candidates correct stream origins; transcription windows have ±1 s approximate margin until manually verified.
-
 - Four reference MP3s fingerprinted (13.58 MB total); manifest contains no expected hashes. Alignment helper now accounts for stream origins and produces camera-to-song as well as camera-to-camera candidates; synthetic audio feature extraction 24 x 10 passed, actual alignment not run.
-
 - Fake reservation failure now fails closed without changing the task, Git calls or launching a worker (1/1). Real reservation is still unimplemented.
-
 - Isolated local bare-Git test: published claim succeeded 1/1; after a second clone advanced origin, push was rejected and local claim commit plus remote work remained intact; no reset or worker launch. Provider IDs synthetic.
-
 - Audio scripts hardened after bounded read-only review: failures persist and retry, segment/config fingerprints gate reuse, stale/partial extraction rejected, and endpoint PID must match isolated launcher. Fake endpoint/identity tests passed; real service not started. Alignment rejects insufficient overlap. Prior 30/30 hash pass predates size/mtime receipt hardening, so repeat once before extraction.
-
 - WIP race guards recheck owner/conversation/branch under the claim lock and refuse a resume if its log grows during publication. Both fake race probes blocked, no worker launched; published lease in the latter case requires reconciliation. Shared QC still unrun.
-
 - Read-only watcher audit found the prior dispatcher did not pass reserved ID into its launcher or verify worktree branch. WIP now requires an injected ID-bound launcher and checks branch/clean state/remote head under claim lock; fake probes passed, but real launcher/reserver and branch-aware dispatcher are not implemented. Transcript guard also rejects growth, same-size tail rewrite and missing log. No shared QC run.
-
 - WIP reassign/return requires a launcher explicitly bound to the reserved ID and a clean, matching, published worktree branch. Wrong-branch fake blocked before reservation/Git/launch (1/1). Actual provider adapter remains missing and the overall watcher remains OFF.
-
 - User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. Recovery tested on a copy, then production state corrected: both unknown, no dispatch; original bytes backed up and all other values checked unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
-
 - Rehashed all 30 source clips with size/mtime receipt (30/30 match), extracted all 30 to immutable hashed audio segments, and computed 24 camera/song alignment candidates. Not yet accepted: some song peaks are close to alternatives; fixed-window validation next.
-
 - Real audio: rehash 30/30 with size/mtime; 30 clips extracted to 354 hashed segments (5090.45 s). Computed 18 camera-pair plus 6 song-reference candidates and checked 3 fixed windows each. มช.รำลึก 2122 vs song weak/ambiguous (0.134 peak, 0.004 margin; windows -0.011/0.109/0.098). None accepted without further verification; no speech or pose run yet.
-
 - Segment windows now estimate video time from stream offset plus cumulative measured decoded durations, instead of n*15; source PTS gaps and word timestamps remain unverified. Batch code participates in its own output fingerprint to prevent stale timing reuse.
-
 - WIP long-limit events now bind a unique conversation/task/worktree and use a scoped dispatcher. Local bare-Git simulation with fake provider callbacks: active original blocks, idle reassign pushes reserved ID, live/active fallback blocks return, idle return pushes original ID. An initial dirty fixture correctly blocked; corrected fixture passed. No real status/reservation/launcher adapters exist, old watcher check has been rewritten for event-bound behavior but is unrun; QC/sabotage unrun, watcher OFF.
-
 - Scoped handoff now rechecks both conversations and original transcript immediately before fake launch; simulated source change during claim blocked launch and retained lease (1/1). Matching QC assertion added but not run.
-
 - WIP resume acquires an exclusive activity lock before lease publication; foreign/unknown locks are preserved and block work. Fake fixture passed; actual handoff worker lifecycle/activity-lock tracking and recovery of stale owned locks remain unimplemented. Do not enable watcher.
-
 - Read-only WIP audit found long-limit handoff bypassed lifecycle activity tracking. It now fails closed unless an injected tracker wraps the action; no real tracker exists. Prior-instance lock recovery and changed-original-transcript reconciliation also remain unresolved. Watcher OFF; do not promote.
-
 - Private transcription cache fingerprint now includes config, source code, faster-whisper version and cached model revision/size/mtime; digest constructed successfully without loading a model. Model weights were not fully hashed.
-
 - Real read-only Desktop status probe: app connector reports this conversation active; independent local codex app-server thread/read for the same ID returns notLoaded. No new thread or prompt, own probe process terminated. `notLoaded` is not evidence of idle; a supported shared-status bridge is needed before safe external watcher resume.
-
 - Watcher registry currently names `gemini-4-neon-high`, while config/ai_model_tiers.json hard tier names `gemini-4-neon-medium`; reconcile model routing to the existing single source before enabling real fallback. No global model settings were changed.
-
 - Read-only lookup against this Desktop conversation’s actual rollout found the named rl-video-1203 task in its correct worktree (1/1); no prompt or dispatch. Other transcript histories and status/activity verification remain unproven.
-
 - `qc/checks/check_ai_fallback.py` still targets legacy unclaimed handoff and lock behavior; it needs equivalent regression coverage under the scoped tracker before any full QC or promotion. No tests disabled or passed by assumption.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Reclaim QC quiet window, re-run private voice-isolated/batch_voice.py verify (new receipts require size/mtime), then extract and align_audio.py; manually validate alignment before combining. Launch voice-isolated/launch_cpu_voice.py only after confirming port 18767 is free and no production resource conflict, then batch_voice.py transcribe. Evaluate speech and create simulated FAQ from verified synchronized recordings, recording source timestamps and separating speculation. Transcribe speech across all clips with timestamps and uncertainty; connect instructions to video times and do not treat song lyrics as instructions. Verify actual 30 manifest hashes and references; inventory old inputs, scripts and evaluator; align unsynchronized cameras using audio before extracting poses.
+1. When QC is released, claim a quiet window and run private voice-isolated/smoke_cpu_voice.py (one 4.46 s clip, 5-minute budget); check actual model/port/RAM and classify response. Then plan 354-segment transcription with isolated service, verify source size/mtime against hashes.json first. Review alignment-candidates.json plus alignment-window-checks.json; weak song matches require further verification. Build a simulated FAQ only from verifiable speech; test incomplete and absent answers with approximate timing explicitly marked.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
