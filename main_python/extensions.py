@@ -54,8 +54,14 @@ class Extensions:
             got = _jsonc(self.store.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             got = {}
+        guest = got.get("guest")
+        if isinstance(guest, list):
+            guest = [str(x) for x in guest if isinstance(x, str) and x]
+        else:
+            guest = None
         return {"version": 1, "added": dict(got.get("added") or {}),
-                "hidden": list(got.get("hidden") or [])}
+                "hidden": list(got.get("hidden") or []),
+                "guest": guest}
 
     def _save(self, st):
         self.store.parent.mkdir(parents=True, exist_ok=True)
@@ -126,6 +132,37 @@ class Extensions:
         st = self.state()
         st["hidden"] = [x for x in st["hidden"] if x != app_id]
         self._save(st)
+
+    def guest_ids(self):
+        """App ids selected for the touchscreen TV / guest screen, or None for all visible."""
+        return self.state().get("guest")
+
+    def set_guest(self, ids):
+        """Save which tools appear on the touchscreen TV / guest screen (None = all visible)."""
+        st = self.state()
+        if ids is None:
+            st["guest"] = None
+        else:
+            if not isinstance(ids, list):
+                raise ValueError("guest ids must be a list or null")
+            clean = []
+            for x in ids:
+                s = str(x or "").strip()
+                if s and s not in clean:
+                    clean.append(s)
+            st["guest"] = clean
+        self._save(st)
+        return st["guest"]
+
+    def guest_apps(self, apps):
+        """Filter already-visible apps to the ones chosen for the guest / TV screen.
+        Technical-only tools (AI work, Lab Test) never appear on the guest screen."""
+        public = [a for a in apps if not a.get("tech")]
+        chosen = self.guest_ids()
+        if chosen is None:
+            return public
+        wanted = set(chosen)
+        return [a for a in public if a.get("id") in wanted]
 
     def _shipped_ids(self):
         return {a.get("id") for a in (self.apps() or [])}

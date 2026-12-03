@@ -11,6 +11,7 @@ import os
 import shutil
 import ai_status
 import hub_api_resources
+import lab_test_api
 import subprocess
 import sys
 import urllib.request
@@ -56,6 +57,24 @@ class AppRoutes:
             return self.send_json(ai_status.AiStatus.from_config(
                 _hub.DATA, _hub.asset("config", "ai_status.json")).read())
 
+        if path == "/api/lab-tests" and method == "GET":
+            return self.send_json({"ok": True, "tests": lab_test_api.LabTestCatalog(_hub.DATA).list_tests()})
+
+        if path == "/api/lab-tests/run":
+            refused = self.start_refused(method)
+            if refused is not None:
+                return refused
+            try:
+                body = json.loads(self.body(16384).decode() or "{}")
+            except ValueError:
+                body = {}
+            try:
+                res = lab_test_api.LabTestCatalog(_hub.DATA).run(
+                    str(body.get("id") or ""), mode=str(body.get("mode") or "dry_run"))
+            except ValueError as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
+            return self.send_json(res)
+
         if path == "/api/apps":
             # what the hub page offers to open — rendered from the registry, so
             # a new app appears without editing hub.html
@@ -71,15 +90,19 @@ class AppRoutes:
             try:
                 # this PC's list (A51-2): removed ones and ones whose
                 # partner is not installed here are left out
+                view = (q.get("view") or [""])[0]
+                visible = [a for a in _hub.hub_apps() if a.get("show", True)]
+                if view == "guest":
+                    visible = _hub.EXT.guest_apps(visible)
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
-                                              "needs_internet")}
-                       for a in _hub.hub_apps() if a.get("show", True)]
+                                              "needs_internet", "tech")}
+                       for a in visible]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
                                        "error": str(e)[:300]})
-            return self.send_json({"ok": True, "apps": out})
+            return self.send_json({"ok": True, "apps": out, "view": view or "hub"})
 
         if path == "/api/access":
             # Which pages work with no login, and which cards on the hub ask

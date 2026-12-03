@@ -209,16 +209,21 @@
       this.el = el;
       if (el.dataset.mounted) return;
       el.dataset.mounted = "1";
+      const fromGuest = new URLSearchParams(location.search).get("from") === "guest";
       if (el.dataset.home !== "none") {
         const home = document.createElement("a");
         home.className = "topbar-home";
-        home.href = el.dataset.home || "/";
-        home.textContent = "← Hub";
-        home.title = "back to the hub's Home page";
+        home.href = fromGuest ? "/guest/" : (el.dataset.home || "/");
+        home.textContent = fromGuest ? "← กลับหน้ากิจกรรม" : "← Hub";
+        home.title = fromGuest ? "กลับไปหน้าเลือกกิจกรรม" : "back to the hub's Home page";
+        if (fromGuest) {
+          home.style.cssText = "font-size:1.05rem;font-weight:700;padding:8px 16px;border-radius:999px;background:var(--acc);color:var(--on-acc);text-decoration:none";
+        }
         el.insertBefore(home, el.firstChild);
       }
       // One switch per page: a page that already carries its own keeps it.
-      if (!document.getElementById("advOn")) {
+      // Visitors coming from the touchscreen TV /guest/ screen never see the technical switch.
+      if (!fromGuest && !document.getElementById("advOn")) {
         // The right-hand corner of every page: language picker (added by mice-lang.js) and the
         // technical switch together, so the language is in the same place on every app
         // (user 2026-11-22: it sat after the buttons and looked lost).

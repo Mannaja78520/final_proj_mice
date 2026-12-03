@@ -35,16 +35,23 @@ class FakeServer:
     def __init__(self):
         outer = self
         self.models = []
+        self.faces_logged_in = True
+        self.faces_error = ""
+        self.fail_paths = set()
 
         class H(BaseHTTPRequestHandler):
-            def _send(self, body):
-                self.send_response(200)
+            def _send(self, body, status=200):
+                self.send_response(status)
                 self.end_headers()
                 self.wfile.write(json.dumps(body).encode())
 
             def do_GET(self):
-                if self.path == "/api/tags":
+                if self.path in outer.fail_paths:
+                    self._send({"ok": False}, status=500)
+                elif self.path == "/api/tags":
                     self._send({"models": [{"name": m + ":latest"} for m in outer.models]})
+                elif self.path == "/health":
+                    self._send({"ok": True, "loggedIn": outer.faces_logged_in, "loginError": outer.faces_error})
                 else:
                     self._send({"name": "mice"})
 
@@ -152,8 +159,17 @@ class FakeRunner:
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
             (dest / "scripts" / "install-main.ps1").write_text("x")
+            (dest / "scripts" / "setup-local.ps1").write_text("x")
+            (dest / "scripts" / "start-studio.ps1").write_text("http://127.0.0.1:8121\nforeach ($port in 8121, 8123)\n")
+            (dest / "START-WEB-APP.cmd").write_text("start http://127.0.0.1:8121/\n")
+            (dest / "backend" / "src" / "photobooth" / "core").mkdir(parents=True, exist_ok=True)
+            (dest / "backend" / "src" / "photobooth" / "core" / "instance_guard.py").write_text("PortPair(kiosk=8121, delivery=8123, ui=None)\n")
+            (dest / "backend" / "scripts").mkdir(parents=True, exist_ok=True)
+            (dest / "backend" / "scripts" / "manage_machine_user.py").write_text("x")
+        elif "manage_machine_user.py" in text:
+            out = "database: app.db\nmachine account 'robot-hub' created. Password (shown once):\nFAKE_ROBOT_PW_999\n"
         elif "rev-parse" in cmd:
-            out = "abc123"
+            out = "8e5491c9952c0e4d642bc806e93cc53383a12df6" if "Photobooth-APOE" in text else "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
             c.venv_python.parent.mkdir(parents=True, exist_ok=True)
             c.venv_python.write_text("py")
@@ -266,6 +282,9 @@ def run(t):
         cfg = json.loads(json.dumps(base_cfg))
         cfg["ollama"]["host"] = "127.0.0.1:%d" % ollama_srv.port
         cfg["friendGit"]["retrySeconds"] = 0
+        if "verify" in cfg and "facesWatcher" in cfg["verify"]:
+            cfg["verify"]["facesWatcher"]["healthUrl"] = "http://127.0.0.1:%d/health" % hub_srv.port
+            cfg["verify"]["facesWatcher"]["waitSeconds"] = 2
         if diskGB is not None:
             cfg["diskGB"]["base"] = diskGB
         out = io.StringIO()
@@ -777,6 +796,34 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 0 and not runner.cmds and not (ctx.local).exists(), "--dry-run only lists the steps")
 
+        # Reconize machineUser auto-setup writes faces_login.json and verify catches 401 / broken Hub pages
+        ctx, runner, dl, out = setup("verify_ok", vendor="intel")
+        code = Installer(ctx).run()
+        login_f = ctx.ours / "main_python" / "faces_login.json"
+        login_d = json.loads(login_f.read_text(encoding="utf-8")) if login_f.is_file() else {}
+        t.ok(code == 0 and login_d.get("reconize", {}).get("username") == "robot-hub" and login_d["reconize"].get("password") == "FAKE_ROBOT_PW_999",
+             "installer auto-creates Reconize robot-hub machine user and writes main_python/faces_login.json", repr(login_d))
+
+        # Verify fails loudly on Reconize 401 (never pretends install succeeded)
+        hub_srv.faces_logged_in, hub_srv.faces_error = False, "HTTP 401 Unauthorized"
+        try:
+            ctx_401, _, _, out_401 = setup("verify_401", vendor="intel")
+            code_401 = Installer(ctx_401).run()
+            t.ok(code_401 == 1 and "401" in out_401.getvalue(),
+                 "post-install verify fails when Reconize -> MICE returns 401", out_401.getvalue()[-400:])
+        finally:
+            hub_srv.faces_logged_in, hub_srv.faces_error = True, ""
+
+        # Verify fails loudly when a core Hub page returns 500
+        hub_srv.fail_paths = {"/studio/"}
+        try:
+            ctx_500, _, _, out_500 = setup("verify_500", vendor="intel")
+            code_500 = Installer(ctx_500).run()
+            t.ok(code_500 == 1 and "/studio/" in out_500.getvalue(),
+                 "post-install verify fails when a core Hub page is broken", out_500.getvalue()[-400:])
+        finally:
+            hub_srv.fail_paths = set()
+
     # ---- the pieces that only run on Windows are still exercised as text ----------------------------------------------
     ps_sc = S.Launchers.ps_script([("MICE Hub", "C:\\x\\pythonw.exe", '"C:\\a b\\s.py" --open-page', "C:\\a b"),
                                    ("Page", None, "http://127.0.0.1:8642/", "")], "C:\\i.ico")
@@ -785,6 +832,36 @@ def run(t):
     t.ok("-AtLogOn" in ps_a and "-RestartCount" in ps_a and "-AtStartup" not in ps_a and "PT30S" in ps_a,
          "the auto-start task runs at sign-in (not as a hidden service) and restarts itself if it dies")
     t.ok("'' " not in ps_a and "O''Brien" in S.Autostart.ps_script("O'Brien", "e", "a", "w", 1), "quotes in a task name or path are escaped")
+
+    # ---- Photobooth APOE port separation & existing NUC migration ------------------------------------------
+    from installer.apoe import configure_apoe
+    apoe_box = Path(tempfile.mkdtemp(prefix="qc_apoe_"))
+    try:
+        (apoe_box / "backend/src/photobooth/core").mkdir(parents=True)
+        (apoe_box / "scripts").mkdir(parents=True)
+        (apoe_box / ".local/Main/config").mkdir(parents=True)
+        (apoe_box / "backend/src/photobooth/core/instance_guard.py").write_bytes(b"PortPair(kiosk=8121, delivery=8123, ui=None)\n")
+        (apoe_box / "scripts/start-studio.ps1").write_bytes(b"http://127.0.0.1:8121\nforeach ($port in 8121, 8123)\n")
+        (apoe_box / "START-WEB-APP.cmd").write_bytes(b"start http://127.0.0.1:8121/\n")
+        (apoe_box / ".local/Main/config/photobooth.env").write_bytes(b"PHOTOBOOTH_KIOSK_PORT=8121\nPHOTOBOOTH_DELIVERY_PORT=8123\n")
+        configure_apoe(apoe_box)
+        configure_apoe(apoe_box)                               # idempotent second run
+        env_txt = (apoe_box / ".local/Main/config/photobooth.env").read_text(encoding="utf-8")
+        man = json.loads((apoe_box / "mice-app.json").read_text(encoding="utf-8"))
+        t.ok("PHOTOBOOTH_KIOSK_PORT=8131" in env_txt and "PHOTOBOOTH_DELIVERY_PORT=8133" in env_txt,
+             "ApoeAdapter migrates stock 8121/8123 photobooth.env on an existing NUC to 8131/8133", env_txt)
+        t.ok(man.get("id") == "photobooth-apoe" and man.get("kind") == "partner",
+             "ApoeAdapter writes the photobooth-apoe partner manifest", repr(man))
+        t.eq((apoe_box / ".local/Main/config/admin-password.txt").read_text(encoding="utf-8").strip(), "admin123",
+             "ApoeAdapter seeds admin123 when no password file exists")
+        (apoe_box / ".local/Main/config/photobooth.env").write_bytes(b"PHOTOBOOTH_KIOSK_PORT=9999\nPHOTOBOOTH_DELIVERY_PORT=9998\n")
+        try:
+            configure_apoe(apoe_box)
+            t.ok(False, "ApoeAdapter refuses unknown custom ports in photobooth.env", "accepted")
+        except ValueError:
+            t.ok(True, "ApoeAdapter refuses unknown custom ports in photobooth.env", "")
+    finally:
+        shutil.rmtree(apoe_box, ignore_errors=True)
 
     for s in servers:
         s.close()

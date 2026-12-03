@@ -1,0 +1,9 @@
+{
+  "name": "Photobooth APOE",
+  "blurb": "ตู้ถ่ายภาพ APOE ถ่ายภาพและรับรูปผ่าน QR แยกจาก Photobooth หลัก",
+  "icon": "📸",
+  "image": "/img/apps/photobooth.webp",
+  "order": 36,
+  "help": "photobooth",
+  "needs": "photobooth-apoe"
+}

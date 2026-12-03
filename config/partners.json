@@ -103,6 +103,23 @@
     ]
   },
 
+  "photobooth-apoe": {
+    "name": "Photobooth APOE",
+    "open": "http://127.0.0.1:8131/",
+    "admin": "http://127.0.0.1:8131/admin",
+    "api": "http://127.0.0.1:8131",
+    "health": "/api/health",
+    "folder": "{parent}/Photobooth-APOE",
+    "detect": ["mice-app.json", "scripts/start-studio.ps1"],
+    "launch": [
+      { "name": "booth", "cwd": "",
+        "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "scripts\\start-studio.ps1"],
+        "check": "http://127.0.0.1:8131/api/health" }
+    ],
+    "login": { "kind": "none", "path": "" }
+  },
+
   "reconize": {
     "name": "Reconize",
     "open": "http://localhost:5173",          // their React front end (::1 only)

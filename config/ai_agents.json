@@ -12,11 +12,21 @@
  "unclear_heartbeat_minutes": 20,
  "unclear_cooldown_minutes": 15,
  "lease_minutes": 45,
+ "fresh_resume": true,
+ "auto_dispatch": true,
+ "_auto_dispatch_why": "User 2026-12-02: an AI back from its limit, or with nothing running, takes the next unclaimed task by itself (tier from the task's Tier: line); nobody has to ask.",
+ "max_parallel": 3,
+ "default_tier": "simple",
+ "tiers": [
+  "simple",
+  "hard"
+ ],
  "prompts": {
   "ping": "ok",
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
-  "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines."
+  "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
+  "fresh_resume": "Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits."
  },
  "agents": {
   "claude": {
@@ -45,6 +55,15 @@
      "{prompt}"
     ]
    },
+   "fresh_dispatch": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "{cheap_model}",
+     "{prompt}"
+    ]
+   },
    "ask_same": {
     "argv": [
      "claude",
@@ -61,7 +80,20 @@
     "limit reached",
     "usage limit",
     "rate limit"
-   ]
+   ],
+   "tier_models": {
+    "simple": "haiku",
+    "hard": "opus"
+   },
+   "tier_dispatch": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "{tier_model}",
+     "{prompt}"
+    ]
+   }
   },
   "codex": {
    "id": "codex",
@@ -114,7 +146,20 @@
     "usage_limit_exceeded",
     "hit your usage limit",
     "usage limit"
-   ]
+   ],
+   "tier_dispatch": {
+    "argv": [
+     "{python}",
+     "tools/codex_dispatch.py",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--tier",
+     "{tier}",
+     "{prompt}"
+    ]
+   }
   },
   "gemini": {
    "id": "gemini",
@@ -166,7 +211,21 @@
     "[Qq]uota exceeded",
     "exhausted your [a-z ]*quota",
     "usage limit"
-   ]
+   ],
+   "tier_dispatch": {
+    "argv": [
+     "{python}",
+     "tools/gemini_dispatch.py",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--tier",
+     "{tier}",
+     "{prompt}"
+    ]
+   },
+   "max_parallel": 4
   }
  }
 }

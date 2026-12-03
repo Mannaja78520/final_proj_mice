@@ -1,0 +1,126 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab Test — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+<script src="/mice-ui.js"></script>
+<style>
+  .lab-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .lab-item:first-child { border-top: 0; }
+  .lab-info { flex: 1; min-width: 220px; }
+  .lab-title { font-weight: 700; }
+  .lab-needs { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .lab-log { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; font-family: monospace; font-size: 0.88rem; max-height: 360px; overflow: auto; }
+</style>
+<body class="page">
+
+<header class="topbar">
+  <h1>🧪 Lab Test</h1>
+  <span class="statline" id="stat">กำลังโหลดรายการทดสอบ…</span>
+  <button type="button" id="reloadBtn">รีเฟรช</button>
+  <span class="sub">ชุดทดสอบฮาร์ดแวร์และระบบในห้องแล็บ (แสดงเมื่อเปิดรายละเอียดทางเทคนิค)</span>
+</header>
+
+<div class="card">
+  <h2>รายการทดสอบ</h2>
+  <p class="mini">เริ่มจาก <b>เช็กความพร้อม</b> หรือ <b>ซ้อมรัน</b> ก่อน แล้วค่อยกด <b>รันทดสอบจริง</b> เมื่อต่อบอร์ดหรืออุปกรณ์พร้อมแล้ว</p>
+  <div id="labList">กำลังโหลด…</div>
+</div>
+
+<div class="card">
+  <h2>ผลการรันล่าสุด</h2>
+  <div id="labMeta" class="mini">ยังไม่ได้รันการทดสอบ</div>
+  <pre id="labOut" class="lab-log">เลือกการทดสอบด้านบนเพื่อดูผลลัพธ์</pre>
+</div>
+
+<script>
+// Plain ES2017 OOP LabTestApp - reads allowlisted tests from /api/lab-tests.
+class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+  constructor() {
+    super("lab-test", {statusId: "stat"});
+    this.running = false;
+    var self = this;
+    var btn = this.$("reloadBtn");
+    if (btn) btn.onclick = function () { self.load(); };
+  }
+  btn(label, cls, fn) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    if (cls) b.className = cls;
+    b.onclick = fn;
+    return b;
+  }
+  render(tests) {
+    var box = this.$("labList");
+    if (!tests || !tests.length) {
+      box.textContent = "ไม่พบรายการทดสอบใน config/lab_tests.d/";
+      return;
+    }
+    var self = this;
+    box.replaceChildren.apply(box, tests.map(function (item) {
+      var row = document.createElement("div");
+      row.className = "lab-item";
+      var info = document.createElement("div");
+      info.className = "lab-info";
+      var title = document.createElement("div");
+      title.className = "lab-title";
+      title.textContent = (item.names && (item.names.th || item.names.en)) || item.id;
+      var needs = document.createElement("div");
+      needs.className = "lab-needs";
+      needs.textContent = "ต้องใช้: " + ((item.needs || []).join(", ") || "-");
+      var cmd = document.createElement("div");
+      cmd.className = "tech mini";
+      cmd.textContent = item.id + " · " + item.command;
+      info.append(title, needs, cmd);
+      var actions = document.createElement("div");
+      actions.className = "row";
+      actions.append(
+        self.btn("เช็กความพร้อม", "", function () { self.run(item, "ready"); }),
+        self.btn("ซ้อมรัน", "", function () { self.run(item, "dry_run"); }),
+        self.btn("รันทดสอบจริง", "primary", function () {
+          if (confirm("ยืนยันรันทดสอบจริง: " + title.textContent + " ?")) self.run(item, "real");
+        })
+      );
+      row.append(info, actions);
+      return row;
+    }));
+  }
+  async load() {
+    this.status.loading("กำลังโหลดรายการทดสอบ…");
+    var ans = await Mice.Api.get("/api/lab-tests");
+    if (!ans.ok || !ans.data || !ans.data.ok) {
+      this.status.error("โหลดรายการทดสอบไม่ได้", ans.tech || ans.says);
+      return;
+    }
+    var tests = ans.data.tests || [];
+    this.render(tests);
+    this.status.ready("พร้อมทดสอบ " + tests.length + " รายการ");
+  }
+  async run(item, mode) {
+    if (this.running) return;
+    this.running = true;
+    var label = (item.names && (item.names.th || item.names.en)) || item.id;
+    this.status.loading("กำลังรัน " + label + " (" + mode + ")…");
+    this.$("labMeta").textContent = "กำลังรัน: " + label + " · โหมด " + mode;
+    this.$("labOut").textContent = "กรุณารอสักครู่…";
+    var ans = await Mice.Api.post("/api/lab-tests/run", {id: item.id, mode: mode}, {timeout: 185000});
+    this.running = false;
+    if (ans.needLogin) {
+      this.status.error("เข้าสู่ระบบก่อนรันการทดสอบ", ans.tech);
+      this.$("labOut").textContent = "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง";
+      return;
+    }
+    var d = ans.data || {};
+    this.$("labMeta").textContent = label + " · โหมด " + mode + " · " + (d.ok ? "ผ่าน" : "ไม่ผ่าน (exit " + d.code + ")");
+    this.$("labOut").textContent = d.output || d.error || ans.says || "(ไม่มีข้อความออก)";
+    if (ans.ok && d.ok) this.status.ready("ทดสอบผ่าน: " + label);
+    else this.status.warn("ทดสอบไม่ผ่าน: " + label, d.error || ans.tech);
+  }
+}
+
+var labTestApp = new LabTestApp();
+window.labTestApp = labTestApp;
+labTestApp.load();
+</script>

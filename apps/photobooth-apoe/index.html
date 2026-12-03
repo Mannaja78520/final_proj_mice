@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photobooth APOE — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+<script src="/mice-ui.js"></script>
+<style>
+  body.guest-framed { overflow: hidden; }
+  body.guest-framed .card { display: none; }
+  #boothFrame { display: none; border: 0; width: 100%; background: #000; }
+  body.guest-framed #boothFrame { display: block; position: fixed; left: 0; right: 0; bottom: 0; }
+</style>
+<body class="page">
+
+<!-- The head every page has (Mice.TopBar puts "← Hub" or "← กลับหน้ากิจกรรม" first). -->
+<header class="topbar" id="bar">
+  <h1>📸 Photobooth APOE</h1>
+  <span class="statline" id="stat">กำลังตรวจสถานะ…</span>
+  <span class="sub">ตู้ถ่ายภาพ APOE: ผู้ร่วมงานถ่ายภาพและสแกนรับรูปผ่าน QR</span>
+</header>
+
+<!-- No hub login here: Photobooth APOE has its own admin password. -->
+
+<div class="card">
+  <h2>เปิดตู้ถ่ายภาพ APOE</h2>
+  <p class="mini">Photobooth APOE ทำงานแยกพอร์ตจาก Photobooth หลักบนเครื่องนี้ การเปิดครั้งแรกจะเปิดหน้าจอตู้ถ่ายภาพให้โดยอัตโนมัติ</p>
+  <div class="row" style="margin-bottom:var(--sp-3)">
+    <button class="primary" id="boothBtn" onclick="booth.open('open', this)">เปิดหน้าจอตู้ถ่ายภาพ ↗</button>
+    <button id="adminBtn" onclick="booth.open('admin', this)">เปิดหน้าผู้ดูแล ↗</button>
+    <button id="checkBtn" onclick="booth.check()">ตรวจอีกครั้ง</button>
+  </div>
+  <div class="statline tech mini" id="where"></div>
+</div>
+
+<iframe id="boothFrame" title="Photobooth APOE"
+        allow="camera; microphone; fullscreen; autoplay; clipboard-write"></iframe>
+
+<script>
+// OOP PhotoboothApoeApp - encapsulated application lifecycle.
+// When opened from /guest/ (?from=guest), embeds the booth directly under the
+// "← กลับหน้ากิจกรรม" bar so visitors on a touchscreen TV can always return.
+class PhotoboothApoeApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+  constructor() {
+    super("photobooth-apoe", {statusId: "stat"});
+    this.partner = new Mice.Partner("photobooth-apoe", {status: this.status});
+    this.fromGuest = new URLSearchParams(location.search).get("from") === "guest";
+    var self = this;
+    window.addEventListener("resize", function () { self.fit(); });
+  }
+
+  fit() {
+    if (!document.body.classList.contains("guest-framed")) return;
+    var bar = this.$("bar");
+    var frame = this.$("boothFrame");
+    if (!bar || !frame) return;
+    var top = Math.ceil(bar.getBoundingClientRect().bottom);
+    frame.style.top = top + "px";
+    frame.style.height = Math.max(0, innerHeight - top) + "px";
+  }
+
+  showGuestFrame() {
+    var url = this.partner.url("open");
+    var frame = this.$("boothFrame");
+    if (!url || !frame) return;
+    if (frame.dataset.src !== url) {
+      frame.dataset.src = url;
+      frame.src = url;
+    }
+    document.body.classList.add("guest-framed");
+    this.fit();
+  }
+
+  async init() {
+    if (this.fromGuest) {
+      var adminBtn = this.$("adminBtn");
+      if (adminBtn) adminBtn.hidden = true;
+    }
+    var links = await this.partner.load();
+    if (!links) return;
+    var where = this.$("where");
+    if (where) {
+      where.textContent = "booth " + this.partner.url("open") + " · admin " + this.partner.url("admin") + " · folder " + (links.folder || "");
+    }
+    var ok = await this.partner.check();
+    if (this.fromGuest && ok) {
+      this.showGuestFrame();
+    }
+  }
+}
+
+var boothApp = new PhotoboothApoeApp();
+window.boothApp = boothApp;
+var booth = boothApp.partner;
+boothApp.init();
+</script>

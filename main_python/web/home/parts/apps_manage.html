@@ -1,10 +1,15 @@
-  <div class="card" data-tab="tools" id="apps-manage">
-    <h2>แอปในเครื่องนี้</h2>
-    <p class="mini">เครื่องนี้มีแอปไหนบ้าง การถอดแค่ซ่อนแอปจากเครื่องนี้ ไม่ลบไฟล์</p>
+  <details class="card" data-tab="tools" id="apps-manage">
+    <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2 style="margin:0">จัดการแอปในเครื่องนี้</h2>
+      <span class="mini">เลือกแอปที่แสดงใน Hub / จอ TV · อัปเดต · เพิ่มแอป ▾</span>
+    </summary>
+    <p class="mini" style="margin-top:10px">ติ๊ก <b>จอ TV</b> เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้าจอ TV หรือกด <b>ซ่อน</b> เพื่อเอาออกจาก Hub (ไม่ลบไฟล์)</p>
     <div class="row">
-      <button id="apps-check" type="button" class="primary">เช็กอัปเดต</button>
+      <button id="guest-all" type="button">แสดงทุกแอปบนจอ TV</button>
+      <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
     </div>
+    <div id="guest-url" class="tech mini"></div>
     <div id="apps-say" class="mini" aria-live="polite"></div>
     <div id="apps-addbox" hidden>
       <div class="row">
@@ -16,4 +21,4 @@
       <div id="apps-found" class="js-apps-found">กำลังหา…</div>
     </div>
     <div id="apps-list" class="js-apps-list">กำลังโหลด…</div>
-  </div>
+  </details>
