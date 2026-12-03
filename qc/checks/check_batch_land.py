@@ -103,32 +103,37 @@ def run(t):
         # Shared files (2026-12-03): every PR appends to the records and rebuilds generated docs, so three
         # batches in a row landed nothing. Append-only files are unioned, generated ones rebuilt; a conflict
         # in any other file still holds the PR back.
-        shared = {1: {"records.md": "base\nentry one\n", "gen.txt": "g1\n"},
-                  2: {"records.md": "base\nentry two\n", "gen.txt": "g2\n"},
+        # PC land6 2026-12-03: a text-mode read of the records returned None on Windows -> bytes now;
+        # a byte that is not UTF-8 (\xe9) fails any text-mode read here too, and new.md is add/add (no base).
+        shared = {1: {"records.md": "base\nentry one\n", "gen.txt": "g1\n", "new.md": "one\n"},
+                  2: {"records.md": "base\nentry two\n", "gen.txt": "g2\n", "new.md": "two\n"},
                   3: {"shared.txt": "three\n"}, 4: {"shared.txt": "four\n"}}
         repo, heads = _repo(tmp + "/g", {})
-        (repo / "records.md").write_text("base\n")
+        (repo / "records.md").write_bytes(b"base caf\xe9\n")
         (repo / "gen.txt").write_text("g0\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "shared base")
         for n, files in shared.items():
             _git(repo, "checkout", "-q", "-b", f"pr{n}", "main")
             for f, txt in files.items():
-                (repo / f).write_text(txt)
+                (repo / f).write_bytes(txt.replace("base", "base caf\xe9").encode("latin-1"))
             _git(repo, "add", "-A")
             _git(repo, "commit", "-qm", f"pr{n}")
             heads[n] = f"pr{n}"
         _git(repo, "checkout", "-q", "main")
         regen = [sys.executable, "-c", "open('gen.txt','w').write('rebuilt\\n')"]
-        resolve = L.AutoResolve(["records.md"], [{"files": ["gen.txt"], "cmd": regen}])
+        resolve = L.AutoResolve(["records.md", "new.md"], [{"files": ["gen.txt"], "cmd": regen}])
         wt = Path(tmp) / "g" / "wt"
         gb = L.GitBatch(repo, wt, "main", [sys.executable, "qc.py"], heads, resolve=resolve)
         try:
             merged = gb.build([1, 2, 3, 4])
             t.ok(merged == [1, 2, 3] and gb.conflicts == [4], "records + generated file settle; a real conflict is held",
                  repr((merged, gb.conflicts)))
-            rec = (wt / "records.md").read_text()
-            t.ok("entry one" in rec and "entry two" in rec, "both PRs' records are kept", repr(rec))
+            rec = (wt / "records.md").read_bytes()
+            t.ok(b"entry one" in rec and b"entry two" in rec and b"caf\xe9" in rec,
+                 "both PRs' records are kept, bytes untouched", repr(rec))
+            new = (wt / "new.md").read_bytes()
+            t.ok(b"one" in new and b"two" in new, "a file both PRs added (no common base) is unioned", repr(new))
             t.ok((wt / "gen.txt").read_text() == "rebuilt\n", "the generated file is rebuilt, not hand-merged",
                  repr((wt / "gen.txt").read_text()))
         finally:

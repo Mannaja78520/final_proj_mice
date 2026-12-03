@@ -105,10 +105,13 @@ class AutoResolve:
         cmds = []
         for f in files:
             if self._hit(f, self.union):
-                stage = lambda k: git("show", ":%d:%s" % (k, f), check=False).stdout  # noqa: E731
+                # Bytes, not text: on Windows a text-mode read of a Thai file returned None (PC land6,
+                # 2026-12-03). A missing stage (add/add, no common base) reads as empty.
+                stage = lambda k: subprocess.run(["git", "show", ":%d:%s" % (k, f)], cwd=wt,  # noqa: E731
+                                                 capture_output=True).stdout or b""
                 tmp = [Path(wt) / (".batch_%s.%d" % (Path(f).name, k)) for k in (1, 2, 3)]
                 for k, path in zip((1, 2, 3), tmp):
-                    path.write_bytes(stage(k).encode("utf-8"))
+                    path.write_bytes(stage(k))
                 git("merge-file", "--union", str(tmp[1]), str(tmp[0]), str(tmp[2]), check=False)
                 (Path(wt) / f).write_bytes(tmp[1].read_bytes())
                 for path in tmp:
@@ -141,7 +144,8 @@ class GitBatch:
         self.conflicts = []
 
     def _git(self, *a, cwd=None, check=True):
-        return subprocess.run(["git", *a], cwd=cwd or self.wt, capture_output=True, text=True, check=check)
+        return subprocess.run(["git", *a], cwd=cwd or self.wt, capture_output=True, encoding="utf-8",
+                              errors="replace", check=check)
 
     def _fresh(self):
         if not self.wt.exists():
@@ -206,7 +210,8 @@ def sync_pr(cfg, n, resolve):
     """Merge origin/main into PR n's branch in the batch worktree (shared files settled) and push it."""
     ref = gh(f"repos/{{owner}}/{{repo}}/pulls/{n}")["head"]["ref"]
     wt = ROOT / cfg["worktreeDir"]
-    git = lambda *a, check=True: subprocess.run(["git", *a], cwd=wt, capture_output=True, text=True, check=check)  # noqa: E731
+    git = lambda *a, check=True: subprocess.run(["git", *a], cwd=wt, capture_output=True, encoding="utf-8",  # noqa: E731
+                                                errors="replace", check=check)
     subprocess.run(["git", "fetch", "-q", "origin", "main", ref], cwd=ROOT, check=True)
     if not wt.exists():
         wt.parent.mkdir(parents=True, exist_ok=True)
