@@ -5,36 +5,39 @@ Conversation: jqlvr6
 Lease-until: 2026-12-04 02:19 +0700
 Status: doing
 Updated: 2026-12-03 23:19 +0700
-Branch: <branch, or main>
-Last commit: <sha>
-Plan: <plan ids, e.g. A45-11>
+Branch: claude/project-thread-jqlvr6
+Last commit: this checkpoint
+Plan: none
 
 ## Goal
-<the user's ask, in their words if possible>
+User 2026-12-03: why is Gemini so fast, does it follow the rules (QC, PRs), and can every AI be that fast with the rules kept: everything parallel, scoped QC, full QC once at the merge, few tokens; also speed hacks for the app code.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Proving the light lane: two trees run all 288 light checks at once, twice (waits for the machine lock behind the live batch). Then `--changed` for this branch, then label `batch-ready`.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: d0c7a5ac
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `qc/lib/light_lane.py`, `qc/lib/runlock.py`, `qc/run_qc.py`, `qc/data/qc_speed.json` | light slots beside the machine lock; `--help` runs nothing | done | check_light_lane, check_run_lock pass; sabotage caught | this checkpoint |
+| `qc/lib/scope.py`, `qc/data/scope.json` | `--changed` on a git branch | done | check_light_lane, check_scope pass; sabotage caught | this checkpoint |
+| `tools/git_guard.py`, `tools/pc_assistant_ensure.py` | pre-push hook, installed at each task start | done, installed on the PC | check_git_guard pass; sabotage 2/2; a real push to main refused (dry run) | this checkpoint |
+| `docs/ai_rules/workflow_plan_qc.md` + generated `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | rule "Fast AND by the rules" | done | build_ai_rules | this checkpoint |
+| `docs/experiments/experiment-records.md`, change-log entry, `docs/systems/*`, `docs/systems.json` | records, generated | done | check_changelog, check_systems | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Gemini's chat logs: `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript_full.jsonl` (commands in `tool_calls[].args.CommandLine`).
+- Its three pushes to main (78d251ec, 00b7db16, a3527467) used a detached worktree and `git push origin HEAD:main`, right after a QC run that said `QC FAIL` (Python 3.13 without numpy).
+- GitHub `main` has no branch protection or ruleset: the local hook is the only stop, and `--no-verify` gets past it. Server-side protection needs the user's yes.
+- A check whose text contains the words `import browser` counts as a browser check, even in a string.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Audit, light lane, `--changed`, git guard, rule line, camera CPU measurement (GPU decode -36% CPU, not switched on).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Put the stress result in `docs/experiments/experiment-records.md` and label the PR `batch-ready`.
+2. Camera GPU decode: measure with a real network camera and on the NUC, with video memory, before switching it on.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

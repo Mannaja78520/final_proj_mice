@@ -2478,3 +2478,38 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Why one AI looked faster, and a light QC lane (fast-lane-qc-1203, PC)
+
+Setup: the AIs' own chat logs on this PC (Gemini conversations 0744fdfd and 60aa2e60; 19 Claude sessions of the last 2.2 days that ran QC), git and GitHub. Read only.
+
+| What was counted | Gemini (2 chats, 2-3 Dec) | Claude (19 sessions, 2.2 days) |
+|---|---|---|
+| QC runs started | 12 | 204 (with sabotage and batch runs) |
+| full QC runs | 0 | 19 |
+| runs with `--no-lock` (skips the queue) | 7 | 16, all in one session |
+| time waiting for QC commands in the foreground | not measured | 289 min |
+| commits pushed straight to main | 3 (78d251ec, 00b7db16, a3527467) | 0 |
+
+- The three pushes to main had no pull request, change-log entry, record or new check. Each went out right after a QC run that printed `QC FAIL` (exit 1): the asked checks passed, but three others could not load because that Python (3.13) has no numpy. 00b7db16 and a3527467 were pushed 1 s after that result.
+- Cost: 78d251ec left `uninstall.ps1` out of the layout map, so every batch land failed until #343. a3527467 left `tools/face_ov_autotest.py` out of the system map, so CI `check_systems` turned red on main.
+- Fair to Gemini: #353 followed most of the rules (branch, PR, change log, Help, sabotage, scoped QC) in its first commit. Its last 9 commits (15:02-15:33 UTC) had no QC run at all and CI was red on every one; another thread made it green at 16:21 UTC (53eaed43).
+- Fair to the others: #345 and #347-#351 (Claude, Codex) were also merged with scoped checks only, minutes after opening.
+
+Light lane (`qc/lib/light_lane.py`): 288 of 459 checks open no browser, use no fixed port and take at most 10 s. A run of only such checks, at most 90 s in total, takes one of 3 light slots instead of the machine-wide lock.
+
+- 4 small checks while a live batch full QC held the machine: 25 s from start to result. The same command before the change was still queued when it was stopped after 120 s.
+- `--changed` on the last 25 commits of main (`decide_branch`): 8 of 25 need only light checks. First version matched bare names ("install" also found "reinstalled"): 109 checks, 743 s of work for one line in `config/install.json`; with file names and word edges: 3 checks, 15 s.
+- Stress run (the same light checks in two trees at once): queued behind the live batch when this was written; result below when it has run.
+
+### Network cameras: ffmpeg CPU (same PC, ffmpeg 9.0.2)
+
+Setup: made-up 1080p 30 fps H.264 file (testsrc2 + noise, 6 Mbit/s, 20 s) to 640 px 10 fps JPEG q6, the hub's own arguments for a camera link; 5 rounds, order old / new / GPU in each round, other programs running. CPU = user + system time.
+
+| Way | CPU s (5 rounds) | median | pictures |
+|---|---|---|---|
+| now: `scale=640:-2,fps=10` | 3.25 3.52 3.41 3.41 4.42 | 3.41 | 200 |
+| `fps=10,scale=640:-2` | 3.08 3.39 3.44 3.22 3.41 | 3.39 | 200, same bytes |
+| the same + `-hwaccel auto` | 2.19 1.59 2.22 2.17 1.84 | 2.17 (-36%) | 200, same bytes |
+
+Verdict: changing the filter order gains 0.6%, under the 2% rule: dropped. Decoding on the GPU saves 36% CPU with the same picture, but a 20 s file took 1.58 s instead of 0.45 s to get through (GPU start-up) and video memory was not measured. Not switched on: first a real camera, the NUC, and the video memory next to the language model.
