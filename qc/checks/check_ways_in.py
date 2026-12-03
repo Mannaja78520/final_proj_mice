@@ -228,7 +228,7 @@ def run(t):
         if browser.available():
             for q, back, switch in (("?from=guest", "/guest/", False), ("", "/", True)):
                 out = box / ("dom%d.html" % len(q))
-                browser.dump_dom(base + "/app/photobooth/" + q, str(box / ("prof%d" % len(q))), out, 6000)
+                browser.dump_dom(base + "/app/photobooth/" + q, str(box / ("prof%d" % len(q))), str(out), 6000)
                 dom = out.read_text(encoding="utf-8", errors="replace") if out.exists() else ""
                 at_ = re.search(r'<a class="topbar-home"[^>]*href="([^"]+)"', dom)
                 t.ok(bool(at_) and at_.group(1) == back and ('id="advOn"' in dom) == switch,

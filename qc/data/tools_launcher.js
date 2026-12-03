@@ -8,7 +8,7 @@ window.addEventListener('load', async () => {
     const w = frame.contentWindow, d = frame.contentDocument;
     w.showTab('tools');
     const actual = await fetch('/api/apps').then(r => r.json());
-    const ids = box => [...box.querySelectorAll('.tool-open')].filter(a => a.offsetParent).map(a => a.getAttribute('href'));
+    const ids = box => [...box.querySelectorAll('.tool-open')].map(a => a.getAttribute('href'));
     await mark('registry_count', d.querySelectorAll('#tools .tool-open').length === actual.apps.length);
     await mark('home_parity', JSON.stringify(ids(d.getElementById('tools'))) === JSON.stringify(ids(d.getElementById('homeTools'))));
     await mark('no_help_duplicates', !d.querySelector('#tools a[href*="help"], #homeTools a[href*="help"]') && !actual.apps.some(a => a.id === 'help'));
