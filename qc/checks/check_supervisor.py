@@ -127,12 +127,27 @@ def run(t):
     stop(sup, th)
 
     # ---- memory growth --------------------------------------------------------------------------------
-    sup, root = make("fat", maxMemoryMB=40, memoryChecksToRestart=2)
+    sup, root = make("fat", maxMemoryMB=40, maxMemoryShare=0, memoryChecksToRestart=2)
     th = start(sup)
     t.ok(wait_for(lambda: sup.restarts >= 1, 40), "a hub using more memory than the limit is restarted on purpose",
          "restarts=%d mem=%.0f" % (sup.restarts, sup.last_mem))
     t.ok("memory" in sup.last_reason, "the reason names memory", sup.last_reason)
     stop(sup, th)
+
+    # the NUC case: all apps up (8368 MB) on 16 GB is normal work, not a leak
+    shipped = S.load_config()
+    t.ok(S.memory_limit_mb(shipped, 15900) > 8368, "all apps running on a 16 GB PC stays under the limit",
+         "%.0f" % S.memory_limit_mb(shipped, 15900))
+    t.eq(S.memory_limit_mb(dict(shipped, maxMemoryMB=0), 15900), 0, "maxMemoryMB 0 still turns the guard off")
+    t.ok(S.total_ram_mb() > 500, "this PC's memory can be read", "%.0f" % S.total_ram_mb())
+    links = box / "Microsoft" / "WinGet" / "Links"
+    links.mkdir(parents=True)
+    t.ok(str(links) in S.tool_path({"LOCALAPPDATA": str(box), "PATH": "x"})["PATH"], "the hub finds winget's ffmpeg", "")
+
+    packed = box / "Microsoft" / "WinGet" / "Packages" / "Gyan.FFmpeg_x" / "ffmpeg-9" / "bin"
+    packed.mkdir(parents=True)
+    t.ok(str(packed) in S.tool_path({"LOCALAPPDATA": str(box), "PATH": "x"})["PATH"],
+         "a portable winget ffmpeg (no Links shim) is found too", "")
 
     # ---- one planned restart a day (clock injected, no waiting) ----------------------------------------
     sup, root = make("ok", dailyRestartAt="04:30")

@@ -19,6 +19,8 @@
   // Memory: a hub (and its helpers) that grows past this for several checks in a
   // row is restarted on purpose before Windows starts swapping. MB.
   "maxMemoryMB": 4096,
+  // On a bigger PC the limit rises to this share of its RAM (voice + Ollama + friend apps are in the same tree).
+  "maxMemoryShare": 0.75,
   "memoryChecksToRestart": 3,
 
   // One planned restart a day at a quiet hour ("HH:MM" local time), a cheap guard

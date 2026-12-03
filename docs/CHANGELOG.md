@@ -5,20 +5,56 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-03
 
+**New**
+
+- A free AI starts the next queued task by itself when its limit resets or it has nothing running — `tools`
+  - *Problem:* Codex's limit reset at 21:46 (2026-12-02) and it sat idle until the user asked why it had no work.
+  - *Method:* each watchdog tick, an AI that is back or has nothing running claims the next task marked `Queue: auto` (python tools/handoff.py queue <name> simple|hard) and starts a fresh session on that task's tier; per-AI max_parallel cap (Gemini 4, others 3); old unqueued task files are never started.
+  - *Numbers:* simulated limit reset with fakes: 0 human steps, 6 of 6 sabotages caught (check_auto_dispatch).
+
 **Improved**
 
+- Photobooth starts with admin / admin123 — `installer`
+  - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
+  - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
+- A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
+  - *Problem:* the install folder was written Mice, not the brand MICE.
+  - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
+- Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
+  - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
+  - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
 
 **Fixed**
 
+- Speech is heard again on a new install — `install`
+  - *Problem:* a new install got PyAV 19 and every transcription failed (metadata_errors).
+  - *Method:* requirements keep PyAV below 19.
+- The hub no longer restarts while all apps are running; the installer adds ffmpeg for cameras — `install`
+  - *Problem:* on a 16 GB NUC the hub was restarted (closing every app) when voice, Ollama and friend apps passed 4096 MB; cameras showed no picture without ffmpeg.
+  - *Method:* the memory limit rises to 75% of the PC's RAM; a new install step adds ffmpeg.
+  - *Numbers:* normal use measured 6171-8368 MB on 2026-12-03.
+- Friend apps start after a restart; no repeating face measurement on a new PC — `install`
+  - *Problem:* after a restart Reconize and All-Jao Games did not start ('npm'/'node' is not recognized); the face speed test crashed every 5 minutes.
+  - *Method:* the installer's Node goes first on a friend's PATH; the face test waits until somebody is registered and the parts it needs exist.
+- Cameras find ffmpeg after winget installs it — `install`
+  - *Problem:* winget left ffmpeg only in its package folder; the installer reported failure and cameras could not find it.
+  - *Method:* look in the package folder too, for the install step and the hub's PATH.
 - uninstall.ps1 is listed in the repo-root map so the root-tidy QC check passes again — `tools`
   - *Problem:* main failed "every root entry is in config/layout.json" (uninstall.ps1 was added at the repo root without a layout line), so every batch land failed on its own.
   - *Method:* one line in config/layout.json.
 - The installer QC check no longer depends on how much disk the PC running it has free — `tools`
   - *Problem:* check_installer failed on a PC with 24.8 GB free on C: because the Intel kind of PC needs about 26 GB and the check asked the real drive; the 26 GB estimate itself is the installer's honest figure.
   - *Method:* the fresh-install runs use a fake roomy drive; the too-small-disk case still stops (it asks for 10**9 GB).
+- Batch merge no longer stalls on the shared records and generated docs, and lands PRs one at a time — `tools`
+  - *Problem:* three batch runs in a row (2026-12-02/03) landed nothing: every PR appends to experiment-records.md and rebuilds CHANGELOG.md / docs/systems, so any two PRs 'conflicted', and GitHub could not merge the next PR after the first landed.
+  - *Method:* config/batch_qc.json autoResolve unions append-only files and rebuilds generated ones (any other conflict still goes back to the owner); --apply lands good PRs one at a time (merge main into the PR, push, label, wait for the merge).
+  - *Numbers:* check_batch_land 15/15 with real throwaway git repos; sabotage of each new part caught.
+- Auto-merge works again: it checks labelled PRs every 10 minutes instead of using the blocked PR event — `tools`
+  - *Problem:* from 2026-12-03 03:48 UTC every pull_request_target run of auto-merge ended in startup_failure (0 jobs), so labelled PRs such as #344 had to be merged by hand. Cause (run page): GitHub now restricts pull_request_target on public repositories by default.
+  - *Method:* removed pull_request_target; a 10-minute schedule and a manual run re-check every open PR labelled auto-merge with the same rules; CI finishing still merges at once.
 
 ## 2026-12-02
 
@@ -91,6 +127,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Clicking MICE Hub while already running opens the Hub web page — `hub`
   - *Problem:* Clicking the MICE Hub desktop shortcut while the supervisor was already running exited silently without opening the browser, so users who closed the tab could not reopen the Hub from the shortcut.
   - *Method:* Updated main_python/supervisor.py --open-page to open http://127.0.0.1:<hubPort>/ when another supervisor already holds the lock, and verified in qc/checks/check_supervisor.py.
+- Fresh lean sessions on limit reset — `tools`
+  - *Problem:* after a usage-limit reset an AI resumed its old long conversation and re-read everything (23% of a Claude limit in one resume, 2026-12-02).
+  - *Method:* a resume starts a fresh short session from the board line + task file + ai_brief only (config/ai_agents.json fresh_resume).
+  - *Numbers:* resume input ~20,993 -> ~2,052 tokens (-90.2%), docs/experiments/experiment-records.md.
 - Batch full QC: one full run for all ready PRs, bisect to the PR that breaks it — `tools`
   - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
   - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.

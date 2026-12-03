@@ -45,6 +45,7 @@ DEFAULTS = {
     "hubPort": 8642, "healthUrl": "http://127.0.0.1:{port}/api/version", "healthEverySeconds": 30,
     "healthFailsToRestart": 4, "startGraceSeconds": 120, "backoffStartSeconds": 2,
     "backoffMaxSeconds": 60, "stableSeconds": 600, "maxMemoryMB": 4096, "memoryChecksToRestart": 3,
+    "maxMemoryShare": 0,
     "dailyRestartAt": "04:30", "logFolder": ".local/logs", "logMaxMB": 5, "logKeep": 8,
     "minFreeGB": 3, "pruneEveryMinutes": 30, "prune": [], "statusFile": ".local/logs/supervisor_status.json",
     "lockPort": 0,
@@ -60,6 +61,45 @@ def load_config(path=CONFIG):
     except (OSError, ValueError):
         pass
     return cfg
+
+
+def total_ram_mb():
+    """This PC's memory in MB, 0 when it cannot be read."""
+    try:
+        if os.name == "nt":
+            class STATUS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [
+                    (n, ctypes.c_ulonglong) for n in ("total", "avail", "tpage", "apage", "tvirt", "avirt", "ext")]
+            s = STATUS()
+            s.dwLength = ctypes.sizeof(STATUS)
+            return s.total / 1048576.0 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)) else 0
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1048576.0
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
+def memory_limit_mb(cfg, ram_mb):
+    """The restart limit: maxMemoryMB, raised to maxMemoryShare of this PC's RAM. The hub's tree holds the voice,
+    Ollama and friend apps: 8368 MB of normal work on a 16 GB NUC was killed at 4096 (2026-12-03). 0 = off."""
+    floor = float(cfg["maxMemoryMB"])
+    return max(floor, ram_mb * float(cfg.get("maxMemoryShare") or 0)) if floor else 0
+
+
+def winget_dirs(env):
+    """Where winget leaves ffmpeg: its Links folder, or only the package's own bin (portable, NUC 2026-12-03)."""
+    if not env.get("LOCALAPPDATA"):
+        return []
+    base = Path(env["LOCALAPPDATA"]) / "Microsoft" / "WinGet"
+    found = [base / "Links"] + sorted(base.glob("Packages/Gyan.FFmpeg*/*/bin"), reverse=True)
+    return [d for d in found if d.is_dir()]
+
+
+def tool_path(env):
+    """env with winget's ffmpeg folders on PATH, which an already logged-in Windows does not have yet."""
+    for d in winget_dirs(env):
+        if str(d) not in env.get("PATH", ""):
+            env["PATH"] = env.get("PATH", "") + os.pathsep + str(d)
+    return env
 
 
 class RotatingLog:
@@ -378,9 +418,10 @@ class Supervisor:
                     return "hung"
             if cfg["maxMemoryMB"]:
                 self.last_mem = ProcessTree.total_mb(p.pid)
-                self.mem_hits = self.mem_hits + 1 if self.last_mem > float(cfg["maxMemoryMB"]) else 0
+                limit = memory_limit_mb(cfg, total_ram_mb())
+                self.mem_hits = self.mem_hits + 1 if self.last_mem > limit else 0
                 if self.mem_hits >= int(cfg["memoryChecksToRestart"]):
-                    self.restart("memory %.0f MB is over the %s MB limit" % (self.last_mem, cfg["maxMemoryMB"]))
+                    self.restart("memory %.0f MB is over the %.0f MB limit" % (self.last_mem, limit))
                     return "memory"
         at = cfg.get("dailyRestartAt")
         if at and age > 600:
@@ -510,7 +551,7 @@ def main(argv=None, open_page=None):
                 opener = webbrowser.open
             opener("http://127.0.0.1:%d/" % cfg["hubPort"])
         return 0
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1")
+    env = tool_path(dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1"))
     cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]
     opener = None
     if a.open_page:

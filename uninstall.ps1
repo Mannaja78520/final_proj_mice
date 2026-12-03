@@ -4,17 +4,17 @@
 #
 # Removes everything MICE installed: stops running Hub/Ollama/friend processes, removes the
 # Windows auto-start scheduled task, removes Desktop shortcuts, and deletes the install folder
-# (default C:\Mice, including mice_system, Face_Regonize, All-Jao-Games, Ollama, models, venv).
+# (default C:\MICE, including MICE_system, Face_Regonize, All-Jao-Games, Ollama, models, venv).
 # Does NOT uninstall system Git / Python / Visual C++ Runtime so other apps are not affected.
 # Options:
-#   $env:MICE_ROOT = 'D:\Mice'   install folder to remove (default C:\Mice)
+#   $env:MICE_ROOT = 'D:\MICE'   install folder to remove (default C:\MICE)
 #   $env:MICE_YES  = '1'         skip the confirmation prompt
 & {
     $ErrorActionPreference = 'Continue'
     try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 
-    $Root = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\Mice' }
-    $Ours = Join-Path $Root 'mice_system'
+    $Root = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\MICE' }
+    $Ours = Join-Path $Root 'MICE_system'
 
     Write-Host ''
     Write-Host ([regex]::Unescape('  \u0e01\u0e33\u0e25\u0e31\u0e07\u0e08\u0e30\u0e25\u0e1a MICE \u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14\u0e17\u0e35\u0e48\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e44\u0e27\u0e49\u0e43\u0e19: ') + $Root)
