@@ -17,7 +17,7 @@
   "vmSettings": { "memoryMB": 6144, "minMemoryMB": 4096, "cpus": 4, "hostKeepFreeMB": 1200, "diskGB": { "quick": 15, "full": 45 } },
 
   "repo": "Mannaja78520/final_proj_mice",
-  "root": "C:\\Mice",
+  "root": "C:\\MICE",
   "port": 8642,
 
   // minutes: the longest one step may take. Generous: the first real run needed over an hour on a line of about 1 MB/s.

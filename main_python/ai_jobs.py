@@ -1,9 +1,12 @@
 """Choose optional AI runtimes and queue first-run measurements after Hub startup."""
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import closing
+from importlib.util import find_spec
 from pathlib import Path
 
 from resource_hardware import inventory, load_profiles, openvino_devices, suggest_profile
@@ -25,6 +28,25 @@ def openvino_stt_candidates(profiles):
 def command(root, job, model=""):
     script, *args = job["command"]
     return [sys.executable, str(root / script), *(arg.format(model=model) for arg in args)]
+
+
+def face_blocker(root):
+    """Why the face measurement cannot run here yet, or "". It crashed every 5 minutes on a fresh install."""
+    root = Path(root)
+    friend = Path(os.environ.get("FACE_REGONIZE") or root.parent / "Face_Regonize")
+    db = next((p for p in (friend / "backend/database/app.db", friend / "database/app.db") if p.is_file()), None)
+    people = 0
+    if db:
+        try:
+            with closing(sqlite3.connect(str(db))) as c:
+                people = c.execute("select count(*) from person where embedding is not null").fetchone()[0]
+        except sqlite3.Error:
+            pass
+    if not people:
+        return "waiting: no registered person in Reconize yet"
+    if find_spec("insightface") is None:
+        return "waiting: this Python has no insightface"
+    return ""
 
 
 def read_status(root):
@@ -116,6 +138,10 @@ class AiJobs:
             status.update(device=device, reason="measured", detail=detail)
             return status, []
         if available:
+            blocked = face_blocker(self.root)
+            if blocked:
+                status.update(detail=blocked)
+                return status, []
             status.update(reason="pending")
             return status, [command(self.root, job)]
         return status, []

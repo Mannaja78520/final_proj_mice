@@ -9,7 +9,7 @@
 # At the end it looks again and says what is left. Your own work (projects, settings, photos, face database) is
 # copied to Documents\MICE-backup-<date> first. Works without Python, and when the install folder is already gone.
 # Options are environment variables set BEFORE the command:
-#   $env:MICE_ROOT = 'D:\Mice'     install folder to remove (default C:\Mice)
+#   $env:MICE_ROOT = 'D:\MICE'     install folder to remove (default C:\MICE)
 #   $env:MICE_DRY = '1'            only show the list, remove nothing
 #   $env:MICE_YES = '1'            do not ask
 #   $env:MICE_TOOLS = '1'          also remove Git, Python and the Visual C++ Runtime, when the MICE installer was
@@ -21,8 +21,8 @@
     $ProgressPreference = 'SilentlyContinue'
     try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 
-    $Root = [IO.Path]::GetFullPath($(if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\Mice' })).TrimEnd('\')
-    $Ours = Join-Path $Root 'mice_system'
+    $Root = [IO.Path]::GetFullPath($(if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\MICE' })).TrimEnd('\')
+    $Ours = Join-Path $Root 'MICE_system'
     $Manifest = if ($env:MICE_MANIFEST) { $env:MICE_MANIFEST } else { Join-Path $env:LOCALAPPDATA 'MICE\install_manifest.jsonl' }
     $Dry = $env:MICE_DRY -eq '1'
     $script:Done = @(); $script:Left = @(); $script:Backup = ''
@@ -96,7 +96,7 @@
         } else {                                             # the folder was there before MICE: only our own things inside it
             $out += @($mine | Where-Object { Test-Inside $_ })
             if (-not $mine.Count -or ($Rows | Where-Object { $_.kind -eq 'legacy' })) {    # installed before there was a list: the names come from its own settings
-                $names = @('mice_system', '.tools')
+                $names = @('MICE_system', '.tools')
                 $cfg = Join-Path $Ours 'config\install.json'
                 if (Test-Path -LiteralPath $cfg) {
                     foreach ($m in [regex]::Matches([IO.File]::ReadAllText($cfg), '"(?:folder|appFolder)"\s*:\s*"([^"./\\][^"/\\]*)')) { $names += $m.Groups[1].Value }

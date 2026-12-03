@@ -16,6 +16,7 @@
 - **Hub login:** the hub asks for its admin login on first use; see the Help page, topic Accounts.
 - **Reconize:** its first admin password is shown only once during the install, so the installer saves it in
   `C:\Mice\mice_system\.local\reconize_first_login.txt`.
+- **Photobooth:** the first login is `admin` / `admin123` (factory default). Change it in Photobooth Admin after the first sign-in.
 - **Logs:** `C:\Mice\mice_system\.local\logs\install.log` (the install) and `hub.log` (the hub, rotated, never grows without limit).
 - **Left running for days:** to come back after a power cut, also set Windows to sign in by itself and set the
   PC to switch on when the power returns (BIOS).
