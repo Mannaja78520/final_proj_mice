@@ -175,13 +175,14 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (39)
+## Checks that test it (40)
 
 - `check_ai_model_tiers`
 - `check_ai_status`
 - `check_ai_watch`
 - `check_ai_watch_lease`
 - `check_auto_dispatch`
+- `check_auto_merge_sweep`
 - `check_branch`
 - `check_changelog`
 - `check_designer_first`
@@ -217,4 +218,4 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_translate`
 - `check_vram_plan`
 
-Run them: `python qc/run_qc.py --no-build check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_branch check_changelog check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_fresh_resume check_handoff_first check_handoff_lease check_history check_installer check_livedoc check_local_panel check_memory check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas check_plan_live check_plan_owner check_plan_updates check_promote_ask check_qc_probe_integrity check_read_rules check_readme_routes check_robot_pose_lab check_root_tidy check_stale_build check_systems check_tidy_pc check_translate check_vram_plan`
+Run them: `python qc/run_qc.py --no-build check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_sweep check_branch check_changelog check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_fresh_resume check_handoff_first check_handoff_lease check_history check_installer check_livedoc check_local_panel check_memory check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas check_plan_live check_plan_owner check_plan_updates check_promote_ask check_qc_probe_integrity check_read_rules check_readme_routes check_robot_pose_lab check_root_tidy check_stale_build check_systems check_tidy_pc check_translate check_vram_plan`

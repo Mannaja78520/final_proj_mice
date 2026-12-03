@@ -2469,3 +2469,11 @@ Check: `check_batch_land` 15/15 on real throwaway git repos (records of both PRs
 Verdict: works on throwaway repos; the real proof is the next PC batch landing all four PRs.
 PC run land6 (2026-12-03 07:16Z): crashed on the first merge, `AttributeError: 'NoneType' object has no attribute 'encode'` in AutoResolve.settle (a text-mode `git show` of the Thai records returned None on Windows). Fixed: stage files read as bytes, git output read as UTF-8 with replace; check now uses a non-UTF-8 byte and an add/add file (16/16, sabotage of the text read caught).
 Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md stale after #335 + #340). batch_land now rebuilds every generated file after the merges (AI rules added to autoResolve.regenerate); check 17/17, sabotage of the refresh caught.
+
+## 2026-12-03 Auto-merge workflow: startup_failure on pull_request_target, timer sweep added
+
+- Setup: GitHub Actions run list for `.github/workflows/auto-merge.yml` (REST `actions/workflows/.../runs`), read from the cloud session.
+- Raw: pull_request_target runs: 54 success, then 45 startup_failure from 2026-12-03T03:48Z (0 jobs, no annotations); workflow_run runs still success; no `.github/` change on main in that window. PR #344 was merged by hand.
+- Fix: `schedule` every 10 min + `workflow_dispatch` sweep of open PRs labelled `auto-merge`, same gates (owner label, required checks green, head sha pinned); sweep never comments on a refused merge.
+- Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
+- Verdict: merge no longer depends on the failing event. Root cause of the startup_failure not yet found (Actions settings API blocked from the cloud; to read from the PC).

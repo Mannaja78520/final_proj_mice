@@ -246,6 +246,7 @@
                "tools/build_ai_rules.py", "docs/ai_rules/", "config/ai_model_tiers.json",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/memory.py", "tools/codex_dispatch.py", "HANDOFF.md", "handoff/"],
+     "checks": ["check_auto_merge_sweep"],
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",

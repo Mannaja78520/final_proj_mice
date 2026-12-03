@@ -33,6 +33,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* three batch runs in a row (2026-12-02/03) landed nothing: every PR appends to experiment-records.md and rebuilds CHANGELOG.md / docs/systems, so any two PRs 'conflicted', and GitHub could not merge the next PR after the first landed.
   - *Method:* config/batch_qc.json autoResolve unions append-only files and rebuilds generated ones (any other conflict still goes back to the owner); --apply lands good PRs one at a time (merge main into the PR, push, label, wait for the merge).
   - *Numbers:* check_batch_land 15/15 with real throwaway git repos; sabotage of each new part caught.
+- Auto-merge also sweeps every 10 minutes, so a PR is merged even when the PR event fails to start — `tools`
+  - *Problem:* from 2026-12-03 03:48 UTC every pull_request_target run of auto-merge ended in startup_failure (0 jobs), so labelled PRs such as #344 had to be merged by hand.
+  - *Method:* added a 10-minute schedule and a manual run that re-check every open PR labelled auto-merge with the same green-checks rule.
 
 ## 2026-12-02
 
