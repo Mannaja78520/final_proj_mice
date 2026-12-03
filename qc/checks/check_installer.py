@@ -200,6 +200,24 @@ def run(t):
     # ---- data files agree with the code -----------------------------------------------------------
     t.ok(set(base_cfg["steps"]) <= set(S.REGISTRY), "every step in config/install.json has a class", repr(set(base_cfg["steps"]) - set(S.REGISTRY)))
     t.ok(set(base_cfg["optionalSteps"]) <= set(base_cfg["steps"]), "optionalSteps are real steps")
+    # MICE in capitals, and an older mice_system checkout still finds its own root (names compare without case)
+    ps1 = (F.CODE / "install.ps1").read_text(encoding="utf-8")
+    t.ok(base_cfg["defaultRoot"] == "C:\\MICE" and base_cfg["ourFolder"] == "MICE_system", "the install folders are in capitals",
+         "%s %s" % (base_cfg["defaultRoot"], base_cfg["ourFolder"]))
+    t.ok("'C:\\MICE'" in ps1 and "'MICE_system'" in ps1 and "Rename-Cased $Root" in ps1,
+         "install.ps1 uses them and renames an older install", "")
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import install_mice
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as work:
+        old_tree = Path(work) / "mice_system"
+        (old_tree / "config").mkdir(parents=True)
+        for name in ("install.json", "install_text.json"):
+            shutil.copy(F.CODE / "config" / name, old_tree / "config" / name)
+        for extra in (F.CODE / "config").glob("*.json"):
+            shutil.copy(extra, old_tree / "config" / extra.name)
+        with patch.object(install_mice, "CODE", old_tree):
+            t.eq(str(install_mice.build([]).root), str(Path(work)), "an old-case folder keeps its own root")
     t.ok(set(texts["th"]) == set(texts["en"]), "Thai and English words have the same keys", repr(set(texts["th"]) ^ set(texts["en"])))
     src = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8") + \
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")
@@ -240,7 +258,7 @@ def run(t):
 
     def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None):
         root = box / name
-        ours = root / "mice_system"
+        ours = root / "MICE_system"
         (ours / "tools").mkdir(parents=True)
         shutil.copy(str(F.CODE / "requirements.txt"), str(ours / "requirements.txt"))
         for n in ("ollama_serve.py", "add_app.py"):
@@ -755,7 +773,7 @@ def run(t):
 
         # dry run changes nothing
         ctx, runner, dl, out = setup("dry", opt={"dry_run": True})
-        shutil.rmtree(str(ctx.root / "mice_system" / ".local"), ignore_errors=True)
+        shutil.rmtree(str(ctx.root / "MICE_system" / ".local"), ignore_errors=True)
         code = Installer(ctx).run()
         t.ok(code == 0 and not runner.cmds and not (ctx.local).exists(), "--dry-run only lists the steps")
 
