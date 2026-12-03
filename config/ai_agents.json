@@ -1,0 +1,172 @@
+{
+ "_why": "AI agent registry for lease-aware dispatch and cheap periodic pings (user 2026-12-02). Add a new AI = add one entry under agents and list its id in fallback_order; no code edit.",
+ "fallback_order": [
+  "claude",
+  "codex",
+  "gemini"
+ ],
+ "ping_interval_seconds": 300,
+ "ping_timeout_seconds": 30,
+ "ping_log": ".local/ai_watch/ping.log",
+ "unknown_reset_retry_minutes": 30,
+ "unclear_heartbeat_minutes": 20,
+ "unclear_cooldown_minutes": 15,
+ "lease_minutes": 45,
+ "prompts": {
+  "ping": "ok",
+  "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
+  "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
+  "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines."
+ },
+ "agents": {
+  "claude": {
+   "id": "claude",
+   "vendor": "claude",
+   "cli": "claude",
+   "models": {
+    "work": "opus",
+    "cheap": "haiku"
+   },
+   "ping": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "{cheap_model}",
+     "{prompt}"
+    ]
+   },
+   "dispatch": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "{work_model}",
+     "{prompt}"
+    ]
+   },
+   "ask_same": {
+    "argv": [
+     "claude",
+     "--resume",
+     "{conversation}",
+     "-p",
+     "--model",
+     "{cheap_model}",
+     "{prompt}"
+    ]
+   },
+   "limit_patterns": [
+    "hit your [a-zA-Z ]*limit",
+    "limit reached",
+    "usage limit",
+    "rate limit"
+   ]
+  },
+  "codex": {
+   "id": "codex",
+   "vendor": "gpt",
+   "cli": "codex",
+   "models": {
+    "work": "gpt-6.2-sol",
+    "cheap": "gpt-6-luna"
+   },
+   "ping": {
+    "argv": [
+     "codex",
+     "exec",
+     "--skip-git-repo-check",
+     "-m",
+     "{cheap_model}",
+     "-c",
+     "model_reasoning_effort=low",
+     "{prompt}"
+    ]
+   },
+   "dispatch": {
+    "argv": [
+     "{python}",
+     "tools/codex_dispatch.py",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--model",
+     "{work_model}",
+     "{prompt}"
+    ]
+   },
+   "ask_same": {
+    "argv": [
+     "codex",
+     "exec",
+     "--skip-git-repo-check",
+     "-m",
+     "{cheap_model}",
+     "-c",
+     "model_reasoning_effort=low",
+     "resume",
+     "{conversation}",
+     "{prompt}"
+    ]
+   },
+   "limit_patterns": [
+    "usage_limit_exceeded",
+    "hit your usage limit",
+    "usage limit"
+   ]
+  },
+  "gemini": {
+   "id": "gemini",
+   "vendor": "gemini",
+   "cli": "agy",
+   "models": {
+    "work": "gemini-4-neon-high",
+    "cheap": "gemini-4-hydrogen-low"
+   },
+   "ping": {
+    "argv": [
+     "agy",
+     "--model",
+     "{cheap_model}",
+     "--effort",
+     "low",
+     "-p",
+     "{prompt}"
+    ]
+   },
+   "dispatch": {
+    "argv": [
+     "{python}",
+     "tools/gemini_dispatch.py",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--model",
+     "{work_model}",
+     "{prompt}"
+    ]
+   },
+   "ask_same": {
+    "argv": [
+     "agy",
+     "-r",
+     "{conversation}",
+     "--model",
+     "{cheap_model}",
+     "--effort",
+     "low",
+     "-p",
+     "{prompt}"
+    ]
+   },
+   "limit_patterns": [
+    "RESOURCE_EXHAUSTED",
+    "[Qq]uota exceeded",
+    "exhausted your [a-z ]*quota",
+    "usage limit"
+   ]
+  }
+ }
+}

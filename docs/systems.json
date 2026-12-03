@@ -26,7 +26,7 @@
     {"id": "hub-resources", "summary": "Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, next-load Voice budgets and independent client display choices.",
      "files": ["main_python/resource_policy.py", "main_python/resource_hardware.py", "main_python/resource_settings.py", "main_python/hub_api_resources.py", "config/resource_policy.json", "main_python/ai_jobs.py", "config/ai_jobs.json", "config/hardware_profiles.json"],
      "names": ["/api/resources", "ResourcePolicy", "VoiceResources", "MiceResources"],
-     "checks": ["check_resource_policy*", "check_ai_jobs"], "depends": ["hub-auth"]},
+     "checks": ["check_resource_policy*", "check_ai_jobs", "check_health_fast"], "depends": ["hub-auth"]},
     {"id": "hub", "summary": "The hub program: HTTP server, the device routes (dev, modules, USB proxy, pairing, robot proxy), startup. Split into hub-* systems (A26-76, A26-93).",
      "files": ["main_python/main.py", "main_python/hub_compress.py", "main_python/hub_legacy.py", "main_python/app_window.py", "main_python/build_stamp.py",
                "main_python/partner_launch.py", "main_python/partner_version.py", "main_python/children.py", "main_python/stop_hub.bat", "config/children.json", "main_python/run_hub.*", "main_python/README.md",
@@ -156,8 +156,8 @@
      "depends": ["studio", "nong-sim"]},
 
     {"id": "ai-watch", "summary": "PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage limit, resumes the worker 1 minute after the reset, and on a weekly or far-away limit hands the open handoff/tasks to the next AI until they say done (tools/ai_watch.py, tools/limitwatch). Nothing else needs it.",
-     "files": ["tools/ai_watch.py", "tools/limitwatch/", "config/ai_watch.json"],
-     "checks": ["check_ai_watch"],
+     "files": ["tools/ai_watch.py", "tools/limitwatch/", "config/ai_watch.json", "config/ai_agents.json"],
+     "checks": ["check_ai_watch", "check_ai_watch_lease"],
      "depends": []},
 
     {"id": "app-voice", "summary": "Voice helper: speech in, answers, speech out.",
@@ -249,7 +249,7 @@
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
-     "files": ["tools/bench_*.py", "tools/rs485_test.py", "tools/bench/", "tools/make_app_shortcuts.py",
+     "files": ["tools/bench_*.py", "tools/rs485_test.py", "tools/lab_noncam.py", "tools/lab_tests/", "config/lab_noncam.json", "config/lab_tests.d/", "tools/bench/", "tools/make_app_shortcuts.py",
                "tools/build_exe.bat"],
      "depends": ["fw-core"]},
 

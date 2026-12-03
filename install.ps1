@@ -49,13 +49,33 @@
 
     try {
     Write-Host ''
+    # Elevate ONCE upfront if system tools (Git or VC++ Runtime) are missing, so the user clicks Yes only once.
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $needVc  = -not ((Test-Path "$env:SystemRoot\System32\msvcp140.dll") -and (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll"))
+    $needGit = -not (Get-Command git -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:ProgramFiles\Git\cmd\git.exe") -and -not (Test-Path "$Root\.tools\git\cmd\git.exe")
+    if (-not $isAdmin -and -not $env:MICE_NO_ELEVATE -and ($needVc -or $needGit)) {
+        Write-Host ([regex]::Unescape('  \u0e01\u0e33\u0e25\u0e31\u0e07\u0e02\u0e2d\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e1c\u0e39\u0e49\u0e14\u0e39\u0e41\u0e25\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 (\u0e01\u0e14 Yes \u0e23\u0e2d\u0e1a\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e19\u0e31\u0e49\u0e19\u0e08\u0e30\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e43\u0e2b\u0e49\u0e08\u0e19\u0e08\u0e1a)...'))
+        Write-Host '  Asking for administrator permission ONCE (press Yes once; everything else installs automatically)...'
+        $setEnv = "`$env:MICE_NO_ELEVATE='1'; `$env:MICE_ROOT='$($Root -replace "'","''")'; `$env:MICE_BRANCH='$($Branch -replace "'","''")';"
+        if ($env:MICE_PROFILE) { $setEnv += " `$env:MICE_PROFILE='$($env:MICE_PROFILE -replace "'","''")';" }
+        if ($env:MICE_ARGS)    { $setEnv += " `$env:MICE_ARGS='$($env:MICE_ARGS -replace "'","''")';" }
+        if ($env:MICE_LANG)    { $setEnv += " `$env:MICE_LANG='$($env:MICE_LANG -replace "'","''")';" }
+        $runCmd = if ($PSCommandPath -and (Test-Path $PSCommandPath)) { "& '$($PSCommandPath -replace "'","''")'" } else { "irm https://raw.githubusercontent.com/$Repo/$Branch/install.ps1 | iex" }
+        try {
+            $ep = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "$setEnv $runCmd")
+            return
+        } catch {
+            Write-Host '  (continuing without administrator permission)'
+        }
+    }
     Say 'intro'
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'This installer needs 64-bit Windows 10 or 11.' }
 
-    # 1. internet
+    # 1. internet + warm up Windows Root CA store via Schannel (a brand-new Windows 11 PC lazy-loads
+    #    Root CAs on first Schannel request; Python's OpenSSL cannot trigger that download itself)
     $online = $false
-    foreach ($u in 'https://github.com', 'https://www.python.org') {
-        try { Invoke-WebRequest -Uri $u -UseBasicParsing -Method Head -TimeoutSec 15 | Out-Null; $online = $true; break } catch { }
+    foreach ($u in 'https://github.com', 'https://www.python.org', 'https://pypi.org', 'https://ollama.com', 'https://huggingface.co', 'https://nodejs.org') {
+        try { Invoke-WebRequest -Uri $u -UseBasicParsing -Method Head -TimeoutSec 10 | Out-Null; $online = $true } catch { }
     }
     if (-not $online) { Say 'net'; return }
 
@@ -93,14 +113,23 @@
     }
     if (-not $git) { Say 'nogit' }
 
-    # 3. Python 3.10 - 3.13 (a newer one may lack wheels for the voice packages)
-    function Find-Python {
+    # 3. Python 3.13 preferred (Face_Regonize setup requires py -3.13; 3.10-3.12 fallback if 3.13 install fails)
+    function Find-Python([bool]$only313 = $false) {
         $cands = @()
-        foreach ($v in '3.13', '3.12', '3.11', '3.10') {
-            $py = Get-Command py -ErrorAction SilentlyContinue
-            if ($py) { try { $e = (& $py.Source "-$v" -c 'import sys;print(sys.executable)' 2>$null); if ($e) { $cands += $e } } catch { } }
+        $vers = if ($only313) { @('3.13') } else { @('3.13', '3.12', '3.11', '3.10') }
+        $dirs = if ($only313) { @('313') } else { @('313', '312', '311', '310') }
+        $pat  = if ($only313) { '^313$' } else { '^3(10|11|12|13)$' }
+        $pyCmd = Get-Command py -ErrorAction SilentlyContinue
+        $pyExe = if ($pyCmd) { $pyCmd.Source } else { $null }
+        if (-not $pyExe) {
+            foreach ($lp in "$env:LOCALAPPDATA\Programs\Python\Launcher\py.exe", "$env:SystemRoot\py.exe") {
+                if (Test-Path $lp) { $pyExe = $lp; break }
+            }
         }
-        foreach ($v in '313', '312', '311', '310') {
+        foreach ($v in $vers) {
+            if ($pyExe) { try { $e = (& $pyExe "-$v" -c 'import sys;print(sys.executable)' 2>$null); if ($e) { $cands += $e } } catch { } }
+        }
+        foreach ($v in $dirs) {
             $cands += "$env:LOCALAPPDATA\Programs\Python\Python$v\python.exe", "$env:ProgramFiles\Python$v\python.exe"
         }
         $c = Get-Command python -ErrorAction SilentlyContinue
@@ -110,35 +139,59 @@
             try {
                 # no double quotes inside the code: Windows PowerShell 5.1 strips them when it calls a program
                 $ver = (& $p -c 'import sys;print(sys.version_info[0]*100+sys.version_info[1])' 2>$null)
-                if ($ver -match '^3(10|11|12|13)$') { return $p }
+                if ($ver -match $pat) { return $p }
             } catch { }
         }
         return $null
     }
-    $python = Find-Python
+    $python = Find-Python $true
     if (-not $python) {
         Say 'tools' 'Python 3.13'
         if (Get-Command winget -ErrorAction SilentlyContinue) {
             try { Run-Quiet 'winget' @('install', '--id', 'Python.Python.3.13', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
-            Refresh-Path; $python = Find-Python
+            Refresh-Path; $python = Find-Python $true
         }
         if (-not $python) {
             $exe = Join-Path $env:TEMP 'python-installer.exe'
             Invoke-WebRequest -Uri $PyUrl -OutFile $exe -UseBasicParsing
             Run-Quiet $exe @('/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_launcher=1', 'Include_test=0', 'Shortcuts=0') | Out-Null
-            Refresh-Path; $python = Find-Python
+            Refresh-Path; $python = Find-Python $true
         }
     }
+    if (-not $python) { $python = Find-Python $false }
     if (-not $python) { Say 'nopy'; return }
 
-    # 4. the program itself
+    # 3b. Visual C++ Redistributable x64 (ctranslate2/faster-whisper and onnxruntime need msvcp140.dll + vcruntime140_1.dll on a fresh PC)
+    if (-not ((Test-Path "$env:SystemRoot\System32\msvcp140.dll") -and (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll"))) {
+        Say 'tools' 'Visual C++ Runtime'
+        $vcOk = $false
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            try { Run-Quiet 'winget' @('install', '--id', 'Microsoft.VCRedist.2015+.x64', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
+            $vcOk = (Test-Path "$env:SystemRoot\System32\msvcp140.dll") -and (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll")
+        }
+        if (-not $vcOk) {
+            try {
+                $vcExe = Join-Path $env:TEMP 'vc_redist.x64.exe'
+                Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vcExe -UseBasicParsing
+                Run-Quiet $vcExe @('/install', '/quiet', '/norestart') | Out-Null
+            } catch { }
+        }
+    }
+
+    # 4. the program itself (PowerShell 5.1 turns native stderr like git's "Cloning into..." into a crash under Stop)
     Say 'code'
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     if (Test-Path "$Ours\.git") {
-        if ($git) { try { & $git -C $Ours pull --ff-only | Out-Host } catch { Write-Host '  (could not update; using the copy that is here)' } }
+        if ($git) {
+            & $git -C $Ours pull --ff-only | Out-Host
+            if ($LASTEXITCODE -ne 0) { Write-Host '  (could not update; using the copy that is here)' }
+        }
     } elseif ($git) {
         & $git clone --depth 1 --branch $Branch "https://github.com/$Repo.git" $Ours | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
+        if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prevEap; throw 'git clone failed' }
     } else {
+        $ErrorActionPreference = $prevEap
         if (Test-Path "$Ours\tools\install_mice.py") {
             Write-Host '  (using the copy that is here)'
         } else {
@@ -150,6 +203,7 @@
             Move-Item -Path (Get-ChildItem $tmp | Select-Object -First 1).FullName -Destination $Ours
         }
     }
+    $ErrorActionPreference = $prevEap
     if (-not (Test-Path "$Ours\tools\install_mice.py")) { throw 'the program files are missing' }
 
     # 5. hand over
@@ -157,8 +211,13 @@
     $extra = @()
     if ($env:MICE_ARGS) { $extra = $env:MICE_ARGS -split '\s+' | Where-Object { $_ } }
     if ($git) { $env:Path = "$(Split-Path $git -Parent);$env:Path" }
+    $pyLauncherDir = "$env:LOCALAPPDATA\Programs\Python\Launcher"
+    if (Test-Path "$pyLauncherDir\py.exe") { $env:Path = "$pyLauncherDir;$env:Path" }
+    $ErrorActionPreference = 'Continue'
     & $python "$Ours\tools\install_mice.py" --root $Root @extra
-    if ($LASTEXITCODE -ne 0) { Say 'fail' }
+    $pyCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($pyCode -ne 0) { Say 'fail' }
     } catch {
         Write-Host ('  ' + $_.Exception.Message)
         Say 'fail'

@@ -1,0 +1,373 @@
+{
+ "_doc": "Everything tools/lab_noncam.py says or measures. New test: class in tools/lab_tests + entries here (tests, params, text).",
+ "hub": "http://127.0.0.1:8642",
+ "hubWaitS": 60,
+ "records": "docs/experiments/experiment-records.md",
+ "hubStart": [
+  {
+   "path": "dist/MiceHub.exe",
+   "cmd": "\"{path}\""
+  },
+  {
+   "path": "main_python/MiceHub.exe",
+   "cmd": "\"{path}\""
+  }
+ ],
+ "tests": {
+  "ota": {
+   "names": {
+    "th": "อัปเดตเฟิร์มแวร์ผ่าน WiFi (OTA)",
+    "en": "Firmware update over WiFi (OTA)"
+   },
+   "class": "tools.lab_tests.ota:OtaTest",
+   "needs": [
+    "hub",
+    "wifi board",
+    "image"
+   ]
+  },
+  "rs485": {
+   "names": {
+    "th": "บัส RS485 (ทุกบอร์ดตอบ ข้อความไม่เพี้ยน)",
+    "en": "RS485 bus (all boards answer, clean replies)"
+   },
+   "class": "tools.lab_tests.rs485:Rs485Test",
+   "needs": [
+    "hub",
+    "rs485 board"
+   ]
+  },
+  "mesh": {
+   "names": {
+    "th": "ระยะ ESP-NOW (เมช)",
+    "en": "ESP-NOW mesh range"
+   },
+   "class": "tools.lab_tests.mesh:MeshTest",
+   "needs": [
+    "hub",
+    "2 boards",
+    "tape measure"
+   ]
+  },
+  "gacha": {
+   "names": {
+    "th": "ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)",
+    "en": "Gachapon (spin / dispense / jam)"
+   },
+   "class": "tools.lab_tests.gacha:GachaTest",
+   "needs": [
+    "hub",
+    "gacha board"
+   ]
+  },
+  "dance": {
+   "names": {
+    "th": "ท่าเต้นกับเพลง (ไล่ความเร็ว)",
+    "en": "Dance with music (speed ladder)"
+   },
+   "class": "tools.lab_tests.dance:DanceTest",
+   "needs": [
+    "hub",
+    "nong on WiFi",
+    "a person at STOP"
+   ]
+  },
+  "tv": {
+   "names": {
+    "th": "Android TV (เวลา + อ่านชัด + รีโมท)",
+    "en": "Android TV (timing, legibility, remote)"
+   },
+   "class": "tools.lab_tests.tv:TvTest",
+   "needs": [
+    "hub",
+    "a TV"
+   ]
+  },
+  "netdrop": {
+   "names": {
+    "th": "เน็ตหลุดแล้วกลับมาเอง",
+    "en": "Network drop and self-recovery"
+   },
+   "class": "tools.lab_tests.netdrop:NetDropTest",
+   "needs": [
+    "hub",
+    "WiFi board",
+    "router/hotspot"
+   ]
+  }
+ },
+ "params": {
+  "ota": {
+   "type": "nong",
+   "user": "",
+   "password": "",
+   "buildCmd": "pio run -e mice_{type}",
+   "writeLimitS": 180,
+   "rebootLimitS": 60,
+   "cutAtPercent": 40
+  },
+  "rs485": {
+   "rounds": 5,
+   "censusRounds": 5,
+   "cmd": "INFO"
+  },
+  "mesh": {
+   "distancesM": [
+    1,
+    5,
+    10,
+    20,
+    30
+   ],
+   "pings": 10,
+   "passPercent": 80
+  },
+  "gacha": {
+   "dropValues": [
+    1,
+    2,
+    3
+   ],
+   "speeds": [
+    500,
+    700,
+    900
+   ],
+   "settleLimitS": 30
+  },
+  "dance": {
+   "files": [
+    "bench-check.yaml",
+    "LhongMarePing.show.yaml",
+    "ccl_v5_p000.yaml"
+   ],
+   "capsDps": [
+    60,
+    90,
+    180,
+    270,
+    0
+   ],
+   "playLimitS": 300
+  },
+  "tv": {
+   "page": "/app/tv/",
+   "port": 8642,
+   "loads": 10,
+   "pings": 20,
+   "loadP95Ms": 800,
+   "cmdP95Ms": 500
+  },
+  "netdrop": {
+   "detectLimitS": 60,
+   "recoverLimitS": 120,
+   "cmdTimeoutS": 10
+  }
+ },
+ "text": {
+  "prompt.enter": {
+   "th": "[กด Enter เมื่อเสร็จ]",
+   "en": "[press Enter when done]"
+  },
+  "prompt.yn": {
+   "th": "[y = ใช่ / n = ไม่]",
+   "en": "[y = yes / n = no]"
+  },
+  "prompt.num": {
+   "th": "[พิมพ์ตัวเลข]",
+   "en": "[type a number]"
+  },
+  "pick.board": {
+   "th": "เลือกบอร์ดหมายเลขไหน?",
+   "en": "Which board number?"
+  },
+  "need.hub": {
+   "th": "ฮับทำงานอยู่",
+   "en": "Hub is running"
+  },
+  "need.hub.no": {
+   "th": "ฮับไม่ตอบ – เปิด MICE Hub ก่อน (ถ้ามี MiceHub.exe สคริปต์จะเปิดให้เอง)",
+   "en": "Hub is not answering - start MICE Hub (the script starts MiceHub.exe if it can)"
+  },
+  "need.login": {
+   "th": "ล็อกอินฮับได้",
+   "en": "Hub login works"
+  },
+  "need.login.no": {
+   "th": "ล็อกอินฮับไม่ได้ – รหัสผ่านถูกเปลี่ยน? ใช้ tools/hub_reset_password.py",
+   "en": "Cannot log in - password changed? use tools/hub_reset_password.py"
+  },
+  "pre.fixing": {
+   "th": "กำลังแก้ให้อัตโนมัติ",
+   "en": "fixing it for you"
+  },
+  "pre.blocked": {
+   "th": "เริ่มไม่ได้ ขาด:",
+   "en": "Cannot start, missing:"
+  },
+  "menu.pick": {
+   "th": "เลือกเลขทดสอบ (เว้นว่าง/all = ทั้งหมด):",
+   "en": "Pick test numbers (empty/all = everything):"
+  },
+  "run.stopped": {
+   "th": "หยุดโดยผู้ใช้ – บันทึกเท่าที่ได้",
+   "en": "Stopped by the user - saving what we have"
+  },
+  "ota.need.image.label": {
+   "th": "มีไฟล์เฟิร์มแวร์พร้อมอัปเดต",
+   "en": "Firmware image ready"
+  },
+  "ota.need.image": {
+   "th": "ยังไม่ได้ build เฟิร์มแวร์ {type} (pio run -e mice_{type}) – สคริปต์จะ build ให้เอง",
+   "en": "No {type} firmware built (pio run -e mice_{type}) - the script builds it"
+  },
+  "ota.need.board.label": {
+   "th": "มีบอร์ดบน WiFi",
+   "en": "A board is on WiFi"
+  },
+  "ota.need.board": {
+   "th": "ไม่เจอบอร์ด {type} บน WiFi – เสียบไฟ รอ 30 วิ แล้วลองใหม่ (ฮอตสปอต manny เปิดอยู่ไหม)",
+   "en": "No {type} board on WiFi - power it, wait 30 s, retry (is hotspot 'manny' on?)"
+  },
+  "ota.go": {
+   "th": "อัปเดตเฟิร์มแวร์ผ่าน WiFi ตอนนี้ (ประมาณ 1 นาที) อย่าถอดไฟ",
+   "en": "Updating firmware over WiFi now (about a minute). Do not unplug."
+  },
+  "ota.cut.ask": {
+   "th": "ทดสอบไฟดับกลางอัปเดตด้วยไหม? (ไม่บังคับ บอร์ดควรบูตเฟิร์มแวร์เก่าได้)",
+   "en": "Also test power cut mid-update? (optional; board should boot the old firmware)"
+  },
+  "ota.cut.pull": {
+   "th": "เมื่อพร้อม กด Enter แล้ว ถอดไฟบอร์ดทันทีที่ขึ้นว่าเขียนไปครึ่งทาง",
+   "en": "Press Enter, then pull the board's power as soon as it is half written"
+  },
+  "ota.cut.plug": {
+   "th": "เสียบไฟกลับ แล้วกด Enter",
+   "en": "Plug power back, then press Enter"
+  },
+  "rs485.need.board.label": {
+   "th": "เห็นบอร์ดบน RS485",
+   "en": "Boards seen on RS485"
+  },
+  "rs485.need.board": {
+   "th": "ไม่เห็นบอร์ดบน RS485 – เช็กสายคู่ A/B, กราวด์ร่วม, ไฟบอร์ด, ตัวแปลง USB-RS485 (COM21)",
+   "en": "No RS485 boards - check A/B pair, common ground, board power, USB-RS485 adapter (COM21)"
+  },
+  "rs485.go": {
+   "th": "วัดบัส RS485: {n} บอร์ด × {rounds} รอบ (ไม่ต้องทำอะไร)",
+   "en": "Measuring RS485: {n} boards x {rounds} rounds (nothing to do)"
+  },
+  "mesh.need.two.label": {
+   "th": "มีบอร์ดอย่างน้อย 2 ตัวที่ฮับเห็น",
+   "en": "At least 2 boards visible"
+  },
+  "mesh.need.two": {
+   "th": "ต้องมีบอร์ด 2 ตัวเสียบ USB/WiFi ให้ฮับเห็น (A คุมจากฮับ, B จะถูกหิ้วไปไกล)",
+   "en": "Need 2 boards the hub sees (A stays at the PC, B is carried away)"
+  },
+  "mesh.move": {
+   "th": "หิ้วบอร์ด B ไปยืนห่างบอร์ด A {m} เมตร (วัดด้วยตลับเมตร) แล้วกด Enter",
+   "en": "Carry board B {m} m from board A (tape measure), then press Enter"
+  },
+  "mesh.lost": {
+   "th": "สัญญาณขาดแล้ว หยุดเพิ่มระยะ",
+   "en": "Signal lost, no further distances"
+  },
+  "mesh.back": {
+   "th": "หิ้วบอร์ด B กลับมาใกล้ A แล้วกด Enter (จะปิดเมชให้)",
+   "en": "Bring B back next to A, press Enter (mesh gets switched off)"
+  },
+  "gacha.need.board.label": {
+   "th": "เห็นบอร์ดตู้กาชาปอง",
+   "en": "Gachapon board seen"
+  },
+  "gacha.need.board": {
+   "th": "ไม่เห็นบอร์ดกาชาปอง – เสียบไฟ/USB มอเตอร์ 25/26 ฮอลล์ GPIO33 (ถ้ายังไม่ flash: ใช้ปุ่ม Flash ในฮับ ชนิด gacha)",
+   "en": "No gachapon board - power/USB, motor 25/26, hall GPIO33 (not flashed yet: hub Flash button, type gacha)"
+  },
+  "gacha.spin.ask": {
+   "th": "ตู้หมุนไป 1 ช่อง (ได้ยิน/เห็นมอเตอร์หมุน) ใช่ไหม?",
+   "en": "Did the wheel turn one pocket (heard/seen)?"
+  },
+  "gacha.fell.ask": {
+   "th": "ตั้ง drop={n}: ลูกบอลหล่นออกมา 1 ลูกใช่ไหม?",
+   "en": "drop={n}: did exactly one ball fall out?"
+  },
+  "gacha.jam.ask": {
+   "th": "ทดสอบ jam ด้วยไหม? (ใช้มือจับล้อหยุดไว้ ไม่บังคับ)",
+   "en": "Test a jam? (hold the wheel by hand, optional)"
+  },
+  "gacha.jam.hold": {
+   "th": "กด Enter แล้วจับล้อไว้ ~3 วินาที",
+   "en": "Press Enter, then hold the wheel ~3 s"
+  },
+  "dance.need.board.label": {
+   "th": "มีหุ่น nong บน WiFi",
+   "en": "A nong on WiFi"
+  },
+  "dance.need.board": {
+   "th": "ไม่เจอหุ่น nong บน WiFi (ฮอตสปอต manny)",
+   "en": "No nong on WiFi (hotspot 'manny')"
+  },
+  "dance.need.file.label": {
+   "th": "มีไฟล์ท่าเต้นบน SD ของหุ่น",
+   "en": "A dance file on the robot's SD"
+  },
+  "dance.need.file": {
+   "th": "ไม่มีไฟล์ใน /moves ของหุ่น (ต้องมีอย่างน้อยหนึ่งใน: {files}) – ส่งจาก Studio ก่อน",
+   "en": "None of {files} in the robot's /moves - send one from Studio first"
+  },
+  "dance.safety": {
+   "th": "มือจับปุ่ม STOP (Studio หรือพิมพ์ STOP) ตลอด เริ่มช้าไปเร็ว หยุดที่ครั้งแรกที่ชน/ดัง/ไฟตก แล้วกด Enter",
+   "en": "Hand on STOP (Studio or type STOP) the whole time. Slow to fast; stop at the first knock/buzz/brown-out. Press Enter"
+  },
+  "dance.rung": {
+   "th": "--- ความเร็วสูงสุดช่วงเพลง {cap} องศา/วินาที ---",
+   "en": "--- music speed cap {cap} deg/s ---"
+  },
+  "dance.knock.ask": {
+   "th": "รอบนี้ชน/ดัง/ไฟตกไหม?",
+   "en": "Any knock/buzz/brown-out this round?"
+  },
+  "tv.need.page.label": {
+   "th": "หน้า TV Remote ตอบ",
+   "en": "TV Remote page answers"
+  },
+  "tv.need.page": {
+   "th": "หน้า /app/tv/ ไม่ตอบ – ฮับรุ่นเก่า? ลองสร้างฮับใหม่ python tools/systems.py build",
+   "en": "/app/tv/ not answering - old hub? rebuild"
+  },
+  "tv.open": {
+   "th": "เปิดบน Android TV ที่ {url} (เครื่องเดียวกับ WiFi) แล้วกดปุ่ม Play จากรีโมททีวี",
+   "en": "Open {url} on the Android TV (same WiFi) and press Play with the TV remote"
+  },
+  "tv.press.ask": {
+   "th": "จากกดปุ่มบนทีวี ถึงหุ่นเริ่มขยับ ประมาณกี่วินาที? (กะด้วยตา)",
+   "en": "Seconds from the TV button to the robot moving (by eye)?"
+  },
+  "tv.read.ask": {
+   "th": "ยืนห่างทีวี 3 เมตร อ่านตัวหนังสืออ่านออกไหม?",
+   "en": "From 3 m, can you read the text?"
+  },
+  "tv.remote.ask": {
+   "th": "ใช้รีโมททีวีอย่างเดียว (ลูกศร + OK) ครบทุกปุ่มไหม?",
+   "en": "Does everything work with the TV remote only (arrows + OK)?"
+  },
+  "netdrop.need.board.label": {
+   "th": "มีบอร์ดบน WiFi",
+   "en": "A board on WiFi"
+  },
+  "netdrop.need.board": {
+   "th": "ไม่เจอบอร์ดบน WiFi",
+   "en": "No board on WiFi"
+  },
+  "netdrop.off": {
+   "th": "ปิดฮอตสปอต/ถอดปลั๊ก router ตอนนี้ แล้วกด Enter ทันที",
+   "en": "Turn off the hotspot / unplug the router NOW, then press Enter at once"
+  },
+  "netdrop.on": {
+   "th": "เปิดฮอตสปอต/เสียบ router กลับ แล้วกด Enter ทันที (อย่ารีสตาร์ตบอร์ด)",
+   "en": "Turn it back on, press Enter at once (do not restart the board)"
+  }
+ }
+}
