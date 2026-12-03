@@ -89,7 +89,7 @@ def run(t):
     got, seen = ask([("completed", "failure")], red)
     t.ok(got is False and "- a / b" in seen, "red run: FAIL, and only the failing line is shown", seen)
     t.eq(ask([("completed", "failure")], "pip: no network")[0], None, "a machine that broke before QC is no verdict")
-    t.eq(ask([("completed", "cancelled")])[0], None, "a cancelled run is no verdict")
+    t.eq(ask([("completed", "cancelled")], red)[0], None, "a cancelled run is no verdict")
     t.eq(ask([("completed", "success", "b" * 40)])[0], None, "a green run of another commit is no verdict")
     t.eq(ask([None])[0], None, "no answer at all is no verdict")
     t.eq(ask([("completed", "success")], push=1)[0], None, "a refused push is no verdict")
