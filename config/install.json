@@ -13,14 +13,14 @@
 
   // Order the steps run in. Each name is a class in tools/installer/steps.py.
   // A step first looks at the disk, so a finished one is skipped (safe to re-run).
-  "steps": ["preflight", "hardware", "node", "python_env", "optional_packages", "ollama", "models",
+  "steps": ["preflight", "hardware", "node", "ffmpeg", "python_env", "optional_packages", "ollama", "models",
             "speech_model", "friend_apps", "launchers", "keep_awake", "autostart", "first_start"],
   // These only warn when they fail: the hub is still installed and usable without them.
   // a step that ends with one of these words is shown as "already installed (checked)", not as skipped (user 2026-12-02: "skipped" read as "not done")
   "haveKeys": ["skip_have", "skip_done"],
   "warnKeys": ["skip_none"],           // ended without doing the work (no friend app could be installed): shown as a warning
   "optionalAskSeconds": 30,   // the add-on checklist waits this long for a key, then takes the recommended ones (unattended installs)
-  "optionalSteps": ["optional_packages", "friend_apps", "launchers", "keep_awake", "autostart"],
+  "optionalSteps": ["ffmpeg", "optional_packages", "friend_apps", "launchers", "keep_awake", "autostart"],
 
   // Where every download comes from. Pinned where a version matters.
   "downloads": {
