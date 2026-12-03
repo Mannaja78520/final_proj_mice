@@ -121,6 +121,8 @@ Claim quiet window for one 15-second isolated CPU MICE transcription smoke test 
 
 - Real audio: rehash 30/30 with size/mtime; 30 clips extracted to 354 hashed segments (5090.45 s). Computed 18 camera-pair plus 6 song-reference candidates and checked 3 fixed windows each. มช.รำลึก 2122 vs song weak/ambiguous (0.134 peak, 0.004 margin; windows -0.011/0.109/0.098). None accepted without further verification; no speech or pose run yet.
 
+- Segment windows now estimate video time from stream offset plus cumulative measured decoded durations, instead of n*15; source PTS gaps and word timestamps remain unverified. Batch code participates in its own output fingerprint to prevent stale timing reuse.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
