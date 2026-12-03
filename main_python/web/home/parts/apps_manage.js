@@ -44,11 +44,13 @@ class MiceAppsManager {
     return row;
   }
   async ask(path, body, good, opts) {
-    this.say.loading('กำลังทำ…');
     const ans = await Mice.Api.post(path, body, opts);
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return ans; }
     this.say.from(ans, good);
-    if (ans.ok) { this.draw(ans.data.list); if (window.miceTools) window.miceTools.load(); }
+    if (ans.ok) {
+      this.draw(ans.data.list);
+      if (path !== '/api/extensions/guest' && window.miceTools) window.miceTools.load();
+    }
     return ans;
   }
   add(folder) {

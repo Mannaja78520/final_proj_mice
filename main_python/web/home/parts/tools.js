@@ -3,7 +3,7 @@ function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){
 
 // Both launchers use the registry's order and metadata; no second app catalog.
 class MiceToolsManager {
-  constructor() { this.revision = 0; }
+  constructor() { this.revision = 0; this.lastKey = ''; }
   boxes() { return Array.from(document.querySelectorAll('.js-tools')); }
   destination(app) {
     if (!app || typeof app.path !== 'string' || !app.path.trim())
@@ -97,7 +97,8 @@ class MiceToolsManager {
   async load(focusBox) {
     const revision = ++this.revision;
     const keepFocus = focusBox && focusBox.contains(document.activeElement);
-    this.state('loading', 'กำลังโหลดเครื่องมือ…');
+    // Only show the loading placeholder on initial empty paint; never wipe rendered cards on refresh (prevents flicker/CLS).
+    if (!this.lastKey) this.state('loading', 'กำลังโหลดเครื่องมือ…');
     try {
       const result = await Mice.Api.get('/api/apps');
       if (revision !== this.revision) return;
@@ -106,11 +107,15 @@ class MiceToolsManager {
         throw new Error(result.says || (data && data.error) || 'invalid app registry response');
       // Validate every destination before drawing either list. Malformed is not empty.
       data.apps.forEach(app => this.destination(app));
+      const key = JSON.stringify(data.apps.map(a => [a.id, a.name, a.blurb, a.path, a.image, !!a.tech, !!a.web]));
+      if (key === this.lastKey) return;
+      this.lastKey = key;
       if (!data.apps.length)
         this.state('empty', 'ยังไม่มีเครื่องมือในรายการ เพิ่มเครื่องมือแล้วลองอีกครั้ง');
       else this.boxes().forEach(box => this.render(box, data.apps));
     } catch (error) {
       if (revision !== this.revision) return;
+      this.lastKey = '';
       this.state('error', 'โหลดรายการเครื่องมือไม่ได้ ตรวจว่า Hub ยังทำงานอยู่ แล้วลองอีกครั้ง',
         String(error.message || error) + (window.HUB_BUILT ? ' — hub build ' + window.HUB_BUILT : ''));
     }
