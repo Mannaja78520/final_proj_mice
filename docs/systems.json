@@ -157,7 +157,7 @@
 
     {"id": "ai-watch", "summary": "PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage limit, resumes the worker 1 minute after the reset, and on a weekly or far-away limit hands the open handoff/tasks to the next AI until they say done (tools/ai_watch.py, tools/limitwatch). Nothing else needs it.",
      "files": ["tools/ai_watch.py", "tools/limitwatch/", "config/ai_watch.json", "config/ai_agents.json"],
-     "checks": ["check_ai_watch", "check_ai_watch_lease"],
+     "checks": ["check_ai_watch", "check_ai_watch_lease", "check_fresh_resume", "check_auto_dispatch"],
      "depends": []},
 
     {"id": "app-voice", "summary": "Voice helper: speech in, answers, speech out.",

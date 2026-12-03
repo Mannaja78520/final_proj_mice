@@ -124,6 +124,8 @@ class Watcher:
             self.pinger.tick(now)
         if self.dispatcher:
             self.dispatcher.tick(now)
+            # No human in the loop: a free AI takes the next unclaimed task (lease_dispatch.auto_dispatch).
+            self.dispatcher.auto_dispatch(now)
         self.save()
 
     # ---- decide ---------------------------------------------------------------

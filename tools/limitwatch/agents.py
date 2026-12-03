@@ -88,6 +88,27 @@ class AgentRegistry:
         return int(self.cfg.get("unknown_reset_retry_minutes", 30))
 
     @property
+    def auto_dispatch(self):
+        return bool(self.cfg.get("auto_dispatch", True))
+
+    @property
+    def tiers(self):
+        return tuple(self.cfg.get("tiers", ("simple", "hard")))
+
+    @property
+    def default_tier(self):
+        return self.cfg.get("default_tier", "simple")
+
+    def max_parallel(self, agent_id):
+        spec = self.agents.get(agent_id) or {}
+        return int(spec.get("max_parallel", self.cfg.get("max_parallel", 3)))
+
+    def tier_model(self, agent_id, tier):
+        """Model for a tier where the CLI takes --model (Claude); codex/gemini read --tier themselves."""
+        spec = self.agents.get(agent_id) or {}
+        return (spec.get("tier_models") or {}).get(tier) or spec.get("models", {}).get("work", "")
+
+    @property
     def fresh_resume(self):
         return bool(self.cfg.get("fresh_resume", True))
 

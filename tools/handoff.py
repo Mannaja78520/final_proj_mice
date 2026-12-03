@@ -4,6 +4,7 @@
     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
+    python tools/handoff.py queue <name> [simple|hard]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
@@ -101,6 +102,21 @@ def cmd_take(name, agent):
     text = set_field(set_field(text, "Owner", agent), "Updated", now())
     write(path, text)
     print("%s owned by %s" % (_shown(path), agent))
+
+
+def cmd_queue(name, tier="simple"):
+    """Queue: auto = the watchdog (tools/ai_watch.py auto-dispatch) starts it on the next free AI.
+
+    Explicit, because handoff/tasks/ holds ~90 old unfinished files (2026-12-03) that
+    nobody wants restarted; only queued tasks are started without a person.
+    """
+    if tier not in ("simple", "hard"):
+        sys.exit("tier must be simple or hard")
+    path = task_path(name)
+    text = path.read_text(encoding="utf-8")
+    text = set_field(set_field(set_field(text, "Queue", "auto"), "Tier", tier), "Updated", now())
+    write(path, text)
+    print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
 
 
 def cmd_done(name):
@@ -212,6 +228,8 @@ def main(argv):
         cmd_new(*rest)
     elif act == "take" and len(rest) == 2:
         cmd_take(*rest)
+    elif act == "queue" and len(rest) in (1, 2):
+        cmd_queue(*rest)
     elif act == "done" and len(rest) == 1:
         cmd_done(*rest)
     else:

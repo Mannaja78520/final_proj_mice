@@ -2453,3 +2453,10 @@ Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34
 - Old (resumed transcript): 83,974 chars (~20,993 tokens).
 - New (board line + task file + `tools/ai_brief.txt`): 8,209 chars (~2,052 tokens).
 - Verdict: 90.2% input-token reduction (~10.2x smaller) on resume.
+
+## 2026-12-03 - Auto-dispatch with no human (simulated limit reset)
+
+Setup: cloud container, fakes only (clock, ping state, Popen, git, pid liveness); `qc/checks/check_auto_dispatch.py`. Five task files: hard / simple / default-tier queued tasks, one done, one under another AI's live lease, one old unqueued file. Codex limited until 21:46, Gemini and Claude limited for 5 h, Codex max_parallel 1.
+Raw: before reset 0 launches; reset +1 min -> 1 launch (`codex_dispatch.py --tier hard`, task file in a fresh prompt, lease claimed first); same minute again -> 0 (cap); job ends -> next task `--tier simple`; next -> default tier `simple`; then 0 (nothing queued left). Done / live-lease / unqueued old tasks: 0 launches. Human actions: 0. QC 16/16; sabotage 6/6 caught (watchdog not wired, tier ignored, no cap, no lease claim, finished job never frees the AI, Queue guard removed).
+Finding: on main, 88 of 93 handoff/tasks files are unfinished with no live lease, so a dispatcher without an explicit `Queue: auto` marker would have started old work. Only queued tasks start.
+Verdict: works against fakes. Real check: the next real Codex/Gemini limit reset on the PC (watch `.local/ai_watch/events.log` for AUTO_DISPATCH).
