@@ -38,3 +38,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## 2026-12-03 state (claude, NUC thread)
+- Done (commit efdcc46c + follow-up): customer show mode on PR 353's /guest/ (main_python/show_mode.py, guest page th/en/zh/ja, /admin), STT retry fix, tools/cam_day.py, face autotest picks the fastest device pair.
+- QC: extensions/stt_openvino/changelog/language/visual_language/systems 661 passed 0 failed; sabotage 3/3 caught. Full QC not run.
+- Facts: NUC face verdict det=GPU rec=NPU; Thai STT verdict GPU beam 5; Face_Regonize main has NO OpenVINO hook, so Reconize still runs on CPU.
+## Next
+1. Open PR; after the laptop's web-fix thread lands, merge main and re-test every app x entry route on the NUC.
