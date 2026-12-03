@@ -2474,3 +2474,9 @@ Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026
 - Apps opened: Studio, Voice, TV, Gacha, AI work (login), Cameras (none connected), Help, All-Jao (page + game), APOE card, Reconize login, Photobooth health 200 after pointing the card back at Photobooth/Main/app; booth screen says "not paired" until paired on this PC.
 - Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
 
+
+## 2026-12-04 NUC every model on every chip (average, lowest, highest)
+- Setup: Core Ultra 7 155H, one job at a time. `2026-12-03_nuc/bench_all.py <MICE> face stt llm`, then `plot_all.py`.
+- Raw: `2026-12-03_nuc/nuc_bench.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
+- Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
+- Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
