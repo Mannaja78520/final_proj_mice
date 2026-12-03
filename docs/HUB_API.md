@@ -69,6 +69,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/gestures` | - | - | hub_api_studio.py |
 | GET | `/api/help/apps` | - | - | hub_api_help.py |
 | GET | `/api/hubs` | - | force | hub_api_studio.py |
+| GET | `/api/lifecycle` | - | - | hub_api_support.py |
 | GET | `/api/list` | studio: | deep, kind | hub_api_studio.py |
 | GET | `/api/load` | - | name | hub_api_studio.py |
 | GET | `/api/loadseq` | - | name | hub_api_studio.py |

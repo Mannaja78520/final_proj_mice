@@ -5,6 +5,7 @@ SupportRoutes, and api() asks it before carrying on down its own chain. Names
 that live in main.py are read late through _hub, so a check that swaps
 main.<name> reaches this code too.
 """
+import hub_lifecycle
 import json
 import report_images
 import socket
@@ -21,8 +22,31 @@ def bind(hub):
     _hub = hub
 
 
+def lifecycle():
+    """Stop / update of this install (hub_lifecycle.py); made late so a check that swaps main.PORT reaches it."""
+    from pathlib import Path
+    return hub_lifecycle.Lifecycle(Path(_hub.__file__).resolve().parent.parent, _hub.PORT)
+
+
 class SupportRoutes:
     def api_support(self, method, path, q):
+        if path == "/api/lifecycle":
+            return self.send_json(lifecycle().state())
+        if path in ("/api/lifecycle/stop", "/api/lifecycle/update"):
+            # Like /api/quit: only from this PC itself and by our own page, so a phone on the WiFi cannot stop or
+            # replace the venue's hub.
+            if method != "POST" or not (_hub.is_self(self.client_address[0]) and self.origin_is_hub()):
+                self.drain()
+                return self.send_err("this is only possible from the hub's own PC", 403)
+            self.drain()
+            life = lifecycle()
+            if path.endswith("/update"):
+                ok = life.update()
+            else:
+                ok = life.state()["canStop"]
+                if ok:                                           # answer first: the stop ends the hub that is answering
+                    threading.Timer(1.0, life.stop).start()
+            return self.send_json({"ok": ok})
         if path == "/api/app/version":
             me = _hub.app_here()
             if not me:

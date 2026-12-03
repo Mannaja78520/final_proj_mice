@@ -147,6 +147,47 @@ def job_peak_memory_gb():
         return None
 
 
+def job_current_memory_gb():
+    """Current committed memory across all processes in this QC job, in GB (Windows)."""
+    if os.name != "nt" or _JOB[0] is None:
+        return None
+    try:
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        class _Pmc(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        k32.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+        k32.K32GetProcessMemoryInfo.restype = wintypes.BOOL
+
+        total = 0
+        for pid in job_pids():
+            if pid <= 0:
+                continue
+            h = k32.OpenProcess(0x0400 | 0x0010, False, int(pid))
+            if not h:
+                continue
+            try:
+                pmc = _Pmc()
+                pmc.cb = ctypes.sizeof(pmc)
+                if k32.K32GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb):
+                    total += pmc.PagefileUsage
+            finally:
+                k32.CloseHandle(h)
+        return total / 2 ** 30
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def job_pids():
     """Process ids in this runner's job object (the runner, pool children, Edge ...)."""
     if os.name != "nt" or _JOB[0] is None:
@@ -155,13 +196,18 @@ def job_pids():
         from ctypes import wintypes
         k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         n = 4096
-        buf = (ctypes.c_size_t * (n + 2))()
+
+        class _PidList(ctypes.Structure):
+            _fields_ = [("assigned", wintypes.DWORD),
+                        ("count", wintypes.DWORD),
+                        ("pids", ctypes.c_size_t * n)]
+        buf = _PidList()
         k32.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
                                                   wintypes.DWORD, ctypes.c_void_p]
-        if not k32.QueryInformationJobObject(_JOB[0], 3, buf, ctypes.sizeof(buf), None):
+        if not k32.QueryInformationJobObject(_JOB[0], 3, ctypes.byref(buf), ctypes.sizeof(buf), None):
             return []
-        got = min(int(buf[1]), n)                      # NumberOfProcessIdsInList
-        return [int(buf[2 + i]) for i in range(got)]
+        got = min(int(buf.count), n)                   # NumberOfProcessIdsInList
+        return [int(buf.pids[i]) for i in range(got)]
     except Exception:                                  # noqa: BLE001
         return []
 

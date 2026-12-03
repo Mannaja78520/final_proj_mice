@@ -38,6 +38,7 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 | `.gitignore` | what git never keeps |
 | `.qc-receipt.json` | this PC's last green QC (git-ignored) |
 | `AGENTS.md` | Codex/GPT's rules |
+| `AI_RULES.md` | the one shared rule file for every AI (generated) |
 | `CLAUDE.md` | Claude's short rules (read on every turn) |
 | `GEMINI.md` | Gemini's rules |
 | `HANDOFF.md` | first file any AI reads: rules, where things are, how to hand off |

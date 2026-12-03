@@ -43,8 +43,54 @@ def classify_adapters(names, table=None):
     return out
 
 
-def windows_devices():
-    """Read present Windows display and accelerator PnP records, with their drivers."""
+class DeviceCache:
+    """Windows device rows, kept in memory and on disk so no request waits for PowerShell.
+
+    The PnP + signed-driver query takes ~7 s on the PC (2026-12-02) and ran inside
+    Brain.health() via Capabilities, so health took 7.34 s and the hub dropped the
+    socket (WinError 10053). Drivers rarely change: one read per `inventoryCacheSeconds`.
+    wait=False (status paths) returns the last rows at once and refreshes in the background.
+    """
+
+    def __init__(self, read, path, ttl, clock=time.time):
+        self.read, self.path, self.ttl, self.clock = read, Path(path), float(ttl), clock
+        self._lock = threading.Lock()
+        self._rows, self._at, self._busy = None, float("-inf"), False
+
+    def _load_disk(self):
+        try:
+            saved = json.loads(self.path.read_text(encoding="utf-8"))
+            self._rows, self._at = list(saved["rows"]), float(saved["at"])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def _refresh(self):
+        rows = self.read()
+        with self._lock:
+            self._rows, self._at, self._busy = rows, self.clock(), False
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps({"at": self._at, "rows": rows}), encoding="utf-8")
+        except OSError:
+            pass
+        return rows
+
+    def rows(self, wait=True):
+        with self._lock:
+            if self._rows is None:
+                self._load_disk()
+            if self._rows is not None and self.clock() - self._at < self.ttl:
+                return self._rows
+            if not wait:
+                if not self._busy:
+                    self._busy = True
+                    threading.Thread(target=self._refresh, daemon=True, name="device-cache").start()
+                return self._rows or []
+        return self._refresh()
+
+
+def _read_windows_devices():
+    """Read present Windows display and accelerator PnP records, with their drivers (slow)."""
     if os.name != "nt":
         return []
     try:
@@ -65,10 +111,19 @@ def windows_devices():
         return []
 
 
-def inventory(rows=None, cuda_visible=None, table=None):
+DEVICES = DeviceCache(_read_windows_devices, CONFIG.parent / ".local" / "hardware" / "devices.json",
+                      load_vendors().get("inventoryCacheSeconds", 3600))
+
+
+def windows_devices(wait=True):
+    """Cached Windows device rows; wait=False never blocks (status and health paths)."""
+    return DEVICES.rows(wait=wait)
+
+
+def inventory(rows=None, cuda_visible=None, table=None, wait=True):
     """Shared hardware labels used by install, benchmarking and status."""
     table = table or load_vendors()
-    rows = windows_devices() if rows is None else rows
+    rows = windows_devices(wait=wait) if rows is None else rows
     adapters = []
     for row in rows:
         name = row.get("DeviceName") or ""
@@ -122,8 +177,8 @@ def suggest_profile(adapters=None, profiles=None):
     return "cpu"
 
 
-def adapter_names():
-    return [gpu["name"] for gpu in inventory() if gpu["kind"] == "gpu"]
+def adapter_names(wait=True):
+    return [gpu["name"] for gpu in inventory(wait=wait) if gpu["kind"] == "gpu"]
 
 
 @lru_cache(maxsize=4)
@@ -215,7 +270,8 @@ class Capabilities:
                 result["unknown"].append("memory")
         # Every adapter Windows reports, by vendor: AMD/Intel cannot run CUDA but
         # Ollama can use them (user 2026-11-25). NVIDIA ones also get VRAM below.
-        result["adapters"] = classify_adapters(adapter_names())
+        # wait=False: health/status must never wait for the slow Windows query (DeviceCache).
+        result["adapters"] = classify_adapters(adapter_names(wait=False))
         tool = shutil.which("nvidia-smi")
         if not tool:
             if not result["adapters"]:

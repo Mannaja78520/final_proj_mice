@@ -7,6 +7,7 @@ What a fake cannot prove (a real Windows PC, winget, real downloads) is tested b
 """
 import io
 import json
+import os
 import re
 import shutil
 import socket
@@ -19,6 +20,10 @@ from pathlib import Path
 from unittest import mock
 
 import qc as F
+
+# A roomy drive for the fresh-install runs: this check must not depend on the free space of the PC that runs it
+# (2026-12-03: C: had 24.8 GB, the Intel kind of PC needs about 26 GB, so every fresh install here stopped on disk space).
+ROOMY_DISK = lambda _p: shutil._ntuple_diskusage(2 * 1024 ** 4, 10 * 1024 ** 3, 2 * 1024 ** 4 - 10 * 1024 ** 3)  # noqa: E731
 
 AREA = "tools"
 TITLE = "the installer picks the backend by hardware, skips what is done, and says plainly what is wrong"
@@ -93,6 +98,9 @@ class FakeHardware:
     def vram_nvidia(self):
         return self.vram
 
+    def cameras(self):
+        return list(getattr(self, "cams", []))
+
 
 class FakeRunner:
     """Records every command; does what the real program would do to the disk, nothing else."""
@@ -101,8 +109,9 @@ class FakeRunner:
         self.cmds, self.ctx_box, self.fail, self.log = [], ctx_box, fail, None
         self.envs, self.stdins, self.node_version = [], [], "v24.22.3"
         self.py_installed, self.install_works = False, True          # `py -3.13` answers once winget or the installer ran
+        self.private, self.accept_after, self.ssh_calls, self.accept_keys, self.signin_works = (), 0, 0, None, False   # repos that answer 401 over https; polls until GitHub knows the key
 
-    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, stdin_text=None):
+    def run(self, cmd, cwd=None, env=None, on_line=None, timeout=None, hidden=True, hide=(), stdin_text=None):
         cmd = [str(c) for c in cmd]
         self.cmds.append(cmd)
         self.envs.append(env)
@@ -112,6 +121,26 @@ class FakeRunner:
             return type("R", (), {"code": 0 if self.py_installed else 1, "out": "", "ok": self.py_installed})()
         if self.install_works and (cmd[0] == "winget" or "/quiet" in cmd):
             self.py_installed = True
+        if cmd[0] == "ssh-keygen" and "-y" in cmd:              # does this key ask for a passphrase?
+            ok = Path(cmd[cmd.index("-f") + 1]).read_text().startswith("PLAIN") or not Path(cmd[cmd.index("-f") + 1]).read_text().startswith("ENC")
+            return type("R", (), {"code": 0 if ok else 1, "out": "", "ok": ok})()
+        if cmd[0] == "ssh-keygen" and "-p" in cmd:              # take the passphrase off
+            f = Path(cmd[cmd.index("-f") + 1])
+            ok = cmd[cmd.index("-P") + 1] == "good-pass" and f.read_text().startswith("ENC")
+            if ok:
+                f.write_text("PLAIN-KEY")
+            return type("R", (), {"code": 0 if ok else 1, "out": "" if ok else "incorrect passphrase supplied", "ok": ok})()
+        if cmd[0] == "ssh-keygen":                              # a new key pair on disk, as the real tool does
+            key = Path(cmd[cmd.index("-f") + 1])
+            key.write_text("PRIVATE")
+            key.with_name(key.name + ".pub").write_text("ssh-ed25519 AAAAnew mice-test")
+            return type("R", (), {"code": 0, "out": "", "ok": True})()
+        if cmd[0] == "ssh":                                     # GitHub: exit 1 either way, the words tell
+            self.ssh_calls += 1
+            known = self.ssh_calls > self.accept_after and (self.accept_keys is None or any(k in text for k in self.accept_keys))
+            return type("R", (), {"code": 1, "out": "Hi x! You've successfully authenticated" if known else "Permission denied (publickey).", "ok": False})()
+        if "clone" in cmd and "https://" in text and any(p in text for p in self.private) and not (self.signin_works and (env or {}).get("GCM_INTERACTIVE") != "never"):
+            return type("R", (), {"code": 1, "out": "fatal: Response status code does not indicate success: 401 (Unauthorized)", "ok": False})()
         for bad in self.fail:
             if bad in text:
                 return type("R", (), {"code": 1, "out": "boom: " + bad, "ok": False})()
@@ -176,7 +205,7 @@ def run(t):
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")
     used = set(re.findall(r'(?:Abort|Skip|say|warn|both)\(\s*"([a-z_\-]+)"', src)) | {"step_" + n for n in base_cfg["steps"]} | \
         set(re.findall(r'"(hw_plan_[a-z\-]+|sum_[a-z]+|st_[a-z]+)"', src))
-    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "cpu")} | {"st_ok", "st_skip", "st_warn", "st_fail"}
+    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "cpu")} | {"st_ok", "st_have", "st_skip", "st_warn", "st_fail"}
     used.discard("hw_plan_")
     t.ok(not (used - set(texts["th"])), "every message the code uses has words", repr(used - set(texts["th"])))
     t.ok(not any(re.search("[\u0e00-\u0e7f]", v) for k, v in texts["en"].items()), "English words contain no Thai")
@@ -234,7 +263,7 @@ def run(t):
         return ctx, runner, dl, out
 
     which = lambda n: "/usr/bin/" + n if n in ("git",) else None     # noqa: E731
-    with mock.patch.object(S.shutil, "which", which):
+    with mock.patch.object(S.shutil, "which", which), mock.patch.object(S.shutil, "disk_usage", ROOMY_DISK):
         # Intel-only laptop: CPU/iGPU path
         ctx, runner, dl, out = setup("intel", vendor="intel")
         ollama_srv.models = []
@@ -283,6 +312,10 @@ def run(t):
         flat2 = [" ".join(c) for c in runner.cmds[n_before:]]
         t.ok(code2 == 0, "running the installer again finishes", out2.getvalue()[-500:])
         t.ok(len(dl.fetched) == f_before, "second run: nothing is downloaded again")
+        t.ok("skipped" not in out2.getvalue().lower() and "ข้าม" not in out2.getvalue().split("====")[-1],
+             "a step that was already installed is shown as 'already installed (checked)', never as 'skipped' (it read as 'not done', user 2026-12-02)", out2.getvalue()[-700:])
+        t.ok(any(l.split()[0] in ("python_env", "node") and "ตรวจแล้ว" in l for l in out2.getvalue().splitlines()[-25:] if l.split()),
+             "the summary lists the finished steps as already installed and checked", out2.getvalue()[-700:])
         t.ok(not any(" pull hf.co" in c or " create " in c or "pip install" in c and "-r" in c or "npm ci" in c or "-Mode" in c or "install-main.ps1" in c for c in flat2),
              "second run: no model pulled, no packages reinstalled, no friend setup repeated for the same version", "\n".join(flat2))
 
@@ -437,6 +470,129 @@ def run(t):
         t.ok(all(any(a.startswith("http.lowSpeedTime=") for a in c) for c, _ in clones), "a stalled link ends a clone after seconds, not 15 minutes")
         t.ok("git clone https://github.com/ChocolateOwO/Face_Regonize.git" in said, "the message tells how to sign in once by cloning it yourself", said[-900:])
         t.ok(not any("add_app.py" in " ".join(c) for c in runner.cmds), "an app that was not installed is not added to the hub")
+        # a private repo (401): public apps first, then THIS PC makes its own SSH key; the person's own key is never used (user 2026-12-02)
+        class Chooser2:
+            def __init__(self, yes):
+                self.yes = yes
+
+            def interactive(self):
+                return self.yes
+
+            def pick(self, count, default, seconds):          # the kind-of-PC menu: Enter takes the suggestion
+                return default
+
+        def private_run(name, yes=True, signin=True, accept_after=2, wait=5, preexisting=False, own=None, accept_keys=None):
+            home = Path(tempfile.mkdtemp(prefix="qc_home_"))
+            if preexisting:
+                (home / ".ssh").mkdir()
+                (home / ".ssh" / "id_ed25519_mice").write_text("PRIVATE-KEEP")
+                (home / ".ssh" / "id_ed25519_mice.pub").write_text("ssh-ed25519 AAAAold mice-old")
+            if own:                                            # the person copied their own key here (USB stick)
+                (home / ".ssh").mkdir(exist_ok=True)
+                (home / ".ssh" / own).write_text("THEIR-PRIVATE-KEY")
+                (home / ".ssh" / (own + ".pub")).write_text("ssh-ed25519 AAAAtheirs me")
+            with mock.patch.dict(os.environ, {"USERPROFILE": str(home)}):
+                ctx, runner, dl, out = setup(name, chooser=Chooser2(yes), opt={"signin": signin})
+                runner.private, runner.accept_after, runner.accept_keys = ("All-Jao",), accept_after, accept_keys
+                ctx.config["friendGit"]["ssh"].update(pollSeconds=0, waitSeconds=wait)
+                code = Installer(ctx).run()
+            return code, runner, out.getvalue(), home
+
+        code, runner, said, home = private_run("sshkey")
+        sshclone = [c for c in runner.cmds if "clone" in c and "git@github.com:Kittifirst/All-Jao-Games.git" in c]
+        t.ok(code == 0 and len(sshclone) == 1 and any(a.startswith("core.sshCommand=") and "id_ed25519_mice" in a for a in sshclone[0]),
+             "a private repo: this PC makes its own key, waits until GitHub accepts it, then clones over SSH and keeps the key in the repo config", said[-500:])
+        t.ok(sum(1 for c in runner.cmds if c[0] == "ssh-keygen") == 1 and (home / ".ssh" / "id_ed25519_mice.pub").exists(),
+             "exactly one new key is made, in its own file")
+        t.ok("https://github.com/settings/ssh/new" in said and "ssh-ed25519 AAAAnew" in said,
+             "the person is shown the public key and the GitHub page where it is added", said[-600:])
+        https = [e for c, e in zip(runner.cmds, runner.envs) if "clone" in c and "All-Jao" in " ".join(c) and "https://" in " ".join(c)]
+        t.ok(len(https) == 2 and https[0].get("GCM_INTERACTIVE") == "never" and https[1].get("GCM_INTERACTIVE") == "always",
+             "a 401 is not retried over https: one try that never prompts, then ONE sign-in clone that may open the browser", repr([e.get("GCM_INTERACTIVE") for e in https]))
+        code, runner, said, home = private_run("sshkeep", preexisting=True, accept_after=0)
+        t.ok(not any(c[0] == "ssh-keygen" for c in runner.cmds) and (home / ".ssh" / "id_ed25519_mice").read_text() == "PRIVATE-KEEP"
+             and "settings/ssh/new" not in said, "a key made on an earlier run is reused and never overwritten; no second sign-up")
+        # the person's own key copied to this PC: used as it is, no new key, no sign-up page; it is never read into the log
+        code, runner, said, home = private_run("sshown", own="id_ed25519", accept_after=0, accept_keys=("id_ed25519",))
+        sshclone = [c for c in runner.cmds if "clone" in c and "git@github.com:Kittifirst/All-Jao-Games.git" in c]
+        t.ok(code == 0 and len(sshclone) == 1 and any(a.startswith("core.sshCommand=") and "id_ed25519" in a and "_mice" not in a for a in sshclone[0])
+             and not any(c[0] == "ssh-keygen" for c in runner.cmds) and "settings/ssh/new" not in said and "THEIR-PRIVATE-KEY" not in said
+             and (home / ".ssh" / "id_ed25519").read_text() == "THEIR-PRIVATE-KEY",
+             "a key the person copied to ~/.ssh is used as it is: no new key, no sign-up page, never printed or changed", said[-500:])
+        code, runner, said, home = private_run("sshownquiet", yes=False, own="id_ed25519", accept_after=0, accept_keys=("id_ed25519",))
+        t.ok(code == 0 and any("clone" in c and "git@github.com:Kittifirst/All-Jao-Games.git" in c for c in runner.cmds),
+             "an unattended run uses a key already on the PC (nobody is needed for that)", said[-300:])
+        code, runner, said, home = private_run("sshownbad", own="id_ed25519", accept_keys=("id_ed25519_mice",))
+        t.ok(code == 0 and sum(1 for c in runner.cmds if c[0] == "ssh-keygen") == 1 and (home / ".ssh" / "id_ed25519").read_text() == "THEIR-PRIVATE-KEY"
+             and "settings/ssh/new" in said, "a copied key GitHub does not accept falls back to the per-PC key and is left untouched", said[-400:])
+        # one browser sign-in (Git Credential Manager) comes before a key is made: the person only logs in
+        def signin_run(name, works):
+            home = Path(tempfile.mkdtemp(prefix="qc_home_"))
+            with mock.patch.dict(os.environ, {"USERPROFILE": str(home)}):
+                ctx, runner, dl, out = setup(name, chooser=Chooser2(True), opt={"signin": True})
+                runner.private, runner.signin_works, runner.accept_after = ("All-Jao",), works, 10 ** 6
+                ctx.config["friendGit"]["ssh"].update(pollSeconds=0, waitSeconds=0)
+                code = Installer(ctx).run()
+            return code, runner, out.getvalue()
+
+        code, runner, said = signin_run("signinok", True)
+        t.ok(code == 0 and not any(c[0] == "ssh-keygen" for c in runner.cmds) and "settings/ssh/new" not in said and "GitHub" in said,
+             "a private repo: the browser sign-in works, so no key is made at all", said[-300:])
+        code, runner, said = signin_run("signinfail", False)
+        t.ok(any(c[0] == "ssh-keygen" for c in runner.cmds), "no sign-in: the per-PC key way is the last resort")
+
+        # a key on a USB stick (folder mice_keys): copied to ~/.ssh, passphrase typed once or from MICE_KEY_PASS, never logged
+        def stick_run(name, content, typed=("good-pass",), envpass=None, forget=False):
+            home, stick = Path(tempfile.mkdtemp(prefix="qc_home_")), Path(tempfile.mkdtemp(prefix="qc_stick_"))
+            (stick / "mice_keys").mkdir()
+            (stick / "mice_keys" / "id_ed25519").write_text(content)
+            (stick / "mice_keys" / "id_ed25519.pub").write_text("ssh-ed25519 AAAAstick me")
+            asked = list(typed)
+
+            class Typing(Chooser2):
+                def secret(self, prompt):
+                    return asked.pop(0) if asked else ""
+            envp = {"USERPROFILE": str(home)}
+            if envpass:
+                envp["MICE_KEY_PASS"] = envpass
+            with mock.patch.dict(os.environ, envp):
+                ctx, runner, dl, out = setup(name, chooser=Typing(True), opt={"forget_key": forget})
+                runner.private, runner.accept_after, runner.accept_keys = ("All-Jao",), 0, ("id_ed25519",)
+                ctx.config["friendGit"]["ssh"].update(pollSeconds=0, waitSeconds=0, dropRoots=[str(stick)])
+                code = Installer(ctx).run()
+            return code, runner, out.getvalue(), home, stick
+
+        code, runner, said, home, stick = stick_run("stickplain", "PLAIN-KEY")
+        t.ok(code == 0 and any("clone" in c and "git@github.com:Kittifirst/All-Jao-Games.git" in c for c in runner.cmds)
+             and (home / ".ssh" / "id_ed25519").read_text() == "PLAIN-KEY" and (stick / "mice_keys" / "id_ed25519").read_text() == "PLAIN-KEY",
+             "a key on a USB stick is copied to ~/.ssh and used; the stick is not changed", said[-400:])
+        code, runner, said, home, stick = stick_run("stickenc", "ENC-KEY")
+        t.ok(code == 0 and (home / ".ssh" / "id_ed25519").read_text() == "PLAIN-KEY" and (stick / "mice_keys" / "id_ed25519").read_text() == "ENC-KEY"
+             and "good-pass" not in said and "ENC-KEY" not in said,
+             "a passphrase-protected key on the stick: typed once, removed from the copy in ~/.ssh only, the stick keeps it encrypted", said[-400:])
+        code, runner, said, home, stick = stick_run("stickenv", "ENC-KEY", typed=(), envpass="good-pass")
+        t.ok(code == 0 and (home / ".ssh" / "id_ed25519").exists() and any("clone" in c and "git@github.com" in " ".join(c) for c in runner.cmds),
+             "MICE_KEY_PASS supplies the passphrase for an unattended install")
+        code, runner, said, home, stick = stick_run("stickwrong", "ENC-KEY", typed=("no", "no", "no"))
+        t.ok(not (home / ".ssh" / "id_ed25519").exists() and not any("clone" in c and "git@github.com" in " ".join(c) and "id_ed25519_mice" not in " ".join(c) for c in runner.cmds),
+             "a wrong passphrase leaves nothing behind in ~/.ssh and the key is not used", said[-300:])
+        code, runner, said, home, stick = stick_run("stickforget", "PLAIN-KEY", forget=True)
+        t.ok(code == 0 and not (home / ".ssh" / "id_ed25519").exists() and (stick / "mice_keys" / "id_ed25519").exists(),
+             "--forget-key removes the copy in ~/.ssh after the clone, never the key on the stick")
+        from installer.system import Runner
+        notes = []
+        Runner(log=notes.append).run([sys.executable, "-c", "pass", "hunter2-secret"], hide=("hunter2-secret",))
+        t.ok(notes and not any("hunter2-secret" in n for n in notes), "a passphrase never reaches the install log")
+
+        for name, kw in (("sshnobody", {"yes": False}), ("sshoptout", {"signin": False})):
+            code, runner, said, home = private_run(name, **kw)
+            t.ok(code == 0 and not any(c[0] == "ssh-keygen" for c in runner.cmds) and "git clone https://github.com/Kittifirst/All-Jao-Games.git" in said
+                 and not (home / ".ssh").exists(), "with nobody at the screen (or --no-signin) no key is made; the message tells how to do it by hand (%s)" % name, said[-300:])
+        code, runner, said, home = private_run("sshlate", accept_after=10 ** 6, wait=0)
+        t.ok(code == 0 and not any("git@github.com" in " ".join(c) and "clone" in c for c in runner.cmds),
+             "a key never added: the app is skipped, the rest installs, the run still ends well", said[-300:])
+        t.ok("settings/ssh/new" in said and "รัน" in said.split("settings/ssh/new")[-1], "the skip message says what to do next", said[-300:])
+
         # setup fails after a good clone: still no hub tile for it
         ctx, runner, dl, out = setup("setupfail", fail=("-Mode",))
         Installer(ctx).run()
@@ -456,6 +612,68 @@ def run(t):
         runner.cmds.clear()
         Installer(ctx).run()
         t.ok(not any("irpkg" in " ".join(c) for c in runner.cmds), "a finished add-on is not installed again on a re-run")
+        # the real config/install_optional.json (no test override) must load: a NameError here warned on every real install (found 2026-12-02)
+        ctx, runner, dl, out = setup("realaddons", opt={"only": ["optional_packages"]})
+        ctx.config.pop("optionalPackages", None)
+        code = Installer(ctx).run()
+        t.ok(code == 0 and "NameError" not in (ctx.local / "logs" / "install.log").read_text(encoding="utf-8"),
+             "the add-on step reads the real config/install_optional.json without crashing", out.getvalue()[-300:])
+        # the add-on checklist (user 2026-12-02: the step should ASK, recommended ones ticked, Enter takes them)
+        groups = [{"id": "camera-extras", "name": {"th": "ส่วนเสริมกล้อง", "en": "Camera extras"}, "about": {"en": "BRIO field of view and IR"},
+                   "pip": ["campkg"], "recommendWhen": {"camera": "BRIO|IR"}},
+                  {"id": "other", "name": "Other", "pip": ["otherpkg"], "recommended": False}]
+
+        class Asker(Chooser2):
+            def __init__(self, answer):
+                super().__init__(True)
+                self.answer, self.shown = answer, 0
+
+            def checklist(self, count, default, seconds):
+                self.shown += 1
+                self.default = set(default)
+                return set(self.answer) if self.answer is not None else set(default)
+
+        def addons_run(name, answer=None, cams=(), chooser=None, opt=None, reuse=None):
+            ctx, runner, dl, out = reuse or setup(name, chooser=chooser if chooser is not None else Asker(answer),
+                                                  opt=dict({"only": ["optional_packages"]}, **(opt or {})))
+            ctx.config["optionalPackages"] = groups
+            if not reuse:
+                ctx.hw.cams = list(cams)
+            Installer(ctx).run()
+            return ctx, runner, [c[-1] for c in runner.cmds if "pip" in c and "install" in c], out.getvalue()
+
+        ctx, runner, pips, said = addons_run("addonrec", cams=("Logitech BRIO Ultra HD Pro",))
+        t.ok(ctx.chooser.default == {0} and pips == ["campkg"],
+             "a camera add-on is ticked when a BRIO is plugged in, Enter (no change) installs just that one", repr((ctx.chooser.default, pips)))
+        t.ok("(แนะนำ)" in said and "ส่วนเสริมกล้อง" in said and "BRIO" in said, "the list shows each add-on's name and what it is for, the recommended one marked", said[:600])
+        ctx, runner, pips, said = addons_run("addonnocam", cams=())
+        t.ok(ctx.chooser.default == set() and pips == [], "no BRIO: nothing is ticked, nothing is installed, no questions about it later", repr(pips))
+        ctx, runner, pips, said = addons_run("addonpick", answer={1})
+        t.ok(pips == ["otherpkg"], "what the person ticks is what gets installed", repr(pips))
+        ctx.chooser.shown = 0
+        runner.cmds.clear()
+        Installer(ctx).run()
+        t.ok(ctx.chooser.shown == 0 and not any("pip" in c and "install" in c and "otherpkg" in c for c in runner.cmds),
+             "the answer is remembered: a re-run does not ask again and does not install it twice")
+        ctx.opt.ask_optional = True
+        Installer(ctx).run()
+        t.ok(ctx.chooser.shown == 1, "--ask-optional asks again")
+        for value, want in (("all", ["campkg", "otherpkg"]), ("none", []), ("other", ["otherpkg"]), ("camera-extras,other", ["campkg", "otherpkg"])):
+            ctx, runner, pips, said = addons_run("addonenv_" + value.replace(",", "_"), opt={"optional": value}, chooser=Asker(None))
+            t.ok(pips == want and ctx.chooser.shown == 0, "MICE_OPTIONAL=%s installs %s without asking" % (value, want), repr(pips))
+        ctx, runner, pips, said = addons_run("addonquiet", cams=("Laptop IR camera",), chooser=Chooser2(False))
+        t.ok(pips == ["campkg"], "nobody at the screen: the recommended add-ons are installed, the install is not held up", repr(pips))
+        from installer.system import Chooser as RealChooser
+        keys = iter(list("1 3\n"))
+        RealChooser._key = staticmethod(lambda wait: next(keys, None))
+        keys = iter(list("1 3\n"))
+        t.ok(RealChooser().checklist(3, {0}, 5) == {2}, "typing numbers toggles them on the recommended ones (1 untick, 3 tick)")
+        keys = iter(list("a\n"))
+        t.ok(RealChooser().checklist(3, {0}, 5) == {0, 1, 2}, "a ticks all")
+        keys = iter(list("\n"))
+        t.ok(RealChooser().checklist(3, {1}, 5) == {1}, "Enter alone keeps the recommended ones")
+        keys = iter([])
+        t.ok(RealChooser().checklist(3, {1}, 0.3) == {1}, "no answer in time keeps the recommended ones")
         ctx, runner, dl, out = setup("noaddons", opt={"only": ["optional_packages"]})
         ctx.config["optionalPackages"] = []
         Installer(ctx).run()
@@ -523,6 +741,15 @@ def run(t):
         bat = S.Launchers(ctx).update_bat()
         t.ok("--port %d" % hub_srv.port in bat and "--ollama-host 127.0.0.1:%d" % ollama_srv.port in bat and "\r\n" in bat,
              "Update MICE.bat runs the installer again with the same port and Ollama options", bat)
+        # ONE desktop icon (user 2026-12-02); the icons older installs made are removed again, by their exact names only
+        sc = base_cfg["shortcuts"]
+        script = S.Launchers.ps_script([(sc["hub"], "pyw", "a", "wd")], "ico", sc["remove"])
+        t.ok(script.count("CreateShortcut") == 1 and "MICE Hub.lnk" in script and "MICE stop" not in script.split("Remove-Item")[0]
+             and "MICE update" not in script.split("Remove-Item")[0] and ".url" not in script.split("CreateShortcut")[0].split("Remove-Item", 1)[0],
+             "the installer makes ONE desktop shortcut, MICE Hub", script)
+        t.ok(all("Remove-Item -LiteralPath (Join-Path $desk '%s')" % n in script for n in sc["remove"]) and "-Recurse" not in script
+             and set(sc["remove"]) == {"MICE Hub page.url", "MICE stop.lnk", "MICE update.lnk"},
+             "the three icons older installs made are removed again, those exact files on the Desktop only")
         ctx, runner, dl, out = setup("defaultport")
         ctx.opt.hub_port = None
         t.ok(ctx.port_args() == [], "the default hub port adds nothing")

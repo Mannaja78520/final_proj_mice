@@ -56,6 +56,7 @@
       "README.md": "what this project is, how to start",
       "HANDOFF.md": "first file any AI reads: rules, where things are, how to hand off",
       "CLAUDE.md": "Claude's short rules (read on every turn)",
+      "AI_RULES.md": "the one shared rule file for every AI (generated)",
       "AGENTS.md": "Codex/GPT's rules",
       "GEMINI.md": "Gemini's rules",
       "install.ps1": "the one-command Windows installer (irm ... | iex); docs/INSTALL.md",
