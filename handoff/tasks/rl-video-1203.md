@@ -132,6 +132,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - Read-only WIP audit found long-limit handoff bypassed lifecycle activity tracking. It now fails closed unless an injected tracker wraps the action; no real tracker exists. Prior-instance lock recovery and changed-original-transcript reconciliation also remain unresolved. Watcher OFF; do not promote.
 
+- Private transcription cache fingerprint now includes config, source code, faster-whisper version and cached model revision/size/mtime; digest constructed successfully without loading a model. Model weights were not fully hashed.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
