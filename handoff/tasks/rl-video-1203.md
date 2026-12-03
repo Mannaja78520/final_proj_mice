@@ -123,6 +123,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Codex daemon version probe could not connect to the absent control socket on this Windows PC. Desktop app-server is owned by ChatGPT and no provider bridge was enabled. Queued resume persists launching state before attempting a worker; ambiguous outcome blocks another worker. Standalone fakes: fallback 16/16, lease 57/57.
 
+- Long limits with a known reset can queue the same original conversation if handoff never occurs. A tracked reassignment supersedes that queued resume. Standalone fake coverage: fallback 18/18, lease 57/57; this does not establish production provider integration.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

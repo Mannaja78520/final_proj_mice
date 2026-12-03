@@ -105,3 +105,22 @@ def run(t):
             w.pinger.ping("codex", now)
         t.ok(not w.pinger.is_available("codex", now) and w.pinger.is_available("codex", reset),
              "cheap ping success does not clear a live work-model limit", repr(w.state["limited"]))
+
+        reset_task("codex", now - dt.timedelta(seconds=1))
+        weekly = LimitHit(provider="codex", source=str(source), session="old-id", cwd=str(root),
+                          text="usage limit", written_at=now, size_after=5)
+        w.state["jobs"] = []
+        with patch.object(w.clock, "parse", return_value=reset), \
+             patch.object(w.matcher, "is_long", return_value=True), \
+             patch("limitwatch.brief.session_task", return_value=(str(root), str(task_path))):
+            w.on_hit(weekly, now)
+        queued = w.state["jobs"]
+        t.ok(len(queued) == 1 and queued[0].get("handoff_key")
+             and queued[0]["session"] == "old-id" and queued[0]["due"] == expected_due.isoformat(),
+             "long limit can resume the original conversation after reset if no handoff happened", repr(queued))
+        if queued and queued[0].get("handoff_key"):
+            item = w.state["pending_handoffs"][queued[0]["handoff_key"]]
+            item["dispatcher_state"]["reassigned"] = {"demo": {"current_agent": "gemini"}}
+            w._fire_due(expected_due)
+            t.ok(queued[0]["status"] == "skipped",
+                 "a handoff supersedes the original queued resume", repr(queued[0]))

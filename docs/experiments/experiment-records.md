@@ -2514,3 +2514,5 @@ Paired listening queue: 24 previously measured candidates x 3 fixed windows gave
 2026-12-03 18:15 +0700, FAQ replay preparation: 9/9 isolated response-verdict fakes verified exact FAQ answer, explicit repeat, expected no-answer, and correct no-speech classification. A wrong FAQ, generated answer and STT unavailable response failed their respective cases. No HTTP or model run in this check. Private harness: `_out/rl-video-1203/voice-isolated/replay_faq_audio.py`.
 
 2026-12-03 18:17 +0700, recovery fakes: fallback 16/16 and lease 57/57, including launch intent already saved at fake spawn, and ambiguous spawn continuing to hold the private activity lock. No real launch or full QC. Read-only Codex daemon version returned Windows socket error 10050 and default socket path did not exist (0/1 connection). No daemon startup or remote-control change.
+
+2026-12-03 18:21 +0700, long-limit continuity: fallback fakes 18/18, lease fakes 57/57. A known long reset produced one delayed resume for the linked original conversation; recording a fallback assignment skipped that resume. No chat or watcher launched.

@@ -164,6 +164,8 @@ class Watcher:
                             "conversation": task.f.get("Conversation", ""), "branch": task.branch,
                             "status": "pending", "dispatcher_state": {}}
             self.event("  handoff bound to %s; waiting for lease and verified status" % task.name)
+            if reset and not p.get("auto_resume") and p.get("resume"):
+                self._queue_resume(hit, now, reset, match, guard, goal, handoff_key=key)
             return
         if p.get("auto_resume"):
             self.event("  %s resumes by itself" % hit.provider)
@@ -172,15 +174,22 @@ class Watcher:
         if not match:
             self.event("  no unique task for this conversation; not scheduling a resume")
             return
+        guard = brief.capture_source_guard(hit.source, hit.size_after)
+        if not guard:
+            self.event("  transcript changed or is unavailable; not scheduling a resume")
+            return
+        self._queue_resume(hit, now, reset, match, guard, goal)
+
+    def _queue_resume(self, hit, now, reset, match, guard, goal, handoff_key=None):
         due = (reset + dt.timedelta(seconds=self.cfg["resume_delay_seconds"])) if reset else \
             now + dt.timedelta(minutes=self.cfg["unknown_reset_retry_minutes"])
         prompt = self.cfg["prompts"]["resume"]
-        job = self._job("resume", hit.provider, p["resume"], match[0], hit.session, prompt, due)
+        job = self._job("resume", hit.provider, self.providers[hit.provider]["resume"],
+                        match[0], hit.session, prompt, due)
         job["task_file"] = match[1]
-        job["guard"] = brief.capture_source_guard(hit.source, hit.size_after)
-        if not job["guard"]:
-            self.event("  transcript changed or is unavailable; not scheduling a resume")
-            return
+        job["guard"] = guard
+        if handoff_key:
+            job["handoff_key"] = handoff_key
         job["goal"] = goal and goal["id"]
         self.state["jobs"].append(job)
         self.event("  RESUME %s scheduled %s" % (job["id"], job["due_local"]))
@@ -329,6 +338,13 @@ class Watcher:
                 self.event("SKIP %s: old job has no verified task binding" % job["id"])
                 continue
             g = job.get("guard")
+            if job.get("handoff_key"):
+                handoff = self.state.get("pending_handoffs", {}).get(job["handoff_key"])
+                if (not handoff or handoff.get("guard") != g or handoff.get("status") != "pending"
+                        or handoff.get("dispatcher_state", {}).get("reassigned")):
+                    job["status"] = "skipped"
+                    self.event("SKIP %s: original resume is superseded by handoff" % job["id"])
+                    continue
             if not brief.source_unchanged(g):
                 job["status"] = "skipped"
                 self.event("SKIP %s: transcript changed or cannot be verified" % job["id"])
