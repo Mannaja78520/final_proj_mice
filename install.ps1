@@ -79,7 +79,7 @@
     }
     if (-not $online) { Say 'net'; return }
 
-    # Older installs are C:\Mice\mice_system. Windows ignores letter case in paths, so nothing breaks
+    # Older installs spelled both folder names in mixed case. Windows ignores letter case in paths, so nothing breaks
     # either way; this only fixes the spelling people SEE. Two steps, because one rename to a
     # name that differs only by case is refused. A folder in use is left alone (best effort).
     function Fix-Case([string]$path, [string]$want) {

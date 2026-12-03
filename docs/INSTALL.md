@@ -137,7 +137,7 @@ python tools/add_app.py "D:\MICE\LuckyDraw" --wait
 
 ```
 Invoke-RestMethod -Method Post http://127.0.0.1:8642/api/extensions/add `
-  -ContentType application/json -Body '{"folder":"D:\\mice\\LuckyDraw"}'
+  -ContentType application/json -Body '{"folder":"D:\\MICE\\LuckyDraw"}'
 ```
 
 ถ้า hub ยังไม่เปิด `--wait` จะรอจนเปิด ถ้าใช้ PowerShell ให้เปิด hub ก่อน

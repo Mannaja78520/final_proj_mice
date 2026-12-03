@@ -90,4 +90,4 @@ def run(t):
     cfg = (root / "config/install.json").read_text(encoding="utf-8")
     t.contains(cfg, '"defaultRoot": "C:\\\\MICE"', "the default install folder is C:\\MICE")
     t.contains((root / "install.ps1").read_text(encoding="utf-8"), "Fix-Case $Ours 'MICE_system'",
-               "the installer renames an older C:\\Mice\\mice_system")
+               "the installer renames an older mixed-case install")
