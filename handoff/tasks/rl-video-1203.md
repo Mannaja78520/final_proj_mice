@@ -131,6 +131,8 @@ Heartbeat claimed the window and attempted the first resumable batch. Clip 20 co
 
 - Local-only progress page at results/rl-video-1203/index.html, entry from results/index.html and local catalog generator. 2/2 navigation links checked. No old result/bundle change. Scheduler updates the report when verified results change. Raw evidence/local media remain untracked.
 
+- Found archived Come Nov 7 pose observations for same four manifest filenames, 330 samples/camera at 15 Hz spanning nominal song 96–117.933 s. Current file fingerprints checked; archive did not save original source hashes. Reuse only as declared cached pilot after confirming identity/clocks; rear arm visibility is poor. See private come-pose-cache-preflight.json.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
