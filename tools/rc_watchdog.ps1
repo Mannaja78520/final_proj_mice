@@ -21,12 +21,13 @@ How it decides (config/rc_watchdog.json):
   * it does nothing in the first 90 s after logon, and only one copy runs at a time (a named mutex).
 Log: .local\rc_watchdog.log (rotated). Turn it off: tools\rc_watchdog_uninstall.ps1 or "Stop PC Assistant.bat".
 #>
-param([switch]$DryRun, [switch]$Status, [switch]$StopSession, [string]$DecideJson = "", [string]$TaskName = "")
+param([switch]$DryRun, [switch]$Status, [switch]$StopSession, [switch]$PrintConfig, [string]$DecideJson = "", [string]$TaskName = "")
 
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
 $CfgPath = Join-Path $Repo "config\rc_watchdog.json"
 $LocalDir = Join-Path $Repo ".local"
+$LocalCfgPath = Join-Path $LocalDir "rc_watchdog.local.json"
 $LogPath = Join-Path $LocalDir "rc_watchdog.log"
 $StatePath = Join-Path $LocalDir "rc_watchdog.state.json"
 
@@ -34,7 +35,26 @@ function Read-Config {
     $text = Get-Content -Raw -Path $CfgPath
     # drop // comments (outside strings is all this file uses)
     $clean = ($text -split "`n" | ForEach-Object { if ($_ -match '^\s*//') { '' } else { $_ } }) -join "`n"
-    return $clean | ConvertFrom-Json
+    $cfg = $clean | ConvertFrom-Json
+    # Per-PC gitignored override (.local/rc_watchdog.local.json, e.g. {"permissionMode":"default"})
+    # keeps config/rc_watchdog.json clean for git pull --ff-only updates.
+    if (Test-Path $LocalCfgPath) {
+        try {
+            $loc = Get-Content -Raw -Path $LocalCfgPath | ConvertFrom-Json
+            foreach ($p in $loc.PSObject.Properties) {
+                if ($p.Name -eq "permissionMode" -and $cfg.args) {
+                    $a = @($cfg.args)
+                    for ($i = 0; $i -lt $a.Count - 1; $i++) {
+                        if ($a[$i] -eq "--permission-mode") { $a[$i + 1] = [string]$p.Value }
+                    }
+                    $cfg.args = $a
+                } else {
+                    $cfg | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force
+                }
+            }
+        } catch {}
+    }
+    return $cfg
 }
 
 function Test-Candidate($p, $profileDir) {
@@ -205,6 +225,10 @@ function Get-Snapshot($cfg) {
 }
 
 $cfg = Read-Config
+if ($PrintConfig) {
+    $cfg | ConvertTo-Json -Depth 6 -Compress
+    exit 0
+}
 if ($Status) {
     $snap = Get-Snapshot $cfg
     $c = @($snap.Procs | Where-Object { Test-Candidate $_ $snap.ProfileDir })
