@@ -158,7 +158,7 @@ class Extensions:
         """Filter already-visible apps to the ones chosen for the guest / TV screen."""
         chosen = self.guest_ids()
         if chosen is None:
-            return list(apps)
+            return [a for a in apps if not a.get("tech")]
         wanted = set(chosen)
         return [a for a in apps if a.get("id") in wanted]
 

@@ -32,7 +32,7 @@ def listing():
     apps = [{"id": a.get("id"), "name": a.get("name"), "icon": a.get("icon"), "image": a.get("image"),
              "blurb": a.get("blurb"), "needs": a.get("needs") or "",
              "shown": a.get("id") in shown, "guest": a.get("id") in guest_set,
-             "web": bool(a.get("web")), "added": bool(a.get("added"))}
+             "web": bool(a.get("web")), "tech": bool(a.get("tech")), "added": bool(a.get("added"))}
             for a in _hub.hub_apps(everything=True)]
     outside = [{"id": k, "name": v.get("name") or k, "folder": v.get("folder") or "",
                 "installed": bool(v.get("installed")),

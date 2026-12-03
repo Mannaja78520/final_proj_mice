@@ -74,7 +74,7 @@
 
     {"id": "hub-apps", "summary": "The hub's routes for the app launcher, page access, partner programs and the voice helper.",
      "files": ["main_python/hub_api_apps.py", "main_python/ai_status.py", "config/ai_status.json", "apps/ai-status/",
-               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/", "main_python/web/guest/"],
+               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/", "main_python/web/guest/", "main_python/lab_test_api.py"],
      "names": ["/api/apps", "/api/ai-status", "/api/access", "/api/partners", "/api/voice", "/api/all-jao", "/api/reconize",
                "/api/web-apps", "WebApps", "web_apps.json"],
      "checks": ["check_ai_status", "check_web_apps"],
@@ -184,7 +184,7 @@
      "depends": ["shared-web"]},
 
     {"id": "app-small", "summary": "Small apps: help, All-Jao, Photobooth, TV Remote.",
-     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/photobooth-apoe/", "apps/tv/"],
+     "files": ["apps/help/", "apps/all-jao/", "apps/photobooth/", "apps/photobooth-apoe/", "apps/lab-test/", "apps/tv/"],
      "checks": ["check_tv_remote", "check_remote_scripts"],
      "depends": ["shared-web"]},
 

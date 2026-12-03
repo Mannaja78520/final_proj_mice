@@ -1818,7 +1818,7 @@ class MiceToolsManager {
   }
   createToolRow(app) {
     const row = document.createElement('div');
-    row.className = 'mod tool-tile';
+    row.className = 'mod tool-tile' + (app.tech ? ' tech' : '');
     const name = document.createElement('span');
     name.className = 'nm';
     // A drawn icon when the app has one (app.json "image"), the emoji otherwise.
@@ -2035,9 +2035,10 @@ class MiceAppsManager {
       const p = a.needs ? partners[a.needs] : null;
       const hidden = (d.hidden || []).includes(a.id);
       let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
-      if (a.shown && a.guest) sub += ' · จอ TV';
+      if (a.tech) sub += ' · แสดงเมื่อเปิดรายละเอียดทางเทคนิค';
+      else if (a.shown && a.guest) sub += ' · จอ TV';
       const btns = [];
-      if (a.shown) {
+      if (a.shown && !a.tech) {
         const lbl = document.createElement('label');
         lbl.className = 'mini';
         lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:8px;white-space:nowrap';

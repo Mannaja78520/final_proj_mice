@@ -231,5 +231,20 @@ def run(t):
          "/guest/ serves the touchscreen TV guest launcher without login",
          "%s %s" % (code_page, code_plain))
 
+    # ---- tech-only tools (AI work, Lab Test) gated behind tech switch & excluded from guest TV ----
+    _, all_apps = F.get(base + "/api/apps")
+    _, def_guest = F.get(base + "/api/apps?view=guest")
+    tech_ids = {a["id"] for a in json.loads(all_apps).get("apps", []) if a.get("tech")}
+    def_guest_ids = {a["id"] for a in json.loads(def_guest).get("apps", [])}
+    t.ok({"ai-status", "lab-test"} <= tech_ids and not ({"ai-status", "lab-test"} & def_guest_ids),
+         "AI work and Lab Test are marked tech-only and excluded from the default guest TV view",
+         "tech=%s guest=%s" % (sorted(tech_ids), sorted(def_guest_ids)))
+    code_lt, lt_body = F.get(base + "/api/lab-tests")
+    lt_tests = json.loads(lt_body).get("tests", []) if code_lt == 200 else []
+    code_bad, _ = F.post(base + "/api/lab-tests/run", json.dumps({"id": "not-a-test", "mode": "dry_run"}).encode())
+    t.ok(code_lt == 200 and len(lt_tests) >= 1 and code_bad == 400,
+         "GET /api/lab-tests lists config/lab_tests.d/ entries and POST /api/lab-tests/run rejects unknown ids",
+         "%s %d %s" % (code_lt, len(lt_tests), code_bad))
+
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))
