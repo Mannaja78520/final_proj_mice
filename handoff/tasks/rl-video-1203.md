@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Wait for the requested quiet window, re-run one hash pass with size/mtime provenance, then prepare one bounded extraction/alignment pass. Hypothesis: common audio yields candidates for each full-take camera pair; one pass, budget 20 minutes, no sweep or automatic acceptance, stop on decode failure and flag low/ambiguous scores. Watcher remains WIP/OFF; do not stop Voice or VM.
+Fix stale running-job recovery in the watcher without activating it; in parallel wait for the requested quiet window, re-run one hash pass with size/mtime provenance, then prepare one bounded extraction/alignment pass. Hypothesis: common audio yields candidates for each full-take camera pair; one pass, budget 20 minutes, no sweep or automatic acceptance, stop on decode failure and flag low/ambiguous scores. Watcher remains WIP/OFF; do not stop Voice or VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
