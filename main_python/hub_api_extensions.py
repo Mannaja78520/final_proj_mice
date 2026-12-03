@@ -24,8 +24,8 @@ def listing(include_found=True):
     """Every app the hub knows, with whether this PC shows it, plus the
     partners and (when requested) the folders that hold an app not added yet."""
     ext = _hub.EXT
-    partners = _hub.read_partners().get("partners") or {}
-    shown = {a.get("id") for a in _hub.hub_apps()}
+    partners = ext.partners_here(_hub._partner_templates())
+    shown = {a.get("id") for a in _hub.hub_apps(partners=partners)}
     st = ext.state()
     guest = st.get("guest")
     guest_set = shown if guest is None else set(guest)
