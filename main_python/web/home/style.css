@@ -164,6 +164,7 @@
 /* A single grid preserves registry order without empty category columns. */
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
+body:not(.adv) .mod.tool-tile.tech{display:none}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */

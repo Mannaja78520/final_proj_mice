@@ -20,9 +20,9 @@ def bind(hub):
     _hub = hub
 
 
-def listing():
+def listing(include_found=True):
     """Every app the hub knows, with whether this PC shows it, plus the
-    partners and the folders that hold an app not added yet."""
+    partners and (when requested) the folders that hold an app not added yet."""
     ext = _hub.EXT
     partners = _hub.read_partners().get("partners") or {}
     shown = {a.get("id") for a in _hub.hub_apps()}
@@ -39,7 +39,8 @@ def listing():
                 "update": bool(ext.update_command(k, v)[1])}
                for k, v in partners.items() if isinstance(v, dict)]
     return {"ok": True, "apps": apps, "partners": outside, "hidden": st["hidden"],
-            "guest": guest, "added": st["added"], "found": ext.candidates()}
+            "guest": guest, "added": st["added"],
+            "found": ext.candidates() if include_found else []}
 
 
 def check_all():
@@ -69,7 +70,8 @@ class ExtensionRoutes:
         if not path.startswith("/api/extensions"):
             return NOT_MINE
         if path == "/api/extensions" and method == "GET":
-            return self.send_json(listing())
+            fast = (q.get("fast") or [""])[0] == "1"
+            return self.send_json(listing(include_found=not fast))
         refused = self.start_refused(method)       # POST, logged in or this PC
         if refused is not None:
             return refused

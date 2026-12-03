@@ -63,7 +63,7 @@ class MiceAppsManager {
     const open = box.hidden;
     box.hidden = !open;
     document.getElementById('apps-toggle').setAttribute('aria-expanded', String(open));
-    if (open) this.load();      // opening it is the scan for apps not added yet
+    if (open) this.load(true);  // opening it is the scan for apps not added yet
   }
   async check() {
     this.say.loading('กำลังเช็กอัปเดต…');
@@ -146,8 +146,9 @@ class MiceAppsManager {
     box.replaceChildren(this.row(msg, '', '', needLogin ? [] : [retry]));
     document.getElementById('apps-found').replaceChildren();
   }
-  async load() {
-    const ans = await Mice.Api.get('/api/extensions');
+  async load(scanFound) {
+    const url = scanFound ? '/api/extensions' : '/api/extensions?fast=1';
+    const ans = await Mice.Api.get(url, {timeout: 30000});
     if (!ans.ok) {
       this.say.error('โหลดรายการแอปไม่ได้', ans.tech || ans.says);
       this.drawFailed(ans.status === 401 || ans.status === 403);
