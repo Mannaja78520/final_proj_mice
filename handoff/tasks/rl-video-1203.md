@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-The latest Claude batch exited and no QC process/lock was present at 23:08 +0700. Claim the shared quiet window under the BRIDGE mutex, then run the isolated 4.46 s real-audio CPU smoke on loopback 18767 with a five-minute budget. Capture actual recognition result and release the window. Watcher remains OFF/WIP.
+Real isolated Voice smoke completed, HTTP 200 Thai, quiet window released. Prepare and run a bounded, resumable first batch on the six short clips if shared QC remains free. Record outputs segment by segment. No transcripts are manually verified yet. Watcher remains OFF/WIP.
 
 ## File status
 | File | Change | State | Verification | Commit |
