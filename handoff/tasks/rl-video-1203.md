@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 01:07 +0700
-Lease-until: 2026-12-04 01:52 +0700
+Updated: 2026-12-04 01:30 +0700
+Lease-until: 2026-12-04 02:15 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Before choosing a Voice model or device, review the prior MICE Voice measurements and assumptions. Found four comparable historical routes on this PC's same 10 clips: CUDA median 1.143 s, CPU 7.905 s, Intel iGPU 2.987 s, NPU 1.440 s. NPU shows weaker text agreement. Current 9/354 CPU receipts are retained. Existing CPU waiter PID 48472 must not be duplicated. Prefer isolated CUDA for subsequent full takes once the CUDA-only route is verified, using the same MICE recognition code. Matched four-device trial is ready but not yet run. Compare a newer model after obtaining a verified reference transcript and an available QC window; cached models currently exclude large-v3 and large-v3-turbo.
+User asked for four matched measurements on the PC (CPU/CUDA/iGPU/NPU), accuracy first, with the existing proven Voice model as the starting point, and a small feasibility check for separating PC playback from live speech. CPU Voice PID 48472 held native QC as of 01:29 and is processing the first full take. A distinct four-device suite waits for the existing batch, checks native FIFO and BRIDGE per mode, uses identical four real WAVs, and preserves receipts across scheduled windows. Record literal human transcript independently before declaring which device is most accurate; NPU beam 1 is a configuration difference. Do not assume a newer model is better.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -137,7 +137,7 @@ Before choosing a Voice model or device, review the prior MICE Voice measurement
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Detect any existing native Voice waiter first and collect its receipts. Under this task's live lease, run private voice_device_trial.py cuda --budget-seconds 220 --queue-wait-seconds 1800 --agent <owner> --conversation <id> when not duplicating a waiter. Compare cpu, igpu, npu on the same four WAVs as separate, serial bounded trials; use an independently checked reference for accuracy, and report NPU beam 1 separately. Reuse the historical comparison where it answers the question. Once actual CUDA passes, use run_voice_batch.py --backend cuda --max-new 8 --budget-seconds 220 --queue-wait-seconds 1800 --clip-indices 0 1 2 3 --agent <owner> --conversation <id> for first pending full take, with separate backend receipts. Preserve prior CPU receipts. Then compare large-v3-turbo on the same confirmed Thai sample if a pinned model is available, without changing production Voice.
+1. Find live run_voice_batch.py, voice_device_suite.py or voice_device_trial.py before starting a duplicate. After the active CPU batch, run private voice_device_suite.py --agent <owner> --conversation <ID> --window-seconds 1800 (add --wait-for-pid for a still-active known owned Voice batch). Reuse successful matched-device receipts. Once an actual CUDA Voice route passes, use run_voice_batch.py --backend cuda for later full takes, preserve CPU baseline. Use four results to compare transcript accuracy vs independently verified text, decoding speed, and false output on quiet/playback. Keep NPU beam 1 differences explicit. The playback-reference pilot is diagnostic only and not a production filter.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
 3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
 4. Verify real watcher/provider activity and lifecycle before the old watcher may be enabled.
