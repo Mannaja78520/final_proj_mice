@@ -124,6 +124,7 @@ def run(t):
     t.ok(not called, "nothing starts the deploy test by itself: not run_qc.py, not CI, not the hub", repr(called))
     guest = (F.CODE / "tools" / "deploy_vm" / "guest.ps1").read_bytes()
     t.ok(all(b < 128 for b in guest), "the script for the test PC is ASCII (Windows PowerShell reads it without a BOM)")
+    t.ok(not re.search(rb"(?m)^\s*[^#\r\n]*\bStop-Service\b", guest), "guest.ps1 does not use blocking Stop-Service (can hang take_rights on busy Windows Update)")
     handled = set(re.findall(r"^\s+'(\w+)' \{", guest.decode("ascii"), re.M)) | {"reboot", "leftovers", "repeat"}
     steps = {s for v in real["levels"].values() for s in v["steps"]}
     t.ok(steps <= handled, "every step in config/deploy_qc.json is something the code can do", repr(steps - handled))

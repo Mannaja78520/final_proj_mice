@@ -10,12 +10,13 @@ if ($Phase -eq 'register') {
     $au = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
     New-Item -Path $au -Force | Out-Null
     New-ItemProperty -Path $au -Name NoAutoUpdate -Value 1 -PropertyType DWord -Force | Out-Null
-    foreach ($s in 'UsoSvc', 'wuauserv') { Set-Service $s -StartupType Disabled; Stop-Service $s -Force -ErrorAction SilentlyContinue }
+    # non-blocking sc.exe: Stop-Service -Force hung >15 min on busy wuauserv/UsoSvc in a fresh VM (2026-12-03)
+    foreach ($s in 'UsoSvc', 'wuauserv') { & sc.exe config $s start= disabled 2>&1 | Out-Null; & sc.exe stop $s 2>&1 | Out-Null }
     # the task every phase runs from: on the desktop, with administrator rights; what to do is in next.json
     $set = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     Register-ScheduledTask -TaskName miceqc -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "$args0 -Phase next") -Settings $set `
         -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest) -Force -ErrorAction Stop | Out-Null
-    Unregister-ScheduledTask -TaskName miceqc0 -Confirm:$false
+    Unregister-ScheduledTask -TaskName miceqc0 -Confirm:$false -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText('C:\qc\00_ready.done', 'x'); exit
 }
 if ($Phase -eq 'next') { $n = Get-Content -Raw C:\qc\next.json | ConvertFrom-Json; $Phase = $n.phase; $Name = $n.name }

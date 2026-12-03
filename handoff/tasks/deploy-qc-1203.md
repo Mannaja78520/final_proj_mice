@@ -2,9 +2,9 @@
 
 Owner: gemini:deploy-qc
 Conversation: mice-deploy-qc
-Lease-until: 2026-12-04 00:56 +0700
+Lease-until: 2026-12-03 22:54 +0700
 Status: doing
-Updated: 2026-12-03 20:56 +0700
+Updated: 2026-12-03 22:09 +0700
 Branch: claude/project-thread-8kdu4v
 Last commit: see git log of the branch
 Plan: -
@@ -15,8 +15,7 @@ test; and one command that removes everything by itself ("dynamic"), so leftover
 User 2026-12-03 20:56: Claude uses too many tokens, Gemini finishes this. PR #341 (draft).
 
 ## Doing now
-Claude stopped here. A quick VM run was started detached on the PC (python pid 11216) in this worktree. It waits for other QC to end, then runs.
-Read ONLY its output: `_out/deploy_qc/live.txt` (the last lines; "files:" = finished) and `python tools/deploy_qc.py last`.
+Round 2 quick VM run starting on pushed fix (`guest.ps1` non-blocking `sc.exe config/stop`). Waiting for `_out/deploy_qc/live.txt` to show "files:".
 
 ## File status
 Baseline: 78d251ec, main merged up to a3527467.
@@ -25,8 +24,8 @@ Baseline: 78d251ec, main merged up to a3527467.
 | --- | --- | --- | --- | --- |
 | `install.ps1`, `tools/installer/*.py`, `tools/install_mice.py`, `config/install.json` | the installer writes down what it makes; caches inside our folder; Uninstall MICE.bat; PC stays awake; first window comes back | done | check_installer; installed once on a clean Windows in the VM (before main was merged) | 910cf3ea |
 | `uninstall.ps1` | list + live search, backup, refusals, looks again | done | check_uninstall; a real partial install on D: removed clean (637 MB, 12 s). NOT yet run in the VM | 910cf3ea |
-| `tools/deploy_qc.py`, `tools/deploy_vm/*`, `config/deploy_qc.json` | the on-demand VM test | done | check_deploy_qc (pretend VBoxManage); no full VM run has finished yet | 910cf3ea |
-| `qc/checks/check_uninstall.py`, `qc/checks/check_deploy_qc.py` | new | done | scoped QC green after the merge (check_systems fixed); 9 of 10 sabotages caught (the long-path prefix cannot be proven on this PC) | 910cf3ea |
+| `tools/deploy_qc.py`, `tools/deploy_vm/*`, `config/deploy_qc.json` | the on-demand VM test; fixed `guest.ps1` `register` to use non-blocking `sc.exe config/stop` | done | check_deploy_qc green (195/195) + sabotage caught (1/1); Round 2 quick VM run starting | wip |
+| `qc/checks/check_uninstall.py`, `qc/checks/check_deploy_qc.py` | new + guard against blocking `Stop-Service` in `guest.ps1` | done | scoped QC green (195/195) + sabotage 1/1 caught | wip |
 | docs, README, Help (4 languages), changelog, layout, systems | | done | scoped QC | 910cf3ea |
 | `docs/experiments/experiment-records.md` | numbers of the VM runs | pending | not run | uncommitted |
 
