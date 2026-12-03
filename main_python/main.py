@@ -315,7 +315,11 @@ def hub_apps(everything=False, *, partners=None):
     if everything:
         return apps
     if partners is None:
-        partners = read_partners().get("partners") or {}
+        # Only folder presence (installed) is needed for visibility; never run live HTTP probes here.
+        try:
+            partners = EXT.partners_here(_partner_templates())
+        except Exception:                                   # noqa: BLE001
+            partners = {}
     return [a for a in apps if EXT.visible(a, partners)]
 
 
