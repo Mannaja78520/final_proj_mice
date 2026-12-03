@@ -2,9 +2,9 @@
 
 Owner: gemini:deploy-qc
 Conversation: mice-deploy-qc
-Lease-until: 2026-12-03 22:54 +0700
+Lease-until: 2026-12-04 02:52 +0700
 Status: doing
-Updated: 2026-12-03 22:09 +0700
+Updated: 2026-12-04 02:07 +0700
 Branch: claude/project-thread-8kdu4v
 Last commit: see git log of the branch
 Plan: -
@@ -15,7 +15,7 @@ test; and one command that removes everything by itself ("dynamic"), so leftover
 User 2026-12-03 20:56: Claude uses too many tokens, Gemini finishes this. PR #341 (draft).
 
 ## Doing now
-Round 2 quick VM run starting on pushed fix (`guest.ps1` non-blocking `sc.exe config/stop`). Waiting for `_out/deploy_qc/live.txt` to show "files:".
+Round 2 quick VM run (`20261203-222122_quick_auto`): `install` ok (31.4m), `check` ok (3.1m), `uninstall` hung at `- Git` because `Restore-Power` ran before `Remove-Tools` and put the idle VM to S3 sleep (11:09 PM dimmed screen). Fixed `uninstall.ps1` (`Restore-Power` after `Remove-Tools`, silent Inno/Burn/winget flags, `Start-Process`) + `guest.ps1` (`SetThreadExecutionState` keep-awake + compact manifest read) + QC checks (198/198, all sabotages caught). Pushing and starting Round 3 quick VM run.
 
 ## File status
 Baseline: 78d251ec, main merged up to a3527467.
@@ -23,9 +23,9 @@ Baseline: 78d251ec, main merged up to a3527467.
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `install.ps1`, `tools/installer/*.py`, `tools/install_mice.py`, `config/install.json` | the installer writes down what it makes; caches inside our folder; Uninstall MICE.bat; PC stays awake; first window comes back | done | check_installer; installed once on a clean Windows in the VM (before main was merged) | 910cf3ea |
-| `uninstall.ps1` | list + live search, backup, refusals, looks again | done | check_uninstall; a real partial install on D: removed clean (637 MB, 12 s). NOT yet run in the VM | 910cf3ea |
-| `tools/deploy_qc.py`, `tools/deploy_vm/*`, `config/deploy_qc.json` | the on-demand VM test; fixed `guest.ps1` `register` to use non-blocking `sc.exe config/stop` | done | check_deploy_qc green (195/195) + sabotage caught (1/1); Round 2 quick VM run starting | wip |
-| `qc/checks/check_uninstall.py`, `qc/checks/check_deploy_qc.py` | new + guard against blocking `Stop-Service` in `guest.ps1` | done | scoped QC green (195/195) + sabotage 1/1 caught | wip |
+| `uninstall.ps1` | list + live search, backup, refusals, looks again; moved `Restore-Power` after `Remove-Tools`; silent Inno/Burn/winget flags + `Start-Process` | done | check_uninstall green (198/198) + sabotage 2/2 caught; Round 3 quick VM run starting | wip |
+| `tools/deploy_qc.py`, `tools/deploy_vm/*`, `config/deploy_qc.json` | the on-demand VM test; non-blocking `sc.exe` + `SetThreadExecutionState` keep-awake + compact manifest read | done | check_deploy_qc green (198/198) + sabotage caught; Round 3 quick VM run starting | wip |
+| `qc/checks/check_uninstall.py`, `qc/checks/check_deploy_qc.py` | new + guards for `Stop-Service`, `Restore-Power` order, silent `Remove-Tools`, VM keep-awake | done | scoped QC green (198/198) + all sabotages caught | wip |
 | docs, README, Help (4 languages), changelog, layout, systems | | done | scoped QC | 910cf3ea |
 | `docs/experiments/experiment-records.md` | numbers of the VM runs | pending | not run | uncommitted |
 

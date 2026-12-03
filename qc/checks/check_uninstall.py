@@ -269,6 +269,9 @@ def run(t):
     boot = (F.CODE / "install.ps1").read_text(encoding="ascii")
     t.ok("install_manifest.jsonl" in boot and "install_manifest.jsonl" in text, "the bootstrap and the uninstaller use the same list file")
     t.ok("Keep-Awake $true" in boot and "finally { Keep-Awake $false }" in boot, "the bootstrap keeps a new PC from falling asleep in the middle of the install, and lets go at the end")
+    t.ok(text.rfind("Restore-Power") > text.rfind("Remove-Tools"), "uninstall.ps1 restores power settings after Remove-Tools so an idle PC cannot sleep mid-uninstall")
+    t.ok("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" in text and "--disable-interactivity" in text and "Start-Process cmd.exe" in text,
+         "Remove-Tools enforces silent flags (Inno Setup, winget) and uses Start-Process to avoid pipe hangs")
     from installer import manifest
     src = "".join((F.CODE / "tools" / "installer" / n).read_text(encoding="utf-8") for n in ("steps.py", "runner.py", "manifest.py")) + boot
     kinds = {k for k in ("folder", "file", "cache", "power", "program", "legacy") if '"%s"' % k in src or "'%s'" % k in src}

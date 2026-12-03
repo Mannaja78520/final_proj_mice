@@ -20,6 +20,11 @@ if ($Phase -eq 'register') {
     [IO.File]::WriteAllText('C:\qc\00_ready.done', 'x'); exit
 }
 if ($Phase -eq 'next') { $n = Get-Content -Raw C:\qc\next.json | ConvertFrom-Json; $Phase = $n.phase; $Name = $n.name }
+# keep the headless VM awake during each phase without touching powercfg (Restore-Power caused S3 sleep mid-uninstall, 2026-12-03)
+try {
+    Add-Type -Name MiceAwake -Namespace Win32 -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
+    [Win32.MiceAwake]::SetThreadExecutionState([uint32]2147483651) | Out-Null
+} catch { }
 $S = Get-Content -Raw -LiteralPath $Settings | ConvertFrom-Json
 $Root = $S.root
 $Ours = Join-Path $Root 'mice_system'
@@ -104,7 +109,7 @@ try {
             $out = & $py -c 'import serial, requests, numpy, faster_whisper, edge_tts, ctranslate2; print(1)' 2>&1 | Out-String
             if ($out.Trim() -ne '1') { Bad "a voice package does not load: $($out.Trim())" }
             $manifest = Join-Path $env:LOCALAPPDATA 'MICE\install_manifest.jsonl'
-            $a.listed = @(Get-Content $manifest -ErrorAction SilentlyContinue)
+            $a.listed = if (Test-Path -LiteralPath $manifest) { @([IO.File]::ReadAllLines($manifest)) } else { @() }
             if (-not $a.listed.Count) { Bad 'the installer wrote no list of what it made' }
             $a.folders = @(Get-ChildItem $Root -Force | ForEach-Object { $_.Name })
             $a.usedGB = [math]::Round((Get-ChildItem $Root -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1GB, 1)

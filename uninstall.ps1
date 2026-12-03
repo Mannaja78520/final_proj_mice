@@ -282,9 +282,13 @@
             $cmd = $k.GetValue('QuietUninstallString')
             if (-not $cmd) { $cmd = "$($k.GetValue('UninstallString'))" }
             if ($cmd -match 'msiexec' -and $cmd -match '(\{[0-9A-Fa-f\-]+\})') { $cmd = "msiexec.exe /x $($Matches[1]) /qn /norestart" }
+            elseif ($cmd -match 'unins\d+\.exe') { $cmd = ($cmd -replace '(?i)/(VERY)?SILENT', '').Trim() + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
+            elseif ($cmd -match '(?i)/uninstall' -and $cmd -notmatch '(?i)/quiet') { $cmd = "$cmd /quiet /norestart" }
+            elseif ($cmd -match '(?i)^\s*winget\b' -and $cmd -notmatch '(?i)--silent') { $cmd = "$cmd --silent --disable-interactivity --accept-source-agreements" }
             if (-not $cmd) { continue }
             Write-Host "    - $($r.name)"
-            cmd.exe /d /c "`"$cmd`"" 2>$null | Out-Null
+            # Start-Process avoids PowerShell pipe hangs when an uninstaller spawns a detached child
+            Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$cmd`"" -Wait -NoNewWindow
             for ($i = 0; $i -lt 60 -and (Get-Reg $r.key); $i++) { Start-Sleep -Seconds 1 }   # some uninstallers hand over to a copy of themselves
             if (Get-Reg $r.key) { $script:Left += "program $($r.name)" } else { $script:Done += "program $($r.name)" }
         }
@@ -354,7 +358,6 @@
         $k.SetValue('Path', ($raw -join ';'), $k.GetValueKind('Path')); $k.Close()
         $script:Done += $gone | ForEach-Object { "PATH $_" }
     }
-    Restore-Power
     foreach ($x in (Get-Files)) { Remove-Item -Force -LiteralPath $x -ErrorAction SilentlyContinue; $script:Done += "file $x" }
     foreach ($x in (Get-Folders)) {
         Remove-Tree $x; $script:Done += "folder $x"
@@ -363,6 +366,8 @@
     if ((Test-Path -LiteralPath $Root) -and -not @(Get-ChildItem -LiteralPath $Root -Force -ErrorAction SilentlyContinue).Count) { [IO.Directory]::Delete($Root) }
     Remove-Caches
     if ($all) { Remove-Tools; Remove-DeadPythonRules }
+    # restore sleep/screen timeouts last so an idle PC cannot fall asleep while Remove-Tools is still running (2026-12-03)
+    Restore-Power
 
     # 4. look again
     $script:Left += @(Find-All | ForEach-Object { "$($_.kind) $($_.what)" })
