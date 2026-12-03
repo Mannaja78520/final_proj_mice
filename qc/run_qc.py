@@ -6,6 +6,7 @@
     python qc/run_qc.py connection   only areas/files matching "connection"
     python qc/run_qc.py --changed    only the checks this branch's changes need
     python qc/run_qc.py --shard 2/8  one eighth of the suite, for CI (every check is in exactly one shard)
+    python qc/run_qc.py --windows-only   the checks CI leaves out of the Linux shards (qc_speed.json)
     python qc/run_qc.py --list       what is covered today
     python qc/run_qc.py --help       this text (runs nothing)
 
@@ -116,6 +117,7 @@ TIMING_FILE = CODE / "qc" / "last_timing.json"
 # last): git-ignored and not part of tree_fingerprint. qc/lib/check_pool.py.
 PROGRESS_FILE = CODE / "qc" / "last_progress.json"
 TIMING_SEED = QC / "data" / "qc_durations.json"
+CI_TIMING = QC / "data" / "ci_durations.json"      # seconds per check on GitHub's Linux machines (--shard)
 
 
 def load_durations():
@@ -396,7 +398,7 @@ def _shard_of(argv):
 
 
 def shard(stems, k, n, durations, together):
-    """The stems of shard k of n: longest first into the emptiest shard, so the machines finish
+    """The stems of shard k of n: the `together` group into shard 1, then longest first into the emptiest, so the machines finish
     together. Every stem lands in exactly one shard. `together` = checks that read each
     other's output (the firmware build) and must share a machine."""
     unit = {s: "+" + str(i) for i, g in enumerate(together or []) for s in g}
@@ -404,7 +406,7 @@ def shard(stems, k, n, durations, together):
     for s in sorted(stems):
         groups.setdefault(unit.get(s, s), []).append(s)
     load, out = [0.0] * n, [[] for _ in range(n)]
-    for _name, g in sorted(groups.items(), key=lambda kv: (-sum(durations.get(s, 5.0) for s in kv[1]), kv[0])):
+    for _name, g in sorted(groups.items(), key=lambda kv: (kv[0][0] != "+", -sum(durations.get(s, 5.0) for s in kv[1]), kv[0])):
         i = load.index(min(load))
         load[i] += sum(durations.get(s, 5.0) for s in g)
         out[i] += g
@@ -537,10 +539,14 @@ def main(argv):
             continue
         wanted.append((f, mod))
 
+    win_only = set(SPEED.get("windowsOnly") or [])
+    if "--windows-only" in argv:
+        full_run = False
+        wanted = [(f, m) for f, m in wanted if f.stem in win_only]
     if part:
         # the committed times, not this machine's last run: every machine must cut the same way
-        mine = shard([f.stem for f, _m in wanted], part[0], part[1],
-                     _durations_in(TIMING_SEED), SPEED.get("shardTogether"))
+        mine = shard([f.stem for f, _m in wanted if f.stem not in win_only], part[0], part[1],
+                     {**_durations_in(TIMING_SEED), **_durations_in(CI_TIMING)}, SPEED.get("shardTogether"))
         wanted = [(f, m) for f, m in wanted if f.stem in mine]
 
     def report(f, mod, case_results, secs, crash, printed):
@@ -802,7 +808,8 @@ def main(argv):
     elif RECEIPT.exists() and full_run:
         RECEIPT.unlink()          # this tree is not green any more
 
-    _timing_report(timings, phases, time.time() - t_all, full_run)
+    _timing_report(timings, phases, time.time() - t_all,
+                   full_run or bool(os.environ.get("CI")))       # each CI machine reports its own part
     if GOVERNOR:
         st = GOVERNOR.stats()
         peak = jobguard.job_peak_memory_gb()

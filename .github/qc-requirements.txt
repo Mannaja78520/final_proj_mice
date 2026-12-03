@@ -1,0 +1,11 @@
+# What the QC checks import, for .github/workflows/full-qc.yml (torch is the CPU build there).
+pyserial
+requests
+numpy
+scipy
+pillow
+edge-tts
+psutil
+opencv-python-headless
+mujoco
+torch
