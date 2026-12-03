@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 11:33 +0700
-Lease-until: 2026-12-03 12:18 +0700
+Updated: 2026-12-03 11:36 +0700
+Lease-until: 2026-12-03 12:21 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-While batch QC holds the machine, implement an event-scoped watcher handoff design in this worktree using exact task/worktree/conversation and read-only inactive status; test only with fakes. In parallel wait for the requested 5-minute isolated CPU Voice smoke window. Do not enable watcher or affect live Voice/VM.
+Safely reconcile only two stale AI Watch running statuses in production state: back up exact bytes, recheck watcher OFF and both PIDs absent, mark unknown without launching or clearing other state. Continue waiting for the quiet window for one isolated CPU Voice smoke. Do not enable watcher, stop QC/Voice/VM, or move hardware.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -44,6 +44,7 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | lazy CPU models; service not started | private |
 | _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | syntax only; PID/port, RAM and 5-minute guards; not run | private |
+| _out/ai_watch/state.json | reconcile two dead running jobs to unknown | pending | simulated on copy; production not changed yet | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
 | _out/rl-video-1203/voice-isolated/faq.json | empty simulated FAQ store | pending | clip-derived entries not yet available | private |
 | _out/rl-video-1203/voice-isolated/resource-settings.json | isolated CPU resources | prepared | schema validated; 2 threads, 1 worker, 2 GiB reserve; no model run | private |
