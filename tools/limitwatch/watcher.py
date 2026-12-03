@@ -333,6 +333,12 @@ class Watcher:
                 job["status"] = "skipped"
                 self.event("SKIP %s: transcript changed or cannot be verified" % job["id"])
                 continue
+            current_limit = _t(self.state.get("limited", {}).get(job.get("provider", "")))
+            if current_limit and current_limit > now:
+                job["due"] = _iso(current_limit + dt.timedelta(seconds=self.cfg["resume_delay_seconds"]))
+                job["due_local"] = self._local(_t(job["due"]))
+                self.event("WAIT %s: provider has a later reset" % job["id"])
+                continue
             match = brief.session_task(self.repo_root, job.get("session", ""), job.get("provider", ""),
                                        (g or {}).get("path", ""))
             if not match or os.path.normcase(match[1]) != os.path.normcase(task_file):

@@ -2504,3 +2504,7 @@ Current Desktop rollout read-only lookup: the recent transcript contained one na
 Extracted-file inventory check: 354 ledger paths were unique (354/354), all existed, and none was header-only. This was a stat check, not a second segment-content hash or transcription.
 
 Production activity-lock inspection: `.local/ai_active.lock` exists, is untagged, names Codex, and has `since=2026-12-02T19:41:19.646140+00:00`; both reconciled old jobs recorded `started=2026-12-02T19:41:18.697262+00:00`. Timestamps are consistent with the old incident but do not prove present ownership/release. The lock was not altered.
+
+2026-12-03 18:13 +0700, guarded fallback: ran standalone `check_ai_fallback` (16/16) and `check_ai_watch_lease` (55/55) with fake git, provider reservations, launch and session status on temporary inputs. An expired notice and cheap-ping success kept the unexpired work deadline, and a pending resume moved to the later reset plus its configured grace. No full QC or real providers.
+
+Paired listening queue: 24 previously measured candidates x 3 fixed windows gave 72 paired six-second excerpts, 14 marked first review by fixed-window correlation below .30 or peak margin below .08. CSV at `_out/rl-video-1203/voice-isolated/paired-listening-review.csv`; signs cross-checked against all 24 candidate time offsets. Thresholds order review only. No listening, decoder run or sync acceptance in this preparation step.

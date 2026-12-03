@@ -90,6 +90,17 @@ def run(t):
             w.on_hit(hit, now)
         t.ok(w.state["limited"]["codex"] == reset.isoformat() and not w.state["jobs"],
              "old limit event preserves the current deadline and does not enqueue a resume", repr(w.state))
+        source = root / "recorded-limit.jsonl"
+        source.write_bytes(b"limit")
+        from limitwatch.brief import capture_source_guard
+        job = {"status": "pending", "kind": "resume", "provider": "codex",
+               "task_file": str(task_path), "due": now.isoformat(), "id": "deferred",
+               "guard": capture_source_guard(str(source), 5)}
+        w.state["jobs"] = [job]
+        w._fire_due(now)
+        expected_due = reset + dt.timedelta(seconds=cfg["resume_delay_seconds"])
+        t.ok(job["status"] == "pending" and job["due"] == expected_due.isoformat(),
+             "queued resume moves to a later confirmed reset", repr(job))
         with patch.object(w.pinger, "_run", return_value=(0, "ok")):
             w.pinger.ping("codex", now)
         t.ok(not w.pinger.is_available("codex", now) and w.pinger.is_available("codex", reset),
