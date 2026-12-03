@@ -2502,3 +2502,5 @@ Desktop activity read-only probe: the Codex app connector reported this task con
 Current Desktop rollout read-only lookup: the recent transcript contained one named task, `rl-video-1203.md`, and exact conversation/branch lookup returned this task worktree (1/1). No user prompt or worker was sent. This proves discovery for this saved transcript only; a long or different transcript, activity detection and actual dispatch remain unverified.
 
 Extracted-file inventory check: 354 ledger paths were unique (354/354), all existed, and none was header-only. This was a stat check, not a second segment-content hash or transcription.
+
+Production activity-lock inspection: `.local/ai_active.lock` exists, is untagged, names Codex, and has `since=2026-12-02T19:41:19.646140+00:00`; both reconciled old jobs recorded `started=2026-12-02T19:41:18.697262+00:00`. Timestamps are consistent with the old incident but do not prove present ownership/release. The lock was not altered.

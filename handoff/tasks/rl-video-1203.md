@@ -109,6 +109,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - WIP watcher now records one explicit wait reason if a handoff lifecycle tracker is missing (fake check: 1 notice, 0 dispatch). No provider adapter, live watcher or shared QC run yet.
 
+- Production `.local/ai_active.lock` exists, untagged, tool codex, since 02:41:19 +0700 matching old job starts within ~1 s. This is correlation, not proof of release; left untouched. WIP correctly blocks unowned locks; design safe reconciliation before enabling.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
