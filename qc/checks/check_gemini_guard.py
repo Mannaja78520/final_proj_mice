@@ -9,7 +9,7 @@ Antigravity hooks. Asserted:
  * ordinary commands, branch pushes and a commit message that only TALKS about main go through;
  * a push in a friend's repo asks the person;
  * the rules arrive at the session start, a turn that changed files must end with the checklist, once;
- * the whole thing as the program Antigravity starts: JSON in, JSON out, and {} when it cannot read its input;
+ * the whole thing as the program Antigravity starts: JSON in, JSON out, and nothing at all when it has no opinion or cannot read its input;
  * the files above the repo are written on a new PC and refreshed on an old one, from one source, and never over
    somebody else's file; a chat about another project is left alone; installing keeps other hooks.
 """
@@ -74,25 +74,26 @@ def run(t):
                     "toolCall": {"name": "run_command", "args": {"CommandLine": text}}, **more}
             r = subprocess.run([sys.executable, str(home / G.COPY), "hook", event, "R:/repo"],
                                input=(raw if raw is not None else json.dumps(data)).encode(), capture_output=True, timeout=30)
-            return json.loads(r.stdout)
+            return json.loads(r.stdout) if r.stdout.strip() else None
         t.eq(call("PreToolUse", "git push origin HEAD:main").get("decision"), "deny", "the installed copy denies it as a program")
         t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="C:\\MICE").get("decision"), "deny", "and in C:\\MICE on the other PCs")
-        t.eq(call("PreToolUse", "git status"), {}, "and says nothing about git status")
-        t.eq(call("PreToolUse", "git push origin main", cwd="D:\\other"), {}, "another project is left alone")
-        t.eq(call("PreToolUse", raw="not json"), {}, "input it cannot read does not stop Gemini")
+        t.eq(call("PreToolUse", "git status"), None, "and prints NOTHING about git status: {} made Gemini refuse every command (2026-12-04)")
+        t.eq(call("PreToolUse", "git push origin main", cwd="D:\\other"), None, "another project is left alone")
+        t.eq(call("PreToolUse", raw="not json"), None, "input it cannot read does not stop Gemini")
         said = json.dumps(call("SessionStart"))
         t.ok("R:/repo/AI_RULES.md" in said and "Never push to main" in said, "the rules arrive with the real path", said[:200])
         t.eq(call("Stop", rows=[user, edit]).get("decision"), "continue", "a turn that changed files may not just stop")
         done = {"type": "PLANNER_RESPONSE", "content": "CHECKLIST\nbranch: x"}
-        t.eq(call("Stop", rows=[user, edit, done]), {}, "with the checklist it may")
-        t.eq(call("Stop", rows=[user, edit], continuationActive=True), {}, "it is asked once, never in a loop")
-        t.eq(call("Stop", rows=[user, edit, done, user, {"type": "PLANNER_RESPONSE", "content": "hi"}]), {},
+        t.eq(call("Stop", rows=[user, edit, done]), None, "with the checklist it may")
+        t.eq(call("Stop", rows=[user, edit], continuationActive=True), None, "it is asked once, never in a loop")
+        t.eq(call("Stop", rows=[user, edit, done, user, {"type": "PLANNER_RESPONSE", "content": "hi"}]), None,
              "a later turn that only talks needs none")
 
     # the folder above the repo: what Gemini and Codex really open, on every PC
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp) / "MICE_system"
         repo.mkdir()
+        (repo / "AI_RULES.md").write_text("# shared\n- one rule")
         names = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
         t.eq(G.write_parent(repo), [], "a plain copy of the repo does not write outside itself")
         t.eq(sorted(G.write_parent(repo, create=True)), names, "the installer writes all three on a new PC")
@@ -102,11 +103,18 @@ def run(t):
         (repo.parent / "CLAUDE.md").write_text("# somebody else's")
         t.eq(sorted(G.write_parent(repo, create=True)), ["AGENTS.md", "GEMINI.md"], "an old pointer is replaced, somebody else's file is not")
         t.contains((repo / ".local" / "backup" / "parent_rules" / "GEMINI.md").read_text(), "old", "the old text is kept")
-        t.contains((repo.parent / "GEMINI.md").read_text(), "@[AI_RULES.md](MICE_system/AI_RULES.md)",
-                   "GEMINI.md takes in the repo's own AI_RULES.md, under the folder's real name")
+        t.ok("AGENTS.md" in (repo.parent / "GEMINI.md").read_text() and G.parent_rules(repo)["CLAUDE.md"].endswith("\n@AGENTS.md\n"),
+             "GEMINI.md and CLAUDE.md bring in the one AGENTS.md")
         agents = (repo.parent / "AGENTS.md").read_text()
-        t.ok(repo.as_posix() + "/AI_RULES.md" in agents and "Never push to main" in agents,
-             "AGENTS.md (Codex, which has no include) holds the hard rules and the real path", agents[:300])
+        t.ok(repo.as_posix() + "/AI_RULES.md" in agents and "Never push to main" in agents and agents.endswith("- one rule"),
+             "AGENTS.md (Codex and Gemini load it) holds the hard rules, the real path and all of AI_RULES.md", agents[:300])
+        (repo / "AI_RULES.md").write_text("# shared\n- a changed rule")
+        t.ok(G.write_parent(repo) == ["AGENTS.md"] and (repo.parent / "AGENTS.md").read_text().endswith("- a changed rule"),
+             "a changed rule reaches the folder above the repo")
+        git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True)   # noqa: E731
+        git("init", "-q"), git("add", "AI_RULES.md"), git("commit", "-qm", "x"), git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (repo / "AI_RULES.md").write_text("# an unmerged branch")
+        t.eq(G.write_parent(repo), [], "the copy follows main, not the branch the folder happens to be on")
     size = len((F.CODE / "AI_RULES.md").read_bytes())
     t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
 

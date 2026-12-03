@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stops the two git mistakes that cost the most: a push straight to main, and a code
-change pushed without its change-log entry.
+change pushed without its change-log entry. It also keeps the AI rules one set: a commit that changes
+docs/ai_rules/ rebuilds every rule file, and one that edits a built rule file by hand is refused.
 
     python tools/git_guard.py install      put it into this repo's git hooks (all worktrees; safe to repeat)
     python tools/git_guard.py status       installed / old / not installed
@@ -24,14 +25,17 @@ MAIN = ("refs/heads/main", "refs/heads/master")
 EXEMPT = ("docs/changelog/", "docs/CHANGELOG.md", "docs/systems/", "docs/PLAN.html", "docs/BRIDGE.md",
           "handoff/", "qc/last_run.log", "promt.md", "PATCHES.md")
 ENTRY = "docs/changelog/entries/"
+HOOKS = ("pre-push", "pre-commit", "post-merge")
 HOOK = """#!/bin/sh
 %s
 d="$(dirname "$0")"
 for py in python python3 py; do
-  if command -v "$py" >/dev/null 2>&1; then exec "$py" "$d/mice_git_guard.py" pre-push "$@"; fi
+  if command -v "$py" >/dev/null 2>&1; then exec "$py" "$d/mice_git_guard.py" %s "$@"; fi
 done
 exit 0
-""" % MARK
+"""
+RULE_PARTS = "docs/ai_rules/"
+RULE_FILES = ("AI_RULES.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "tools/ai_brief.txt")
 
 
 def git(*args, cwd=None):
@@ -75,37 +79,72 @@ def pre_push(stdin):
     return 1
 
 
+def tool(*args):
+    """Run one of this worktree's own tools; None when its branch does not have it."""
+    top = git("rev-parse", "--show-toplevel")
+    script = Path(top or ".") / "tools" / args[0]
+    if not top or not script.is_file():
+        return None
+    return subprocess.run([sys.executable, str(script), *args[1:]], cwd=top, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace").returncode
+
+
+def pre_commit():
+    """One rule set: a changed part rebuilds every rule file into the same commit, and a rule file
+    edited by hand is refused (the next build would throw the edit away)."""
+    staged = (git("diff", "--cached", "--name-only") or "").splitlines()
+    if any(f.startswith(RULE_PARTS) for f in staged):
+        if tool("build_ai_rules.py") == 0:
+            git("add", "--", *RULE_FILES)
+        return 0
+    if any(f in RULE_FILES for f in staged) and tool("build_ai_rules.py", "--check") not in (0, None):
+        print("\nSTOPPED by the mice git guard: %s are generated. Change the rule in docs/ai_rules/ instead; the commit then "
+              "rebuilds all of them.\n" % ", ".join(f for f in staged if f in RULE_FILES), file=sys.stderr)
+        return 1
+    return 0
+
+
 def hooks_dir(cwd=None):
     common = git("rev-parse", "--path-format=absolute", "--git-path", "hooks", cwd=cwd)
     return Path(common) if common else None
 
 
+def _ours(hook):
+    return hook.is_file() and MARK in hook.read_text(encoding="utf-8", errors="replace")
+
+
 def state(d):
-    hook, body = d / "pre-push", d / "mice_git_guard.py"
-    if not hook.is_file() or MARK not in hook.read_text(encoding="utf-8", errors="replace"):
+    got = [_ours(d / h) for h in HOOKS]
+    if not any(got):
         return "not installed"
-    same = body.is_file() and body.read_bytes() == Path(__file__).read_bytes()
-    return "installed" if same else "old"
+    body = d / "mice_git_guard.py"
+    missing = [h for h in HOOKS if not (d / h).is_file()]
+    return "installed" if not missing and body.is_file() and body.read_bytes() == Path(__file__).read_bytes() else "old"
 
 
 def install(d):
-    """Never replaces somebody else's pre-push hook."""
-    hook = d / "pre-push"
-    if hook.is_file() and MARK not in hook.read_text(encoding="utf-8", errors="replace"):
-        return "another pre-push hook is already there; left alone: %s" % hook
+    """Never replaces somebody else's hook."""
     d.mkdir(parents=True, exist_ok=True)
+    theirs = [h for h in HOOKS if (d / h).is_file() and not _ours(d / h)]
+    if len(theirs) == len(HOOKS):
+        return "other hooks are already there; left alone: %s" % d
     tmp = d / ("mice_git_guard.%d.tmp" % os.getpid())       # a push may be reading it right now
     tmp.write_bytes(Path(__file__).read_bytes())
     os.replace(tmp, d / "mice_git_guard.py")
-    hook.write_bytes(HOOK.encode())
-    hook.chmod(0o755)
-    return "installed"
+    for h in HOOKS:
+        if h not in theirs:
+            (d / h).write_bytes((HOOK % (MARK, h)).encode())
+            (d / h).chmod(0o755)
+    return "installed" + (" (left alone: %s)" % ", ".join(theirs) if theirs else "")
 
 
 def main(argv):
     what = argv[0] if argv else "status"
-    if what == "pre-push":
-        return pre_push(sys.stdin)
+    if what == "pre-commit":
+        return pre_commit()
+    if what in ("pre-push", "post-merge"):
+        tool("gemini_guard.py", "parent")                   # the rule files above the repo follow main
+        return pre_push(sys.stdin) if what == "pre-push" else 0
     d = hooks_dir(str(Path(__file__).resolve().parent))
     if d is None:
         print("Not a git repository; nothing to guard.")
@@ -114,7 +153,9 @@ def main(argv):
         print("Git guard: %s" % install(d))
     elif what == "remove":
         if state(d) != "not installed":
-            (d / "pre-push").unlink()
+            for h in HOOKS:
+                if _ours(d / h):
+                    (d / h).unlink()
             (d / "mice_git_guard.py").unlink(missing_ok=True)
         print("Git guard: removed")
     elif what == "status":

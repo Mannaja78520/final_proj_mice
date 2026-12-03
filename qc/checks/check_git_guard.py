@@ -8,6 +8,7 @@ Played on a real throwaway repo and its bare remote with real `git push`:
  * a WIP checkpoint and a records-only branch go through; deleting a branch goes through;
  * installing twice is fine, and somebody else's hook is never replaced.
 """
+import json
 import re
 import subprocess
 import sys
@@ -84,11 +85,30 @@ def run(t):
         good, err = push(repo, "HEAD:refs/heads/ai/notes")
         t.ok(good, "records alone need no entry", err)
 
+        # one rule set: the parts build every rule file, by hand is refused
+        for f, text in (("tools/build_ai_rules.py", (F.CODE / "tools" / "build_ai_rules.py").read_text(encoding="utf-8")),
+                        ("docs/ai_rules/a.md", "rule one\n"), ("docs/ai_rules/manifest.json", json.dumps({"targets": [
+                            {"path": n, "newline": "lf", "banner": False, "parts": ["a.md"]} for n in G.RULE_FILES]}))):
+            (repo / f).parent.mkdir(parents=True, exist_ok=True)
+            (repo / f).write_text(text, encoding="utf-8", newline="")
+        _commit(repo, "rules")
+        shown = [_git(repo, "show", "HEAD:" + n, ok=False).stdout for n in G.RULE_FILES]
+        t.ok(all("rule one" in x for x in shown), "a commit of a rule part carries every rule file, built", shown)
+        (repo / "AGENTS.md").write_text("by hand\n")
+        _git(repo, "add", "-A")
+        r = _git(repo, "commit", "-qm", "by hand", ok=False)
+        t.ok(r.returncode and "docs/ai_rules/" in r.stderr and (repo / "AGENTS.md").read_text() == "by hand\n",
+             "a rule file edited by hand is refused, and the edit is not thrown away", r.stderr)
+
         other = tmp / "otherhooks"
         other.mkdir()
         (other / "pre-push").write_text("#!/bin/sh\necho theirs\n")
         G.install(other)
         t.contains((other / "pre-push").read_text(), "theirs", "somebody else's hook is left alone")
+        t.ok(_git(repo, "rev-parse", "HEAD").returncode == 0 and (other / "pre-commit").is_file(), "and the free hook names are used")
 
+    flow = (F.CODE / ".github" / "workflows" / "direct-push.yml").read_text(encoding="utf-8")
+    t.ok("branches: [main]" in flow and "listPullRequestsAssociatedWithCommit" in flow and "pull_request" not in flow.split("permissions:")[0],
+         "a commit that still reaches main without a pull request is reported on GitHub")
     ensure = (F.CODE / "tools" / "pc_assistant_ensure.py").read_text(encoding="utf-8")
     t.contains(ensure, "git_guard.install(d)", "the start-of-task command every AI runs installs the guard")

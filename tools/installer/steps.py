@@ -781,6 +781,10 @@ class Launchers(Step):
         if c.ours.parent == c.root:          # the AIs open the folder above the repo: their rules go there too
             sys.path.insert(0, str(c.ours / "tools"))
             import gemini_guard
+            import git_guard
+            hooks = git_guard.hooks_dir(str(c.ours))
+            if hooks:
+                git_guard.install(hooks)
             gemini_guard.write_parent(c.ours, create=True)
             gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())
         ps = c.local / "tmp" / "make_shortcuts.ps1"

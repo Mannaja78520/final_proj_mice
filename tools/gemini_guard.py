@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hooks that Gemini (Antigravity app and `agy`) cannot skip while it works on MICE.
 
-    python tools/gemini_guard.py install | status | remove
+    python tools/gemini_guard.py install | status | remove | parent (only refresh the rule files above the repo)
 
 2026-12-04, why it skipped the rules: its project opens E:/final_proj/mice, the folder ABOVE the repo, and it
 only loads GEMINI.md from that folder upwards. Until 2026-12-03 01:11 no rules file was there. The chat that pushed three
@@ -10,8 +10,8 @@ AI_RULES.md first and made a branch, a PR and a change-log entry, then drifted: 
 
 The pointer file put there that night named a path that does not exist ("E:inal_proj", a lost backslash).
 
-So the rules now come to it. The folder above the repo gets real rules (parent_rules below: AGENTS.md and CLAUDE.md the short
-ones, GEMINI.md also takes in the whole AI_RULES.md), and Antigravity lifecycle hooks (~/.gemini/config/hooks.json) do the rest:
+So the rules now come to it. The folder above the repo gets the same rule set as the repo, copied from AI_RULES.md on
+main (parent_rules below) at every task start, push, pull, install and new Gemini chat, and Antigravity lifecycle hooks (~/.gemini/config/hooks.json) do the rest:
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
                  a push in a friend's repo asks the person
@@ -22,6 +22,7 @@ hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ens
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,7 +50,7 @@ CHECKLIST = ("You changed files in this turn. Before you stop, finish the flow (
 
 HEAD = """# Mice rules (pointer)
 
-<!-- written by tools/gemini_guard.py in the repo; change it there -->
+<!-- written by tools/gemini_guard.py from the repo's AI_RULES.md. Do not edit: change docs/ai_rules/ in the repo -->
 This folder is not the repo. The repo is the folder mice_system in it (upper or lower case).
 """
 
@@ -145,6 +146,7 @@ def answer(event, data, root):
         got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""))
         return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
     if event == "SessionStart":
+        write_parent(root)
         return {"injectSteps": [{"systemMessage": {"systemMessage": RULES % {"root": root}}}]}
     if event == "Stop" and not data.get("continuationActive") and data.get("terminationReason", "NO_TOOL_CALL") == "NO_TOOL_CALL":
         changed, text = turn(data.get("transcriptPath") or "")
@@ -195,13 +197,23 @@ def state(home, root):
     return "installed" if same else "old"
 
 
+def main_rules(root):
+    """AI_RULES.md as it stands on main, whatever branch the folder is on; else the file itself."""
+    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True)
+    data = r.stdout if r.returncode == 0 and r.stdout.strip() else None
+    if data is None and (Path(root) / "AI_RULES.md").is_file():
+        data = (Path(root) / "AI_RULES.md").read_bytes()
+    return (data or b"").decode("utf-8", "replace").replace("\r\n", "\n")
+
+
 def parent_rules(root):
-    """{file name: text} for the folder ABOVE the repo, which is what the Antigravity project "mice" opens."""
+    """{file name: text} for the folder ABOVE the repo, which every AI opens. AGENTS.md carries the whole rule
+    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice) and CLAUDE.md
+    imports it."""
     root = Path(root)
-    short = HEAD + "\n" + RULES % {"root": root.as_posix()} + "\n"
-    # @[..](..) is Antigravity's include: the real file, so there is no second copy to go stale
-    whole = "\nAll shared rules, in full:\n\n@[AI_RULES.md](%s/AI_RULES.md)\n" % root.name
-    return {"AGENTS.md": short, "CLAUDE.md": short, "GEMINI.md": HEAD + whole}
+    return {"AGENTS.md": HEAD + "\n" + RULES % {"root": root.as_posix()} + "\n\n" + main_rules(root),
+            "GEMINI.md": HEAD + "\nAll rules, for every AI, are in AGENTS.md in this folder. They are one set, kept equal to AI_RULES.md in the repo.\n",
+            "CLAUDE.md": HEAD + "\n@AGENTS.md\n"}
 
 
 def write_parent(root, create=False):
@@ -239,11 +251,14 @@ def main(argv):
         except Exception as e:                                   # noqa: BLE001 - a broken guard must not stop Gemini
             print("mice guard: %s" % e, file=sys.stderr)
             got = {}
-        print(json.dumps(got))
+        if got:                                    # NO output = no opinion. {} reads as a refusal of the command (2026-12-04)
+            print(json.dumps(got))
         return 0
     home, root = Path.home() / ".gemini" / "config", main_root()
     what = argv[0] if argv else "status"
-    if what == "install":
+    if what == "parent":                           # the git hooks call this after a pull and before a push
+        write_parent(root)
+    elif what == "install":
         print("Gemini guard: %s" % install(home, root))
         print("Rules in the folder above the repo: %s" % (", ".join(write_parent(root)) or "up to date"))
     elif what == "remove":
