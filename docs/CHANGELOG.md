@@ -13,12 +13,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Photobooth starts with admin / admin123 — `installer`
   - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
   - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
+- A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
+  - *Problem:* the install folder was written Mice, not the brand MICE.
+  - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
 
 **Fixed**
 
+- The hub no longer restarts while all apps are running; the installer adds ffmpeg for cameras — `install`
+  - *Problem:* on a 16 GB NUC the hub was restarted (closing every app) when voice, Ollama and friend apps passed 4096 MB; cameras showed no picture without ffmpeg.
+  - *Method:* the memory limit rises to 75% of the PC's RAM; a new install step adds ffmpeg.
+  - *Numbers:* normal use measured 6171-8368 MB on 2026-12-03.
 - Friend apps start after a restart; no repeating face measurement on a new PC — `install`
   - *Problem:* after a restart Reconize and All-Jao Games did not start ('npm'/'node' is not recognized); the face speed test crashed every 5 minutes.
   - *Method:* the installer's Node goes first on a friend's PATH; the face test waits until somebody is registered and the parts it needs exist.

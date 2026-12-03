@@ -42,6 +42,38 @@
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     }
+    # MICE is written in capitals (Meetings, Incentives, Conferences, Exhibitions). Windows ignores case, so an
+    # older C:\Mice\mice_system keeps working; only its written name changes, through a temporary name.
+    function Test-Cased([string]$path) {
+        if (-not (Test-Path -LiteralPath $path)) { return $true }
+        $leaf = Split-Path $path -Leaf
+        $real = Get-ChildItem -LiteralPath (Split-Path $path -Parent) -Force | Where-Object { $_.Name -eq $leaf } | Select-Object -First 1
+        return (-not $real) -or ($real.Name -ceq $leaf)
+    }
+    function Rename-Cased([string]$path) {
+        if (Test-Cased $path) { return }
+        $parent = Split-Path $path -Parent
+        $leaf = Split-Path $path -Leaf
+        $tmp = "$leaf.rename-tmp"
+        try {
+            Rename-Item -LiteralPath $path -NewName $tmp -ErrorAction Stop
+            Rename-Item -LiteralPath (Join-Path $parent $tmp) -NewName $leaf -ErrorAction Stop
+        } catch {
+            if (Test-Path -LiteralPath (Join-Path $parent $tmp)) { Rename-Item -LiteralPath (Join-Path $parent $tmp) -NewName $leaf }
+            Write-Host "  (the folder $path is in use, its name stays as before; close programs using it and run again)"
+        }
+    }
+    function Stop-Mice([string]$root, [string]$ours) {
+        $py  = Join-Path $ours '.local\venv\Scripts\python.exe'
+        $sup = Join-Path $ours 'main_python\supervisor.py'
+        if ((Test-Path $py) -and (Test-Path $sup)) { try { & $py $sup --stop 2>$null | Out-Null } catch { }; Start-Sleep -Seconds 3 }
+        $under = $root.TrimEnd('\').ToLowerInvariant() + '\'
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.ProcessId -ne $PID -and (($_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant().StartsWith($under)) -or
+                ($_.Name -match '^(python|pythonw|node|ollama)' -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($under)))
+        } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+    }
     function Run-Quiet([string]$exe, [string[]]$arguments) {
         $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
         return $p.ExitCode
@@ -79,21 +111,13 @@
     }
     if (-not $online) { Say 'net'; return }
 
-    # Older installs spelled both folder names in mixed case. Windows ignores letter case in paths, so nothing breaks
-    # either way; this only fixes the spelling people SEE. Two steps, because one rename to a
-    # name that differs only by case is refused. A folder in use is left alone (best effort).
-    function Fix-Case([string]$path, [string]$want) {
-        try {
-            if (-not (Test-Path -LiteralPath $path)) { return }
-            if ((Get-Item -LiteralPath $path).Name -ceq $want) { return }
-            $tmp = $want + '.case-tmp'
-            Rename-Item -LiteralPath $path -NewName $tmp
-            Rename-Item -LiteralPath (Join-Path (Split-Path $path -Parent) $tmp) -NewName $want
-        } catch { Write-Host "  (the folder name stays as it is: $path)" }
-    }
-    if ((Split-Path $Root -Leaf) -ieq 'MICE') { Fix-Case $Root 'MICE' }
-    Fix-Case $Ours 'MICE_system'
     New-Item -ItemType Directory -Force -Path $Root | Out-Null
+    if (-not ((Test-Cased $Root) -and (Test-Cased $Ours))) {
+        Set-Location $env:TEMP
+        Stop-Mice $Root $Ours
+        Rename-Cased $Ours
+        Rename-Cased $Root
+    }
 
     # 2. Git (optional: without it the program comes as a zip)
     function Find-Git {

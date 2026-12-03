@@ -212,6 +212,25 @@ class NodeStep(Step):
 
 
 @step
+class FfmpegStep(Step):
+    """Cameras, face watching and video links all read through ffmpeg; a new PC has none."""
+    name = "ffmpeg"
+
+    def run(self):
+        c = self.ctx
+        if not c.is_windows:
+            raise Skip("skip_not_needed")
+        links = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links"
+        if shutil.which("ffmpeg") or (links / "ffmpeg.exe").is_file():
+            raise Skip("skip_have", what="ffmpeg")
+        self.say("ffmpeg_get")
+        res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
+                       "--accept-package-agreements", "--accept-source-agreements"])
+        if not res.ok:
+            raise Abort("tool_broken", what="ffmpeg")
+
+
+@step
 class PythonEnv(Step):
     name = "python_env"
 

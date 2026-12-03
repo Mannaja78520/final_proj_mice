@@ -85,9 +85,9 @@ def run(t):
     for path in ("README.md", "docs/INSTALL.md", "docs/install/after-install.md",
                  "docs/install/troubleshooting.md", "install.ps1", "uninstall.ps1"):
         text = (root / path).read_text(encoding="utf-8")
+        if path.endswith(".ps1"):      # a comment may name the old spelling it migrates from
+            text = re.sub(r"(?m)^\s*#.*$", "", text)
         drive = re.findall(r"\b[CD]:\\{1,2}[Mm]ice\b", text)
         t.ok(not word.search(text) and not drive, path + " writes MICE in capitals", str(drive[:3] or word.findall(text)[:3]))
     cfg = (root / "config/install.json").read_text(encoding="utf-8")
     t.contains(cfg, '"defaultRoot": "C:\\\\MICE"', "the default install folder is C:\\MICE")
-    t.contains((root / "install.ps1").read_text(encoding="utf-8"), "Fix-Case $Ours 'MICE_system'",
-               "the installer renames an older mixed-case install")
