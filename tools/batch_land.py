@@ -15,8 +15,17 @@ culprit (binary search). Alone it fails -> its own fault. Alone it passes -> it 
 re-checked, so two bad PRs are both found. Results are cached per exact list.
 
 Not in anyone's way: it works in its own worktree (config/batch_qc.json) and run_qc.py takes the normal PC QC lock,
-so it queues behind a live QC run instead of overlapping it. It never pushes code, only labels and comments.
+so it queues behind a live QC run instead of overlapping it.
+
+Shared files (2026-12-03): every PR appends to docs/experiments/experiment-records.md and regenerates
+docs/CHANGELOG.md / docs/systems/*, so any two PRs "conflicted" and three batches in a row landed nothing.
+AutoResolve (config autoResolve) settles ONLY those files: append-only ones are unioned, generated ones are
+rebuilt by their own build command; any other conflict still holds the PR back. With --apply the good PRs
+then land ONE AT A TIME (Lander): main is merged into the PR branch the same way and pushed, the PR gets
+the merge label, and the next one starts only after GitHub merged it - so a PR never waits on a conflict
+GitHub cannot see past. Code pushed: only merges of main into a PR branch.
 """
+import fnmatch
 import argparse
 import json
 import subprocess
@@ -81,11 +90,54 @@ class Bisect:
         return lo
 
 
+class AutoResolve:
+    """Settle merge conflicts that are only in append-only or generated files. -> True when settled."""
+
+    def __init__(self, union=(), regenerate=()):
+        self.union, self.regenerate = list(union), list(regenerate)
+
+    @staticmethod
+    def _hit(path, globs):
+        return any(fnmatch.fnmatch(path, g) for g in globs)
+
+    def settle(self, git, wt):
+        files = [f for f in git("diff", "--name-only", "--diff-filter=U", check=False).stdout.split("\n") if f]
+        cmds = []
+        for f in files:
+            if self._hit(f, self.union):
+                stage = lambda k: git("show", ":%d:%s" % (k, f), check=False).stdout  # noqa: E731
+                tmp = [Path(wt) / (".batch_%s.%d" % (Path(f).name, k)) for k in (1, 2, 3)]
+                for k, path in zip((1, 2, 3), tmp):
+                    path.write_bytes(stage(k).encode("utf-8"))
+                git("merge-file", "--union", str(tmp[1]), str(tmp[0]), str(tmp[2]), check=False)
+                (Path(wt) / f).write_bytes(tmp[1].read_bytes())
+                for path in tmp:
+                    path.unlink()
+                git("add", f)
+                continue
+            rule = next((r for r in self.regenerate if self._hit(f, r["files"])), None)
+            if rule is None:
+                return False                              # a real conflict: the owner has to look
+            git("checkout", "--ours", "--", f)
+            git("add", f)
+            if rule["cmd"] not in cmds:
+                cmds.append(rule["cmd"])
+        for cmd in cmds:
+            if subprocess.run(cmd, cwd=wt, capture_output=True, text=True).returncode:
+                return False
+        for rule in self.regenerate:
+            if rule["cmd"] in cmds:
+                git("add", "-A", "--", *rule["files"], check=False)
+        return git("-c", "user.name=batch-qc", "-c", "user.email=batch-qc@localhost",
+                   "commit", "--no-edit", check=False).returncode == 0
+
+
 class GitBatch:
     """Builds `base + PRs merged in order` in one throwaway worktree and runs the QC command there."""
 
-    def __init__(self, repo, wt, base, qc_cmd, heads, say=print):
+    def __init__(self, repo, wt, base, qc_cmd, heads, say=print, resolve=None):
         self.repo, self.wt, self.base, self.qc, self.heads, self.say = Path(repo), Path(wt), base, qc_cmd, heads, say
+        self.resolve = resolve or AutoResolve()
         self.conflicts = []
 
     def _git(self, *a, cwd=None, check=True):
@@ -107,7 +159,7 @@ class GitBatch:
         for n in prs:
             r = self._git("-c", "user.name=batch-qc", "-c", "user.email=batch-qc@localhost",
                           "merge", "--no-ff", "--no-edit", "-m", f"batch: #{n}", self.heads[n], check=False)
-            if r.returncode:
+            if r.returncode and not self.resolve.settle(self._git, self.wt):
                 self._git("merge", "--abort", check=False)
                 self.conflicts.append(n)
             else:
@@ -121,6 +173,53 @@ class GitBatch:
 
     def cleanup(self):
         self._git("worktree", "remove", "--force", str(self.wt), cwd=self.repo, check=False)
+
+
+class Lander:
+    """Land good PRs one at a time: sync main into the PR, push, label, wait until GitHub merged it."""
+
+    def __init__(self, sync, label, merged, sleep=time.sleep, timeout=3600, every=30, say=print):
+        self.sync, self.label, self.merged, self.sleep = sync, label, merged, sleep
+        self.timeout, self.every, self.say = timeout, every, say
+
+    def land(self, prs):
+        """-> (landed, held) with held = [(pr, why)]. Stops at the first PR that does not merge in time."""
+        landed, held = [], []
+        for i, n in enumerate(prs):
+            if not self.sync(n):
+                held.append((n, "main moved and its conflict is not only in shared generated files"))
+                continue
+            self.label(n)
+            waited = 0
+            while not self.merged(n) and waited < self.timeout:
+                self.sleep(self.every)
+                waited += self.every
+            if not self.merged(n):
+                held += [(m, "waiting: #%d did not merge within %d min" % (n, self.timeout // 60)) for m in prs[i:]]
+                break
+            landed.append(n)
+            self.say("landed #%d" % n)
+        return landed, held
+
+
+def sync_pr(cfg, n, resolve):
+    """Merge origin/main into PR n's branch in the batch worktree (shared files settled) and push it."""
+    ref = gh(f"repos/{{owner}}/{{repo}}/pulls/{n}")["head"]["ref"]
+    wt = ROOT / cfg["worktreeDir"]
+    git = lambda *a, check=True: subprocess.run(["git", *a], cwd=wt, capture_output=True, text=True, check=check)  # noqa: E731
+    subprocess.run(["git", "fetch", "-q", "origin", "main", ref], cwd=ROOT, check=True)
+    if not wt.exists():
+        wt.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "worktree", "add", "--detach", str(wt), "origin/" + ref], cwd=ROOT, check=True)
+    git("merge", "--abort", check=False)
+    git("checkout", "-q", "--detach", "origin/" + ref)
+    git("reset", "-q", "--hard", "origin/" + ref)
+    r = git("-c", "user.name=batch-qc", "-c", "user.email=batch-qc@localhost",
+            "merge", "--no-edit", "-m", "Merge main into #%d (batch land)" % n, "origin/main", check=False)
+    if r.returncode and not resolve.settle(git, wt):
+        git("merge", "--abort", check=False)
+        return False
+    return git("push", "-q", "origin", "HEAD:refs/heads/" + ref, check=False).returncode == 0
 
 
 def load_cfg():
@@ -171,7 +270,9 @@ def main(argv=None):
         subprocess.run(["git", "fetch", "-q", "origin", f"pull/{n}/head:refs/batch/{n}"], cwd=ROOT, check=True)
         heads[n] = f"refs/batch/{n}"
     qc = a.qc.split() if a.qc else cfg["qcCommand"]
-    gb = GitBatch(ROOT, ROOT / cfg["worktreeDir"], cfg["base"], qc, heads)
+    ar = cfg.get("autoResolve") or {}
+    resolve = AutoResolve(ar.get("union", ()), ar.get("regenerate", ()))
+    gb = GitBatch(ROOT, ROOT / cfg["worktreeDir"], cfg["base"], qc, heads, resolve=resolve)
     t0 = time.time()
     try:
         merged = gb.build(prs)
@@ -186,7 +287,17 @@ def main(argv=None):
     out.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("batch:", json.dumps(res))
     if a.apply:
-        apply_verdict(cfg, good, bad)
+        apply_verdict(cfg, [], bad)
+        label = lambda n: gh("-X", "POST", f"repos/{{owner}}/{{repo}}/issues/{n}/labels", "-f", f"labels[]={cfg['mergeLabel']}")  # noqa: E731
+        merged = lambda n: bool(gh(f"repos/{{owner}}/{{repo}}/pulls/{n}").get("merged"))  # noqa: E731
+        landed, held = Lander(lambda n: sync_pr(cfg, n, resolve), label, merged,
+                              timeout=int(cfg.get("landTimeoutSeconds", 3600))).land(good)
+        gb.cleanup()
+        apply_verdict(cfg, [], held)
+        for n in landed:
+            subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{{owner}}/{{repo}}/issues/{n}/labels/{cfg['readyLabel']}"],
+                           capture_output=True)
+        print("batch: landed", landed, "held", held)
     return 0 if not bad else 1
 
 

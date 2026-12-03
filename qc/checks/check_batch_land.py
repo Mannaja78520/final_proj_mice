@@ -99,3 +99,62 @@ def run(t):
             t.ok(gb.passes([1, 2]) is False and gb.passes([1, 3]) is True, "a subset that does not merge is a FAIL, never a pass", "")
         finally:
             gb.cleanup()
+
+        # Shared files (2026-12-03): every PR appends to the records and rebuilds generated docs, so three
+        # batches in a row landed nothing. Append-only files are unioned, generated ones rebuilt; a conflict
+        # in any other file still holds the PR back.
+        shared = {1: {"records.md": "base\nentry one\n", "gen.txt": "g1\n"},
+                  2: {"records.md": "base\nentry two\n", "gen.txt": "g2\n"},
+                  3: {"shared.txt": "three\n"}, 4: {"shared.txt": "four\n"}}
+        repo, heads = _repo(tmp + "/g", {})
+        (repo / "records.md").write_text("base\n")
+        (repo / "gen.txt").write_text("g0\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "shared base")
+        for n, files in shared.items():
+            _git(repo, "checkout", "-q", "-b", f"pr{n}", "main")
+            for f, txt in files.items():
+                (repo / f).write_text(txt)
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "-qm", f"pr{n}")
+            heads[n] = f"pr{n}"
+        _git(repo, "checkout", "-q", "main")
+        regen = [sys.executable, "-c", "open('gen.txt','w').write('rebuilt\\n')"]
+        resolve = L.AutoResolve(["records.md"], [{"files": ["gen.txt"], "cmd": regen}])
+        wt = Path(tmp) / "g" / "wt"
+        gb = L.GitBatch(repo, wt, "main", [sys.executable, "qc.py"], heads, resolve=resolve)
+        try:
+            merged = gb.build([1, 2, 3, 4])
+            t.ok(merged == [1, 2, 3] and gb.conflicts == [4], "records + generated file settle; a real conflict is held",
+                 repr((merged, gb.conflicts)))
+            rec = (wt / "records.md").read_text()
+            t.ok("entry one" in rec and "entry two" in rec, "both PRs' records are kept", repr(rec))
+            t.ok((wt / "gen.txt").read_text() == "rebuilt\n", "the generated file is rebuilt, not hand-merged",
+                 repr((wt / "gen.txt").read_text()))
+        finally:
+            gb.cleanup()
+
+        # Lander: one PR at a time; the next starts only after GitHub merged the previous one.
+        log, done = [], set()
+
+        pending = []
+
+        def label(n):
+            log.append(("label", n))
+            pending.append(n)
+
+        def sleep(s):                                    # fake GitHub merges the labelled PR while we wait
+            log.append(("wait", s))
+            done.update(pending)
+
+        lander = L.Lander(lambda n: log.append(("sync", n)) or n != 5, label, lambda n: n in done,
+                          sleep=sleep, timeout=60, every=30, say=lambda m: None)
+        landed, held = lander.land([3, 5, 7])
+        t.ok(log == [("sync", 3), ("label", 3), ("wait", 30), ("sync", 5), ("sync", 7), ("label", 7), ("wait", 30)],
+             "sync, label and wait for the merge per PR, in order", repr(log))
+        t.ok(landed == [3, 7] and [h[0] for h in held] == [5], "a PR that cannot sync is held, the rest land", repr((landed, held)))
+        stuck = L.Lander(lambda n: True, lambda n: None, lambda n: False, sleep=lambda s: None, timeout=60, every=30,
+                         say=lambda m: None)
+        landed, held = stuck.land([1, 2])
+        t.ok(landed == [] and [h[0] for h in held] == [1, 2], "a PR that never merges stops the line: no pile-up",
+             repr((landed, held)))

@@ -1,10 +1,53 @@
 {
-  "_why": "Batch full QC (user 2026-12-02): PRs that passed their own scoped QC wait with the label below, are merged into ONE temporary branch, and full QC runs once. Green: each gets the merge label. Red: tools/batch_land.py bisects to the PR that breaks it.",
-  "readyLabel": "batch-ready",
-  "mergeLabel": "auto-merge",
-  "failedLabel": "batch-failed",
-  "base": "origin/main",
-  "qcCommand": ["python", "qc/run_qc.py", "--quiet"],
-  "worktreeDir": ".local/batch_qc/wt",
-  "resultFile": ".local/batch_qc/last.json"
+ "_why": "Batch full QC (user 2026-12-02): PRs that passed their own scoped QC wait with the label below, are merged into ONE temporary branch, and full QC runs once. Green: each gets the merge label. Red: tools/batch_land.py bisects to the PR that breaks it.",
+ "readyLabel": "batch-ready",
+ "mergeLabel": "auto-merge",
+ "failedLabel": "batch-failed",
+ "base": "origin/main",
+ "qcCommand": [
+  "python",
+  "qc/run_qc.py",
+  "--quiet"
+ ],
+ "worktreeDir": ".local/batch_qc/wt",
+ "resultFile": ".local/batch_qc/last.json",
+ "autoResolve": {
+  "_why": "2026-12-03: three batches in a row landed nothing because every PR appends to the records and regenerates the same docs. Only these files are settled automatically; any other conflict still goes back to the owner.",
+  "union": [
+   "docs/experiments/experiment-records.md"
+  ],
+  "regenerate": [
+   {
+    "files": [
+     "docs/CHANGELOG.md"
+    ],
+    "cmd": [
+     "python",
+     "tools/changelog.py",
+     "build"
+    ]
+   },
+   {
+    "files": [
+     "docs/systems/*.md"
+    ],
+    "cmd": [
+     "python",
+     "tools/systems.py",
+     "build"
+    ]
+   },
+   {
+    "files": [
+     "docs/LAYOUT.md"
+    ],
+    "cmd": [
+     "python",
+     "tools/layout.py",
+     "build"
+    ]
+   }
+  ]
+ },
+ "landTimeoutSeconds": 3600
 }

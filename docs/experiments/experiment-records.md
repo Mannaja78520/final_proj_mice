@@ -2460,3 +2460,10 @@ Setup: cloud container, fakes only (clock, ping state, Popen, git, pid liveness)
 Raw: before reset 0 launches; reset +1 min -> 1 launch (`codex_dispatch.py --tier hard`, task file in a fresh prompt, lease claimed first); same minute again -> 0 (cap); job ends -> next task `--tier simple`; next -> default tier `simple`; then 0 (nothing queued left). Done / live-lease / unqueued old tasks: 0 launches. Human actions: 0. QC 16/16; sabotage 6/6 caught (watchdog not wired, tier ignored, no cap, no lease claim, finished job never frees the AI, Queue guard removed).
 Finding: on main, 88 of 93 handoff/tasks files are unfinished with no live lease, so a dispatcher without an explicit `Queue: auto` marker would have started old work. Only queued tasks start.
 Verdict: works against fakes. Real check: the next real Codex/Gemini limit reset on the PC (watch `.local/ai_watch/events.log` for AUTO_DISPATCH).
+
+## 2026-12-03 - Batch land stalled on shared files (3 batches, 0 merged)
+
+Setup: PC batch_land runs 2026-12-02 21:00Z, 2026-12-03 04:50Z (4191 s), plus GitHub mergeability. Raw: land3 held #334/#337 as "does not merge cleanly", #333 failed on a main regression (uninstall.ps1 layout, fixed in #343); after that, #333/#334/#335/#342 all conflicted pairwise only in `docs/experiments/experiment-records.md` (all append at the end) and generated `docs/systems/*.md` / `docs/CHANGELOG.md` (git merge-tree, cloud container).
+Fix: `config/batch_qc.json` autoResolve (union for append-only, rebuild for generated, anything else still held) + `Lander` (one PR at a time: merge main into the PR, push, label, wait for GitHub's merge).
+Check: `check_batch_land` 15/15 on real throwaway git repos (records of both PRs kept, generated file rebuilt, real conflict held, lander order sync/label/wait). Sabotage 5/5 caught (after one weak assertion was tightened: the first lander fake merged instantly, so removing the wait passed).
+Verdict: works on throwaway repos; the real proof is the next PC batch landing all four PRs.
