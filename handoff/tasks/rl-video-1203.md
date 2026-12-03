@@ -125,6 +125,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Long limits with a known reset can queue the same original conversation if handoff never occurs. A tracked reassignment supersedes that queued resume. Standalone fake coverage: fallback 18/18, lease 57/57; this does not establish production provider integration.
 
+- Camera diagnostic added 108 measured windows across 36 pairs; max local residual 0.10 s, some low peaks. Midpoint stills inspected 24/24; CMU 21:22 target dancer partially occluded in glass-wall view. Matching old audio independently rehashed for Come and Entaneer only; old R4 deliverable is MPC. No full-time sync or model run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
