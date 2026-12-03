@@ -7,6 +7,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Photobooth starts with admin / admin123 — `installer`
+  - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
+  - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
 - Lab test menu also lists the non-camera lab tests (one menu for the whole lab day) — `lab`
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
@@ -14,6 +17,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- uninstall.ps1 is listed in the repo-root map so the root-tidy QC check passes again — `tools`
+  - *Problem:* main failed "every root entry is in config/layout.json" (uninstall.ps1 was added at the repo root without a layout line), so every batch land failed on its own.
+  - *Method:* one line in config/layout.json.
 - The installer QC check no longer depends on how much disk the PC running it has free — `tools`
   - *Problem:* check_installer failed on a PC with 24.8 GB free on C: because the Intel kind of PC needs about 26 GB and the check asked the real drive; the 26 GB estimate itself is the installer's honest figure.
   - *Method:* the fresh-install runs use a fake roomy drive; the too-small-disk case still stops (it asks for 10**9 GB).
