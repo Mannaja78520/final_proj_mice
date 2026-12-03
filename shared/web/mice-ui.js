@@ -216,6 +216,9 @@
         home.href = fromGuest ? "/guest/" : (el.dataset.home || "/");
         home.textContent = fromGuest ? "← กลับหน้ากิจกรรม" : "← Hub";
         home.title = fromGuest ? "กลับไปหน้าเลือกกิจกรรม" : "back to the hub's Home page";
+        if (fromGuest) {
+          home.style.cssText = "font-size:1.05rem;font-weight:700;padding:8px 16px;border-radius:999px;background:var(--acc);color:var(--on-acc);text-decoration:none";
+        }
         el.insertBefore(home, el.firstChild);
       }
       // One switch per page: a page that already carries its own keeps it.
