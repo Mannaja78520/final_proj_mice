@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Matched real-clip pilot: CUDA/iGPU/CPU complete, NPU attempted twice (new and historical seeded caches) but stopped under 2 GiB free host RAM. Current-model isolated CUDA transcribe then loaded Small and Thai-medium FP16 and completed 8 full-take segments. Continue a second bounded CUDA batch on the same first take, preserving all CPU and CUDA receipts. Keep new model changes out of this benchmark. Controlled playback subtraction is diagnostic only; 10 matched inputs prepared for later wider test if it adds value.
+Second protected CUDA batch exited 0 with 24 new successes; 49/354 unique segments now have real MICE receipts across 10 clips (20 text, 29 no-speech). First full take has file/segment coverage 0=8/14 CPU, 1=14/14 CUDA, 2=15/15 CUDA, 3=3/16 CUDA. Claim/run CUDA on indices 0 and 3 to close that take; first eight clip-0 segments intentionally rerun for backend text agreement, and keep both receipts without counting twice. No validated human text or trained RL yet.
 
 ## File status
 | File | Change | State | Verification | Commit |
