@@ -2544,3 +2544,8 @@ Verdict: works on the laptop. Not tested: a real second device, the NUC, real ca
 - Setup: cam01/cam02 clips of 2026-09-03 (143511/2, 150034/5), 1920x1080 15 fps; every 10th frame (115 frames, 317 faces), 3 looks each; pack database (126 people). Counts only in `2026-12-03_nuc/drive_nuc.json`; videos kept outside git.
 - Mean ms a frame: app as it is 587 (p95 833), GPU+GPU 30.2, GPU+NPU 29.6, NPU+NPU 58.3. All pairs: same names as the app's own way on 115 of 115 frames; 241 faces named, 8 different people.
 - Verdict: with crowd frames the app without OpenVINO manages under 2 frames a second; GPU+NPU about 34. No ground truth for who was in the frames, so this does not measure wrong names.
+
+## 2026-12-04 NUC: voice recognition on the NPU repeated, and inside use of the apps
+- Thai speech on the NPU (beam 1, 6 clips a run, own process): 4 of 4 runs finished (retry + 3 repeats). In the same-process all-chip benchmark it failed once of two (ZE_RESULT_ERROR). Not reliable enough to depend on yet.
+- Spare Hub from the branch, headless Edge, no robot or prize machine attached: All-Jao four games each start their action without script errors (wheel showed a prize); Gacha start/give/close answer "no machine found" (409 on dispense, expected); TV page opens, stop and greeting press, pose button stays disabled without a robot; Studio view buttons, add keyframe and sequence tab work.
+- Not covered: Photobooth beyond opening (needs an event made in its admin), Reconize admin (password unknown), anything with real hardware.
