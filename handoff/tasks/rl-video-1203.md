@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-03 10:45 +0700
-Lease-until: 2026-12-03 11:30 +0700
+Updated: 2026-12-03 10:49 +0700
+Lease-until: 2026-12-03 11:34 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Plan one isolated CPU MICE transcription smoke test on a short verified segment, then scale only after memory, service identity and error behavior are confirmed. First reclaim a quiet window; do not affect production Voice. AI Watch remains OFF/WIP.
+Claim quiet window for one 15-second isolated CPU MICE transcription smoke test (one segment, 5-minute budget). Verify port ownership, retain errors, stop if model fails or free RAM drops below 2 GB; shut down only this test service. Do not modify live Voice or VM. Watcher remains OFF/WIP.
 
 ## File status
 | File | Change | State | Verification | Commit |
