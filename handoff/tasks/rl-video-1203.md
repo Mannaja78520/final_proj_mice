@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Wait for the requested quiet window for one 15-second isolated CPU MICE transcription smoke test (5-minute budget). Watcher remains OFF/WIP; production state now accurately records two dead jobs as unknown. Do not stop batch QC, live Voice or VM, and do not move hardware.
+Wait for the requested quiet window for one 4.46-second isolated CPU MICE transcription smoke test (5-minute budget). Watcher remains OFF/WIP; production state now accurately records two dead jobs as unknown. Do not stop batch QC, live Voice or VM, and do not move hardware.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -43,7 +43,7 @@ Wait for the requested quiet window for one 15-second isolated CPU MICE transcri
 | _out/rl-video-1203/voice-isolated/validate_alignment.py | fixed-window timing evidence helper | done | 24/24 candidate windows computed | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | lazy CPU models; service not started | private |
-| _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | syntax only; PID/port, RAM and 5-minute guards; not run | private |
+| _out/rl-video-1203/voice-isolated/smoke_cpu_voice.py | one-segment isolated service smoke | prepared | 4.46 s real clip selected; PID/port, RAM and 5-minute guards; not run | private |
 | _out/ai_watch/state.json | reconcile two dead running jobs to unknown | done | 2/2 unknown; watcher OFF; all other values unchanged | private |
 | _out/ai_watch/state.before-stale-reconcile-20261203-113700.json | backup before status correction | done | exact original bytes retained | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
