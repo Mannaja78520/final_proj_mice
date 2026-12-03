@@ -436,6 +436,56 @@ def _check_scoped_handoff(t):
                  "verified-idle return uses original conversation and worktree", repr(calls))
 
 
+def _check_handoff_source_race(t):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    import handoff_lease as L
+    import limitwatch.watcher as W
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    now = dt.datetime(2026, 12, 2, 10, 0, tzinfo=BKK)
+    class Registry:
+        lease_minutes = 45
+        def resolve(self, owner):
+            return owner.split(":", 1)[0]
+        def fallback_candidates(self, exclude):
+            return ["gemini"]
+        def prompt(self, kind, **kwargs):
+            return kind
+    class Pinger:
+        def is_available(self, name, now):
+            return name == "gemini"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        path = root / "handoff" / "tasks" / "demo.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(_task_text(owner="codex:old", conv="codex old-id", branch="task/demo",
+                                   lease=L.stamp(now - dt.timedelta(minutes=10))), encoding="utf-8")
+        source = root / "source.jsonl"
+        source.write_text("limit", encoding="utf-8")
+        guard = W.brief.capture_source_guard(str(source), 5)
+        item = {"repo": str(root), "task_file": str(path), "session": "old-id", "provider": "codex",
+                "guard": guard, "owner": "codex:old", "conversation": "codex old-id",
+                "branch": "task/demo", "status": "pending", "dispatcher_state": {}}
+        calls = []
+        def reserve(*args):
+            source.write_text("limit changed", encoding="utf-8")
+            return "gemini new-id"
+        w = object.__new__(W.Watcher)
+        w.repo_root, w.registry, w.pinger = str(root), Registry(), Pinger()
+        w.state, w.event, w.now = {"pending_handoffs": {"one": item}}, lambda message: None, lambda: now
+        w.dispatcher = SimpleNamespace(reserve_conversation_fn=reserve,
+            launch_reserved_fn=lambda *args: calls.append(args), status_probe_fn=lambda *args: "idle",
+            branch_verified_fn=lambda *args: True)
+        def fake_dispatcher(*args, **kwargs):
+            return LeaseDispatcher(*args, git_fn=lambda *a: (0, "", ""), **kwargs)
+        with patch.object(W.brief, "session_task", return_value=(str(root), str(path))), \
+             patch.object(W, "LeaseDispatcher", side_effect=fake_dispatcher):
+            w._dispatch_pending(now)
+        rec = item["dispatcher_state"].get("reassigned", {}).get("demo", {})
+        t.ok(not calls and rec.get("launch_error") == "original transcript changed during claim",
+             "source change during handoff prevents launch and retains lease", repr((calls, rec)))
+
+
 def _check_stale_running_jobs(t):
     from limitwatch.watcher import Watcher
     class Launcher:
@@ -618,3 +668,4 @@ def run(t):
     _check_worktree_task_lookup(t)
     _check_stale_running_jobs(t)
     _check_scoped_handoff(t)
+    _check_handoff_source_race(t)

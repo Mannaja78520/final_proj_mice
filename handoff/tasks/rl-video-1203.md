@@ -126,6 +126,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - WIP long-limit events now bind a unique conversation/task/worktree and use a scoped dispatcher. Local bare-Git simulation with fake provider callbacks: active original blocks, idle reassign pushes reserved ID, live/active fallback blocks return, idle return pushes original ID. An initial dirty fixture correctly blocked; corrected fixture passed. No real status/reservation/launcher adapters exist, old watcher check still needs reconciliation, QC/sabotage unrun, watcher OFF.
 
+- Scoped handoff now rechecks both conversations and original transcript immediately before fake launch; simulated source change during claim blocked launch and retained lease (1/1). Matching QC assertion added but not run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
