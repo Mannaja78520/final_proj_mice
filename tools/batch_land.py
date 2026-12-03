@@ -126,7 +126,7 @@ class AutoResolve:
             if rule["cmd"] not in cmds:
                 cmds.append(rule["cmd"])
         for cmd in cmds:
-            if subprocess.run(cmd, cwd=wt, capture_output=True, text=True).returncode:
+            if subprocess.run(cmd, cwd=wt, capture_output=True).returncode:
                 return False
         for rule in self.regenerate:
             if rule["cmd"] in cmds:
@@ -232,7 +232,7 @@ def load_cfg():
 
 
 def gh(*a):
-    return json.loads(subprocess.run(["gh", "api", *a], capture_output=True, text=True, check=True).stdout or "null")
+    return json.loads(subprocess.run(["gh", "api", *a], capture_output=True, encoding="utf-8", errors="replace", check=True).stdout or "null")
 
 
 def ready_prs(cfg):
