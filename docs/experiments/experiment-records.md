@@ -2455,3 +2455,22 @@ Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobo
 Scoped QC (`python qc/run_qc.py --quiet installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed in 91.1 s (against fake servers/hub).
 Sabotage (`python tools/sabotage.py`): `extensions` 2/2 caught (guest filter disabled; web apps dropped from `EXT`), `installer` 1/1 caught (`ApoeAdapter` 8121->8131 env migration disabled).
 Verdict: green against fakes and sabotage proofs; real NUC re-install and physical touchscreen TV click-through remain to be verified after merge.
+
+## 2026-12-03 Real NUC (155H, DESKTOP-KJ6BUUF): NPU, iGPU and CPU, against the laptop
+
+Setup: Core Ultra 7 155H, Intel iGPU + AI Boost NPU, 15.5 GB, no NVIDIA, OpenVINO 2026.5.0, main a352746, Hub and partner apps running idle, one measurement at a time.
+Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026-12-03_nuc/` (script + JSON); STT verdict `.local/voice/stt_openvino.json`, face verdict `.local/face/face_openvino.json`.
+
+| model, warm p50 / p95 ms | NUC iGPU | NUC NPU | NUC CPU ORT | laptop iGPU | laptop NPU | laptop CPU ORT |
+|---|---|---|---|---|---|---|
+| det_10g 320 | 3.9 / 4.6 | 32.7 / 37.3 | 15.7 / 18.2 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 |
+| det_10g 640 | 12.5 / 14.4 | 131.2 / 143.0 | 49.5 / 52.4 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 |
+| w600k_r50 112 | 7.8 / 9.5 | 6.1 / 8.0 | 76.8 / 82.7 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 |
+
+- Face autotest (4 camera variants of a 6-face picture, detection + recognition): iGPU det + NPU embed 53.1 ms, NPU all 81.4, iGPU all 57.2, ORT CPU 967.6. The old script timed all 5 models and ranked by chip, and chose NPU all; fixed (`pick`).
+- Thai hearing (6 clips): iGPU beam 5 sim 0.984, 2.90 s/clip (laptop 2.92); beam 1 2.51; NPU 2.68; CPU int8 5.05 (laptop 7.10). Live /transcribe on openvino:GPU 2.09-2.15 s (first 8.3 s with load; laptop 2.03-2.14).
+- Answer model typhoon25-4b (Ollama): iGPU write 10-12.5 tok/s, CPU 12 tok/s; first prompt of 535 tokens iGPU 2.3 s, CPU 6.4 s; later 0.3 s. `ai_latency` warm first word 0.14 s, whole answer 2.1 s (laptop RTX: 0.02-0.03 s and 0.2 s).
+- Verdict: iGPU/NPU choices on the NUC are right for hearing and the answer model. NOT used: Face_Regonize main has no OpenVINO hook (laptop-only branch), so Reconize still runs on the CPU.
+- Apps opened: Studio, Voice, TV, Gacha, AI work (login), Cameras (none connected), Help, All-Jao (page + game), APOE card, Reconize login, Photobooth health 200 after pointing the card back at Photobooth/Main/app; booth screen says "not paired" until paired on this PC.
+- Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
+
