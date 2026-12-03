@@ -246,7 +246,7 @@ def cmd_status(args):
     for name, rec in sorted(w.state.get("reassigned", {}).items()):
         print("reassigned %-24s %s -> %s" % (name, rec.get("original_agent"), rec.get("current_agent")))
     for j in w.state["jobs"]:
-        if j["status"] in ("pending", "running") or args.all:
+        if j["status"] in ("pending", "running", "launching") or args.all:
             print("job %s %-7s %-6s %-8s due %s %s" % (j["id"], j["kind"], j["provider"], j["status"],
                                                    j["due_local"], j.get("log", "")))
     for g in w.state["goals"].values():

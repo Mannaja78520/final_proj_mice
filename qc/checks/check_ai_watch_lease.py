@@ -513,6 +513,13 @@ def _check_activity_lock(t):
         acquired = w._acquire_activity(job)
         w._lock_sync()
         t.ok(acquired and not path.exists(), "own temporary activity lock can be released", "")
+        job["status"] = "launching"
+        w.state = {"jobs": [job]}
+        w._lock_sync()
+        w._check_running(w.now())
+        t.ok(path.exists() and w._editing_other({"provider": "gemini"}) == "codex"
+             and job["status"] == "launching",
+             "unknown spawn outcome keeps the activity lock and blocks another worker", repr(w.state))
 
 
 def _check_stale_running_jobs(t):
@@ -632,10 +639,14 @@ def _check_queued_resume_guards(t):
             def __init__(self):
                 self.calls = []
             def start(self, row):
+                saved_job = next(x for x in json.loads((root / "state.json").read_text(encoding="utf-8"))["jobs"]
+                                 if x["id"] == row["id"])
+                t.ok(saved_job["status"] == "launching", "launch intent is persisted before a worker starts", repr(saved_job))
                 self.calls.append(row["id"])
                 row.update(pid=0, log="fake")
         w = object.__new__(W.Watcher)
         w.repo_root, w.out, w.launcher = str(root), root, Launcher()
+        w.state_path = root / "state.json"
         w.event = lambda text: None
         w._editing_other = lambda row: None
         w._lock_sync = lambda: None

@@ -393,16 +393,30 @@ class Watcher:
                 self._lock_sync()
                 self.event("SKIP %s: conversation resumed during claim; lease needs reconciliation" % job["id"])
                 continue
+            job["status"] = "launching"
+            try:
+                self.save()
+            except OSError as e:
+                job["status"] = "pending"
+                self._lock_sync()
+                self.event("WAIT %s: launch intent could not be saved (%s)" % (job["id"], e))
+                continue
             try:
                 self.launcher.start(job)
-            except Exception as e:  # missing CLI etc.: say it, do not loop on it
+            except FileNotFoundError as e:
                 job["status"] = "failed"
                 job["error"] = str(e)
                 self._lock_sync()
                 self.event("FAIL %s: %s" % (job["id"], e))
                 continue
+            except Exception as e:
+                # The launcher may have spawned a worker before throwing.
+                job["error"] = str(e)
+                self.event("WAIT %s: launch outcome is unknown; reconcile before retrying" % job["id"])
+                continue
             job["status"] = "running"
             job["started"] = _iso(now)
+            self.save()
             self._lock_sync()
             if job.get("goal"):
                 g = self.state["goals"][job["goal"]]
@@ -435,7 +449,7 @@ class Watcher:
     def _editing_other(self, job):
         """An unknown or foreign lock blocks work; never infer release."""
         for j in self.state["jobs"]:
-            if j is not job and j["status"] == "running":
+            if j is not job and j["status"] in ("running", "launching"):
                 return j["provider"]
         rel = self.cfg.get("active_lock")
         path = Path(self.repo_root) / rel if rel else None
@@ -469,7 +483,7 @@ class Watcher:
         if not rel:
             return
         path = Path(self.repo_root) / rel
-        running = [j["provider"] for j in self.state["jobs"] if j["status"] == "running"]
+        running = [j["provider"] for j in self.state["jobs"] if j["status"] in ("running", "launching")]
         try:
             if running:
                 path.parent.mkdir(parents=True, exist_ok=True)

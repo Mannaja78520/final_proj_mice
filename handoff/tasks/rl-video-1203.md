@@ -121,6 +121,8 @@ Wait for the requested quiet window for one 4.46-second isolated CPU MICE transc
 
 - Isolated replay_faq_audio.py prepared for manually verified clip cases; 9/9 response-verdict fakes. Pose pilot adapter rejects failed seeks, input changes and truncated extraction; records decoder timestamps separately. Syntax only, no model or RL run.
 
+- Codex daemon version probe could not connect to the absent control socket on this Windows PC. Desktop app-server is owned by ChatGPT and no provider bridge was enabled. Queued resume persists launching state before attempting a worker; ambiguous outcome blocks another worker. Standalone fakes: fallback 16/16, lease 57/57.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
