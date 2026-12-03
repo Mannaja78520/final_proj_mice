@@ -47,11 +47,18 @@ class Extensions:
         self.data_root = Path(data_root)
         self.partners = partners       # () -> raw config/partners.json entries
         self.apps = apps               # () -> the registry's shipped apps
+        self._read = (None, {})        # (the file's time and size, what was in it)
 
     # ---- this PC's list -----------------------------------------------------
     def state(self):
+        # One list of cards asks this about forty times: the file is read again
+        # only when it changed (10 screens at once: /api/apps 176 ms, 2026-12-04).
         try:
-            got = _jsonc(self.store.read_text(encoding="utf-8"))
+            st = self.store.stat()
+            mark = (st.st_mtime_ns, st.st_size)
+            if self._read[0] != mark:
+                self._read = (mark, _jsonc(self.store.read_text(encoding="utf-8")))
+            got = self._read[1]
         except (OSError, ValueError):
             got = {}
         guest = got.get("guest")
@@ -70,6 +77,7 @@ class Extensions:
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(st, f, ensure_ascii=False, indent=2)
         os.replace(tmp, self.store)
+        self._read = (None, {})
 
     # ---- folders --------------------------------------------------------------
     def expand(self, folder):
