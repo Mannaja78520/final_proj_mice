@@ -2526,6 +2526,7 @@ Question (user): is there a still faster way to run QC? Setup: `qc/run_qc.py --s
 | GitHub run 47177733219, windows x8 (tools missing) | 558 s | 436 of 459 checks green |
 | GitHub run 47180104640, 8 linux + 1 windows, firmware built from nothing | 555 s | 458 of 459 green, 12,023 assertions passed |
 | GitHub run 47183354480, the same, firmware build cached | **210 s** | all green |
+| GitHub run 47186979956, the same; `apt-get install ffmpeg` hung for 1160 s on one machine (its QC took 111 s) | 1306 s | all green; ffmpeg now comes from pip |
 
 - Where the first run was red: ffmpeg, PlatformIO, psutil, torch, OpenCV, MuJoCo missing; AI_RULES.md compared with its line endings; 4 checks that need Windows fonts or paths; MuJoCo without a screen (`MUJOCO_GL=egl`).
 - Coverage: 10 checks prove more on Windows (for example the PC assistant 34 assertions against 1) and run on the Windows machine. Two speech checks need a voice installed in Windows, which no GitHub machine has: 32 of 44 assertions there, all 44 on the PC (`pcOnly`; `tools/ci_qc.py` runs them on the PC beside a batch, a single PR gets them from `--changed` when Voice files change).

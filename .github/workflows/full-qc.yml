@@ -37,11 +37,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: sudo apt-get install -y -q --no-install-recommends ffmpeg
       - run: python -m pip install -q -r .github/qc-requirements.txt
+      # ffmpeg from pip, not apt: Ubuntu's mirror once held a shard for 19 minutes (run 47186979956)
+      - run: |
+          mkdir -p ~/bin && ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" ~/bin/ffmpeg
+          echo "$HOME/bin" >> "$GITHUB_PATH" && ~/bin/ffmpeg -version | head -1
       - if: matrix.k == 2
         run: |
-          sudo apt-get install -y -q --no-install-recommends libegl1 libgl1-mesa-dri
+          for i in 1 2 3; do
+            sudo timeout -k 5 90 apt-get install -y -q --no-install-recommends libegl1 libgl1-mesa-dri && break
+          done
           python -m pip install -q -r .github/qc-requirements-vision.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - run: npm ci --prefix tools
       # Shard 1 always holds the firmware build and the checks that read its files, shard 2 the checks
