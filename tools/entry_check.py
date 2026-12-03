@@ -183,8 +183,9 @@ class EntryCheck:
                 at = re.sub(r"^https?://[^/]+", "", page.url).split("#")[0]
                 if at != back:
                     row["why"].append("pressing the way back arrived at " + at)
-            # A page for administrators only asks a stranger to sign in: that is the right answer.
-            asks = app.get("tech") and way != "admin"
+            # A part that needs a login says 401 to a stranger: that is the right answer (AI work
+            # shows the sign-in, Voice does not warm up its model). Signed in it is a fault.
+            asks = way != "admin"
             row["why"] += [f for f in visit.faults() if not (asks and "401" in f)]
         except Exception as e:                               # noqa: BLE001
             row["why"].append(str(e).splitlines()[0][:200])
@@ -240,7 +241,10 @@ def main(argv=None):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(channel=args.channel, headless=True, args=[
-            "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+            "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+            # Windows "automatically detect settings": a browser just started holds every page
+            # for about 11 s while it looks for a proxy (laptop, 2026-12-04). Not ours to time.
+            "--no-proxy-server"])
         rows = EntryCheck(b, args).run()
         b.close()
     if args.out:

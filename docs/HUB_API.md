@@ -31,12 +31,14 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/cameras/remove` | - | - | hub_api_cameras.py |
 | GET | `/api/diag` | - | - | hub_api_support.py |
 | POST | `/api/export` | - | - | main.py |
-| GET | `/api/extensions` | - | - | hub_api_extensions.py |
+| GET | `/api/extensions` | - | found | hub_api_extensions.py |
 | GET | `/api/extensions/add` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/check` | - | - | hub_api_extensions.py |
+| GET | `/api/extensions/guest` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/pick` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/remove` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/restore` | - | - | hub_api_extensions.py |
+| GET | `/api/extensions/show` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/update` | - | - | hub_api_extensions.py |
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |
@@ -69,6 +71,8 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/gestures` | - | - | hub_api_studio.py |
 | GET | `/api/help/apps` | - | - | hub_api_help.py |
 | GET | `/api/hubs` | - | force | hub_api_studio.py |
+| GET | `/api/lab-tests` | - | - | hub_api_apps.py |
+| GET | `/api/lab-tests/run` | - | - | hub_api_apps.py |
 | GET | `/api/lifecycle` | - | - | hub_api_support.py |
 | GET | `/api/list` | studio: | deep, kind | hub_api_studio.py |
 | GET | `/api/load` | - | name | hub_api_studio.py |
@@ -85,6 +89,8 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/pair/status` | pairing: | - | main.py |
 | POST | `/api/pair/stop` | - | - | main.py |
 | GET | `/api/partners` | - | - | hub_api_apps.py |
+| GET | `/api/partners/enter` | - | id, to | hub_api_apps.py |
+| GET | `/api/partners/go` | - | t | hub_api_apps.py |
 | GET | `/api/partners/health` | - | id | hub_api_apps.py |
 | GET | `/api/partners/start` | - | id | hub_api_apps.py |
 | GET | `/api/partners/version` | - | id | hub_api_apps.py |

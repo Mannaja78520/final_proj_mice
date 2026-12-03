@@ -52,6 +52,7 @@ BAT_LINE = re.compile(r'^\s*start\s+"[^"]*"\s+cmd\s+/[kc]\s+"(.+)"\s*$', re.I)
 LOOPBACK_WAIT = 0.15
 SILENT_S = 1.0             # one page asks about the same silent port several times over
 _silent = {}               # (host, port) -> when it was last found silent
+_asking = {}               # (host, port) -> its lock: ten screens asking at once cost one probe
 
 
 def listening(url):
@@ -69,16 +70,17 @@ def listening(url):
         return True
     if host not in ("localhost", "127.0.0.1", "::1"):
         return True
-    if time.monotonic() - _silent.get((host, port), -1e9) < SILENT_S:
+    with _asking.setdefault((host, port), threading.Lock()):
+        if time.monotonic() - _silent.get((host, port), -1e9) < SILENT_S:
+            return False
+        for ip in ("::1", "127.0.0.1") if host == "localhost" else (host,):
+            try:
+                with socket.create_connection((ip, port), timeout=LOOPBACK_WAIT):
+                    return True
+            except OSError:
+                continue
+        _silent[(host, port)] = time.monotonic()
         return False
-    for ip in ("::1", "127.0.0.1") if host == "localhost" else (host,):
-        try:
-            with socket.create_connection((ip, port), timeout=LOOPBACK_WAIT):
-                return True
-        except OSError:
-            continue
-    _silent[(host, port)] = time.monotonic()
-    return False
 
 
 def answers(url, timeout=1.0, below=500, json_only=False):

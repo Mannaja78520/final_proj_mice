@@ -798,6 +798,15 @@ class Launchers(Step):
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
+        if c.ours.parent == c.root:          # the AIs open the folder above the repo: their rules go there too
+            sys.path.insert(0, str(c.ours / "tools"))
+            import gemini_guard
+            import git_guard
+            hooks = git_guard.hooks_dir(str(c.ours))
+            if hooks:
+                git_guard.install(hooks)
+            gemini_guard.write_parent(c.ours, create=True)
+            gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
         ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")

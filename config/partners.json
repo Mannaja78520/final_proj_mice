@@ -127,6 +127,10 @@
         "check": "http://127.0.0.1:8131/api/health" }
     ],
     "pair": { "cookie": "pb_device_main", "runtime": ".local/Main/config/runtime" },
+    "events": [
+      { "kind": "status", "path": "/api/health", "reports": ["booth_state"],
+        "hasCamera": false, "map": {} }
+    ],
     "login": { "kind": "none", "path": "" }
   },
 

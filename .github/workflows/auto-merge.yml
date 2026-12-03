@@ -2,7 +2,8 @@
 #   - it has the label "auto-merge" and is not a draft, targets main
 #   - its branch is in THIS repo (not a fork)
 #   - the label was last added by the repo owner or claude[bot] (acting for them)
-#   - the CI check "quick-qc" passed on the PR's latest commit
+#   - the checks "quick-qc" (CI) and "full-qc" (Full QC, the whole suite on GitHub's machines, 2026-12-04)
+#     passed on the PR's latest commit
 # The label is added by tools/batch_land.py --apply only after the BATCH full QC is green (PRs wait with
 # the label batch-ready first; see config/batch_qc.json), or by hand after a full QC on the PC. Remove the label to stop.
 # Safe by design: workflow_run, schedule and manual runs all run this file from main, and it never
@@ -14,7 +15,7 @@ name: Auto-merge
 # is now picked up by the 10-minute sweep (schedule) or a manual run; CI finishing still merges at once.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Full QC]
     types: [completed]
   schedule:
     - cron: '*/10 * * * *'
@@ -35,7 +36,7 @@ jobs:
         with:
           script: |
             const LABEL = 'auto-merge';
-            const REQUIRED = ['quick-qc'];
+            const REQUIRED = ['quick-qc', 'full-qc'];
             const {owner, repo} = context.repo;
             const ALLOWED = [owner, 'claude[bot]'];
 
