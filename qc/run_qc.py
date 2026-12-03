@@ -7,6 +7,7 @@
     python qc/run_qc.py --changed    only the checks this branch's changes need
     python qc/run_qc.py --shard 2/8  one eighth of the suite, for CI (every check is in exactly one shard)
     python qc/run_qc.py --windows-only   the checks CI leaves out of the Linux shards (qc_speed.json)
+    python qc/run_qc.py --pc-only        the checks that prove more on the user's PC than on any CI machine
     python qc/run_qc.py --list       what is covered today
     python qc/run_qc.py --help       this text (runs nothing)
 
@@ -398,18 +399,20 @@ def _shard_of(argv):
 
 
 def shard(stems, k, n, durations, together):
-    """The stems of shard k of n: the `together` group into shard 1, then longest first into the emptiest, so the machines finish
-    together. Every stem lands in exactly one shard. `together` = checks that read each
-    other's output (the firmware build) and must share a machine."""
-    unit = {s: "+" + str(i) for i, g in enumerate(together or []) for s in g}
-    groups = {}
-    for s in sorted(stems):
-        groups.setdefault(unit.get(s, s), []).append(s)
-    load, out = [0.0] * n, [[] for _ in range(n)]
-    for _name, g in sorted(groups.items(), key=lambda kv: (kv[0][0] != "+", -sum(durations.get(s, 5.0) for s in kv[1]), kv[0])):
-        i = load.index(min(load))
-        load[i] += sum(durations.get(s, 5.0) for s in g)
-        out[i] += g
+    """The stems of shard k of n. Group i of `together` (checks that need each other's output or the
+    same big package) is always in shard i; the rest go longest first into the emptiest shard, so
+    the machines finish together. Every stem lands in exactly one shard."""
+    load, out, left = [0.0] * n, [[] for _ in range(n)], set(stems)
+
+    def put(i, stem):
+        load[i] += durations.get(stem, 5.0)
+        out[i].append(stem)
+        left.discard(stem)
+    for i, group in enumerate(together or []):
+        for stem in sorted(set(group) & left):
+            put(i % n, stem)
+    for stem in sorted(left, key=lambda x: (-durations.get(x, 5.0), x)):
+        put(load.index(min(load)), stem)
     return set(out[k - 1])
 
 
@@ -540,9 +543,10 @@ def main(argv):
         wanted.append((f, mod))
 
     win_only = set(SPEED.get("windowsOnly") or [])
-    if "--windows-only" in argv:
-        full_run = False
-        wanted = [(f, m) for f, m in wanted if f.stem in win_only]
+    for flag, key in (("--windows-only", "windowsOnly"), ("--pc-only", "pcOnly")):
+        if flag in argv:
+            full_run = False
+            wanted = [(f, m) for f, m in wanted if f.stem in (SPEED.get(key) or [])]
     if part:
         # the committed times, not this machine's last run: every machine must cut the same way
         mine = shard([f.stem for f, _m in wanted if f.stem not in win_only], part[0], part[1],

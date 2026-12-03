@@ -57,15 +57,21 @@
   "yieldToInput": false,
   "idleSeconds": 20,
 
-  // --shard k/n: checks that use each other's output and must run on one machine
+  // --shard k/n: group 1 always runs in shard 1 (firmware build and the checks that read it), group 2 in shard 2
   "shardTogether": [["check_build_split", "check_firmware_build", "check_flash", "check_flash_remote", "check_flash_confirm", "check_ota", "check_ota_only",
-                     "check_qemu_bus", "check_qemu_census", "check_qemu_firmware", "check_qemu_peripherals"]],
+                     "check_qemu_bus", "check_qemu_census", "check_qemu_firmware", "check_qemu_peripherals"],
+                    // shard 2 is the only one that installs torch, MuJoCo and OpenCV (45 s)
+                    ["check_nong_sim", "check_rl_compare", "check_robot_pose", "check_robot_pose_lab", "check_robot_pose_render"]],
 
   // Checks that prove more on Windows than on Linux (job objects, PowerShell, Windows paths and fonts;
   // measured 2026-12-04: fewer assertions or red on ubuntu-latest). CI runs these, and only these,
   // on a Windows machine; every other check runs in one of the Linux shards (.github/workflows/full-qc.yml).
   "windowsOnly": ["check_polite", "check_no_orphans", "check_studio_theme", "check_rc_watchdog", "check_pc_assistant_ensure", "check_voice_tail",
                   "check_studio_header_row", "check_studio_open_settings", "check_alone_apps", "check_extensions"],
+
+  // Speech checks that need a voice installed in Windows: GitHub's machines have none, so part of them is
+  // skipped there (12 of 44 assertions). tools/ci_qc.py also runs these here while GitHub runs the rest.
+  "pcOnly": ["check_voice_guard", "check_voice_tts"],
 
   // LIGHT LANE (qc/lib/light_lane.py, 2026-12-03). A run made only of small checks (no browser,
   // no fixed port, writes only in its own tree) does not wait for another tree's full QC: it
