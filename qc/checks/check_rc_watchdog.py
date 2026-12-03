@@ -170,3 +170,22 @@ def run(t):
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],
                        capture_output=True, text=True, timeout=60)
     t.ok(r.returncode == 0, "the launchers are generated from data and current", r.stdout[-120:])
+
+    # per-PC gitignored override (.local/rc_watchdog.local.json) switches permissionMode without dirtying config/
+    loc_cfg = F.CODE / ".local" / "rc_watchdog.local.json"
+    had_loc = loc_cfg.read_text(encoding="utf-8") if loc_cfg.is_file() else None
+    try:
+        loc_cfg.parent.mkdir(parents=True, exist_ok=True)
+        loc_cfg.write_text(json.dumps({"permissionMode": "default"}), encoding="utf-8")
+        r_cfg = subprocess.run(ps + [str(F.CODE / "tools" / "rc_watchdog.ps1"), "-PrintConfig"],
+                               capture_output=True, text=True, timeout=60)
+        parsed = json.loads(r_cfg.stdout) if r_cfg.returncode == 0 and r_cfg.stdout.strip() else {}
+        args = parsed.get("args") or []
+        idx = args.index("--permission-mode") if "--permission-mode" in args else -1
+        t.ok(r_cfg.returncode == 0 and idx >= 0 and args[idx + 1] == "default",
+             ".local/rc_watchdog.local.json overrides --permission-mode without editing tracked config", r_cfg.stdout[:200])
+    finally:
+        if had_loc is None:
+            loc_cfg.unlink(missing_ok=True)
+        else:
+            loc_cfg.write_text(had_loc, encoding="utf-8")

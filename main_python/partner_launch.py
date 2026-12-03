@@ -37,6 +37,10 @@ _procs = {}          # (partner id, command) -> Popen
 # the real port once it knows it (the hub may not be on 8642).
 _hub_url = ["http://127.0.0.1:8642"]
 TMP = Path(tempfile.gettempdir())
+# The installer's own Node (.local/node) is on no PATH after a restart, so a
+# friend's `npm` / `node` was "not recognized" (NUC 2026-12-03).
+_LOCAL = Path(__file__).resolve().parents[1] / ".local"
+TOOL_DIRS = [_LOCAL / "node", _LOCAL / "node" / "bin"]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 URL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?")
 # start "title" cmd /k "cd backend && python -m uvicorn ..."
@@ -65,18 +69,34 @@ def set_hub_port(port):
 def child_env(entry):
     """The environment a partner is started with, or None for "unchanged".
 
+    Our installer's Node goes first on PATH when this install has one.
+
     `env` in partners.json (2026-12-01): switches the partner has but keeps off
     until told, so the hub turns on its side of the link (Reconize: hub
     cameras, GPU queue) without anyone editing THEIR files or .env. "{hub}" is
     this hub's address. A variable already set in the real environment wins, so
     one switch in Windows still turns a feature off."""
     want = entry.get("env") or {}
-    if not isinstance(want, dict) or not want:
+    want = want if isinstance(want, dict) else {}
+    node = "node.exe" if sys.platform == "win32" else "node"
+    tools = [str(d) for d in TOOL_DIRS if (d / node).is_file()]
+    if not want and not tools:
         return None
     env = dict(os.environ)
+    if tools:
+        env["PATH"] = os.pathsep.join(tools + [env.get("PATH", "")])
     for key, value in want.items():
         if not key.startswith("_") and key not in os.environ:
             env[key] = str(value).replace("{hub}", _hub_url[0])
+    # Auto-enable Face OpenVINO (Intel NPU / iGPU) when this PC has a passing verdict saved by face_ov_autotest / face_ov_bench.
+    if "MICE_FACE_OV" not in os.environ and "MICE_HUB_URL" in want:
+        state = Path(__file__).resolve().parents[1] / ".local" / "face" / "face_openvino.json"
+        if state.is_file():
+            try:
+                if json.loads(state.read_text(encoding="utf-8")).get("use"):
+                    env["MICE_FACE_OV"] = str(Path(__file__).resolve().parents[1] / "apps" / "faces")
+            except (OSError, ValueError):
+                pass
     return env
 
 

@@ -35,16 +35,23 @@ class FakeServer:
     def __init__(self):
         outer = self
         self.models = []
+        self.faces_logged_in = True
+        self.faces_error = ""
+        self.fail_paths = set()
 
         class H(BaseHTTPRequestHandler):
-            def _send(self, body):
-                self.send_response(200)
+            def _send(self, body, status=200):
+                self.send_response(status)
                 self.end_headers()
                 self.wfile.write(json.dumps(body).encode())
 
             def do_GET(self):
-                if self.path == "/api/tags":
+                if self.path in outer.fail_paths:
+                    self._send({"ok": False}, status=500)
+                elif self.path == "/api/tags":
                     self._send({"models": [{"name": m + ":latest"} for m in outer.models]})
+                elif self.path == "/health":
+                    self._send({"ok": True, "loggedIn": outer.faces_logged_in, "loginError": outer.faces_error})
                 else:
                     self._send({"name": "mice"})
 
@@ -152,6 +159,10 @@ class FakeRunner:
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
             (dest / "scripts" / "install-main.ps1").write_text("x")
+            (dest / "backend" / "scripts").mkdir(parents=True, exist_ok=True)
+            (dest / "backend" / "scripts" / "manage_machine_user.py").write_text("x")
+        elif "manage_machine_user.py" in text:
+            out = "database: app.db\nmachine account 'robot-hub' created. Password (shown once):\nFAKE_ROBOT_PW_999\n"
         elif "rev-parse" in cmd:
             out = "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
@@ -200,6 +211,24 @@ def run(t):
     # ---- data files agree with the code -----------------------------------------------------------
     t.ok(set(base_cfg["steps"]) <= set(S.REGISTRY), "every step in config/install.json has a class", repr(set(base_cfg["steps"]) - set(S.REGISTRY)))
     t.ok(set(base_cfg["optionalSteps"]) <= set(base_cfg["steps"]), "optionalSteps are real steps")
+    # MICE in capitals, and an older mice_system checkout still finds its own root (names compare without case)
+    ps1 = (F.CODE / "install.ps1").read_text(encoding="utf-8")
+    t.ok(base_cfg["defaultRoot"] == "C:\\MICE" and base_cfg["ourFolder"] == "MICE_system", "the install folders are in capitals",
+         "%s %s" % (base_cfg["defaultRoot"], base_cfg["ourFolder"]))
+    t.ok("'C:\\MICE'" in ps1 and "'MICE_system'" in ps1 and "Rename-Cased $Root" in ps1,
+         "install.ps1 uses them and renames an older install", "")
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import install_mice
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as work:
+        old_tree = Path(work) / "mice_system"
+        (old_tree / "config").mkdir(parents=True)
+        for name in ("install.json", "install_text.json"):
+            shutil.copy(F.CODE / "config" / name, old_tree / "config" / name)
+        for extra in (F.CODE / "config").glob("*.json"):
+            shutil.copy(extra, old_tree / "config" / extra.name)
+        with patch.object(install_mice, "CODE", old_tree):
+            t.eq(str(install_mice.build([]).root), str(Path(work)), "an old-case folder keeps its own root")
     t.ok(set(texts["th"]) == set(texts["en"]), "Thai and English words have the same keys", repr(set(texts["th"]) ^ set(texts["en"])))
     src = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8") + \
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")
@@ -240,7 +269,7 @@ def run(t):
 
     def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None):
         root = box / name
-        ours = root / "mice_system"
+        ours = root / "MICE_system"
         (ours / "tools").mkdir(parents=True)
         shutil.copy(str(F.CODE / "requirements.txt"), str(ours / "requirements.txt"))
         for n in ("ollama_serve.py", "add_app.py"):
@@ -248,6 +277,9 @@ def run(t):
         cfg = json.loads(json.dumps(base_cfg))
         cfg["ollama"]["host"] = "127.0.0.1:%d" % ollama_srv.port
         cfg["friendGit"]["retrySeconds"] = 0
+        if "verify" in cfg and "facesWatcher" in cfg["verify"]:
+            cfg["verify"]["facesWatcher"]["healthUrl"] = "http://127.0.0.1:%d/health" % hub_srv.port
+            cfg["verify"]["facesWatcher"]["waitSeconds"] = 2
         if diskGB is not None:
             cfg["diskGB"]["base"] = diskGB
         out = io.StringIO()
@@ -289,9 +321,8 @@ def run(t):
              "the first admin password Reconize prints is saved for the user")
         pb_idx = next((i for i, c in enumerate(flat) if "install-main.ps1" in c), None)
         pb_pw = (runner.stdins[pb_idx] or "").strip() if pb_idx is not None else ""
-        pb_note = ctx.local / "photobooth_first_login.txt"
-        t.ok(pb_idx is not None and len(pb_pw) >= 12 and pb_note.exists() and pb_pw in pb_note.read_text(encoding="utf-8"),
-             "Photobooth gets a 12+ char admin password on stdin and saves it for the user", repr((pb_idx, len(pb_pw))))
+        t.ok(pb_idx is not None and not pb_pw and "-AdminPasswordStdin" not in flat[pb_idx],
+             "Photobooth gets no generated password: its script sets the factory login admin / admin123 itself", repr((pb_idx, pb_pw)))
         t.ok(any("Photobooth" in c and "--depth" not in c for c in flat if "clone" in c),
              "Photobooth is cloned with full tags so -Release finds its annotated tag")
         t.ok((ctx.root / "Photobooth" / "Dummy" / "tools" / "node24").is_dir(),
@@ -756,9 +787,37 @@ def run(t):
 
         # dry run changes nothing
         ctx, runner, dl, out = setup("dry", opt={"dry_run": True})
-        shutil.rmtree(str(ctx.root / "mice_system" / ".local"), ignore_errors=True)
+        shutil.rmtree(str(ctx.root / "MICE_system" / ".local"), ignore_errors=True)
         code = Installer(ctx).run()
         t.ok(code == 0 and not runner.cmds and not (ctx.local).exists(), "--dry-run only lists the steps")
+
+        # Reconize machineUser auto-setup writes faces_login.json and verify catches 401 / broken Hub pages
+        ctx, runner, dl, out = setup("verify_ok", vendor="intel")
+        code = Installer(ctx).run()
+        login_f = ctx.ours / "main_python" / "faces_login.json"
+        login_d = json.loads(login_f.read_text(encoding="utf-8")) if login_f.is_file() else {}
+        t.ok(code == 0 and login_d.get("reconize", {}).get("username") == "robot-hub" and login_d["reconize"].get("password") == "FAKE_ROBOT_PW_999",
+             "installer auto-creates Reconize robot-hub machine user and writes main_python/faces_login.json", repr(login_d))
+
+        # Verify fails loudly on Reconize 401 (never pretends install succeeded)
+        hub_srv.faces_logged_in, hub_srv.faces_error = False, "HTTP 401 Unauthorized"
+        try:
+            ctx_401, _, _, out_401 = setup("verify_401", vendor="intel")
+            code_401 = Installer(ctx_401).run()
+            t.ok(code_401 == 1 and "401" in out_401.getvalue(),
+                 "post-install verify fails when Reconize -> MICE returns 401", out_401.getvalue()[-400:])
+        finally:
+            hub_srv.faces_logged_in, hub_srv.faces_error = True, ""
+
+        # Verify fails loudly when a core Hub page returns 500
+        hub_srv.fail_paths = {"/studio/"}
+        try:
+            ctx_500, _, _, out_500 = setup("verify_500", vendor="intel")
+            code_500 = Installer(ctx_500).run()
+            t.ok(code_500 == 1 and "/studio/" in out_500.getvalue(),
+                 "post-install verify fails when a core Hub page is broken", out_500.getvalue()[-400:])
+        finally:
+            hub_srv.fail_paths = set()
 
     # ---- the pieces that only run on Windows are still exercised as text ----------------------------------------------
     ps_sc = S.Launchers.ps_script([("MICE Hub", "C:\\x\\pythonw.exe", '"C:\\a b\\s.py" --open-page', "C:\\a b"),
