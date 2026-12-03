@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Check the 24 fixed audio alignment candidates across three equal overlap windows. Hypothesis: a real alignment remains correlated through the take; 1 validation pass, 5-minute budget, no tuning, label weak/ambiguous rather than accept. Shared quiet-window claim remains held; watcher OFF, no Voice/VM/hardware changes.
+Plan one isolated CPU MICE transcription smoke test on a short verified segment, then scale only after memory, service identity and error behavior are confirmed. First reclaim a quiet window; do not affect production Voice. AI Watch remains OFF/WIP.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -37,6 +37,9 @@ Check the 24 fixed audio alignment candidates across three equal overlap windows
 | _out/rl-video-1203/voice-isolated/decode-probe.wav | first second of real clip audio | done | decoded 0.842125 s; no transcription | private |
 | _out/rl-video-1203/voice-isolated/align_audio.py | candidate audio alignment | doing | 24 real candidates computed; validation pending | private |
 | _out/rl-video-1203/voice-isolated/alignment-candidates.json | camera and song timing candidates | doing | 24 computed; ambiguous peaks not accepted | private |
+| _out/rl-video-1203/voice-isolated/alignment-window-checks.json | fixed three-window timing evidence | done | 24 candidates assessed; not human-reviewed | private |
+| _out/rl-video-1203/voice-isolated/audio-file-ledger.csv | individual extracted audio paths and hashes | done | 354 rows, 30 extraction receipts | private |
+| _out/rl-video-1203/voice-isolated/validate_alignment.py | fixed-window timing evidence helper | done | 24/24 candidate windows computed | private |
 | _out/rl-video-1203/pose_extract.py | adapter for previous pose detector, per camera | prepared | syntax only; real pose extraction not run | private |
 | _out/rl-video-1203/voice-isolated/launch_cpu_voice.py | isolated CPU Voice launcher | prepared | syntax only; service not started | private |
 | _out/rl-video-1203/voice-isolated/config.json | isolated Voice config | prepared | synthetic /ask server only; real recognizer not run | private |
@@ -114,6 +117,8 @@ Check the 24 fixed audio alignment candidates across three equal overlap windows
 - User reported no return after hit limit. Live AI Watch OFF; its state lists two running resumes whose PIDs are gone. WIP recovery tested on a copy: both become unknown, not successful, and no dispatch; real state unchanged. Exit 1 -> failed, 0 -> done, no exit code -> unknown in fakes. Actual watcher remains OFF; full QC and real continuation not verified.
 
 - Rehashed all 30 source clips with size/mtime receipt (30/30 match), extracted all 30 to immutable hashed audio segments, and computed 24 camera/song alignment candidates. Not yet accepted: some song peaks are close to alternatives; fixed-window validation next.
+
+- Real audio: rehash 30/30 with size/mtime; 30 clips extracted to 354 hashed segments (5090.45 s). Computed 18 camera-pair plus 6 song-reference candidates and checked 3 fixed windows each. มช.รำลึก 2122 vs song weak/ambiguous (0.134 peak, 0.004 margin; windows -0.011/0.109/0.098). None accepted without further verification; no speech or pose run yet.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
