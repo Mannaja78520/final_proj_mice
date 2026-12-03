@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Real isolated Voice smoke completed, HTTP 200 Thai, quiet window released. Prepare and run a bounded, resumable first batch on the six short clips if shared QC remains free. Record outputs segment by segment. No transcripts are manually verified yet. Watcher remains OFF/WIP.
+Real isolated Voice smoke completed, HTTP 200 Thai, quiet window released. The next action is to claim a fresh shared QC window and run private voice-isolated/run_voice_batch.py --max-new 4 --budget-seconds 200 --clip-indices 20 21 22 27 28 29. A new scoped QC from PR #334 (PID 59236) held the lock at 23:12. Preserve transcript receipts and resume by segment. No transcripts are manually verified yet. Watcher remains OFF/WIP.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -131,7 +131,7 @@ Real isolated Voice smoke completed, HTTP 200 Thai, quiet window released. Prepa
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. When QC is released, claim a quiet window and run private voice-isolated/smoke_cpu_voice.py (one 4.46 s clip, 5-minute budget); check actual model/port/RAM and classify response. Then plan 354-segment transcription with isolated service, verify source size/mtime against hashes.json first. Review alignment-candidates.json plus alignment-window-checks.json; weak song matches require further verification. Build a simulated FAQ only from verifiable speech; test incomplete and absent answers with approximate timing explicitly marked.
+1. Smoke complete, 1/1 real segment returned Thai text. When QC is released, claim a shared quiet window and run the bounded batch command above. Repeat with later clips; track all 354 segment receipts and verify source provenance. Review alignment-candidates.json plus alignment-window-checks.json; weak song matches require further verification. Build a simulated FAQ only from verifiable speech; test incomplete and absent answers with approximate timing explicitly marked.
 2. Compare old outputs and missed moves on common metrics; train only on valid references with held-out evaluation, preserve checkpoints and record results.
 3. Deliver checked projects/previews through results and verify motion constraints; no physical motion without authorization.
 4. Check watcher actual operation and whether this desktop chat is detected; record limitation and arrange authorized continuation.
