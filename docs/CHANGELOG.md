@@ -7,6 +7,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Installer can set up Photobooth APOE from its own repository — `tools`
+  - *Problem:* Photobooth APOE (Kittifirst) had no entry in the one-command installer.
+  - *Method:* Added it to `friendApps` in `config/install.json` (commit 00b7db16, pushed straight to main; entry added afterwards). PR #353 later pins its revision.
+- Installer adds OpenVINO and tests the NPU and iGPU for the face app — `tools`
+  - *Problem:* The face app could not use the NPU or iGPU on a new machine because OpenVINO was not installed and nothing tested the devices.
+  - *Method:* The installer adds OpenVINO and runs `tools/face_ov_autotest.py` to pick the device (commit a3527467, pushed straight to main; entry added afterwards). The measured speed is not recorded yet.
 - A free AI starts the next queued task by itself when its limit resets or it has nothing running — `tools`
   - *Problem:* Codex's limit reset at 21:46 (2026-12-02) and it sat idle until the user asked why it had no work.
   - *Method:* each watchdog tick, an AI that is back or has nothing running claims the next task marked `Queue: auto` (python tools/handoff.py queue <name> simple|hard) and starts a fresh session on that task's tier; per-AI max_parallel cap (Gemini 4, others 3); old unqueued task files are never started.
@@ -23,6 +29,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
+- Installer asks for admin once, adds the VC++ runtime, warms up TLS, and stops a silent step that hangs — `tools`
+  - *Problem:* A fresh install asked for administrator rights several times, missed the Visual C++ runtime, and could stall silently on a slow download.
+  - *Method:* One admin prompt at the start, the runtime is installed, the connection is warmed up first, and a silent step now times out with a message. Also adds `uninstall.ps1` (commit 78d251ec, pushed straight to main; entry added afterwards).
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
