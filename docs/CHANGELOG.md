@@ -29,6 +29,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Use verified Photobooth factory-login release — `installer`
+  - *Problem:* The installer used a release that generated a random Photobooth password.
+  - *Method:* Use the verified factory-login milestone.
 - Speech is heard again on a new install — `install`
   - *Problem:* a new install got PyAV 19 and every transcription failed (metadata_errors).
   - *Method:* requirements keep PyAV below 19.
