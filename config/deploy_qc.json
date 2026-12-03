@@ -39,6 +39,7 @@
     "^folder C:\\\\(Windows\\.old|\\$.*|Config\\.Msi|Recovery|System Volume Information|inetpub|PerfLogs|OneDriveTemp|swapfile\\.sys|pagefile\\.sys|hiberfil\\.sys|DumpStack.*)$",
     "^folder C:\\\\ProgramData\\\\(Microsoft.*|Packages|Package Cache|USOPrivate|USOShared|regid.*|SoftwareDistribution|ssh|WindowsHolographicDevices|Oracle)$",
     "^folder C:\\\\Program Files( \\(x86\\))?\\\\(WindowsApps|ModifiableWindowsApps|Microsoft.*|Windows.*|Common Files|Internet Explorer|Reference Assemblies|MSBuild|RUXIM|Cloudflare.*|PCHealthCheck)$",
+    "^service (edgeupdate.*|Microsoft.*|MDCoreSvc|Wd.*|WinDefend|Sense|WMPNetworkSvc|GameInput.*)$",
     "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed)",
     "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
     "^shortcut .*\\\\(Microsoft Edge|OneDrive|.*Copilot.*|Microsoft Store|Outlook.*|LinkedIn)\\.lnk$"

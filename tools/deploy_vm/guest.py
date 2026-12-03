@@ -5,6 +5,7 @@ a Desktop folder, the same rights as after pressing Yes) and keeps running when 
 asks "is the .done file there yet?" now and then."""
 import base64
 import json
+import os
 import time
 from pathlib import Path
 
@@ -69,7 +70,7 @@ class Guest:
 
     def get(self, name):
         """Copy C:\\qc\\<name> to the result folder; False when it is not there."""
-        worked, _ = self._control("copyfrom", "--target-directory", str(self.out), "C:\\qc\\" + name, timeout=120)
+        worked, _ = self._control("copyfrom", "--target-directory", str(self.out) + os.sep, "C:\\qc\\" + name, timeout=120)
         return worked and (self.out / name).exists()
 
     def phase(self, phase, name, minutes, shot=True):

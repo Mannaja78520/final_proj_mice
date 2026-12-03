@@ -86,6 +86,8 @@ class FakeVBox:
                 name = text.rsplit("\\", 1)[-1]
                 if name not in self.files:
                     return 1, "no such file"
+                if not args[args.index("--target-directory") + 1].endswith(("/", "\\")):
+                    return 1, "Destination on the host already exists and is a directory"     # the real one wants the last slash
                 (Path(args[args.index("--target-directory") + 1]) / name).write_text(self.files[name], encoding="utf-8")
         return 0, ""
 
