@@ -55,5 +55,19 @@
   "yieldMode": "none",
   "yieldTo": [],
   "yieldToInput": false,
-  "idleSeconds": 20
+  "idleSeconds": 20,
+
+  // LIGHT LANE (qc/lib/light_lane.py, 2026-12-03). A run made only of small checks (no browser,
+  // no fixed port, writes only in its own tree) does not wait for another tree's full QC: it
+  // takes one of `slots` light slots with at most `jobs` workers. 0 slots = off.
+  "lightLane": {
+    "slots": 3,
+    "jobs": 3,
+    "maxCheckSecs": 10,
+    "maxTotalSecs": 90,
+    "unknownSecs": 5,                       // a check never timed yet
+    "heavyMarks": ["import browser", "import qemu_board", "pio run"],
+    "soloInOwnTree": ["check_systems"],     // SOLO only because it reads the tree; another tree is fine
+    "never": ["check_qc_parallel", "check_parallel_runs", "check_run_lock", "check_sweep_keeps_live", "check_no_orphans", "check_hard_timeout", "check_dev_tools"]
+  }
 }

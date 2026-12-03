@@ -1,0 +1,94 @@
+"""Git refuses a push to main and a code push without a change-log entry.
+
+2026-12-03: three commits went straight to main; one broke every batch land until #343 and
+one turned CI red for every open PR. tools/git_guard.py is a pre-push hook that stops that.
+Played on a real throwaway repo and its bare remote with real `git push`:
+ * a push to main is refused, also as HEAD:main from a detached worktree (how it happened);
+ * a branch with code and no entry is refused, the same branch with an entry goes through;
+ * a WIP checkpoint and a records-only branch go through; deleting a branch goes through;
+ * installing twice is fine, and somebody else's hook is never replaced.
+"""
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "git refuses a push straight to main and code without a change-log entry"
+SLOW = False
+
+
+def _git(cwd, *a, ok=True):
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    if ok and r.returncode:
+        raise AssertionError("git %s: %s" % (" ".join(a), r.stderr))
+    return r
+
+
+def _commit(repo, title, **files):
+    for name, text in files.items():
+        p = repo / name.replace("__", "/").replace("_md", ".md").replace("_py", ".py")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", title)
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import git_guard as G
+    src = (F.QC / "checks" / "check_changelog.py").read_text(encoding="utf-8")
+    exempt = re.search(r"^EXEMPT = (\(.*?\))", src, re.S | re.M).group(1)
+    t.eq(G.EXEMPT, eval(exempt), "the guard and check_changelog excuse the same paths")     # noqa: S307
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        tmp = Path(tmp)
+        _git(tmp, "init", "-q", "--bare", "-b", "main", "origin.git")
+        repo = tmp / "repo"
+        _git(tmp, "clone", "-q", str(tmp / "origin.git"), str(repo))
+        _git(repo, "checkout", "-q", "-B", "main")
+        _commit(repo, "base", a_py="1\n")
+        _git(repo, "push", "-q", "origin", "main")          # before the guard exists
+        hooks = G.hooks_dir(str(repo))
+        t.eq(G.install(hooks), "installed", "the guard installs")
+        t.eq((G.install(hooks), G.state(hooks)), ("installed", "installed"), "installing twice is fine")
+
+        def push(cwd, spec):
+            r = _git(cwd, "push", "-q", "origin", spec, ok=False)
+            return r.returncode == 0, r.stderr
+        wt = tmp / "wt"
+        _git(repo, "worktree", "add", "-q", "--detach", str(wt), "origin/main")
+        _commit(wt, "feat: straight to main", a_py="2\n", docs__changelog__entries__x_md="e\n")
+        good, err = push(wt, "HEAD:main")
+        t.ok(not good and "pull request" in err, "HEAD:main from a detached worktree is refused, with what to do", err)
+        t.eq(_git(repo, "ls-remote", "origin", "main").stdout.split()[0], _git(repo, "rev-parse", "main").stdout.strip(),
+             "main on the remote did not move")
+        good, err = push(wt, "HEAD:refs/heads/ai/with-entry")
+        t.ok(good, "the same commit goes to a branch: it has its entry", err)
+
+        _git(repo, "checkout", "-q", "-b", "ai/no-entry")
+        _commit(repo, "fix: no entry", a_py="3\n")
+        good, err = push(repo, "HEAD:refs/heads/ai/no-entry")
+        t.ok(not good and "changelog.py new" in err, "code without an entry is refused, with the command", err)
+        _git(repo, "commit", "-q", "--amend", "-m", "WIP: checkpoint")
+        good, err = push(repo, "HEAD:refs/heads/ai/no-entry")
+        t.ok(good, "a WIP checkpoint may go to a branch", err)
+        good, err = push(repo, ":refs/heads/ai/no-entry")
+        t.ok(good, "deleting a branch is not judged", err)
+        _git(repo, "checkout", "-q", "-B", "ai/notes", "main")
+        _commit(repo, "task notes", handoff__x_md="n\n")
+        good, err = push(repo, "HEAD:refs/heads/ai/notes")
+        t.ok(good, "records alone need no entry", err)
+
+        other = tmp / "otherhooks"
+        other.mkdir()
+        (other / "pre-push").write_text("#!/bin/sh\necho theirs\n")
+        G.install(other)
+        t.contains((other / "pre-push").read_text(), "theirs", "somebody else's hook is left alone")
+
+    ensure = (F.CODE / "tools" / "pc_assistant_ensure.py").read_text(encoding="utf-8")
+    t.contains(ensure, "git_guard.install(d)", "the start-of-task command every AI runs installs the guard")
