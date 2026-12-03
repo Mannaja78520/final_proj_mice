@@ -77,7 +77,8 @@ def run(t):
 
             ov_ver = "fake" if devices else None
             with patch.object(ai_jobs, "openvino_devices", return_value=(ov_ver, [cpu, *devices])), \
-                 patch.object(ov_session, "hardware_key", return_value={"openvino": "fake", "detSize": 320}):
+                 patch.object(ov_session, "hardware_key", return_value={"openvino": "fake", "detSize": 320}), \
+                 patch.object(ai_jobs, "face_blocker", return_value=""):
                 f_status, f_queue = worker.face(face_job, profile, adapters)
             t.eq(f_status.get("openvino", []), devices, name + ": face eligible OpenVINO devices")
             t.eq(bool(f_queue), bool(devices), name + ": face queues bench only when eligible device present")
@@ -100,10 +101,22 @@ def run(t):
 
         stale_key = dict(fake_key, detSize=640)
         with patch.object(ai_jobs, "openvino_devices", return_value=("2026.5", [cpu, gpu, npu])), \
-             patch.object(ov_session, "hardware_key", return_value=stale_key):
+             patch.object(ov_session, "hardware_key", return_value=stale_key), \
+             patch.object(ai_jobs, "face_blocker", return_value=""):
             f_stale, f_q2 = worker.face(face_job, profiles["intel-nuc"], intel_adapters)
         t.eq(f_stale["reason"], "pending", "changed detSize or driver invalidates face verdict")
         t.ok(bool(f_q2) and f_q2[0][-1] == "auto", "stale face verdict queues face_ov_bench auto", str(f_q2))
+
+        # A fresh install (nobody registered): no benchmark is queued to crash.
+        fresh = Path(work) / "fresh" / "MICE_system"
+        with patch.object(ai_jobs, "openvino_devices", return_value=("2026.5", [cpu, gpu, npu])), \
+             patch.object(ov_session, "hardware_key", return_value=stale_key):
+            t.ok("no registered person" in ai_jobs.face_blocker(fresh), "no gallery blocks the face bench",
+                 ai_jobs.face_blocker(fresh))
+            with patch.object(ai_jobs, "face_blocker", return_value="waiting: x"):
+                b_status, b_queue = worker.face(face_job, profiles["intel-nuc"], intel_adapters)
+        t.eq(b_queue, [], "a blocked face bench is not queued")
+        t.eq(b_status.get("detail"), "waiting: x", "the status says what it waits for")
 
         cfg = ov_whisper.load_config()
         model = next(iter(cfg["models"]))
