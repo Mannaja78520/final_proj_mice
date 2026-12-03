@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Claim quiet window for one 15-second isolated CPU MICE transcription smoke test (one segment, 5-minute budget). Verify port ownership, retain errors, stop if model fails or free RAM drops below 2 GB; shut down only this test service. Do not modify live Voice or VM. Watcher remains OFF/WIP.
+While batch QC holds the machine, implement an event-scoped watcher handoff design in this worktree using exact task/worktree/conversation and read-only inactive status; test only with fakes. In parallel wait for the requested 5-minute isolated CPU Voice smoke window. Do not enable watcher or affect live Voice/VM.
 
 ## File status
 | File | Change | State | Verification | Commit |
