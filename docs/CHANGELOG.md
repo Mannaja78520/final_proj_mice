@@ -88,6 +88,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Clicking MICE Hub while already running opens the Hub web page — `hub`
   - *Problem:* Clicking the MICE Hub desktop shortcut while the supervisor was already running exited silently without opening the browser, so users who closed the tab could not reopen the Hub from the shortcut.
   - *Method:* Updated main_python/supervisor.py --open-page to open http://127.0.0.1:<hubPort>/ when another supervisor already holds the lock, and verified in qc/checks/check_supervisor.py.
+- Fresh lean sessions on limit reset — `tools`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
 - Batch full QC: one full run for all ready PRs, bisect to the PR that breaks it — `tools`
   - *Problem:* A full QC (7-25 min) ran once per PR, so ready PRs waited in a queue.
   - *Method:* PRs labelled batch-ready are merged in a temp worktree and full QC runs once (tools/batch_land.py); if red it bisects to the breaking PR, which goes back to its owner while the rest merge.

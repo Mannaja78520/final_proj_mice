@@ -12,11 +12,13 @@
  "unclear_heartbeat_minutes": 20,
  "unclear_cooldown_minutes": 15,
  "lease_minutes": 45,
+ "fresh_resume": true,
  "prompts": {
   "ping": "ok",
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
-  "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines."
+  "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
+  "fresh_resume": "Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits."
  },
  "agents": {
   "claude": {
@@ -42,6 +44,15 @@
      "-p",
      "--model",
      "{work_model}",
+     "{prompt}"
+    ]
+   },
+   "fresh_dispatch": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "{cheap_model}",
      "{prompt}"
     ]
    },

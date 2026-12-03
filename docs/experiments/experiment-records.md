@@ -2448,3 +2448,8 @@ Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.healt
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+## fresh-resume-1202: Input tokens per resume (2026-12-02)
+- Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
+- Old (resumed transcript): 83,974 chars (~20,993 tokens).
+- New (board line + task file + `tools/ai_brief.txt`): 8,209 chars (~2,052 tokens).
+- Verdict: 90.2% input-token reduction (~10.2x smaller) on resume.

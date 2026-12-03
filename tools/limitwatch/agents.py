@@ -88,6 +88,10 @@ class AgentRegistry:
         return int(self.cfg.get("unknown_reset_retry_minutes", 30))
 
     @property
+    def fresh_resume(self):
+        return bool(self.cfg.get("fresh_resume", True))
+
+    @property
     def unclear_heartbeat_minutes(self):
         return int(self.cfg.get("unclear_heartbeat_minutes", 20))
 

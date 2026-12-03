@@ -36,13 +36,14 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 
 - nothing
 
-## Checks that test it (6)
+## Checks that test it (7)
 
 - `check_ai_fallback`
 - `check_ai_watch`
 - `check_ai_watch_lease`
+- `check_fresh_resume`
 - `check_pc_assistant_ensure`
 - `check_resource_policy`
 - `check_stt_openvino`
 
-Run them: `python qc/run_qc.py --no-build check_ai_fallback check_ai_watch check_ai_watch_lease check_pc_assistant_ensure check_resource_policy check_stt_openvino`
+Run them: `python qc/run_qc.py --no-build check_ai_fallback check_ai_watch check_ai_watch_lease check_fresh_resume check_pc_assistant_ensure check_resource_policy check_stt_openvino`

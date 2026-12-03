@@ -150,9 +150,11 @@ class Watcher:
             return
         due = (reset + dt.timedelta(seconds=self.cfg["resume_delay_seconds"])) if reset else \
             now + dt.timedelta(minutes=self.cfg["unknown_reset_retry_minutes"])
-        prompt = self.cfg["prompts"]["resume"]
-        job = self._job("resume", hit.provider, p["resume"], hit.cwd or (goal or {}).get("repo", ""),
-                        hit.session, prompt, due)
+        fresh = self.cfg.get("fresh_resume", False)
+        prompt = self.cfg["prompts"].get("fresh_resume", self.cfg["prompts"]["resume"]) if fresh else self.cfg["prompts"]["resume"]
+        cmd = p["start"] if fresh else p["resume"]
+        job = self._job("resume", hit.provider, cmd, hit.cwd or (goal or {}).get("repo", ""),
+                        "" if fresh else hit.session, prompt, due)
         job["guard"] = {"path": hit.source, "size": hit.size_after}
         job["goal"] = goal and goal["id"]
         self.state["jobs"].append(job)
@@ -327,9 +329,12 @@ class Watcher:
         names = ", ".join(os.path.relpath(t, g["repo"]) for t in g["tasks"]) or "the same tasks"
         prompt = self.cfg["prompts"]["handoff_round"].format(tasks=names)
         p = self.providers[job["provider"]]
-        cmd = p["resume"] if job.get("session") or "{session}" not in " ".join(p["resume"]["argv"]) \
+        fresh = self.cfg.get("fresh_resume", False)
+        cmd = p["start"] if fresh else (
+            p["resume"] if job.get("session") or "{session}" not in " ".join(p["resume"]["argv"])
             else p["start"]
-        nxt = self._job("round", job["provider"], cmd, g["repo"], job.get("session", ""), prompt, now)
+        )
+        nxt = self._job("round", job["provider"], cmd, g["repo"], "" if fresh else job.get("session", ""), prompt, now)
         nxt["goal"] = g["id"]
         self.state["jobs"].append(nxt)
         self.event("ROUND %d for %s -> job %s" % (g["rounds"], g["repo"], nxt["id"]))
