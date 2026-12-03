@@ -577,6 +577,8 @@ class FriendApps(Step):
         if sha and stamp.exists() and stamp.read_text(encoding="utf-8").strip() == sha:
             if app.get("machineUser"):
                 self.ensure_machine_user(app, folder, env)
+            if app.get("id") == "reconize":
+                self.ensure_face_ov(folder, env)
             self.say("skip_have", what=app["name"])          # their setup ran on exactly this version
             return
         # --only friend_apps skips the hardware step: use what an earlier run saved, else the safe CPU mode
@@ -602,6 +604,8 @@ class FriendApps(Step):
             stamp.write_text(sha + "\n", encoding="utf-8")
         if app.get("machineUser"):
             self.ensure_machine_user(app, folder, env)
+        if app.get("id") == "reconize":
+            self.ensure_face_ov(folder, env)
         if gen_pw is not None:
             note = c.local / ("%s_first_login.txt" % app["id"])
             note.write_text("username: admin\npassword: %s\n" % gen_pw, encoding="utf-8")
@@ -612,6 +616,20 @@ class FriendApps(Step):
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    def ensure_face_ov(self, folder, env):
+        """On Intel NPU / iGPU PCs (openvino runtime), install OpenVINO into Reconize and benchmark NPU/iGPU vs CPU once."""
+        c = self.ctx
+        prof = c.current_profile() or {}
+        if "openvino" not in (prof.get("runtimes") or []):
+            return
+        script = c.ours / "tools" / "face_ov_autotest.py"
+        if not script.is_file():
+            return
+        py = str(c.venv_python) if c.venv_python.exists() else c.python
+        self.sh([py, str(script), "--root", str(c.ours), "--friend", str(folder)],
+                cwd=c.ours, env=env, timeout=600,
+                on_line=lambda l: self.ctx.say.raw("    " + l[:90]))
 
     def ensure_node_copy(self, app, env):
         """Photobooth expects a plain (non-symlink) Node 24 copy at Dummy\\tools\\node24."""
