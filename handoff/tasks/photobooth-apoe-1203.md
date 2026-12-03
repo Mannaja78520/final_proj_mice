@@ -1,6 +1,9 @@
 # Install separate APOE Photobooth
 
 Owner: codex:apoe-1203
+Updated: 2026-12-03 19:14 +0700
+Lease-until: 2026-12-03 19:59 +0700
+Conversation:
 Status: doing
 Branch: codex/photobooth-release-1203
 Last commit: this checkpoint
@@ -9,7 +12,7 @@ Last commit: this checkpoint
 Install Photobooth-APOE separately, use its existing QR/Drive delivery, admin/admin123.
 
 ## Doing now
-Local installation and scoped verification completed. Durable installer integration and live Hub/phone testing remain.
+Implement pinned APOE clone, independent ports, local admin bootstrap and Hub entry in one-command installer; preserve existing installations.
 
 ## File status
 Baseline: 546f932f. Existing promt.md modification is not ours.
@@ -35,3 +38,4 @@ Baseline: 546f932f. Existing promt.md modification is not ours.
 
 ## Blocked
 - Real Google Drive delivery needs a user Google account and OAuth credentials.
+
