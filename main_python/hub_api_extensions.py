@@ -20,7 +20,7 @@ def bind(hub):
     _hub = hub
 
 
-def listing(include_found=True):
+def listing(include_found=False):
     """Every app the hub knows, with whether this PC shows it, plus the
     partners and (when requested) the folders that hold an app not added yet."""
     ext = _hub.EXT
@@ -70,8 +70,8 @@ class ExtensionRoutes:
         if not path.startswith("/api/extensions"):
             return NOT_MINE
         if path == "/api/extensions" and method == "GET":
-            fast = (q.get("fast") or [""])[0] == "1"
-            return self.send_json(listing(include_found=not fast))
+            want_found = (q.get("found") or [""])[0] == "1"
+            return self.send_json(listing(include_found=want_found))
         refused = self.start_refused(method)       # POST, logged in or this PC
         if refused is not None:
             return refused
