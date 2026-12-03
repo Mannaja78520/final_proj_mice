@@ -180,6 +180,7 @@
     # What can be downloaded or built again is left out.
     $SkipDirs = 'node_modules', '.venv', 'venv', '__pycache__', 'ollama', 'ollama-models', 'node', 'node24', 'downloads', 'cache', 'tmp', 'logs', '.git', 'dist', '.vite', 'tts_cache', '.tools'
     $SkipExt = '\.(gguf|onnx|safetensors|whl|pyc|pyd|dll|exe|log)$'
+    $SkipOwn = '\\\.local\\(install_[^\\]*|friend_[^\\]*\.stamp|hardware\\.*)$'      # what the installer noted for itself
     function Save-Work([string]$dest) {
         $git = (Get-Command git -ErrorAction SilentlyContinue).Source
         if (-not $git) { $git = @("$Root\.tools\git\cmd\git.exe", "$env:ProgramFiles\Git\cmd\git.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
@@ -210,7 +211,7 @@
                 }
             }
         }
-        $files = @($files | Select-Object -Unique | Where-Object { $_ -notmatch $SkipExt -and (Test-Path -LiteralPath $_ -PathType Leaf) -and $_ -notmatch '\\(Update|Uninstall) MICE\.bat$' })
+        $files = @($files | Select-Object -Unique | Where-Object { $_ -notmatch $SkipExt -and $_ -notmatch $SkipOwn -and (Test-Path -LiteralPath $_ -PathType Leaf) -and $_ -notmatch '\\(Update|Uninstall) MICE\.bat$' })
         if (-not $files.Count) { return @() }
         $script:Backup = $dest
         Say 'backup' $dest
@@ -312,7 +313,7 @@
     # ---- one run -----------------------------------------------------------------------------------------------
     Write-Host ''
     Say 'title' $Root
-    Set-Location $env:SystemRoot                               # a window standing in the folder would hold it
+    if (Test-Inside "$((Get-Location).Path)\") { Set-Location $env:SystemRoot }                               # a window standing in the folder would hold it
     $why = Get-Refusal
     if ($why) { Say 'refuse' $why; Write-Report 'refused'; return }
     $found = @(Find-All)
