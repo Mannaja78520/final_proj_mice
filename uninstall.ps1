@@ -139,11 +139,23 @@
         return @($all | Where-Object { -not $skip.ContainsKey([int]$_.ProcessId) -and ((Test-Inside $_.ExecutablePath) -or
             ($_.Name -match '^(pythonw?|py|node|uv|cmd|powershell|wscript|cscript|ollama.*|git|ssh)\.exe$' -and (Test-Inside $_.CommandLine))) })
     }
+    $FwKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
     function Get-FirewallNames {
-        $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
-        $item = Get-Item $key -ErrorAction SilentlyContinue
+        $item = Get-Item $FwKey -ErrorAction SilentlyContinue
         if (-not $item) { return @() }
         return @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Test-Inside $Matches[1]) })
+    }
+    # "Allow Python on the network?" makes a rule for the Python the hub's own one starts, which is outside our folder.
+    # It goes only when that Python goes: rules for a program that is no longer there.
+    $PyHome = ''
+    $venv = Join-Path $Ours '.local\venv\pyvenv.cfg'
+    if ((Test-Path -LiteralPath $venv) -and ([IO.File]::ReadAllText($venv) -match '(?m)^home\s*=\s*(.+?)\s*$')) { $PyHome = $Matches[1] }
+    function Remove-DeadPythonRules {
+        if (-not $PyHome -or (Test-Path -LiteralPath (Join-Path $PyHome 'python.exe'))) { return }
+        $item = Get-Item $FwKey -ErrorAction SilentlyContinue
+        foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
+            Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
+        }
     }
     function Get-PathEntries {
         return @("$([Environment]::GetEnvironmentVariable('Path', 'User'))" -split ';' | Where-Object { Test-Inside $_ })
@@ -349,7 +361,7 @@
     }
     if ((Test-Path -LiteralPath $Root) -and -not @(Get-ChildItem -LiteralPath $Root -Force -ErrorAction SilentlyContinue).Count) { [IO.Directory]::Delete($Root) }
     Remove-Caches
-    if ($all) { Remove-Tools }
+    if ($all) { Remove-Tools; Remove-DeadPythonRules }
 
     # 4. look again
     $script:Left += @(Find-All | ForEach-Object { "$($_.kind) $($_.what)" })
