@@ -1,6 +1,9 @@
 # Install separate APOE Photobooth
 
 Owner: codex:apoe-1203
+Conversation: apoe-1203
+Updated: 2026-12-03 19:27 +0700
+Lease-until: 2026-12-03 20:12 +0700
 Status: doing
 Branch: codex/photobooth-release-1203
 Plan: A64-12
