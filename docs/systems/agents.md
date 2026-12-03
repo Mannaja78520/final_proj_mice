@@ -91,6 +91,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/hub-login-1127.md`
 - `handoff/tasks/hub-reopen-page-1202.md`
 - `handoff/tasks/install-1201.md`
+- `handoff/tasks/installer-e2e-1203.md`
 - `handoff/tasks/job-scheduler-1125.md`
 - `handoff/tasks/kv-cache-1127.md`
 - `handoff/tasks/lab-day.md`

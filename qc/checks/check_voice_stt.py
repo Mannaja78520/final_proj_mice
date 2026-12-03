@@ -98,6 +98,10 @@ class FakeSTT:
 
 
 def run(t):
+    # a fresh install pulled PyAV 19 and no speech was ever heard: the cap must stay until faster-whisper is fixed
+    reqs = (F.CODE / "requirements.txt").read_text(encoding="utf-8")
+    t.ok(any(line.split("#")[0].strip() == "av>=11,<19" for line in reqs.splitlines()),
+         "requirements keep PyAV below 19 (faster-whisper cannot read audio with 19)", "")
     # ---- the store under test: two languages as DATA -------------------
     tmp = Path(tempfile.mkdtemp(prefix="mice_stt_qc_"))
     cfg = tmp / "voice.json"

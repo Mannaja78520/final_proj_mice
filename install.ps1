@@ -4,10 +4,10 @@
 #   irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex
 #
 # What it does: checks the internet, makes sure Git and Python 3.13 exist (winget, else a
-# direct download), gets the MICE program into <root>\mice_system, then hands over to
+# direct download), gets the MICE program into <root>\MICE_system, then hands over to
 # tools\install_mice.py which does everything else in plain language. Safe to run again.
 # Options are environment variables set BEFORE the command (iex cannot take parameters):
-#   $env:MICE_ROOT = 'D:\Mice'        install folder (default C:\Mice)
+#   $env:MICE_ROOT = 'D:\MICE'        install folder (default C:\MICE)
 #   $env:MICE_BRANCH = 'main'         which version of the program
 #   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
 #   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, cpu, or auto (without it a person is asked,
@@ -21,8 +21,8 @@
 
     $Repo   = 'Mannaja78520/final_proj_mice'
     $Branch = if ($env:MICE_BRANCH) { $env:MICE_BRANCH } else { 'main' }
-    $Root   = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\Mice' }
-    $Ours   = Join-Path $Root 'mice_system'
+    $Root   = if ($env:MICE_ROOT) { $env:MICE_ROOT } else { 'C:\MICE' }
+    $Ours   = Join-Path $Root 'MICE_system'
     $PyUrl  = 'https://www.python.org/ftp/python/3.13.12/python-3.13.12-amd64.exe'
 
     $M = @{
@@ -41,6 +41,38 @@
     }
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+    }
+    # MICE is written in capitals (Meetings, Incentives, Conferences, Exhibitions). Windows ignores case, so an
+    # older C:\Mice\mice_system keeps working; only its written name changes, through a temporary name.
+    function Test-Cased([string]$path) {
+        if (-not (Test-Path -LiteralPath $path)) { return $true }
+        $leaf = Split-Path $path -Leaf
+        $real = Get-ChildItem -LiteralPath (Split-Path $path -Parent) -Force | Where-Object { $_.Name -eq $leaf } | Select-Object -First 1
+        return (-not $real) -or ($real.Name -ceq $leaf)
+    }
+    function Rename-Cased([string]$path) {
+        if (Test-Cased $path) { return }
+        $parent = Split-Path $path -Parent
+        $leaf = Split-Path $path -Leaf
+        $tmp = "$leaf.rename-tmp"
+        try {
+            Rename-Item -LiteralPath $path -NewName $tmp -ErrorAction Stop
+            Rename-Item -LiteralPath (Join-Path $parent $tmp) -NewName $leaf -ErrorAction Stop
+        } catch {
+            if (Test-Path -LiteralPath (Join-Path $parent $tmp)) { Rename-Item -LiteralPath (Join-Path $parent $tmp) -NewName $leaf }
+            Write-Host "  (the folder $path is in use, its name stays as before; close programs using it and run again)"
+        }
+    }
+    function Stop-Mice([string]$root, [string]$ours) {
+        $py  = Join-Path $ours '.local\venv\Scripts\python.exe'
+        $sup = Join-Path $ours 'main_python\supervisor.py'
+        if ((Test-Path $py) -and (Test-Path $sup)) { try { & $py $sup --stop 2>$null | Out-Null } catch { }; Start-Sleep -Seconds 3 }
+        $under = $root.TrimEnd('\').ToLowerInvariant() + '\'
+        Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.ProcessId -ne $PID -and (($_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant().StartsWith($under)) -or
+                ($_.Name -match '^(python|pythonw|node|ollama)' -and $_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($under)))
+        } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
     }
     function Run-Quiet([string]$exe, [string[]]$arguments) {
         $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
@@ -80,6 +112,12 @@
     if (-not $online) { Say 'net'; return }
 
     New-Item -ItemType Directory -Force -Path $Root | Out-Null
+    if (-not ((Test-Cased $Root) -and (Test-Cased $Ours))) {
+        Set-Location $env:TEMP
+        Stop-Mice $Root $Ours
+        Rename-Cased $Ours
+        Rename-Cased $Root
+    }
 
     # 2. Git (optional: without it the program comes as a zip)
     function Find-Git {

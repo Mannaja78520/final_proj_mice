@@ -7,12 +7,34 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Photobooth starts with admin / admin123 — `installer`
+  - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
+  - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
+- A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
+  - *Problem:* the install folder was written Mice, not the brand MICE.
+  - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
+- Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
+  - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
+  - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
 
 **Fixed**
 
+- Speech is heard again on a new install — `install`
+  - *Problem:* a new install got PyAV 19 and every transcription failed (metadata_errors).
+  - *Method:* requirements keep PyAV below 19.
+- The hub no longer restarts while all apps are running; the installer adds ffmpeg for cameras — `install`
+  - *Problem:* on a 16 GB NUC the hub was restarted (closing every app) when voice, Ollama and friend apps passed 4096 MB; cameras showed no picture without ffmpeg.
+  - *Method:* the memory limit rises to 75% of the PC's RAM; a new install step adds ffmpeg.
+  - *Numbers:* normal use measured 6171-8368 MB on 2026-12-03.
+- Friend apps start after a restart; no repeating face measurement on a new PC — `install`
+  - *Problem:* after a restart Reconize and All-Jao Games did not start ('npm'/'node' is not recognized); the face speed test crashed every 5 minutes.
+  - *Method:* the installer's Node goes first on a friend's PATH; the face test waits until somebody is registered and the parts it needs exist.
+- Cameras find ffmpeg after winget installs it — `install`
+  - *Problem:* winget left ffmpeg only in its package folder; the installer reported failure and cameras could not find it.
+  - *Method:* look in the package folder too, for the install step and the hub's PATH.
 - uninstall.ps1 is listed in the repo-root map so the root-tidy QC check passes again — `tools`
   - *Problem:* main failed "every root entry is in config/layout.json" (uninstall.ps1 was added at the repo root without a layout line), so every batch land failed on its own.
   - *Method:* one line in config/layout.json.

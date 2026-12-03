@@ -33,7 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "faces"))
 sys.path.insert(0, str(ROOT / "tools"))
 OUT = ROOT / ".local" / "face" / "bench"
-FRIEND = Path(os.environ.get("FACE_REGONIZE", "E:/final_proj/mice/Face_Regonize"))
+# The friend's folder sits beside our tree (any drive, any install root).
+FRIEND = Path(os.environ.get("FACE_REGONIZE") or next(
+    (p / "Face_Regonize" for p in ROOT.parents if (p / "Face_Regonize").is_dir()), ROOT.parent / "Face_Regonize"))
 DET = (320, 320)
 DET_SIZE = 320
 
@@ -50,7 +52,7 @@ CONFIGS = {
 }
 
 
-LOCK = Path(os.environ.get("MICE_BENCH_LOCK", "E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK"))
+LOCK = os.environ.get("MICE_BENCH_LOCK")     # None = bench_lock's own default under this tree
 
 
 class BenchLock:
@@ -87,9 +89,10 @@ def low_priority():
 
 def gallery():
     """[(person id, 512 float32 embedding, photo path)] of every registered person."""
-    c = sqlite3.connect(str(FRIEND / "database" / "app.db"))
+    base = FRIEND / "backend" if (FRIEND / "backend/database/app.db").is_file() else FRIEND
+    c = sqlite3.connect(str(base / "database" / "app.db"))
     rows = c.execute("select id, image_path, embedding from person where embedding is not null order by id").fetchall()
-    return [(r[0], np.frombuffer(r[2], np.float32).copy(), FRIEND / "storage" / r[1].replace("\\", "/")) for r in rows]
+    return [(r[0], np.frombuffer(r[2], np.float32).copy(), base / "storage" / r[1].replace("\\", "/")) for r in rows]
 
 
 def variants(img):
