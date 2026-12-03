@@ -1,0 +1,116 @@
+"""Gemini cannot push to main, skip the hooks or jump the QC queue, and gets the rules by itself.
+
+User 2026-12-04: Gemini keeps skipping the rules although it works in the project folder. Cause: Gemini and
+Codex both open the folder ABOVE the repo (E:/final_proj/mice, C:/MICE), where no rules file was loaded; the pointer
+put there later named a path that does not exist. tools/gemini_guard.py writes real rules there and installs
+Antigravity hooks. Asserted:
+ * the three real pushes to main of 2026-12-03 (a worktree in a variable, `git -C $wt push origin HEAD:main`) are denied,
+   as are quoted, nested-shell and --no-verify forms, switching git hooks off, --no-lock and gh pr merge;
+ * ordinary commands, branch pushes and a commit message that only TALKS about main go through;
+ * a push in a friend's repo asks the person;
+ * the rules arrive at the session start, a turn that changed files must end with the checklist, once;
+ * the whole thing as the program Antigravity starts: JSON in, JSON out, and {} when it cannot read its input;
+ * the files above the repo are written on a new PC and refreshed on an old one, from one source, and never over
+   somebody else's file; a chat about another project is left alone; installing keeps other hooks.
+"""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "Gemini's hooks refuse a push to main, --no-verify and --no-lock, and bring the rules"
+SLOW = False
+
+DENY = [
+    'git -C $wt commit -m "feat(installer): add Photobooth"; git -C $wt push origin HEAD:main; git worktree remove $wt',
+    "git push origin main", "git push origin 'HEAD:main'", "git push -f origin +x:refs/heads/main",
+    'cd E:/final_proj/mice/mice_system && git push -u origin HEAD:main', 'cmd /c "git push origin main"',
+    'powershell -Command "cd x; git push origin HEAD:main"', "git push origin gemini/x --no-verify", "git commit -n -m x",
+    "git -c core.hooksPath=/dev/null push origin gemini/x", "git config core.hooksPath nothing",
+    r"py -3.13 qc\run_qc.py --quiet --no-lock check_installer", "gh pr merge 12 --squash", "python tools/git_guard.py remove",
+]
+ALLOW = [
+    "git push -u origin HEAD:refs/heads/gemini/fix", "git push origin gemini/main-menu", "git fetch origin main; git status",
+    'git commit -m "stop git push origin main; use --no-verify never"', "python qc/run_qc.py --changed --quiet",
+    "gh pr create --base main --head gemini/x", "git merge --no-edit origin/main", "rg -n 'push origin main' docs", "",
+    r"cd e:\final_proj\mice\mice_system\.staging\photobooth-apoe-guest; git push origin gemini/photobooth",
+]
+FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main"]
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import gemini_guard as G
+    for c in DENY:
+        got = G.judge(c)
+        t.ok(got and got[0] == "deny" and len(got[1]) > 20, "denied, with what to do: " + c[:60], got)
+    for c in ALLOW:
+        t.eq(G.judge(c), None, "goes through: " + (c[:60] or "an empty command"))
+    for c in FRIENDS:
+        t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp) / "config with space"
+        home.mkdir()
+        (home / "hooks.json").write_text('{"theirs": {"Stop": []}}')
+        t.eq(G.install(home, "R:/repo"), "installed", "the guard installs")
+        t.eq((G.install(home, "R:/repo"), G.state(home, "R:/repo")), ("installed", "installed"), "twice is fine")
+        book = json.loads((home / "hooks.json").read_text())
+        t.ok("theirs" in book and book[G.NAME]["PreToolUse"][0]["matcher"] == "run_command", "other hooks are kept", book)
+        (home / "hooks.json").write_text("{broken")
+        t.ok("left alone" in G.install(home, "R:/repo") and (home / "hooks.json").read_text() == "{broken",
+             "a hooks.json it cannot read is left alone")
+
+        log = Path(tmp) / "t.jsonl"
+        user, edit = {"type": "USER_INPUT"}, {"type": "PLANNER_RESPONSE", "tool_calls": [{"name": "edit_file", "args": {}}]}
+
+        def call(event, text="", rows=(), cwd="e:\\final_proj\\mice", raw=None, **more):
+            log.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+            data = {"cwd": cwd, "workspacePaths": [cwd], "transcriptPath": str(log),
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": text}}, **more}
+            r = subprocess.run([sys.executable, str(home / G.COPY), "hook", event, "R:/repo"],
+                               input=(raw if raw is not None else json.dumps(data)).encode(), capture_output=True, timeout=30)
+            return json.loads(r.stdout)
+        t.eq(call("PreToolUse", "git push origin HEAD:main").get("decision"), "deny", "the installed copy denies it as a program")
+        t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="C:\\MICE").get("decision"), "deny", "and in C:\\MICE on the other PCs")
+        t.eq(call("PreToolUse", "git status"), {}, "and says nothing about git status")
+        t.eq(call("PreToolUse", "git push origin main", cwd="D:\\other"), {}, "another project is left alone")
+        t.eq(call("PreToolUse", raw="not json"), {}, "input it cannot read does not stop Gemini")
+        said = json.dumps(call("SessionStart"))
+        t.ok("R:/repo/AI_RULES.md" in said and "Never push to main" in said, "the rules arrive with the real path", said[:200])
+        t.eq(call("Stop", rows=[user, edit]).get("decision"), "continue", "a turn that changed files may not just stop")
+        done = {"type": "PLANNER_RESPONSE", "content": "CHECKLIST\nbranch: x"}
+        t.eq(call("Stop", rows=[user, edit, done]), {}, "with the checklist it may")
+        t.eq(call("Stop", rows=[user, edit], continuationActive=True), {}, "it is asked once, never in a loop")
+        t.eq(call("Stop", rows=[user, edit, done, user, {"type": "PLANNER_RESPONSE", "content": "hi"}]), {},
+             "a later turn that only talks needs none")
+
+    # the folder above the repo: what Gemini and Codex really open, on every PC
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "MICE_system"
+        repo.mkdir()
+        names = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+        t.eq(G.write_parent(repo), [], "a plain copy of the repo does not write outside itself")
+        t.eq(sorted(G.write_parent(repo, create=True)), names, "the installer writes all three on a new PC")
+        t.eq(G.write_parent(repo, create=True), [], "nothing to do the second time")
+        for n in names:
+            (repo.parent / n).write_text("# Mice rules (pointer)\nold")
+        (repo.parent / "CLAUDE.md").write_text("# somebody else's")
+        t.eq(sorted(G.write_parent(repo, create=True)), ["AGENTS.md", "GEMINI.md"], "an old pointer is replaced, somebody else's file is not")
+        t.contains((repo / ".local" / "backup" / "parent_rules" / "GEMINI.md").read_text(), "old", "the old text is kept")
+        t.contains((repo.parent / "GEMINI.md").read_text(), "@[AI_RULES.md](MICE_system/AI_RULES.md)",
+                   "GEMINI.md takes in the repo's own AI_RULES.md, under the folder's real name")
+        agents = (repo.parent / "AGENTS.md").read_text()
+        t.ok(repo.as_posix() + "/AI_RULES.md" in agents and "Never push to main" in agents,
+             "AGENTS.md (Codex, which has no include) holds the hard rules and the real path", agents[:300])
+    size = len((F.CODE / "AI_RULES.md").read_bytes())
+    t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
+
+    ensure = (F.CODE / "tools" / "pc_assistant_ensure.py").read_text(encoding="utf-8")
+    t.ok("gemini_guard.install(" in ensure and "gemini_guard.write_parent(" in ensure, "the start-of-task command refreshes both")
+    steps = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8")
+    t.contains(steps, "write_parent(c.ours, create=True)", "the installer writes them on a new PC")

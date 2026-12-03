@@ -62,8 +62,13 @@ def main(argv=None):
             d = git_guard.hooks_dir(str(HERE))
             if d and git_guard.state(d) != "installed":
                 print("Git guard: %s" % git_guard.install(d))
+            import gemini_guard
+            home, repo = Path.home() / ".gemini" / "config", gemini_guard.main_root()
+            if gemini_guard.state(home, repo) in ("not installed", "old"):
+                print("Gemini guard: %s" % gemini_guard.install(home, repo))
+            gemini_guard.write_parent(repo)
         except OSError as e:
-            print("Git guard: could not be installed (%s)" % e)
+            print("Git or Gemini guard: could not be installed (%s)" % e)
     if flag.exists():
         print("The PC assistant is turned off by the user (Stop PC Assistant); not installing the keep-running check.")
         return 0
