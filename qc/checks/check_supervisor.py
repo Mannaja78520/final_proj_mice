@@ -144,6 +144,11 @@ def run(t):
     links.mkdir(parents=True)
     t.ok(str(links) in S.tool_path({"LOCALAPPDATA": str(box), "PATH": "x"})["PATH"], "the hub finds winget's ffmpeg", "")
 
+    packed = box / "Microsoft" / "WinGet" / "Packages" / "Gyan.FFmpeg_x" / "ffmpeg-9" / "bin"
+    packed.mkdir(parents=True)
+    t.ok(str(packed) in S.tool_path({"LOCALAPPDATA": str(box), "PATH": "x"})["PATH"],
+         "a portable winget ffmpeg (no Links shim) is found too", "")
+
     # ---- one planned restart a day (clock injected, no waiting) ----------------------------------------
     sup, root = make("ok", dailyRestartAt="04:30")
     sup.now = lambda: datetime(2026, 12, 2, 4, 31)

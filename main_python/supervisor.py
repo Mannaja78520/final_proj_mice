@@ -85,11 +85,20 @@ def memory_limit_mb(cfg, ram_mb):
     return max(floor, ram_mb * float(cfg.get("maxMemoryShare") or 0)) if floor else 0
 
 
+def winget_dirs(env):
+    """Where winget leaves ffmpeg: its Links folder, or only the package's own bin (portable, NUC 2026-12-03)."""
+    if not env.get("LOCALAPPDATA"):
+        return []
+    base = Path(env["LOCALAPPDATA"]) / "Microsoft" / "WinGet"
+    found = [base / "Links"] + sorted(base.glob("Packages/Gyan.FFmpeg*/*/bin"), reverse=True)
+    return [d for d in found if d.is_dir()]
+
+
 def tool_path(env):
-    """env with winget's command links on PATH (ffmpeg), which an already logged-in Windows does not have yet."""
-    links = Path(env.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links"
-    if env.get("LOCALAPPDATA") and links.is_dir() and str(links) not in env.get("PATH", ""):
-        env["PATH"] = env.get("PATH", "") + os.pathsep + str(links)
+    """env with winget's ffmpeg folders on PATH, which an already logged-in Windows does not have yet."""
+    for d in winget_dirs(env):
+        if str(d) not in env.get("PATH", ""):
+            env["PATH"] = env.get("PATH", "") + os.pathsep + str(d)
     return env
 
 

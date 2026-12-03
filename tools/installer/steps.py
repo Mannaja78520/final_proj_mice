@@ -220,14 +220,19 @@ class FfmpegStep(Step):
         c = self.ctx
         if not c.is_windows:
             raise Skip("skip_not_needed")
-        links = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links"
-        if shutil.which("ffmpeg") or (links / "ffmpeg.exe").is_file():
+        if self.found():
             raise Skip("skip_have", what="ffmpeg")
         self.say("ffmpeg_get")
         res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
                        "--accept-package-agreements", "--accept-source-agreements"])
-        if not res.ok:
+        if not res.ok and not self.found():      # winget answers "already installed" with a failure code
             raise Abort("tool_broken", what="ffmpeg")
+
+    def found(self):
+        base = os.environ.get("LOCALAPPDATA")
+        winget = Path(base) / "Microsoft" / "WinGet" if base else None
+        return bool(shutil.which("ffmpeg")) or bool(winget and (
+            (winget / "Links" / "ffmpeg.exe").is_file() or next(winget.glob("Packages/Gyan.FFmpeg*/*/bin/ffmpeg.exe"), None)))
 
 
 @step
