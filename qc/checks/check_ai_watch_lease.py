@@ -378,6 +378,7 @@ def _check_unclear_and_done(t, reg, ResetClock):
 
 
 def _check_scoped_handoff(t):
+    from types import SimpleNamespace
     from unittest.mock import patch
     import handoff_lease as L
     import limitwatch.watcher as W
@@ -410,7 +411,8 @@ def _check_scoped_handoff(t):
         statuses = {"codex": "active", "gemini": "idle"}
         calls, registry, pinger = [], Registry(), Pinger()
         w = object.__new__(W.Watcher)
-        w.repo_root, w.registry, w.pinger, w.dispatcher = str(root), registry, pinger, object()
+        w.repo_root, w.registry, w.pinger = str(root), registry, pinger
+        w.dispatcher = SimpleNamespace(handoff_tracker_fn=lambda item, action: action())
         w.state, w.event = {"pending_handoffs": {"one": item}}, lambda message: None
         w._scoped_dispatcher = lambda repo, state, guard: LeaseDispatcher(
             registry, pinger, repo, state, git_fn=lambda *args: (0, "", ""),
@@ -418,6 +420,10 @@ def _check_scoped_handoff(t):
             launch_reserved_fn=lambda aid, name, cid, prompt, cwd, mode: calls.append((aid, cid, mode, cwd)),
             branch_verified_fn=lambda *args: True, status_probe_fn=lambda aid, cid, name: statuses[aid])
         with patch.object(W.brief, "session_task", return_value=(str(root), str(task))):
+            w.dispatcher.handoff_tracker_fn = None
+            w._dispatch_pending(now)
+            t.ok(not calls and item["status"] == "pending", "missing lifecycle tracker blocks handoff", repr(calls))
+            w.dispatcher.handoff_tracker_fn = lambda item, action: action()
             w._dispatch_pending(now)
             t.ok(not calls, "active original conversation blocks scoped handoff", repr(calls))
             statuses["codex"] = "idle"
@@ -475,7 +481,7 @@ def _check_handoff_source_race(t):
         w.state, w.event, w.now = {"pending_handoffs": {"one": item}}, lambda message: None, lambda: now
         w.dispatcher = SimpleNamespace(reserve_conversation_fn=reserve,
             launch_reserved_fn=lambda *args: calls.append(args), status_probe_fn=lambda *args: "idle",
-            branch_verified_fn=lambda *args: True)
+            branch_verified_fn=lambda *args: True, handoff_tracker_fn=lambda item, action: action())
         def fake_dispatcher(*args, **kwargs):
             return LeaseDispatcher(*args, git_fn=lambda *a: (0, "", ""), **kwargs)
         with patch.object(W.brief, "session_task", return_value=(str(root), str(path))), \

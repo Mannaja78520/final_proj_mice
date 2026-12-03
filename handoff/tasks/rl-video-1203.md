@@ -130,6 +130,8 @@ While batch QC holds the machine, implement an event-scoped watcher handoff desi
 
 - WIP resume acquires an exclusive activity lock before lease publication; foreign/unknown locks are preserved and block work. Fake fixture passed; actual handoff worker lifecycle/activity-lock tracking and recovery of stale owned locks remain unimplemented. Do not enable watcher.
 
+- Read-only WIP audit found long-limit handoff bypassed lifecycle activity tracking. It now fails closed unless an injected tracker wraps the action; no real tracker exists. Prior-instance lock recovery and changed-original-transcript reconciliation also remain unresolved. Watcher OFF; do not promote.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 

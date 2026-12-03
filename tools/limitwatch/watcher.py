@@ -119,8 +119,8 @@ class Watcher:
                     continue
                 self.state["seen"][hit.key] = _iso(now)
                 self.on_hit(hit, now)
-        self._fire_due(now)
         self._check_running(now)
+        self._fire_due(now)
         if self.pinger:
             self.pinger.tick(now)
         if self.dispatcher:
@@ -197,7 +197,10 @@ class Watcher:
 
     def _dispatch_pending(self, now):
         from handoff_lease import Task
-        if not self.registry or not self.pinger or not self.dispatcher:
+        if (not self.registry or not self.pinger or not self.dispatcher
+                or not self.dispatcher.handoff_tracker_fn):
+            # Until a verified lifecycle tracker exists, this route cannot
+            # safely hold the activity lock across a worker's entire run.
             return
         for item in self.state.get("pending_handoffs", {}).values():
             if item.get("status") != "pending":
@@ -222,7 +225,12 @@ class Watcher:
                 if task.owner != rec.get("current_agent", "") + ":ai-watch":
                     item["status"] = "skipped"
                     continue
-                if dispatcher._try_return(path, task, now):
+                try:
+                    returned = self.dispatcher.handoff_tracker_fn(item, lambda: dispatcher._try_return(path, task, now))
+                except Exception as e:
+                    self.event("WAIT %s: handoff lifecycle tracking failed (%s)" % (task.name, e))
+                    continue
+                if returned:
                     item["status"] = "returned"
             else:
                 match = brief.session_task(self.repo_root, item["session"], item["provider"], item["guard"]["path"])
@@ -232,7 +240,10 @@ class Watcher:
                     continue
                 owner_agent = self.registry.resolve(task.owner)
                 if owner_agent:
-                    dispatcher._try_reassign(path, task, owner_agent, now)
+                    try:
+                        self.dispatcher.handoff_tracker_fn(item, lambda: dispatcher._try_reassign(path, task, owner_agent, now))
+                    except Exception as e:
+                        self.event("WAIT %s: handoff lifecycle tracking failed (%s)" % (task.name, e))
 
     def _goal_of(self, hit):
         """The handed-off work a limited worker was doing, so it carries over."""

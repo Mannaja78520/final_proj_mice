@@ -2492,3 +2492,5 @@ Scoped handoff simulation: isolated real Git worktree and local bare origin, wit
 Scoped handoff race simulation: fake reservation changed the original transcript during lease claim; guarded launcher refused to start any worker and retained the claimed lease for reconciliation (1/1). Added a matching QC assertion; it has not run through shared QC.
 
 Activity-lock fixture: a foreign watcher lock blocked acquisition and remained byte-identical; a lock created by the test watcher could be released (1/1 each). No real shared lock or worker was changed. WIP resume acquires its activity lock before lease publication; handoff worker lifecycle tracking remains unimplemented and watcher stays OFF.
+
+Read-only WIP audit found the long-limit handoff did not hold an activity lock over worker lifetime, and previous watcher-instance locks cannot yet be safely recovered. A fake missing lifecycle tracker now leaves the handoff pending with zero dispatch. The real lifecycle tracker, stale-lock reconciliation and provider adapters do not exist; WIP remains OFF and is not release-ready.

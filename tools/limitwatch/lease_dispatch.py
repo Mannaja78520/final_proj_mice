@@ -59,7 +59,7 @@ class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
                  popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None,
                  reserve_conversation_fn=None, status_probe_fn=None, launch_reserved_fn=None,
-                 branch_verified_fn=None):
+                 branch_verified_fn=None, handoff_tracker_fn=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -74,6 +74,7 @@ class LeaseDispatcher:
         self.status_probe_fn = status_probe_fn
         self.launch_reserved_fn = launch_reserved_fn
         self.branch_verified_fn = branch_verified_fn or brief.remote_head_matches
+        self.handoff_tracker_fn = handoff_tracker_fn
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
