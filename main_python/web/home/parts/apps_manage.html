@@ -1,8 +1,11 @@
-  <div class="card" data-tab="tools" id="apps-manage">
-    <h2>แอปในเครื่องนี้</h2>
-    <p class="mini">เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์</p>
+  <details class="card" data-tab="tools" id="apps-manage">
+    <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2 style="margin:0">แอปในเครื่องนี้</h2>
+      <span class="mini">แตะเพื่อขยายจัดการ / เลือกแอปขึ้นจอ TV ▾</span>
+    </summary>
+    <p class="mini" style="margin-top:10px">เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์</p>
     <div class="row">
-      <button id="guest-open" type="button" class="primary">📺 เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
+      <button id="guest-open" type="button" class="primary">✨ เปิดหน้าจอผู้ร่วมงาน (TV) ↗</button>
       <button id="guest-all" type="button">เลือกทุกแอปให้จอ TV</button>
       <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
@@ -19,4 +22,4 @@
       <div id="apps-found" class="js-apps-found">กำลังหา…</div>
     </div>
     <div id="apps-list" class="js-apps-list">กำลังโหลด…</div>
-  </div>
+  </details>
