@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 01:30 +0700
-Lease-until: 2026-12-04 02:15 +0700
+Updated: 2026-12-04 04:11 +0700
+Lease-until: 2026-12-04 04:56 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Second protected CUDA batch exited 0 with 24 new successes; 49/354 unique segments now have real MICE receipts across 10 clips (20 text, 29 no-speech). First full take has file/segment coverage 0=8/14 CPU, 1=14/14 CUDA, 2=15/15 CUDA, 3=3/16 CUDA. Claim/run CUDA on indices 0 and 3 to close that take; first eight clip-0 segments intentionally rerun for backend text agreement, and keep both receipts without counting twice. No validated human text or trained RL yet.
+First full take plus six short clips finished, 68/354 unique Voice receipts across 10 clips (28 text and 40 no-speech). Indices 0/1/2/3 have all 14/14/15/16 segments, and CPU overlap retained on clip 0. Next continue established CUDA route on indices 4 5 6 7 using native FIFO (QC PID 62132 holds lock at 04:10). Refresh local progress before new batch. Raw machine observations, no human verification or new RL yet.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -137,7 +137,7 @@ Second protected CUDA batch exited 0 with 24 new successes; 49/354 unique segmen
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Check for an existing waiter first; use actual verified CUDA MICE for the remaining recorded clips. Current first take command: private run_voice_batch.py --backend cuda --max-new 24 --budget-seconds 180 --queue-wait-seconds 1800 --clip-indices 1 2 3 --agent <owner> --conversation <ID>. Skip cache receipts on same fingerprint and keep earlier CPU results. Resume clip 0 undecoded remainder and later takes. Report matched-device results by exact common WAV hashes only. NPU needs host memory headroom before any further retry. Use independently checked text before declaring accuracy, and ask for clarification rather than auto-answering ambiguous or uncovered speech.
+1. Check for an existing waiter first; use actual verified CUDA MICE for the remaining recorded clips. Current first take command: private run_voice_batch.py --backend cuda --max-new 24 --budget-seconds 180 --queue-wait-seconds 1800 --clip-indices 4 5 6 7 --agent <owner> --conversation <ID>. Skip cache receipts on same fingerprint and keep earlier CPU results. First full take and short clips complete by receipt; proceed through remaining takes. Report matched-device results by exact common WAV hashes only. NPU needs host memory headroom before any further retry. Use independently checked text before declaring accuracy, and ask for clarification rather than auto-answering ambiguous or uncovered speech.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
 3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
 4. Verify real watcher/provider activity and lifecycle before the old watcher may be enabled.
