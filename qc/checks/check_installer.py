@@ -209,8 +209,15 @@ def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import install_mice
     from unittest.mock import patch
-    with patch.object(install_mice, "CODE", Path("D:/Somewhere/mice_system")):
-        t.eq(str(install_mice.build([]).root), str(Path("D:/Somewhere")), "an old-case folder keeps its own root")
+    with tempfile.TemporaryDirectory() as work:
+        old_tree = Path(work) / "mice_system"
+        (old_tree / "config").mkdir(parents=True)
+        for name in ("install.json", "install_text.json"):
+            shutil.copy(F.CODE / "config" / name, old_tree / "config" / name)
+        for extra in (F.CODE / "config").glob("*.json"):
+            shutil.copy(extra, old_tree / "config" / extra.name)
+        with patch.object(install_mice, "CODE", old_tree):
+            t.eq(str(install_mice.build([]).root), str(Path(work)), "an old-case folder keeps its own root")
     t.ok(set(texts["th"]) == set(texts["en"]), "Thai and English words have the same keys", repr(set(texts["th"]) ^ set(texts["en"])))
     src = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8") + \
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")

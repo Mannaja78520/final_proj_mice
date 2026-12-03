@@ -5,6 +5,5 @@ prs: -
 area: install
 title: A new install goes to C:\MICE\MICE_system; running the installer again renames an older one
 ---
-Problem: (optional, notable items only) what was wrong, one line.
-Method: (optional) how we solved it, one line.
-Numbers: (optional) measured before/after; link docs/experiments/.
+Problem: the install folder was written Mice, not the brand MICE.
+Method: new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.

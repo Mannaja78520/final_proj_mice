@@ -11,9 +11,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
   - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
 - A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* the install folder was written Mice, not the brand MICE.
+  - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`
   - *Problem:* Codex and Gemini opened at E:/final_proj/mice (no rule files there) knew no rules. Measured 2026-12-03: both load AGENTS.md/GEMINI.md only when started inside mice_system.
   - *Method:* AI_RULES.md is generated from docs/ai_rules/ as the one complete shared file; VirtualBox facts added to shared memory.
