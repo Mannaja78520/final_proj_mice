@@ -5,7 +5,7 @@ The first uninstall.ps1 removed the auto-start task "MICE Hub" by NAME (it would
 install) and deleted whatever folder MICE_ROOT named, also a developer's working copy.
 Runs the REAL uninstall.ps1 in Windows PowerShell on throw-away folders: real processes, shortcuts, one real (never
 triggered) scheduled task, read-only files, a path over 260 characters and a link that leads out of the folder.
-Power settings, firewall rules, Git/Python removal need a real install: that is tools/deploy_qc.py (in a VM, on demand).
+Power settings, firewall rules, Git/Python removal need a real install: that is the deploy test in a VM, on demand (docs/deploy_test.md).
 """
 import json
 import os

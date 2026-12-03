@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-03
 
+**New**
+
+- Remove MICE with one command, and test an install on a brand-new Windows when you ask for it — `install`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/. ---
+
 **Improved**
 
 - One shared AI_RULES.md holds the rules for Claude, Codex and Gemini — `tools`

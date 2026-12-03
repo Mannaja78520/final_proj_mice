@@ -1,0 +1,46 @@
+{
+  // THE DEPLOY TEST (user 2026-12-03): install MICE for real on a brand-new Windows inside a VirtualBox PC, check it, remove it,
+  // and look for anything left. Runs ONLY when somebody asks: python tools/deploy_qc.py run. Never part of run_qc.py.
+  // Read by tools/deploy_qc.py and tools/deploy_vm/. A new way to test is a new entry in "levels", not code.
+
+  "vboxmanage": ["C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe"],
+
+  // The clean Windows every run starts from. It is never started or changed: each run works in its own copy
+  // (a linked clone: seconds to make, only the changes take space) that is deleted afterwards.
+  "base": { "vm": "mice-win11-test", "snapshot": "clean-win11" },
+  "clonePrefix": "mice-deploy-",
+  // Windows login inside that VM: this git-ignored file {"user": "...", "password": "..."}; without it, the
+  // Unattended-*-autounattend.xml VirtualBox left beside the VM when it installed Windows.
+  "loginFile": ".local/deploy_vm.json",
+
+  // What the VM gets. Memory is taken down to minMemoryMB when the PC is short, and the run is refused below that.
+  "vmSettings": { "memoryMB": 6144, "minMemoryMB": 4096, "cpus": 4, "hostKeepFreeMB": 1200, "diskGB": { "quick": 15, "full": 45 } },
+
+  "repo": "Mannaja78520/final_proj_mice",
+  "root": "C:\\Mice",
+  "port": 8642,
+
+  // steps: install, check, reboot (Windows restarts, MICE must come back by itself), repeat (run the same command again), uninstall, leftovers
+  "levels": {
+    "quick": { "about": "the program, Python, shortcut and auto-start; no AI models, no friend apps",
+               "args": "--no-models --no-friend-apps --no-signin", "optional": "none", "minutes": 60,
+               "steps": ["install", "check", "uninstall", "leftovers"] },
+    "full":  { "about": "everything a customer gets, plus a Windows restart and a second run of the command",
+               "args": "--no-signin", "optional": "", "minutes": 150,
+               "steps": ["install", "check", "reboot", "check", "repeat", "check", "uninstall", "leftovers"] }
+  },
+
+  // "leftovers" compares the whole PC before the install and after the uninstall. What Windows itself changes in that
+  // time (patterns, not case sensitive) is not a leftover of MICE. Anything else that shows up IS one: fix the installer's list, do not add it here.
+  "windowsNoise": [
+    "\\\\AppData\\\\Local\\\\(Temp|Microsoft|Packages|ConnectedDevicesPlatform|Comms|PlaceholderTileLogoFolder|D3DSCache|CrashDumps|Publishers|PeerDistRepub|OneDrive|NVIDIA|VirtualStore|Programs)$",
+    "\\\\AppData\\\\Roaming\\\\(Microsoft|Adobe)$",
+    "\\\\(OneDrive|Contacts|Favorites|Links|Saved Games|Searches|3D Objects|NTUSER\\.DAT.*|ntuser\\.(dat|ini|pol).*|MicrosoftEdgeBackups)$",
+    "^folder C:\\\\(Windows\\.old|\\$.*|Config\\.Msi|Recovery|System Volume Information|inetpub|PerfLogs|OneDriveTemp|swapfile\\.sys|pagefile\\.sys|hiberfil\\.sys|DumpStack.*)$",
+    "^folder C:\\\\ProgramData\\\\(Microsoft.*|Packages|Package Cache|USOPrivate|USOShared|regid.*|SoftwareDistribution|ssh|WindowsHolographicDevices|Oracle)$",
+    "^folder C:\\\\Program Files( \\(x86\\))?\\\\(WindowsApps|ModifiableWindowsApps|Microsoft.*|Windows.*|Common Files|Internet Explorer|Reference Assemblies|MSBuild|RUXIM|Cloudflare.*|PCHealthCheck)$",
+    "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed)",
+    "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
+    "^shortcut .*\\\\(Microsoft Edge|OneDrive|.*Copilot.*|Microsoft Store|Outlook.*|LinkedIn)\\.lnk$"
+  ]
+}

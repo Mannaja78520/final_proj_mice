@@ -1,0 +1,100 @@
+"""Talks to the Windows inside the test VM: copy a file in or out, start one phase of guest.ps1, wait for its answer.
+
+A phase runs from a scheduled task on the signed-in desktop, so the installer meets what a person has (a real window,
+a Desktop folder, the same rights as after pressing Yes) and keeps running when the connection drops. The host only
+asks "is the .done file there yet?" now and then."""
+import json
+import time
+from pathlib import Path
+
+from .vbox import Problem
+
+HERE = Path(__file__).resolve().parent
+TASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\\qc\\guest.ps1 -Phase %s -Name %s'; "
+        "$p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest; "
+        "$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; "
+        "Register-ScheduledTask -TaskName miceqc -Action $a -Principal $p -Settings $s -Force -ErrorAction Stop | Out-Null; "
+        "Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'")
+
+
+class Guest:
+    def __init__(self, vbox, vm, login, out, say, sleep=time.sleep, clock=time.time):
+        self.vbox, self.vm, self.login, self.out, self.say = vbox, vm, login, Path(out), say
+        self.sleep, self.clock = sleep, clock
+
+    def _control(self, verb, *args, timeout=60):
+        user, password = self.login
+        return self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
+
+    def ps(self, text, timeout=90):
+        return self._control("run", "--exe", "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "--timeout", timeout * 1000,
+                             "--wait-stdout", "--wait-stderr", "--", "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", text, timeout=timeout + 30)
+
+    def wait_desktop(self, seconds=900):
+        """Signed in, and the desktop program is running (a task 'on the desktop' does nothing before that)."""
+        end = self.clock() + seconds
+        out = ""
+        while self.clock() < end:
+            worked, out = self.ps("if ((Get-Process explorer -ErrorAction SilentlyContinue) -and (Test-Path $env:USERPROFILE\\Desktop)) { 'desktop' }", 60)
+            if worked and "desktop" in out:
+                return
+            self.sleep(10)
+        raise Problem("Windows in the test VM did not reach its desktop in %d minutes: %s" % (seconds // 60, out.strip()[-300:]))
+
+    def put(self, settings):
+        (self.out / "settings.json").write_text(json.dumps(settings, indent=1), encoding="utf-8")
+        self.ps("New-Item -ItemType Directory -Force C:\\qc | Out-Null")
+        for f in (HERE / "guest.ps1", self.out / "settings.json"):
+            worked, out = self._control("copyto", "--target-directory", "C:\\qc\\", str(f))
+            if not worked:
+                raise Problem("Could not copy %s into the test VM: %s" % (f.name, out.strip()[-300:]))
+
+    def get(self, name):
+        """Copy C:\\qc\\<name> to the result folder; False when it is not there."""
+        worked, _ = self._control("copyfrom", "--target-directory", str(self.out), "C:\\qc\\" + name, timeout=120)
+        return worked and (self.out / name).exists()
+
+    def phase(self, phase, name, minutes, shot=True):
+        """Run one phase to its end and return its answer."""
+        for attempt in range(3):
+            worked, out = self.ps(TASK % (phase, name))
+            if worked and "started" in out:
+                break
+            self.sleep(10)
+        else:
+            raise Problem("Could not start '%s' in the test VM: %s" % (phase, out.strip()[-400:]))
+        end, wait = self.clock() + minutes * 60, 5
+        while self.clock() < end:
+            self.sleep(wait)
+            wait = min(30, wait + 5)
+            worked, out = self.ps("if (Test-Path C:\\qc\\%s.done) { 'finished' }" % name, 60)
+            if worked and "finished" in out:
+                break
+        else:
+            self.vbox.screenshot(self.vm, str(self.out / (name + "_stuck.png")))
+            for f in (name + ".log", name + ".install.log"):
+                self.get(f)
+            return {"phase": phase, "ok": False, "problems": ["not finished after %d minutes (picture: %s_stuck.png)" % (minutes, name)]}
+        if shot:
+            self.vbox.screenshot(self.vm, str(self.out / (name + ".png")))
+        for f in (name + ".log", name + ".install.log"):
+            self.get(f)
+        if not self.get(name + ".json"):
+            raise Problem("'%s' finished but its answer could not be read" % phase)
+        return json.loads((self.out / (name + ".json")).read_text(encoding="utf-8-sig"))
+
+    def reboot(self):
+        self.ps("Remove-Item C:\\qc\\up.txt -ErrorAction SilentlyContinue; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
+        before = self._boot()
+        self.ps("shutdown.exe /r /t 2 /f")
+        end = self.clock() + 900
+        while self.clock() < end:
+            self.sleep(10)
+            now = self._boot()
+            if now and now != before:
+                return self.wait_desktop()
+        raise Problem("Windows in the test VM did not come back after the restart")
+
+    def _boot(self):
+        worked, out = self.ps("'boot=' + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks", 60)
+        return out.split("boot=")[1].split()[0] if worked and "boot=" in out else ""
