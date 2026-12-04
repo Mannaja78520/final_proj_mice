@@ -230,7 +230,7 @@ model), speech out.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (75)
+## Checks that test it (76)
 
 - `check_ai_jobs`
 - `check_app_help`
@@ -241,6 +241,7 @@ model), speech out.
 - `check_faces_loopback`
 - `check_faces_presence`
 - `check_friend_api`
+- `check_full_test`
 - `check_health_fast`
 - `check_help_drift`
 - `check_hub_stop`
@@ -308,4 +309,4 @@ model), speech out.
 - `check_voice_user_clips`
 - `check_voice_view`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_app_help check_browser_leaks check_build_web check_face_photos check_faces_cursor check_faces_loopback check_faces_presence check_friend_api check_health_fast check_help_drift check_hub_stop check_installer check_job_scheduler check_llm_nvidia_bench check_llm_runtime_choice check_local_ai_on_demand check_local_ai_warm check_login_anywhere check_no_console_window check_no_gpu_priorities check_old_browser check_ollama_igpu_choice check_ollama_kv check_page_frame check_polite check_press_feedback check_qc_receipt check_rebrand check_resource_policy check_scale_robust check_speak check_stale_build check_stt_openvino check_studio_dialogs check_translate check_uninstall check_ux_audit_round2 check_voice check_voice_answers`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_app_help check_browser_leaks check_build_web check_face_photos check_faces_cursor check_faces_loopback check_faces_presence check_friend_api check_full_test check_health_fast check_help_drift check_hub_stop check_installer check_job_scheduler check_llm_nvidia_bench check_llm_runtime_choice check_local_ai_on_demand check_local_ai_warm check_login_anywhere check_no_console_window check_no_gpu_priorities check_old_browser check_ollama_igpu_choice check_ollama_kv check_page_frame check_polite check_press_feedback check_qc_receipt check_rebrand check_resource_policy check_scale_robust check_speak check_stale_build check_stt_openvino check_studio_dialogs check_translate check_uninstall check_ux_audit_round2 check_voice`

@@ -271,6 +271,11 @@
      "names": ["install_mice", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
      "checks": ["check_installer", "check_uninstall", "check_deploy_qc"], "depends": ["hub-extensions"]},
 
+    {"id": "full-test", "summary": "One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (processor and graphics apart), full QC, the secret face zip (path, env or file window; sha256 checked, unpacked safely), a few Drive event videos, every app on every chip (run_all.py) with a report and charts; skips the speed tests when another program uses the graphics chip above 20 %, and says plainly what it left out.",
+     "files": ["test.ps1", "tools/full_test.py", "tools/fulltest/*", "config/full_test.json", "docs/FULL_TEST.md"],
+     "names": ["full_test", "FullTest", "FacePack", "BusyGuard", "DriveVideos", "MICE_FACETEST_ZIP", "MICE_TEST_ARGS"],
+     "checks": ["check_full_test"], "depends": ["installer"]},
+
     {"id": "hub-always-on", "summary": "Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status.",
      "files": ["main_python/supervisor.py", "main_python/hub_lifecycle.py", "config/supervisor.json", "tools/bench_lock.py"],
      "names": ["Supervisor", "RotatingLog", "DiskGuard", "--no-browser", "MICE_NO_BROWSER", "Lifecycle", "api/lifecycle"],

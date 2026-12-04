@@ -95,12 +95,15 @@ class FakeNet:
 
 
 class FakeHardware:
-    def __init__(self, vendor="none", cpu="Test CPU", vram=0.0):
-        self.vendor, self.cpu, self.vram = vendor, cpu, vram
+    def __init__(self, vendor="none", cpu="Test CPU", vram=0.0, extra=(), npu=False):
+        """vendor = the one graphics adapter; extra = more [(vendor, integrated)] (the card beside a built-in one); npu = an Intel NPU."""
+        self.vendor, self.cpu, self.vram, self.extra, self.npu = vendor, cpu, vram, list(extra), npu
 
     def probe(self):
         gpus = [{"name": "Test GPU", "vendor": self.vendor, "cudaRuntime": self.vendor == "nvidia"}] if self.vendor != "none" else []
-        return {"cpu": self.cpu, "threads": 8, "ramGB": 16.0, "gpus": gpus, "nvidiaSmi": self.vendor == "nvidia"}
+        gpus += [{"name": "Test GPU %s" % v, "vendor": v, "cudaRuntime": v == "nvidia", "integrated": ig} for v, ig in self.extra]
+        return {"cpu": self.cpu, "threads": 8, "ramGB": 16.0, "gpus": gpus, "npu": self.npu,
+                "nvidiaSmi": any(g["vendor"] == "nvidia" for g in gpus)}
 
     def vram_nvidia(self):
         return self.vram
@@ -239,7 +242,7 @@ def run(t):
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")
     used = set(re.findall(r'(?:Abort|Skip|say|warn|both)\(\s*"([a-z_\-]+)"', src)) | {"step_" + n for n in base_cfg["steps"]} | \
         set(re.findall(r'"(hw_plan_[a-z\-]+|sum_[a-z]+|st_[a-z]+)"', src))
-    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "cpu")} | {"st_ok", "st_have", "st_skip", "st_warn", "st_fail"}
+    used |= {"hw_plan_" + x for x in ("gpu", "gpu-other", "igpu", "apu", "cpu")} | {"st_ok", "st_have", "st_skip", "st_warn", "st_fail"}
     used.discard("hw_plan_")
     t.ok(not (used - set(texts["th"])), "every message the code uses has words", repr(used - set(texts["th"])))
     t.ok(not any(re.search("[\u0e00-\u0e7f]", v) for k, v in texts["en"].items()), "English words contain no Thai")
@@ -272,7 +275,7 @@ def run(t):
     servers = FakeServer(), FakeServer()
     ollama_srv, hub_srv = servers
 
-    def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None):
+    def setup(name, vendor="none", vram=0.0, down=(), fail=(), diskGB=None, opt=None, chooser=None, cpu="Test CPU", extra=(), npu=False):
         root = box / name
         ours = root / "MICE_system"
         (ours / "tools").mkdir(parents=True)
@@ -293,7 +296,7 @@ def run(t):
         say = Messenger("th", out=out)
         dl = FakeDownloader()
         o = Options(**{"hub_port": hub_srv.port, "allow_non_windows": True, **(opt or {})})
-        ctx = Context(root, cfg, o, say, runner, dl, FakeNet(down), FakeHardware(vendor, vram=vram), python="/usr/bin/python3",
+        ctx = Context(root, cfg, o, say, runner, dl, FakeNet(down), FakeHardware(vendor, cpu=cpu, vram=vram, extra=extra, npu=npu), python="/usr/bin/python3",
                       is_windows=False, chooser=chooser)
         box_ctx[0] = ctx
         ollama_srv.models = []
@@ -372,15 +375,17 @@ def run(t):
         # ---- kinds of PC (user 2026-12-02): the person can choose; only what that kind needs is installed -------------
         profs = registry.load(F.CODE / "config" / "install_profiles.json")["profiles"]
         ids = [p["id"] for p in profs]
-        t.ok(ids == ["nvidia", "amd", "intel-nuc", "cpu"] and len(set(ids)) == len(ids), "the kinds of PC are nvidia, amd, intel-nuc, cpu", repr(ids))
+        t.ok(ids == ["nvidia", "amd", "intel-nuc", "amd-apu", "cpu"] and len(set(ids)) == len(ids), "the kinds of PC are nvidia, amd, intel-nuc, amd-apu, cpu", repr(ids))
         t.ok(all(all(texts[l].get("profile_%s_%s" % (i, k)) for l in ("th", "en") for k in ("name", "for", "gets")) for i in ids),
              "every kind of PC has its name, who it is for and what it installs in Thai and English")
         t.ok(all(p["ollamaPacks"][0] in base_cfg["downloads"] and set(p["ollamaPacks"]) <= set(base_cfg["downloads"]) and p["diskKey"] in base_cfg["diskGB"]
                  for p in profs), "every kind of PC names downloads and a disk size that exist in config/install.json")
         pf = Profiles(F.CODE, box / "none.json")
-        t.ok([pf.suggest("nvidia", "gpu"), pf.suggest("amd", "gpu-other"), pf.suggest("intel", "igpu"), pf.suggest("none", "cpu"), pf.suggest("nvidia", "cpu")]
-             == ["nvidia", "amd", "intel-nuc", "cpu", "cpu"], "the detected hardware suggests the matching kind (a small NVIDIA card suggests cpu)")
-        t.ok(pf.get("amd").get("untested") and not pf.get("nvidia").get("untested"), "AMD is marked as not tested on real hardware")
+        t.ok([pf.suggest("nvidia", "gpu"), pf.suggest("amd", "gpu-other"), pf.suggest("intel", "igpu"), pf.suggest("amd", "apu"), pf.suggest("none", "cpu"),
+              pf.suggest("nvidia", "cpu")] == ["nvidia", "amd", "intel-nuc", "amd-apu", "cpu", "cpu"],
+             "the detected hardware suggests the matching kind (a small NVIDIA card suggests cpu)")
+        t.ok(pf.get("amd").get("untested") and pf.get("amd-apu").get("untested") and not pf.get("nvidia").get("untested"),
+             "both AMD kinds are marked as not tested on real hardware")
 
         class Asker:
             """A person at the keyboard: answers `idx` (None = just Enter) and remembers what was shown."""
@@ -395,15 +400,15 @@ def run(t):
                 return default if self.idx is None else self.idx
 
         # NVIDIA PC, the person chooses 'cpu': no CUDA libraries, Reconize on the processor
-        asker = Asker(idx=3)
+        asker = Asker(idx=4)
         ctx, runner, dl, out = setup("nv_cpu", vendor="nvidia", vram=12.0, chooser=asker)
         code = Installer(ctx).run()
         said = out.getvalue()
         reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
-        t.ok(code == 0 and asker.asked == [(4, 0, 60)] and "nvidia-cublas" not in reqs and any("-Mode cpu" in " ".join(c) for c in runner.cmds)
+        t.ok(code == 0 and asker.asked == [(5, 0, 60)] and "nvidia-cublas" not in reqs and any("-Mode cpu" in " ".join(c) for c in runner.cmds)
              and not any("-Mode gpu" in " ".join(c) for c in runner.cmds), "an NVIDIA PC where the person chose CPU-only gets none of the CUDA pieces", said[-500:])
-        t.ok(all(x in said for x in ("1. NVIDIA", "2. AMD", "3. Intel", "4. ")) and "แนะนำสำหรับเครื่องนี้" in said.split("2. AMD")[0].split("1. NVIDIA")[1],
-             "the menu lists the four kinds and marks the suggested one", said[:900])
+        t.ok(all(x in said for x in ("1. NVIDIA", "2. AMD", "3. Intel", "4. AMD", "5. ")) and "แนะนำสำหรับเครื่องนี้" in said.split("2. AMD")[0].split("1. NVIDIA")[1],
+             "the menu lists the five kinds and marks the suggested one", said[:900])
         t.ok(json.loads((ctx.local / "install_profile.json").read_text())["id"] == "cpu", "the choice is saved")
         # run again: nobody is asked, last time's choice is used and said
         asker2 = Asker(idx=0)
@@ -435,13 +440,50 @@ def run(t):
         reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
         t.ok("openvino" not in reqs and "nvidia" not in reqs, "the processor-only kind installs nothing extra", reqs)
 
+        # ---- the processor and the graphics card are separate (user 2026-12-04): every combination gets its own runtime ----
+        def combo(name, **kw):
+            ctx, runner, dl, out = setup(name, **kw)
+            code = Installer(ctx).run()
+            reqs = (ctx.local / "install_requirements.txt").read_text(encoding="utf-8")
+            saved = json.loads((ctx.local / "install_hardware.json").read_text())
+            return ctx, code, reqs, saved, dl, out.getvalue()
+        ULTRA, RYZEN = "Intel(R) Core(TM) Ultra 9 275HX", "AMD Ryzen 7 8840U w/ Radeon 780M Graphics"
+        ctx, code, reqs, saved, dl, said = combo("c_intel_nv", vendor="nvidia", vram=12.0, cpu=ULTRA, extra=[("intel", True)], npu=True)
+        t.ok(code == 0 and saved["profile"] == "nvidia" and saved["layers"] == ["intel-openvino"] and "nvidia-cublas" in reqs and "openvino==" in reqs
+             and saved["kinds"]["cpuVendor"] == "intel" and saved["kinds"]["dgpu"] == "nvidia" and saved["kinds"]["igpu"] == "intel",
+             "Intel Core Ultra + NVIDIA card: CUDA for the card AND OpenVINO for the Intel graphics and NPU", reqs + said[-300:])
+        t.ok("OpenVINO" in said and "การ์ดจอแยก = NVIDIA" in said, "the install says the processor and the graphics were looked at apart", said[:800])
+        t.ok("openvino" in " ".join((ctx.current_profile() or {}).get("runtimes", [])) and ctx.current_profile()["layers"] == ["intel-openvino"],
+             "a later run that only re-does one step (no choosing) still gets the processor's layer")
+        ctx, code, reqs, saved, dl, said = combo("c_amd_nv", vendor="nvidia", vram=12.0, cpu="AMD Ryzen 9 7945HX", extra=[("amd", True)])
+        t.ok(code == 0 and saved["profile"] == "nvidia" and saved["layers"] == [] and "nvidia-cublas" in reqs and "openvino" not in reqs
+             and saved["kinds"]["cpuVendor"] == "amd", "AMD processor + NVIDIA card: CUDA only, nothing Intel", reqs)
+        ctx, code, reqs, saved, dl, said = combo("c_intel_amd", vendor="amd", cpu="Intel(R) Core(TM) i7-13700K", extra=[("intel", True)])
+        t.ok(code == 0 and saved["profile"] == "amd" and any("rocm" in u for u in dl.fetched) and "openvino==" in reqs and "nvidia" not in reqs,
+             "Intel processor + Radeon card: the AMD files for the card and OpenVINO for the Intel graphics", reqs)
+        ctx, code, reqs, saved, dl, said = combo("c_amd_only", vendor="amd", cpu="AMD Ryzen 5 5600")
+        t.ok(code == 0 and saved["profile"] == "amd" and any("rocm" in u for u in dl.fetched) and "openvino" not in reqs and "nvidia" not in reqs,
+             "AMD processor + Radeon card (all AMD): the AMD files, nothing Intel or NVIDIA", reqs)
+        ctx, code, reqs, saved, dl, said = combo("c_apu", vendor="none", cpu=RYZEN, extra=[("amd", True)])
+        t.ok(code == 0 and saved["profile"] == "amd-apu" and saved["tier"] == "apu" and not any("rocm" in u for u in dl.fetched)
+             and "openvino" not in reqs and "ยังไม่ได้ทดสอบกับเครื่องจริง" in said and saved["kinds"]["cpuAiChip"],
+             "AMD Ryzen with built-in Radeon graphics only: its own kind, no ROCm, plainly 'not tested', the Ryzen AI chip noted", said[-500:])
+        ctx, code, reqs, saved, dl, said = combo("c_amd_cpu", vendor="none", cpu="AMD Ryzen 5 5600X")
+        t.ok(code == 0 and saved["profile"] == "cpu" and "openvino" not in reqs, "AMD processor with no graphics: the processor-only kind")
+        ctx, code, reqs, saved, dl, said = combo("c_nuc", vendor="none", cpu=ULTRA, extra=[("intel", True)], npu=True)
+        t.ok(code == 0 and saved["profile"] == "intel-nuc" and saved["layers"] == [] and reqs.count("openvino==") == 1,
+             "Intel with built-in graphics and an NPU and no card: the NUC kind, OpenVINO once (no layer on itself)", reqs)
+        ctx, code, reqs, saved, dl, said = combo("c_smallnv", vendor="nvidia", vram=2.0, cpu="Intel(R) Core(TM) i7-1165G7", extra=[("intel", True)])
+        t.ok(saved["profile"] == "intel-nuc" and "nvidia-cublas" not in reqs,
+             "a card under 4 GB is not used, and the Intel built-in graphics next to it is", reqs)
+
         # the flag: --profile amd on a PC with no card; says it is untested, warns about the card, takes the AMD files
         ctx, runner, dl, out = setup("flagamd", vendor="none", opt={"profile": "amd"}, chooser=Asker(idx=0))
         code = Installer(ctx).run()
         said = out.getvalue()
         t.ok(code == 0 and any("rocm" in u for u in dl.fetched) and said.count("ยังไม่ได้ทดสอบกับเครื่องจริง") >= 2 and "ไม่พบการ์ดจอ" in said,
              "--profile amd: the ROCm files, a plain 'not tested on real hardware' (twice: when chosen and in the summary), and a note that no AMD card shows", said[-700:])
-        ctx, runner, dl, out = setup("autoprof", vendor="nvidia", vram=8.0, opt={"profile": "auto"}, chooser=Asker(idx=3))
+        ctx, runner, dl, out = setup("autoprof", vendor="nvidia", vram=8.0, opt={"profile": "auto"}, chooser=Asker(idx=4))
         Installer(ctx).run()
         t.ok(json.loads((ctx.local / "install_profile.json").read_text())["id"] == "nvidia", "--profile auto takes the suggestion and does not ask")
         ctx, runner, dl, out = setup("badprof", vendor="nvidia", vram=8.0, opt={"profile": "quantum"})

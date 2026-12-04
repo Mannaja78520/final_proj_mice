@@ -8,6 +8,25 @@
   // and match win, so there is ONE source for what a kind of hardware needs.
   // This file keeps only the installer's own packaging: which Ollama pack, the mode the
   // friend face app is set up in, the plan line shown to the person.
+  //
+  // THE PROCESSOR AND THE GRAPHICS CARD ARE DETECTED APART (user 2026-12-04; main_python/resource_hardware.split_hardware,
+  // rows in config/gpu_vendors.json). The card (or the built-in graphics) picks ONE profile below; the processor can
+  // add a "layer" on top. Combinations, all from data:
+  //   NVIDIA card (4 GB+), any processor            -> nvidia  (CUDA)
+  //   Radeon card, any processor                    -> amd     (Ollama's ROCm pack; Vulkan is tried by the same Ollama)
+  //   no card, Intel processor with built-in graphics or NPU -> intel-nuc (OpenVINO)
+  //   no card, AMD Ryzen with Radeon built-in graphics       -> amd-apu  (Ollama Vulkan on the built-in graphics, measured vs CPU)
+  //   nothing else (AMD processor alone, Intel with no graphics, a card too small) -> cpu
+  //   Intel processor with built-in graphics/NPU AND a card (NVIDIA or Radeon) -> that card's profile + layer "intel-openvino"
+  // AMD profiles and the Ryzen AI NPU are NOT tested on real AMD hardware (user 2026-12-02).
+  // layers: when = the detected processor/graphics words (cpuVendor; anyOf = keys that must not be "none"/false);
+  // like = the profile whose runtimes, pipExtras and approxGB are added on top.
+  "layers": [
+    { "id": "intel-openvino",
+      "when": { "cpuVendor": "intel", "anyOf": ["igpu", "npu", "cpuAiChip"] },
+      "unlessProfile": ["intel-nuc"],
+      "like": "intel-nuc" }
+  ],
   "askSeconds": 60,                       // the menu waits this long, then takes the suggestion (unattended installs)
   "profiles": [
     { "id": "nvidia",
@@ -32,7 +51,17 @@
       "vendor": "intel", "tier": "igpu", "faceMode": "cpu",
       "ollamaPacks": ["ollama"], "diskKey": "ollamaCpu",
       // versions as in requirements-openvino-export.txt; the speech and face jobs pick iGPU/NPU/CPU by measuring
+      "pickBackend": true,                // tools/ollama_serve.py --bench measures built-in graphics vs CPU once
       "runtimes": ["openvino"], "pipExtras": ["openvino==2026.5.0", "openvino-genai==2026.5.0.0", "openvino-tokenizers==2026.5.0.0"] },
+    { "id": "amd-apu",
+      // AMD Ryzen with Radeon built-in graphics and no separate card (mini PC, thin laptop). NOT tested on real hardware:
+      // Ollama runs the AI on the built-in graphics through Vulkan when that measures faster than the CPU; hearing and
+      // faces use the processor (the Ryzen AI NPU is only detected, nothing uses it yet).
+      "match": { "vendor": "amd", "tier": "apu" },
+      "vendor": "amd", "tier": "apu", "faceMode": "cpu",
+      "ollamaPacks": ["ollama"], "diskKey": "ollamaCpu",
+      "untested": true, "pickBackend": true,
+      "runtimes": ["vulkan"], "pipExtras": [] },
     { "id": "cpu",
       // no separate card, or one too small: the processor does everything
       "match": { "vendor": "none", "tier": "cpu" },

@@ -50,7 +50,12 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | `nvidia` NVIDIA 4 GB ขึ้นไป | `$env:MICE_PROFILE='nvidia'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 \| iex` | การ์ดจอ (CUDA) | การ์ดจอ (ลง cuBLAS/cuDNN ให้) | โหมด GPU |
 | `amd` AMD Radeon **(ยังไม่ได้ทดสอบกับเครื่อง AMD จริง)** | `$env:MICE_PROFILE='amd'; irm ... \| iex` | การ์ดจอ (ชุด ROCm ของ Ollama) | CPU | โหมด CPU |
 | `intel-nuc` Intel ไม่มีการ์ดจอแยก (NUC, Core Ultra) | `$env:MICE_PROFILE='intel-nuc'; irm ... \| iex` | CPU (วัดเองว่า iGPU เร็วกว่าไหม) | OpenVINO: วัดว่า iGPU/NPU/CPU แบบไหนเร็วกว่าแล้วใช้เอง | โหมด CPU |
+| `amd-apu` AMD Ryzen การ์ดจอ Radeon ในตัว ไม่มีการ์ดแยก **(ยังไม่ได้ทดสอบกับเครื่อง AMD จริง)** | `$env:MICE_PROFILE='amd-apu'; irm ... \| iex` | CPU (วัดเองว่าการ์ดจอในตัวผ่าน Vulkan เร็วกว่าไหม) | CPU | โหมด CPU |
 | `cpu` อย่างอื่นทั้งหมด | `$env:MICE_PROFILE='cpu'; irm ... \| iex` | CPU | CPU | โหมด CPU |
+
+**CPU กับการ์ดจอแยกกัน (ขอเมื่อ 2026-12-04):** ตัวติดตั้งดู CPU (Intel/AMD, มีการ์ดจอในตัว/NPU ไหม) กับการ์ดจอ (NVIDIA / AMD Radeon / ไม่มี) แยกกัน การ์ดจอเป็นตัวเลือกแบบ ส่วน CPU Intel ที่มีการ์ดจอในตัวหรือ NPU เพิ่ม OpenVINO ซ้อนให้ เช่น Intel + NVIDIA = `nvidia` + OpenVINO, AMD CPU + NVIDIA = `nvidia`, Intel + Radeon = `amd` + OpenVINO, Ryzen ที่มี Radeon ในตัวอย่างเดียว = `amd-apu` ชื่อแบบเดิมใช้ได้เหมือนเดิม ตารางเต็ม: [เลือกแบบเครื่อง](install/choose-your-pc.md) **AMD ยังไม่ได้ทดสอบกับเครื่องจริง**
+
+ทดสอบเครื่องเต็มระบบด้วยคำสั่งเดียว: [docs/FULL_TEST.md](FULL_TEST.md)
 
 (`...` คือ URL เดียวกับคำสั่งแรก) ใช้ `--profile` ก็ได้ผ่าน `MICE_ARGS` และ `--list-profiles` ดูว่าแต่ละแบบลงอะไร ตัวเลือก `auto` = ให้เครื่องเลือกให้ ไม่ถาม
 

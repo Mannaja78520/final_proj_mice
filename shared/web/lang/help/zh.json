@@ -2047,6 +2047,14 @@
     "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "会一直隐藏，直到打开",
     "แสดงรายละเอียดทางเทคนิค": "显示技术细节",
     "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": "。主办方可以立即只把来宾的活动放到触摸电视上，不会删除任何文件。",
-    "Lab Test": "实验室测试"
+    "Lab Test": "实验室测试",
+  "AMD Ryzen with built-in graphics.": "带集成显卡的 AMD Ryzen",
+  "A mini PC or laptop with an AMD Ryzen processor that uses its built-in Radeon graphics and has no separate card. MICE measures once whether the built-in graphics or the processor is faster for the AI. Not tested on a real AMD PC yet: it should install, but if it fails send the log file to the maintainer.": "使用 AMD Ryzen 处理器的迷你电脑或笔记本，用其内置的 Radeon 显卡，没有独立显卡。MICE 会测一次集成显卡和处理器哪个跑 AI 更快。尚未在真实的 AMD 电脑上测试：应该能安装，但如果失败，请把日志文件发给维护人员。",
+  "The installer looks at the processor and the graphics card apart. For example, an AMD processor with an NVIDIA card gets the NVIDIA kind, and an Intel processor with built-in graphics or an NPU gets OpenVINO added on top of its card's kind. The install shows what it found, so you can see why it suggested a kind.": "安装程序会分开查看处理器和显卡。例如，AMD 处理器加 NVIDIA 显卡会采用 NVIDIA 类型；带集成显卡或 NPU 的 Intel 处理器会在显卡对应的类型之上再加装 OpenVINO。安装时会显示它找到了什么，所以你能看出它为什么建议这个类型。",
+  "Test the whole PC with one command": "用一条命令测试整台电脑",
+  "After the install, one line tests the whole PC: the quality checks, then every app on every chip, with a report and charts. It takes one to several hours, so leave the PC alone and do not open other heavy programs. If MICE is not installed yet, the line installs it first.": "安装后，一行命令就能测试整台电脑：先做质量检查，再让每个应用在每种芯片上运行，并生成报告和图表。需要一到数小时，所以请不要动这台电脑，也不要打开其他占资源的程序。如果还没安装 MICE，这行命令会先帮你安装。",
+  "The secret face test pack is a zip file that you pass in; it is never downloaded. Put its path in front of the line, or run the line with a person at the PC and a window lets you choose the zip. Without the zip everything else still runs, and the summary says plainly that the face tests were not run.": "保密的人脸测试包是一个 zip 文件，需要你自己提供，系统不会下载。把它的路径写在命令前面；或者有人在电脑前运行命令，会弹出窗口让你选择 zip。没有 zip 时其他部分照常运行，总结会明确说明没有做人脸测试。",
+  "The speed tests are skipped while another program uses the graphics chip above 20 percent, because they would measure that program. Close it and run the line again. The results are in the folder you installed to, under MICE_system, then .local, then full_test: SUMMARY.md says what passed, what failed and what was left out, and the report has the charts.": "当其他程序占用显卡超过 20% 时会跳过速度测试，因为那样测到的是那个程序。关掉它再运行同一行命令。结果在安装文件夹里：MICE_system，然后 .local，然后 full_test：SUMMARY.md 说明哪些通过、哪些失败、哪些被跳过，报告里有图表。",
+  "Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.": "技术说明：本地命令、全部选项以及尚未测试的内容（AMD 尚未在真实硬件上测试）见 docs/FULL_TEST.md。"
  }
 }

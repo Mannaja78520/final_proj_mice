@@ -2046,6 +2046,14 @@
     "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "）は次のスイッチを入れるまで隠れています：",
     "แสดงรายละเอียดทางเทคนิค": "技術的な詳細を表示",
     "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": "。主催者は来場者向けのアクティビティだけをすぐにタッチテレビに出せます。ファイルは消えません。",
-    "Lab Test": "ラボテスト"
+    "Lab Test": "ラボテスト",
+  "AMD Ryzen with built-in graphics.": "内蔵グラフィックスの AMD Ryzen",
+  "A mini PC or laptop with an AMD Ryzen processor that uses its built-in Radeon graphics and has no separate card. MICE measures once whether the built-in graphics or the processor is faster for the AI. Not tested on a real AMD PC yet: it should install, but if it fails send the log file to the maintainer.": "AMD Ryzen プロセッサを使い、内蔵の Radeon グラフィックスで動かし、別売りのグラフィックスカードがないミニ PC やノート PC です。MICE は AI に内蔵グラフィックスとプロセッサのどちらが速いかを一度測ります。実際の AMD PC ではまだ試していません。インストールできるはずですが、失敗したらログファイルを管理者に送ってください。",
+  "The installer looks at the processor and the graphics card apart. For example, an AMD processor with an NVIDIA card gets the NVIDIA kind, and an Intel processor with built-in graphics or an NPU gets OpenVINO added on top of its card's kind. The install shows what it found, so you can see why it suggested a kind.": "インストーラーはプロセッサとグラフィックスカードを別々に調べます。たとえば AMD プロセッサに NVIDIA カードなら NVIDIA 向け、内蔵グラフィックスや NPU を持つ Intel プロセッサなら、カードの種類に OpenVINO が追加されます。インストール中に見つけたものを表示するので、なぜその種類を提案したかが分かります。",
+  "Test the whole PC with one command": "1 つのコマンドで PC 全体をテスト",
+  "After the install, one line tests the whole PC: the quality checks, then every app on every chip, with a report and charts. It takes one to several hours, so leave the PC alone and do not open other heavy programs. If MICE is not installed yet, the line installs it first.": "インストール後、1 行で PC 全体をテストできます。品質チェックのあと、すべてのアプリをすべてのチップで動かし、レポートとグラフを作ります。1 時間から数時間かかるので、PC を触らず、ほかの重いプログラムも開かないでください。MICE が未インストールなら、この行が先にインストールします。",
+  "The secret face test pack is a zip file that you pass in; it is never downloaded. Put its path in front of the line, or run the line with a person at the PC and a window lets you choose the zip. Without the zip everything else still runs, and the summary says plainly that the face tests were not run.": "秘密の顔テスト用パックは、自分で渡す zip ファイルです。自動ではダウンロードしません。コマンドの前にそのパスを付けるか、PC の前に人がいる状態で実行すると zip を選ぶウィンドウが開きます。zip がなくても他の部分は実行され、まとめに顔のテストを行わなかったことがはっきり書かれます。",
+  "The speed tests are skipped while another program uses the graphics chip above 20 percent, because they would measure that program. Close it and run the line again. The results are in the folder you installed to, under MICE_system, then .local, then full_test: SUMMARY.md says what passed, what failed and what was left out, and the report has the charts.": "ほかのプログラムがグラフィックスチップを 20% より多く使っている間は、そのプログラムを測ってしまうので速度テストを飛ばします。そのプログラムを閉じて同じ行をもう一度実行してください。結果はインストール先の MICE_system、.local、full_test の中にあります。SUMMARY.md に成功・失敗・飛ばしたものが書かれ、レポートにグラフがあります。",
+  "Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.": "技術情報：ローカルのコマンド、すべてのオプション、まだ試していないこと（AMD は実機で未テスト）は docs/FULL_TEST.md にあります。"
  }
 }
