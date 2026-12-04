@@ -121,7 +121,10 @@ class AppRoutes:
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
                                        "error": str(e)[:300]})
-            return self.send_json({"ok": True, "apps": out, "view": view or "hub"})
+            result = {"ok": True, "apps": out, "view": view or "hub"}
+            if view == "guest":
+                result["guestTheme"] = _hub.EXT.state()["guestTheme"]
+            return self.send_json(result)
 
         if path == "/api/access":
             # Which pages work with no login, and which cards on the hub ask
