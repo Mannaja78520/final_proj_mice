@@ -245,17 +245,23 @@
     }
     static _read() {
       const key = "mice.visitor";
-      let kept = false;
-      try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
+      const scope = path => {
+        const parts = path.split("/").filter(Boolean);
+        return (["app", "play"].includes(parts[0]) ? parts.slice(0, 2) : parts.slice(0, 1)).join("/");
+      };
+      const here = scope(location.pathname);
+      let kept = "";
+      try { kept = sessionStorage.getItem(key) || ""; } catch (e) { /* private mode */ }
       let on = new URLSearchParams(location.search || "").get("from") === "guest";
-      if (!on && kept) {
+      if (!on && here && kept === here) {
         const nav = (window.performance && performance.getEntriesByType &&
                      performance.getEntriesByType("navigation")[0]) || {};
         const staff = ["/", "/hub", "/admin"].includes(location.pathname);
-        const inside = (document.referrer || "").startsWith(location.origin + "/");
+        const ref = document.referrer ? new URL(document.referrer) : null;
+        const inside = ref && ref.origin === location.origin && scope(ref.pathname) === here;
         on = !staff && (inside || nav.type === "reload" || nav.type === "back_forward");
       }
-      try { on ? sessionStorage.setItem(key, "1") : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
+      try { on ? sessionStorage.setItem(key, here) : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
       return on;
     }
   }
@@ -431,13 +437,14 @@
 
     // Starts it through the hub when silent, waits until it answers.
     // Resolves to where it answered; rejects with [words, detail].
-    ensure() {
-      if (!this.starting) this.starting = this._start().finally(() => { this.starting = null; });
+    ensure(guest = false) {
+      if (!this.starting) this.starting = this._start(guest).finally(() => { this.starting = null; });
       return this.starting;
     }
-    async _start() {
+    async _start(guest) {
       const until = Date.now() + (this.opts.startWait || 120000);
-      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id);
+      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
+                   (guest ? "&view=guest" : "");
       for (;;) {
         const a = await Api.post(path);
         const got = a.data || {};
@@ -529,7 +536,7 @@
       const p = this.partner;
       Stage.say("Getting it ready. This can take a minute the first time.");
       try {
-        const url = await p.door("guest", await p.ensure());
+        const url = await p.door("guest", await p.ensure(true));
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)

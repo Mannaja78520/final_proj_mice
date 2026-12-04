@@ -42,7 +42,7 @@ class AppRoutes:
             a.get("needs") == pid for a in _hub.EXT.guest_apps(
                 [a for a in _hub.hub_apps() if a.get("show", True)]))
 
-    def start_refused(self, method, pid=""):
+    def start_refused(self, method, pid="", *, guest=False):
         """None when allowed, True after a refusal has already been sent.
 
         POST only, so an <img> on any website cannot start one. With no login,
@@ -52,8 +52,8 @@ class AppRoutes:
         if method != "POST":
             self.send_err("starting a program needs POST", 405)
             return True
-        if self.visitor_here():
-            if self.visitor_may_open(pid):
+        if self.visitor_here() or guest:
+            if self.headers.get("Origin") and self.visitor_may_open(pid):
                 return None
         elif self.logged_in() or (_hub.is_self(self.client_address[0])
                                   and self.origin_is_hub()):
@@ -192,7 +192,7 @@ class AppRoutes:
             # from this PC itself (user 2026-09-17: Reconize and Jao have
             # their own logins); from the network it still needs one.
             pid = (q.get("id") or [""])[0]
-            refused = self.start_refused(method, pid)
+            refused = self.start_refused(method, pid, guest=(q.get("view") or [""])[0] == "guest")
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
@@ -205,7 +205,7 @@ class AppRoutes:
             # may come in is decided here; the address it answers works once.
             pid, which = (q.get("id") or [""])[0], (q.get("to") or ["open"])[0]
             public = which in ("open", "guest")
-            refused = self.start_refused(method, pid if public else "")
+            refused = self.start_refused(method, pid if public else "", guest=which == "guest")
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
