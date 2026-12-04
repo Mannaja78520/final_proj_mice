@@ -12,7 +12,7 @@ Proves against three fake ffmpeg DirectShow outputs (no real webcam needed):
   * cache keyed by device name + USB id: probes once per camera, separates
     identical names with different USB ids;
   * fallback: probe failure or unmet targetFps falls back to today's command
-    and keeps scale=640:-2,fps=10 preview output unchanged;
+    and keeps the selected camera resolution in the shared output;
   * data-driven: editing camera_profiles.json changes mode choice without
     changing Python;
   * hub relay: config/faces.json + cam_relay.build_pc_run / pc_relay inject
@@ -188,19 +188,19 @@ def run(t):
 
     brio_run, _ = cam_relay.build_pc_run(pc_cfg, brio, caps=caps)
     i_idx = brio_run.index("-i")
-    t.ok(brio_run[i_idx - 6:i_idx] == ["-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "30"],
+    t.ok(brio_run[i_idx - 6:i_idx] == ["-vcodec", "mjpeg", "-video_size", "1920x1080", "-framerate", "30"],
          "pcCamera run injects chosen mode args right before -i", brio_run)
     vf_idx = brio_run.index("-vf")
-    t.eq(brio_run[vf_idx + 1], "scale=640:-2,fps=10",
-         "pcCamera keeps scale=640:-2,fps=10 preview output unchanged")
+    t.eq(brio_run[vf_idx + 1], "fps=10",
+         "shared camera output does not shrink the selected mode")
 
     broken = cam_caps.CameraDevice(name="Broken Cam", usb_id="0000:0000")
     fb_run, fb_plan = cam_relay.build_pc_run(pc_cfg, broken, caps=caps)
     t.ok(fb_plan.fallback_used, "broken probe triggers fallback", fb_plan)
     expected_baseline = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
-        "-i", "video=Broken Cam", "-vf", "scale=640:-2,fps=10",
-        "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-",
+        "-i", "video=Broken Cam", "-vf", "fps=10",
+        "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-",
     ]
     t.eq(fb_run, expected_baseline, "probe failure falls back to exact baseline command")
 
@@ -255,14 +255,14 @@ def run(t):
     t.eq(faces_look.stream_path("wifi:192.168.4.2", "face"), "/api/dev/cam.stream?dev=wifi:192.168.4.2",
          "ESP32 board camera never appends &stream=face")
 
-    # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, preview 640@10 + full-res face at job fps
+    # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, full-size primary output at 10 fps and face output at job fps
     lap_dual, lap_dual_plan = cam_relay.build_pc_run(opt_pc, laptop, caps=caps)
     t.eq(lap_dual_plan.job, "realtime_face", "opt-in faceStream uses realtime_face profile job")
     t.eq(lap_dual.count("-i"), 1, "laptop dual output opens camera only once (-i count == 1)")
     t.ok("-video_size" in lap_dual and lap_dual[lap_dual.index("-video_size") + 1] == "1920x1080",
          "laptop dual output captures at 1080p realtime_face mode", lap_dual)
-    t.ok("scale=640:-2,fps=10" in lap_dual and "-" in lap_dual,
-         "laptop dual output preserves 640@10 preview output on stdout", lap_dual)
+    t.ok("fps=10" in lap_dual and "-" in lap_dual,
+         "laptop dual output preserves the full-size primary output at 10 fps output on stdout", lap_dual)
     t.ok("fps=30" in lap_dual and "tcp://127.0.0.1:{face_port}" in lap_dual,
          "laptop dual output adds full-res face stream at job fps on loopback sink", lap_dual)
 
@@ -271,8 +271,8 @@ def run(t):
     t.eq(brio_dual.count("-i"), 1, "BRIO dual output opens camera only once (-i count == 1)")
     t.ok("-filter_complex" in brio_dual, "BRIO 4K dual output uses filter_complex for ROI tiles", brio_dual)
     fc = brio_dual[brio_dual.index("-filter_complex") + 1]
-    t.ok("scale=640:-2,fps=10[prev]" in fc and fc.count("crop=") == 4 and "interleave=nb_inputs=4[face]" in fc,
-         "BRIO filter_complex splits 640@10 preview and 2x2 ROI tiles", fc)
+    t.ok("fps=10[prev]" in fc and fc.count("crop=") == 4 and "interleave=nb_inputs=4[face]" in fc,
+         "BRIO filter_complex splits the full-size primary output and 2x2 ROI tiles", fc)
     t.ok(brio_dual.count("-map") == 2 and "-" in brio_dual and "tcp://127.0.0.1:{face_port}" in brio_dual,
          "BRIO dual output maps preview to stdout and ROI tiles to face sink", brio_dual)
 

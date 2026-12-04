@@ -564,6 +564,14 @@
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
           return location.replace(p.home + location.pathname + "?from=guest");
+        const screen = new URL(url, location.href);
+        if (!p.home && screen.pathname === "/tv" && screen.hostname !== location.hostname) {
+          // A TV listener uses the Hub's IPv4 address. Keep the iframe same-site
+          // so its browser can save the guest session even when entry used mDNS.
+          const hub = new URL(location.href);
+          hub.hostname = screen.hostname;
+          return location.replace(hub.href);
+        }
         p.status.ready(p.name + " is running.", url);
         Stage.show(url, p.name);
       } catch (err) {

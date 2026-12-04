@@ -47,6 +47,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
   - *Numbers:* 210 s wall with the firmware build cached, 555 s when the firmware changed (docs/experiments/experiment-records.md, 2026-12-04).
+- Keep camera frames sharp and open LAN booths without a TV code (#371) — `hub`
+  - *By:* 2026-12-04 18:17 codex - Keep camera frames sharp and open LAN booths without a TV code
 - The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime — `install`
   - *Problem:* the installer treated "AMD" or "Intel" as one thing, so an AMD processor with an NVIDIA card, or an Intel processor with a Radeon card, could get the wrong runtime.
   - *Method:* the processor and the graphics are detected apart (config/gpu_vendors.json cpus + kindOrder); the graphics pick the kind, an Intel processor with built-in graphics or an NPU adds OpenVINO on top; new kind `amd-apu` for a Ryzen with Radeon built-in graphics only; old names still work.
