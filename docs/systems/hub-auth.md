@@ -31,7 +31,7 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - [hub-resources](hub-resources.md)
 - [hub](hub.md)
 
-## Checks that test it (18)
+## Checks that test it (19)
 
 - `check_accounts`
 - `check_board_login_sync`
@@ -51,5 +51,6 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - `check_stale_build`
 - `check_stream_audio`
 - `check_voice_services`
+- `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_board_login_sync check_guards_armed check_hub_auth check_hub_login check_hub_pair check_hub_reach check_hub_users check_no_data_loss check_one_hub check_onefile check_page_login check_report_button check_rig_presets check_self_update check_stale_build check_stream_audio check_voice_services`
+Run them: `python qc/run_qc.py --no-build check_accounts check_board_login_sync check_guards_armed check_hub_auth check_hub_login check_hub_pair check_hub_reach check_hub_users check_no_data_loss check_one_hub check_onefile check_page_login check_report_button check_rig_presets check_self_update check_stale_build check_stream_audio check_voice_services check_ways_in`
