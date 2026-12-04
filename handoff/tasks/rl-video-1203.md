@@ -143,6 +143,8 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 
 - 11:26 guarded watcher QC: check_ai_watch, check_ai_watch_lease, check_ai_fallback and check_handoff_lease passed 124 assertions, 0 failed (6.3 seconds) in worktree using native QC lock and BRIDGE. The private focused-watcher-qc-20261204-1126-detail.log records the check set. This is simulated coverage, real provider activity/reservation and dispatch are pending. Watcher remains off. No model or worker chat launched. An earlier help probe unexpectedly started an owned broad QC run; stopped it and verified the worktree clean before focused QC.
 
+- 11:42 defect alignment follow-up: archived board-clock geometry verified at music 106.139 s for Come and 100.867 s for Entaneer. Extracted four additional aligned Entaneer views (121 frames) and visually selected the lead dancer at each midpoint. Two views with visible right arm gave 130.7/163.4 deg upper-arm elevation estimates around the prior defect; the old commanded robot geometry gave 95.3 deg. Camera estimate and source clock remain diagnostic. At the mapped Come time the new take shows a near-horizontal reach rather than the original overhead pose; do not use this mismatch as a scored comparison. Private overlay and measurement receipts are in the local report. No new full-motion comparison.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
