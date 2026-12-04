@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 10:26 +0700
-Lease-until: 2026-12-04 11:56 +0700
+Updated: 2026-12-04 11:27 +0700
+Lease-until: 2026-12-04 12:57 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -140,6 +140,8 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 - 10:56 baseline replay: MuJoCo headless on the actual archived YAML+rig for Come and Cheer and Entaneer the First (one simulated robot, default lag factor 1). Both completed, zero reported collisions and zero added playback time. Come 169.28 s / worst follow 16.04 deg and Entaneer 190.56 s / 14.98 deg. Raw baseline receipts are in private voice-isolated/archive-baseline-sim; retain the same simulator and settings for comparison. No new policy, motion validation or hardware run.
 
 - 11:11 scalar RL pilot: trained tabular Q-learning on diagnostic elbow angle segments with each song held out in turn. 53 held-out samples total. MAE direct tracking vs RL: CMU 4.24/3.807, Come 2.234/4.234, Entaneer 1.719/3.668, La Phuping 1.776/2.352 degrees. RL beat direct tracking only on the small CMU slice. Private pose-elbow-rl-pilot.json records geometry scope, comparator and learned command traces. This controller runs in a scalar model, with no retargeted robot or full-song temporal comparison. Do not substitute this test for the release requirements.
+
+- 11:26 guarded watcher QC: check_ai_watch, check_ai_watch_lease, check_ai_fallback and check_handoff_lease passed 124 assertions, 0 failed (6.3 seconds) in worktree using native QC lock and BRIDGE. The private focused-watcher-qc-20261204-1126-detail.log records the check set. This is simulated coverage, real provider activity/reservation and dispatch are pending. Watcher remains off. No model or worker chat launched. An earlier help probe unexpectedly started an owned broad QC run; stopped it and verified the worktree clean before focused QC.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
