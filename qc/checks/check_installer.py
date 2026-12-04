@@ -182,6 +182,8 @@ class FakeRunner:
             out = "\n".join("ok " + n for n in cmd[2:])
         elif "-Mode" in cmd:
             out = "== setup ==\nadmin password: Xyz123abc\n"
+        elif "init-env" in cmd and "--output" in cmd:
+            Path(cmd[cmd.index("--output") + 1]).write_text("PHOTOBOOTH_INSTANCE=main\n")
         elif "install-main.ps1" in text and cwd:
             main_scripts = Path(cwd).parent.parent / "Main" / "app" / "scripts"
             main_scripts.mkdir(parents=True, exist_ok=True)
@@ -812,6 +814,14 @@ def run(t):
         code = Installer(ctx).run()
         t.ok(code == 1 and "typhoon25-4b" in out.getvalue() and "continues" in out.getvalue(), "a failed model download stops with a message that says it resumes",
              out.getvalue()[-400:])
+
+        booth_config = ctx.root / "booth-screen.env"
+        booth_config.parent.mkdir(parents=True, exist_ok=True)
+        booth_config.write_bytes(b"PHOTOBOOTH_INSTANCE=main")
+        S.FriendApps.enable_booth_screen(booth_config, 8125)
+        S.FriendApps.enable_booth_screen(booth_config, 9999)
+        t.eq(booth_config.read_bytes(), b"PHOTOBOOTH_INSTANCE=main\nPHOTOBOOTH_SCREEN_PORT=8125\n",
+             "first install enables the TV screen and update preserves a configured port")
 
         # another hub port (tests, side installs): the shortcuts and auto-start carry it, so "MICE stop" never stops the real hub
         ctx, runner, dl, out = setup("sideport", opt={"hub_port": hub_srv.port})

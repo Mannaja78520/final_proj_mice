@@ -765,6 +765,18 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
     </div>
   </div>
 
+  <div class="card" data-tab="network">
+    <h2>Guest screen</h2>
+    <div class="row" style="align-items:flex-start">
+      <img id="guestQrImg" alt="QR code for the guest screen" width="144" height="144"
+           style="background:#fff;border-radius:var(--r-sm);flex:0 0 auto">
+      <div>
+        <div><a id="guestQrName" hidden></a></div>
+        <div><a id="guestQrUrl"></a></div>
+      </div>
+    </div>
+  </div>
+
   <!-- OTHER PCs. A sweep only ever covers this PC's own /24, and the case
        that matters is a DIFFERENT one - measured 2026-08-19, two laptops on one
        venue WiFi at 10.126.226.x and 10.123.98.x that could reach each other
@@ -1801,6 +1813,12 @@ async function paintQr(){
     const j = await fetch('/api/mine').then(x => x.json());
     const url = j.url || (location.protocol + '//' + location.host + '/');
     $('qrUrl').textContent = url;
+    const guestUrl = j.guest_url || new URL('/guest/', url).href;
+    const guestName = j.guest_name_url || '';
+    $('guestQrUrl').href = $('guestQrUrl').textContent = guestUrl;
+    $('guestQrName').hidden = !guestName;
+    $('guestQrName').href = $('guestQrName').textContent = guestName;
+    $('guestQrImg').src = '/api/qr?text=' + encodeURIComponent(guestUrl);
     // two text nodes: "this PC is" is translated as a whole text, the host name never is
     $('qrName').textContent = ''; if (j.host) { const sp = document.createElement('span'); sp.textContent = 'this PC is'; $('qrName').appendChild(sp); $('qrName').appendChild(document.createTextNode(' ' + j.host)); }
     $('qrNameRow').hidden = !j.name_url;

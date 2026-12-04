@@ -90,7 +90,7 @@ def run(t):
     # Bound on an ordinary port rather than 5353: something on this machine
     # usually holds 5353 already, and what is under test is the answering, not
     # the ability to win a race for a well-known port.
-    r = mdns.Responder("mice.local", lambda: "192.168.1.20")
+    r = mdns.Responder("mice.local", lambda: "192.168.1.20", alias="mice-guest.local")
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("127.0.0.1", 0))
     r.sock = sock
@@ -132,6 +132,9 @@ def run(t):
     except socket.timeout:
         t.ok(False, "a real query gets a real answer back",
              "nothing came back within four seconds")
+        asker.sendto(_query("mice-guest.local"), here)
+        data, _from = asker.recvfrom(2048)
+        t.eq(_parse(data)["name"], "mice-guest.local", "the Guest hostname resolves on the same responder")
     finally:
         asker.close()
         r.close()

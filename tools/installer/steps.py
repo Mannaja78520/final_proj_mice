@@ -563,10 +563,54 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
+    @staticmethod
+    def enable_booth_screen(path, port):
+        data = path.read_bytes()
+        if not re.search(rb"(?m)^\s*(?:export\s+)?PHOTOBOOTH_SCREEN_PORT\s*=", data):
+            with path.open("ab") as config:
+                config.write(f"\nPHOTOBOOTH_SCREEN_PORT={port}\n".encode("ascii"))
+
+    def prepare_apoe_screen(self, app, folder, env):
+        root = folder / ".local" / "Main"
+        path = root / "config" / "photobooth.env"
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            python = folder / "backend" / ".venv" / "Scripts" / "python.exe"
+            args = ["-m", "photobooth", "init-env", "--instance", "main", "--profile", "prod",
+                    "--instance-root", str(root), "--frontend-dist", str(root / "frontend-dist"),
+                    "--output", str(path)]
+            result = self.sh([str(python), *args], cwd=folder, env=env)
+            if not result.ok or not path.is_file():
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4) or "Main settings were not created")
+        self.enable_booth_screen(path, app["screenPort"])
+
+    def prepare_installed_booth(self, app, folder, env):
+        backend = folder / "backend"
+        root = folder.parent
+        config = root / "config" / "photobooth.env"
+        python = backend / ".venv" / "Scripts" / "python.exe"
+        if not config.is_file() or not python.is_file():
+            raise Abort("friend_update_failed", app=app["name"], why="Main settings or Python is missing")
+        install = self.sh([str(python), "-m", "pip", "install", "--disable-pip-version-check",
+                           "--no-deps", "-r", "requirements-dev.lock"], cwd=backend, env=env, timeout=300)
+        if not install.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(install, 4))
+        intent = ["--env-file", str(config), "--expect-root", str(root), "--expect-profile", "prod"]
+        check = self.sh([str(python), "-m", "photobooth", "db-check", *intent], cwd=backend, env=env)
+        if check.code == 3:
+            for action in ("backup", "db-upgrade"):
+                result = self.sh([str(python), "-m", "photobooth", action, *intent], cwd=backend, env=env)
+                if not result.ok:
+                    raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+        elif not check.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(check, 4))
+        self.enable_booth_screen(config, app["screenPort"])
+
     def update_installed_booth(self, app, git, folder, env):
         updated = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
         if not updated.ok:
             raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
+        self.prepare_installed_booth(app, folder, env)
         self.build_friend_frontend(app, folder, env)
 
     def build_friend_frontend(self, app, folder, env):
@@ -595,6 +639,16 @@ class FriendApps(Step):
             raise Abort("friend_nogit", app=app["name"])
         self.say("friend_get", app=app["name"])
         if (folder / ".git").exists():
+            if app.get("adapter") == "photobooth-apoe":
+                remote = self.sh([git, "-C", str(folder), "remote", "get-url", "origin"], env=env)
+                old_urls = {"https://github.com/Kittifirst/Photobooth-APOE.git",
+                            "git@github.com:Kittifirst/Photobooth-APOE.git"}
+                if remote.ok and remote.out.strip() in old_urls:
+                    for args in (["fetch", app["repo"], "main"], ["merge", "--ff-only", "FETCH_HEAD"],
+                                 ["remote", "set-url", "origin", app["repo"]]):
+                        result = self.sh([git, "-C", str(folder), *args], env=env, timeout=300)
+                        if not result.ok:
+                            raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
             if not app.get("revision"):
                 pulled = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
                 if not pulled.ok and app.get("adapter") == "photobooth-apoe":
@@ -649,6 +703,7 @@ class FriendApps(Step):
             if app_folder != folder:
                 self.update_installed_booth(app, git, app_folder, env)
             elif app.get("adapter") == "photobooth-apoe":
+                self.prepare_apoe_screen(app, app_folder, env)
                 self.build_friend_frontend(app, app_folder, env)
             if sha and not stamp.exists():
                 stamp.write_text(sha + "\n", encoding="utf-8")
@@ -688,6 +743,8 @@ class FriendApps(Step):
         # before the installer exposes the new app in the Hub.
         if app_folder != folder and (app_folder / ".git").exists():
             self.update_installed_booth(app, git, app_folder, env)
+        elif app.get("adapter") == "photobooth-apoe":
+            self.prepare_apoe_screen(app, app_folder, env)
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
         if app.get("machineUser"):
