@@ -819,6 +819,9 @@ def run(t):
         bat = S.Launchers(ctx).update_bat()
         t.ok("--port %d" % hub_srv.port in bat and "--ollama-host 127.0.0.1:%d" % ollama_srv.port in bat and "\r\n" in bat,
              "Update MICE.bat runs the installer again with the same port and Ollama options", bat)
+        t.ok(bat.index("pull --ff-only") < bat.index("goto pull_failed") < bat.index("--stop")
+             and ":pull_failed" in bat and ":setup_failed" in bat and "--open-page" in bat,
+             "a failed download leaves the Hub up and a failed setup reopens it", bat)
         # ONE desktop icon (user 2026-12-02); the icons older installs made are removed again, by their exact names only
         sc = base_cfg["shortcuts"]
         script = S.Launchers.ps_script([(sc["hub"], "pyw", "a", "wd")], "ico", sc["remove"])
