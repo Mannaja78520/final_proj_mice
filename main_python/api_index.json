@@ -84,6 +84,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/turn",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/diag",
    "method": "GET",
    "what": "",
