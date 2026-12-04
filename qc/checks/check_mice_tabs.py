@@ -14,6 +14,7 @@ a real browser, wide and phone-narrow, and measures what the browser did:
     the page has no sideways scroll.
 """
 import json
+import re
 
 import browser
 import fake_serial
@@ -56,7 +57,7 @@ def run(t):
     for p in pages:
         html = (F.CODE / p["file"]).read_text(encoding="utf-8")
         js = (F.CODE / p["script"]).read_text(encoding="utf-8")
-        t.ok('<div class="tabbed"><nav id=' in html and "new Mice.Tabs(" in js
+        t.ok(re.search(r'<div class="tabbed[^"]*"><nav id=', html) is not None and "new Mice.Tabs(" in js
              and "/mice-ui.js" in html,
              "%s is built on the shared Mice.Tabs" % p["file"], p)
     if not browser.available():
