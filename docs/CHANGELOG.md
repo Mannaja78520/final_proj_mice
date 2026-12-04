@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
   - *Numbers:* tested against fakes only (check_full_test, 37 checks); not yet run on a real PC, the real pack or the real Drive download.
   - *By:* 2026-12-04 04:54 claude - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos
+- Reconize and the photo booth can turn a sideways camera (off until chosen) — `hub`
+  - *Problem:* a sideways camera stayed sideways in pages that open it themselves.
+  - *Method:* one opt-in script line on the page; removed with install.py --remove.
+  - *By:* 2026-12-04 12:41 claude - Reconize and the photo booth can turn a sideways camera (off until chosen)
 - Every chip of the laptop and the NUC compared: speed, memory and accuracy on the same faces — `app-faces`
   - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
   - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
@@ -44,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Report failed updates and reopen MICE Hub after setup — `installer`
+  - *Problem:* Update stopped the Hub before checking if Git could download the update, and friend app pull failures were skipped.
+  - *Method:* Check the download before stopping the Hub, reopen on setup failure, and report apps that could not update.
+  - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
 - Open both photo booths from the guest TV screen on the local network — `hub`
   - *By:* 2026-12-04 13:43 codex - Open both photo booths from the guest TV screen on the local network
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
