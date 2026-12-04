@@ -3,16 +3,13 @@
 Owner: claude:4nyj2b
 Conversation: project thread "Review and fix Gemini's web changes"
 Lease-until:
-Status: doing
-Updated: 2026-12-03 23:15 +0700
+Status: done
+Updated: 2026-12-04 10:05 +0700
 Branch: claude/project-thread-4nyj2b
-Last commit: this checkpoint
+Last commit: 25ba9148
 
-<<<<<<< HEAD
-=======
 Plan: -
 
->>>>>>> origin/claude/project-thread-4nyj2b
 ## Goal
 User 2026-12-03: check what Gemini changed on the web, whether it is really fast, fix it, push it,
 let the NUC load it, and check that every app opens by every way in.
@@ -23,7 +20,7 @@ let the NUC load it, and check that every app opens by every way in.
 3. claude:4nyj2b, from 22:37: merged both, entry fixes, speed, tools/entry_check.py, QC.
 
 ## Doing now
-Entry matrix with the real friend apps, then QC checks, Help, changelog owner/time, full QC, merge.
+Nothing. Landed in #354, #357 and #358.
 
 ## Facts found
 - Photobooth's "Kiosk not paired" is a browser without their one-time pairing. main_python/partner_enter.py
@@ -34,7 +31,8 @@ Entry matrix with the real friend apps, then QC checks, Help, changelog owner/ti
 - Face_Regonize origin/main has had the opt-in NPU hook since 20:27 (cca7b86). The NUC only needs git pull.
 
 ## Next
-1. Finish the matrix (tools/entry_check.py), QC, full gate, merge, tell the NUC thread.
+1. NUC (its own thread): APOE booth ports, an active event in Photobooth, a real phone.
+2. `check_video_page` "Remove takes the device off the list" failed once on GitHub and passed on a rerun: its 8 s wait may be too short.
 
 ## Blocked
 - nothing
