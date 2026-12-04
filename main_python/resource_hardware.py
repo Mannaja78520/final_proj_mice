@@ -147,26 +147,50 @@ def load_profiles(path=PROFILES):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def hardware_tier(adapters=None):
-    """Map detected adapters to installer tier names: gpu, gpu-other, igpu, cpu."""
+def _gpu_fits(row, adapter):
+    """True when this adapter is the kind a kindOrder row asks for (discrete / integrated / any)."""
+    if adapter.get("vendor") != row["vendor"]:
+        return False
+    if adapter.get("kind") == "npu":
+        return row["gpu"] == "any"
+    wanted = row.get("gpu", "any")
+    return wanted == "any" or (wanted == "integrated") == bool(adapter.get("integrated"))
+
+
+def split_hardware(adapters=None, cpu_name="", nvidia_vram_gb=0.0, table=None):
+    """The processor and the graphics, apart: {cpuVendor, cpuAiChip, dgpu, igpu, npu, vendor, tier}.
+
+    cpuVendor: intel | amd | other. dgpu / igpu: the vendor of the separate card / the built-in graphics, or "none".
+    npu: an Intel NPU adapter is present. vendor+tier: the kind of PC, as the first matching row of
+    config/gpu_vendors.json kindOrder says (none, cpu when no row fits). Pure: nothing is probed here."""
     adapters = inventory() if adapters is None else adapters
-    vendors = {a["vendor"] for a in adapters}
-    if "nvidia" in vendors:
-        return "nvidia", "gpu"
-    if "amd" in vendors:
-        return "amd", "gpu-other"
-    # The NUC profile is for computers without a separate graphics card.
-    has_discrete = any(a["kind"] == "gpu" and not a.get("integrated") for a in adapters)
-    if not has_discrete and any(
-        a["vendor"] == "intel" and (a.get("integrated") or a["kind"] == "npu")
-        for a in adapters
-    ):
-        return "intel", "igpu"
-    return "none", "cpu"
+    table = table or load_vendors()
+    low = re.sub(r"\((?:tm|r)\)", "", (cpu_name or "").lower())      # "Intel(R) Core(TM) Ultra" -> "intel core ultra"
+    cpu = next((c for c in table.get("cpus", []) if any(w in low for w in c["match"])), None)
+    gpus = [a for a in adapters if a.get("kind", "gpu") == "gpu"]
+    dgpu = next((a["vendor"] for a in gpus if not a.get("integrated")), "none")
+    igpu = next((a["vendor"] for a in gpus if a.get("integrated")), "none")
+    npu = any(a.get("kind") == "npu" for a in adapters)
+    vendor, tier = "none", "cpu"
+    for row in table.get("kindOrder", []):
+        if row.get("minVramGB") and 0 < nvidia_vram_gb < row["minVramGB"]:
+            continue                                              # a card too small for the model: skip this row
+        if any(_gpu_fits(row, a) for a in adapters):
+            vendor, tier = row["vendor"], row["tier"]
+            break
+    return {"cpuVendor": cpu["id"] if cpu else "other",
+            "cpuAiChip": bool(cpu and any(w in low for w in cpu.get("aiChip", []))),
+            "dgpu": dgpu, "igpu": igpu, "npu": npu, "vendor": vendor, "tier": tier}
+
+
+def hardware_tier(adapters=None):
+    """Map detected adapters to installer tier names: gpu, gpu-other, igpu, apu, cpu."""
+    kinds = split_hardware(adapters)
+    return kinds["vendor"], kinds["tier"]
 
 
 def suggest_profile(adapters=None, profiles=None):
-    """Choose the first matching profile using installer tier names (gpu, gpu-other, igpu, cpu)."""
+    """Choose the first matching profile using installer tier names (gpu, gpu-other, igpu, apu, cpu)."""
     adapters = inventory() if adapters is None else adapters
     profiles = load_profiles() if profiles is None else profiles
     vendor, tier = hardware_tier(adapters)

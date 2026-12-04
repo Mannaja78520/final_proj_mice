@@ -97,20 +97,24 @@ class HardwareStep(Step):
     def run(self):
         c = self.ctx
         info = c.hw.probe()
-        vendors = [g["vendor"] for g in info["gpus"]]
-        vendor = next((v for v in ("nvidia", "amd", "intel") if v in vendors), "none")
-        vram = c.hw.vram_nvidia() if vendor == "nvidia" else 0.0
-        tier = {"nvidia": "gpu", "amd": "gpu-other", "intel": "igpu", "none": "cpu"}[vendor]
-        # a card too small for the model runs it on the CPU anyway
-        if vendor == "nvidia" and vram and vram < 4:
-            tier = "cpu"
-        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor})
+        vram = c.hw.vram_nvidia() if any(g["vendor"] == "nvidia" for g in info["gpus"]) else 0.0
+        # the processor and the graphics are two separate findings (AMD processor + NVIDIA card, Intel + Radeon ...);
+        # the graphics pick the profile, the processor may add a layer on top of it (config/install_profiles.json)
+        kinds = c.profiles.detect(info, vram)
+        vendor, tier = kinds["vendor"], kinds["tier"]
+        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor, "kinds": kinds})
         gpu_text = ", ".join(g["name"] for g in info["gpus"]) or {"th": "ไม่มี", "en": "none"}[c.say.lang]
         self.say("hw_found", cpu=info["cpu"], ram=info["ramGB"], gpu=gpu_text)
+        self.say("hw_split", cpu=c.say.text("kind_cpu_" + kinds["cpuVendor"]), dgpu=c.say.text("kind_gpu_" + kinds["dgpu"]),
+                 igpu=c.say.text("kind_gpu_" + kinds["igpu"]), npu=c.say.text("kind_npu_" + ("yes" if kinds["npu"] or kinds["cpuAiChip"] else "no")))
         # the kind of PC: the person's choice (flag, menu, or last time's), else what was detected
-        p = self.choose_profile(c.profiles.suggest(vendor, tier), vendor)
+        p = self.choose_profile(c.profiles.suggest(vendor, tier), [v for v in (kinds["dgpu"], kinds["igpu"], vendor) if v != "none"])
+        p = c.profiles.layered(p, kinds)
         c.profile = p
-        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"]})
+        for layer in p["layers"]:
+            key = "layer_" + layer
+            self.say(key)
+        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"], "layers": p["layers"]})
         c.facts["hardware"] = info
         tier = p["tier"]
         self.say("hw_plan_" + tier)
@@ -495,7 +499,7 @@ class ModelsStep(Step):
                 return
         except OSError:
             return
-        if self.ctx.facts.get("hardware", {}).get("tier") != "igpu":
+        if not (self.ctx.current_profile() or {}).get("pickBackend"):
             return
         self.say("bench_run")
         self.sh([str(self.ctx.venv_python), str(script), "--bench"], env=env, cwd=self.ctx.ours, timeout=1500)

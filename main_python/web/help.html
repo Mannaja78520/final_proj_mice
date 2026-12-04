@@ -826,10 +826,13 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <pre><code>$env:MICE_PROFILE='amd'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
     <p><b>Intel with no separate card.</b> An NUC, or a laptop with an Intel Core Ultra processor and only the built-in graphics and NPU. Installs OpenVINO, so MICE measures once whether the built-in graphics, the NPU or the processor is fastest and then uses it.</p>
     <pre><code>$env:MICE_PROFILE='intel-nuc'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
+    <p><b>AMD Ryzen with built-in graphics.</b> A mini PC or laptop with an AMD Ryzen processor that uses its built-in Radeon graphics and has no separate card. MICE measures once whether the built-in graphics or the processor is faster for the AI. Not tested on a real AMD PC yet: it should install, but if it fails send the log file to the maintainer.</p>
+    <pre><code>$env:MICE_PROFILE='amd-apu'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre>
     <p><b>Processor only.</b> Any other PC, or a card that is too small. Works everywhere and installs nothing extra. The quality is the same, but each answer takes longer.</p>
     <pre><code>$env:MICE_PROFILE='cpu'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre></div>
   <div class="f"><h3>Which kind is my PC?<span class="tag t-new">new</span></h3>
     <p>Press Ctrl, Shift and Esc to open Task Manager, then open the Performance tab and look at the GPU entries. A name with NVIDIA or GeForce means NVIDIA. A name with AMD or Radeon means AMD. Only Intel names such as Intel Arc or Intel UHD, with an NPU entry on a newer PC, means Intel with no separate card. If you are not sure, use the all-in-one line: it looks for you.</p>
+    <p>The installer looks at the processor and the graphics card apart. For example, an AMD processor with an NVIDIA card gets the NVIDIA kind, and an Intel processor with built-in graphics or an NPU gets OpenVINO added on top of its card's kind. The install shows what it found, so you can see why it suggested a kind.</p>
     <p>To change the kind later, use this line. It shows the list again.</p>
     <pre><code>$env:MICE_ARGS='--ask-profile'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 | iex</code></pre></div>
   <div class="f"><h3>Choose the add-ons<span class="tag t-new">new</span></h3>
@@ -842,6 +845,13 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f"><h3>Repair or update<span class="tag t-new">new</span></h3>
     <p>Run the same line again to repair a broken install or to update MICE. You can also press Update MICE in the hub's Settings, on the PC where MICE runs. Your projects, sequences, shows and passwords are kept.</p>
     <p>At the end the installer lists every step. “already installed ✓ (checked)” means it looked and the step was already done, so nothing was repeated. “not needed” means this PC does not need it. Only “could not be done” or “failed” needs your attention.</p></div>
+  <div class="f"><h3>Test the whole PC with one command<span class="tag t-new">new</span></h3>
+    <p>After the install, one line tests the whole PC: the quality checks, then every app on every chip, with a report and charts. It takes one to several hours, so leave the PC alone and do not open other heavy programs. If MICE is not installed yet, the line installs it first.</p>
+    <pre><code>irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/test.ps1 | iex</code></pre>
+    <p>The secret face test pack is a zip file that you pass in; it is never downloaded. Put its path in front of the line, or run the line with a person at the PC and a window lets you choose the zip. Without the zip everything else still runs, and the summary says plainly that the face tests were not run.</p>
+    <pre><code>$env:MICE_FACETEST_ZIP='D:\mice_nuc_all.zip'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/test.ps1 | iex</code></pre>
+    <p>The speed tests are skipped while another program uses the graphics chip above 20 percent, because they would measure that program. Close it and run the line again. The results are in the folder you installed to, under MICE_system, then .local, then full_test: SUMMARY.md says what passed, what failed and what was left out, and the report has the charts.</p>
+    <p class="tech">Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.</p></div>
   <div class="f"><h3>Left running for days<span class="tag t-new">new</span></h3>
     <p>MICE starts by itself when Windows starts. If it stops, hangs or uses too much memory, it is brought back within a minute or two, and it restarts once a night. Its log never grows without limit, and old logs are removed when the disk is nearly full. Your own files are never removed.</p>
     <p>For a PC that must come back after a power cut, also set Windows to sign in by itself and set the PC to switch on when the power returns.</p>

@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
+  - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
+  - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
+  - *Numbers:* tested against fakes only (check_full_test, 37 checks); not yet run on a real PC, the real pack or the real Drive download.
+  - *By:* 2026-12-04 04:54 claude - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos
 - Every chip of the laptop and the NUC compared: speed, memory and accuracy on the same faces — `app-faces`
   - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
   - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
@@ -22,6 +27,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
   - *Numbers:* 210 s wall with the firmware build cached, 555 s when the firmware changed (docs/experiments/experiment-records.md, 2026-12-04).
+- The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime — `install`
+  - *Problem:* the installer treated "AMD" or "Intel" as one thing, so an AMD processor with an NVIDIA card, or an Intel processor with a Radeon card, could get the wrong runtime.
+  - *Method:* the processor and the graphics are detected apart (config/gpu_vendors.json cpus + kindOrder); the graphics pick the kind, an Intel processor with built-in graphics or an NPU adds OpenVINO on top; new kind `amd-apu` for a Ryzen with Radeon built-in graphics only; old names still work.
+  - *Numbers:* 11 combinations checked against fakes (check_installer, 163 checks). AMD is not tested on real hardware.
+  - *By:* 2026-12-04 04:54 claude - The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime
 
 **Fixed**
 

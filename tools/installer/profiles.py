@@ -19,6 +19,7 @@ class Profiles:
         data = registry.load(Path(code) / "config" / "install_profiles.json")
         self.ask_seconds = int(data.get("askSeconds", 60))
         self.items = {p["id"]: dict(p) for p in data["profiles"]}
+        self.layers = list(data.get("layers", []))
         self.order = [p["id"] for p in data["profiles"]]
         self.saved_file = Path(saved_file)
         self.merge_hardware_file(Path(code) / "config" / "hardware_profiles.json")
@@ -56,9 +57,44 @@ class Profiles:
         return self.order[-1]                                # the last one is the safe fallback (cpu)
 
     def fits(self, pid, vendor):
-        """False when the person picked a kind whose graphics card this PC does not show (a warning, not a stop)."""
+        """False when the person picked a kind whose graphics this PC does not show (a warning, not a stop).
+        `vendor` is one vendor word or a list of them (the card's and the built-in graphics')."""
         want = self.items[pid].get("match", {}).get("vendor")
-        return want in (None, "none") or want == vendor
+        have = [vendor] if isinstance(vendor, str) else list(vendor)
+        return want in (None, "none") or want in have
+
+    @staticmethod
+    def detect(info, vram_gb=0.0):
+        """The processor and the graphics, apart, from the hardware probe (see resource_hardware.split_hardware)."""
+        import resource_hardware as hw
+        adapters = list(info.get("gpus", []))
+        if info.get("npu"):
+            adapters.append({"name": "NPU", "vendor": "intel", "kind": "npu"})
+        return hw.split_hardware(adapters, info.get("cpu", ""), vram_gb, hw.load_vendors())
+
+    # ---- what the processor adds on top of the graphics' profile ---------------------------------
+    def layered(self, profile, kinds):
+        """The profile plus every layer whose `when` fits the detected processor/graphics (kinds from
+        resource_hardware.split_hardware). The profile's own dict is not changed; the layer's `like` profile
+        supplies runtimes, pipExtras and approxGB, so those numbers live in one place."""
+        out = dict(profile)
+        out["layers"] = []
+        for layer in self.layers:
+            like = self.items.get(layer.get("like"))
+            if not like or profile["id"] in layer.get("unlessProfile", []) or not self.layer_fits(layer.get("when", {}), kinds or {}):
+                continue
+            for key in ("runtimes", "pipExtras"):
+                out[key] = list(out.get(key, [])) + [x for x in like.get(key, []) if x not in out.get(key, [])]
+            out["approxGB"] = out.get("approxGB", 0) + like.get("approxGB", 0)
+            out["layers"].append(layer["id"])
+        return out
+
+    @staticmethod
+    def layer_fits(when, kinds):
+        if "cpuVendor" in when and kinds.get("cpuVendor") != when["cpuVendor"]:
+            return False
+        any_of = when.get("anyOf")
+        return not any_of or any(kinds.get(k) not in (None, False, "none") for k in any_of)
 
     # ---- the choice made last time ---------------------------------------------------------------
     def saved(self):
