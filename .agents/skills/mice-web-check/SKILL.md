@@ -1,9 +1,9 @@
 ---
 name: mice-web-check
-description: Verify Mice hub, Nong Studio, module pages, and app UI changes with the existing Edge/fake-module browser harness and shared design system.
+description: Verify MICE hub, Nong Studio, module pages, and app UI changes with the existing Edge/fake-module browser harness and shared design system.
 ---
 
-All repository paths refer to the Mice root. Follow current project design and
+All repository paths refer to the MICE root. Follow current project design and
 review decisions in `CLAUDE.md` and the relevant plan entry. Reuse shared UI
 assets and existing page behavior; do not introduce a new browser framework.
 

@@ -1,7 +1,7 @@
 {
   // The PC assistant watchdog (tools/rc_watchdog.ps1): keeps the Claude remote-control session for this
   // folder running so nobody types the command by hand. Read by the watchdog and the install script.
-  "taskName": "Mice PC Assistant Watchdog",
+  "taskName": "MICE PC Assistant Watchdog",
   "everyMinutes": 3,
   // the command the watchdog relaunches (the exe path is relative to the user's profile folder)
   "exe": ".local\\bin\\claude.exe",

@@ -2027,7 +2027,7 @@ async function loadPins(){
   catch(e){$('pinStat').textContent='cannot reach the board';return;}
   // did PIN? (an OBJECT) come back but PIN VALID (an ARRAY) not? then the board
   // IS answering — something on the PC side is DROPPING the array reply (an old
-  // Mice hub / MiceHub.exe that skips serial lines starting with "["). That is
+  // MICE hub / MiceHub.exe that skips serial lines starting with "["). That is
   // NOT a firmware problem, so don't send the user re-flashing.
   // The failure IS handled here - okCur carries it to the message below -
   // but it says so out loud, so that an empty catch anywhere on this page
@@ -2042,8 +2042,8 @@ async function loadPins(){
     $('pinTabs').innerHTML='';
     const msg=okCur
       ? 'the board answered <b>PIN?</b> but its <b>PIN VALID</b> list didn\'t get '+
-        'through — your Mice hub is out of date and drops JSON-array replies over '+
-        'USB. <b>Restart the Mice hub / rebuild MiceHub.exe</b> (run <code>python '+
+        'through — your MICE hub is out of date and drops JSON-array replies over '+
+        'USB. <b>Restart the MICE hub / rebuild MiceHub.exe</b> (run <code>python '+
         'main.py</code>). This is NOT a firmware problem — re-flashing won\'t help.'
       : 'this board\'s firmware doesn\'t support pin config yet — re-flash the latest '+
         '(pio run -e mice_nong -t upload, or mice_lift for a lift).';

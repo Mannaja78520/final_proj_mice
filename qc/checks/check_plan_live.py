@@ -251,7 +251,7 @@ def run(t):
 
     # ---- two plans, and a stamp must not land on the wrong one --------
     # There are two pages now: docs/PLAN.html for the rig, and
-    # docs/system_integral.html for joining Mice to outside programs. The
+    # docs/system_integral.html for joining MICE to outside programs. The
     # second was numbered from A1 at the user's request, so 37 of its 41 ids
     # ALSO exist on the robot plan. Stamping the wrong page is invisible - the
     # page being watched simply never changes and the work looks stalled.

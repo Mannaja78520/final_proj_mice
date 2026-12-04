@@ -67,7 +67,7 @@ def run(t):
                        errors="replace")
     out = r.stdout
     t.ok(r.returncode == 0, "it runs", r.stderr[:200])
-    t.contains(out, "# Mice", "and produces a diary")
+    t.contains(out, "# MICE", "and produces a diary")
 
     days = re.findall(r"^## (\d{4}-\d{2}-\d{2})$", out, re.M)
     t.ok(len(days) >= 2, "with a heading per day (%d)" % len(days))

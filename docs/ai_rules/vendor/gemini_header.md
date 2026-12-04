@@ -1,1 +1,1 @@
-# Mice shared session instructions
+# MICE shared session instructions

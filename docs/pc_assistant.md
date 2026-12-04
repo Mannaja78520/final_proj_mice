@@ -32,4 +32,4 @@ Claude is free again no new fallback round starts and the task files carry the h
 repositories.
 
 **Turn it off without the .bat:** `powershell -File tools/rc_watchdog_uninstall.ps1` (or in Task Scheduler, disable
-"Mice PC Assistant Watchdog"). The log is `.local/rc_watchdog.log`.
+"MICE PC Assistant Watchdog"). The log is `.local/rc_watchdog.log`.

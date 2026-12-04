@@ -21,7 +21,7 @@ pages goes in `mice.css`; a one-off stays in its page.
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thing — Mice</title>
+<title>Thing — MICE</title>
 <link rel="stylesheet" href="/mice.css">
 <script src="/mice.js"></script>
 <script src="/mice-ui.js"></script>
