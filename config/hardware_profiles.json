@@ -94,6 +94,47 @@
       ]
     }
   },
+  "amd-apu": {
+    "id": "amd-apu",
+    "match": {
+      "vendor": "amd",
+      "tier": "apu"
+    },
+    "runtimes": [],
+    "pipExtras": [],
+    "drivers": [
+      {
+        "note": "Install the Radeon graphics driver for this Ryzen processor.",
+        "url": "https://www.amd.com/en/support/download/drivers.html"
+      }
+    ],
+    "approxGB": 0,
+    "name": {
+      "th": "AMD Ryzen การ์ดจอในตัว",
+      "en": "AMD Ryzen built-in graphics",
+      "zh": "AMD Ryzen 集成显卡",
+      "ja": "AMD Ryzen 内蔵グラフィックス"
+    },
+    "description": {
+      "th": "Ollama ลองใช้การ์ดจอ Radeon ในตัว แล้ววัดเทียบกับ CPU (ยังไม่ได้ทดสอบกับเครื่องจริง)",
+      "en": "Ollama tries the built-in Radeon graphics and measures it against the processor (not tested on real hardware).",
+      "zh": "Ollama 会尝试集成的 Radeon 显卡，并与处理器对比测速（尚未在真实硬件上测试）。",
+      "ja": "Ollama が内蔵 Radeon グラフィックスを試し、CPU と比べて測定します（実機では未テスト）。"
+    },
+    "jobs": {
+      "stt": [],
+      "face_det": [
+        "partner-default"
+      ],
+      "face_embed": [
+        "partner-default"
+      ],
+      "llm": [
+        "gpu",
+        "cpu"
+      ]
+    }
+  },
   "intel-nuc": {
     "id": "intel-nuc",
     "match": {

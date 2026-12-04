@@ -162,7 +162,13 @@ class Context:
         if self.profile:
             return self.profile
         pid = self.profiles.saved()
-        return self.profiles.get(pid) if pid else None
+        if not pid:
+            return None
+        try:                                                # the processor's layers, from what this PC showed last time
+            kinds = json.loads((self.local / "install_hardware.json").read_text(encoding="utf-8")).get("kinds")
+        except (OSError, ValueError):
+            kinds = None
+        return self.profiles.layered(self.profiles.get(pid), kinds)
 
     def port_args(self):
         """['--port', 'N'] for the supervisor when this install uses another hub port than the default."""
