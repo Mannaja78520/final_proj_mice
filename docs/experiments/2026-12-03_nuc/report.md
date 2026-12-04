@@ -10,7 +10,7 @@
 | Model only: detect 320 + recognise | GPU.0 + NPU 10.7 ms | GPU + GPU 11.1 ms |
 | Model only: detect 640 + recognise | CUDA onnxruntime + CUDA onnxruntime 14.3 ms | GPU + GPU 20.3 ms |
 | Real pictures: one picture through Reconize's engine | GPU+GPU 10.8 ms | GPU+GPU 8.6 ms |
-| Thai hearing, one clip | GPU OpenVINO beam 1 2387.9 ms | GPU OpenVINO beam 1 2594.0 ms |
+| Thai hearing, one clip | CUDA float16 853.9 ms | GPU OpenVINO beam 1 2594.0 ms |
 | Answer model, whole answer | GPU 287.1 ms | GPU 3292.3 ms |
 | Cameras' share: most face steps a second | GPU+NPU 224.5 steps/s | GPU+NPU 126.6 steps/s |
 | At 15 steps/s, alone: delay of one step | GPU+GPU 16.5 ms | GPU+GPU 13.7 ms |
@@ -257,10 +257,13 @@
 
 | PC | chip | average | lowest | highest | spread |
 |---|---|---|---|---|---|
+| laptop | CUDA float16 | 853.9 | 497.3 | 1435.4 | 938.1 |
+| laptop | CUDA int8_float16 | 1121.9 | 636.1 | 1906.1 | 1270.0 |
 | laptop | GPU OpenVINO beam 1 | 2387.9 | 1554.2 | 4127.5 | 2573.3 |
 | laptop | GPU OpenVINO beam 5 | 3395.1 | 2068.1 | 6180.7 | 4112.7 |
 | laptop | CPU OpenVINO beam 1 | 5467.6 | 4334.0 | 7838.1 | 3504.1 |
 | laptop | CPU OpenVINO beam 5 | 8430.9 | 5664.0 | 14139.6 | 8475.6 |
+| laptop | CPU int8 (without OpenVINO) | 9064.0 | 7263.3 | 15479.7 | 8216.4 |
 | nuc | GPU OpenVINO beam 1 | 2594.0 | 1562.0 | 4762.9 | 3200.9 |
 | nuc | GPU OpenVINO beam 5 | 3444.2 | 2010.2 | 6549.8 | 4539.5 |
 | nuc | CPU int8 (without OpenVINO) | 5971.6 | 4487.7 | 10332.9 | 5845.2 |

@@ -2746,3 +2746,11 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - First speech run: the three rows without OpenVINO failed on a missing Python module (`httpx2`) in the bench folder, and the NPU rows failed in the Intel driver ("Cannot set a new bigger shape", ZE_RESULT error). The first is run again with the PC's own Python; until then the laptop has no CUDA speech number here, and "Thai hearing" in the report compares iGPU only.
 - Not done: the four Drive event videos of the NUC run are not on the laptop; no live camera.
 - Verdict: iGPU detects, NPU recognises is the best use of both PCs for several cameras (least RAM with the most steps a second); iGPU for both is about 1.5 ms quicker for a single picture. That leaves the RTX free for speech and answers.
+
+## 2026-12-04 Laptop speech on the RTX, and the speech apps together
+- Setup: laptop as in the run above, QC queue held, 09:08-09:15. `bench_all.py`'s plain-Whisper function with the DLL folders the Voice adds (without them CTranslate2 cannot find `cublas64_12.dll`); 6 clips x 3. `tools/perf_load.py --seconds 30 --only voice,stt,llm` and `tools/ai_latency.py --rounds 3` against the Voice helper that had been running since 2026-12-02 (older code than main). Raw `2026-12-03_nuc/{bench,load,latency}_laptop.json`.
+- Thai hearing, mean ms a clip (p95): CUDA float16 854 (1403), CUDA int8_float16 1122 (1879, the same words on 5 of 6 clips), iGPU OpenVINO beam 1 2388, processor int8 9064. NUC best: iGPU beam 1 2594.
+- Together, alone to together, median ms: hearing 1051 to 2670, answer model 307 to 386, voice answer p95 459 to 6962. NUC: 3250 to 6200, 3400 to 9480, p95 1.7 to 9.3 s. 0 errors.
+- First word of an answer, warm: 0.03 s, whole answer 0.16 s (NUC 0.12 and 1.77).
+- The first try of this run hung after the row "CUDA int8_float16" and kept the PC's QC queue locked from about 07:45 to 09:08; the second had a 15-minute limit. "similarity 0.0" in the laptop's file means there were no reference words to compare with, not wrong words: accuracy of hearing was not compared between the PCs.
+- Verdict: speech belongs on the RTX on the laptop (2.8 times the iGPU), faces on iGPU + NPU; the long tail of a voice answer when everything talks at once is there on both PCs.

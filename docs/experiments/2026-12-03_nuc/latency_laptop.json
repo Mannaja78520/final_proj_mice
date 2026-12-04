@@ -1,0 +1,70 @@
+{
+ "model": "typhoon25-4b",
+ "host": "127.0.0.1:11435",
+ "rows": [
+  {
+   "state": "cold",
+   "lang": "th",
+   "first_s": 3.005,
+   "total_s": 3.238,
+   "tokens": 23,
+   "tok_per_s": 98.5
+  },
+  {
+   "state": "cold",
+   "lang": "en",
+   "first_s": 0.031,
+   "total_s": 0.154,
+   "tokens": 13,
+   "tok_per_s": 105.7
+  },
+  {
+   "state": "warm",
+   "lang": "th",
+   "first_s": 0.03,
+   "total_s": 0.191,
+   "tokens": 23,
+   "tok_per_s": 142.2
+  },
+  {
+   "state": "warm",
+   "lang": "en",
+   "first_s": 0.038,
+   "total_s": 0.136,
+   "tokens": 13,
+   "tok_per_s": 132.5
+  },
+  {
+   "state": "warm",
+   "lang": "th",
+   "first_s": 0.026,
+   "total_s": 0.181,
+   "tokens": 23,
+   "tok_per_s": 148.1
+  },
+  {
+   "state": "warm",
+   "lang": "en",
+   "first_s": 0.029,
+   "total_s": 0.121,
+   "tokens": 13,
+   "tok_per_s": 141.1
+  },
+  {
+   "state": "warm",
+   "lang": "th",
+   "first_s": 0.051,
+   "total_s": 0.206,
+   "tokens": 23,
+   "tok_per_s": 148.5
+  },
+  {
+   "state": "warm",
+   "lang": "en",
+   "first_s": 0.03,
+   "total_s": 0.121,
+   "tokens": 13,
+   "tok_per_s": 141.5
+  }
+ ]
+}
