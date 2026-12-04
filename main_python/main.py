@@ -1449,6 +1449,7 @@ DRAIN_LIMIT = 4 * 1048576
 # The name this hub answers to on the local network. One place, so the page,
 # the console banner and the responder cannot disagree about it.
 MDNS_NAME = "mice.local"
+MDNS_GUEST_NAME = "mice-guest.local"
 NAME_SERVER = [None]
 
 import hub_flash  # noqa: E402
@@ -2580,7 +2581,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if port != self.server.server_address[1]:
             return False
         ns = NAME_SERVER[0]
-        if host in ("localhost", MDNS_NAME) or (ns and host == str(ns.name).lower()):
+        if host in ("localhost", MDNS_NAME) or (ns and host in ns.names()):
             return True
         try:
             ip = ipaddress.ip_address(host)
@@ -2907,6 +2908,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                                    # it sends people down a hole.
                                    "name_url": ("http://%s:%d/" % (ns.name, PORT)
                                                 if ns and not ns.error else ""),
+                                   "guest_url": "http://%s:%d/guest/" % (lan_ip(), PORT),
+                                   "guest_name_url": ("http://%s:%d/guest/" % (MDNS_GUEST_NAME, PORT)
+                                                      if ns and not ns.error and MDNS_GUEST_NAME in ns.names() else ""),
                                    "name_why": (ns.error if ns else "not started"),
                                    "modules": mods})
 
@@ -3431,7 +3435,7 @@ def main():
     # WiFi dropped it - and by then nothing else knows this machine's name.
     own_name = "mice-%s.local" % re.sub(r"[^a-z0-9-]", "",
                                         socket.gethostname().lower())[:24]
-    NAME_SERVER[0] = mdns.Responder(MDNS_NAME, lan_ip, fallback=own_name)
+    NAME_SERVER[0] = mdns.Responder(MDNS_NAME, lan_ip, fallback=own_name, alias=MDNS_GUEST_NAME)
     # An app running alone does not claim the hub's name: the hub may start
     # later on this PC and must find it free (alone.py).
     other = None if mode else NAME_SERVER[0].taken()

@@ -27,6 +27,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Install both Drive-enabled booths and configure LAN screens — `installer`
+  - *By:* 2026-12-04 14:02 codex - Install both Drive-enabled booths and configure LAN screens
 - Apps opened from the play screen show only a small Back to activities button — `web`
   - *Problem:* the full top bar (name, status, Open in a new tab, language) covered the app for guests.
   - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.

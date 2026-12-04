@@ -259,6 +259,12 @@ async function paintQr(){
     const j = await fetch('/api/mine').then(x => x.json());
     const url = j.url || (location.protocol + '//' + location.host + '/');
     $('qrUrl').textContent = url;
+    const guestUrl = j.guest_url || new URL('/guest/', url).href;
+    const guestName = j.guest_name_url || '';
+    $('guestQrUrl').href = $('guestQrUrl').textContent = guestUrl;
+    $('guestQrName').hidden = !guestName;
+    $('guestQrName').href = $('guestQrName').textContent = guestName;
+    $('guestQrImg').src = '/api/qr?text=' + encodeURIComponent(guestUrl);
     // two text nodes: "this PC is" is translated as a whole text, the host name never is
     $('qrName').textContent = ''; if (j.host) { const sp = document.createElement('span'); sp.textContent = 'this PC is'; $('qrName').appendChild(sp); $('qrName').appendChild(document.createTextNode(' ' + j.host)); }
     $('qrNameRow').hidden = !j.name_url;

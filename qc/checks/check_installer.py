@@ -813,6 +813,14 @@ def run(t):
         t.ok(code == 1 and "typhoon25-4b" in out.getvalue() and "continues" in out.getvalue(), "a failed model download stops with a message that says it resumes",
              out.getvalue()[-400:])
 
+        booth_config = ctx.root / "booth-screen.env"
+        booth_config.parent.mkdir(parents=True, exist_ok=True)
+        booth_config.write_bytes(b"PHOTOBOOTH_INSTANCE=main")
+        S.FriendApps.enable_booth_screen(booth_config, 8125)
+        S.FriendApps.enable_booth_screen(booth_config, 9999)
+        t.eq(booth_config.read_bytes(), b"PHOTOBOOTH_INSTANCE=main\nPHOTOBOOTH_SCREEN_PORT=8125\n",
+             "first install enables the TV screen and update preserves a configured port")
+
         # another hub port (tests, side installs): the shortcuts and auto-start carry it, so "MICE stop" never stops the real hub
         ctx, runner, dl, out = setup("sideport", opt={"hub_port": hub_srv.port})
         t.ok(ctx.port_args() == ["--port", str(hub_srv.port)], "a non-default hub port is passed to the supervisor")
