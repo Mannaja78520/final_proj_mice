@@ -258,6 +258,43 @@ def windows_runs(t, box):
         lab.close()
 
 
+def stalled_tool(t):
+    script = r"""
+$src = Join-Path (Get-Location) 'uninstall.ps1'
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($src, [ref]$null, [ref]$null)
+$fn = $ast.Find({param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq 'Remove-Tools'}, $true)
+. ([scriptblock]::Create($fn.Extent.Text))
+function Get-Tools { @{key='stuck'; name='Stuck Git'}, @{key='next'; name='Next tool'} }
+function Get-Reg($key) {
+    $entry = [pscustomobject]@{}
+    $entry | Add-Member ScriptMethod GetValue { param($name) 'fake.exe' }
+    $entry
+}
+function Start-Process {
+    param($file, $ArgumentList, [switch]$PassThru, [switch]$NoNewWindow, $ErrorAction, [switch]$Wait)
+    $script:launches++
+    if ($Wait -or -not $PassThru) { throw 'Unbounded launch' }
+    $process = [pscustomobject]@{}
+    $process | Add-Member ScriptMethod WaitForExit {
+        param($milliseconds)
+        $script:budget = $milliseconds
+        $false
+    }
+    $process
+}
+function Start-Sleep { throw 'Registry settling should not run after timeout' }
+$script:Left = @()
+Remove-Tools
+if ($script:budget -eq 180000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
+    'TIMEOUT_REPORTED'
+} else { exit 1 }
+"""
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                       cwd=F.CODE, capture_output=True, text=True, timeout=15)
+    t.ok(r.returncode == 0 and "TIMEOUT_REPORTED" in r.stdout,
+         "stalled tool is reported without starting the next uninstaller", r.stdout + r.stderr)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     text = (F.CODE / "uninstall.ps1").read_bytes()
@@ -282,6 +319,7 @@ def run(t):
     try:
         manifest_unit(t, box)
         if os.name == "nt":
+            stalled_tool(t)
             windows_runs(t, box)
     finally:
         if os.name == "nt":

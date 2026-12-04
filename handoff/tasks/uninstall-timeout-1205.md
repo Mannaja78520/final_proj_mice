@@ -13,28 +13,30 @@ Plan: <plan ids, e.g. A45-11>
 <the user's ask, in their words if possible>
 
 ## Doing now
-Bound the Windows tool uninstaller process wait, then prove the timeout branch with an isolated QC regression. Own uninstall.ps1, qc/checks/check_uninstall.py, the changelog, Help and experiment records.
+Run changed QC, then publish the timeout fix for GitHub full QC.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| uninstall.ps1 | Cap tool wait and report unfinished removal | done | Windows QC and sabotage | this checkpoint |
+| qc/checks/check_uninstall.py | Fake stalled Git regression | done | 32/0, sabotage 1/1 | this checkpoint |
+| main_python/web/help/parts/install.html | Describe tool timeout | done | changed QC pending | this checkpoint |
+| main_python/web/help.html | Rebuilt Help | done | changed QC pending | this checkpoint |
+| shared/web/lang/help/th.json | Thai Help | done | changed QC pending | this checkpoint |
+| shared/web/lang/help/zh.json | Chinese Help | done | changed QC pending | this checkpoint |
+| shared/web/lang/help/ja.json | Japanese Help | done | changed QC pending | this checkpoint |
+| docs/changelog/entries/2026-12-05-uninstall-timeout.md | Fix entry | done | changed QC pending | this checkpoint |
+| docs/CHANGELOG.md | Rebuilt changelog | done | changed QC pending | this checkpoint |
+| docs/experiments/experiment-records.md | VM receipt and regression evidence | done | archived receipt read | this checkpoint |
+| handoff/tasks/uninstall-timeout-1205.md | Record evidence and remaining VM verification | done | not run | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- PR #341 merged. The later Gemini quick run timed out at uninstall (125.2 min elapsed, 120 min threshold). Screenshot shows a Python firewall prompt but does not establish root cause.
+- Start-Process -Wait in Remove-Tools waits on descendants without a deadline.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Windows check_uninstall 32/0. Removing the bounded wait was caught and the original passed again.
+- Photobooth and APOE work are excluded by user request.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Verify the pushed build on a fresh quick VM with --no-friend-apps, then record the result.

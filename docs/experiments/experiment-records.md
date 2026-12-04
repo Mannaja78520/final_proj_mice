@@ -2776,3 +2776,8 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - Result: `check_installer` 163 passed, `check_full_test` 37 passed. The full-test checks cover: face zip sha256 given / known / wrong / missing / not a zip / path escape, graphics busy above 20 % (skip) and calming down (go on), the Drive subset (2 videos per cam01, cam02), no zip = faces left out and said, zip = handed to run_all with Reconize, QC red = failed run but other steps still run.
 - Not tested: a real Windows PC, `irm | iex` of `test.ps1`, the real 126-person pack, the real Drive download through `gdown` (the folder list was read once from the cloud box: 206 files, `cam01/cam01_YYYYMMDD_HHMMSS.mkv`), any AMD hardware, the Ryzen AI NPU. Face scoring of the event videos is not automated.
 - Verdict: the rules do what the data says on every listed combination; the real-PC run is the next step (`docs/FULL_TEST.md`).
+
+## 2026-12-05 Windows uninstall timeout follow-up
+
+- Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
+- Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
