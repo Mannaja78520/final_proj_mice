@@ -36,6 +36,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - โหมดโชว์ลูกค้า: ผู้เข้าชมเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทาง /admin — `hub`
   - *By:* 2026-12-03 21:51 claude - show mode, /admin and the face device pair, on the NUC
+- Remove MICE with one command, and test an install on a brand-new Windows when you ask for it — `install`
+  - *Problem:* removing MICE left pieces on the PC (models, keys, a changed sleep setting, programs), and the first remove script could have stopped another MICE or deleted a developer's copy of the code. Testing an install needed a spare PC.
+  - *Method:* the installer now writes down each thing it makes, outside its own folder. The remove command takes away exactly those, finds everything else that points into the folder (running programs, auto-start, shortcuts, firewall, PATH), saves your own work to Documents first, then looks again and names what is left. A separate test installs MICE on a clean Windows in a virtual PC, checks it, removes it and compares the whole PC with before. It only runs when somebody asks for it (docs/deploy_test.md).
 - Separate Photobooth APOE card/ports and selectable Hub/TV guest launcher — `hub`
   - *Problem:* main only cloned Photobooth APOE without its Hub card, partner config, or port separation (colliding on 8121/8123), web apps like APOE could not be hidden, and organizers lacked a separate touchscreen TV guest screen.
   - *Method:* Added apps/photobooth-apoe/, config/partners.json photobooth-apoe (8131/8133), ApoeAdapter with 8121->8131 env migration for existing NUCs, web-app hide support, per-tool TV guest selection (/api/extensions/guest), and the /guest/ touchscreen launcher.
@@ -210,6 +213,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- Codex simple tier uses a model the ChatGPT account supports (gpt-6.1-terra); no --tier now means the cheap tier — `tools`
+  - *Problem:* `--tier simple` for Codex named gpt-6.2-terra, which a ChatGPT account refuses ('model is not supported'), so every simple Codex dispatch failed; and the default tier was the expensive one.
+  - *Method:* simple = gpt-6.1-terra (low); dispatchers without --tier use the simple tier (user 2026-12-02); hard stays gpt-6.2-sol / gemini-4-neon-medium.
 - README: the NUC entry says 16 GB is enough — `docs`
   - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
   - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.

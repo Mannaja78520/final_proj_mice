@@ -51,7 +51,7 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 | `requirements-openvino-export.txt` | Python packages for the one-time Thai hearing export to OpenVINO (own throw-away venv) |
 | `requirements-torch-cuda.txt` | Python packages for the GPU (CUDA) build of torch |
 | `requirements.txt` | Python packages |
-| `uninstall.ps1` | removes what install.ps1 put on this PC (shortcuts, auto-start, the hub folder when asked) |
+| `uninstall.ps1` | removes everything the installer made (irm ... | iex); docs/INSTALL.md |
 
 ## Working copies
 

@@ -42,6 +42,16 @@
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     }
+    # A new PC sleeps after 15 minutes without a key press; on a slow line the tools alone take 30 (test PC, 2026-12-03).
+    # Awake only while this runs; the installer's own step sets it for good later.
+    function Keep-Awake([bool]$on) {
+        try {
+            if (-not ('MiceAwakeApi' -as [type])) {
+                Add-Type -Name MiceAwakeApi -Namespace '' -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);' | Out-Null
+            }
+            [void][MiceAwakeApi]::SetThreadExecutionState($(if ($on) { [uint32]2147483649 } else { [uint32]2147483648 }))
+        } catch { }
+    }
     # MICE is written in capitals (Meetings, Incentives, Conferences, Exhibitions). Windows ignores case, so an
     # older C:\Mice\mice_system keeps working; only its written name changes, through a temporary name.
     function Test-Cased([string]$path) {
@@ -79,6 +89,34 @@
         return $p.ExitCode
     }
 
+    # The list uninstall.ps1 goes by: one JSON line for each thing MADE here (tools\installer\manifest.py writes the same file)
+    $Manifest = if ($env:MICE_MANIFEST) { $env:MICE_MANIFEST } else { Join-Path $env:LOCALAPPDATA 'MICE\install_manifest.jsonl' }
+    function Note-Made([hashtable]$what) {
+        try {
+            New-Item -ItemType Directory -Force -Path (Split-Path $Manifest -Parent) | Out-Null
+            $row = @{ root = $Root } + $what
+            [IO.File]::AppendAllText($Manifest, (ConvertTo-Json $row -Compress) + "`n", (New-Object Text.UTF8Encoding $false))
+        } catch { }
+    }
+    function Get-Programs {
+        $h = @{}
+        foreach ($top in 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+                         'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall') {
+            $reg = $top -replace '^HKCU', 'HKEY_CURRENT_USER' -replace '^HKLM', 'HKEY_LOCAL_MACHINE'
+            foreach ($k in @(Get-ChildItem "Registry::$reg" -ErrorAction SilentlyContinue)) {
+                $name = $k.GetValue('DisplayName')
+                if ($name -and -not $k.GetValue('SystemComponent')) { $h["$top\$($k.PSChildName)"] = "$name" }
+            }
+        }
+        return $h
+    }
+    function Note-Programs([hashtable]$before, [string]$names) {
+        $now = Get-Programs
+        foreach ($k in $now.Keys) {
+            if (-not $before.ContainsKey($k) -and $now[$k] -match $names) { Note-Made @{ kind = 'program'; key = $k; name = $now[$k] } }
+        }
+    }
+
     try {
     Write-Host ''
     # Elevate ONCE upfront if system tools (Git or VC++ Runtime) are missing, so the user clicks Yes only once.
@@ -89,18 +127,21 @@
         Write-Host ([regex]::Unescape('  \u0e01\u0e33\u0e25\u0e31\u0e07\u0e02\u0e2d\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e1c\u0e39\u0e49\u0e14\u0e39\u0e41\u0e25\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 (\u0e01\u0e14 Yes \u0e23\u0e2d\u0e1a\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e19\u0e31\u0e49\u0e19\u0e08\u0e30\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e43\u0e2b\u0e49\u0e08\u0e19\u0e08\u0e1a)...'))
         Write-Host '  Asking for administrator permission ONCE (press Yes once; everything else installs automatically)...'
         $setEnv = "`$env:MICE_NO_ELEVATE='1'; `$env:MICE_ROOT='$($Root -replace "'","''")'; `$env:MICE_BRANCH='$($Branch -replace "'","''")';"
-        if ($env:MICE_PROFILE) { $setEnv += " `$env:MICE_PROFILE='$($env:MICE_PROFILE -replace "'","''")';" }
-        if ($env:MICE_ARGS)    { $setEnv += " `$env:MICE_ARGS='$($env:MICE_ARGS -replace "'","''")';" }
-        if ($env:MICE_LANG)    { $setEnv += " `$env:MICE_LANG='$($env:MICE_LANG -replace "'","''")';" }
+        foreach ($n in 'MICE_PROFILE', 'MICE_ARGS', 'MICE_LANG', 'MICE_OPTIONAL', 'MICE_MANIFEST') {
+            $v = [Environment]::GetEnvironmentVariable($n)
+            if ($v) { $setEnv += " `$env:$n='$($v -replace "'","''")';" }
+        }
         $runCmd = if ($PSCommandPath -and (Test-Path $PSCommandPath)) { "& '$($PSCommandPath -replace "'","''")'" } else { "irm https://raw.githubusercontent.com/$Repo/$Branch/install.ps1 | iex" }
         try {
-            $ep = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "$setEnv $runCmd")
+            # no -Wait: it also waits for the hub the install starts, so this window would never come back (test PC, 2026-12-03)
+            Start-Process -FilePath 'powershell.exe' -Verb RunAs -ErrorAction Stop -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-Command', "$setEnv $runCmd")
             return
         } catch {
             Write-Host '  (continuing without administrator permission)'
         }
     }
     Say 'intro'
+    Keep-Awake $true
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'This installer needs 64-bit Windows 10 or 11.' }
 
     # 1. internet + warm up Windows Root CA store via Schannel (a brand-new Windows 11 PC lazy-loads
@@ -111,7 +152,10 @@
     }
     if (-not $online) { Say 'net'; return }
 
-    New-Item -ItemType Directory -Force -Path $Root | Out-Null
+    if (-not (Test-Path $Root)) {
+        New-Item -ItemType Directory -Force -Path $Root | Out-Null
+        Note-Made @{ kind = 'folder'; path = $Root }
+    }
     if (-not ((Test-Cased $Root) -and (Test-Cased $Ours))) {
         Set-Location $env:TEMP
         Stop-Mice $Root $Ours
@@ -132,10 +176,12 @@
     $git = Find-Git
     if (-not $git) {
         Say 'tools' 'Git'
+        $had = Get-Programs
         if (Get-Command winget -ErrorAction SilentlyContinue) {
             try { Run-Quiet 'winget' @('install', '--id', 'Git.Git', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
             Refresh-Path; $git = Find-Git
         }
+        Note-Programs $had '^Git\b'
     }
     if (-not $git) {                                     # MinGit: a zip, no installer, no admin rights
         try {
@@ -144,7 +190,9 @@
             if ($asset) {
                 $zip = Join-Path $env:TEMP $asset.name
                 Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -UseBasicParsing
+                if (-not (Test-Path "$Root\.tools")) { Note-Made @{ kind = 'folder'; path = "$Root\.tools" } }
                 Expand-Archive -Path $zip -DestinationPath "$Root\.tools\git" -Force
+                Remove-Item -Force $zip -ErrorAction SilentlyContinue
                 $git = Find-Git
             }
         } catch { }
@@ -185,6 +233,7 @@
     $python = Find-Python $true
     if (-not $python) {
         Say 'tools' 'Python 3.13'
+        $had = Get-Programs
         if (Get-Command winget -ErrorAction SilentlyContinue) {
             try { Run-Quiet 'winget' @('install', '--id', 'Python.Python.3.13', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
             Refresh-Path; $python = Find-Python $true
@@ -193,8 +242,10 @@
             $exe = Join-Path $env:TEMP 'python-installer.exe'
             Invoke-WebRequest -Uri $PyUrl -OutFile $exe -UseBasicParsing
             Run-Quiet $exe @('/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_launcher=1', 'Include_test=0', 'Shortcuts=0') | Out-Null
+            Remove-Item -Force $exe -ErrorAction SilentlyContinue
             Refresh-Path; $python = Find-Python $true
         }
+        Note-Programs $had '^Python\b'
     }
     if (-not $python) { $python = Find-Python $false }
     if (-not $python) { Say 'nopy'; return }
@@ -202,6 +253,7 @@
     # 3b. Visual C++ Redistributable x64 (ctranslate2/faster-whisper and onnxruntime need msvcp140.dll + vcruntime140_1.dll on a fresh PC)
     if (-not ((Test-Path "$env:SystemRoot\System32\msvcp140.dll") -and (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll"))) {
         Say 'tools' 'Visual C++ Runtime'
+        $had = Get-Programs
         $vcOk = $false
         if (Get-Command winget -ErrorAction SilentlyContinue) {
             try { Run-Quiet 'winget' @('install', '--id', 'Microsoft.VCRedist.2015+.x64', '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements') | Out-Null } catch { }
@@ -212,12 +264,15 @@
                 $vcExe = Join-Path $env:TEMP 'vc_redist.x64.exe'
                 Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vcExe -UseBasicParsing
                 Run-Quiet $vcExe @('/install', '/quiet', '/norestart') | Out-Null
+                Remove-Item -Force $vcExe -ErrorAction SilentlyContinue
             } catch { }
         }
+        Note-Programs $had 'Visual C\+\+'
     }
 
     # 4. the program itself (PowerShell 5.1 turns native stderr like git's "Cloning into..." into a crash under Stop)
     Say 'code'
+    $newCode = -not (Test-Path $Ours)
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     if (Test-Path "$Ours\.git") {
@@ -239,9 +294,11 @@
             Invoke-WebRequest -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $zip -UseBasicParsing
             Expand-Archive -Path $zip -DestinationPath $tmp -Force
             Move-Item -Path (Get-ChildItem $tmp | Select-Object -First 1).FullName -Destination $Ours
+            Remove-Item -Recurse -Force $zip, $tmp -ErrorAction SilentlyContinue
         }
     }
     $ErrorActionPreference = $prevEap
+    if ($newCode -and (Test-Path $Ours)) { Note-Made @{ kind = 'folder'; path = $Ours } }
     if (-not (Test-Path "$Ours\tools\install_mice.py")) { throw 'the program files are missing' }
 
     # 5. hand over
@@ -259,5 +316,5 @@
     } catch {
         Write-Host ('  ' + $_.Exception.Message)
         Say 'fail'
-    }
+    } finally { Keep-Awake $false }
 }

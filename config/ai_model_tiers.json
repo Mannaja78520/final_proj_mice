@@ -1,9 +1,9 @@
 {
   "codex": {
-    "default_tier": "hard",
+    "default_tier": "simple",
     "tiers": {
       "simple": {
-        "model": "gpt-6.2-terra",
+        "model": "gpt-6.1-terra",
         "effort": "low",
         "alt_effort": "medium",
         "use_for": "reading logs, status checks, docs, small edits, scoped QC"
@@ -16,7 +16,7 @@
     }
   },
   "gemini": {
-    "default_tier": "hard",
+    "default_tier": "simple",
     "tiers": {
       "simple": {
         "model": "gemini-4-hydrogen-low",

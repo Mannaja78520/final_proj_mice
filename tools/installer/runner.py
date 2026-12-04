@@ -57,6 +57,8 @@ class Installer:
                 self.say.step(i, len(names), "step_" + n)
             return 0
         self.log("=== install started %s, root %s ===" % (datetime.now().isoformat(timespec="seconds"), c.root))
+        if not any(r.get("kind") in ("folder", "legacy") for r in c.manifest.rows()) and (c.local / "install_requirements.txt").exists():
+            c.manifest.add("legacy")                        # installed before the list existed: uninstall.ps1 goes by the known folder names
         self.say.say("banner")
         optional = set(c.config.get("optionalSteps", []))
         code = 0
