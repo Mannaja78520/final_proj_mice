@@ -252,6 +252,10 @@ def run(t):
                                                    "" if switch else ", with no technical switch"),
                      at_.group(0) if at_ else dom[:200])
                 if q:
+                    t.ok('class="topbar-peek"' in dom and not re.search(r'<body[^>]*head-open', dom),
+                         "and the visitor head starts closed: only the way back and the small dots", dom[dom.find("topbar-home") - 100:][:400])
+                    cfg = main.read_page_access().get("guestHeader") or {}
+                    t.ok(bool(cfg.get("revealKey")), "and the key that opens the rest of the head is set in page_access.json", str(cfg))
                     t.ok('id="mice-stage"' in dom, "and the booth's own screen is inside the page, under the way back", dom[-400:])
     finally:
         main.is_self = self_was
