@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Choose a separate Christmas, Night, or Light theme for Guest screens (#371) — `hub`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
@@ -58,6 +63,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
 - Keep the booth home for staff and open capture for guests — `hub`
   - *By:* 2026-12-04 15:50 codex - Keep the booth home for staff and open capture for guests
+- Use the Hub camera and its mount setting in installed photo booths (#371) — `hub`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
 - Open both photo booths from the guest TV screen on the local network — `hub`
