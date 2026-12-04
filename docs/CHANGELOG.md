@@ -23,6 +23,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Apps opened from the play screen show only a small Back to activities button — `web`
+  - *Problem:* the full top bar (name, status, Open in a new tab, language) covered the app for guests.
+  - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.
+  - *Numbers:* tested against fakes in a browser, not on a real TV.
+  - *By:* 2026-12-04 05:46 claude - Apps opened from the play screen show only a small Back to activities button
 - The full test shows how many percent is done, the step and the time left — `tools`
   - *Problem:* the full test takes hours and gave no sign of how far it was; a run was stopped after 30 min still inside QC.
   - *Method:* steps weighted by expected minutes; QC and the speed tests report parts done from their own logs; console line, PROGRESS.txt and progress.json.
