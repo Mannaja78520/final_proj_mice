@@ -8,6 +8,8 @@ import shutil
 import time
 from pathlib import Path
 
+from fulltest.progress import LogProbe, Progress
+
 
 class Result(dict):
     def __init__(self, name, status, why="", seconds=0.0, **more):
@@ -15,25 +17,44 @@ class Result(dict):
 
 
 class FullTest:
-    def __init__(self, root, out, cfg, opt, say, run, guard, pack, videos, probe, python):
+    def __init__(self, root, out, cfg, opt, say, run, guard, pack, videos, probe, python, progress=None):
         """root = the MICE_system folder, out = this run's own folder, opt = the options (zip, sha256, qc, videos, label, ...),
-        run(cmd, log, env=None, timeout=None) -> exit code, probe() -> {cpu, ramGB, gpus, npu, nvidiaVramGB} (installer's Hardware.probe)."""
+        run(cmd, log, env=None, timeout=None) -> exit code, progress = a fulltest.progress.Progress (made here when None), probe() -> {cpu, ramGB, gpus, npu, nvidiaVramGB} (installer's Hardware.probe)."""
         self.root, self.out, self.cfg, self.opt, self.say = Path(root), Path(out), cfg, opt, say
         self.run, self.guard, self.pack, self.videos, self.probe, self.python = run, guard, pack, videos, probe, python
         self.results, self.facetest, self.hw = [], None, {}
+        self.progress = progress or self.make_progress()
 
     # ---- the plan --------------------------------------------------------------------------------
+    def make_progress(self):
+        """The percent shown while it runs: each step's log is read for how far it is (config/full_test.json progress.probes)."""
+        spec, probes = self.cfg["progress"], {}
+        for name, p in spec.get("probes", {}).items():
+            base = self.root if p.get("root") == "code" else self.out
+            probes[name] = LogProbe(base / p["log"], p.get("total"), p.get("tick"), p.get("ratio"))
+        return Progress(self.out, spec, self.say, probes=probes, label=getattr(self.opt, "label", ""))
+
     def go(self):
         self.out.mkdir(parents=True, exist_ok=True)
-        for step in (self.hardware, self.qc, self.facepack, self.event_videos, self.speed):
+        pr = self.progress
+        if self.opt.qc == "none":
+            pr.skip("qc")                                             # known from the start: not part of the total
+        if self.opt.no_videos:
+            pr.skip("videos")
+        pr.update(force_say=True)
+        pr.start()
+        for name, step in ("hardware", self.hardware), ("qc", self.qc), ("facepack", self.facepack), ("videos", self.event_videos), ("speed", self.speed):
             began = time.time()
+            pr.begin(name)
             try:
                 res = step()
             except Exception as exc:                                  # one broken step must not hide the others
-                res = Result(step.__name__, "failed", "%s: %s" % (type(exc).__name__, str(exc)[:200]))
+                res = Result(name, "failed", "%s: %s" % (type(exc).__name__, str(exc)[:200]))
             res["seconds"] = round(time.time() - began, 1)
             self.results.append(res)
+            pr.finish(name, res["status"])
             self.say("%-10s %-8s %s" % (res["name"], res["status"].upper(), res["why"]))
+        pr.stop()
         self.write_summary()
         return 1 if any(r["status"] == "failed" for r in self.results) else 0
 
@@ -103,6 +124,7 @@ class FullTest:
         shutil.copytree(self.root / spec["folder"], work, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "run_all_*.log"))
         cmd = [self.python, str(work / spec["script"]), str(self.root), "--label", self.opt.label]
         faces = bool(self.facetest and self.reconize())
+        self.progress.set_weight("speed", self.progress.weight["speed"] + (self.cfg["progress"]["facePairsMinutes"] if faces else 0))
         if faces:
             cmd += ["--reconize", str(self.reconize()), "--facetest", str(self.facetest)]
         rc = self.run(cmd, self.out / "speed.log", timeout=spec["timeoutSeconds"])

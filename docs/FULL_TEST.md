@@ -50,12 +50,22 @@ python tools/full_test.py --label laptop        the name of this PC in the resul
 
 Options for the one-line command go in `$env:MICE_TEST_ARGS`, for example `$env:MICE_TEST_ARGS='--qc none --no-videos'`.
 
+## How far is it? (percent while it runs)
+
+The console prints a line at every step and every 5 minutes, for example `[ 37%] qc (150 of 410 checks) | left about 3 h 05 min, done ~18:40`.
+The same is written, every 15 seconds, into the results folder: `PROGRESS.txt` (one line in English and one in Thai) and `progress.json`
+(percent, step, parts done, time left, every step's state). Read either from far away without touching the run.
+The percent is by **expected minutes** per step (`config/full_test.json` `progress.weights`, first guesses), not by equal steps; a step that is left
+out (no face zip, `--qc none`, `--no-videos`) leaves the total at once. Inside QC it counts finished checks, inside the speed step it counts the parts `run_all.py`
+prints as `PROGRESS done/total`. The time left is scaled by how fast the finished steps really were. It stays below 100 % until the very end.
+
 ## Where the results are
 
 `<MICE>\MICE_system\.local\full_test\<name>-<date>\`
 
 | File | What it is |
 |---|---|
+| `PROGRESS.txt`, `progress.json` | How many percent is done, the step now and the time left (kept up to date during the run) |
 | `SUMMARY.md` | Plain result: each step ok / failed / skipped and why. A list of everything that was left out |
 | `experiments/report.md` and `report_*.png` | Tables and charts: for each job the best chip, then every chip with average, lowest and highest. Beside it the older results of other PCs in the repo, for comparison |
 | `hardware.json`, `pack.json`, `videos.json` | What the PC is; the zip's name and sha256 (no pictures, no names); which videos came down |
