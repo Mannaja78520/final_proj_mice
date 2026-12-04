@@ -11,7 +11,7 @@
 
 <!-- restored verbatim from the pre-generator AGENTS.md so no rule is lost -->
 
-# Mice coding instructions
+# MICE coding instructions
 
 Read `HANDOFF.md` first, then your one task file in `handoff/tasks/`.
 Merging (user 2026-11-26): when full QC is green, mark the PR ready and add the label `auto-merge`;

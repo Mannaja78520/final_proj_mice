@@ -321,7 +321,7 @@ class StudioRoutes:
                 return self.send_err(e)
 
         if path == "/api/hubs":
-            # Other mice hubs on this network, so nobody has to type an IP.
+            # Other MICE hubs on this network, so nobody has to type an IP.
             return self.send_json({"ok": True, "known": _hub.known_hubs(),
                                    "hubs": _hub.scan_hubs(
                                        (q.get("force") or ["0"])[0] == "1")})

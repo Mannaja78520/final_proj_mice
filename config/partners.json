@@ -178,7 +178,7 @@
     // dummy*). The hub refuses a folder whose path holds a word listed here.
     "folder": "{parent}/Face_Regonize",
     "detect": ["Start Reconize.vbs", "backend", "frontend"],
-    // The commit of theirs Mice was last checked against. A newer one is only
+    // The commit of theirs MICE was last checked against. A newer one is only
     // REPORTED on the Reconize screen (A9) - nothing turns off. 46e958b =
     // their 2026-12-01 head (hub cameras, GPU queue, hybrid embedding, phone
     // layout, machine account); read against our hub 2026-12-01.

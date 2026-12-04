@@ -1,1 +1,1 @@
-# Mice coding instructions
+# MICE coding instructions

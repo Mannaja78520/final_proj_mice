@@ -73,7 +73,7 @@ or handing off.
   `open(..., newline="")` or the Edit tool.
 
 * Codex helps first; Gemini and others are fallback (docs/COORDINATION.md).
-* Gemini: `agy` with **Gemini 4 Neon MEDIUM** (`--model gemini-4-neon-medium`, user 2026-12-02; exact ids: `agy models`), started through `tools/gemini_dispatch.py` (saved conversation in project mice, `--dangerously-skip-permissions` by the user's permission, see handoff/memory/codex-dispatch-visible.md).
+* Gemini: `agy` with **Gemini 4 Neon MEDIUM** (`--model gemini-4-neon-medium`, user 2026-12-02; exact ids: `agy models`), started through `tools/gemini_dispatch.py` (saved conversation in project MICE, `--dangerously-skip-permissions` by the user's permission, see handoff/memory/codex-dispatch-visible.md).
 * Every `agy` prompt starts with `tools/ai_brief.txt` and a line budget:
   `agy -p "$(cat tools/ai_brief.txt) <question> Answer in at most 25 lines." --mode plan --model <id>`
 * `agy` prompt: no `"` character (truncates silently). Pass `--add-dir` for

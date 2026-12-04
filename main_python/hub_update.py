@@ -288,7 +288,7 @@ def diagnostics() -> str:
         plain.append(pline("all good:", "nothing needs attention right now."))
 
     # ---- the technical half, exactly as it has always been --------------
-    out = ["mice diagnostics  " + time.strftime("%Y-%m-%d %H:%M:%S"),
+    out = ["MICE diagnostics  " + time.strftime("%Y-%m-%d %H:%M:%S"),
            "=" * 58]
     out += plain
     out += ["", DIAG_TECH_MARK, "", "THIS PC"]

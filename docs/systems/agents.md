@@ -145,6 +145,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/themes-1123.md`
 - `handoff/tasks/tidy-layout-1027.md`
 - `handoff/tasks/ui-ux-overhaul-1025.md`
+- `handoff/tasks/uppercase-mice-1203.md`
 - `handoff/tasks/ux-nonengineer-1120.md`
 - `handoff/tasks/visual-regression-1123.md`
 - `handoff/tasks/voice-fix-all-1029.md`
@@ -189,7 +190,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (43)
+## Checks that test it (44)
 
 - `check_ai_model_tiers`
 - `check_ai_status`
@@ -227,6 +228,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_qc_probe_integrity`
 - `check_read_rules`
 - `check_readme_routes`
+- `check_rebrand`
 - `check_robot_pose_lab`
 - `check_root_tidy`
 - `check_stale_build`
@@ -235,4 +237,4 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_translate`
 - `check_vram_plan`
 
-Run them: `python qc/run_qc.py --no-build check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_sweep check_branch check_changelog check_ci_shards check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_fresh_resume check_gemini_guard check_git_guard check_handoff_first check_handoff_lease check_history check_installer check_livedoc check_local_panel check_memory check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas check_plan_live check_plan_owner check_plan_updates check_promote_ask check_qc_probe_integrity check_read_rules check_readme_routes check_robot_pose_lab check_root_tidy check_stale_build check_systems`
+Run them: `python qc/run_qc.py --no-build check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_sweep check_branch check_changelog check_ci_shards check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_fresh_resume check_gemini_guard check_git_guard check_handoff_first check_handoff_lease check_history check_installer check_livedoc check_local_panel check_memory check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas check_plan_live check_plan_owner check_plan_updates check_promote_ask check_qc_probe_integrity check_read_rules check_readme_routes check_rebrand check_robot_pose_lab check_root_tidy check_stale_build`
