@@ -181,11 +181,11 @@ def _expand(spec, link):
     return run
 
 
-def relay_for(dev, pc_cfg=None):
+def relay_for(dev, pc_cfg=None, stream=""):
     """(relay, why-not) for any camera that is read by the hub itself
     (pc: and cam:). A board (wifi:) is the caller's own path."""
     if dev.startswith("pc:"):
-        return _pc_or_peer(dev, pc_cfg or {})
+        return _pc_or_peer(dev, pc_cfg or {}, stream=stream)
     if dev.startswith("cam:"):
         src = next((s for s in load()["sources"] if s["id"] == dev[4:]), None)
         spec = (config().get("kinds") or {}).get(src["kind"]) if src else None
@@ -198,7 +198,7 @@ def relay_for(dev, pc_cfg=None):
 _claims = {}          # dev -> (when, (mine, owner)): asking the folder every frame is waste
 
 
-def _pc_or_peer(dev, pc_cfg):
+def _pc_or_peer(dev, pc_cfg, stream=""):
     """This PC's webcam, opened by ONE program on the PC (user 2026-11-23).
 
     Whoever asks first owns the camera (peers.claim_camera); a second MICE
@@ -218,12 +218,15 @@ def _pc_or_peer(dev, pc_cfg):
         _claims[dev] = (now, got)
     mine, owner = got
     if mine:
-        return cam_relay.pc_relay(pc_cfg, dev[3:])
+        return cam_relay.pc_relay(pc_cfg, dev[3:], stream=stream)
     spec = (config().get("kinds") or {}).get("link")
     if not spec:
         return None, "another MICE program has this camera open"
     link = owner["url"].rstrip("/") + "/api/dev/cam.stream?dev=" + urllib.parse.quote(dev)
-    return UrlCamRelay.get(dev + "@peer", run=_expand(spec, link)), ""
+    if stream:
+        link += "&stream=" + urllib.parse.quote(stream)
+    key = dev + "@peer" + ((":" + stream) if stream else "")
+    return UrlCamRelay.get(key, run=_expand(spec, link)), ""
 
 
 def is_hub_read(dev):
@@ -235,7 +238,9 @@ def _viewers(dev):
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
         r = cam_relay.CamRelay._all.get(key)
-    return r.viewers if r else 0
+    if not r:
+        return 0
+    return r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
 
 
 def listing(boards, pc_names):

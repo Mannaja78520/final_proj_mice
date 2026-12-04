@@ -648,5 +648,26 @@ window.REF = [
         "approximation of plane curves\", 1972; Douglas DH, Peucker TK, Cartographica 10(2), 1973.",
   watch: "MediaPipe's depth (z) is the weakest number, so arms pointing straight at the camera " +
          "are the least sure. The person's left is the robot's left unless Move like a mirror is on."
+},
+{
+  id: "cam-face-range",
+  group: "Math utilities",
+  name: "Camera face range: how wide a face is in pixels at distance d",
+  where: [{file: "tools/cam_range_sim.py", line: 44,
+           what: "face_px() — projected face width in pixels at distance d"},
+          {file: "tools/cam_range_sim.py", line: 55,
+           what: "distance_for_px() — inverse distance for a target pixel width"},
+          {file: "config/cam_range_sim.json", line: 5,
+           what: "faceWidthM (0.15 m), camera resolutions and horizontal FOVs"}],
+  eq: "face_px = frame_width_px · face_width_m / (2 · d · tan(hFov / 2))\n" +
+      "d = frame_width_px · face_width_m / (2 · face_px · tan(hFov / 2))\n" +
+      "assumptions: rectilinear pinhole lens, frontal face normal to axis, face_width_m = 0.15 m",
+  why: "A camera's maximum face-recognition distance is set by how many pixels span the face " +
+       "after the detector resizes the frame (or ROI tile) to detSize. Projecting an adult " +
+       "face width (0.15 m) through the camera's horizontal field of view lets us simulate " +
+       "BRIO 4K/1080p/720p at 65°/78°/90° and laptop FHD without a person standing at every metre.",
+  from: "Pinhole camera projection: Hartley R, Zisserman A, \"Multiple View Geometry in Computer Vision\" (2nd ed.), Cambridge Univ. Press, 2004, Ch. 6. Adult bizygomatic face breadth (~0.14-0.15 m): Farkas LG, \"Anthropometry of the Head and Face\" (2nd ed.), Raven Press, 1994; Gordon CC et al., \"2012 Anthropometric Survey of U.S. Army Personnel (ANSUR II)\", NATICK/TR-15/007.",
+  watch: "Real lenses have barrel distortion near wide-angle edges (90 deg) and motion blur or " +
+         "low-light exposure noise, so simulated range is an upper bound to verify at the bench."
 }
 ];

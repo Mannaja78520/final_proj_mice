@@ -2097,7 +2097,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                     # This PC's own webcam, or a camera someone added by its link
                     # (cam_sources): opened once here and shared, so Voice, the
                     # face app and a watch window are not fighting over it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     # Busy a moment ago: say so, start nothing. A clear 503
@@ -2163,7 +2164,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 if cam_sources.is_hub_read(dev):
                     # One picture from a camera the hub reads itself: the next
                     # frame of its shared relay, never a second open of it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     relay.join()

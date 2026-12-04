@@ -74,10 +74,11 @@
 
     {"id": "hub-apps", "summary": "The hub's routes for the app launcher, page access, partner programs and the voice helper.",
      "files": ["main_python/hub_api_apps.py", "main_python/ai_status.py", "config/ai_status.json", "apps/ai-status/",
-               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/", "main_python/web/guest/", "main_python/lab_test_api.py"],
+               "main_python/web_apps.py", "config/web_apps.json", "main_python/web/webapp/", "main_python/web/guest/", "main_python/lab_test_api.py",
+               "main_python/app_modes.py", "config/app_modes.json"],
      "names": ["/api/apps", "/api/ai-status", "/api/access", "/api/partners", "/api/voice", "/api/all-jao", "/api/reconize",
-               "/api/web-apps", "WebApps", "web_apps.json"],
-     "checks": ["check_ai_status", "check_web_apps"],
+               "/api/web-apps", "WebApps", "web_apps.json", "AppModesRegistry", "app_modes.json"],
+     "checks": ["check_ai_status", "check_web_apps", "check_app_modes"],
      "depends": []},
 
     {"id": "hub-support", "summary": "Self-update, the diagnostics text and problem reports.",
@@ -114,9 +115,12 @@
      "depends": []},
 
     {"id": "hub-media", "summary": "Camera relay, camera board pinouts, and audio streaming to boards.",
-     "files": ["main_python/cam_relay.py", "main_python/stream_audio.py", "main_python/hub_cam.py",
-               "main_python/cam_sources.py", "main_python/hub_api_cameras.py", "config/cameras.json"],
-     "names": ["cam_pinout", "cam_boards", "/api/pinout", "/api/cameras", "cam_sources"],
+     "files": ["main_python/cam_relay.py", "main_python/cam_caps.py", "main_python/cam_uvc.py", "main_python/cam_xu.py",
+               "config/camera_profiles.json", "main_python/stream_audio.py", "main_python/hub_cam.py",
+               "main_python/cam_sources.py", "main_python/hub_api_cameras.py", "config/cameras.json",
+               "main_python/cam_ir.py", "tools/cam_mode_bench.py"],
+     "names": ["cam_pinout", "cam_boards", "/api/pinout", "/api/cameras", "cam_sources",
+               "CamCaps", "UvcControls", "camera_profiles.json", "IrCameraReader"],
      "checks": ["check_cam*", "check_pinout*"],
      "depends": []},
 
@@ -174,8 +178,10 @@
 
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
-               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py", "tools/face_ov_pipeline_bench.py", "tools/face_ov_autotest.py"],
-     "checks": ["check_face_openvino", "check_face_ov_pipeline", "check_friend_ov_lane"],
+               "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py", "tools/face_ov_pipeline_bench.py",
+               "main_python/photo_mode.py", "config/photo_mode.json", "tools/cam_range_sim.py", "config/cam_range_sim.json",
+               "main_python/cam_liveness.py", "config/liveness.json", "tools/cam_lab.py", "config/cam_lab.json", "tools/face_ov_autotest.py"],
+     "checks": ["check_face_openvino", "check_face_ov_pipeline", "check_photo_mode", "check_cam_range_sim", "check_cam_liveness", "check_cam_lab", "check_friend_ov_lane"],
 
      "depends": []},
 
@@ -230,7 +236,7 @@
     {"id": "qc", "summary": "The QC suite, its gate and the promotion tool.",
      "files": ["qc/", "promote.py", "tools/sabotage.py", "tools/sim_sweep.py", "tools/studio_sweep.py", "tools/many_boards_probe.py", "tools/helpers_probe.py", "tools/legacy_probe.py",
       "tools/qemu_esp32.py", "tools/visual/", "tools/land.py", "tools/batch_land.py", "tools/ci_qc.py", "config/batch_qc.json", "tools/snapshot.py",
-               "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "docs/pc_assistant.md"],
+               "tools/save_code_patch.py", "tools/watch_main.py", "tools/qc_live.py", "tools/polite.py", "tools/rc_watchdog.ps1", "tools/rc_watchdog_install.ps1", "tools/rc_watchdog_uninstall.ps1", "tools/lab_menu.py", "config/lab_tests.json", "tools/rc_watchdog_run.vbs", "tools/rc_heartbeat.py", "tools/resume_hint.py", "tools/pc_assistant_ensure.py", "config/rc_watchdog.json", "config/extra_launchers.json", "docs/pc_assistant.md"],
      "depends": []},
 
     {"id": "build", "summary": "Web asset and Studio builds.",

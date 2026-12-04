@@ -40,8 +40,28 @@
   // lines. 640 wide at 10 a second: enough to know a face, light on the CPU.
   "pcCamera": {
     "run": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
+            "{mode_args}",
             "-i", "video={device}", "-vf", "scale=640:-2,fps=10",
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-"],
+    "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
+    "profileJob": "preview",
+    // Opt-in high-res / ROI face stream from the SAME single ffmpeg process
+    // (default false = behaviour unchanged). Set enabled=true to capture at
+    // profileJob (realtime_face) and emit preview on stdout + face stream on
+    // the secondary loopback socket.
+    "faceStream": {
+      "enabled": false,
+      // Source job "face_stream" (config/camera_profiles.json): 1080p30 MJPEG when the camera has it, else
+      // 1280x720. Real BRIO 2026-12-02: 1080p30 identified best (cosine 0.61-0.71), at 2.6 % CPU. PR #314 stills:
+      // detect on a 640 downscale, take the 112 px aligned crop from the large frame (12 px face 0.8 -> 66 %).
+      // 4K stays for ROI tiling of far faces (job "realtime_face").
+      "profileJob": "face_stream",
+      "streamName": "face",
+      "fps": null,
+      "useRoiTiles": true,
+      "output": ["-vf", "{face_vf}", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}"],
+      "roiOutput": ["-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "4", "{face_sink}"]
+    },
     "list": ["ffmpeg", "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
     // Phone and screen-share cameras that show black (measured on the PC).
     "skip": ["Virtual Camera"]

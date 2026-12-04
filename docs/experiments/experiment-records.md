@@ -2442,6 +2442,18 @@ Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = 
 Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
 Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
 
+---
+
+## Camera lab runner dry-run & live empty-desk check (2026-12-02)
+
+- **Setup:** `tools/cam_lab.py` (`config/cam_lab.json` + `config/face_openvino.json`), `ov:GPU.0` detect + `ov:NPU` embed (`detSize=320`, `matchThreshold=0.45`, 126 enrolled gallery rows loaded read-only from `Face_Regonize`, zero APOE/Kittifirst records).
+- **Replay dry-run** (`--replay .local/cam_probe/2026-12-02/brio_faces_b --session dryrun_20261202 --auto`, all 10 distances 1..15 m × 5 modes + 3 spoof + 15 lighting; raw `.local/cam_lab/dryrun_20261202/results.json`, `summary.md`, `range_chart.png` 61.6 KB):
+  - `brio_1080p30`: face width `117.4 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.609`, margin `0.3087`, `p50 20.0-22.2 ms` / `p95 20.7-22.8 ms`.
+  - `brio_4k30_roi2x2` (2x2 ROI tiles): face width `220.2 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.5191`, margin `0.186`, `p50 41.6-45.2 ms` / `p95 42.3-45.6 ms`.
+  - Spoof section: IR frame loaded (`ir_brio_lit.png`), `liveness_state=unknown` (`not_calibrated` before N=5 calibration pairs), `p50 43.4-94.6 ms`. Lighting section: 15/15 rows ok (`p50 19.8-22.8 ms`).
+- **Live empty-desk run** (`--live-auto --session desk_empty_20261202 --distances 1,2`, real laptop `FHD Camera` `5986:1193` since BRIO was unplugged at 23:00; raw `.local/cam_lab/desk_empty_20261202/results.json`, `summary.md`): timed out cleanly (`no_face_timeout`) across distance, spoof, and lighting sections with zero crashes. Also caught and fixed a real `CamCaps.probe(CameraDevice)` call mismatch (now guarded in `check_cam_lab`).
+- **Verdict:** Ready for tomorrow's one-click lab run via `MICE Lab Test`. Real live distance/spoof/lighting measurements with a plugged-in BRIO and human volunteers remain for tomorrow's lab session.
+
 ## 2026-12-02 - Voice health slow after hardware auto-pick (#325) - fixed by a device cache
 
 Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.health()` took 7.34 s, the hub dropped the socket (WinError 10053), 8 voice/face-photo full-QC failures. Cause traced in code: `Capabilities.detect()` -> `adapter_names()` -> `inventory()` -> `windows_devices()`, now a Get-PnpDevice + Win32_PnPSignedDriver PowerShell query, run on every 30 s snapshot inside health (before #325 it was a 1-line Win32_VideoController query).

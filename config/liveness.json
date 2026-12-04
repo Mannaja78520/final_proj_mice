@@ -1,0 +1,78 @@
+{
+  // IR + colour camera real-person check (liveness / anti-spoof, 2026-12-02).
+  // Data only: all modes, calibration counts, alignment tolerances and IR cue
+  // thresholds live here so main_python/cam_liveness.py carries no hardcoded
+  // numbers.
+  //
+  // Modes:
+  //   "off"    - disabled (default for every app = exact existing behaviour)
+  //   "always" - run during continuous watching
+  //   "enroll" - run only at consent / enroll steps (see enrollStages)
+  //
+  // Only cameras with a readable IR stream (e.g. Logitech BRIO 340x340 gray,
+  // laptop FHD IR 640x360) produce real/fake results; no IR = unknown.
+
+  "defaultMode": "off",
+  "validModes": ["off", "always", "enroll"],
+  "enrollStages": ["enroll", "consent"],
+
+  "apps": {
+    "faces": "off",
+    "camera": "off",
+    "photobooth": "off",
+    "studio": "off",
+    "voice": "off",
+    "gacha": "off",
+    "all-jao": "off",
+    "tv": "off",
+    "ai-status": "off"
+  },
+
+  // Optional per-task overrides (empty by default; overrides app mode when set).
+  "tasks": {},
+
+  "calibration": {
+    "minFrames": 5,
+    "maxSamples": 20,
+    "minScale": 0.05,
+    "maxScale": 20.0,
+    "minSpanRatio": 0.02,
+    "cacheDir": ".local/cam_liveness"
+  },
+
+  "mapping": {
+    "centerToleranceRatio": 0.25,
+    "minBoxPx": 8
+  },
+
+  "irCues": {
+    // BRIO IR emitter strobes (every second frame is lit), so grab_lit picks
+    // the brightest of litGrabFrames consecutive IR frames.
+    "litGrabFrames": 6,
+    "roiInsetRatio": 0.15,
+    "pixelMax": 255.0,
+    "pixel16Max": 65535.0,
+    // 3D skin in active near-IR falls in a mid-to-bright band with facial
+    // shading/texture; phone screens are dark in IR and paper prints are flat.
+    "brightnessMin": 35.0,
+    "brightnessMax": 240.0,
+    "textureStdMin": 10.0,
+    "textureStdIdeal": 30.0,
+    "dynamicRangeMin": 25.0,
+    "dynamicRangeLowPct": 5.0,
+    "dynamicRangeHighPct": 95.0,
+    "brightnessEdgeScore": 0.5,
+    "fakeScoreMax": 0.35,
+    "weights": {
+      "alignment": 0.30,
+      "brightness": 0.35,
+      "texture": 0.35
+    }
+  },
+
+  // Optional IR-vs-RGB embedding similarity stub hook (off by default).
+  "embeddingHook": {
+    "enabled": false,
+    "minCosineSimilarity": 0.35
+  }
+}
