@@ -204,16 +204,18 @@ class AppRoutes:
             # An app that only lets paired browsers in (partner_enter.py). Who
             # may come in is decided here; the address it answers works once.
             pid, which = (q.get("id") or [""])[0], (q.get("to") or ["open"])[0]
-            refused = self.start_refused(method, pid if which == "open" else "")
+            public = which in ("open", "guest")
+            refused = self.start_refused(method, pid if public else "")
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
             if not entry or not entry.get("pair"):
                 return self.send_json({"ok": False, "error": error or "this app needs no pairing"})
             if not _hub.is_self(self.client_address[0]):
-                screen = (entry.get("screen") or "") if which == "open" else ""
+                screen = (entry.get("screen") or "") if public else ""
                 return self.send_json({"ok": False, "only_here": True,
-                                       "screen": screen if _hub.partner_launch.answers(screen) else "", "error":
+                                       "screen": partner_enter.screen_url(screen, self.connection.getsockname()[0])
+                                       if _hub.partner_launch.answers(screen) else "", "error":
                                        "This opens on the PC it runs on. Use that PC's screen."})
             home = "http://127.0.0.1:%d" % _hub.PORT
             return self.send_json({"ok": True, "home": home, "open": "%s/api/partners/go?t=%s"
