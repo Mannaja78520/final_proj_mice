@@ -105,3 +105,6 @@ hub ของเราอยู่ที่ `http://<เครื่อง PC>:8
   (ตัวอย่าง `docs/gacha/items.sample.csv`, `people.sample.csv`)
 - Voice: คำตอบแบบไหนให้ของอะไร (ต่องานได้), เก็บว่าคนถามเรื่องอะไร + กราฟ + CSV
 - รายละเอียด API ทั้งหมด: `docs/gacha/README.md`
+
+## Reconize and Photobooth: turn a sideways camera (2026-12-04)
+Done 2026-12-04: `?cameraTurn=90|180|270` is built into Reconize (5fbd1ea) and Photobooth (f1b030d). A booth installed from an older release gets it from `tools/friend_camera_turn/install.py` until its next release.

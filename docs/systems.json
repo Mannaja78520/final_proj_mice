@@ -186,8 +186,8 @@
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",
-     "files": ["tools/cam_day.py", "apps/camera/"],
-     "checks": ["check_camera_hub"],
+     "files": ["tools/cam_day.py", "apps/camera/", "tools/friend_camera_turn/"],
+     "checks": ["check_camera_hub", "check_friend_camera_turn"],
      "depends": ["shared-web"]},
 
     {"id": "app-small", "summary": "Small apps: help, All-Jao, Photobooth, TV Remote.",
