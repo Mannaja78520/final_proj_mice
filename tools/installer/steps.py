@@ -563,6 +563,24 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
+    def update_installed_booth(self, app, git, folder, env):
+        updated = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
+        if not updated.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
+        self.build_friend_frontend(app, folder, env)
+
+    def build_friend_frontend(self, app, folder, env):
+        frontend = folder / "frontend"
+        if not (frontend / "package-lock.json").is_file():
+            raise Abort("friend_update_failed", app=app["name"], why="Missing frontend lock file")
+        npm = shutil.which("npm.cmd" if self.ctx.is_windows else "npm", path=env["PATH"])
+        if not npm:
+            raise Abort("friend_nonode", app=app["name"])
+        for args in (["ci"], ["run", "build"]):
+            result = self.sh([npm, *args], cwd=frontend, env=env, timeout=300)
+            if not result.ok:
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+
     def can_signin(self):
         """Adding a new key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
         chooser = self.ctx.chooser
@@ -578,7 +596,24 @@ class FriendApps(Step):
         self.say("friend_get", app=app["name"])
         if (folder / ".git").exists():
             if not app.get("revision"):
-                self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
+                pulled = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
+                if not pulled.ok and app.get("adapter") == "photobooth-apoe":
+                    # Older installs used a detached, verified revision. Join main only
+                    # when Git can fast-forward and preserve the local port adjustments.
+                    branch = self.sh([git, "-C", str(folder), "branch", "--show-current"], env=env)
+                    if branch.ok and not branch.out.strip():
+                        fetch = self.sh([git, "-C", str(folder), "fetch", "origin", "main"], env=env, timeout=300)
+                        ancestor = fetch.ok and self.sh([git, "-C", str(folder), "merge-base", "--is-ancestor",
+                                                       "HEAD", "FETCH_HEAD"], env=env).ok
+                        if ancestor:
+                            self.sh([git, "-C", str(folder), "switch", "main"], env=env)
+                            branch = self.sh([git, "-C", str(folder), "branch", "--show-current"], env=env)
+                            if branch.ok and not branch.out.strip():
+                                self.sh([git, "-C", str(folder), "switch", "-c", "main", "HEAD"], env=env)
+                            pulled = self.sh([git, "-C", str(folder), "pull", "--ff-only", "--set-upstream", "origin", "main"],
+                                             env=env, timeout=300)
+                if not pulled.ok:
+                    raise Abort("friend_update_failed", app=app["name"], why=self.tail(pulled, 4))
         else:
             top = c.root / Path(app["folder"]).parts[0]
             new = not top.exists()
@@ -611,6 +646,10 @@ class FriendApps(Step):
         stamp = c.local / ("friend_%s.stamp" % app["id"])
         # Apps like Photobooth refuse to re-run first-install into an existing Main folder
         if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
+            if app_folder != folder:
+                self.update_installed_booth(app, git, app_folder, env)
+            elif app.get("adapter") == "photobooth-apoe":
+                self.build_friend_frontend(app, app_folder, env)
             if sha and not stamp.exists():
                 stamp.write_text(sha + "\n", encoding="utf-8")
             self.say("skip_have", what=app["name"])
@@ -645,6 +684,10 @@ class FriendApps(Step):
                 c.manifest.add("folder", path=str(p))
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
+        # Preserve the friend's signed first-install baseline, then reach main
+        # before the installer exposes the new app in the Hub.
+        if app_folder != folder and (app_folder / ".git").exists():
+            self.update_installed_booth(app, git, app_folder, env)
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
         if app.get("machineUser"):
@@ -857,12 +900,22 @@ class Launchers(Step):
 
     def update_bat(self):
         c = self.ctx
+        supervisor = c.ours / "main_python" / "supervisor.py"
+        install = c.ours / "tools" / "install_mice.py"
+        ports = c.port_args()
+        stop = " ".join([f'"{c.venv_python}" "{supervisor}" --stop', *ports])
+        reopen = " ".join([f'start "" "{c.venv_pythonw}" "{supervisor}" --open-page', *ports])
+        setup = " ".join([f'"{c.venv_python}" "{install}" --root "{c.root}"', *c.repeat_args()])
         lines = ["@echo off", "title MICE update", "chcp 65001 >nul",
-                 'echo Updating MICE. Please wait...',
-                 " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
-                 'git -C "%s" pull --ff-only' % c.ours,
-                 " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
-                 "pause"]
+                 "echo Updating MICE. Please wait...",
+                 f'git -C "{c.ours}" pull --ff-only',
+                 "if errorlevel 1 goto pull_failed",
+                 stop, setup, "if errorlevel 1 goto setup_failed",
+                 "pause", "exit /b 0",
+                 ":pull_failed", "echo Could not download the MICE update. See the Git error above.",
+                 "pause", "exit /b 1",
+                 ":setup_failed", "echo MICE setup failed. Reopening the Hub.",
+                 reopen, "pause", "exit /b 1"]
         return "\r\n".join(lines) + "\r\n"
 
     def uninstall_bat(self):

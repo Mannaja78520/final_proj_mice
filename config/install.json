@@ -103,7 +103,7 @@
       "folder": "Photobooth-APOE", "doneFile": "backend/.venv/Scripts/python.exe",
       "nodeCopy": "Photobooth-APOE/.local/Dummy/tools/node24",
       "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
-      "revision": "8e5491c9952c0e4d642bc806e93cc53383a12df6", "adapter": "photobooth-apoe",
+      "adapter": "photobooth-apoe",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-local.ps1"],
       "approxGB": 1.2 }
   ],
