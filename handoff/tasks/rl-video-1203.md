@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 08:26 +0700
-Lease-until: 2026-12-04 09:56 +0700
+Updated: 2026-12-04 09:26 +0700
+Lease-until: 2026-12-04 10:56 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-First full take plus six short clips finished, 68/354 unique Voice receipts across 10 clips (28 text and 40 no-speech). Indices 0/1/2/3 have all 14/14/15/16 segments, and CPU overlap retained on clip 0. Next continue established CUDA route on indices 4 5 6 7 using native FIFO. QC advanced to PID 35620 but waiter 51964 hit its old 30-minute timeout. The 75-minute retry also timed out at 07:13 before QC turnover; receipts remain 68/354. Requeue with a bounded 3-hour FIFO wait and 90-minute lease, renewed by heartbeat on the exact verified local waiter when under 30 minutes remaining. The runner revalidates the lease before model load. Refresh local progress before new batch. Raw machine observations, no human verification or new RL yet.
+The native FIFO admitted Voice PID 30888 at 09:11. Confirmed the MICE CUDA models on float16 and saved 3 more valid segments from clip index 4 (2 text, 1 no-speech), now 71/354 over 11 clips. Segment index 3 in this clip (about 45.06 to 60.06 seconds) returned CUDA planning unavailable. Retain the error receipt, retry once from the first incomplete interval on the established guarded CUDA route, and inspect live planner admission if it repeats. No silent CPU fallback. PR #334 only changes the answer-generation prompt, so still test direct FAQ hit behavior on incomplete questions. The local replay now records exact transcription agreement separately from the answer verdict; five synthetic assertions passed. No human-verified FAQ results or new RL yet.
 
 ## File status
 | File | Change | State | Verification | Commit |
