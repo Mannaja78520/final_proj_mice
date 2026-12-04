@@ -2,7 +2,7 @@
 
 One text file, one JSON line per thing, only ever added to: the PowerShell bootstrap and these steps write the same
 file, and an install that was cut off keeps what it wrote. It lives OUTSIDE the install folder
-(%LOCALAPPDATA%\\MICE\\install_manifest.jsonl), so it is still there when somebody deletes C:\\Mice by hand.
+(%LOCALAPPDATA%\\MICE\\install_manifest.jsonl), so it is still there when somebody deletes C:\\MICE by hand.
 Every line carries "root": two installs on one PC never remove each other's things.
 
 A thing is written only when the installer MADE it (a folder that was not there before, a program Windows did not

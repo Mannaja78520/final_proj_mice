@@ -51,7 +51,7 @@
 
     # ---- what belongs to this install -------------------------------------------------------------------
     function Norm([string]$s) { return $s.Replace('/', '\').ToLowerInvariant() }
-    $RootIn = (Norm $Root) + '\'                             # with the backslash: C:\Mice never matches C:\Mice2
+    $RootIn = (Norm $Root) + '\'                             # with the backslash: C:\MICE never matches C:\MICE2
     function Test-Inside([string]$s) {
         if (-not $s) { return $false }
         $n = Norm $s

@@ -56,6 +56,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- MICE is always written in capitals — `install`
+  - *Problem:* MICE is an acronym (Meetings, Incentives, Conferences, Exhibitions) but docs, installer messages, shortcuts and a few screens still wrote "Mice" or "mice".
+  - *Method:* every readable mention now says MICE. The install folder is C:\MICE with MICE_system inside; the installer renames an older C:\Mice\mice_system in two steps (Windows ignores letter case, so nothing breaks). Shortcuts are "MICE ...". Code names (MiceHub.exe, mice.css, Mice.* scripts, mice.local, mice:: in firmware) stay, renaming them would break builds and updates.
 - Photobooth starts with admin / admin123 — `installer`
   - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
   - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.

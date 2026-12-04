@@ -20,7 +20,7 @@
 
 ## ถ่ายภาพใหม่ / Retake screenshots
 
-- Run the game's own server on loopback (`node server.cjs`, port 4173) with demo data, and a demo Hub. From the Mice repo:
+- Run the game's own server on loopback (`node server.cjs`, port 4173) with demo data, and a demo Hub. From the MICE repo:
 
 ```powershell
 python tools/help_shots.py --app all-jao --base http://127.0.0.1:8642 --only all-jao-games-box --out _out/help-review

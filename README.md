@@ -46,7 +46,7 @@ irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/uninstal
 |---|---|
 | Check | Windows, internet and disk space |
 | Tools | Git, Python 3.13 and Node.js if they are missing |
-| MICE | The program, in `C:\Mice\mice_system` |
+| MICE | The program, in `C:\MICE\MICE_system` |
 | Python packages | In their own environment (`.local\venv`), nothing system-wide |
 | Local AI | Ollama and the Thai model `typhoon25-4b`, which run on this PC without internet |
 | Voice | The Thai speech-hearing models, downloaded ahead of time |
@@ -84,13 +84,13 @@ The measurements behind these numbers are in [docs/experiments/experiment-record
 Double-click **MICE Hub** on the desktop (it also starts by itself when Windows starts); it opens
 <http://localhost:8642>. **Update MICE** and **Stop MICE** are buttons in the hub's **Settings** (on the PC where MICE runs).
 To repair or update, you can also run the install line again.
-Everything is in `C:\Mice` (another folder: `$env:MICE_ROOT='D:\Mice'` in front of the install line).
+Everything is in `C:\MICE` (another folder: `$env:MICE_ROOT='D:\MICE'` in front of the install line).
 More: [After the install](docs/install/after-install.md).
 
 ### Troubleshooting
 
 Run the same install line again first: most stops are fixed that way. Still stuck? Send the log file
-`C:\Mice\mice_system\.local\logs\install.log` to the maintainer. More: [Troubleshooting](docs/install/troubleshooting.md)
+`C:\MICE\MICE_system\.local\logs\install.log` to the maintainer. More: [Troubleshooting](docs/install/troubleshooting.md)
 and the [full install guide](docs/INSTALL.md) (every option, other ways to install, the always-on setup).
 
 ## About the system
@@ -118,7 +118,7 @@ Module types today:
 
 ```
 firmware/                 ESP32 firmware — one binary for every module type
-main_python/              Mice Control Hub — the PC program you start first
+main_python/              MICE Control Hub — the PC program you start first
 nong/main_python_set_nong Nong Studio — 3D pose & sequence editor for the humanoid
 apps/                     apps the hub serves (voice, faces, gacha, camera, ...)
 config/                   settings and registries, one JSON per subject
@@ -156,7 +156,7 @@ pio run -e mice_module_firmware  # every type in one binary (legacy, kept for no
 for the command language — the same commands work over the website, the HTTP
 API, USB serial, RS485 and inside sequence YAML.
 
-### [main_python/](main_python/) — Mice Control Hub
+### [main_python/](main_python/) — MICE Control Hub
 
 The first page of everything. Start it and it scans the network for modules by
 itself; no typing IPs.
@@ -285,7 +285,7 @@ All system components and partner applications run simultaneously on dedicated, 
 
 | Application / Service | Default Port | Role & Function | Launch Command |
 |---|---|---|---|
-| **Mice Control Hub** | `8642` | Main robot orchestrator, web dashboard, module bus scanner | `dist/MiceHub.exe` or `python main_python/main.py` |
+| **MICE Control Hub** | `8642` | Main robot orchestrator, web dashboard, module bus scanner | `dist/MiceHub.exe` or `python main_python/main.py` |
 | **Voice AI Service** | `8767` | Speech-to-text, neural TTS voice synthesis, Q&A | `python apps/voice/service.py` (or via Hub button) |
 | **All-Jao Games** | `8080` | Interactive mini-games (Claw, Matching, Quiz, Wheel) | `python -m http.server 8080` (or via Hub button) |
 | **Reconize** (Face App) | `5173` / `8000` | Facial recognition, visitor log & camera events | `start.bat` in `Face_Regonize` |
@@ -308,7 +308,7 @@ All system components and partner applications run simultaneously on dedicated, 
 
 You can run all 4 apps at the exact same time without port conflicts:
 
-#### 1. Start Mice Hub (Port 8642)
+#### 1. Start MICE Hub (Port 8642)
 From the repository root:
 ```bash
 python main_python/main.py
@@ -357,7 +357,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Photobooth\Main\app\scrip
 
 ### Step 3: Verification & QC Testing
 
-Verify all Mice components pass the quality gate:
+Verify all MICE components pass the quality gate:
 ```bash
 python qc/run_qc.py "voice"
 ```
