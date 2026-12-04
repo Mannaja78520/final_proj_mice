@@ -2449,6 +2449,23 @@ Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
 
+## 2026-12-02 friend-ov-lane-1202 (Windows PC)
+
+- Round 2, branch checkpoint `7f3fbcb2`, Python 3.12 and in-process fake model runners. Called `check_friend_ov_lane.run` directly using the QC Case collector while the shared gates were occupied. **FAIL**, 34 assertions passed, 1 failed. Closed-pool admission returned 2, expected 1. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake.log).
+- Round 2, friend worktree, synthetic scheduler turns with a 25 ms deadline. Limits 1/2/4 admitted 1/2/4, timed out one excess call each in 28.69/29.91/30.99 ms, and drained to 0/0/0. **PASS**, scheduler logic only. [Raw scheduler output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-scheduler.log).
+
+- Round 3, same in-process fakes after correcting close. **PASS**, 35 assertions, 0 failed. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake-final.log).
+- Round 3, `python qc/run_qc.py --quiet --no-build check_face_openvino check_face_ov_pipeline check_friend_ov_lane check_changelog check_systems`. **104 passed, 1 failed** in 13.2 s. The lone failure was the already-present untracked `tools/dispatch_after_reset.py`, outside this branch. A separate run of the same system verifier against the 5,034 tracked paths reported **0** map failures. The unmodified system verifier also passed on clean detached candidate `f50e81ab`. [Clean snapshot output](D:/mice_tmp/friend-ov-lane-1202-codex/clean-systems.log). [Raw scoped QC](D:/mice_tmp/friend-ov-lane-1202-codex/scoped-qc.log) and [tracked inventory](D:/mice_tmp/friend-ov-lane-1202-codex/tracked-systems.log).
+- Round 3, `python tools/sabotage.py --check check_friend_ov_lane --spec -`. **PASS**, 2/2 caught. Retaining the closed pool failed the serial-capacity assertion. Serializing all work on slot 0 triggered the check's busy-slot timeout. Restored check green. [Raw sabotage run](D:/mice_tmp/friend-ov-lane-1202-codex/sabotage.log).
+- Round 3, actual friend engine on the Windows PC (Core Ultra 9 275HX, RTX 5070 Ti Laptop GPU, NVIDIA driver 621.40). Friend venv, OpenVINO from `D:/mice_tmp/ovpkg`, 320 px detector, baseline local friend commit `62b7a79`, candidate `46b8526`. Tested InsightFace sample images in 640?360 frames plus one blank for parity. A paced replay drove four distinct sources through `live_scheduler.live_turn` and `engine.detect_faces`, 10 Hz each for 8 s, 320 frames offered per mode. Used the main-tree BENCH_LOCK and reserved the QC lock for the timing window. [Runner](D:/mice_tmp/friend-ov-lane-1202-codex/friend_bench.py) and [raw per-mode output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-bench.log).
+
+| Mode | Face counts per fixture | Embedding pairs | Min cosine | Answered per source | Lost | p50 / p95 ms | Verdict |
+| --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| OFF (CUDA) | 6 / 1 / 0 | 7 | 1.000000 | 38 / 39 / 38 / 39 | 166 | 257.47 / 334.68 | Face data byte-identical to legacy CUDA; live-lane hook import absent; baseline below target |
+| Pool (CUDA + iGPU detect/NPU embed) | 6 / 1 / 0 | 42 | 0.99955631 | 80 / 80 / 80 / 80 | 0 | 46.84 / 75.12 | PASS |
+| Staged pipeline | 6 / 1 / 0 | 84 | 0.99955730 | 80 / 80 / 80 / 80 | 0 | 51.39 / 136.00 | PASS |
+
+- Pool slot calls 159 CUDA and 179 OpenVINO, including parity calls. Pipeline reported 356/356 completions, including parity calls, with 0 camera and 0 stage drops. Gate was equal face counts, min cosine ? 0.9995, <1% lost, and p95 ? 200 ms. Timing covers paced replay through the real inference entry point.
 ## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
 
 Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.

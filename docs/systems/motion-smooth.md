@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (231)
+## Checks that test it (232)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -88,6 +88,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_freeze_stop`
 - `check_fresh_resume`
 - `check_friend_api`
+- `check_friend_ov_lane`
 - `check_gacha`
 - `check_gacha_motion`
 - `check_gacha_sheet`
