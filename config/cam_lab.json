@@ -1,0 +1,220 @@
+{
+  // Guided camera lab test runner configuration (tools/cam_lab.py).
+  // Every distance, capture mode, spoof test, lighting test, prompt (th/en), and
+  // preflight check lives here so adding a camera mode or distance needs no Python edit.
+  // Detection detSize and matchThreshold are read from config/face_openvino.json (single source).
+  "schemaVersion": 1,
+  "defaultLang": "th",
+  "outputDir": ".local/cam_lab",
+  "preferredCameras": ["Logitech BRIO", "BRIO"],
+  "virtualCameraTokens": ["virtual camera", "obs", "snap camera"],
+  "excludedTokens": ["apoe", "kittifirst", "kitti"],
+  "friendDir": "../Face_Regonize",
+  "verdictSearchPaths": [
+    ".local/face/face_openvino.json",
+    "../mice_system/.local/face/face_openvino.json",
+    "../mice_system/.claude/worktrees/bridge-cse_019omLJiRYnUnfcqEEy3dQ3P/.local/face/face_openvino.json"
+  ],
+  "modelDir": "~/.insightface/models/buffalo_l",
+  "requiredModels": ["det_10g.onnx", "w600k_r50.onnx"],
+  "preflight": {
+    "coreImports": [
+      {"module": "numpy", "pip": "numpy", "labelTh": "NumPy", "labelEn": "NumPy"},
+      {"module": "cv2", "pip": "opencv-python", "labelTh": "OpenCV (อ่านภาพกล้อง)", "labelEn": "OpenCV"},
+      {"module": "PIL", "pip": "pillow", "labelTh": "Pillow (บันทึกภาพ)", "labelEn": "Pillow"},
+      {"module": "matplotlib", "pip": "matplotlib", "labelTh": "Matplotlib (สร้างกราฟ)", "labelEn": "Matplotlib"},
+      {"module": "openvino", "pip": "openvino", "labelTh": "OpenVINO (รันโมเดลบน iGPU/NPU)", "labelEn": "OpenVINO"},
+      {"module": "insightface", "pip": "insightface", "labelTh": "InsightFace (ตรวจและจำใบหน้า)", "labelEn": "InsightFace"}
+    ],
+    "optionalImports": [
+      {"module": "comtypes", "pip": "comtypes", "labelTh": "comtypes (คุมกล้อง UVC/XU)", "labelEn": "comtypes (UVC/XU)"},
+      {"module": "pygrabber.dshow_graph", "pip": "pygrabber", "labelTh": "pygrabber (คุมกล้อง DirectShow)", "labelEn": "pygrabber (DirectShow)"},
+      {"module": "winrt.windows.media.capture.frames", "pip": "winrt-Windows.Media.Capture.Frames", "labelTh": "WinRT IR frames", "labelEn": "WinRT IR frames"},
+      {"module": "winrt.windows.graphics.imaging", "pip": "winrt-Windows.Graphics.Imaging", "labelTh": "WinRT IR imaging", "labelEn": "WinRT IR imaging"}
+    ]
+  },
+  "timing": {
+    "waitFaceTimeoutSec": 15.0,
+    "liveAutoTimeoutSec": 2.0,
+    "pollIntervalSec": 0.4,
+    "captureTimeoutSec": 10.0,
+    "framesPerMode": 3,
+    "replayFramesPerMode": 2
+  },
+  "distancesM": [1, 2, 3, 4, 5, 6, 8, 10, 12, 15],
+  "modes": [
+    {
+      "id": "brio_1080p30",
+      "labelTh": "1080p 30fps (มาตรฐาน)",
+      "labelEn": "1080p 30fps (standard)",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "mjpeg",
+      "tiling": {"name": "off", "cols": 1, "rows": 1, "overlap": 0.0},
+      "uvc": {},
+      "requiresControls": [],
+      "replayDir": "1920x1080_30"
+    },
+    {
+      "id": "brio_4k30_roi2x2",
+      "labelTh": "4K 30fps + ตัด 2x2 ROI",
+      "labelEn": "4K 30fps + 2x2 ROI tiles",
+      "width": 3840,
+      "height": 2160,
+      "fps": 30,
+      "codec": "mjpeg",
+      "tiling": {"name": "2x2", "cols": 2, "rows": 2, "overlap": 0.2},
+      "uvc": {},
+      "requiresControls": [],
+      "replayDir": "3840x2160_30"
+    },
+    {
+      "id": "brio_fov65",
+      "labelTh": "1080p มุมมอง 65 องศา (แคบ/ไกล)",
+      "labelEn": "1080p FOV 65 deg (narrow)",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "mjpeg",
+      "tiling": {"name": "off", "cols": 1, "rows": 1, "overlap": 0.0},
+      "uvc": {"fov": {"deg": 65}},
+      "requiresControls": ["fov"],
+      "replayDir": "fov65"
+    },
+    {
+      "id": "brio_fov78",
+      "labelTh": "1080p มุมมอง 78 องศา (กลาง)",
+      "labelEn": "1080p FOV 78 deg (medium)",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "mjpeg",
+      "tiling": {"name": "off", "cols": 1, "rows": 1, "overlap": 0.0},
+      "uvc": {"fov": {"deg": 78}},
+      "requiresControls": ["fov"],
+      "replayDir": "fov78"
+    },
+    {
+      "id": "brio_fov90",
+      "labelTh": "1080p มุมมอง 90 องศา (กว้าง)",
+      "labelEn": "1080p FOV 90 deg (wide)",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "mjpeg",
+      "tiling": {"name": "off", "cols": 1, "rows": 1, "overlap": 0.0},
+      "uvc": {"fov": {"deg": 90}},
+      "requiresControls": ["fov"],
+      "replayDir": "fov90"
+    }
+  ],
+  "spoofSection": {
+    "distanceM": 0.75,
+    "captureMode": {"width": 1920, "height": 1080, "fps": 30, "codec": "mjpeg", "replayDir": "1920x1080_30"},
+    "scenarios": [
+      {
+        "id": "phone_photo",
+        "expected": "fake",
+        "labelTh": "รูปใบหน้าบนหน้าจอมือถือ (ระยะ 0.5-1 เมตร)",
+        "labelEn": "Phone screen photo (0.5-1 m)",
+        "promptTh": "ถือรูปใบหน้าบนจอมือถือไว้หน้ากล้องระยะ 0.5-1 เมตร แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Hold a phone screen photo 0.5-1 m from camera and press Enter (s=skip, q=quit)"
+      },
+      {
+        "id": "printout",
+        "expected": "fake",
+        "labelTh": "รูปใบหน้าพิมพ์บนกระดาษ (ระยะ 0.5-1 เมตร)",
+        "labelEn": "Printed photo (0.5-1 m)",
+        "promptTh": "ถือรูปพิมพ์บนกระดาษไว้หน้ากล้องระยะ 0.5-1 เมตร แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Hold a printed photo 0.5-1 m from camera and press Enter (s=skip, q=quit)"
+      },
+      {
+        "id": "real_face",
+        "expected": "real",
+        "labelTh": "ใบหน้าคนจริง (ระยะ 0.5-1 เมตร)",
+        "labelEn": "Real person face (0.5-1 m)",
+        "promptTh": "หันใบหน้าจริงเข้ากล้องระยะ 0.5-1 เมตร แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Face the camera in person at 0.5-1 m and press Enter (s=skip, q=quit)"
+      }
+    ]
+  },
+  "lightingSection": {
+    "distanceM": 2.0,
+    "captureMode": {"width": 1920, "height": 1080, "fps": 30, "codec": "mjpeg", "replayDir": "1920x1080_30"},
+    "scenarios": [
+      {
+        "id": "normal",
+        "labelTh": "แสงห้องปกติ (ระยะ 2 เมตร)",
+        "labelEn": "Normal room light (2 m)",
+        "promptTh": "จัดแสงปกติ ยืนระยะ 2 เมตร หันหน้าเข้ากล้อง แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Normal room lighting at 2 m, face camera and press Enter (s=skip, q=quit)"
+      },
+      {
+        "id": "backlight",
+        "labelTh": "ย้อนแสง / มีไฟหรือหน้าต่างด้านหลัง (ระยะ 2 เมตร)",
+        "labelEn": "Backlight behind subject (2 m)",
+        "promptTh": "ยืนย้อนแสงระยะ 2 เมตร หันหน้าเข้ากล้อง แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Stand backlit at 2 m, face camera and press Enter (s=skip, q=quit)"
+      },
+      {
+        "id": "dim",
+        "labelTh": "แสงน้อย / หรี่ไฟ (ระยะ 2 เมตร)",
+        "labelEn": "Dim lighting (2 m)",
+        "promptTh": "หรี่แสง ยืนระยะ 2 เมตร หันหน้าเข้ากล้อง แล้วกด Enter (s=ข้าม, q=หยุด)",
+        "promptEn": "Dim lighting at 2 m, face camera and press Enter (s=skip, q=quit)"
+      }
+    ],
+    "uvcVariants": [
+      {"id": "auto", "labelTh": "อัตโนมัติ", "labelEn": "Auto", "controls": {"exposure": {"mode": "auto"}, "backlight": {"value": 0}}, "requiresControls": []},
+      {"id": "backlight_on", "labelTh": "เปิดชดเชยย้อนแสง", "labelEn": "Backlight comp ON", "controls": {"backlight": {"value": 1}}, "requiresControls": ["backlight"]},
+      {"id": "backlight_off", "labelTh": "ปิดชดเชยย้อนแสง", "labelEn": "Backlight comp OFF", "controls": {"backlight": {"value": 0}}, "requiresControls": ["backlight"]},
+      {"id": "exposure_short", "labelTh": "ลดเวลาเปิดรับแสง (-7)", "labelEn": "Short exposure (-7)", "controls": {"exposure": {"mode": "manual", "value": -7}}, "requiresControls": ["exposure"]},
+      {"id": "exposure_auto", "labelTh": "คืนค่าแสงอัตโนมัติ", "labelEn": "Restore auto exposure", "controls": {"exposure": {"mode": "auto"}}, "requiresControls": ["exposure"]}
+    ]
+  },
+  "prompts": {
+    "th": {
+      "banner": "=== ชุดทดสอบกล้องในห้องแล็บ MICE ===",
+      "preflightHeader": "[ตรวจสอบความพร้อมก่อนเริ่ม]",
+      "preflightOk": "พร้อมใช้งาน: {item}",
+      "preflightWarn": "คำเตือน: {item} — วิธีแก้: {fix}",
+      "preflightFail": "ยังไม่พร้อม: {item} — วิธีแก้: {fix}",
+      "askSession": "ตั้งชื่อรอบทดสอบ (กด Enter ใช้ค่าเริ่มต้น {default}): ",
+      "askPersonAdd": "เพิ่มผู้ทดสอบคนถัดไปหรือไม่? (Enter=เพิ่ม {label}, n=ไปส่วนถัดไป): ",
+      "askPersonRegistered": "{label} ลงทะเบียนในระบบ Reconize แล้วหรือไม่? (y=ลงทะเบียนแล้ว / n=ยังไม่ได้ลงทะเบียน): ",
+      "standAt": "ไปยืนที่ {distance} เมตร หันหน้าเข้ากล้อง แล้วกด Enter (พิมพ์ s=ข้าม, q=หยุดและบันทึก): ",
+      "waitingFace": "กำลังรอใบหน้าหน้ากล้อง (สูงสุด {timeout} วินาที)...",
+      "noFaceTimeout": "ไม่พบใบหน้าในเวลาที่กำหนด — ข้ามระยะ {distance} เมตร",
+      "modeRunning": "  กำลังทดสอบโหมด: {mode}",
+      "modeSkipped": "  ข้ามโหมด {mode} ({reason})",
+      "moveNext": "เรียบร้อย! ย้ายจุดถัดไปได้",
+      "spoofHeader": "\n--- ส่วนที่ 2: ทดสอบป้องกันภาพปลอม (Liveness / IR) ---",
+      "lightingHeader": "\n--- ส่วนที่ 3: ทดสอบสภาพแสง (ย้อนแสง / แสงน้อย) ---",
+      "savedSummary": "\nบันทึกผลทั้งหมดแล้วที่: {dir}",
+      "resumed": "กู้คืนรอบทดสอบเดิม: {session} (ข้าม {done} ขั้นตอนที่ทำแล้ว)",
+      "stoppedSafe": "หยุดและบันทึกความคืบหน้าไว้แล้ว เปิดรันใหม่ด้วย --resume {session} เพื่อทำต่อได้ทันที"
+    },
+    "en": {
+      "banner": "=== MICE Camera Lab Runner ===",
+      "preflightHeader": "[Pre-flight Check]",
+      "preflightOk": "OK: {item}",
+      "preflightWarn": "Warning: {item} — Fix: {fix}",
+      "preflightFail": "Missing: {item} — Fix: {fix}",
+      "askSession": "Session name (press Enter for {default}): ",
+      "askPersonAdd": "Add next test person? (Enter=add {label}, n=next section): ",
+      "askPersonRegistered": "Is {label} enrolled in Reconize? (y=yes / n=no): ",
+      "standAt": "Stand at {distance} m facing the camera, then press Enter (s=skip, q=save & quit): ",
+      "waitingFace": "Waiting for a face (timeout {timeout}s)...",
+      "noFaceTimeout": "No face detected in time — skipping {distance} m",
+      "modeRunning": "  Running mode: {mode}",
+      "modeSkipped": "  Skipped mode {mode} ({reason})",
+      "moveNext": "Done! You may move to the next mark.",
+      "spoofHeader": "\n--- Section 2: Anti-Spoof Test (Liveness / IR) ---",
+      "lightingHeader": "\n--- Section 3: Lighting Test (Normal / Backlight / Dim) ---",
+      "savedSummary": "\nAll results saved to: {dir}",
+      "resumed": "Resumed session: {session} ({done} completed steps skipped)",
+      "stoppedSafe": "Saved progress safely. Resume anytime with --resume {session}"
+    }
+  }
+}

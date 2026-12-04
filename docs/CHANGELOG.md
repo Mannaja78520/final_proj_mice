@@ -65,6 +65,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
   - *Problem:* the install folder was written Mice, not the brand MICE.
   - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
+- Lab test menu also lists the non-camera lab tests (one menu for the whole lab day) — `lab`
 - Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
@@ -139,6 +140,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* lab day needed hours of setup before each board test.
   - *Method:* `python tools/lab_noncam.py` runs a pre-flight that fixes or names what is missing, then Thai step prompts, then saves numbers to experiment-records.md; rehearsed with a fake lab.
   - *Numbers:* dry-run only, 7/7 tests pass against fakes (docs/experiments/experiment-records.md).
+- Optional Windows IR camera reader, opt-in 24 MP offline photo mode, and per-app realtime/offline mode registry — `hub`
+  - *Method:* added WinRT MediaFrameSourceGroup IR reader (main_python/cam_ir.py), config-driven tiled multi-scale photo mode reusing apps/faces wrappers (config/photo_mode.json, main_python/photo_mode.py), and per-app mode registry (config/app_modes.json, main_python/app_modes.py) keeping partner realtime defaults unchanged.
 - Compare Intel answer runtimes with scored Thai evidence — `voice`
 - Add Photobooth to one-command installer and fix optional_packages registry import — `tools`
   - *Problem:* Photobooth was missing from the one-command installer's friendApps list, and optional_packages crashed with NameError: registry on fresh installs.
@@ -162,6 +165,28 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* small or far faces in 640-wide hub camera frames lose detail (especially after MJPEG -q:v 6 compression) before the 112x112 face crop is taken.
   - *Method:* added tools/face_hires_test.py to test detecting at 320/640 while cropping the aligned 112x112 face from matched 640, 1280, or 1920 frames on CUDA and OpenVINO GPU.0+NPU (offline stills only; shipped camera defaults unchanged).
   - *Numbers:* under MJPEG -q:v 6 (125 people, det 640), cropping from 1280x720 lifts 12 px identity from 4.8% to 66.4% (+61.6 pp) and 16 px from 58.4% to 85.6% (+27.2 pp) with ~0 ms extra warp time and 18.4 KB/frame; full tables in docs/experiments/experiment-records.md "Face on the NPU".
+- Probe PC webcam capabilities once and pick the best mode from config — `hub`
+  - *Problem:* Every PC webcam opened with default DirectShow settings, ignoring higher resolution, frame rate, MJPEG, and optional UVC/ROI features on better cameras.
+  - *Method:* Added `main_python/cam_caps.py` (`CamCaps`) and `config/camera_profiles.json` to probe `ffmpeg -list_options` once per camera (keyed by name + USB id), pick the best mode per job, skip absent features silently, and wire chosen input flags into `main_python/cam_relay.py` and `config/faces.json` with fallback to the baseline command.
+- Apply DirectShow UVC controls and add opt-in two-output PC camera face stream — `hub`
+  - *Problem:* Planned UVC controls were never applied to PC webcams, and face recognition still read the 640x10 preview instead of the realtime_face mode.
+  - *Method:* Added `main_python/cam_uvc.py` (`UvcControls` via DirectShow IAMCameraControl/IAMVideoProcAmp, skipping unsupported controls and documenting BRIO XU FOV 65/78/90 as a data lab stub in `config/camera_profiles.json`), plus `DualOutputBuilder` and `FaceStreamChannel` in `cam_caps.py`/`cam_relay.py` + opt-in routing in `apps/faces/look.py` (default off in `config/faces.json`) so one ffmpeg serves both preview and full-res/ROI face stream without opening the webcam twice.
+- Simulated camera face detection and identification range sweep — `faces`
+  - *Problem:* Without a person standing at measured distances or an attached BRIO, we could not quantify max face-recognition range across resolutions, FOVs, det sizes, and 2x2 ROI tiling.
+  - *Method:* Added data-driven `tools/cam_range_sim.py` + `config/cam_range_sim.json` (pinhole face-width formula in `docs/ref_data.js`, reusing `apps/faces/ov_session.py` + `config/face_openvino.json`), plus fake-detector QC check `qc/checks/check_cam_range_sim.py`.
+  - *Numbers:* Simulated (`ov:GPU.0+ov:NPU`, 10 faces / 126 gallery, 0 wrong): 78 deg `320 off` caps at 2.0 m across 720p/1080p/4K (p95 ~21 ms); `640 off` hits 6.0 m (p95 ~38 ms); `640 2x2` reaches 8/10/12 m (720p/1080p/4K) and 15 m at 4K 65 deg (`docs/experiments/2026-12-02_camera_caps.md`).
+- IR plus colour real person check — `faces`
+  - *Problem:* A phone photo or printout held in front of a colour camera can look like a real face.
+  - *Method:* Added `main_python/cam_liveness.py` (`LivenessChecker`) and `config/liveness.json` (all apps default `off`; selectable `off`/`always`/`enroll`) to link IR and colour faces via auto-learned per-camera affine calibration and reject dark screens, flat prints, and misaligned faces; cameras without IR return `unknown`.
+  - *Numbers:* Simulated fake-IR QC `check_cam_liveness` 44/44 passed and `tools/sabotage.py` caught 6/6 regressions (no real-hardware spoofing measurement yet).
+- Guided camera lab runner, generic lab menu, and MICE Lab Test launcher — `faces`
+  - *Problem:* Running real-camera range, anti-spoof, and lighting tests in the lab required hours of manual setup and CLI flags.
+  - *Method:* Added config-driven guided runner (tools/cam_lab.py + config/cam_lab.json) with preflight, 1-15 m mode/ROI/FOV sweep, liveness/IR spoof, lighting/UVC, resume, and reports/charts; added generic lab menu (tools/lab_menu.py + config/lab_tests.json), MICE Lab Test.bat launcher, optional Desktop shortcut entry, 4-language Help, and check_cam_lab QC.
+  - *Numbers:* check_cam_lab 31/31 pass (sabotage 5/5 caught), check_cam_uvc XU sabotage 2/2 caught (simulated fakes).
+- BRIO: field of view 65/78/90 works without the Logitech app, IR frames readable, 1080p face stream — `faces`
+  - *Problem:* The BRIO field of view (90/78/65 degrees) needed the Logitech app, its IR camera gave no frames, and the face stream had no sensible default size.
+  - *Method:* `main_python/cam_xu.py` sends the Logitech extension-unit command directly (table in `config/camera_profiles.json` `xuControls`, set + read back); the IR reader now returns the lit frame of the strobing emitter (`grab_lit`); `face_stream` job = 1080p30 MJPEG when the camera has it, else 1280x720.
+  - *Numbers:* real BRIO, face width at 1080p 192 / 239 / 314 px at 90 / 78 / 65 deg; IR 340x340 lit frame every second frame; 1080p30 MJPEG costs 2.6 % CPU (`docs/experiments/2026-12-02_camera_caps.md`).
 
 **Improved**
 
@@ -240,6 +265,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Camera names plugged into the PC no longer count as untranslated text in the language check — `qc`
   - *Problem:* Plugging in a camera such as the Logitech BRIO made the language check fail: its device name on the camera page counted as English text left untranslated, so every PR failed QC on that PC.
   - *Method:* The camera page marks each device name as data (`data-user-text`), which the check already skips; no camera names are listed in the check.
+- BRIO desk checks: 3840x2160 picked over 4096x2160, 720p face stream — `faces`
+  - *Problem:* realtime_face picked 4096x2160 DCI 4K over 3840x2160 16:9 on a real Logitech BRIO, and 720p90 raw fps failed dshow parsing.
+  - *Method:* added maxWidth 3840 in config/camera_profiles.json, switched opt-in face stream to 720p preview job, and rounded bench fps.
+  - *Numbers:* 4K 27.9 fps (3.1% CPU), 1080p60 60.1 fps (2.6% CPU), real BRIO desk burst 6/6 faces detected; docs/experiments/2026-12-02_camera_caps.md.
 
 ## 2026-12-01
 

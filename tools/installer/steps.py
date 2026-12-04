@@ -823,6 +823,15 @@ class Launchers(Step):
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
+        # Data-driven optional shortcuts (e.g. MICE Lab Test) from config/install_optional.json
+        opt_sc = registry.load(CODE / "config" / "install_optional.json", {}).get("shortcuts", [])
+        for entry in opt_sc:
+            if not isinstance(entry, dict) or (entry.get("windowsOnly") and not c.is_windows):
+                continue
+            name, launcher = str(entry.get("name", "")).strip(), str(entry.get("launcher", "")).strip()
+            if name and launcher:
+                target = c.ours / launcher
+                items.append((name, str(target), str(entry.get("args", "")), str(target.parent)))
         for name, text in (("Update MICE.bat", self.update_bat()), ("Uninstall MICE.bat", self.uninstall_bat())):
             c.manifest.add("file", path=str(c.root / name))
             (c.root / name).write_text(text, encoding="utf-8", newline="")
