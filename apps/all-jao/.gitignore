@@ -6,7 +6,7 @@
 node_modules/
 .npm-cache/
 
-# External All Jao Games assets (must not be committed into Mice repository)
+# External All Jao Games assets (must not be committed into MICE repository)
 claw-game*
 matching-game*
 quiz-game*

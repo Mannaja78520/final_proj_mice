@@ -2,7 +2,7 @@
 trigger: always_on
 ---
 
-# Shared Mice workspace
+# Shared MICE workspace
 
 Before any edits, read AGENTS.md, CLAUDE.md, docs/COORDINATION.md and the newest
 docs/BRIDGE.md entries from <root>. Follow their ownership,

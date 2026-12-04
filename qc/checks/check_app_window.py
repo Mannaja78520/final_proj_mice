@@ -62,7 +62,7 @@ def run(t):
          "an unknown app is refused, naming the real ones",
          "a shortcut to a renamed app would otherwise open the hub and say nothing")
 
-    specs = mk.shortcut_specs(r"C:\mice\MiceHub.exe", r"C:\out", registry.apps())
+    specs = mk.shortcut_specs(r"C:\MICE\MiceHub.exe", r"C:\out", registry.apps())
     shown = [a for a in registry.apps() if a.get("show", True)]
     t.eq(len(specs), len(shown), "one shortcut per app the hub lists")
     t.ok(all(s[2] == "--open " + a["id"] for s, a in zip(specs, shown)),

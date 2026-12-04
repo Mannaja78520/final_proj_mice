@@ -20,6 +20,6 @@
 
 ## ถ่ายภาพใหม่ / Retake screenshots
 
-- Run Photobooth with demo data and a synthetic camera, plus a demo Hub. From the Mice repo, run `python tools/help_shots.py --app photobooth --base <demo hub URL> --native photobooth=<photobooth URL> --only <key from shots.json> --out _out/help-review` (add `--fake-camera` for camera screens).
+- Run Photobooth with demo data and a synthetic camera, plus a demo Hub. From the MICE repo, run `python tools/help_shots.py --app photobooth --base <demo hub URL> --native photobooth=<photobooth URL> --only <key from shots.json> --out _out/help-review` (add `--fake-camera` for camera screens).
 - ตรวจทุกภาพกับคำอธิบายก่อนใช้ ใช้ข้อมูลทดสอบและภาพสังเคราะห์เท่านั้น ไม่มีรูปหรือชื่อคนจริง
 - Review every image against its step; demo data and synthetic images only. Update `apps/photobooth/help` first, then copy the same files into this package's `help/`. `python qc/run_qc.py --quiet app_help` checks both folders match byte for byte.
