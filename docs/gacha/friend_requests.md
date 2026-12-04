@@ -107,4 +107,4 @@ hub ของเราอยู่ที่ `http://<เครื่อง PC>:8
 - รายละเอียด API ทั้งหมด: `docs/gacha/README.md`
 
 ## Reconize and Photobooth: turn a sideways camera (2026-12-04)
-Please add a "camera mounted sideways" choice (0 / 90 / 180 / 270) to your own camera setting. Until then MICE adds one script line to your page on the PC (`tools/friend_camera_turn/`, off until chosen); an update or rebuild removes it.
+Done 2026-12-04: `?cameraTurn=90|180|270` is built into Reconize (5fbd1ea) and Photobooth (f1b030d). A booth installed from an older release gets it from `tools/friend_camera_turn/install.py` until its next release.

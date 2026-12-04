@@ -3,6 +3,8 @@
 
     python tools/friend_camera_turn/install.py [--remove]
 
+Reconize has the choice built in (their 5fbd1ea) and so does the booth's source
+(their f1b030d); this is for a booth installed from an older release.
 It copies mice-camera-turn.js beside the page and adds one <script> line to its
 index.html. The first index.html is kept in <MICE>/.local/backup. The booth's
 page is its built copy (their git does not track it), so a rebuild drops the
@@ -18,7 +20,6 @@ ROOT = HERE.parents[1]
 SCRIPT = "mice-camera-turn.js"
 LINE = '<script src="/%s"></script>' % SCRIPT
 APPS = {   # name: (index.html, folder served at "/"), beside the MICE folder
-    "reconize": ("Face_Regonize/frontend/index.html", "Face_Regonize/frontend/public"),
     "photobooth": ("Photobooth/Main/app/frontend/dist/index.html", "Photobooth/Main/app/frontend/dist"),
 }
 
