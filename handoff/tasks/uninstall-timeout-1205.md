@@ -5,15 +5,15 @@ Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
 Lease-until: 2026-12-05 05:34 +0700
 Status: doing
 Updated: 2026-12-05 04:49 +0700
-Branch: <branch, or main>
-Last commit: <sha>
+Branch: codex/uninstall-timeout-1205
+Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
 <the user's ask, in their words if possible>
 
 ## Doing now
-Run changed QC, then publish the timeout fix for GitHub full QC.
+PR #373 passed Windows and Quick QC. Diagnose and fix the failing Linux package setup in full-qc.yml before retrying CI.
 
 ## File status
 | File | Change | State | Verification | Commit |
