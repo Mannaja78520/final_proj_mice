@@ -47,6 +47,7 @@ def run(t):
         _pipeline(t, ovw, cfg)
         _loader(t, ovw)
         _listener(t, bench)
+        _no_clips(t, ovw, bench, cfg, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -293,3 +294,16 @@ def _listener(t, bench):
         t.ok(calls[-1][0] == "bar" and "ตู้มหัศจรรย์" in str(kw.get("initial_prompt"))
              and kw.get("beam_size") == int(shipped.cfg.get("stt", {}).get("beam") or 1) and kw.get("vad_filter"),
              "the bar is the CPU path as the Voice runs it (its prompt, beam and VAD)", repr(kw))
+
+def _no_clips(t, ovw, bench, cfg, tmp):
+    """NUC 2026-12-03: a broken audio decoder gave 0 clips and the verdict stuck for ever."""
+    book = ovw.Verdicts(tmp / "noclips.json")
+    keep = ovw.devices, bench.export, bench.clips
+    ovw.devices, bench.export, bench.clips = (lambda: DEVS), (lambda m, c: True), (lambda c: [])
+    try:
+        bench.measure(MID, cfg, book)
+    finally:
+        ovw.devices, bench.export, bench.clips = keep
+    row = book.get(MID) or {}
+    t.ok("choice" not in row and row.get("startedAt"),
+         "too few test clips is not a final verdict: measured again later", repr(row))

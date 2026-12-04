@@ -4,7 +4,15 @@
     python qc/run_qc.py              everything (browser checks included, ~2 min)
     python qc/run_qc.py --quick      skip the browser checks (~10 s)
     python qc/run_qc.py connection   only areas/files matching "connection"
+    python qc/run_qc.py --changed    only the checks this branch's changes need
+    python qc/run_qc.py --shard 2/8  one eighth of the suite, for CI (every check is in exactly one shard)
+    python qc/run_qc.py --windows-only   the checks CI leaves out of the Linux shards (qc_speed.json)
+    python qc/run_qc.py --pc-only        the checks that prove more on the user's PC than on any CI machine
     python qc/run_qc.py --list       what is covered today
+    python qc/run_qc.py --help       this text (runs nothing)
+
+Run a named or --changed set of small checks any time: it does not wait for another
+tree's full run (qc/lib/light_lane.py). Add --quiet for failures + one summary line.
 
 Nothing is registered by hand. Every `checks/check_*.py` is discovered, so
 covering a NEW part of the project means dropping a new file in `checks/` —
@@ -110,22 +118,26 @@ TIMING_FILE = CODE / "qc" / "last_timing.json"
 # last): git-ignored and not part of tree_fingerprint. qc/lib/check_pool.py.
 PROGRESS_FILE = CODE / "qc" / "last_progress.json"
 TIMING_SEED = QC / "data" / "qc_durations.json"
+CI_TIMING = QC / "data" / "ci_durations.json"      # seconds per check on GitHub's Linux machines (--shard)
 
 
 def load_durations():
     """{check stem: seconds} from the last run, else the seed, else empty."""
+    return {**_durations_in(TIMING_SEED), **_durations_in(TIMING_FILE)}      # the newer file wins
+
+
+def _durations_in(path):
     import json
     out = {}
-    for path in (TIMING_SEED, TIMING_FILE):          # the newer file wins
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return out
+    for stem, row in (data.get("checks") or {}).items():
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for stem, row in (data.get("checks") or {}).items():
-            try:
-                out[stem] = float(row["secs"] if isinstance(row, dict) else row)
-            except (TypeError, ValueError, KeyError):
-                pass
+            out[stem] = float(row["secs"] if isinstance(row, dict) else row)
+        except (TypeError, ValueError, KeyError):
+            pass
     return out
 
 
@@ -332,6 +344,99 @@ def _timing_report(timings, phases, wall, full_run, top=12):
             pass
 
 
+def _patterns(argv):
+    """The check names / areas asked for (the VALUE after --jobs is not one)."""
+    skip_next, pats = False, []
+    for a in argv:
+        if skip_next:
+            skip_next = False
+        elif a in ("--jobs", "--browsers", "--done-file", "--shard"):
+            skip_next = True
+        elif not a.startswith("-"):
+            pats.append(a.lower())
+    return pats
+
+
+_SCOPE = {}
+
+
+def _scope(argv):
+    """--changed as ("full"|"quick"|"checks"|"none", ...), worked out once per run."""
+    if "got" in _SCOPE:
+        return _SCOPE["got"]
+    import scope
+    # promote.py --only names the files being landed: scope those, not
+    # every difference the shared staging happens to carry (2026-09-17)
+    only = [x for x in (os.environ.get("MICE_QC_ONLY") or "").split("|") if x]
+    branch = None if only else scope.branch_changed(CODE)
+    if branch is not None:           # a git branch: the full suite runs once, at the merge
+        got = scope.decide_branch(CODE, branch)
+    elif F.LAYOUT.in_copy:
+        got = scope.decide(CODE, only or scope.changed(CODE, F.REAL))
+    else:
+        got = ("none", "--changed needs a git branch (origin/main fetched) or a working copy (.staging/<task>)")
+    _SCOPE["got"] = got
+    return got
+
+
+def _asked_for(f, mod, pats, exact):
+    if exact is not None and f.stem not in exact:
+        return False
+    return not pats or any(p in getattr(mod, "AREA", "?").lower() or p in f.stem.lower()
+                           or p in getattr(mod, "TITLE", f.stem).lower() for p in pats)
+
+
+def _shard_of(argv):
+    """`--shard 2/8` as (2, 8), or None."""
+    for i, a in enumerate(argv):
+        v = a.split("=", 1)[1] if a.startswith("--shard=") else argv[i + 1] if a == "--shard" and i + 1 < len(argv) else ""
+        if v:
+            k, n = (int(x) for x in v.split("/"))
+            if not 1 <= k <= n:
+                raise SystemExit("--shard needs k/n with 1 <= k <= n, not %s" % v)
+            return k, n
+    return None
+
+
+def shard(stems, k, n, durations, together):
+    """The stems of shard k of n. Group i of `together` (checks that need each other's output or the
+    same big package) is always in shard i; the rest go longest first into the emptiest shard, so
+    the machines finish together. Every stem lands in exactly one shard."""
+    load, out, left = [0.0] * n, [[] for _ in range(n)], set(stems)
+
+    def put(i, stem):
+        load[i] += durations.get(stem, 5.0)
+        out[i].append(stem)
+        left.discard(stem)
+    for i, group in enumerate(together or []):
+        for stem in sorted(set(group) & left):
+            put(i % n, stem)
+    for stem in sorted(left, key=lambda x: (-durations.get(x, 5.0), x)):
+        put(load.index(min(load)), stem)
+    return set(out[k - 1])
+
+
+LIGHT = [False]                      # this run holds a light slot, not the machine lock
+
+
+def _light_reason(argv):
+    """None when this run may use the light lane (qc/lib/light_lane.py), else why not."""
+    import light_lane
+    exact, pats = None, _patterns(argv)
+    if "--changed" in argv:
+        got = _scope(argv)
+        if got[0] != "checks":
+            return "not a set of named checks"
+        exact = set(got[1])
+    elif not pats:
+        return "not a set of named checks"
+    picked = [(f, m) for f, m, err in discover() if err is None and _asked_for(f, m, pats, exact)]
+    return light_lane.why_not(
+        [f.stem for f, _m in picked], {f.stem: f.read_text(encoding="utf-8", errors="replace") for f, _m in picked},
+        {f.stem for f, m in picked if getattr(m, "SLOW", False)},
+        SOLO | {f.stem for f, m in picked if getattr(m, "SOLO", False)}, load_durations(), SPEED.get("lightLane"))
+
+
 def main(argv):
     if "--rebuild-firmware" in argv:
         # pool children inherit the environment, not argv (qc/lib/fw_cache.py)
@@ -350,33 +455,19 @@ def main(argv):
     if "--serial" in argv:
         jobs = 1
     verbose = "-v" in argv or "--verbose" in argv
-    # The VALUE after --jobs is not a filter. Without this, `--jobs 8` looked
-    # for checks whose name contains "8" and ran none of them.
-    skip_next = False
-    pats = []
-    for a in argv:
-        if skip_next:
-            skip_next = False
-            continue
-        if a in ("--jobs", "--browsers"):
-            skip_next = True
-            continue
-        if not a.startswith("-"):
-            pats.append(a.lower())
+    if LIGHT[0]:
+        jobs = min(jobs, int(SPEED["lightLane"].get("jobs") or 3))
+    pats = _patterns(argv)
 
     # --changed: only the checks for what differs from the tree this one lands
     # in; the full suite when a core file or more than one system changed
     # (rules in qc/data/scope.json). Asked 2026-09-16.
     exact = None
     if "--changed" in argv:
-        import scope
-        if not F.LAYOUT.in_copy:
-            print("--changed needs a working copy (.staging/<task>) to compare with")
+        got = _scope(argv)
+        if got[0] == "none":
+            print(got[1])
             return 2
-        # promote.py --only names the files being landed: scope those, not
-        # every difference the shared staging happens to carry (2026-09-17)
-        only = [x for x in (os.environ.get("MICE_QC_ONLY") or "").split("|") if x]
-        got = scope.decide(CODE, only or scope.changed(CODE, F.REAL))
         print("%sSCOPE:%s %s -> %s" % (B, D, got[-1], got[0] if got[0] != "checks"
                                         else "%d checks" % len(got[1])), flush=True)
         if got[0] == "quick":
@@ -405,6 +496,8 @@ def main(argv):
         return 0
 
     try:                       # clear anything a killed run left behind
+        if LIGHT[0]:
+            raise RuntimeError("a light run opens no browser and leaves other runs' alone")
         import browser
         browser.sweep()
         # browsers whose runner is gone (or older than 6 h): 119 were still alive on the PC
@@ -428,7 +521,8 @@ def main(argv):
     except Exception as e:                            # noqa: BLE001
         print("%sgen_tables failed:%s %s" % (R, D, e))
 
-    full_run = not pats and not quick and exact is None
+    part = _shard_of(argv)
+    full_run = not pats and not quick and exact is None and part is None
     before_tree = None
     if full_run:
         print('Fingerprinting QC inputs...', flush=True)
@@ -440,17 +534,24 @@ def main(argv):
         if err:
             broken.append((f.stem, err))
             continue
-        area = getattr(mod, "AREA", "?")
         title = getattr(mod, "TITLE", f.stem)
-        if exact is not None and f.stem not in exact:
-            continue
-        if pats and not any(p in area.lower() or p in f.stem.lower()
-                            or p in title.lower() for p in pats):
+        if not _asked_for(f, mod, pats, exact):
             continue
         if quick and getattr(mod, "SLOW", False):
             skipped.append(title)
             continue
         wanted.append((f, mod))
+
+    win_only = set(SPEED.get("windowsOnly") or [])
+    for flag, key in (("--windows-only", "windowsOnly"), ("--pc-only", "pcOnly")):
+        if flag in argv:
+            full_run = False
+            wanted = [(f, m) for f, m in wanted if f.stem in (SPEED.get(key) or [])]
+    if part:
+        # the committed times, not this machine's last run: every machine must cut the same way
+        mine = shard([f.stem for f, _m in wanted if f.stem not in win_only], part[0], part[1],
+                     {**_durations_in(TIMING_SEED), **_durations_in(CI_TIMING)}, SPEED.get("shardTogether"))
+        wanted = [(f, m) for f, m in wanted if f.stem in mine]
 
     def report(f, mod, case_results, secs, crash, printed):
         """Print one check's block and count it. Same output, either path."""
@@ -711,7 +812,8 @@ def main(argv):
     elif RECEIPT.exists() and full_run:
         RECEIPT.unlink()          # this tree is not green any more
 
-    _timing_report(timings, phases, time.time() - t_all, full_run)
+    _timing_report(timings, phases, time.time() - t_all,
+                   full_run or bool(os.environ.get("CI")))       # each CI machine reports its own part
     if GOVERNOR:
         st = GOVERNOR.stats()
         peak = jobguard.job_peak_memory_gb()
@@ -799,17 +901,33 @@ def _run():
 
 
 def _take_run_lock(argv):
-    """One QC run at a time on this PC (qc/lib/runlock.py). Returns the lock
-    or None. Waits and says who holds it; --no-lock and --list skip it."""
+    """One heavy QC run at a time on this PC (qc/lib/runlock.py); small safe sets use
+    the light lane beside it. Waits and says who holds it; --no-lock and --list skip it."""
     if "--no-lock" in argv or "--list" in argv:
         return None
+    import light_lane
     import runlock
-    lock = runlock.RunLock(say=lambda m: print(m, file=sys.__stderr__, flush=True))
+    say = lambda m: print(m, file=sys.__stderr__, flush=True)      # noqa: E731
+    slots = int((SPEED.get("lightLane") or {}).get("slots") or 0)
+    if not runlock.inherited():
+        why = _light_reason(argv[1:])          # argv[0] is this script, not a check name
+        lock = light_lane.take(CODE, slots, say=say) if why is None else None
+        if lock:
+            LIGHT[0] = True
+            return lock
+        if why and runlock.holder():
+            say("QC: this set needs the machine to itself (%s)." % why)
+    lock = runlock.RunLock(say=say, tree=CODE)
     lock.acquire()
+    while lock.held and light_lane.tree_busy(CODE, light_lane.slot_paths(slots)):
+        time.sleep(0.5)              # a light run is still reading this same tree
     return lock
 
 
 if __name__ == "__main__":
+    if {"--help", "-h"} & set(sys.argv[1:]):     # it used to start the whole suite (2026-12-03)
+        print(__doc__)
+        sys.exit(0)
     # Before anything is started, so every child belongs to the job: the browsers die
     # with the runner even if it is killed hard (qc/lib/jobguard.py).
     _polite = polite.enabled()

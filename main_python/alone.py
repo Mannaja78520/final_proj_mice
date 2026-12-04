@@ -23,6 +23,7 @@ An app with `needs` (Reconize, Photobooth) is a friend's program: it runs by
 itself from its own folder, and this module says so instead of faking it.
 """
 import html
+import json
 
 import peers
 
@@ -103,6 +104,14 @@ class AloneMode:
             more = ("<p>%s</p><p class=\"tech\"><code>MiceHub.exe --alone %s</code></p>"
                     % (NOT_HERE + " " + HOW, html.escape(other["id"])))
         return PAGE % {"title": html.escape(other["name"]), "more": more}, 200
+
+    def way_back(self):
+        """For the page's head: this window has no hub behind it, so "← Hub" led
+        back to the same page. It shows only while a hub runs on this PC, and
+        goes there (user 2026-12-03). Added in front of /mice-ui.js."""
+        hub = peers.peers(app="hub", skip_port=self.port)
+        return ("window.MICE_ALONE=%s;\n" % json.dumps(
+            {"home": hub[0]["url"].rstrip("/") + "/" if hub else ""})).encode()
 
     # ------------------------------------------------------ the neighbours
     def announce(self):

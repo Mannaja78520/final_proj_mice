@@ -6,5 +6,7 @@
   "order": 30,
   "help": "all-jao",
   // listed only on a PC where this partner is installed (A51-2)
-  "needs": "all-jao"
+  "needs": "all-jao",
+  // made for visitors: on the play screen (/guest/) until somebody chooses there
+  "play": true
 }

@@ -1,0 +1,9 @@
+# What the QC checks import, for .github/workflows/full-qc.yml.
+pyserial
+requests
+numpy
+scipy
+pillow
+edge-tts
+psutil
+imageio-ffmpeg

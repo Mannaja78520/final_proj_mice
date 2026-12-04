@@ -1,0 +1,97 @@
+# Full QC on GitHub's machines (user 2026-12-04: make QC faster still). The suite is cut into
+# shards that run at the same time, so a PR's full QC does not wait for the user's PC and any number
+# of PRs are tested side by side. Every check is in exactly one shard (qc/run_qc.py --shard).
+name: Full QC
+on:
+  pull_request:
+  push:
+    branches: [main, 'batch/**']          # batch/**: tools/ci_qc.py, several PRs merged together
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-qc-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MICE_POLITE: "0"            # nobody is using these machines
+  PYTHONUTF8: "1"
+  MICE_QC_CHROME: /usr/bin/google-chrome
+  MUJOCO_GL: egl              # draw without a screen
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/qc-requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -q -r .github/qc-requirements.txt
+      # ffmpeg from pip, not apt: Ubuntu's mirror once held a shard for 19 minutes (run 47186979956)
+      - run: |
+          mkdir -p ~/bin && ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" ~/bin/ffmpeg
+          echo "$HOME/bin" >> "$GITHUB_PATH" && ~/bin/ffmpeg -version | head -1
+      - if: matrix.k == 2
+        run: |
+          for i in 1 2 3; do
+            sudo timeout -k 5 90 apt-get install -y -q --no-install-recommends libegl1 libgl1-mesa-dri && break
+          done
+          python -m pip install -q -r .github/qc-requirements-vision.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: npm ci --prefix tools
+      # Shard 1 always holds the firmware build and the checks that read its files, shard 2 the checks
+      # that need torch, MuJoCo or OpenCV (shardTogether in qc/data/qc_speed.json).
+      - if: matrix.k == 1
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini', 'firmware/src/**') }}
+          restore-keys: pio-
+      - if: matrix.k == 1
+        run: python -m pip install -q platformio
+      - run: python qc/run_qc.py --quiet --shard ${{ matrix.k }}/8 --jobs 4 --browsers 2
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-linux-${{ matrix.k }}
+          path: |
+            qc/last_run.log
+            qc/last_timing.json
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/qc-requirements.txt
+      - run: python -m pip install -q pyserial requests numpy psutil
+      - run: npm ci --prefix tools
+      - run: python qc/run_qc.py --quiet --windows-only --jobs 3 --browsers 2
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-windows
+          path: |
+            qc/last_run.log
+            qc/last_timing.json
+  full-qc:                       # one name that says: every check passed
+    needs: [linux, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.linux.result }}" = success && test "${{ needs.windows.result }}" = success

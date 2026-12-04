@@ -1,0 +1,12 @@
+{
+  "id": "cc3ac7121914",
+  "images": [],
+  "time": "2026-12-03T19:26:48.334Z",
+  "text": "STUDIO FREEZE {\"gapMs\":10646,\"playing\":false,\"live\":false,\"monitor\":false,\"auto\":false,\"usb\":false,\"wifi\":false,\"keys\":1,\"gpu\":{\"geometries\":24,\"textures\":0,\"programs\":3},\"heapMB\":7,\"longTasks\":[{\"ms\":10518,\"at\":165},{\"ms\":136,\"at\":10684}],\"slowCalls\":[{\"u\":\"/api/shows\",\"ms\":189,\"at\":10641},{\"u\":\"/api/list?kind=sequences\",\"ms\":190,\"at\":10641},{\"u\":\"/api/list?kind=projects\",\"ms\":191,\"at\":10640},{\"u\":\"/api/list?kind=models\",\"ms\":189,\"at\":10643},{\"u\":\"/api/list?kind=sequences\",\"ms\":190,\"at\":10642}]}",
+  "page": "studio",
+  "module": "",
+  "build": "",
+  "attachDiag": false,
+  "client": "127.0.0.1",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+}
