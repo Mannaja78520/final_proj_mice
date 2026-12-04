@@ -7,24 +7,47 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
+  - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
+  - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
+  - *Numbers:* tested against fakes only (check_full_test, 37 checks); not yet run on a real PC, the real pack or the real Drive download.
+  - *By:* 2026-12-04 04:54 claude - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos
 - Every chip of the laptop and the NUC compared: speed, memory and accuracy on the same faces — `app-faces`
   - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
   - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
   - *By:* 2026-12-04 02:09 claude - the scripts and the NUC runs, on the NUC → 2026-12-04 06:55 claude - the laptop runs, on the laptop → 2026-12-04 09:16 claude - speech on the RTX and the speech apps together, on the laptop
+- Choose how each camera is mounted; every app on the hub gets the upright picture — `hub`
+  - *Problem:* a camera mounted sideways gave every app a sideways picture.
+  - *Method:* the one reader turns it (0, 90, 180, 270), saved per PC.
+  - *By:* 2026-12-04 11:45 claude - Turn a sideways camera from its card; every app gets the upright picture
 
 **Improved**
 
+- Apps opened from the play screen show only a small Back to activities button — `web`
+  - *Problem:* the full top bar (name, status, Open in a new tab, language) covered the app for guests.
+  - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.
+  - *Numbers:* tested against fakes in a browser, not on a real TV.
+  - *By:* 2026-12-04 05:46 claude - Apps opened from the play screen show only a small Back to activities button
+- The full test shows how many percent is done, the step and the time left — `tools`
+  - *Problem:* the full test takes hours and gave no sign of how far it was; a run was stopped after 30 min still inside QC.
+  - *Method:* steps weighted by expected minutes; QC and the speed tests report parts done from their own logs; console line, PROGRESS.txt and progress.json.
+  - *By:* 2026-12-04 05:43 claude - The full test shows how many percent is done, the step and the time left
 - The full QC runs on GitHub in about 4 minutes and no longer needs the PC (#355) — `qc`
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
   - *Numbers:* 210 s wall with the firmware build cached, 555 s when the firmware changed (docs/experiments/experiment-records.md, 2026-12-04).
+- The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime — `install`
+  - *Problem:* the installer treated "AMD" or "Intel" as one thing, so an AMD processor with an NVIDIA card, or an Intel processor with a Radeon card, could get the wrong runtime.
+  - *Method:* the processor and the graphics are detected apart (config/gpu_vendors.json cpus + kindOrder); the graphics pick the kind, an Intel processor with built-in graphics or an NPU adds OpenVINO on top; new kind `amd-apu` for a Ryzen with Radeon built-in graphics only; old names still work.
+  - *Numbers:* 11 combinations checked against fakes (check_installer, 163 checks). AMD is not tested on real hardware.
+  - *By:* 2026-12-04 04:54 claude - The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime
 
 **Fixed**
 
 - Hub pages bring their own Thai letters, emoji and signs (#359) — `shared-web`
   - *Problem:* A browser that had just started sometimes froze a hub page 8-13 seconds while it asked Windows for a fallback font.
   - *Method:* The letters and signs travel with the page (tools/build_page_font.py, 69 KB), ready before the first text.
-  - *By:* 2026-12-04 11:50 claude - found the cause with browser traces, first version
+  - *By:* 2026-12-04 11:50 claude - found the cause with browser traces, first version → 2026-12-04 13:44 codex - Aligned Thai and sign metrics and updated the page-font regression checks
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
   - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).

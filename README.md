@@ -65,9 +65,17 @@ it asks nothing and installs only what that kind needs.
 | `nvidia` | GeForce or RTX card with 4 GB of video memory or more | `$env:MICE_PROFILE='nvidia'; ` |
 | `intel-nuc` | Intel Core Ultra mini PC or laptop with built-in graphics and NPU, no separate card (adds OpenVINO) | `$env:MICE_PROFILE='intel-nuc'; ` |
 | `amd` | Radeon card. **Not tested on real AMD hardware yet** | `$env:MICE_PROFILE='amd'; ` |
+| `amd-apu` | AMD Ryzen with Radeon built-in graphics, no separate card. **Not tested on real AMD hardware yet** | `$env:MICE_PROFILE='amd-apu'; ` |
 | `cpu` | Any other PC. Works everywhere, same quality, slower answers | `$env:MICE_PROFILE='cpu'; ` |
 
-Details, how to tell which kind you have, and how to change it later: [Choose your kind of PC](docs/install/choose-your-pc.md).
+The processor and the graphics card are looked at apart (AMD or Intel processor, NVIDIA, Radeon or built-in graphics), so an AMD processor with an NVIDIA card gets CUDA and an Intel processor with a Radeon card gets the AMD files plus OpenVINO.
+Details, the full table, how to tell which kind you have, and how to change it later: [Choose your kind of PC](docs/install/choose-your-pc.md).
+
+To test a PC after the install, one line runs the quality checks and measures every app on every chip (the secret face pack is passed as a zip path or chosen in a window): [Run the full test](docs/FULL_TEST.md).
+
+```powershell
+irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/test.ps1 | iex
+```
 
 ### Recommended hardware
 

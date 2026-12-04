@@ -28,21 +28,35 @@ def run(log, cmd, env=None, timeout=7200):
     return rc
 
 
+PARTS = {"done": 0, "total": 0}
+
+
+def part(log):
+    """One part finished (or skipped as already done): `PROGRESS done/total`, read by tools/fulltest/progress.py for the percent."""
+    PARTS["done"] += 1
+    say(log, "PROGRESS %d/%d" % (PARTS["done"], PARTS["total"]))
+
+
+def chips():
+    """The chips a face pair can use: APP (what Reconize does by itself) and every CPU, GPU, NPU OpenVINO sees."""
+    try:
+        import openvino as ov
+        found = ov.Core().available_devices
+    except ImportError:
+        found = []
+    return ["APP"] + [c for c in ("CPU", "GPU", "NPU") if any(d == c or d.startswith(c + ".") for d in found)]
+
+
 def faces(a, log):
     """The same pictures through every detect x recognise chip pair. APP = what Reconize does by itself."""
     py = Path(a.reconize) / ".venv" / "Scripts" / "python.exe"
     test = Path(a.facetest) / "facetest.py"
     results = Path(a.facetest).resolve() / "results"
     results.mkdir(exist_ok=True)
-    try:
-        import openvino as ov
-        found = ov.Core().available_devices
-    except ImportError:
-        found = []
-    chips = ["APP"] + [c for c in ("CPU", "GPU", "NPU") if any(d == c or d.startswith(c + ".") for d in found)]
+    chips_found = chips()
     got, base = {}, None
-    for det in chips:
-        for rec in chips:
+    for det in chips_found:
+        for rec in chips_found:
             name = "pair_%s_%s" % (det.replace("APP", "ORT"), rec.replace("APP", "ORT"))
             out = results / (name + ".json")
             if a.again or not out.is_file():
@@ -52,6 +66,7 @@ def faces(a, log):
                     env["MICE_FACE_OV"] = str(Path(a.mice).resolve() / "apps" / "faces")
                 # absolute paths: facetest changes into the backend folder
                 run(log, [str(py), str(test.resolve()), "run", str(Path(a.reconize).resolve()), str(out)], env, 3000)
+            part(log)
             if not out.is_file():
                 got["%s+%s" % (det, rec)] = {"error": "no result, see the log"}
                 continue
@@ -77,14 +92,19 @@ def main():
     a = ap.parse_args()
     log = HERE / ("run_all_%s.log" % a.label)
     env = {"BENCH_LABEL": a.label}
+    with_faces = bool(a.reconize and a.facetest)
+    PARTS["total"] = 2 + (len(chips()) ** 2 if with_faces else 0) + 1
+    say(log, "PROGRESS 0/%d" % PARTS["total"])
     for script, out, args in (("bench_all.py", "bench_%s.json", ["face", "stt", "llm"]), ("bench_res.py", "res_%s.json", [])):
         if a.again or not (HERE / (out % a.label)).is_file():
             say(log, "start " + script)
             run(log, [sys.executable, str(HERE / script), a.mice, *args], env)
-    if a.reconize and a.facetest:
+        part(log)
+    if with_faces:
         say(log, "start face pairs")
         faces(a, log)
     run(log, [sys.executable, str(HERE / "report.py")])
+    part(log)
     say(log, "ALL DONE")
 
 

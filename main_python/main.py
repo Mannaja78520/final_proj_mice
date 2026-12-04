@@ -265,7 +265,8 @@ def read_page_access():
     return {"ok": True,
             "openPages": list(cfg.get("openPages") or []),
             "needLogin": list(cfg.get("needLogin") or []),
-            "words": dict(cfg.get("words") or {})}
+            "words": dict(cfg.get("words") or {}),
+            "guestHeader": dict(cfg.get("guestHeader") or {})}
 
 
 # The outside programs the rig follows. One entry each in config/partners.json,

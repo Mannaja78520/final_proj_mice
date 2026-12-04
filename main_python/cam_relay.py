@@ -439,6 +439,26 @@ class FaceStreamChannel:
         return self.parent.retry_wait()
 
 
+# A camera mounted sideways: the one reader turns the picture, so every viewer
+# gets it upright (user 2026-12-04). Degrees clockwise -> ffmpeg filter.
+TURNS = {90: "transpose=1", 180: "hflip,vflip", 270: "transpose=2"}
+
+
+def turned(run, deg):
+    """`run` (an ffmpeg command) with every -vf output turned `deg` degrees."""
+    how = TURNS.get(deg)
+    if not how:
+        return list(run)
+    out = list(run)
+    spots = [i + 1 for i, a in enumerate(out[:-1]) if a == "-vf"]
+    for i in spots:
+        out[i] = "%s,%s" % (out[i], how)
+    if not spots:
+        at = len(out) - 1 - out[::-1].index("-f") if "-f" in out else len(out)
+        out[at:at] = ["-vf", how]
+    return out
+
+
 class PcCamRelay(CamRelay):
     """This PC's webcam, read by one program (`run`, ffmpeg on the PC) that
     writes JPEG after JPEG. Viewers are handled exactly as for a board."""
@@ -452,6 +472,7 @@ class PcCamRelay(CamRelay):
         self.face_stream = str(face_stream or "")
         self.face_channel = FaceStreamChannel(self) if self.face_stream else None
         self.uvc = uvc
+        self.turn = 0                  # degrees clockwise (cam_sources sets it)
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
@@ -550,7 +571,8 @@ class PcCamRelay(CamRelay):
             time.sleep(wait)
         self._apply_uvc_safe()
         stop = threading.Event()
-        cmd = list(self.run)
+        turn = self.turn
+        cmd = turned(self.run, turn)
         face_srv = None
         face_holder = {}
         if self.face_channel is not None:
@@ -582,6 +604,9 @@ class PcCamRelay(CamRelay):
                         idle_since = time.time()
                     elif time.time() - idle_since > IDLE_CLOSE:
                         return                 # nobody watching: let the webcam go
+                if self.turn != turn:
+                    self.fails = 0
+                    return                 # _pull starts it again, turned
                 chunk = proc.stdout.read1(65536)
                 if not chunk:
                     raise RuntimeError(self.GONE)

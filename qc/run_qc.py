@@ -847,6 +847,8 @@ class _Quiet:
 
     def write(self, text):
         self.log.write(text)
+        if "\n" in text:
+            self.log.flush()           # the full test reads this log for its percent (tools/fulltest/progress.py)
         self.buf += text
         while "\n" in self.buf:
             line, self.buf = self.buf.split("\n", 1)

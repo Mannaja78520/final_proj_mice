@@ -28,7 +28,7 @@ def run(t):
     gone = B.missing()
     t.ok(len(B.have()) > 50 and not gone, "every emoji on our pages is in mice-font.js",
          "run python tools/build_page_font.py; missing " + " ".join("U+%X" % c for c in sorted(gone)))
-    t.ok(not {0x2197, 0x2699, 0x25B6, 0x26A0} & B.have(), "arrows, gear, play and warning signs stay plain text signs")
+    t.ok({0x2197, 0x2699, 0x25B6, 0x26A0} <= B.have(), "arrows, gear, play and warning signs ship with the page")
 
     late = []
     pages = [p for top in ("main_python/web", "apps", "nong/main_python_set_nong/web")
@@ -48,7 +48,7 @@ def run(t):
     base, _main = F.start_hub()
     _c, css = F.get(base + "/mice.css")
     board = (F.CODE / "shared/web/mice.css").read_text(encoding="utf-8")
-    t.ok('--sans:"MICE Emoji"' in css and "MICE Emoji" not in board,
+    t.ok('--sans:"MICE Thai","MICE Emoji","MICE Signs","MICE Names",' in css and "MICE Emoji" not in board,
          "the hub's style asks for our emoji first; the board's copy does not know them")
     if not browser.available():
         return
