@@ -281,6 +281,11 @@
         f.allow = "camera *; microphone *; fullscreen *; autoplay *; clipboard-write *";
         document.body.appendChild(f);
         window.addEventListener("resize", Stage.fit);
+        const bar = document.querySelector("header.topbar");
+        if (bar && typeof ResizeObserver === "function") {
+          Stage._barObserver = new ResizeObserver(Stage.fit);
+          Stage._barObserver.observe(bar, {box: "border-box"});
+        }
       }
       f.title = title || "";
       f.src = url;
@@ -564,7 +569,11 @@
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
           return location.replace(p.home + location.pathname + "?from=guest");
-        const screen = new URL(url, location.href);
+        // The NUC's own Guest screen uses the booth's TV listener too. It renews the
+        // Guest credentials at entry, including when the browser has lost its device key.
+        const localScreen = p.home === location.origin && p.links.screen;
+        const destination = localScreen || url;
+        const screen = new URL(destination, location.href);
         if (!p.home && screen.pathname === "/tv" && screen.hostname !== location.hostname) {
           // A TV listener uses the Hub's IPv4 address. Keep the iframe same-site
           // so its browser can save the guest session even when entry used mDNS.
@@ -572,8 +581,8 @@
           hub.hostname = screen.hostname;
           return location.replace(hub.href);
         }
-        p.status.ready(p.name + " is running.", url);
-        Stage.show(url, p.name);
+        p.status.ready(p.name + " is running.", destination);
+        Stage.show(destination, p.name);
       } catch (err) {
         const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
         p.status.error(words, detail);
