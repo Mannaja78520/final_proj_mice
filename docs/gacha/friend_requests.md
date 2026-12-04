@@ -105,3 +105,6 @@ hub ของเราอยู่ที่ `http://<เครื่อง PC>:8
   (ตัวอย่าง `docs/gacha/items.sample.csv`, `people.sample.csv`)
 - Voice: คำตอบแบบไหนให้ของอะไร (ต่องานได้), เก็บว่าคนถามเรื่องอะไร + กราฟ + CSV
 - รายละเอียด API ทั้งหมด: `docs/gacha/README.md`
+
+## Reconize and Photobooth: turn a sideways camera (2026-12-04)
+Please add a "camera mounted sideways" choice (0 / 90 / 180 / 270) to your own camera setting. Until then MICE adds one script line to your page on the PC (`tools/friend_camera_turn/`, off until chosen); an update or rebuild removes it.
