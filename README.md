@@ -34,6 +34,12 @@ The first install takes about 20 to 40 minutes. Keep the window open. A window m
 or Python is installed: press **Yes**. If it stops or the internet drops, paste the same line again: it continues
 where it stopped and skips what is done. With no internet it says so in Thai and English and changes nothing.
 
+To remove MICE again, with everything the installer made (your own work is saved to Documents first):
+
+```powershell
+irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/uninstall.ps1 | iex
+```
+
 ### What gets installed
 
 | Step | What happens |

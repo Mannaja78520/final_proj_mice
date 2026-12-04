@@ -7,6 +7,10 @@
 - **Open the page:** **MICE Hub** opens it, or go to <http://localhost:8642>. There is only this one icon.
 - **Stop / Update:** buttons **Stop MICE** and **Update MICE** in the hub's **Settings** (on the PC where MICE runs; press twice). Or run the install line again: it repairs and updates,
   and keeps your projects, sequences, shows and passwords).
+- **Remove it:** double-click `Uninstall MICE.bat` in `C:\MICE`, or paste
+  `irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/uninstall.ps1 | iex` in PowerShell.
+  It lists what it will remove, saves your own work to `Documents\MICE-backup-<date>`, removes everything the installer
+  made and checks again that nothing is left ([details](../INSTALL.md)).
 - **Where it lives:** `C:\MICE` (the install line with `$env:MICE_ROOT='D:\MICE'` in front uses another folder).
   The program is in `C:\MICE\MICE_system`, the friend apps beside it.
 - **Hub login:** the hub asks for its admin login on first use; see the Help page, topic Accounts.
