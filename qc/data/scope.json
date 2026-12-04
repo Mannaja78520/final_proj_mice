@@ -23,6 +23,12 @@
   // header in docs/systems/ is current (A26-76). A --quick run includes it.
   "alwaysRun": ["check_systems"],
 
+  // `--changed` on a git branch adds up each changed system's checks and never runs the full
+  // suite: that runs once, at the merge (tools/batch_land.py). These always run there, and
+  // these records and generated pages pick no checks by name.
+  "alwaysRunInBranch": ["check_systems", "check_changelog", "check_root_tidy"],
+  "ignoreInBranch": ["docs/changelog/", "docs/CHANGELOG.md", "docs/systems/", "docs/experiments/", "handoff/", "HANDOFF.md"],
+
   // Changes here are never a system of their own and select nothing: the
   // plan, logs and notes. They cannot break a check.
   "ignore": ["docs/PLAN.html", "docs/plan_state.js", "docs/BRIDGE.md",

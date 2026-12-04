@@ -55,5 +55,35 @@
   "yieldMode": "none",
   "yieldTo": [],
   "yieldToInput": false,
-  "idleSeconds": 20
+  "idleSeconds": 20,
+
+  // --shard k/n: group 1 always runs in shard 1 (firmware build and the checks that read it), group 2 in shard 2
+  "shardTogether": [["check_build_split", "check_firmware_build", "check_flash", "check_flash_remote", "check_flash_confirm", "check_ota", "check_ota_only",
+                     "check_qemu_bus", "check_qemu_census", "check_qemu_firmware", "check_qemu_peripherals"],
+                    // shard 2 is the only one that installs torch, MuJoCo and OpenCV (45 s)
+                    ["check_nong_sim", "check_rl_compare", "check_robot_pose", "check_robot_pose_lab", "check_robot_pose_render"]],
+
+  // Checks that prove more on Windows than on Linux (job objects, PowerShell, Windows paths and fonts;
+  // measured 2026-12-04: fewer assertions or red on ubuntu-latest). CI runs these, and only these,
+  // on a Windows machine; every other check runs in one of the Linux shards (.github/workflows/full-qc.yml).
+  "windowsOnly": ["check_polite", "check_no_orphans", "check_studio_theme", "check_rc_watchdog", "check_pc_assistant_ensure", "check_voice_tail",
+                  "check_studio_header_row", "check_studio_open_settings", "check_alone_apps", "check_extensions"],
+
+  // Speech checks that need a voice installed in Windows: GitHub's machines have none, so part of them is
+  // skipped there (12 of 44 assertions). tools/ci_qc.py also runs these here while GitHub runs the rest.
+  "pcOnly": ["check_voice_guard", "check_voice_tts"],
+
+  // LIGHT LANE (qc/lib/light_lane.py, 2026-12-03). A run made only of small checks (no browser,
+  // no fixed port, writes only in its own tree) does not wait for another tree's full QC: it
+  // takes one of `slots` light slots with at most `jobs` workers. 0 slots = off.
+  "lightLane": {
+    "slots": 3,
+    "jobs": 3,
+    "maxCheckSecs": 10,
+    "maxTotalSecs": 90,
+    "unknownSecs": 5,                       // a check never timed yet
+    "heavyMarks": ["import browser", "import qemu_board", "pio run"],
+    "soloInOwnTree": ["check_systems"],     // SOLO only because it reads the tree; another tree is fine
+    "never": ["check_voice_helper", "check_qc_parallel", "check_parallel_runs", "check_run_lock", "check_sweep_keeps_live", "check_no_orphans", "check_hard_timeout", "check_dev_tools"]
+  }
 }

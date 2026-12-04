@@ -1,0 +1,299 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เลือกกิจกรรม — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<script src="/mice.js"></script>
+<script src="/mice-ui.js"></script>
+<style>
+  /* Full-screen touch-friendly launcher for visitors on a touchscreen TV. */
+  body.guest-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--txt);
+  }
+  .guest-lang { position: absolute; top: 12px; right: 16px; padding: 8px; font-size: 1rem; }
+  .guest-head {
+    text-align: center;
+    padding: clamp(20px, 4vh, 44px) 24px 12px;
+  }
+  .guest-head h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 3.6vw, 3rem);
+    letter-spacing: -0.01em;
+  }
+  .guest-head p {
+    margin: 8px 0 0;
+    color: var(--mut);
+    font-size: clamp(1rem, 1.6vw, 1.35rem);
+  }
+  .guest-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px clamp(16px, 4vw, 48px) 40px;
+  }
+  .guest-grid {
+    width: 100%;
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: clamp(16px, 2.4vw, 28px);
+  }
+  .guest-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    min-height: 240px;
+    padding: 28px 24px;
+    border-radius: 24px;
+    background: var(--card);
+    border: 2px solid var(--line);
+    color: var(--txt);
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .guest-card:hover,
+  .guest-card:focus-visible {
+    transform: translateY(-4px);
+    border-color: var(--acc);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+    outline: none;
+  }
+  .guest-card:active {
+    transform: scale(0.98);
+  }
+  .guest-pic {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    border-radius: 18px;
+  }
+  .guest-emoji {
+    font-size: 4rem;
+    line-height: 1;
+  }
+  .guest-name {
+    font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+    font-weight: 700;
+  }
+  .guest-blurb {
+    font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+    color: var(--mut);
+    max-width: 30ch;
+  }
+  .guest-cta {
+    margin-top: 6px;
+    padding: 12px 28px;
+    border-radius: 999px;
+    background: var(--acc);
+    color: var(--on-acc);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .guest-chip {
+    font-size: 0.9rem;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--mut);
+  }
+  .guest-empty {
+    text-align: center;
+    padding: 40px 24px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .guest-empty button {
+    margin-top: 16px;
+    padding: 12px 24px;
+    font-size: 1rem;
+  }
+</style>
+<body class="guest-page">
+
+<header class="guest-head">
+  <select id="guestLang" class="guest-lang" aria-label="Language">
+    <option value="th">ไทย</option><option value="en">English</option>
+    <option value="zh">中文</option><option value="ja">日本語</option>
+  </select>
+  <h1 data-w="title">เลือกกิจกรรมที่ต้องการเล่น</h1>
+  <p data-w="sub">แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย</p>
+</header>
+
+<main class="guest-wrap">
+  <div id="guestGrid" class="guest-grid" aria-live="polite" aria-busy="true">
+    <div class="guest-empty" data-w="loading">กำลังโหลดรายการกิจกรรม…</div>
+  </div>
+</main>
+
+<script>
+// Plain ES2017 for Chrome 93+ and touchscreen TV browsers.
+// The visitor picks the language here; the pick is the hub's own "mice.lang".
+const WORDS = {
+  th: {title: "เลือกกิจกรรมที่ต้องการเล่น", sub: "แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย",
+       loading: "กำลังโหลดรายการกิจกรรม…", play: "แตะเพื่อเข้าเล่น", thing: "กิจกรรม",
+       retry: "ลองอีกครั้ง", offline: "เชื่อมต่อระบบไม่ได้ กรุณาแตะลองอีกครั้ง",
+       empty: "ยังไม่มีกิจกรรมเปิดให้เล่น กรุณาติดต่อเจ้าหน้าที่", checking: "กำลังเช็กสัญญาณ…",
+       ready: "พร้อมเล่น", local: "พร้อมเล่น (ในร้าน)", "no-internet": "ตอนนี้ไม่มีอินเทอร์เน็ต",
+       "site-down": "เว็บกำลังอัปเดต", "not-running": "ยังไม่พร้อมใช้งาน"},
+  en: {title: "Pick something to play", sub: "Tap a card below to start",
+       loading: "Loading…", play: "Tap to play", thing: "Activity",
+       retry: "Try again", offline: "Cannot reach the system. Tap to try again.",
+       empty: "Nothing is open to play yet. Please ask the staff.", checking: "Checking the connection…",
+       ready: "Ready", local: "Ready (on site)", "no-internet": "No internet right now",
+       "site-down": "The site is updating", "not-running": "Not ready yet"},
+  zh: {title: "选择要玩的项目", sub: "点按下面的卡片即可开始",
+       loading: "正在加载…", play: "点按开始", thing: "活动",
+       retry: "再试一次", offline: "无法连接系统，请点按重试。",
+       empty: "还没有开放的项目，请联系工作人员。", checking: "正在检查网络…",
+       ready: "可以玩", local: "可以玩（本场地）", "no-internet": "目前没有网络",
+       "site-down": "网站正在更新", "not-running": "尚未准备好"},
+  ja: {title: "遊ぶものを選んでください", sub: "下のカードをタッチすると始まります",
+       loading: "読み込み中…", play: "タッチして遊ぶ", thing: "アクティビティ",
+       retry: "もう一度", offline: "システムに接続できません。タッチしてもう一度お試しください。",
+       empty: "まだ遊べるものがありません。スタッフにお声がけください。", checking: "接続を確認中…",
+       ready: "遊べます", local: "遊べます（会場内）", "no-internet": "インターネットに接続していません",
+       "site-down": "サイト更新中です", "not-running": "準備中です"}
+};
+function guestLangNow() {
+  try { const v = localStorage.getItem("mice.lang"); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
+}
+const LANG = guestLangNow();
+const T = WORDS[LANG];
+document.documentElement.lang = LANG;
+document.querySelectorAll("[data-w]").forEach(function (el) { el.textContent = T[el.dataset.w]; });
+const picker = document.getElementById("guestLang");
+picker.value = LANG;
+picker.onchange = function () {
+  try { localStorage.setItem("mice.lang", picker.value); } catch (e) { return; }
+  location.reload();
+};
+class GuestLauncher {
+  constructor(gridId) {
+    this.grid = document.getElementById(gridId);
+    this.lastKey = "";
+    this.timer = null;
+  }
+  destination(app) {
+    if (!app || typeof app.path !== "string" || !app.path.trim()) return "";
+    var url = new URL(app.path, location.href);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    if (url.origin === location.origin) url.searchParams.set("from", "guest");
+    return url.href;
+  }
+  card(app) {
+    var href = this.destination(app);
+    var a = document.createElement("a");
+    a.className = "guest-card";
+    a.href = href || "#";
+    var img = (typeof app.image === "string" && /^\/[A-Za-z0-9_\/.-]+$/.test(app.image)) ? app.image : "";
+    if (img) {
+      var pic = document.createElement("img");
+      pic.className = "guest-pic";
+      pic.src = img;
+      pic.alt = "";
+      pic.width = 96;
+      pic.height = 96;
+      a.appendChild(pic);
+    } else {
+      var em = document.createElement("span");
+      em.className = "guest-emoji";
+      em.setAttribute("aria-hidden", "true");
+      em.textContent = app.icon || "✨";
+      a.appendChild(em);
+    }
+    var nm = document.createElement("span");
+    nm.className = "guest-name";
+    nm.textContent = app.name || app.id || T.thing;
+    a.appendChild(nm);
+    if (app.blurb) {
+      var bl = document.createElement("span");
+      bl.className = "guest-blurb";
+      bl.textContent = app.blurb;
+      a.appendChild(bl);
+    }
+    if (app.web) {
+      var chip = document.createElement("span");
+      chip.className = "guest-chip";
+      chip.textContent = app.needs_internet ? T.checking : T.ready;
+      a.appendChild(chip);
+      this.checkWeb(app, chip);
+    }
+    var cta = document.createElement("span");
+    cta.className = "guest-cta";
+    cta.textContent = T.play;
+    a.appendChild(cta);
+    return a;
+  }
+  async checkWeb(app, chip) {
+    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
+    var st = ans.ok && ans.data ? ans.data.state : "";
+    if (Object.prototype.hasOwnProperty.call(T, st)) chip.textContent = T[st];
+  }
+  showMessage(text, retry) {
+    this.lastKey = "";        // the cards are gone: the next good answer must draw them again
+    var box = document.createElement("div");
+    box.className = "guest-empty";
+    var p = document.createElement("p");
+    p.textContent = text;
+    box.appendChild(p);
+    if (retry) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "primary";
+      btn.textContent = T.retry;
+      var self = this;
+      btn.onclick = function () { self.load(true); };
+      box.appendChild(btn);
+    }
+    this.grid.replaceChildren(box);
+    this.grid.setAttribute("aria-busy", "false");
+  }
+  async load(force) {
+    var res = await Mice.Api.get("/api/apps?view=guest");
+    if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
+      this.showMessage(T.offline, true);
+      var again = this;
+      clearTimeout(this.soon);
+      this.soon = setTimeout(function () { again.load(false); }, 5000);   // nobody has to touch the TV after a hub restart
+      return;
+    }
+    var apps = res.data.apps;
+    var key = JSON.stringify(apps.map(function (x) { return [x.id, x.name, x.path]; }));
+    if (!force && key === this.lastKey) return;
+    this.lastKey = key;
+    if (!apps.length) {
+      this.showMessage(T.empty, true);
+      return;
+    }
+    var self = this;
+    this.grid.replaceChildren.apply(this.grid, apps.map(function (a) { return self.card(a); }));
+    this.grid.setAttribute("aria-busy", "false");
+  }
+  start() {
+    var self = this;
+    this.load(true);
+    window.addEventListener("focus", function () { self.load(false); });
+    this.timer = setInterval(function () { if (!document.hidden) self.load(false); }, 30000);
+  }
+}
+
+var guestLauncher = new GuestLauncher("guestGrid");
+window.guestLauncher = guestLauncher;
+guestLauncher.start();
+</script>

@@ -1335,6 +1335,7 @@
   "Open PowerShell, paste the line below and press Enter. Or open the MICE folder (normally C:\\Mice) and double-click Uninstall MICE.": "เปิด PowerShell วางบรรทัดข้างล่างแล้วกด Enter หรือเปิดโฟลเดอร์ MICE (ปกติคือ C:\\Mice) แล้วดับเบิลคลิก Uninstall MICE",
   "It shows a list first. Type YES to remove MICE. Type ALL to also remove Git, Python and the Visual C++ Runtime, if MICE installed them. Press only Enter to cancel.": "มันแสดงรายการก่อน พิมพ์ YES เพื่อลบ MICE พิมพ์ ALL เพื่อลบ Git, Python และ Visual C++ Runtime ด้วย ถ้า MICE เป็นคนลง กด Enter เฉยๆ เพื่อยกเลิก",
   "Your own work (shows, settings, photos, the face database) is copied to a MICE-backup folder in Documents first. If that copy fails, nothing is removed. The copy also holds the system passwords, so do not pass it on.": "งานของคุณ (โชว์ การตั้งค่า รูป ฐานข้อมูลใบหน้า) ถูกคัดลอกไปที่โฟลเดอร์ MICE-backup ใน Documents ก่อน ถ้าคัดลอกไม่สำเร็จจะไม่ลบอะไรเลย ในนั้นมีรหัสผ่านของระบบด้วย อย่าส่งต่อ",
-  "At the end it looks again and tells you if anything is left. Things that were on the PC before MICE stay.": "ตอนจบมันตรวจซ้ำและบอกว่ามีอะไรเหลือไหม ของที่อยู่ในเครื่องก่อนลง MICE ยังอยู่ครบ"
+  "At the end it looks again and tells you if anything is left. Things that were on the PC before MICE stay.": "ตอนจบมันตรวจซ้ำและบอกว่ามีอะไรเหลือไหม ของที่อยู่ในเครื่องก่อนลง MICE ยังอยู่ครบ",
+    "Lab Test": "ทดสอบในแล็บ"
  }
 }
