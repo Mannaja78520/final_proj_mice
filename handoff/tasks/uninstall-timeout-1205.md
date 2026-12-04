@@ -1,9 +1,9 @@
 # Bound the wait for a stuck Windows uninstaller
 
 Owner: codex:01a24301
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
+Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
+Lease-until: 2026-12-05 05:34 +0700
+Status: doing
 Updated: 2026-12-05 04:49 +0700
 Branch: <branch, or main>
 Last commit: <sha>
