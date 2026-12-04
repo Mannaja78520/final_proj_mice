@@ -641,8 +641,8 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             if app.get("adapter") == "photobooth-apoe":
                 remote = self.sh([git, "-C", str(folder), "remote", "get-url", "origin"], env=env)
-                old_urls = {"https://github.com/Kittifirst/Photobooth-APOE.git",
-                            "git@github.com:Kittifirst/Photobooth-APOE.git"}
+                old_urls = {"https://github.com/Mannaja78520/Photobooth-APOE.git",
+                            "git@github.com:Mannaja78520/Photobooth-APOE.git"}
                 if remote.ok and remote.out.strip() in old_urls:
                     for args in (["fetch", app["repo"], "main"], ["merge", "--ff-only", "FETCH_HEAD"],
                                  ["remote", "set-url", "origin", app["repo"]]):
