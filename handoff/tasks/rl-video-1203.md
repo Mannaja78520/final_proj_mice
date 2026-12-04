@@ -135,6 +135,8 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 
 - Clip 0 paired CPU/CUDA audit: 8/8 same outcome type, 6/8 same normalized transcript. Listen first at approximate video 15.18–30.17 s and 30.17–45.17 s where text differs. Private clip-00-cpu-cuda-overlap.json.
 
+- 10:40 follow-up: Diagnostic pose agreement by common video clock: 227/423 angles available in at least two views were within a 20-degree screening threshold. By song: CMU 58/105, Come 57/107, Entaneer 63/113, La Phuping 49/98. Do not treat this as calibrated 3D or as a validated training reference. Local report links both the pose visual and five Voice listening samples. The current agent runtime cannot listen to the clips, so keep real FAQ literals unverified. An isolated real-audio replay with an empty FAQ timed out on its first cold request; guarded retry PID 51104 uses the same registered VAD/Whisper route and a longer bounded request. Check its index and worker evidence before retrying. A successful empty-FAQ test covers abstention only, not the verified FAQ positive case.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
