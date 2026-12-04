@@ -541,6 +541,18 @@
       if (where) where.textContent = "booth " + p.url("open") + " · admin " + p.url("admin") +
                                      " · folder " + (links.folder || "");
       if (Visitor.on()) return this.visit();
+      if (new URLSearchParams(location.search).get("enter") === "admin") {
+        p.status.loading("Opening admin…");
+        try {
+          // A hidden card can still have a running booth and a bookmarked Admin URL.
+          const where = await p.running() ? p.url("open") : await p.ensure();
+          location.replace(await p.door("admin", where));
+        } catch (err) {
+          const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
+          p.status.error(words, detail);
+        }
+        return;
+      }
       await p.check();
     }
     async visit() {

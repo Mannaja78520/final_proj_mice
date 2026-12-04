@@ -80,6 +80,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
 - Keep Guest navigation scoped to the visitor screen — `hub`
   - *By:* 2026-12-04 15:57 codex - Keep Guest navigation scoped to the visitor screen
+- Open bookmarked Photo Booth Admin pages through Hub pairing (#371) — `hub`
+  - *By:* 2026-12-04 16:32 codex - Open bookmarked Photo Booth Admin pages through Hub pairing
 - Every AI gets the same rules in the folder above the repo too, and Gemini cannot push to main or skip QC (#355) — `tools`
   - *Problem:* Gemini and Codex open the folder above mice_system, where no working rules file was loaded, so Gemini pushed to main and jumped the QC queue.
   - *Method:* the installer, git hooks and the start-of-task command write the rule set from main into that folder; a changed rule rebuilds every rule file in the same commit and a hand edit is refused; Antigravity hooks deny a push to main, --no-verify and --no-lock.
