@@ -44,7 +44,7 @@
             "-i", "video={device}", "-vf", "fps=10",
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"],
     "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
-    "profileJob": "face_stream",
+    "profileJob": "shared_capture",
     // Opt-in high-res / ROI face stream from the SAME single ffmpeg process
     // (default false = behaviour unchanged). Set enabled=true to capture at
     // profileJob (realtime_face) and emit preview on stdout + face stream on

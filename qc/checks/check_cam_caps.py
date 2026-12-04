@@ -188,8 +188,10 @@ def run(t):
 
     brio_run, _ = cam_relay.build_pc_run(pc_cfg, brio, caps=caps)
     i_idx = brio_run.index("-i")
-    t.ok(brio_run[i_idx - 6:i_idx] == ["-vcodec", "mjpeg", "-video_size", "1920x1080", "-framerate", "30"],
+    t.ok(brio_run[i_idx - 6:i_idx] == ["-vcodec", "mjpeg", "-video_size", "3840x2160", "-framerate", "15"],
          "pcCamera run injects chosen mode args right before -i", brio_run)
+    t.eq(caps.plan(laptop, job="shared_capture").mode.size_str, "1280x720",
+         "shared 4K profile falls back on webcams without higher-resolution MJPEG")
     vf_idx = brio_run.index("-vf")
     t.eq(brio_run[vf_idx + 1], "fps=10",
          "shared camera output does not shrink the selected mode")
@@ -241,6 +243,8 @@ def run(t):
     fs_dev = cam_caps.CameraDevice(name="Logitech BRIO", usb_id="046d:085e")
     t.eq((fs_real.plan(fs_dev, job="face_stream").mode.size_str, fs_real.plan(fs_dev, job="face_stream").mode.codec),
          ("1920x1080", "mjpeg"), "real BRIO face_stream = 1080p MJPEG")
+    t.eq(fs_real.plan(fs_dev, job="shared_capture").mode.size_str, "3840x2160",
+         "recorded BRIO 4K capability is selected by the shared capture profile")
     t.eq(fs_real.plan(fs_dev, job="face_stream").ffmpeg_input_args,
          ("-vcodec", "mjpeg", "-video_size", "1920x1080", "-framerate", "30"), "real BRIO face_stream is 1080p at 30 fps")
     t.eq(caps.plan(laptop, job="face_stream").mode.size_str, "1280x720",
