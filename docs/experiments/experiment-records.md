@@ -2762,3 +2762,11 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - First word of an answer, warm: 0.03 s, whole answer 0.16 s (NUC 0.12 and 1.77).
 - The first try of this run hung after the row "CUDA int8_float16" and kept the PC's QC queue locked from about 07:45 to 09:08; the second had a 15-minute limit. "similarity 0.0" in the laptop's file means there were no reference words to compare with, not wrong words: accuracy of hearing was not compared between the PCs.
 - Verdict: speech belongs on the RTX on the laptop (2.8 times the iGPU), faces on iGPU + NPU; the long tail of a voice answer when everything talks at once is there on both PCs.
+
+## 2026-12-04 NUC after restart: entry check, APOE port move, real camera
+- Setup: NUC, main 25ba9148, main Hub on 8642 after a restart, one Logitech BRIO on USB.
+- APOE adapter (`tools/installer/apoe.py`) applied to the NUC checkout; Photobooth APOE 7 of 7 ways (spare Hub, before the restart).
+- Entry check on the main Hub, no admin or phone ways: 50 of 52. `all-jao typed` ERR_NETWORK_CHANGED, 1 of 1 on rerun. `photobooth guest` 404 /api/booth/frames (no event made).
+- `tools/cam_day.py`: 1 of 1 camera, 26258 bytes, 0.03 s. Two viewers of the live stream, 30 s: 301 frames each, all different, 10.0 fps.
+- Reconize face engine log: `applied det GPU rec NPU` at 11:22.
+- Verdict: camera works. The picture is turned 90 degrees (camera mounting). Not run: face registration and recognition (needs a person), photo booth capture, ESP32-CAM, phone.
