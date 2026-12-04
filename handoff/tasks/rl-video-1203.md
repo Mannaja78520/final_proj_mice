@@ -139,6 +139,8 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 
 - 10:56 baseline replay: MuJoCo headless on the actual archived YAML+rig for Come and Cheer and Entaneer the First (one simulated robot, default lag factor 1). Both completed, zero reported collisions and zero added playback time. Come 169.28 s / worst follow 16.04 deg and Entaneer 190.56 s / 14.98 deg. Raw baseline receipts are in private voice-isolated/archive-baseline-sim; retain the same simulator and settings for comparison. No new policy, motion validation or hardware run.
 
+- 11:11 scalar RL pilot: trained tabular Q-learning on diagnostic elbow angle segments with each song held out in turn. 53 held-out samples total. MAE direct tracking vs RL: CMU 4.24/3.807, Come 2.234/4.234, Entaneer 1.719/3.668, La Phuping 1.776/2.352 degrees. RL beat direct tracking only on the small CMU slice. Private pose-elbow-rl-pilot.json records geometry scope, comparator and learned command traces. This controller runs in a scalar model, with no retargeted robot or full-song temporal comparison. Do not substitute this test for the release requirements.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
