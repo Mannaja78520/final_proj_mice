@@ -9,7 +9,7 @@ Works on a brand-new PC even when Face_Regonize's database has 0 registered peop
 (uses insightface's bundled multi-face test photo 't1' in 4 camera-like variants).
 If a candidate (NPU / GPU.0) matches baseline accuracy (cosine >= 0.98, faces within
 tolerance) and is at least as fast as baseline, writes .local/face/face_openvino.json
-so partner_launch passes MICE_FACE_OV and Reconize uses it automatically. Otherwise
+so partner_launch passes MICE_FACE_OV; Reconize uses it only if its engine has the OpenVINO hook. Otherwise
 saves use=null so Reconize stays on its default CPU/CUDA path.
 """
 import argparse
@@ -139,6 +139,17 @@ def _measure(app, frames, runs=3):
     return {"p50": round(p50, 1), "p95": round(p95, 1), "faces": total_faces, "outputs": outputs}
 
 
+STEPS = ["detection", "recognition"]      # what the friend's engine runs, nothing more
+
+
+def pick(passing, tie):
+    """passing = (free rank, p50 ms, ...). Fastest wins; within `tie` of it the one freeing most.
+
+    Rank alone chose the NPU for detection on the 155H, where the iGPU is 8x faster at it."""
+    best = min(p[1] for p in passing)
+    return min((p for p in passing if p[1] <= best * (1.0 + tie)), key=lambda p: (p[0], p[1]))
+
+
 def _worker(root, friend):
     import numpy as np
     import onnxruntime as ort
@@ -173,7 +184,7 @@ def _worker(root, friend):
     frames = _variants(get_image("t1"))
     bar_name = "ort_cuda" if has_cuda else "ort_cpu"
     bar_prov = ["CUDAExecutionProvider", "CPUExecutionProvider"] if has_cuda else ["CPUExecutionProvider"]
-    bar_app = FaceAnalysis(name="buffalo_l", providers=bar_prov)
+    bar_app = FaceAnalysis(name="buffalo_l", providers=bar_prov, allowed_modules=STEPS)
     bar_app.prepare(ctx_id=0 if has_cuda else -1, det_size=(320, 320))
     bar = _measure(bar_app, frames)
 
@@ -191,7 +202,7 @@ def _worker(root, friend):
     for name, det_dev, rec_dev in cands:
         prev_force = os.environ.get("FACE_OV_FORCE")
         try:
-            app = FaceAnalysis(name="buffalo_l", providers=["CPUExecutionProvider"])
+            app = FaceAnalysis(name="buffalo_l", providers=["CPUExecutionProvider"], allowed_modules=STEPS)
             app.prepare(ctx_id=-1, det_size=(320, 320))
             os.environ["FACE_OV_FORCE"] = "det=%s,rec=%s" % (det_dev, rec_dev)
             if not ov_session.apply(app, det_size=(320, 320)):
@@ -220,8 +231,7 @@ def _worker(root, friend):
                 os.environ["FACE_OV_FORCE"] = prev_force
 
     if passing:
-        passing.sort()
-        _, p50, name, det_dev, rec_dev = passing[0]
+        _, p50, name, det_dev, rec_dev = pick(passing, float(cfg.get("stageTie", 0.1)))
         use = {"det": det_dev, "rec": rec_dev}
         reason = "OpenVINO %s (det=%s, rec=%s) passed: %.1f ms vs %s %.1f ms" % (name, det_dev, rec_dev, p50, bar_name, bar["p50"])
     else:

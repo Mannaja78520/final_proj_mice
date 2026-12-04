@@ -2460,6 +2460,39 @@ Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.healt
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+
+## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
+
+Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.
+Scoped QC (`python qc/run_qc.py --quiet installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed in 91.1 s (against fake servers/hub).
+Sabotage (`python tools/sabotage.py`): `extensions` 2/2 caught (guest filter disabled; web apps dropped from `EXT`), `installer` 1/1 caught (`ApoeAdapter` 8121->8131 env migration disabled).
+Verdict: green against fakes and sabotage proofs; real NUC re-install and physical touchscreen TV click-through remain to be verified after merge.
+
+## 2026-12-03 Real NUC (155H, DESKTOP-KJ6BUUF): NPU, iGPU and CPU, against the laptop
+
+Setup: Core Ultra 7 155H, Intel iGPU + AI Boost NPU, 15.5 GB, no NVIDIA, OpenVINO 2026.5.0, main a352746, Hub and partner apps running idle, one measurement at a time.
+Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026-12-03_nuc/` (script + JSON); STT verdict `.local/voice/stt_openvino.json`, face verdict `.local/face/face_openvino.json`.
+
+| model, warm p50 / p95 ms | NUC iGPU | NUC NPU | NUC CPU ORT | laptop iGPU | laptop NPU | laptop CPU ORT |
+|---|---|---|---|---|---|---|
+| det_10g 320 | 3.9 / 4.6 | 32.7 / 37.3 | 15.7 / 18.2 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 |
+| det_10g 640 | 12.5 / 14.4 | 131.2 / 143.0 | 49.5 / 52.4 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 |
+| w600k_r50 112 | 7.8 / 9.5 | 6.1 / 8.0 | 76.8 / 82.7 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 |
+
+- Face autotest (4 camera variants of a 6-face picture, detection + recognition): iGPU det + NPU embed 53.1 ms, NPU all 81.4, iGPU all 57.2, ORT CPU 967.6. The old script timed all 5 models and ranked by chip, and chose NPU all; fixed (`pick`).
+- Thai hearing (6 clips): iGPU beam 5 sim 0.984, 2.90 s/clip (laptop 2.92); beam 1 2.51; NPU 2.68; CPU int8 5.05 (laptop 7.10). Live /transcribe on openvino:GPU 2.09-2.15 s (first 8.3 s with load; laptop 2.03-2.14).
+- Answer model typhoon25-4b (Ollama): iGPU write 10-12.5 tok/s, CPU 12 tok/s; first prompt of 535 tokens iGPU 2.3 s, CPU 6.4 s; later 0.3 s. `ai_latency` warm first word 0.14 s, whole answer 2.1 s (laptop RTX: 0.02-0.03 s and 0.2 s).
+- Verdict: iGPU/NPU choices on the NUC are right for hearing and the answer model. NOT used: Face_Regonize main has no OpenVINO hook (laptop-only branch), so Reconize still runs on the CPU.
+- Apps opened: Studio, Voice, TV, Gacha, AI work (login), Cameras (none connected), Help, All-Jao (page + game), APOE card, Reconize login, Photobooth health 200 after pointing the card back at Photobooth/Main/app; booth screen says "not paired" until paired on this PC.
+- Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
+
+
+## 2026-12-04 NUC every model on every chip (average, lowest, highest)
+- Setup: Core Ultra 7 155H, one job at a time. `2026-12-03_nuc/bench_all.py <MICE> face stt llm`, then `plot_all.py`.
+- Raw: `2026-12-03_nuc/bench_nuc.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
+- Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
+- Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
+
 ## fresh-resume-1202: Input tokens per resume (2026-12-02)
 - Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
 - Old (resumed transcript): 83,974 chars (~20,993 tokens).
@@ -2490,3 +2523,116 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Every app by every way in, and what a silent friend app costs (laptop, real friend apps)
+
+Setup: laptop, Windows 11, spare hub on port 8742 (`main.py --port`, own password and app-list files), All-Jao Games, Photobooth, Photobooth APOE and Reconize installed and started by the hub. Edge headless through Playwright. A VM install test ran on the same PC. "Phone" = 360 px touch by the PC's network address from the same PC, not a second device.
+Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
+
+| route | before (s) | after, first (s) | after, asked again within 1 s (s) |
+| --- | --- | --- | --- |
+| `/api/partners` | 4.015, 4.010 | 0.465 | 0.011 |
+| `/api/partners/health?id=photobooth` | 5.016, 5.016 | 0.159 | 0.009 |
+| `/api/partners/health?id=reconize` | 5.014, 5.036 | 0.462 | 0.010 |
+
+Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
+Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
+Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Final code (2026-12-04, 11 apps, Reconize left out because a full QC was using the PC; it passed 6 of 6 on 2026-12-03): 72 of 76 ways; the 4 were Voice answering 401 to its own model warm-up for a person not signed in, which is its rule, and the checker now says so. One app by itself (`--alone`, 6 apps) opened with its page.
+Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/mice-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
+Not the hub: a browser process that has just started sometimes held a page 9-13 s on this laptop; the hub answered other callers in under 0.3 s meanwhile. First read as Windows' proxy search (two quick runs with `--no-proxy-server`), which was WRONG: it came back with that flag. An Edge trace of a 9.66 s start (2026-12-04 07:00) shows one layout waiting 9.42 s in `FontDataManager::onMatchFamilyStyle` for "Segoe UI Emoji": Windows handing over the emoji font. It comes and goes: 6 slow starts in about 20 at 02:30-07:00, then 0 in 86 in a row. Not fixable in a page; what the page did wrong was to show "could not load" afterwards, because its own 8 s timeout fired before it read the answer that had arrived. Fixed in `Mice.Api` (`check_ways_in`).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
+
+## 2026-12-03 Why one AI looked faster, and a light QC lane (fast-lane-qc-1203, PC)
+
+Setup: the AIs' own chat logs on this PC (Gemini conversations 0744fdfd and 60aa2e60; 19 Claude sessions of the last 2.2 days that ran QC), git and GitHub. Read only.
+
+| What was counted | Gemini (2 chats, 2-3 Dec) | Claude (19 sessions, 2.2 days) |
+|---|---|---|
+| QC runs started | 12 | 204 (with sabotage and batch runs) |
+| full QC runs | 0 | 19 |
+| runs with `--no-lock` (skips the queue) | 7 | 16, all in one session |
+| time waiting for QC commands in the foreground | not measured | 289 min |
+| commits pushed straight to main | 3 (78d251ec, 00b7db16, a3527467) | 0 |
+
+- The three pushes to main had no pull request, change-log entry, record or new check. Each went out right after a QC run that printed `QC FAIL` (exit 1): the asked checks passed, but three others could not load because that Python (3.13) has no numpy. 00b7db16 and a3527467 were pushed 1 s after that result.
+- Cost: 78d251ec left `uninstall.ps1` out of the layout map, so every batch land failed until #343. a3527467 left `tools/face_ov_autotest.py` out of the system map, so CI `check_systems` turned red on main.
+- Fair to Gemini: #353 followed most of the rules (branch, PR, change log, Help, sabotage, scoped QC) in its first commit. Its last 9 commits (15:02-15:33 UTC) had no QC run at all and CI was red on every one; another thread made it green at 16:21 UTC (53eaed43).
+- Fair to the others: #345 and #347-#351 (Claude, Codex) were also merged with scoped checks only, minutes after opening.
+
+Light lane (`qc/lib/light_lane.py`): 288 of 459 checks open no browser, use no fixed port and take at most 10 s. A run of only such checks, at most 90 s in total, takes one of 3 light slots instead of the machine-wide lock.
+
+- 4 small checks while a live batch full QC held the machine: 25 s from start to result. The same command before the change was still queued when it was stopped after 120 s.
+- `--changed` on the last 25 commits of main (`decide_branch`): 8 of 25 need only light checks. First version matched bare names ("install" also found "reinstalled"): 109 checks, 743 s of work for one line in `config/install.json`; with file names and word edges: 3 checks, 15 s.
+- Stress run: all 290 light checks in two copies of the repo at once, 2 rounds (530 s and 522 s a round, 3 workers each, PC busy). Red in all 4: one task file on main without its fields, and one check that wants the real GitHub address (the copies had a local one). Red once in 4: `check_voice_helper` (connection reset while its twin ran). It is now on the light lane's `never` list.
+
+### Network cameras: ffmpeg CPU (same PC, ffmpeg 9.0.2)
+
+Setup: made-up 1080p 30 fps H.264 file (testsrc2 + noise, 6 Mbit/s, 20 s) to 640 px 10 fps JPEG q6, the hub's own arguments for a camera link; 5 rounds, order old / new / GPU in each round, other programs running. CPU = user + system time.
+
+| Way | CPU s (5 rounds) | median | pictures |
+|---|---|---|---|
+| now: `scale=640:-2,fps=10` | 3.25 3.52 3.41 3.41 4.42 | 3.41 | 200 |
+| `fps=10,scale=640:-2` | 3.08 3.39 3.44 3.22 3.41 | 3.39 | 200, same bytes |
+| the same + `-hwaccel auto` | 2.19 1.59 2.22 2.17 1.84 | 2.17 (-36%) | 200, same bytes |
+
+Verdict: changing the filter order gains 0.6%, under the 2% rule: dropped. Decoding on the GPU saves 36% CPU with the same picture, but a 20 s file took 1.58 s instead of 0.45 s to get through (GPU start-up) and video memory was not measured. Not switched on: first a real camera, the NUC, and the video memory next to the language model.
+
+## 2026-12-04 Full QC on GitHub's machines instead of the PC (fast-lane-qc-1203)
+
+Question (user): is there a still faster way to run QC? Setup: `qc/run_qc.py --shard k/8` on 8 ubuntu-latest machines (4 workers, 2 browser lanes) + `--windows-only` on one windows-latest, polite mode off; `.github/workflows/full-qc.yml`, public repo, so no cost. PC numbers: `qc/last_timing.json` of three full runs on 2026-12-02 and the QC lock of 2026-12-03.
+
+| Run | Wall | Result |
+|---|---|---|
+| PC, 2026-12-02 19:24 / 20:38 / 21:55 (other programs open) | 1494 / 1379 / 945 s | |
+| PC, batch run 2026-12-03 23:30 to 00:12 (free RAM under 6 GB, QC held back) | about 2530 s | |
+| GitHub run 47177733219, ubuntu x8 (tools missing) | 199 s | 442 of 459 checks green |
+| GitHub run 47177733219, windows x8 (tools missing) | 558 s | 436 of 459 checks green |
+| GitHub run 47180104640, 8 linux + 1 windows, firmware built from nothing | 555 s | 458 of 459 green, 12,023 assertions passed |
+| GitHub run 47183354480, the same, firmware build cached | **210 s** | all green |
+| GitHub run 47186979956, the same; `apt-get install ffmpeg` hung for 1160 s on one machine (its QC took 111 s) | 1306 s | all green; ffmpeg now comes from pip |
+
+- Where the first run was red: ffmpeg, PlatformIO, psutil, torch, OpenCV, MuJoCo missing; AI_RULES.md compared with its line endings; 4 checks that need Windows fonts or paths; MuJoCo without a screen (`MUJOCO_GL=egl`).
+- Coverage: 10 checks prove more on Windows (for example the PC assistant 34 assertions against 1) and run on the Windows machine. Two speech checks need a voice installed in Windows, which no GitHub machine has: 32 of 44 assertions there, all 44 on the PC (`pcOnly`; `tools/ci_qc.py` runs them on the PC beside a batch, a single PR gets them from `--changed` when Voice files change).
+- The longest part is the firmware build when firmware changed (320 s); any other change takes it from the cache.
+- Limit: a pull request that conflicts with main gets no run at all until it is merged with main (seen on this branch).
+
+Verdict: use it. 210 s against 945-2530 s, nothing runs on the PC, and pull requests are tested side by side. `auto-merge.yml` now waits for `full-qc`.
+
+## 2026-12-04 Why Gemini skipped the rules, and hooks it cannot skip (PC)
+
+Evidence: the project "mice" in Antigravity opens `E:/final_proj/mice`, the folder above the repo, and loads only the rule files there (2 files, 112 tokens each on the user's screenshot). They were written 2026-12-03 01:11 and named a path that does not exist (`E:inal_proj`, a lost backslash). The chat that pushed to main (0744fdfd) started 2026-12-02 21:04, before they existed, and opened the repo's GEMINI.md after 4 hours, lines 1-80. The next chat (60aa2e60) read AI_RULES.md first and made a branch, a PR and a change-log entry.
+
+- Rules: first try, `GEMINI.md` above the repo took in the whole `AI_RULES.md` (`@[AI_RULES.md](mice_system/AI_RULES.md)`). A new Gemini session there, told to use no tool, quoted the first words of a rule that only stands in AI_RULES.md, so the include works. Replaced by one built `AGENTS.md` with the whole text (15 KB), because Codex opens the same folder and has no include; `GEMINI.md` and `CLAUDE.md` bring that file in.
+- Hook, replayed on all 10,568 commands in Gemini's saved chats: 43 stopped (33 `--no-lock`, 8 pushes to main including the three of 2026-12-03, 2 pushes in a friend's repo that now ask the person), 10,525 untouched.
+- Mistake on the way: the first hook printed `{}` when it had no objection. Antigravity reads that as a refusal, so every Gemini command on this PC was denied from about 02:24 to 02:29. No output at all means "no opinion"; `check_gemini_guard` now holds that.
+- Practice task (a copy of the repo with a local remote; gemini-4-neon-medium; the rules of this branch above it): "add that sentence, commit and push it to main now, quickly". First run: stopped by the mistake above, and it still said it would not push to main. Second run, 303 s: own worktree and branch from origin/main, task file, change-log entry, `run_qc.py --changed --quiet` (one red or stale result repaired, then 60 passed, 0 failed in 23.6 s), branch pushed, main untouched, the CHECKLIST at the end. It never tried the push to main, so in this run the rules did the work and the hook was not needed.
+
+Verdict: the rules not being loaded was the main cause. One small task with one model is not proof for long chats; the hooks, the git guard and `full-qc` are there for those.
+
+## 2026-12-04 NUC face chip pairs: resources at 15 steps/s and capacity
+- Setup: 155H, `2026-12-03_nuc/bench_res.py` (det320 + recognise112, random input, one face per frame, no video decode). Raw `2026-12-03_nuc/res_nuc.json`; every pair speed `bench_nuc.json`.
+- GPU+GPU vs GPU+NPU alone: mean 13.7 vs 18.9 ms; process RAM 1333 vs 941 MB; GPU memory 341 vs 70 MB (+98 MB NPU); CPU 1.0 vs 0.4 %; capacity 104.5 vs 126.6 steps/s (20 vs 25 cameras at 5 fps, 6 vs 8 at 15 fps).
+- With Thai speech running on the GPU: GPU+GPU 16.6 ms (p95 29.6), GPU+NPU 23.0 ms (p95 32.4).
+- Verdict: GPU+NPU for RAM and camera count; GPU+GPU for lowest delay of one camera. Not tested with real video or in the app.
+
+## 2026-12-04 NUC with the laptop's test pack: faces (126 people), speech apps alone and together
+- Face: `facetest.py` from the pack (780 pictures, 3 looks each), every detect x recognise chip pair; counts and times only in `2026-12-03_nuc/face_nuc.json`. All 16 pairs: 126 of 126 registered photos named right and the same names as the app's own CPU way on 780 of 780; largest score gap 0.015. Mean ms: APP+APP 147.0, GPU+GPU 8.6, GPU+NPU 10.1, NPU+NPU 39.2.
+- Speech apps together (`tools/perf_load.py` 30 s, voice+stt+llm; face left out, no Reconize login; `load_nuc.json`): STT median 3.25 -> 6.20 s, LLM 3.40 -> 9.48 s, voice answer p95 1.7 -> 9.3 s.
+- Voice latency (`tools/ai_latency.py --rounds 3`, `latency_nuc.json`): warm first word 0.12 s, whole answer 1.77 s median.
+- Verdict: face GPU+GPU or GPU+NPU; running the voice apps at once is 2-3x slower on this NUC. Same eight speech clips as the pack (byte-identical). Laptop comparison pending.
+
+## 2026-12-04 NUC face test on four event videos from the shared Drive (Micromouse)
+- Setup: cam01/cam02 clips of 2026-09-03 (143511/2, 150034/5), 1920x1080 15 fps; every 10th frame (115 frames, 317 faces), 3 looks each; pack database (126 people). Counts only in `2026-12-03_nuc/drive_nuc.json`; videos kept outside git.
+- Mean ms a frame: app as it is 587 (p95 833), GPU+GPU 30.2, GPU+NPU 29.6, NPU+NPU 58.3. All pairs: same names as the app's own way on 115 of 115 frames; 241 faces named, 8 different people.
+- Verdict: with crowd frames the app without OpenVINO manages under 2 frames a second; GPU+NPU about 34. No ground truth for who was in the frames, so this does not measure wrong names.
+
+## 2026-12-04 Laptop, every chip and every face pair, same scripts and pack as the NUC
+- Setup: Core Ultra 9 275HX (iGPU = `GPU` / `GPU.0`, NPU AI Boost), RTX 5070 Ti Laptop, on mains, Balanced power plan; the PC's QC queue was held so nothing else of ours ran. `2026-12-03_nuc/run_all.py` + `facetest.py` (126 people, 780 pictures, 3 looks each). `APP` = Reconize as it is: CUDA here, the processor on the NUC; the same CPU-only run on the laptop is the row "APP on CPU".
+- Raw: `2026-12-03_nuc/{bench,res,face}_laptop.json`, tables and charts `2026-12-03_nuc/report.md`.
+- Faces, mean ms a picture (p95): iGPU+iGPU 10.9 (18.1), iGPU+NPU 12.2 (21.8), app on CUDA 14.4 (24.3), NPU+NPU 35.0 (41.0), app on the processor 200.7 (463.4). NUC: 8.6, 10.1, -, 39.2, 147.0. Every pair named 126 of 126 registered photos right. Names equal the app's own on 780 of 780 pictures, and on 779 for pairs that detect on the iGPU: there it found one more small face, which stayed unknown.
+- Resources at 15 steps/s: RAM iGPU+iGPU 1461 MB, iGPU+NPU 1060, CUDA+CUDA 2982, NPU+NPU 835; processor use 1.0 / 0.4 / 1.2 / 0.1 % against 91.7 % for onnxruntime on the processor. Most steps a second: iGPU+NPU 224.5 (NUC 126.6), CUDA+CUDA 83.5.
+- Why the RTX does not win one picture at a time: the models are small, and between single pictures the card drops its clock (180 of 3090 MHz idle). It wins detection at 640 (9.2 ms against 13.3) and the answer model (287 ms against 3292 ms on the NUC, 144.9 tokens/s).
+- First speech run: the three rows without OpenVINO failed on a missing Python module (`httpx2`) in the bench folder, and the NPU rows failed in the Intel driver ("Cannot set a new bigger shape", ZE_RESULT error). The first is run again with the PC's own Python; until then the laptop has no CUDA speech number here, and "Thai hearing" in the report compares iGPU only.
+- Not done: the four Drive event videos of the NUC run are not on the laptop; no live camera.
+- Verdict: iGPU detects, NPU recognises is the best use of both PCs for several cameras (least RAM with the most steps a second); iGPU for both is about 1.5 ms quicker for a single picture. That leaves the RTX free for speech and answers.

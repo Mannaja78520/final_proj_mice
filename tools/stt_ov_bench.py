@@ -228,7 +228,8 @@ def measure(mid, cfg, verdicts):
         return None
     paths = clips(cfg)
     if len(paths) < cfg.get("minClips", 5):
-        verdicts.put(mid, {"key": k, "choice": None, "why": "only %d test clips" % len(paths)})
+        # no "choice": the audio decoder may be mended by the next update (NUC 2026-12-03)
+        verdicts.put(mid, {"key": k, "startedAt": time.time(), "why": "only %d test clips" % len(paths)})
         return None
     reference, bar, extra = reference_and_bar(mid, lang, paths)
     tried = []

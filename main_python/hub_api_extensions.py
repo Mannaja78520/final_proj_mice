@@ -20,23 +20,28 @@ def bind(hub):
     _hub = hub
 
 
-def listing():
+def listing(include_found=False):
     """Every app the hub knows, with whether this PC shows it, plus the
-    partners and the folders that hold an app not added yet."""
+    partners and (when requested) the folders that hold an app not added yet."""
     ext = _hub.EXT
-    partners = _hub.read_partners().get("partners") or {}
-    shown = {a.get("id") for a in _hub.hub_apps()}
+    partners = ext.partners_here(_hub._partner_templates())
+    visible = _hub.hub_apps(partners=partners)
+    shown = {a.get("id") for a in visible}
+    st = ext.state()
+    guest = st.get("guest")
+    guest_set = {a.get("id") for a in ext.guest_apps(visible)}
     apps = [{"id": a.get("id"), "name": a.get("name"), "icon": a.get("icon"), "image": a.get("image"),
              "blurb": a.get("blurb"), "needs": a.get("needs") or "",
-             "shown": a.get("id") in shown, "added": bool(a.get("added"))}
+             "shown": a.get("id") in shown, "guest": a.get("id") in guest_set,
+             "web": bool(a.get("web")), "tech": bool(a.get("tech")), "added": bool(a.get("added"))}
             for a in _hub.hub_apps(everything=True)]
     outside = [{"id": k, "name": v.get("name") or k, "folder": v.get("folder") or "",
                 "installed": bool(v.get("installed")),
                 "update": bool(ext.update_command(k, v)[1])}
                for k, v in partners.items() if isinstance(v, dict)]
-    st = ext.state()
     return {"ok": True, "apps": apps, "partners": outside, "hidden": st["hidden"],
-            "added": st["added"], "found": ext.candidates()}
+            "guest": guest, "showMode": st["showMode"], "added": st["added"],
+            "found": ext.candidates() if include_found else []}
 
 
 def check_all():
@@ -66,12 +71,20 @@ class ExtensionRoutes:
         if not path.startswith("/api/extensions"):
             return NOT_MINE
         if path == "/api/extensions" and method == "GET":
-            return self.send_json(listing())
+            want_found = (q.get("found") or [""])[0] == "1"
+            return self.send_json(listing(include_found=want_found))
         refused = self.start_refused(method)       # POST, logged in or this PC
         if refused is not None:
             return refused
-        d = self._ext_body()
         ext = _hub.EXT
+        # In show mode the visitor's screen is often this PC itself, so "this
+        # PC" is no proof: changing the list (or the mode) needs a real login.
+        if (path == "/api/extensions/show" or ext.state()["showMode"]) and not self.logged_in():
+            self.drain()
+            return self.send_bytes(json.dumps(
+                {"ok": False, "need_login": True, "error": "log in first"}).encode(),
+                _hub.MIME[".json"], 401)
+        d = self._ext_body()
         try:
             if path == "/api/extensions/add":
                 got = ext.add(d.get("folder") or "")
@@ -81,6 +94,12 @@ class ExtensionRoutes:
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/restore":
                 ext.restore(d.get("id") or "")
+                return self.send_json({"ok": True, "list": listing()})
+            if path == "/api/extensions/show":
+                ext.set_show_mode(d.get("on") is True)
+                return self.send_json({"ok": True, "list": listing()})
+            if path == "/api/extensions/guest":
+                ext.set_guest(d.get("ids"))
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/update":
                 pid = d.get("id") or ""

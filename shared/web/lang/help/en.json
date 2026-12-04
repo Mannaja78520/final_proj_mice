@@ -1,6 +1,26 @@
 {
  "name": "en",
  "strings": {
+    "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "Apps on this PC: add, hide, update and choose for the visitor TV",
+    "แอปในเครื่องนี้": "Apps on this PC",
+    "เพิ่มแอป…": "Add app…",
+    "เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม": "to choose a new app folder. Each row has",
+    "ซ่อน": "Hide",
+    "ใส่กลับ": "Put back",
+    "เพื่อเลือกแอปที่แสดงใน Hub (รวมถึงแอปออนไลน์อย่าง A Place on earth และ Photobooth APOE) และมีช่องติ๊ก": "to choose which apps the Hub shows (online ones such as A Place on earth and Photobooth APOE too), and a tick box",
+    "จอ TV": "TV screen",
+    "เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน แล้วกด": "for only the apps visitors may open on the touch TV. Then press",
+    "เปิดหน้าจอผู้ร่วมงาน (TV) ↗": "Open the visitor screen (TV) ↗",
+    "เช็กอัปเดต": "Check for updates",
+    "เพื่อตรวจรุ่นใหม่": "to look for new versions",
+    "หน้าจอผู้ร่วมงานอยู่ที่": "The visitor screen is at",
+    "อ่านรายการจาก": "reads its list from",
+    "และบันทึกการเลือกไว้ใน": "and the choice is kept in",
+    "(ไม่เข้า git); เปลี่ยนรายการผ่าน": "(not in git); the list is changed with",
+    "; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย": ";a folder says which app it is with",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง ผู้จัดงานซ่อนเครื่องมือหลังบ้านจากหน้าจอผู้ร่วมงานได้ทันที ทำให้คนทั่วไปที่เดินเข้ามาหน้าจอ TV ทัชสกรีนเห็นเฉพาะกิจกรรมที่เปิดให้เล่น (เช่น เกม APOE หรือ Photobooth APOE) โดยไม่ต้องล็อกอิน และไม่ลบไฟล์ใด ๆ": "Each PC only has what was installed. Friend apps (Reconize, Photobooth, Photobooth APOE, All-Jao) get their own card. The organiser can hide back-office tools from the visitor screen at once, so walk-up visitors see only the activities open to them, without signing in. No file is deleted.",
+  "โหมดโชว์ลูกค้า:": "Show mode:",
+    "ติ๊กช่อง จอ TV ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ": "Tick TV screen for each app customers may play, then tick Customer show mode. Visitors see only the play screen and cannot open the management pages. The admin goes to the address /admin and signs in.",
   "ดูความคืบหน้างาน AI": "See AI work progress",
   "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "Sign in as a Hub administrator, then open AI work from Tools in a new tab.",
   "แต่ละงานแสดง AI ที่รับผิดชอบ สิ่งที่กำลังทำ และเวลาที่อัปเดตล่าสุด หน้านี้อ่านจากไฟล์ติดตามงานและโหลดข้อมูลใหม่ทุก 15 วินาที": "Each task shows its AI, current activity and time since the last update. This page reads the task handoffs and refreshes every 15 seconds.",
@@ -671,6 +691,12 @@
   "รายละเอียดทางเทคนิค: โปรไฟล์ความสามารถกล้องเก็บใน config/camera_profiles.json (อ่านโดย main_python/cam_caps.py) การอ่านกล้องอินฟราเรดอยู่ที่ main_python/cam_ir.py ค่าโหมดภาพถ่ายออฟไลน์เก็บใน config/photo_mode.json (main_python/photo_mode.py) และโหมดของแต่ละแอปเก็บใน config/app_modes.json": "Technical details: camera capability profiles live in config/camera_profiles.json (read by main_python/cam_caps.py), optional infrared reading is in main_python/cam_ir.py, offline photo mode settings live in config/photo_mode.json (main_python/photo_mode.py), and per-app modes live in config/app_modes.json.",
   "ระบบตรวจใบหน้าคนจริง (ป้องกันรูปถ่ายและหน้าจอมือถือ) จับคู่ภาพจากกล้องอินฟราเรดกับกล้องสีโดยอัตโนมัติตามกล้องแต่ละตัวและจำค่าไว้ให้เอง ปิดไว้เป็นค่าเริ่มต้นสำหรับทุกแอปเพื่อความไว และเปิดใช้ได้เฉพาะแอปหรือเฉพาะขั้นตอนลงทะเบียน เมื่อเครื่องไม่มีกล้องอินฟราเรดระบบจะข้ามอย่างเงียบ ๆ และไม่ขัดจังหวะการทำงาน": "Real-person liveness checking (against printed photos and phone screens) automatically aligns the infrared and colour cameras for each camera and remembers the alignment. It is off by default for every app to keep things fast, and can be enabled per app or during enrollment only. On PCs without an infrared camera it quietly skips itself without interrupting normal use.",
   "ชุดทดสอบในห้องแล็บเปิดได้จากทางลัด MICE Lab Test บนหน้าจอ หรือไฟล์ในโฟลเดอร์ launchers เมนูจะแสดงรายการทดสอบที่มีทั้งหมด และชุดทดสอบกล้องจะนำทางเป็นภาษาไทยทีละขั้นทั้งวัดระยะ 1–15 เมตร ทดสอบป้องกันภาพปลอม และทดสอบสภาพแสงย้อนแสงหรือแสงน้อย พร้อมตรวจความพร้อมก่อนเริ่ม หยุดแล้วทำต่อได้ และสรุปผลเป็นตารางกับกราฟเก็บไว้ในเครื่องเท่านั้น": "Lab tests open with one click from the MICE Lab Test desktop shortcut or the launchers folder. The menu lists every configured lab test, and the camera lab runner guides you step by step in plain language through 1–15 m range marks, anti-spoof checks, and backlight or dim-light tests, checking prerequisites first, allowing pause and resume, and saving summary tables and charts locally only.",
-  "รายละเอียดทางเทคนิค (ตรวจคนจริงและชุดทดสอบห้องแล็บ): ค่าตรวจคนจริงอยู่ที่ config/liveness.json (main_python/cam_liveness.py) ชุดทดสอบกล้องอยู่ที่ config/cam_lab.json (tools/cam_lab.py) และเมนูทดสอบห้องแล็บอยู่ที่ config/lab_tests.json (tools/lab_menu.py)": "Technical details (liveness and lab runner): liveness settings live in config/liveness.json (main_python/cam_liveness.py), the camera lab runner in config/cam_lab.json (tools/cam_lab.py), and the lab menu in config/lab_tests.json (tools/lab_menu.py)."
+  "รายละเอียดทางเทคนิค (ตรวจคนจริงและชุดทดสอบห้องแล็บ): ค่าตรวจคนจริงอยู่ที่ config/liveness.json (main_python/cam_liveness.py) ชุดทดสอบกล้องอยู่ที่ config/cam_lab.json (tools/cam_lab.py) และเมนูทดสอบห้องแล็บอยู่ที่ config/lab_tests.json (tools/lab_menu.py)": "Technical details (liveness and lab runner): liveness settings live in config/liveness.json (main_python/cam_liveness.py), the camera lab runner in config/cam_lab.json (tools/cam_lab.py), and the lab menu in config/lab_tests.json (tools/lab_menu.py).",
+    "ผู้ร่วมงานเข้าแอป:": "Visitors opening an app:",
+    "ถ้ายังไม่เคยเลือก จอ TV จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีปุ่มใหญ่ กลับหน้ากิจกรรม เสมอ แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง": "Until you choose, the TV shows only the games and photo booths. Every app opened from there has a big Back to activities button. An app that is not running starts by itself. The photo booths pair the screen by themselves on the PC that has the camera.",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง": "Each PC only has what was installed. Friend apps (Reconize, Photobooth, Photobooth APOE, All-Jao) get their own card. Technical tools such as",
+    "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "stay hidden until you turn on",
+    "แสดงรายละเอียดทางเทคนิค": "Show technical details",
+    "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": ". The organiser puts only the visitors' activities on the touch TV at once. No file is deleted."
  }
 }
