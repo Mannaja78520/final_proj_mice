@@ -209,6 +209,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- Codex simple tier uses a model the ChatGPT account supports (gpt-6.1-terra); no --tier now means the cheap tier — `tools`
+  - *Problem:* `--tier simple` for Codex named gpt-6.2-terra, which a ChatGPT account refuses ('model is not supported'), so every simple Codex dispatch failed; and the default tier was the expensive one.
+  - *Method:* simple = gpt-6.1-terra (low); dispatchers without --tier use the simple tier (user 2026-12-02); hard stays gpt-6.2-sol / gemini-4-neon-medium.
 - README: the NUC entry says 16 GB is enough — `docs`
   - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
   - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
