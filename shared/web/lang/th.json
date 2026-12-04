@@ -1,6 +1,4 @@
 {
-  "Open the guest link from Network on the TV. Choose a booth and enter the code from Test booth on the host PC. Photos use the host PC camera.": "เปิดลิงก์ผู้ร่วมงานจากแท็บเครือข่ายบน TV เลือกตู้ถ่ายรูป แล้วกรอกรหัสจากหน้าทดสอบถ่ายรูปบนเครื่องโฮสต์ ระบบใช้กล้องของเครื่องโฮสต์ถ่ายรูป",
-  "TV on the local network": "TV ในวง LAN",
  "name": "ไทย",
  "strings": {
     "Speech recognition": "รู้จำเสียงพูด",
