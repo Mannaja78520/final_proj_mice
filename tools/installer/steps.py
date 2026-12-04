@@ -563,6 +563,12 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
+    def update_installed_booth(self, app, git, folder, env):
+        updated = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
+        if not updated.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
+        self.build_friend_frontend(app, folder, env)
+
     def build_friend_frontend(self, app, folder, env):
         frontend = folder / "frontend"
         if not (frontend / "package-lock.json").is_file():
@@ -641,10 +647,7 @@ class FriendApps(Step):
         # Apps like Photobooth refuse to re-run first-install into an existing Main folder
         if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
             if app_folder != folder:
-                updated = self.sh([git, "-C", str(app_folder), "pull", "--ff-only"], env=env, timeout=300)
-                if not updated.ok:
-                    raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
-                self.build_friend_frontend(app, app_folder, env)
+                self.update_installed_booth(app, git, app_folder, env)
             elif app.get("adapter") == "photobooth-apoe":
                 self.build_friend_frontend(app, app_folder, env)
             if sha and not stamp.exists():
@@ -681,6 +684,10 @@ class FriendApps(Step):
                 c.manifest.add("folder", path=str(p))
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
+        # Preserve the friend's signed first-install baseline, then reach main
+        # before the installer exposes the new app in the Hub.
+        if app_folder != folder and (app_folder / ".git").exists():
+            self.update_installed_booth(app, git, app_folder, env)
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
         if app.get("machineUser"):
