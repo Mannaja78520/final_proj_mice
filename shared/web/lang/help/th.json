@@ -1,6 +1,8 @@
 {
  "name": "th",
  "strings": {
+    "Open the guest link from Network on the TV. Choose a booth and enter the code from Test booth on the host PC. Photos use the host PC camera.": "เปิดลิงก์ผู้ร่วมงานจากแท็บเครือข่ายบน TV เลือกตู้ถ่ายรูป แล้วกรอกรหัสจากหน้าทดสอบถ่ายรูปบนเครื่องโฮสต์ ระบบใช้กล้องของเครื่องโฮสต์ถ่ายรูป",
+    "TV on the local network": "TV ในวง LAN",
   "Open Network in the Hub. Connect your phone to the same WiFi and scan the QR code shown on your own Hub.": "เปิดแท็บเครือข่ายใน Hub ให้มือถืออยู่บน WiFi เดียวกัน แล้วสแกน QR ที่แสดงใน Hub ของคุณ",
   "Manage sign-ins": "จัดการการเข้าสู่ระบบ",
   "Set up user accounts and passwords for the Hub.": "ตั้งค่าบัญชีผู้ใช้และรหัสผ่านสำหรับ Hub",

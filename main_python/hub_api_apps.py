@@ -211,7 +211,7 @@ class AppRoutes:
             if not entry or not entry.get("pair"):
                 return self.send_json({"ok": False, "error": error or "this app needs no pairing"})
             if not _hub.is_self(self.client_address[0]):
-                screen = entry.get("screen") or ""
+                screen = (entry.get("screen") or "") if which == "open" else ""
                 return self.send_json({"ok": False, "only_here": True,
                                        "screen": screen if _hub.partner_launch.answers(screen) else "", "error":
                                        "This opens on the PC it runs on. Use that PC's screen."})

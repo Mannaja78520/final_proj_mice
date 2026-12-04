@@ -1,6 +1,8 @@
 {
  "name": "ja",
  "strings": {
+    "Open the guest link from Network on the TV. Choose a booth and enter the code from Test booth on the host PC. Photos use the host PC camera.": "テレビでネットワーク画面にあるゲスト用リンクを開きます。フォトブースを選び、ホスト PC のテスト撮影画面に表示されたコードを入力します。撮影にはホスト PC のカメラを使います。",
+    "TV on the local network": "同じ LAN 上のテレビ",
     "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "この PC のアプリ：追加・非表示・更新と来場者用 TV の選択",
     "แอปในเครื่องนี้": "この PC のアプリ",
     "เพิ่มแอป…": "アプリを追加…",

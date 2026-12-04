@@ -52,6 +52,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Update stopped the Hub before checking if Git could download the update, and friend app pull failures were skipped.
   - *Method:* Check the download before stopping the Hub, reopen on setup failure, and report apps that could not update.
   - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
+- Open both photo booths from the guest TV screen on the local network — `hub`
+  - *By:* 2026-12-04 13:43 codex - Open both photo booths from the guest TV screen on the local network
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
   - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).

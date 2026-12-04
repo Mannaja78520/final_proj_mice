@@ -1,6 +1,8 @@
 {
  "name": "zh",
  "strings": {
+    "Open the guest link from Network on the TV. Choose a booth and enter the code from Test booth on the host PC. Photos use the host PC camera.": "在电视上打开网络页面提供的访客链接。选择拍照亭，输入主机试拍页面提供的配对码。拍照使用主机的摄像头。",
+    "TV on the local network": "局域网电视",
     "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "本机应用：添加、隐藏、更新，并选择给访客电视",
     "แอปในเครื่องนี้": "本机应用",
     "เพิ่มแอป…": "添加应用…",
