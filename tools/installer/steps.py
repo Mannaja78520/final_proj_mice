@@ -563,12 +563,14 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
-    @staticmethod
-    def enable_booth_screen(path, port):
+    def enable_booth_screen(self, path, port):
         data = path.read_bytes()
         if not re.search(rb"(?m)^\s*(?:export\s+)?PHOTOBOOTH_SCREEN_PORT\s*=", data):
             with path.open("ab") as config:
                 config.write(f"\nPHOTOBOOTH_SCREEN_PORT={port}\n".encode("ascii"))
+        if not re.search(rb"(?m)^\s*(?:export\s+)?PHOTOBOOTH_HUB_URL\s*=", data):
+            with path.open("ab") as config:
+                config.write(f"\nPHOTOBOOTH_HUB_URL=http://127.0.0.1:{self.ctx.hub_port}\n".encode("ascii"))
 
     def prepare_apoe_screen(self, app, folder, env):
         root = folder / ".local" / "Main"
