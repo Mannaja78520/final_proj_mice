@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 11:27 +0700
-Lease-until: 2026-12-04 12:57 +0700
+Updated: 2026-12-04 12:51 +0700
+Lease-until: 2026-12-04 14:21 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
@@ -13,12 +13,17 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashes. Camera review remains pending listening. Retried the same matched cohort on Intel NPU under the QC lock at 10:26; it reached the host-RAM stop threshold again. Keep existing three-device matched receipts and the separate historical four-device comparison; avoid repeating the same compile without a lower-memory path. RL pose pilot completed 16 synced camera windows for four songs, 484 frames and zero invalid decoded timestamps; 189 frames had multiple detections. Reviewed the 16 annotated midpoint images, set lead-person seeds, and automatically tracked 476/484 frames (266 left-arm and 231 right-arm visible). This remains per-camera evidence. Next inspect ambiguous tracks and compare pose windows in their common clock before attempting fusion, training and simulated motion constraints. No real-audio verified FAQ or new trained policy yet.
+Resumed on the Windows laptop. Voice receipts 354/354 on all 30 clips, isolated empty FAQ replay completed. Known-answer FAQ requires verified speech; same-cohort NPU is still blocked by RAM. Simulated AI Watch QC 124/124; real dispatch and watcher activation pending. Entaneer local deterministic retarget is recorded in the experiment log and local report. The archived-pace slice has no contacts or added playback time, with closer target angles and larger maximum follow error. Next verify a full-sequence splice with the real Studio motion gates and compare the defect on the same clock; preserve the archived baseline. No new full-song validated motion or release-ready PR.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/rl-video-1203.md | task and continuation | doing | inventory and simulated checks | this checkpoint |
+| docs/systems/studio.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
+| docs/systems/motion-smooth.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
+| docs/systems/agents.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
+| docs/systems/hub-always-on.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
+| docs/experiments/experiment-records.md | localized Entaneer diagnostic | doing | private MuJoCo receipts and docs QC 326/0; full-sequence check pending | this checkpoint |
+| handoff/tasks/rl-video-1203.md | task and continuation | doing | handoff QC 226/0 | this checkpoint |
 | tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | 1843f2c1 |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | 1843f2c1 |
 | tools/limitwatch/brief.py | branch-aware task lookup and resume checks | doing | real worktree lookup passed; source/remote guards use fakes; QC not run | d28d437f |
@@ -58,6 +63,7 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 | _out/rl-video-1203/watcher-probe/queued-resume-probe.json | queued resume simulation | done | fake launcher reached without task or lease check | private |
 
 ## Facts found
+
 - E:/final_proj/mice/video/README.md: 30 clips; 4 songs, 6 short unknown; per-song audio, 23 Nov cameras not synchronized and labels are backgrounds.
 - handoff/tasks/rl-quality-playlist-1030.md: six prior deliverables and unresolved human/3D/beat and crossing limits; retain old baselines and checkpoints. Prior output requires actual rounded YAML and continuous limits checks before delivery.
 - Main checkout is dirty and behind origin; isolated worktree from origin/main preserves other work. AI_RULES.md absent both main and origin/main.
@@ -106,54 +112,34 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 - Watcher registry currently names `gemini-4-neon-high`, while config/ai_model_tiers.json hard tier names `gemini-4-neon-medium`; reconcile model routing to the existing single source before enabling real fallback. No global model settings were changed.
 - Read-only lookup against this Desktop conversation’s actual rollout found the named rl-video-1203 task in its correct worktree (1/1); no prompt or dispatch. Other transcript histories and status/activity verification remain unproven.
 - The old fallback checks were replaced by guarded three-AI fixture coverage per Dec 2 rules. Shared QC and sabotage still pending.
-
 - WIP watcher now records one explicit wait reason if a handoff lifecycle tracker is missing (fake check: 1 notice, 0 dispatch). No provider adapter, live watcher or shared QC run yet.
-
 - Production `.local/ai_active.lock` exists, untagged, tool codex, since 02:41:19 +0700 matching old job starts within ~1 s. This is correlation, not proof of release; left untouched. WIP correctly blocks unowned locks; design safe reconciliation before enabling.
-
 - Read-only fallback review: legacy check expects an unbound immediate job and dereferences None on the new path. Preserve ordered fallback, resets, full/small scope, exclusive editor and safe hand-back in equivalent guarded tests. WIP dispatcher uses ai_agents fallback_order (missing gemini_argon) and does not include ai_watch scope_small in the Gemini prompt; reconcile both before enabling. No QC run.
-
 - Dec 2 board/model-tier rules supersede the legacy November four-provider order for the guarded path. Standalone fake checks: fallback 16/16, lease 55/55. Stale events and cheap pings preserve a live limit, and Gemini hard model matches the tier config. No real watcher or shared QC run. Terra timing review prioritizes CMU 21:22 reference, La Phuping reference and both stairs/glass pairs; fixed windows alone cannot prove drift.
-
 - 72 paired listening windows prepared from existing offsets; 14 priority. See private paired-listening-review.csv. Queued watcher resumes now wait for a later confirmed reset; production not enabled.
-
 - Isolated replay_faq_audio.py prepared for manually verified clip cases; 9/9 response-verdict fakes. Pose pilot adapter rejects failed seeks, input changes and truncated extraction; records decoder timestamps separately. Syntax only, no model or RL run.
-
 - Codex daemon version probe could not connect to the absent control socket on this Windows PC. Desktop app-server is owned by ChatGPT and no provider bridge was enabled. Queued resume persists launching state before attempting a worker; ambiguous outcome blocks another worker. Standalone fakes: fallback 16/16, lease 57/57.
-
 - Long limits with a known reset can queue the same original conversation if handoff never occurs. A tracked reassignment supersedes that queued resume. Standalone fake coverage: fallback 18/18, lease 57/57; this does not establish production provider integration.
-
 - Camera diagnostic added 108 measured windows across 36 pairs; max local residual 0.10 s, some low peaks. Midpoint stills inspected 24/24; CMU 21:22 target dancer partially occluded in glass-wall view. Matching old audio independently rehashed for Come and Entaneer only; old R4 deliverable is MPC. No full-time sync or model run.
-
 - Old defect review: Entaneer raised-arm observation visible near the provisional song time; Come overhead appears at nearby repeated poses, not at the provisional exact event. Four single-frame CMU group tracking seeds recorded for review. No new RL scores.
-
 - Local-only progress page at results/rl-video-1203/index.html, entry from results/index.html and local catalog generator. 2/2 navigation links checked. No old result/bundle change. Scheduler updates the report when verified results change. Raw evidence/local media remain untracked.
-
 - Found archived Come Nov 7 pose observations for same four manifest filenames, 330 samples/camera at 15 Hz spanning nominal song 96–117.933 s. Current file fingerprints checked; archive did not save original source hashes. Reuse only as declared cached pilot after confirming identity/clocks; rear arm visibility is poor. See private come-pose-cache-preflight.json.
-
 - Independently reconstructed the saved Come replay clock slice and velocity/acceleration from all 1,101 archived 50 Hz motion samples; exact match to stored figures. This certifies archive consistency only.
-
 - Clip 0 paired CPU/CUDA audit: 8/8 same outcome type, 6/8 same normalized transcript. Listen first at approximate video 15.18–30.17 s and 30.17–45.17 s where text differs. Private clip-00-cpu-cuda-overlap.json.
-
 - 10:40 follow-up: Diagnostic pose agreement by common video clock: 227/423 angles available in at least two views were within a 20-degree screening threshold. By song: CMU 58/105, Come 57/107, Entaneer 63/113, La Phuping 49/98. Do not treat this as calibrated 3D or as a validated training reference. Local report links both the pose visual and five Voice listening samples. The current agent runtime cannot listen to the clips, so keep real FAQ literals unverified. An isolated real-audio replay with an empty FAQ timed out on its first cold request. The guarded retry exited 0: two real clip segments reached /ask and returned the expected controlled no-answer response; one returned no words and skipped /ask. The receipt records real WAV hashes. Matched known-answer and incomplete-speech tests still need manually verified reference utterances.
-
 - 10:56 baseline replay: MuJoCo headless on the actual archived YAML+rig for Come and Cheer and Entaneer the First (one simulated robot, default lag factor 1). Both completed, zero reported collisions and zero added playback time. Come 169.28 s / worst follow 16.04 deg and Entaneer 190.56 s / 14.98 deg. Raw baseline receipts are in private voice-isolated/archive-baseline-sim; retain the same simulator and settings for comparison. No new policy, motion validation or hardware run.
-
 - 11:11 scalar RL pilot: trained tabular Q-learning on diagnostic elbow angle segments with each song held out in turn. 53 held-out samples total. MAE direct tracking vs RL: CMU 4.24/3.807, Come 2.234/4.234, Entaneer 1.719/3.668, La Phuping 1.776/2.352 degrees. RL beat direct tracking only on the small CMU slice. Private pose-elbow-rl-pilot.json records geometry scope, comparator and learned command traces. This controller runs in a scalar model, with no retargeted robot or full-song temporal comparison. Do not substitute this test for the release requirements.
-
 - 11:26 guarded watcher QC: check_ai_watch, check_ai_watch_lease, check_ai_fallback and check_handoff_lease passed 124 assertions, 0 failed (6.3 seconds) in worktree using native QC lock and BRIDGE. The private focused-watcher-qc-20261204-1126-detail.log records the check set. This is simulated coverage, real provider activity/reservation and dispatch are pending. Watcher remains off. No model or worker chat launched. An earlier help probe unexpectedly started an owned broad QC run; stopped it and verified the worktree clean before focused QC.
-
 - 11:42 defect alignment follow-up: archived board-clock geometry verified at music 106.139 s for Come and 100.867 s for Entaneer. Extracted four additional aligned Entaneer views (121 frames) and visually selected the lead dancer at each midpoint. Two views with visible right arm gave 130.7/163.4 deg upper-arm elevation estimates around the prior defect; the old commanded robot geometry gave 95.3 deg. Camera estimate and source clock remain diagnostic. At the mapped Come time the new take shows a near-horizontal reach rather than the original overhead pose; do not use this mismatch as a scored comparison. Private overlay and measurement receipts are in the local report. No new full-motion comparison.
 
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
-1. Check for an existing waiter first; use actual verified CUDA MICE for the remaining recorded clips. Current first take command: private run_voice_batch.py --backend cuda --max-new 24 --budget-seconds 180 --queue-wait-seconds 10800 --clip-indices 4 5 6 7 --agent <owner> --conversation <ID>. Skip cache receipts on same fingerprint and keep earlier CPU results. First full take and short clips complete by receipt; proceed through remaining takes. Report matched-device results by exact common WAV hashes only. NPU needs host memory headroom before any further retry. Use independently checked text before declaring accuracy, and ask for clarification rather than auto-answering ambiguous or uncovered speech.
+1. Voice transcription is complete. Reuse the archived device receipts and only retry NPU with a measured lower-memory path.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
 3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
 4. Verify real watcher/provider activity and lifecycle before the old watcher may be enabled.
 
 ## Blocked
-- Shared QC leaves few free windows. Voice has 2/354 real speech segments, and PID 58388 is queued behind other QC runs as of 00:04. Do not start a duplicate or infer release. The active lease was intentionally kept for the running waiter; it revalidates the lease before model work. New RL training still pending.
 - AI Watch was OFF. Starting main watcher 2026-12-03 02:41 read expired historical limits and started two unwanted old resumes; stopped watcher and our spawned jobs. Logs _out/ai_watch/events.log and logs/codex-12030241-*.log. One failed app runtime provisioning. Check no collateral changes. Watcher remains OFF; task on task/rl-video-1203, not main, so fallback task discovery may miss it. PR #329 has merged; this task now owns separate WIP changes in its worktree. Desktop rollout metadata cwd is E:/final_proj/mice (not repo); validate long-handoff discovery and actual desktop resume before relying on it.
