@@ -10,7 +10,7 @@
 #   $env:MICE_ROOT = 'D:\MICE'        install folder (default C:\MICE)
 #   $env:MICE_BRANCH = 'main'         which version of the program
 #   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
-#   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, cpu, or auto (without it a person is asked,
+#   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu, or auto (without it a person is asked,
 #                                     with the PC's own kind suggested; nobody there = auto)
 & {
     $ErrorActionPreference = 'Stop'
