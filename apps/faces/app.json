@@ -1,5 +1,5 @@
 {
-  // The outside programs Mice follows. Reconize is the first, not a special
+  // The outside programs MICE follows. Reconize is the first, not a special
   // case: config/partners.json describes each one, so the next app is an entry
   // and no code (asked 2026-09-08).
   "name": "Reconize",

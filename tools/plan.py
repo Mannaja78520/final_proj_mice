@@ -57,7 +57,7 @@ ID = r"^[A-Z]\d+-\d+[a-z]?"
 
 # The pages this tool can drive. A third one is one line here.
 #   robot   docs/PLAN.html            the rig's own work, A1-A25
-#   system  docs/system_integral.html joining Mice to programs outside it
+#   system  docs/system_integral.html joining MICE to programs outside it
 PAGES = {"robot": "PLAN.html", "system": "system_integral.html"}
 
 
@@ -378,7 +378,7 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--page", default=None, choices=sorted(PAGES),
                     help="which plan page: robot (the rig) or system "
-                         "(joining Mice to outside programs). Left off, the "
+                         "(joining MICE to outside programs). Left off, the "
                          "page is worked out from the task id - and an id "
                          "both pages have is refused rather than guessed")
     ap.add_argument("action",

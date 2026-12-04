@@ -19,7 +19,7 @@ import registry  # noqa: E402
 
 def shortcut_specs(exe, out_dir, apps):
     """[(lnk path, target, arguments, working dir)] - pure, so QC can read it."""
-    return [(Path(out_dir) / ("Mice %s.lnk" % a["name"]), str(exe),
+    return [(Path(out_dir) / ("MICE %s.lnk" % a["name"]), str(exe),
              "--open %s" % a["id"], str(Path(exe).parent))
             for a in apps if a.get("show", True)]
 

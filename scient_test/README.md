@@ -1,4 +1,4 @@
-# scient_test — the experiment folder for the mice installation
+# scient_test — the experiment folder for the MICE installation
 
 Controlled tests for the two module types and the three control transports,
 written the way an experiment is written: every test names its **Independent

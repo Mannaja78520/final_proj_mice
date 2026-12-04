@@ -39,7 +39,7 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 
 - nothing
 
-## Checks that test it (22)
+## Checks that test it (23)
 
 - `check_ai_jobs`
 - `check_amp_kind`
@@ -57,6 +57,7 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `check_polite`
 - `check_promote_pipeline`
 - `check_rc_watchdog`
+- `check_rebrand`
 - `check_resource_policy`
 - `check_stale_build`
 - `check_stt_openvino`
@@ -64,4 +65,4 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `check_tools_list`
 - `check_ui_states`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_amp_kind check_faces_loopback check_gemini_guard check_hub_lifecycle check_installer check_light_lane check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_polite check_promote_pipeline check_rc_watchdog check_resource_policy check_stale_build check_stt_openvino check_themes check_tools_list check_ui_states`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_amp_kind check_faces_loopback check_gemini_guard check_hub_lifecycle check_installer check_light_lane check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_polite check_promote_pipeline check_rc_watchdog check_rebrand check_resource_policy check_stale_build check_stt_openvino check_themes check_tools_list check_ui_states`

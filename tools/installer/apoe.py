@@ -1,4 +1,4 @@
-"""Adapt the verified APOE checkout for a separate Mice installation."""
+"""Adapt the verified APOE checkout for a separate MICE installation."""
 import json
 from pathlib import Path
 

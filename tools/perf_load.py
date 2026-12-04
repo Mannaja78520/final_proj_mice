@@ -1,4 +1,4 @@
-"""Drive the Mice apps together and time each one: alone, then all at once.
+"""Drive the MICE apps together and time each one: alone, then all at once.
 
 Companion of perf_profile.py (which samples RAM/VRAM/CPU while this runs).
 Workloads are data in config/perf_load.json: add one = add a row. Read-only
