@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-04
 
+**New**
+
+- Every chip of the laptop and the NUC compared: speed, memory and accuracy on the same faces — `app-faces`
+  - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
+  - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
+  - *By:* 2026-12-04 02:09 claude - the scripts and the NUC runs, on the NUC → 2026-12-04 06:55 claude - the laptop runs, on the laptop
+
 **Improved**
 
 - The full QC runs on GitHub in about 4 minutes and no longer needs the PC (#355) — `qc`
@@ -14,6 +21,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
+  - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
+  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
+  - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
 - Every AI gets the same rules in the folder above the repo too, and Gemini cannot push to main or skip QC (#355) — `tools`
   - *Problem:* Gemini and Codex open the folder above mice_system, where no working rules file was loaded, so Gemini pushed to main and jumped the QC queue.
   - *Method:* the installer, git hooks and the start-of-task command write the rule set from main into that folder; a changed rule rebuilds every rule file in the same commit and a hand edit is refused; Antigravity hooks deny a push to main, --no-verify and --no-lock.

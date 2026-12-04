@@ -99,13 +99,14 @@ def face():
                 print(name, dev, "FAILED", str(e)[:200], flush=True)
     save("face_model_ms", got)
     save("face_failed", bad)
-    pairs = {}
-    for det in devs:
-        for rec in devs:
-            if ("detect 320", det) in step and ("recognise 112", rec) in step:
-                a, b = step[("detect 320", det)], step[("recognise 112", rec)]
-                pairs["%s + %s" % (det, rec)] = timed(lambda: (a(), b()), seconds=6)
-    save("face_step_ms", pairs)
+    for size, key in (("detect 320", "face_step_ms"), ("detect 640", "face_step640_ms")):
+        pairs = {}
+        for det in devs:
+            for rec in devs:
+                if (size, det) in step and ("recognise 112", rec) in step:
+                    a, b = step[(size, det)], step[("recognise 112", rec)]
+                    pairs["%s + %s" % (det, rec)] = timed(lambda: (a(), b()), seconds=6)
+        save(key, pairs)
 
 
 def stt():
