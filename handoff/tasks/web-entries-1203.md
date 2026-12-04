@@ -8,8 +8,11 @@ Updated: 2026-12-03 23:15 +0700
 Branch: claude/project-thread-4nyj2b
 Last commit: this checkpoint
 
+<<<<<<< HEAD
+=======
 Plan: -
 
+>>>>>>> origin/claude/project-thread-4nyj2b
 ## Goal
 User 2026-12-03: check what Gemini changed on the web, whether it is really fast, fix it, push it,
 let the NUC load it, and check that every app opens by every way in.

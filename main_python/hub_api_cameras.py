@@ -7,6 +7,7 @@
     POST /api/cameras/add            {name, kind, value}  (login)
     POST /api/cameras/remove         {id}                 (login)
     POST /api/cameras/face           {dev, on}            (login)
+    POST /api/cameras/turn           {dev, deg}           (login)
 
 Pictures are not here: any camera in the list is watched at
 /api/dev/cam.stream?dev=<dev> (live) and /api/dev/cam.jpg?dev=<dev> (one
@@ -65,7 +66,7 @@ class CamerasRoutes:
                 {"kind": k, "label": v.get("label", k), "hint": v.get("hint", ""),
                  "needs": v.get("needs", "")} for k, v in kinds.items()]})
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
-                                             "/api/cameras/face"):
+                                             "/api/cameras/face", "/api/cameras/turn"):
             return NOT_MINE
         try:
             d = json.loads(self.body().decode() or "{}")
@@ -86,5 +87,9 @@ class CamerasRoutes:
         dev = str(d.get("dev") or "")
         if not dev or len(dev) > 200:
             return self.send_err("which camera?")
+        if path == "/api/cameras/turn":
+            if not cam_sources.set_turn(dev, d.get("deg")):
+                return self.send_err("turn by 0, 90, 180 or 270")
+            return self.send_json({"ok": True})
         cam_sources.set_face(dev, bool(d.get("on")))
         return self.send_json({"ok": True})

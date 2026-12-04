@@ -2648,6 +2648,9 @@ Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
 Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
 Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
 Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
+
+
 Final code (2026-12-04, 11 apps, Reconize left out because a full QC was using the PC; it passed 6 of 6 on 2026-12-03): 72 of 76 ways; the 4 were Voice answering 401 to its own model warm-up for a person not signed in, which is its rule, and the checker now says so. One app by itself (`--alone`, 6 apps) opened with its page.
 Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/mice-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
 Not the hub: a browser process that has just started sometimes held a page 9-13 s on this laptop; the hub answered other callers in under 0.3 s meanwhile. First read as Windows' proxy search (two quick runs with `--no-proxy-server`), which was WRONG: it came back with that flag. An Edge trace of a 9.66 s start (2026-12-04 07:00) shows one layout waiting 9.42 s in `FontDataManager::onMatchFamilyStyle` for "Segoe UI Emoji": Windows handing over the emoji font. It comes and goes: 6 slow starts in about 20 at 02:30-07:00, then 0 in 86 in a row. Not fixable in a page; what the page did wrong was to show "could not load" afterwards, because its own 8 s timeout fired before it read the answer that had arrived. Fixed in `Mice.Api` (`check_ways_in`).
@@ -2737,6 +2740,11 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - Mean ms a frame: app as it is 587 (p95 833), GPU+GPU 30.2, GPU+NPU 29.6, NPU+NPU 58.3. All pairs: same names as the app's own way on 115 of 115 frames; 241 faces named, 8 different people.
 - Verdict: with crowd frames the app without OpenVINO manages under 2 frames a second; GPU+NPU about 34. No ground truth for who was in the frames, so this does not measure wrong names.
 
+## 2026-12-04 NUC: voice recognition on the NPU repeated, and inside use of the apps
+- Thai speech on the NPU (beam 1, 6 clips a run, own process): 4 of 4 runs finished (retry + 3 repeats). In the same-process all-chip benchmark it failed once of two (ZE_RESULT_ERROR). Not reliable enough to depend on yet.
+- Spare Hub from the branch, headless Edge, no robot or prize machine attached: All-Jao four games each start their action without script errors (wheel showed a prize); Gacha start/give/close answer "no machine found" (409 on dispense, expected); TV page opens, stop and greeting press, pose button stays disabled without a robot; Studio view buttons, add keyframe and sequence tab work.
+- Not covered: Photobooth beyond opening (needs an event made in its admin), Reconize admin (password unknown), anything with real hardware.
+
 ## 2026-12-04 Laptop, every chip and every face pair, same scripts and pack as the NUC
 - Setup: Core Ultra 9 275HX (iGPU = `GPU` / `GPU.0`, NPU AI Boost), RTX 5070 Ti Laptop, on mains, Balanced power plan; the PC's QC queue was held so nothing else of ours ran. `2026-12-03_nuc/run_all.py` + `facetest.py` (126 people, 780 pictures, 3 looks each). `APP` = Reconize as it is: CUDA here, the processor on the NUC; the same CPU-only run on the laptop is the row "APP on CPU".
 - Raw: `2026-12-03_nuc/{bench,res,face}_laptop.json`, tables and charts `2026-12-03_nuc/report.md`.
@@ -2755,6 +2763,13 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - The first try of this run hung after the row "CUDA int8_float16" and kept the PC's QC queue locked from about 07:45 to 09:08; the second had a 15-minute limit. "similarity 0.0" in the laptop's file means there were no reference words to compare with, not wrong words: accuracy of hearing was not compared between the PCs.
 - Verdict: speech belongs on the RTX on the laptop (2.8 times the iGPU), faces on iGPU + NPU; the long tail of a voice answer when everything talks at once is there on both PCs.
 
+## 2026-12-04 NUC after restart: entry check, APOE port move, real camera
+- Setup: NUC, main 25ba9148, main Hub on 8642 after a restart, one Logitech BRIO on USB.
+- APOE adapter (`tools/installer/apoe.py`) applied to the NUC checkout; Photobooth APOE 7 of 7 ways (spare Hub, before the restart).
+- Entry check on the main Hub, no admin or phone ways: 50 of 52. `all-jao typed` ERR_NETWORK_CHANGED, 1 of 1 on rerun. `photobooth guest` 404 /api/booth/frames (no event made).
+- `tools/cam_day.py`: 1 of 1 camera, 26258 bytes, 0.03 s. Two viewers of the live stream, 30 s: 301 frames each, all different, 10.0 fps.
+- Reconize face engine log: `applied det GPU rec NPU` at 11:22.
+- Verdict: camera works. The picture is turned 90 degrees (camera mounting). Not run: face registration and recognition (needs a person), photo booth capture, ESP32-CAM, phone.
 ## 2026-12-04 Split processor / graphics detection and the one-command full test (against fakes)
 - Setup: cloud Linux box, no real hardware; `qc/run_qc.py --quiet installer full_test` with fake probes, a fake downloader, a fake graphics reading, a fake Drive and fake command runner. Not a measurement of any PC.
 - Combinations checked (processor + graphics -> kind): Intel Core Ultra + NPU + NVIDIA 12 GB -> `nvidia` + OpenVINO layer; AMD Ryzen + NVIDIA -> `nvidia`; Intel + Radeon card -> `amd` + OpenVINO; AMD + Radeon card -> `amd`; Ryzen with Radeon built-in only -> `amd-apu`; AMD, no graphics -> `cpu`; Intel Core Ultra built-in + NPU -> `intel-nuc` (OpenVINO once); NVIDIA under 4 GB + Intel built-in -> `intel-nuc`. Old profile names `nvidia`, `amd`, `intel-nuc`, `cpu` unchanged.

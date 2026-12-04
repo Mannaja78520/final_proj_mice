@@ -7,8 +7,11 @@ Status: qc
 Branch: gemini/photobooth-apoe-guest-1203
 Last commit: this checkpoint
 
+<<<<<<< HEAD
+=======
 Plan: -
 
+>>>>>>> origin/claude/project-thread-4nyj2b
 ## Goal
 1. Properly separate Photobooth APOE on `main` (separate Hub card `apps/photobooth-apoe/`, separate partner `config/partners.json["photobooth-apoe"]`, separate ports 8131/8133 via `tools/installer/apoe.py`, plus NUC migration for PCs that already ran `00b7db16`).
 2. Allow selecting which tools show in the Hub (including web apps like APOE games) and which tools show on a dedicated touchscreen TV guest launcher (`/guest/`).

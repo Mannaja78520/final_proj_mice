@@ -66,6 +66,7 @@ def load():
         got = {}
     got.setdefault("sources", [])
     got.setdefault("face", [])
+    got.setdefault("turn", {})
     return got
 
 
@@ -169,6 +170,31 @@ def set_face(dev, on):
     return faces
 
 
+def set_turn(dev, deg):
+    """Keep how far this PC turns a camera's picture; a running reader restarts."""
+    if deg != 0 and deg not in cam_relay.TURNS:
+        return False
+    with _lock:
+        data = load()
+        data["turn"].pop(dev, None)
+        if deg:
+            data["turn"][dev] = deg
+        save(data)
+    with cam_relay.CamRelay._all_lock:
+        relay = cam_relay.CamRelay._all.get(dev)
+    if relay is not None:
+        relay.turn = deg
+    return True
+
+
+def _turn_of(dev, got):
+    """Set the saved turn on a reader (a face stream's turn is its parent's)."""
+    relay = got[0]
+    if relay is not None:
+        getattr(relay, "parent", relay).turn = load()["turn"].get(dev, 0)
+    return got
+
+
 # ------------------------------------------------------------ opening one
 def _expand(spec, link):
     run = []
@@ -191,7 +217,7 @@ def relay_for(dev, pc_cfg=None, stream=""):
         spec = (config().get("kinds") or {}).get(src["kind"]) if src else None
         if not src or not spec:
             return None, "no camera is added with that name"
-        return UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""
+        return _turn_of(dev, (UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""))
     return None, "not a camera the hub reads itself"
 
 
@@ -218,7 +244,7 @@ def _pc_or_peer(dev, pc_cfg, stream=""):
         _claims[dev] = (now, got)
     mine, owner = got
     if mine:
-        return cam_relay.pc_relay(pc_cfg, dev[3:], stream=stream)
+        return _turn_of(dev, cam_relay.pc_relay(pc_cfg, dev[3:], stream=stream))
     spec = (config().get("kinds") or {}).get("link")
     if not spec:
         return None, "another MICE program has this camera open"
@@ -254,7 +280,7 @@ def listing(boards, pc_names):
     def row(dev, name, kind, **more):
         d = {"dev": dev, "name": name, "kind": kind,
              "viewers": _viewers(dev), "face": dev in faces,
-             "live": True, "removable": False}
+             "live": True, "removable": False, "turn": data["turn"].get(dev, 0)}
         d.update(more)
         out.append(d)
 

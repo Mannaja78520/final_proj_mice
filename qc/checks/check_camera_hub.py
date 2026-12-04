@@ -180,6 +180,23 @@ def run(t):
         t.ok(ctype == "image/jpeg" and body.startswith(b"\xff\xd8"),
              "one picture can be taken from a camera the hub reads itself", (ctype, body[:8]))
 
+        # ---- a sideways camera is turned by its one reader --------------
+        code, _ = _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 45})
+        t.ok(code == 400, "only quarter turns", code)
+        code, _ = _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 270})
+        with urllib.request.urlopen(base + "/api/dev/cam.stream?dev=" + demo["dev"], timeout=20) as r:
+            r.read(2000)
+            end = time.time() + 10
+            while "transpose=2" not in log.read_text() and time.time() < end:
+                r.read(200)
+        rows = json.loads(F.get(base + "/api/cameras")[1]).get("cameras", [])
+        t.ok(code == 200 and "-vf transpose=2" in log.read_text()
+             and [r["turn"] for r in rows if r["dev"] == demo["dev"]] == [270],
+             "a turned camera is read turned, and the list says so", log.read_text()[-200:])
+        t.ok(sys.modules["cam_relay"].turned(["x", "-vf", "a", "-f", "p", "-"], 90)[2] == "a,transpose=1",
+             "the turn joins the filter the command already has")
+        _post(base, "/api/cameras/turn", {"dev": demo["dev"], "deg": 0})
+
         # ---- faces: marked, listed, followed, unmarked, let go ---------
         code, _ = _post(base, "/api/cameras/face", {"dev": demo["dev"], "on": True})
         rows = json.loads(F.get(base + "/api/cameras?face=1")[1]).get("cameras", [])
