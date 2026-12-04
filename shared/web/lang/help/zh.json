@@ -1,6 +1,26 @@
 {
  "name": "zh",
  "strings": {
+    "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "本机应用：添加、隐藏、更新，并选择给访客电视",
+    "แอปในเครื่องนี้": "本机应用",
+    "เพิ่มแอป…": "添加应用…",
+    "เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม": "选择新的应用文件夹。每一行都有",
+    "ซ่อน": "隐藏",
+    "ใส่กลับ": "放回",
+    "เพื่อเลือกแอปที่แสดงใน Hub (รวมถึงแอปออนไลน์อย่าง A Place on earth และ Photobooth APOE) และมีช่องติ๊ก": "用来选择 Hub 显示哪些应用（包括 A Place on earth 和 Photobooth APOE 等在线应用），还有勾选框",
+    "จอ TV": "电视屏幕",
+    "เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน แล้วกด": "只勾选访客可在触摸电视上打开的应用。然后按",
+    "เปิดหน้าจอผู้ร่วมงาน (TV) ↗": "打开访客屏幕（电视）↗",
+    "เช็กอัปเดต": "检查更新",
+    "เพื่อตรวจรุ่นใหม่": "查看新版本",
+    "หน้าจอผู้ร่วมงานอยู่ที่": "访客屏幕地址是",
+    "อ่านรายการจาก": "列表读取自",
+    "และบันทึกการเลือกไว้ใน": "选择保存在",
+    "(ไม่เข้า git); เปลี่ยนรายการผ่าน": "（不进 git）；修改列表使用",
+    "; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย": "；文件夹用以下文件说明是哪个应用",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง ผู้จัดงานซ่อนเครื่องมือหลังบ้านจากหน้าจอผู้ร่วมงานได้ทันที ทำให้คนทั่วไปที่เดินเข้ามาหน้าจอ TV ทัชสกรีนเห็นเฉพาะกิจกรรมที่เปิดให้เล่น (เช่น เกม APOE หรือ Photobooth APOE) โดยไม่ต้องล็อกอิน และไม่ลบไฟล์ใด ๆ": "每台电脑只有已安装的应用。朋友的应用（Reconize、Photobooth、Photobooth APOE、All-Jao）各有自己的卡片。主办者可以立即把后台工具从访客屏幕隐藏，让现场访客无需登录就只看到开放的活动，且不删除任何文件。",
+  "โหมดโชว์ลูกค้า:": "展示模式：",
+    "ติ๊กช่อง จอ TV ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ": "给希望顾客游玩的应用勾选电视屏幕，再勾选顾客展示模式。普通访客只能看到选择游玩页面，无法打开管理页面。管理员访问 /admin 地址并登录。",
   "ดูความคืบหน้างาน AI": "查看 AI 工作进度",
   "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "以中心管理员身份登录，然后从工具菜单在新标签页中打开「AI 工作」。",
   "แต่ละงานแสดง AI ที่รับผิดชอบ สิ่งที่กำลังทำ และเวลาที่อัปเดตล่าสุด หน้านี้อ่านจากไฟล์ติดตามงานและโหลดข้อมูลใหม่ทุก 15 วินาที": "每项任务都显示负责的 AI、当前工作和距上次更新的时间。此页面读取任务交接文件，每 15 秒刷新一次。",
@@ -2002,6 +2022,13 @@
   "There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings; icons that older installs made are removed when you run the line again.": "桌面上只有一个图标“MICE Hub”：它会启动 MICE 并打开页面。要停止 MICE，请按中心“设置”里的“停止 MICE”；旧版安装创建的图标会在你再次运行该命令时被删除。",
   "Choose the add-ons": "选择附加组件",
   "Near the end the installer shows a short list of add-ons, each with its name and what it is for, for example extras for the camera. The ones that suit your PC, such as the extras for a Logitech BRIO camera when one is plugged in, are already ticked and marked (recommended). Press Enter to take them as they are, or type a number to tick or untick an add-on, a for all and n for none, then press Enter. If nobody answers in 30 seconds, the recommended ones are installed, so an install nobody is watching is never held up.": "安装接近尾声时，安装程序会显示一个简短的附加组件列表，每项都有名称和用途，例如摄像头的附加功能。适合您电脑的项目（例如插着 Logitech BRIO 摄像头时的相关附加功能）已经勾选，并标有（推荐）。按 Enter 即按此安装，或输入编号来勾选或取消勾选，输入 a 全选，输入 n 全不选，然后按 Enter。如果 30 秒内无人回答，就安装推荐的项目，因此无人看守的安装不会被卡住。",
-  "To skip the question, set the choice first: MICE_OPTIONAL=all, MICE_OPTIONAL=none, or a list such as MICE_OPTIONAL=camera-extras. Your answer is remembered, so running the line again does not ask again; to choose again, use MICE_ARGS='--ask-optional'.": "想跳过提问，可先设置选择：MICE_OPTIONAL=all、MICE_OPTIONAL=none，或像 MICE_OPTIONAL=camera-extras 这样的列表。您的选择会被记住，再次运行同一行不会再问；要重新选择，请使用 MICE_ARGS='--ask-optional'。"
+  "To skip the question, set the choice first: MICE_OPTIONAL=all, MICE_OPTIONAL=none, or a list such as MICE_OPTIONAL=camera-extras. Your answer is remembered, so running the line again does not ask again; to choose again, use MICE_ARGS='--ask-optional'.": "想跳过提问，可先设置选择：MICE_OPTIONAL=all、MICE_OPTIONAL=none，或像 MICE_OPTIONAL=camera-extras 这样的列表。您的选择会被记住，再次运行同一行不会再问；要重新选择，请使用 MICE_ARGS='--ask-optional'。",
+    "ผู้ร่วมงานเข้าแอป:": "来宾打开应用：",
+    "ถ้ายังไม่เคยเลือก จอ TV จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีปุ่มใหญ่ กลับหน้ากิจกรรม เสมอ แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง": "在您选择之前，电视只显示游戏和拍照亭。从那里打开的每个应用都有一个大的“返回活动页”按钮。没有运行的应用会自动启动。拍照亭会在连接相机的电脑上自动配对屏幕。",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง": "每台电脑只有已安装的应用。朋友的应用（Reconize、Photobooth、Photobooth APOE、All-Jao）各有自己的卡片。技术工具，例如",
+    "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "会一直隐藏，直到打开",
+    "แสดงรายละเอียดทางเทคนิค": "显示技术细节",
+    "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": "。主办方可以立即只把来宾的活动放到触摸电视上，不会删除任何文件。",
+    "Lab Test": "实验室测试"
  }
 }

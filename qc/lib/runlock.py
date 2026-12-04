@@ -69,12 +69,15 @@ def inherited(path=LOCK_FILE):
 
 
 class RunLock:
-    def __init__(self, path=LOCK_FILE, pid=None, say=None, poll=2.0):
+    def __init__(self, path=LOCK_FILE, pid=None, say=None, poll=2.0, tree=None, own_env=True):
         self.path = Path(path)
         self.pid = pid or os.getpid()
         self.say = say or (lambda msg: None)
         self.poll = poll
         self.held = False
+        self.tree = str(tree or "")          # the code folder under test (qc/lib/light_lane.py)
+        # a light slot must not read as the machine lock to a nested run
+        self.own_env = own_env
 
     def _try_create(self):
         try:
@@ -83,8 +86,21 @@ class RunLock:
             return False
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"pid": self.pid, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
-                       "cwd": os.getcwd()}, f)
+                       "cwd": os.getcwd(), "tree": self.tree or os.getcwd()}, f)
         return True
+
+    def try_once(self):
+        """Take it now or not at all. A dead holder's lock is cleared first."""
+        cur = holder(self.path)
+        if cur is not None and not pid_alive(cur.get("pid")):
+            try:
+                self.path.unlink()
+            except OSError:
+                return False
+        self.held = self._try_create()
+        if self.held and self.own_env:
+            os.environ[OWNER_ENV] = str(self.pid)
+        return self.held
 
     def _queue(self):
         """The tickets for THIS lock file (a test lock has its own queue)."""

@@ -20,6 +20,7 @@ from pathlib import Path
 from .context import Abort, Skip, CODE, registry
 from .addons import AddonPicker, loc
 from .gitkey import GithubKey
+from .apoe import configure_apoe
 from .verify import PostInstallVerifier
 
 REGISTRY = {}
@@ -561,12 +562,31 @@ class FriendApps(Step):
             raise Abort("friend_nogit", app=app["name"])
         self.say("friend_get", app=app["name"])
         if (folder / ".git").exists():
-            self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
+            if not app.get("revision"):
+                self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
             self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
+            if app.get("revision"):
+                checkout = self.sh([git, "-C", str(folder), "checkout", "--detach", app["revision"]], env=env)
+                if not checkout.ok:
+                    raise Abort("friend_setup", app=app["name"], why="Could not select the verified revision")
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
+        if app.get("revision") and sha != app["revision"]:
+            # Existing NUC clone from before revision pinning: move to the verified commit if clean.
+            status = self.sh([git, "-C", str(folder), "status", "--porcelain"], env=env).out.strip()
+            if not status:
+                self.sh([git, "-C", str(folder), "fetch", "--quiet", "origin"], env=env, timeout=300)
+                if self.sh([git, "-C", str(folder), "checkout", "--detach", app["revision"]], env=env).ok:
+                    sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
+            if sha != app["revision"]:
+                raise Abort("friend_setup", app=app["name"], why="Existing checkout is not the verified revision")
+        if app.get("adapter") == "photobooth-apoe":
+            try:
+                configure_apoe(folder)
+            except (OSError, ValueError) as e:
+                raise Abort("friend_setup", app=app["name"], why=str(e)) from e
         stamp = c.local / ("friend_%s.stamp" % app["id"])
         # Apps like Photobooth refuse to re-run first-install into an existing Main folder
         if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
@@ -778,6 +798,15 @@ class Launchers(Step):
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
         (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
+        if c.ours.parent == c.root:          # the AIs open the folder above the repo: their rules go there too
+            sys.path.insert(0, str(c.ours / "tools"))
+            import gemini_guard
+            import git_guard
+            hooks = git_guard.hooks_dir(str(c.ours))
+            if hooks:
+                git_guard.install(hooks)
+            gemini_guard.write_parent(c.ours, create=True)
+            gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
         ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")

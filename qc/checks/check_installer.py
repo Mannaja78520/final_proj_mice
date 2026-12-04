@@ -159,12 +159,17 @@ class FakeRunner:
             (dest / "scripts").mkdir()
             (dest / "scripts" / "setup-windows.ps1").write_text("x")
             (dest / "scripts" / "install-main.ps1").write_text("x")
+            (dest / "scripts" / "setup-local.ps1").write_text("x")
+            (dest / "scripts" / "start-studio.ps1").write_text("http://127.0.0.1:8121\nforeach ($port in 8121, 8123)\n")
+            (dest / "START-WEB-APP.cmd").write_text("start http://127.0.0.1:8121/\n")
+            (dest / "backend" / "src" / "photobooth" / "core").mkdir(parents=True, exist_ok=True)
+            (dest / "backend" / "src" / "photobooth" / "core" / "instance_guard.py").write_text("PortPair(kiosk=8121, delivery=8123, ui=None)\n")
             (dest / "backend" / "scripts").mkdir(parents=True, exist_ok=True)
             (dest / "backend" / "scripts" / "manage_machine_user.py").write_text("x")
         elif "manage_machine_user.py" in text:
             out = "database: app.db\nmachine account 'robot-hub' created. Password (shown once):\nFAKE_ROBOT_PW_999\n"
         elif "rev-parse" in cmd:
-            out = "abc123"
+            out = "8e5491c9952c0e4d642bc806e93cc53383a12df6" if "Photobooth-APOE" in text else "abc123"
         elif cmd[1:3] == ["-m", "venv"]:
             c.venv_python.parent.mkdir(parents=True, exist_ok=True)
             c.venv_python.write_text("py")
@@ -827,6 +832,36 @@ def run(t):
     t.ok("-AtLogOn" in ps_a and "-RestartCount" in ps_a and "-AtStartup" not in ps_a and "PT30S" in ps_a,
          "the auto-start task runs at sign-in (not as a hidden service) and restarts itself if it dies")
     t.ok("'' " not in ps_a and "O''Brien" in S.Autostart.ps_script("O'Brien", "e", "a", "w", 1), "quotes in a task name or path are escaped")
+
+    # ---- Photobooth APOE port separation & existing NUC migration ------------------------------------------
+    from installer.apoe import configure_apoe
+    apoe_box = Path(tempfile.mkdtemp(prefix="qc_apoe_"))
+    try:
+        (apoe_box / "backend/src/photobooth/core").mkdir(parents=True)
+        (apoe_box / "scripts").mkdir(parents=True)
+        (apoe_box / ".local/Main/config").mkdir(parents=True)
+        (apoe_box / "backend/src/photobooth/core/instance_guard.py").write_bytes(b"PortPair(kiosk=8121, delivery=8123, ui=None)\n")
+        (apoe_box / "scripts/start-studio.ps1").write_bytes(b"http://127.0.0.1:8121\nforeach ($port in 8121, 8123)\n")
+        (apoe_box / "START-WEB-APP.cmd").write_bytes(b"start http://127.0.0.1:8121/\n")
+        (apoe_box / ".local/Main/config/photobooth.env").write_bytes(b"PHOTOBOOTH_KIOSK_PORT=8121\nPHOTOBOOTH_DELIVERY_PORT=8123\n")
+        configure_apoe(apoe_box)
+        configure_apoe(apoe_box)                               # idempotent second run
+        env_txt = (apoe_box / ".local/Main/config/photobooth.env").read_text(encoding="utf-8")
+        man = json.loads((apoe_box / "mice-app.json").read_text(encoding="utf-8"))
+        t.ok("PHOTOBOOTH_KIOSK_PORT=8131" in env_txt and "PHOTOBOOTH_DELIVERY_PORT=8133" in env_txt,
+             "ApoeAdapter migrates stock 8121/8123 photobooth.env on an existing NUC to 8131/8133", env_txt)
+        t.ok(man.get("id") == "photobooth-apoe" and man.get("kind") == "partner",
+             "ApoeAdapter writes the photobooth-apoe partner manifest", repr(man))
+        t.eq((apoe_box / ".local/Main/config/admin-password.txt").read_text(encoding="utf-8").strip(), "admin123",
+             "ApoeAdapter seeds admin123 when no password file exists")
+        (apoe_box / ".local/Main/config/photobooth.env").write_bytes(b"PHOTOBOOTH_KIOSK_PORT=9999\nPHOTOBOOTH_DELIVERY_PORT=9998\n")
+        try:
+            configure_apoe(apoe_box)
+            t.ok(False, "ApoeAdapter refuses unknown custom ports in photobooth.env", "accepted")
+        except ValueError:
+            t.ok(True, "ApoeAdapter refuses unknown custom ports in photobooth.env", "")
+    finally:
+        shutil.rmtree(apoe_box, ignore_errors=True)
 
     for s in servers:
         s.close()

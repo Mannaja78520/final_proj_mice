@@ -95,7 +95,7 @@ Face recognition app.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (29)
+## Checks that test it (30)
 
 - `check_ai_jobs`
 - `check_alone_apps`
@@ -117,6 +117,7 @@ Face recognition app.
 - `check_faces_ws`
 - `check_friend_api`
 - `check_friend_ov_lane`
+- `check_git_guard`
 - `check_hub_stop`
 - `check_old_browser`
 - `check_partner_version`
@@ -127,4 +128,4 @@ Face recognition app.
 - `check_scale_robust`
 - `check_voice_view`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_camera_hub check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_count check_faces_cursor check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_hub_stop check_old_browser check_partner_version check_pc_camera check_polite check_press_feedback check_read_rules check_scale_robust check_voice_view`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_camera_hub check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_count check_faces_cursor check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_git_guard check_hub_stop check_old_browser check_partner_version check_pc_camera check_polite check_press_feedback check_read_rules check_scale_robust check_voice_view`

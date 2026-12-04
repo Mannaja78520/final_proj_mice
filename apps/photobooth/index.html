@@ -8,7 +8,7 @@
 <script src="/mice-ui.js"></script>
 <body class="page">
 
-<!-- The head every page has (Mice.TopBar puts "← Hub" first and the
+<!-- The head every page has (Mice.TopBar puts the way back first and the
      technical switch last). -->
 <header class="topbar">
   <h1>📸 Photobooth</h1>
@@ -16,12 +16,11 @@
   <span class="sub">the event photo booth: guests take pictures and take them home</span>
 </header>
 
-<!-- No hub login here: Photobooth has its own admin password. -->
+<!-- No hub login here: the booth has its own admin password. -->
 
-<div class="card">
+<div class="card staff">
   <h2>Open the booth</h2>
-  <p class="mini">Photobooth runs beside MICE on this PC. The first start also opens a
-    browser tab that becomes the booth screen.</p>
+  <p class="mini">Photobooth runs beside MICE on this PC. The buttons start it when it is not running.</p>
   <div class="row" style="margin-bottom:var(--sp-3)">
     <button class="primary" id="boothBtn" onclick="booth.open('open', this)">Open booth screen ↗</button>
     <button id="adminBtn" onclick="booth.open('admin', this)">Open admin ↗</button>
@@ -31,26 +30,9 @@
 </div>
 
 <script>
-// OOP PhotoboothApp (A48-17) - encapsulated application lifecycle
-class PhotoboothApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
-  constructor() {
-    super("photobooth", {statusId: "stat"});
-    this.partner = new Mice.Partner("photobooth", {status: this.status});
-  }
-
-  async init() {
-    const links = await this.partner.load();
-    if (!links) return;
-    const where = this.$("where");
-    if (where) {
-      where.textContent = "booth " + this.partner.url("open") + " · admin " + this.partner.url("admin") + " · folder " + (links.folder || "");
-    }
-    await this.partner.check();
-  }
-}
-
-const boothApp = new PhotoboothApp();
+// Opening, starting, pairing and the visitor's view are Mice.PartnerPage.
+const boothApp = new Mice.PartnerPage("photobooth");
 window.boothApp = boothApp;
 const booth = boothApp.partner;
-boothApp.init();
+boothApp.start();
 </script>

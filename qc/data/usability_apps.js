@@ -96,8 +96,8 @@ const {read,vm,context,loadClass,response,check,test,finish}=require('./usabilit
  });
  await test('AllJao popup activation',async()=>{
   const c=context(),a=loadClass(c,'apps/all-jao/index.html','AllJaoApp','const allJaoApp =');let resolve,opened=0;
-  c.open=()=>{opened++;return {location:{},close(){}};};a.playPath='/play';a.playHere=()=>new Promise(r=>resolve=r);a.partner={open(){},ensure:async()=>'/play'};a.status={error(){},ready(){}};
-  const pending=a.openGames();check(opened===1,'AllJao reserves tab before awaiting network');resolve(true);await pending;
+  c.open=()=>{opened++;return {location:{},close(){}};};a.playPath='/play';a.playHere=()=>new Promise(r=>resolve=r);a.partner={open(){},running:async()=>true,ensure:async()=>'/play'};a.status={error(){},ready(){}};
+  const pending=a.openGames();check(opened===1,'AllJao reserves tab before awaiting network');while(!resolve)await null;resolve(true);await pending;
  });
  await test('Studio project-list failure',async()=>{
   const c=context();c.syncAskUnsavedBox=()=>{};c.askUnsavedOn=()=>false;c.Mice.Api.get=async()=>({ok:false,says:'offline'});

@@ -304,12 +304,13 @@ OPEN = {
     # own). AppRoutes.start_refused still asks a caller on the network, or a
     # website open on this PC, to log in - and takes POST only.
     "/api/all-jao/start", "/api/reconize/start",
-    "/api/partners/start",
+    "/api/partners/start", "/api/partners/enter", "/api/partners/go",
     # This PC's apps (A51-2): the list is open like /api/apps; changing it
     # goes through the same start_refused (login, or this PC's own page or
     # program - an app's installer calls /api/extensions/add itself).
     "/api/extensions", "/api/extensions/add", "/api/extensions/remove",
     "/api/extensions/restore", "/api/extensions/update", "/api/extensions/pick",
+    "/api/extensions/guest", "/api/extensions/show",
     # Theme packs (2026-11-23): the list is open; install/remove go through start_refused.
     "/api/themes", "/api/themes/install", "/api/themes/remove",
     # Reconize and our face watcher together, by the same rule (A11-1).
