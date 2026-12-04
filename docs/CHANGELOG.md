@@ -8,9 +8,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **New**
 
 - Choose a separate Christmas, Night, or Light theme for Guest screens (#371) — `hub`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* The visitor screen could inherit a browser-local Hub theme or load in white on a new device.
+  - *Method:* The NUC stores a separate Guest theme and sends it with the page and activity list.
+  - *Numbers:* Edge displayed Christmas on loopback, the mDNS name, and the LAN IP.
   - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
@@ -64,9 +64,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Keep the booth home for staff and open capture for guests — `hub`
   - *By:* 2026-12-04 15:50 codex - Keep the booth home for staff and open capture for guests
 - Use the Hub camera and its mount setting in installed photo booths (#371) — `hub`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* A booth opening its own camera bypassed the mount setting in Hub Camera.
+  - *Method:* Install and update configure the loopback Hub camera relay for both photo booths.
+  - *Numbers:* Both booths returned preview and capture JPEGs from the NUC's Logitech BRIO.
   - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
