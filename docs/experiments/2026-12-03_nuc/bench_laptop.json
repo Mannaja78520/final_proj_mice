@@ -741,13 +741,34 @@
  },
  "stt_ms": {
   "CPU int8 (without OpenVINO)": {
-   "error": "No module named 'httpx2'"
+   "n": 18,
+   "mean": 9064.04,
+   "min": 7263.28,
+   "p50": 7938.9,
+   "p95": 15435.39,
+   "max": 15479.69,
+   "load_s": 6.5,
+   "similarity": 0.0,
+   "exact": 0
   },
   "CUDA float16": {
-   "error": "No module named 'httpx2'"
+   "n": 18,
+   "mean": 853.85,
+   "min": 497.27,
+   "p50": 786.72,
+   "p95": 1403.37,
+   "max": 1435.39,
+   "load_s": 4.7
   },
   "CUDA int8_float16": {
-   "error": "No module named 'httpx2'"
+   "n": 18,
+   "mean": 1121.89,
+   "min": 636.09,
+   "p50": 1057.0,
+   "p95": 1879.23,
+   "max": 1906.1,
+   "load_s": 5.8,
+   "same_words_as_float16": "5 of 6"
   },
   "CPU OpenVINO beam 5": {
    "n": 18,

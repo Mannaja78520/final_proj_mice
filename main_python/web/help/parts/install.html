@@ -44,6 +44,12 @@
   <div class="f"><h3>The friend apps<span class="tag t-new">new</span></h3>
     <p>Reconize and All-Jao are downloaded and set up with their own installers. If one is private on GitHub (All-Jao is), the installer first finishes everything else. Then it looks for a key in this order: an SSH key already in the PC's .ssh folder; a key on a plugged-in USB stick in a folder called mice_keys (your own key, ideally protected with a passphrase, or a read-only key made only for that game; the passphrase is typed once and never logged); one browser window where you sign in to GitHub; and last a new key made for this PC that you paste on GitHub once. No key is ever inside the installer or the download. When nobody is at the screen, or nothing works, that app is skipped with the steps to do it by hand, and its tile stays hidden in the hub until you run the line again. Reconize shows its first admin password only once, so the installer saves it in a file and tells you where.</p>
     <p>Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.</p></div>
+  <div class="f"><h3>Remove MICE again<span class="tag t-new">new</span></h3>
+    <p>Open PowerShell, paste the line below and press Enter. Or open the MICE folder (normally C:\MICE) and double-click Uninstall MICE.</p>
+    <pre><code>irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/uninstall.ps1 | iex</code></pre>
+    <p>It shows a list first. Type YES to remove MICE. Type ALL to also remove Git, Python and the Visual C++ Runtime, if MICE installed them. Press only Enter to cancel.</p>
+    <p>Your own work (shows, settings, photos, the face database) is copied to a MICE-backup folder in Documents first. If that copy fails, nothing is removed. The copy also holds the system passwords, so do not pass it on.</p>
+    <p>At the end it looks again and tells you if anything is left. Things that were on the PC before MICE stay.</p></div>
   <div class="f"><h3>Where things are<span class="tag t-new">new</span></h3>
     <p>Everything is in one folder. Choose another folder or drive with the install options if C: is small.</p>
     <p class="tech">Technical: all the options, the kinds of PC (config/install_profiles.json), the paths of the logs and the settings files are in docs/INSTALL.md.</p></div>

@@ -81,6 +81,8 @@
       "folder": "Face_Regonize", "needs": ["python", "node"], "needsPython": "3.13",
       "setup": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\setup-windows.ps1",
                 "-Mode", "{faceMode}"],
+      // folders their setup makes outside the install folder; uninstall removes one only if it was not there before
+      "outside": ["~/.insightface"],
       "machineUser": { "username": "robot-hub", "script": "backend/scripts/manage_machine_user.py",
                        "venvPython": "backend/.venv/Scripts/python.exe",
                        "loginFile": "main_python/faces_login.json", "partnerKey": "reconize" },
@@ -116,6 +118,14 @@
                           "passphraseTries": 3, "askWord": "Passphrase of the key on the stick (typing is hidden, Enter to skip): ",
                           // the read-only deploy key made for All-Jao-Games first (user 2026-12-02), then the usual personal keys
                           "tryKeys": ["mice_deploy_alljao", "id_ed25519", "id_rsa", "id_ecdsa"], "keyName": "id_ed25519_mice", "newKeyUrl": "https://github.com/settings/ssh/new", "waitSeconds": 900, "pollSeconds": 10 } },
+
+  // Download caches kept inside the install folder, so "uninstall" takes them along. A PC that already has the usual
+  // folder keeps using it (it belongs to other programs too). New cache = one line here.
+  "caches": [
+    { "env": "PIP_CACHE_DIR",    "usual": "%LOCALAPPDATA%\\pip\\Cache", "folder": "pip" },
+    { "env": "npm_config_cache", "usual": "%LOCALAPPDATA%\\npm-cache",  "folder": "npm" },
+    { "env": "UV_CACHE_DIR",     "usual": "%LOCALAPPDATA%\\uv\\cache",  "folder": "uv" }
+  ],
 
   // Keep the PC awake while on mains power (an unattended venue PC must not sleep).
   "keepAwake": { "standbyMinutesAc": 0, "hibernateMinutesAc": 0, "monitorMinutesAc": 0 },

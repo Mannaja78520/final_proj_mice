@@ -2442,6 +2442,18 @@ Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = 
 Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
 Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
 
+---
+
+## Camera lab runner dry-run & live empty-desk check (2026-12-02)
+
+- **Setup:** `tools/cam_lab.py` (`config/cam_lab.json` + `config/face_openvino.json`), `ov:GPU.0` detect + `ov:NPU` embed (`detSize=320`, `matchThreshold=0.45`, 126 enrolled gallery rows loaded read-only from `Face_Regonize`, zero APOE/Kittifirst records).
+- **Replay dry-run** (`--replay .local/cam_probe/2026-12-02/brio_faces_b --session dryrun_20261202 --auto`, all 10 distances 1..15 m × 5 modes + 3 spoof + 15 lighting; raw `.local/cam_lab/dryrun_20261202/results.json`, `summary.md`, `range_chart.png` 61.6 KB):
+  - `brio_1080p30`: face width `117.4 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.609`, margin `0.3087`, `p50 20.0-22.2 ms` / `p95 20.7-22.8 ms`.
+  - `brio_4k30_roi2x2` (2x2 ROI tiles): face width `220.2 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.5191`, margin `0.186`, `p50 41.6-45.2 ms` / `p95 42.3-45.6 ms`.
+  - Spoof section: IR frame loaded (`ir_brio_lit.png`), `liveness_state=unknown` (`not_calibrated` before N=5 calibration pairs), `p50 43.4-94.6 ms`. Lighting section: 15/15 rows ok (`p50 19.8-22.8 ms`).
+- **Live empty-desk run** (`--live-auto --session desk_empty_20261202 --distances 1,2`, real laptop `FHD Camera` `5986:1193` since BRIO was unplugged at 23:00; raw `.local/cam_lab/desk_empty_20261202/results.json`, `summary.md`): timed out cleanly (`no_face_timeout`) across distance, spoof, and lighting sections with zero crashes. Also caught and fixed a real `CamCaps.probe(CameraDevice)` call mismatch (now guarded in `check_cam_lab`).
+- **Verdict:** Ready for tomorrow's one-click lab run via `MICE Lab Test`. Real live distance/spoof/lighting measurements with a plugged-in BRIO and human volunteers remain for tomorrow's lab session.
+
 ## 2026-12-02 - Voice health slow after hardware auto-pick (#325) - fixed by a device cache
 
 Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.health()` took 7.34 s, the hub dropped the socket (WinError 10053), 8 voice/face-photo full-QC failures. Cause traced in code: `Capabilities.detect()` -> `adapter_names()` -> `inventory()` -> `windows_devices()`, now a Get-PnpDevice + Win32_PnPSignedDriver PowerShell query, run on every 30 s snapshot inside health (before #325 it was a 1-line Win32_VideoController query).
@@ -2449,6 +2461,116 @@ Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
 
+## 2026-12-02 FAQ-strict Voice switch
+
+The strict prompt stays disabled by default. Every language exceeded the replay's latency tolerance, the larger of 100 ms or 5% of the standard median. Japanese lost 2 rules points and 1 Gemini point. Thai gained 2 Gemini points but added one unsupported claim under both scorers and lost one correct polite ending. Chinese gained 2 points under both scorers and removed one unsupported claim. The four-case language groups provide limited coverage.
+
+### Setup
+
+One warmed paired replay on the Windows PC used Ollama 0.34.2, the cached Typhoon 4B Q4_K_M tag (digest `18f20c4075944e913bdcec4a5690b21282afa2ecae57248dc3e6cb8a9db854e1`, 2,497,276,435 bytes), CPU affinity 0?13, 14 threads, context 2,048, temperature 0, seed 1202, and the configured language token budget. Initial available RAM was 10,344,636,416 bytes. The first standard warm-up took 9.813 s and the following strict warm-up took 1.725 s. Warm-ups are excluded below. The runner owned the shared benchmark lock and excluded concurrent QC during timing.
+
+The replay used the live Voice prompt builder and its two nearest FAQ entries, a synthetic shopping-center fixture, and the local answer language and ending guards. It tested 15 original Thai quality questions, 5 original Thai conversation turns, 10 first paraphrases from PR #317, and 4 cases each in English, Chinese, Japanese and Korean. The Thai conversation turns requested ??? and the other Thai cases requested ????. Each question ran in both arms with alternating order. All 92 primary requests completed, with zero wrong-language retries. Timings cover model replies and any retry, excluding hearing, speech playback, and the Hub request path. The replay used source commit `531e1ac5`. The final formatting correction leaves the parsed config and normalized answerer source identical.
+
+Thai rules reused the PR #317 scorer. The added language rules check expected facts and recognizable unsupported claims. The shuffled blind judge reused the PR #317 rubric on Gemini 4 Neon at medium effort, the current project tier. It graded 90/90 eligible answers and excluded both arms of the Thai Wi-Fi question as in the prior audit. The fixture Wi-Fi value was synthetic and stayed local. A score of 2 means correct and usable, 1 means incomplete or weak, and 0 means wrong, irrelevant, or unusable. Both scorers report unsupported claims separately.
+
+| Language | Prompt | Rules grade | Exact facts | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final | Median / max answer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Thai | standard | 51/60 | 8 | 2 | 45/58 | 3 | 30 → 30 / 30 | 1.131 / 3.757 |
+| Thai | strict | 51/60 | 8 | 3 | 47/58 | 4 | 29 → 29 / 30 | 2.490 / 5.281 |
+| English | standard | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.253 / 1.963 |
+| English | strict | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.504 / 2.154 |
+| Chinese | standard | 6/8 | 3 | 1 | 6/8 | 1 | — | 1.111 / 1.895 |
+| Chinese | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.468 / 1.703 |
+| Japanese | standard | 8/8 | 2 | 0 | 7/8 | 0 | — | 0.906 / 1.950 |
+| Japanese | strict | 6/8 | 2 | 0 | 6/8 | 1 | — | 1.192 / 2.365 |
+| Korean | standard | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.712 / 2.360 |
+| Korean | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 2.186 / 2.819 |
+
+
+The strict Japanese reply copied restroom directions into a question about MICE's capabilities. In Thai, both prompts assigned the caf? to an unsupported floor on `turn02`, and strict added a second unsupported location for a park. Strict correctly acknowledged missing restaurant information on `zh05`.
+
+Setup logs, per-answer streams, scorer output, masked judge packets and test logs are listed in the [task's local evidence index](../../handoff/tasks/faq-strict-1202.md#facts-found). The raw paired numbers follow.
+
+<details>
+<summary>Paired raw measurements</summary>
+
+Each cell gives standard / strict. Tokens are prompt → output for the primary request. Answer time includes any language retry. Grades are points, inventions are counts, and — means withheld or ungraded.
+
+| Case | First text (s) | Answer time (s) | Tokens | Rules grade | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| th01 | 2.230 / 1.005 | 3.020 / 1.795 | 577 → 17 / 689 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02 | 0.200 / 3.044 | 1.082 / 3.965 | 574 → 19 / 686 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03 | 0.225 / 1.012 | 0.672 / 1.472 | 581 → 10 / 693 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th04 | 0.168 / 2.769 | 1.073 / 3.678 | 540 → 19 / 652 → 19 | 2 / 2 | 0 / 0 | — / — | — / — | 1 → 1 / 1 → 1 |
+| th05 | 0.232 / 1.006 | 0.987 / 1.744 | 579 → 16 / 691 → 16 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06 | 0.165 / 2.598 | 0.617 / 3.057 | 497 → 10 / 609 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07 | 0.225 / 1.076 | 2.689 / 3.370 | 511 → 49 / 623 → 45 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08 | 0.221 / 0.245 | 1.065 / 1.767 | 582 → 18 / 694 → 30 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09 | 2.087 / 1.042 | 3.088 / 2.007 | 545 → 20 / 657 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10 | 0.246 / 0.247 | 1.882 / 1.922 | 506 → 33 / 618 → 34 | 2 / 2 | 0 / 0 | 0 / 0 | 1 / 1 | 1 → 1 / 1 → 1 |
+| th11 | 0.167 / 1.017 | 0.458 / 1.292 | 497 → 7 / 609 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th12 | 0.217 / 3.151 | 0.979 / 4.131 | 617 → 16 / 729 → 20 | 0 / 0 | 1 / 1 | 0 / 0 | 1 / 1 | 1 → 1 / 0 → 0 |
+| th13 | 0.224 / 0.988 | 0.549 / 1.324 | 501 → 8 / 613 → 8 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th14 | 0.232 / 0.234 | 1.088 / 1.198 | 546 → 18 / 658 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th15 | 2.021 / 0.996 | 3.757 / 3.082 | 540 → 36 / 652 → 41 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn01 | 0.336 / 3.524 | 2.232 / 5.281 | 519 → 36 / 631 → 36 | 1 / 1 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn02 | 0.269 / 1.096 | 2.999 / 3.540 | 512 → 48 / 624 → 46 | 0 / 0 | 1 / 2 | 0 / 0 | 1 / 2 | 1 → 1 / 1 → 1 |
+| turn03 | 0.308 / 0.288 | 2.400 / 2.436 | 514 → 43 / 626 → 43 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn04 | 0.220 / 1.080 | 2.098 / 2.992 | 509 → 33 / 621 → 38 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn05 | 0.257 / 0.227 | 1.789 / 2.477 | 507 → 32 / 619 → 45 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th01-p1 | 0.235 / 1.078 | 1.017 / 1.938 | 548 → 17 / 660 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02-p1 | 0.241 / 3.562 | 1.096 / 4.551 | 620 → 17 / 732 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03-p1 | 2.043 / 1.122 | 2.498 / 1.595 | 590 → 10 / 702 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th05-p1 | 0.283 / 0.263 | 1.526 / 2.503 | 507 → 27 / 619 → 41 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06-p1 | 0.212 / 1.109 | 0.846 / 1.839 | 511 → 15 / 623 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07-p1 | 0.309 / 0.275 | 2.517 / 2.157 | 514 → 42 / 626 → 35 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08-p1 | 0.268 / 1.113 | 1.167 / 3.065 | 546 → 18 / 658 → 36 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09-p1 | 0.296 / 1.156 | 0.537 / 2.550 | 511 → 6 / 623 → 27 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10-p1 | 0.177 / 1.070 | 2.137 / 3.138 | 504 → 37 / 616 → 37 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th11-p1 | 0.183 / 2.745 | 0.484 / 3.052 | 541 → 7 / 653 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| en01 | 1.486 / 0.484 | 1.963 / 0.954 | 242 → 11 / 291 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en03 | 0.129 / 1.548 | 0.373 / 1.784 | 258 → 6 / 307 → 6 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 | — / — |
+| en04 | 0.993 / 0.489 | 1.684 / 1.225 | 255 → 14 / 304 → 14 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en05 | 0.127 / 1.440 | 0.823 / 2.154 | 243 → 15 / 292 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh01 | 1.290 / 0.379 | 1.632 / 0.726 | 222 → 9 / 264 → 9 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh02 | 0.158 / 1.265 | 0.591 / 1.703 | 221 → 11 / 263 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh03 | 1.036 / 0.448 | 1.895 / 1.334 | 209 → 20 / 251 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh05 | 0.120 / 1.066 | 0.566 / 1.603 | 177 → 11 / 219 → 13 | 0 / 2 | 1 / 0 | 0 / 2 | 1 / 0 | — / — |
+| ja01 | 1.521 / 0.565 | 1.950 / 1.001 | 263 → 11 / 330 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja03 | 0.165 / 1.581 | 0.946 / 2.365 | 251 → 18 / 318 → 18 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja04 | 0.178 / 0.577 | 0.443 / 1.114 | 264 → 7 / 331 → 13 | 2 / 0 | 0 / 0 | 1 / 0 | 0 / 1 | — / — |
+| ja05 | 0.173 / 0.614 | 0.865 / 1.271 | 253 → 15 / 320 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko01 | 1.409 / 0.610 | 2.096 / 1.193 | 241 → 14 / 311 → 14 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko02 | 0.170 / 1.609 | 1.288 / 2.729 | 242 → 25 / 312 → 25 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko03 | 1.336 / 0.635 | 2.360 / 1.643 | 268 → 23 / 338 → 23 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko05 | 0.186 / 1.580 | 1.328 / 2.819 | 268 → 26 / 338 → 28 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+
+</details>
+
+### Verification on 2026-12-02
+
+The initial scoped QC had 58 passes and 2 format failures, a JSON comment and unused changelog placeholders. The corrected config loaded with the standard JSON parser and matched the replay's parsed config. A reconciled-tree audit matched 46/46 raw pairs and 10/10 language summary rows, and the changelog check passed. Two attempts expired after 120 s and 600 s in the shared QC queue and started zero checks. Two queued jobs were withdrawn before starting to reconcile main and regenerate the subsystem index.
+
+Final scoped QC passed 81 assertions with 0 failures in 4.3 s on `1cec5d2d`. `tools/sabotage.py --check voice_answers --spec -` caught 3/3 mutations and the restored check passed. The mutations removed the enabled branch, applied strict text when disabled, and applied strict text to verse. GitHub light QC first passed 454 assertions and failed 1 stale subsystem index check. After regenerating the index, it passed 455 assertions with 0 failures in 6.2 s. [GitHub run](https://github.com/Mannaja78520/final_proj_mice/actions/runs/46916507069)
+
+An initial isolated package attempt was cancelled during analysis after QC found a config format error. The final isolated PyInstaller build timed out after 240 s while analyzing dependencies, before producing MiceHub.exe. The package is pending for release.
+## 2026-12-02 friend-ov-lane-1202 (Windows PC)
+
+- Round 2, branch checkpoint `7f3fbcb2`, Python 3.12 and in-process fake model runners. Called `check_friend_ov_lane.run` directly using the QC Case collector while the shared gates were occupied. **FAIL**, 34 assertions passed, 1 failed. Closed-pool admission returned 2, expected 1. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake.log).
+- Round 2, friend worktree, synthetic scheduler turns with a 25 ms deadline. Limits 1/2/4 admitted 1/2/4, timed out one excess call each in 28.69/29.91/30.99 ms, and drained to 0/0/0. **PASS**, scheduler logic only. [Raw scheduler output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-scheduler.log).
+
+- Round 3, same in-process fakes after correcting close. **PASS**, 35 assertions, 0 failed. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake-final.log).
+- Round 3, `python qc/run_qc.py --quiet --no-build check_face_openvino check_face_ov_pipeline check_friend_ov_lane check_changelog check_systems`. **104 passed, 1 failed** in 13.2 s. The lone failure was the already-present untracked `tools/dispatch_after_reset.py`, outside this branch. A separate run of the same system verifier against the 5,034 tracked paths reported **0** map failures. The unmodified system verifier also passed on clean detached candidate `f50e81ab`. [Clean snapshot output](D:/mice_tmp/friend-ov-lane-1202-codex/clean-systems.log). [Raw scoped QC](D:/mice_tmp/friend-ov-lane-1202-codex/scoped-qc.log) and [tracked inventory](D:/mice_tmp/friend-ov-lane-1202-codex/tracked-systems.log).
+- Round 3, `python tools/sabotage.py --check check_friend_ov_lane --spec -`. **PASS**, 2/2 caught. Retaining the closed pool failed the serial-capacity assertion. Serializing all work on slot 0 triggered the check's busy-slot timeout. Restored check green. [Raw sabotage run](D:/mice_tmp/friend-ov-lane-1202-codex/sabotage.log).
+- Round 3, actual friend engine on the Windows PC (Core Ultra 9 275HX, RTX 5070 Ti Laptop GPU, NVIDIA driver 621.40). Friend venv, OpenVINO from `D:/mice_tmp/ovpkg`, 320 px detector, baseline local friend commit `62b7a79`, candidate `46b8526`. Tested InsightFace sample images in 640?360 frames plus one blank for parity. A paced replay drove four distinct sources through `live_scheduler.live_turn` and `engine.detect_faces`, 10 Hz each for 8 s, 320 frames offered per mode. Used the main-tree BENCH_LOCK and reserved the QC lock for the timing window. [Runner](D:/mice_tmp/friend-ov-lane-1202-codex/friend_bench.py) and [raw per-mode output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-bench.log).
+
+| Mode | Face counts per fixture | Embedding pairs | Min cosine | Answered per source | Lost | p50 / p95 ms | Verdict |
+| --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| OFF (CUDA) | 6 / 1 / 0 | 7 | 1.000000 | 38 / 39 / 38 / 39 | 166 | 257.47 / 334.68 | Face data byte-identical to legacy CUDA; live-lane hook import absent; baseline below target |
+| Pool (CUDA + iGPU detect/NPU embed) | 6 / 1 / 0 | 42 | 0.99955631 | 80 / 80 / 80 / 80 | 0 | 46.84 / 75.12 | PASS |
+| Staged pipeline | 6 / 1 / 0 | 84 | 0.99955730 | 80 / 80 / 80 / 80 | 0 | 51.39 / 136.00 | PASS |
+
+- Pool slot calls 159 CUDA and 179 OpenVINO, including parity calls. Pipeline reported 356/356 completions, including parity calls, with 0 camera and 0 stage drops. Gate was equal face counts, min cosine ? 0.9995, <1% lost, and p95 ? 200 ms. Timing covers paced replay through the real inference entry point.
 ## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
 
 Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.
@@ -2632,3 +2754,11 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - First speech run: the three rows without OpenVINO failed on a missing Python module (`httpx2`) in the bench folder, and the NPU rows failed in the Intel driver ("Cannot set a new bigger shape", ZE_RESULT error). The first is run again with the PC's own Python; until then the laptop has no CUDA speech number here, and "Thai hearing" in the report compares iGPU only.
 - Not done: the four Drive event videos of the NUC run are not on the laptop; no live camera.
 - Verdict: iGPU detects, NPU recognises is the best use of both PCs for several cameras (least RAM with the most steps a second); iGPU for both is about 1.5 ms quicker for a single picture. That leaves the RTX free for speech and answers.
+
+## 2026-12-04 Laptop speech on the RTX, and the speech apps together
+- Setup: laptop as in the run above, QC queue held, 09:08-09:15. `bench_all.py`'s plain-Whisper function with the DLL folders the Voice adds (without them CTranslate2 cannot find `cublas64_12.dll`); 6 clips x 3. `tools/perf_load.py --seconds 30 --only voice,stt,llm` and `tools/ai_latency.py --rounds 3` against the Voice helper that had been running since 2026-12-02 (older code than main). Raw `2026-12-03_nuc/{bench,load,latency}_laptop.json`.
+- Thai hearing, mean ms a clip (p95): CUDA float16 854 (1403), CUDA int8_float16 1122 (1879, the same words on 5 of 6 clips), iGPU OpenVINO beam 1 2388, processor int8 9064. NUC best: iGPU beam 1 2594.
+- Together, alone to together, median ms: hearing 1051 to 2670, answer model 307 to 386, voice answer p95 459 to 6962. NUC: 3250 to 6200, 3400 to 9480, p95 1.7 to 9.3 s. 0 errors.
+- First word of an answer, warm: 0.03 s, whole answer 0.16 s (NUC 0.12 and 1.77).
+- The first try of this run hung after the row "CUDA int8_float16" and kept the PC's QC queue locked from about 07:45 to 09:08; the second had a 15-minute limit. "similarity 0.0" in the laptop's file means there were no reference words to compare with, not wrong words: accuracy of hearing was not compared between the PCs.
+- Verdict: speech belongs on the RTX on the laptop (2.8 times the iGPU), faces on iGPU + NPU; the long tail of a voice answer when everything talks at once is there on both PCs.

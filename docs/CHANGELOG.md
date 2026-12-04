@@ -10,7 +10,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Every chip of the laptop and the NUC compared: speed, memory and accuracy on the same faces — `app-faces`
   - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
   - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
-  - *By:* 2026-12-04 02:09 claude - the scripts and the NUC runs, on the NUC → 2026-12-04 06:55 claude - the laptop runs, on the laptop
+  - *By:* 2026-12-04 02:09 claude - the scripts and the NUC runs, on the NUC → 2026-12-04 06:55 claude - the laptop runs, on the laptop → 2026-12-04 09:16 claude - speech on the RTX and the speech apps together, on the laptop
 
 **Improved**
 
@@ -36,6 +36,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - โหมดโชว์ลูกค้า: ผู้เข้าชมเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทาง /admin — `hub`
   - *By:* 2026-12-03 21:51 claude - show mode, /admin and the face device pair, on the NUC
+- Remove MICE with one command, and test an install on a brand-new Windows when you ask for it — `install`
+  - *Problem:* removing MICE left pieces on the PC (models, keys, a changed sleep setting, programs), and the first remove script could have stopped another MICE or deleted a developer's copy of the code. Testing an install needed a spare PC.
+  - *Method:* the installer now writes down each thing it makes, outside its own folder. The remove command takes away exactly those, finds everything else that points into the folder (running programs, auto-start, shortcuts, firewall, PATH), saves your own work to Documents first, then looks again and names what is left. A separate test installs MICE on a clean Windows in a virtual PC, checks it, removes it and compares the whole PC with before. It only runs when somebody asks for it (docs/deploy_test.md).
 - Separate Photobooth APOE card/ports and selectable Hub/TV guest launcher — `hub`
   - *Problem:* main only cloned Photobooth APOE without its Hub card, partner config, or port separation (colliding on 8121/8123), web apps like APOE could not be hidden, and organizers lacked a separate touchscreen TV guest screen.
   - *Method:* Added apps/photobooth-apoe/, config/partners.json photobooth-apoe (8131/8133), ApoeAdapter with 8121->8131 env migration for existing NUCs, web-app hide support, per-tool TV guest selection (/api/extensions/guest), and the /guest/ touchscreen launcher.
@@ -53,12 +56,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- MICE is always written in capitals — `install`
+  - *Problem:* MICE is an acronym (Meetings, Incentives, Conferences, Exhibitions) but docs, installer messages, shortcuts and a few screens still wrote "Mice" or "mice".
+  - *Method:* every readable mention now says MICE. The install folder is C:\MICE with MICE_system inside; the installer renames an older C:\Mice\mice_system in two steps (Windows ignores letter case, so nothing breaks). Shortcuts are "MICE ...". Code names (MiceHub.exe, mice.css, Mice.* scripts, mice.local, mice:: in firmware) stay, renaming them would break builds and updates.
 - Photobooth starts with admin / admin123 — `installer`
   - *Problem:* Photobooth's installer made a random admin password; the user wanted admin / admin123 out of the box.
   - *Method:* Photobooth `admin-set-password --factory-default` (friend repo, pushed with the user's permission) and install-main.ps1 uses it; our installer no longer pipes a password.
 - A new install goes to C:\MICE\MICE_system; running the installer again renames an older one — `install`
   - *Problem:* the install folder was written Mice, not the brand MICE.
   - *Method:* new installs use C:\MICE\MICE_system; install.ps1 renames an older one through a temporary name.
+- Lab test menu also lists the non-camera lab tests (one menu for the whole lab day) — `lab`
 - Installer auto-provisions Reconize robot-hub, verifies all components post-install, and supports local watchdog permission override — `tools`
   - *Problem:* Fresh installs left Reconize -> MICE (8769) at HTTP 401 without a `robot-hub` machine user, declared success without verifying Hub pages or voice/face bridges, and required editing tracked `config/rc_watchdog.json` for asking-permission mode.
   - *Method:* Added config-driven `machineUser` provisioning in `FriendApps`, added non-optional `verify` step (`tools/installer/verify.py`), and added `.local/rc_watchdog.local.json` merge in `tools/rc_watchdog.ps1`.
@@ -117,6 +124,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Add a default-off FAQ-strict Voice prompt — `voice`
+  - *Method:* Add `answer.faqStrict.enabled` for generated Voice answers while keeping the current prompt as the default.
+  - *Numbers:* In the [paired 46-question replay](../../experiments/experiment-records.md#2026-12-02-faq-strict-voice-switch), strict raised Thai median answer time from 1.131 s to 2.490 s and reduced Japanese quality.
 - Opt-in staged multi-camera face pipeline across RTX, iGPU and NPU (16 cams at det 320, 8 at det 640) — `faces`
   - *Problem:* One face pipeline sustains 4 cameras at det 320 (2 at 640) and two parallel lanes top out at 8 (4 at 640).
   - *Method:* Added opt-in staged multi-camera pipeline (`apps/faces/ov_pipeline.py`, `config/face_openvino.json`) with separate detect/align/embed/match queues, multi-device worker pools, OpenVINO THROUGHPUT async requests, batched CUDA embedding, newest-frame-wins camera slots, and per-PC bench/router (`tools/face_ov_pipeline_bench.py`).
@@ -130,6 +140,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* lab day needed hours of setup before each board test.
   - *Method:* `python tools/lab_noncam.py` runs a pre-flight that fixes or names what is missing, then Thai step prompts, then saves numbers to experiment-records.md; rehearsed with a fake lab.
   - *Numbers:* dry-run only, 7/7 tests pass against fakes (docs/experiments/experiment-records.md).
+- Optional Windows IR camera reader, opt-in 24 MP offline photo mode, and per-app realtime/offline mode registry — `hub`
+  - *Method:* added WinRT MediaFrameSourceGroup IR reader (main_python/cam_ir.py), config-driven tiled multi-scale photo mode reusing apps/faces wrappers (config/photo_mode.json, main_python/photo_mode.py), and per-app mode registry (config/app_modes.json, main_python/app_modes.py) keeping partner realtime defaults unchanged.
 - Compare Intel answer runtimes with scored Thai evidence — `voice`
 - Add Photobooth to one-command installer and fix optional_packages registry import — `tools`
   - *Problem:* Photobooth was missing from the one-command installer's friendApps list, and optional_packages crashed with NameError: registry on fresh installs.
@@ -144,6 +156,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - AI task files get a lease, a resume check and a status board, so a returning AI never redoes finished work — `agents`
   - *Problem:* an AI that hit its usage limit came back with stale memory and redid, then overwrote, work another AI had finished.
   - *Method:* task files get Owner, Conversation, Lease-until, Status and Last commit; `handoff.py check` (STOP / HANDS_OFF / NEWER_HEAD / CLAIM) runs first on every resume; `claim` takes an exclusive lock and pushes the Owner line; the status board in HANDOFF.md is generated from the task files and `ai_watch` logs LOST tasks.
+- Add opt-in OpenVINO lanes for live face recognition — `faces`
 - Face recognition can run on the Intel NPU / built-in GPU, chosen per PC only where it measured as accurate — `faces`
   - *Problem:* face recognition ran on the NVIDIA GPU (or the CPU) only, taking VRAM and cores from the Voice and the language model.
   - *Method:* tools/face_ov_bench.py auto measures each PC once under load; apps/faces/ov_session.py then runs detection and embedding on the NPU / built-in GPU only if the people found stay the same and the time under load is not worse. Off unless the friend's engine sets MICE_FACE_OV.
@@ -152,6 +165,28 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* small or far faces in 640-wide hub camera frames lose detail (especially after MJPEG -q:v 6 compression) before the 112x112 face crop is taken.
   - *Method:* added tools/face_hires_test.py to test detecting at 320/640 while cropping the aligned 112x112 face from matched 640, 1280, or 1920 frames on CUDA and OpenVINO GPU.0+NPU (offline stills only; shipped camera defaults unchanged).
   - *Numbers:* under MJPEG -q:v 6 (125 people, det 640), cropping from 1280x720 lifts 12 px identity from 4.8% to 66.4% (+61.6 pp) and 16 px from 58.4% to 85.6% (+27.2 pp) with ~0 ms extra warp time and 18.4 KB/frame; full tables in docs/experiments/experiment-records.md "Face on the NPU".
+- Probe PC webcam capabilities once and pick the best mode from config — `hub`
+  - *Problem:* Every PC webcam opened with default DirectShow settings, ignoring higher resolution, frame rate, MJPEG, and optional UVC/ROI features on better cameras.
+  - *Method:* Added `main_python/cam_caps.py` (`CamCaps`) and `config/camera_profiles.json` to probe `ffmpeg -list_options` once per camera (keyed by name + USB id), pick the best mode per job, skip absent features silently, and wire chosen input flags into `main_python/cam_relay.py` and `config/faces.json` with fallback to the baseline command.
+- Apply DirectShow UVC controls and add opt-in two-output PC camera face stream — `hub`
+  - *Problem:* Planned UVC controls were never applied to PC webcams, and face recognition still read the 640x10 preview instead of the realtime_face mode.
+  - *Method:* Added `main_python/cam_uvc.py` (`UvcControls` via DirectShow IAMCameraControl/IAMVideoProcAmp, skipping unsupported controls and documenting BRIO XU FOV 65/78/90 as a data lab stub in `config/camera_profiles.json`), plus `DualOutputBuilder` and `FaceStreamChannel` in `cam_caps.py`/`cam_relay.py` + opt-in routing in `apps/faces/look.py` (default off in `config/faces.json`) so one ffmpeg serves both preview and full-res/ROI face stream without opening the webcam twice.
+- Simulated camera face detection and identification range sweep — `faces`
+  - *Problem:* Without a person standing at measured distances or an attached BRIO, we could not quantify max face-recognition range across resolutions, FOVs, det sizes, and 2x2 ROI tiling.
+  - *Method:* Added data-driven `tools/cam_range_sim.py` + `config/cam_range_sim.json` (pinhole face-width formula in `docs/ref_data.js`, reusing `apps/faces/ov_session.py` + `config/face_openvino.json`), plus fake-detector QC check `qc/checks/check_cam_range_sim.py`.
+  - *Numbers:* Simulated (`ov:GPU.0+ov:NPU`, 10 faces / 126 gallery, 0 wrong): 78 deg `320 off` caps at 2.0 m across 720p/1080p/4K (p95 ~21 ms); `640 off` hits 6.0 m (p95 ~38 ms); `640 2x2` reaches 8/10/12 m (720p/1080p/4K) and 15 m at 4K 65 deg (`docs/experiments/2026-12-02_camera_caps.md`).
+- IR plus colour real person check — `faces`
+  - *Problem:* A phone photo or printout held in front of a colour camera can look like a real face.
+  - *Method:* Added `main_python/cam_liveness.py` (`LivenessChecker`) and `config/liveness.json` (all apps default `off`; selectable `off`/`always`/`enroll`) to link IR and colour faces via auto-learned per-camera affine calibration and reject dark screens, flat prints, and misaligned faces; cameras without IR return `unknown`.
+  - *Numbers:* Simulated fake-IR QC `check_cam_liveness` 44/44 passed and `tools/sabotage.py` caught 6/6 regressions (no real-hardware spoofing measurement yet).
+- Guided camera lab runner, generic lab menu, and MICE Lab Test launcher — `faces`
+  - *Problem:* Running real-camera range, anti-spoof, and lighting tests in the lab required hours of manual setup and CLI flags.
+  - *Method:* Added config-driven guided runner (tools/cam_lab.py + config/cam_lab.json) with preflight, 1-15 m mode/ROI/FOV sweep, liveness/IR spoof, lighting/UVC, resume, and reports/charts; added generic lab menu (tools/lab_menu.py + config/lab_tests.json), MICE Lab Test.bat launcher, optional Desktop shortcut entry, 4-language Help, and check_cam_lab QC.
+  - *Numbers:* check_cam_lab 31/31 pass (sabotage 5/5 caught), check_cam_uvc XU sabotage 2/2 caught (simulated fakes).
+- BRIO: field of view 65/78/90 works without the Logitech app, IR frames readable, 1080p face stream — `faces`
+  - *Problem:* The BRIO field of view (90/78/65 degrees) needed the Logitech app, its IR camera gave no frames, and the face stream had no sensible default size.
+  - *Method:* `main_python/cam_xu.py` sends the Logitech extension-unit command directly (table in `config/camera_profiles.json` `xuControls`, set + read back); the IR reader now returns the lit frame of the strobing emitter (`grab_lit`); `face_stream` job = 1080p30 MJPEG when the camera has it, else 1280x720.
+  - *Numbers:* real BRIO, face width at 1080p 192 / 239 / 314 px at 90 / 78 / 65 deg; IR 340x340 lit frame every second frame; 1080p30 MJPEG costs 2.6 % CPU (`docs/experiments/2026-12-02_camera_caps.md`).
 
 **Improved**
 
@@ -206,6 +241,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Voice first-sentence check no longer crashes on Windows with Thai text — `qc`
+- Codex simple tier uses a model the ChatGPT account supports (gpt-6.1-terra); no --tier now means the cheap tier — `tools`
+  - *Problem:* `--tier simple` for Codex named gpt-6.2-terra, which a ChatGPT account refuses ('model is not supported'), so every simple Codex dispatch failed; and the default tier was the expensive one.
+  - *Method:* simple = gpt-6.1-terra (low); dispatchers without --tier use the simple tier (user 2026-12-02); hard stays gpt-6.2-sol / gemini-4-neon-medium.
 - README: the NUC entry says 16 GB is enough — `docs`
   - *Problem:* the README said the NUC ships bare and needs 32 GB; the real unit has 16 GB.
   - *Method:* 16 GB is stated as enough (about 8 GB used by voice, AI and faces), with the shared-memory and dual-channel notes.
@@ -227,6 +265,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Camera names plugged into the PC no longer count as untranslated text in the language check — `qc`
   - *Problem:* Plugging in a camera such as the Logitech BRIO made the language check fail: its device name on the camera page counted as English text left untranslated, so every PR failed QC on that PC.
   - *Method:* The camera page marks each device name as data (`data-user-text`), which the check already skips; no camera names are listed in the check.
+- BRIO desk checks: 3840x2160 picked over 4096x2160, 720p face stream — `faces`
+  - *Problem:* realtime_face picked 4096x2160 DCI 4K over 3840x2160 16:9 on a real Logitech BRIO, and 720p90 raw fps failed dshow parsing.
+  - *Method:* added maxWidth 3840 in config/camera_profiles.json, switched opt-in face stream to 720p preview job, and rounded bench fps.
+  - *Numbers:* 4K 27.9 fps (3.1% CPU), 1080p60 60.1 fps (2.6% CPU), real BRIO desk burst 6/6 faces detected; docs/experiments/2026-12-02_camera_caps.md.
 
 ## 2026-12-01
 

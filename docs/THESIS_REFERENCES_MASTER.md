@@ -1,7 +1,7 @@
-# Mice Humanoid Robot Thesis: Master Engineering Reference & Formulas Catalog
+# MICE Humanoid Robot Thesis: Master Engineering Reference & Formulas Catalog
 ## คู่มือรวบรวมสมการวิศวกรรม สถาปัตยกรรมระบบ และงานวิจัยอ้างอิงฉบับสมบูรณ์
 
-> **Overview**: This master document contains the complete engineering formulas, algorithms, physical models, and verified academic references supporting the Mice Humanoid Robot thesis. It spans 72 architectural equation cards and 138 peer-reviewed bibliography sources (covering both premier international foundational literature and nationwide Thai research universities).
+> **Overview**: This master document contains the complete engineering formulas, algorithms, physical models, and verified academic references supporting the MICE Humanoid Robot thesis. It spans 72 architectural equation cards and 138 peer-reviewed bibliography sources (covering both premier international foundational literature and nationwide Thai research universities).
 
 ## Table of Contents
 1. [Executive Summary (บทสรุปผู้บริหาร)](#1-executive-summary)
@@ -13,7 +13,7 @@
 ---
 ## 1. Executive Summary
 
-เอกสารฉบับนี้รวบรวมสมการทางคณิตศาสตร์ โมเดลจลนศาสตร์ (Kinematics) พลศาสตร์ (Dynamics) การควบคุมมอเตอร์และ PID ระบบการมองเห็นและการรู้จำใบหน้า ตลอดจนโมเดลการประมวลผลเสียงพูด (ASR/TTS) และภาษาไทย ที่ใช้จริงและเป็นพื้นฐานทางทฤษฎีในหุ่นยนต์ Mice ทั้ง 72 หัวข้อ โดยเชื่อมโยงกับงานวิจัยที่ผ่านการ peer-review จากทั้งสถาบันอุดมศึกษาชั้นนำทั่วทุกภูมิภาคของประเทศไทย (32 รายการ) และงานวิจัยระดับสากลที่เป็นรากฐานสำคัญ (106 รายการ)
+เอกสารฉบับนี้รวบรวมสมการทางคณิตศาสตร์ โมเดลจลนศาสตร์ (Kinematics) พลศาสตร์ (Dynamics) การควบคุมมอเตอร์และ PID ระบบการมองเห็นและการรู้จำใบหน้า ตลอดจนโมเดลการประมวลผลเสียงพูด (ASR/TTS) และภาษาไทย ที่ใช้จริงและเป็นพื้นฐานทางทฤษฎีในหุ่นยนต์ MICE ทั้ง 72 หัวข้อ โดยเชื่อมโยงกับงานวิจัยที่ผ่านการ peer-review จากทั้งสถาบันอุดมศึกษาชั้นนำทั่วทุกภูมิภาคของประเทศไทย (32 รายการ) และงานวิจัยระดับสากลที่เป็นรากฐานสำคัญ (106 รายการ)
 
 ---
 ## 2. Nationwide Thai Research & University Bibliography
@@ -67,7 +67,7 @@
 | [7] | `iso53` | ISO (1998) | **ISO 53:1998 — Cylindrical gears for general and heavy engineering — Standard basic rack tooth profile** | Basic rack tooth profile; does not certify the printed gears or define their measured backlash. | [Link](https://www.iso.org/standard/22643.html) |
 | [8] | `dsp` | S. W. Smith (n.d.) | **The Scientist and Engineer’s Guide to Digital Signal Processing: Single Pole Recursive Filters** | First-order recursive low-pass filter and exponential coefficient; use normalized versus Hz frequency consistently. | [Link](https://www.dspguide.com/ch19/2.htm) |
 | [9] | `si` | BIPM (2019) | **The International System of Units (SI), SI Brochure** | Radians, seconds and dimensional consistency. Record the exact brochure revision used in the submitted thesis. | [Link](https://www.bipm.org/en/publications/si-brochure) |
-| [10] | `rs485` | T. Kugelstadt (2021) | **The RS-485 Design Guide** | Electrical layer, topology, termination, common-mode limits and failsafe biasing; not the Mice application protocol. | [Link](https://www.ti.com/lit/an/slla272d/slla272d.pdf) |
+| [10] | `rs485` | T. Kugelstadt (2021) | **The RS-485 Design Guide** | Electrical layer, topology, termination, common-mode limits and failsafe biasing; not the MICE application protocol. | [Link](https://www.ti.com/lit/an/slla272d/slla272d.pdf) |
 | [11] | `max485` | Maxim Integrated / Analog Devices (n.d.) | **MAX1487–MAX491: Low-Power, Slew-Rate-Limited RS-485/RS-422 Transceivers** | Driver/receiver enables, supply and signal limits. Verify the exact fitted transceiver, not a module vendor’s generic name. | [Link](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX1487-MAX491.pdf) |
 | [12] | `esp32` | Espressif Systems (n.d.) | **ESP32 Series Datasheet** | MCU limits and peripheral availability; board-specific wiring and operating measurements remain project evidence. | [Link](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf) |
 | [13] | `uart` | Espressif Systems (v4.4.7) | **ESP-IDF Programming Guide: Universal Asynchronous Receiver/Transmitter (UART)** | Frame format, baud configuration and direction control. Versioned background; verify the installed Arduino/IDF versions. | [Link](https://docs.espressif.com/projects/esp-idf/en/v4.4.7/esp32/api-reference/peripherals/uart.html) |
@@ -79,7 +79,7 @@
 | [19] | `http` | R. Fielding, M. Nottingham and J. Reschke, Eds. (2022) | **HTTP Semantics** | Hub/module API semantics; using HTTP alone does not imply authentication or encryption. | [10.17487/RFC9110](https://www.rfc-editor.org/rfc/rfc9110.html) |
 | [20] | `ws` | I. Fette and A. Melnikov (2011) | **The WebSocket Protocol** | Persistent face-event feed, client masking, ping/pong and close handling. | [10.17487/RFC6455](https://www.rfc-editor.org/rfc/rfc6455.html) |
 | [21] | `mdns` | S. Cheshire and M. Krochmal (2013) | **Multicast DNS** | Local-link name discovery; inspect the actual mDNS versus scan fallback paths. | [10.17487/RFC6762](https://www.rfc-editor.org/rfc/rfc6762.html) |
-| [22] | `dnssd` | S. Cheshire and M. Krochmal (2013) | **DNS-Based Service Discovery** | Service advertisement/discovery background; not proof that every Mice discovery path uses DNS-SD. | [10.17487/RFC6763](https://www.rfc-editor.org/rfc/rfc6763.html) |
+| [22] | `dnssd` | S. Cheshire and M. Krochmal (2013) | **DNS-Based Service Discovery** | Service advertisement/discovery background; not proof that every MICE discovery path uses DNS-SD. | [10.17487/RFC6763](https://www.rfc-editor.org/rfc/rfc6763.html) |
 | [23] | `json` | T. Bray, Ed. (2017) | **The JavaScript Object Notation (JSON) Data Interchange Format** | Registry and API interchange syntax; project schemas are separate contracts. | [10.17487/RFC8259](https://www.rfc-editor.org/rfc/rfc8259.html) |
 | [24] | `base64` | S. Josefsson (2006) | **The Base16, Base32, and Base64 Data Encodings** | Base64 transfer expansion and padding; encoding is not encryption. | [10.17487/RFC4648](https://www.rfc-editor.org/rfc/rfc4648.html) |
 | [25] | `md5-security` | S. Turner and L. Chen (2011) | **Updated Security Considerations for the MD5 Message-Digest and the HMAC-MD5 Algorithms** | Explains why an MD5 firmware checksum is not a digital signature or protection against malicious image substitution. | [10.17487/RFC6151](https://www.rfc-editor.org/rfc/rfc6151.html) |
@@ -89,18 +89,18 @@
 | [29] | `tpa3118` | Texas Instruments (n.d.) | **TPA3118D2: 30-W stereo, 60-W mono, 4.5-V to 26-V supply, analog-input Class-D audio amplifier** | Analog-input amplifier, not a direct I2S receiver. Check the actual module input circuit. | [Link](https://www.ti.com/product/TPA3118D2) |
 | [30] | `audio-lib` | E. F. Philhower III and contributors (n.d.) | **ESP8266Audio** | Decoder/output architecture and software delta-sigma output. Bench audio quality is not supplied by the library documentation. | [Link](https://github.com/earlephilhower/ESP8266Audio) |
 | [31] | `camera-driver` | Espressif Systems (n.d.) | **esp32-camera** | Camera driver, pin mapping and buffering; verify exact board and sensor before citing a pinout. | [Link](https://github.com/espressif/esp32-camera) |
-| [32] | `whisper` | A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey and I. Sutskever (2022) | **Robust Speech Recognition via Large-Scale Weak Supervision** | Speech-to-text model basis. Paper results do not establish Thai recognition accuracy or latency on the Mice PC. | [Link](https://arxiv.org/abs/2212.04356) |
+| [32] | `whisper` | A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey and I. Sutskever (2022) | **Robust Speech Recognition via Large-Scale Weak Supervision** | Speech-to-text model basis. Paper results do not establish Thai recognition accuracy or latency on the MICE PC. | [Link](https://arxiv.org/abs/2212.04356) |
 | [33] | `faster-whisper` | SYSTRAN and contributors (n.d.) | **faster-whisper: Faster Whisper transcription with CTranslate2** | Actual STT backend imported by Voice; installed package and successful model load require runtime verification. | [Link](https://github.com/SYSTRAN/faster-whisper) |
 | [34] | `transformers` | T. Wolf et al. (2020) | **Transformers: State-of-the-Art Natural Language Processing** | Tokenizer/model software framework used in Voice; not a citation for the architecture of every loaded checkpoint. | [10.18653/v1/2020.emnlp-demos.6](https://aclanthology.org/2020.emnlp-demos.6/) |
 | [35] | `pytorch` | A. Paszke et al. (2019) | **PyTorch: An Imperative Style, High-Performance Deep Learning Library** | Tensor and inference framework used by the local model; package presence does not prove GPU acceleration. | [Link](https://arxiv.org/abs/1912.01703) |
 | [36] | `qwen` | Qwen Team (2026) | **Qwen3.5-4B model card** | Configured default local model. Record checkpoint revision, quantization and actual hardware; loading may be unavailable. | [Link](https://huggingface.co/Qwen/Qwen3.5-4B) |
-| [37] | `qlora` | T. Dettmers, A. Pagnoni, A. Holtzman and L. Zettlemoyer (2023) | **QLoRA: Efficient Finetuning of Quantized LLMs** | NF4/double-quantization background for BitsAndBytesConfig. Mice uses quantized inference; no fine-tuning is established. | [Link](https://arxiv.org/abs/2305.14314) |
+| [37] | `qlora` | T. Dettmers, A. Pagnoni, A. Holtzman and L. Zettlemoyer (2023) | **QLoRA: Efficient Finetuning of Quantized LLMs** | NF4/double-quantization background for BitsAndBytesConfig. MICE uses quantized inference; no fine-tuning is established. | [Link](https://arxiv.org/abs/2305.14314) |
 | [38] | `difflib` | Python Software Foundation (n.d.) | **difflib — Helpers for computing deltas** | Exact saved-answer matching implementation: ratio 2M/T. This is not cosine similarity or a calibrated probability. | [Link](https://docs.python.org/3/library/difflib.html) |
 | [39] | `sctk` | National Institute of Standards and Technology (n.d.) | **Speech Recognition Scoring Toolkit (SCTK)** | WER evaluation framework; define Thai segmentation and normalization before comparing recognizers. | [Link](https://github.com/usnistgov/SCTK) |
 | [40] | `facenet` | F. Schroff, D. Kalenichenko and J. Philbin (2015) | **FaceNet: A Unified Embedding for Face Recognition and Clustering** | Embedding distances and triplet loss background. The separate recognition application must be inspected before claiming this model is used. | [Link](https://arxiv.org/abs/1503.03832) |
 | [41] | `arcface` | J. Deng, J. Guo, N. Xue and S. Zafeiriou (2019) | **ArcFace: Additive Angular Margin Loss for Deep Face Recognition** | Angular-margin embedding literature; does not establish the model or threshold deployed by the external service. | [Link](https://arxiv.org/abs/1801.07698) |
 | [42] | `retinaface` | J. Deng, J. Guo, Y. Zhou, J. Yu, I. Kotsia and S. Zafeiriou (2019) | **RetinaFace: Single-stage Dense Face Localisation in the Wild** | Detection and landmarks background. Keep face detection separate from identity recognition. | [Link](https://arxiv.org/abs/1905.00641) |
-| [43] | `opencv` | OpenCV contributors (4.13.0) | **Camera Calibration and 3D Reconstruction** | Projection/calibration formulas for camera evaluation; calibration is not established in Mice camera streaming. | [Link](https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html) |
+| [43] | `opencv` | OpenCV contributors (4.13.0) | **Camera Calibration and 3D Reconstruction** | Projection/calibration formulas for camera evaluation; calibration is not established in MICE camera streaming. | [Link](https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html) |
 | [44] | `zhang` | Z. Zhang (2000) | **A Flexible New Technique for Camera Calibration** | Planar calibration reference for a future calibrated camera experiment. | [10.1109/34.888718](https://doi.org/10.1109/34.888718) |
 | [45] | `insightface` | InsightFace contributors (n.d.) | **InsightFace: 2D and 3D Face Analysis** | Related implementation candidate; code license and pretrained-weight permissions are distinct. Not verified as the external app backend. | [Link](https://github.com/deepinsight/insightface) |
 | [46] | `wcag` | W3C (2023) | **Web Content Accessibility Guidelines (WCAG) 2.2** | UI evaluation framework; no claim of whole-product conformance without a criterion-by-criterion audit. | [Link](https://www.w3.org/TR/WCAG22/) |
@@ -115,7 +115,7 @@
 | [55] | `yaml` | YAML Language Development Team (2021) | **YAML Ain’t Markup Language (YAML) Version 1.2, Revision 1.2.2** | Sequence/config syntax; the firmware parser may support only a subset of the full language. | [Link](https://yaml.org/spec/1.2.2/) |
 | [56] | `sd` | SD Association (n.d.) | **Simplified Specifications** | SD/SPI storage background. Select the exact card/interface edition for hardware claims. | [Link](https://www.sdcard.org/downloads/pls/) |
 | [57] | `hri` | M. A. Goodrich and A. C. Schultz (2007) | **Human–Robot Interaction: A Survey** | Human-robot interaction background for operator controls, feedback and evaluation. | [10.1561/1100000005](https://doi.org/10.1561/1100000005) |
-| [58] | `iso9283` | ISO (1998) | **ISO 9283:1998 — Manipulating industrial robots — Performance criteria and related test methods** | Accuracy/repeatability terminology for an adapted experiment. Mice is not certified as an ISO 9283 test system. | [Link](https://www.iso.org/standard/22244.html) |
+| [58] | `iso9283` | ISO (1998) | **ISO 9283:1998 — Manipulating industrial robots — Performance criteria and related test methods** | Accuracy/repeatability terminology for an adapted experiment. MICE is not certified as an ISO 9283 test system. | [Link](https://www.iso.org/standard/22244.html) |
 | [59] | `iso12100` | ISO (2010) | **ISO 12100:2010 — Safety of machinery — General principles for design — Risk assessment and risk reduction** | Framework for assessing motion, pinch, power and unexpected-start hazards; no compliance claim. | [Link](https://www.iso.org/standard/51528.html) |
 | [60] | `iso13850` | ISO (2015) | **ISO 13850:2015 — Safety of machinery — Emergency stop function — Principles for design** | Related safety reference. An ordinary browser STOP command is not evidence of a compliant emergency stop. | [Link](https://www.iso.org/standard/59970.html) |
 | [61] | `iso9241` | ISO (2019) | **ISO 9241-210:2019 — Ergonomics of human-system interaction — Part 210: Human-centred design for interactive systems** | Operator-oriented design and usability-study planning; not proof of usability from screenshots alone. | [Link](https://www.iso.org/standard/77520.html) |
@@ -141,18 +141,18 @@
 | [82] | `meriam` | J. L. Meriam and L. G. Kraige (2012) | **Engineering Mechanics: Statics** | Equilibrium equations ΣF = 0, ΣM = 0; center of mass calculations for arm segment holding torque. | [Link](https://bcs.wiley.com/he-bcs/Books?action=index&bcsId=6549&itemId=0470614730) |
 | [83] | `hughes` | Austin Hughes and Bill Drury (2013) | **Electric Motors and Drives: Fundamentals, Types and Applications** | DC servo motor torque generation τ = K_t * I, back-EMF V = Ke * ω, and thermal limits. | [10.1016/C2011-0-07555-5](https://www.sciencedirect.com/book/9780080983325/electric-motors-and-drives) |
 | [84] | `krishnan` | R. Krishnan (2001) | **Electric Motor Drives: Modeling, Analysis, and Control** | Electromechanical differential equations V = IR + L(dI/dt) + Ke*ω and armature inductance effects. | [Link](https://in.pearson.com/content/dam/region-growth/india/pearson-india/Support/pdf/ECE_2017.pdf) |
-| [85] | `faux` | D. A. Faux and J. Godolphin (2019) | **Manual timing in physics experiments: Error and uncertainty** | Anticipated visual-event timing: the reported experiment has single-event mean 0.11 s and standard deviation 0.07 s; start–stop standard deviation about 0.10 s under its assumptions. These are not universal Mice uncertainties. | [10.1119/1.5085437](https://doi.org/10.1119/1.5085437) |
-| [86] | `gear-efficiency` | Q. Du, G. Yang, W. Wang, C.-Y. Chen and Z. Fang (2025) | **Modeling and Analysis of Transmission Efficiency for 3K Planetary Gearbox with Flexure-Based Carrier for Backdrivable Robot Joints** | Specific preloaded 3K planetary prototypes; efficiency depends on preload and load. Does not establish 80% efficiency for the Mice hobby servos. | [10.3390/act14040173](https://www.mdpi.com/2076-0825/14/4/173) |
-| [88] | `tmech21` | S. Crispel, P. Lopez Garcia, E. Saerens, A. Varadharajan, T. Verstraten, B. Vanderborght and D. Lefeber (2021) | **A Novel Wolfrom-Based Gearbox for Robotic Actuators** | Related Wolfrom gearbox design; not a measurement of Mice servo efficiency. | [10.1109/TMECH.2021.3079471](https://doi.org/10.1109/TMECH.2021.3079471) |
+| [85] | `faux` | D. A. Faux and J. Godolphin (2019) | **Manual timing in physics experiments: Error and uncertainty** | Anticipated visual-event timing: the reported experiment has single-event mean 0.11 s and standard deviation 0.07 s; start–stop standard deviation about 0.10 s under its assumptions. These are not universal MICE uncertainties. | [10.1119/1.5085437](https://doi.org/10.1119/1.5085437) |
+| [86] | `gear-efficiency` | Q. Du, G. Yang, W. Wang, C.-Y. Chen and Z. Fang (2025) | **Modeling and Analysis of Transmission Efficiency for 3K Planetary Gearbox with Flexure-Based Carrier for Backdrivable Robot Joints** | Specific preloaded 3K planetary prototypes; efficiency depends on preload and load. Does not establish 80% efficiency for the MICE hobby servos. | [10.3390/act14040173](https://www.mdpi.com/2076-0825/14/4/173) |
+| [88] | `tmech21` | S. Crispel, P. Lopez Garcia, E. Saerens, A. Varadharajan, T. Verstraten, B. Vanderborght and D. Lefeber (2021) | **A Novel Wolfrom-Based Gearbox for Robotic Actuators** | Related Wolfrom gearbox design; not a measurement of MICE servo efficiency. | [10.1109/TMECH.2021.3079471](https://doi.org/10.1109/TMECH.2021.3079471) |
 | [90] | `tec15` | O. Wallscheid and J. Böcker (2016) | **Global Identification of a Low-Order Lumped-Parameter Thermal Network for Permanent Magnet Synchronous Motors** | Identified lumped thermal network for PMSMs; related method only, not a validated thermal model of a hobby servo. | [10.1109/TEC.2015.2473673](https://doi.org/10.1109/TEC.2015.2473673) |
-| [91] | `tro06` | K. Kozak, Q. Zhou and J. Wang (2006) | **Static analysis of cable-driven manipulators with non-negligible cable mass** | Related cable-driven robot statics with cable sag. Mice has not been established as this type of cable-driven mechanism; not used as evidence for its arm torque. | [10.1109/TRO.2006.870659](https://doi.org/10.1109/TRO.2006.870659) |
+| [91] | `tro06` | K. Kozak, Q. Zhou and J. Wang (2006) | **Static analysis of cable-driven manipulators with non-negligible cable mass** | Related cable-driven robot statics with cable sag. MICE has not been established as this type of cable-driven mechanism; not used as evidence for its arm torque. | [10.1109/TRO.2006.870659](https://doi.org/10.1109/TRO.2006.870659) |
 | [92] | `stribeck` | B. Armstrong-Hélouvry, P. Dupont, and C. Canudas de Wit (1994) | **A survey of models, analysis tools and compensation methods for the control of machines with friction** | Static friction, Coulomb friction, and viscous damping in geared servo mechanisms. | [10.1016/0005-1098(94)90209-7](https://doi.org/10.1016/0005-1098(94)90209-7) |
 | [94] | `pololu-servo` | Pololu Corporation (n.d.) | **Pololu Maestro USB Servo Controller User's Guide** | Documents the Maestro controller, not the internal deadband of every hobby servo or the ESP32Servo backend. | [Link](https://www.pololu.com/docs/0J40) |
 | [95] | `udp` | L. Eggert, G. Fairhurst and G. Shepherd (2017) | **UDP Usage Guidelines** | Datagram sizing, unreliable delivery and controlled networks. UDP itself does not guarantee ordering, bounded delay or congestion control. | [10.17487/RFC8085](https://www.rfc-editor.org/rfc/rfc8085.html) |
 | [96] | `sampling` | S. W. Smith (n.d.) | **The Scientist and Engineer’s Guide to Digital Signal Processing: The Sampling Theorem** | Band-limited sampling and aliasing. The theoretical Nyquist boundary is not a practical anti-alias filter specification. | [Link](https://www.dspguide.com/ch3/2.htm) |
 | [97] | `winrt-tts` | Microsoft (n.d.) | **SpeechSynthesizer Class (Windows.Media.SpeechSynthesis)** | Actual WinRT speech interface called by tts.ps1; uses installed voices. This is not the browser Web Speech API. | [Link](https://learn.microsoft.com/en-ca/uwp/api/windows.media.speechsynthesis.speechsynthesizer?view=winrt-28000) |
-| [98] | `whisper-streaming` | D. Macháček, R. Dabre and O. Bojar (2023) | **Turning Whisper into Real-Time Transcription System** | Streaming transcription strategy for a model designed for complete audio segments; related future work, not verified as installed in Mice. | [10.18653/v1/2023.ijcnlp-demo.3](https://aclanthology.org/2023.ijcnlp-demo.3/) |
-| [99] | `nist-face` | P. Grother, M. Ngan and K. Hanaoka (2019) | **Face Recognition Vendor Test Part 3: Demographic Effects** | Supports evaluating false matches and false non-matches across declared test groups; published results do not transfer directly to the Mice backend. | [10.6028/NIST.IR.8280](https://www.nist.gov/publications/face-recognition-vendor-test-part-3-demographic-effects) |
+| [98] | `whisper-streaming` | D. Macháček, R. Dabre and O. Bojar (2023) | **Turning Whisper into Real-Time Transcription System** | Streaming transcription strategy for a model designed for complete audio segments; related future work, not verified as installed in MICE. | [10.18653/v1/2023.ijcnlp-demo.3](https://aclanthology.org/2023.ijcnlp-demo.3/) |
+| [99] | `nist-face` | P. Grother, M. Ngan and K. Hanaoka (2019) | **Face Recognition Vendor Test Part 3: Demographic Effects** | Supports evaluating false matches and false non-matches across declared test groups; published results do not transfer directly to the MICE backend. | [10.6028/NIST.IR.8280](https://www.nist.gov/publications/face-recognition-vendor-test-part-3-demographic-effects) |
 | [100] | `iso19795` | ISO/IEC (2021) | **ISO/IEC 19795-1:2021 — Information technology — Biometric performance testing and reporting — Part 1: Principles and framework** | Biometric testing/reporting framework. Full clauses must be consulted before claiming conformance. | [Link](https://www.iso.org/standard/73515.html) |
 | [101] | `cpp-integral` | ISO/IEC JTC1/SC22/WG21 (n.d.) | **C++ working draft: Integral conversions** | Explains negative integer conversion to an unsigned type; use with the actual Arduino byte typedef. This is a public draft mirror, not a purchased ISO edition. | [Link](https://eel.is/c++draft/conv.integral) |
 | [102] | `pololu-electrical` | J. Malášek (Pololu) (2011) | **Electrical characteristics of servos and introduction to the servo control interface** | Servo power/current and pulse-interface background; pulse-position mapping and limits depend on the servo. | [Link](https://www.pololu.com/blog/16/electrical-characteristics-of-servos-and-introduction-to-the-servo-control-interface) |
@@ -248,7 +248,7 @@ J dω/dt = τ_e - τ_load - τ_friction
 - **English Description**: A simplified constant-flux DC motor model relates winding voltage and current to electromagnetic torque. K_t is treated as constant only within the model assumptions. Gearbox output torque and continuous thermal limits require further modelling or measurements.
 - **คำอธิบายภาษาไทย**: แบบจำลองมอเตอร์กระแสตรงภายใต้สมมติฐานฟลักซ์คงที่ เชื่อมแรงดันและกระแสกับแรงบิดแม่เหล็กไฟฟ้า ต้องแยกแรงบิดเพลามอเตอร์ออกจากแรงบิดหลังเกียร์ และวัดขีดจำกัดทางความร้อนของรุ่นจริง
 - **Units & Variables**: V: V; I: A; R: Ω; L: H; K_e: V·s/rad; K_t: N·m/A; J: kg·m²; ω: rad/s
-- **Engineering Caveat / ข้อควรระวัง**: This model is background, not a current/torque observer implemented in Mice. Identify R, L, K_e, K_t and inertia before numerical predictions.
+- **Engineering Caveat / ข้อควรระวัง**: This model is background, not a current/torque observer implemented in MICE. Identify R, L, K_e, K_t and inertia before numerical predictions.
 - **Implementation Code Location**:
   * `firmware/config/servos.json` (Line 1): *Motor-sizing context; electrical state equations are not implemented here*
 - **Supporting References**:
@@ -572,7 +572,7 @@ scheduled delay = (id mod 24) × 10 ms; range 0…230 ms
 - **English Description**: The code staggers discovery replies using a bounded modulo schedule. A 30-byte reply at 115200 baud takes approximately 2.60 ms before additional delimiters or processing. Scheduling delay does not guarantee every response is received within 240 ms.
 - **คำอธิบายภาษาไทย**: การเลือกสล็อตด้วย id modulo 24 เป็นวิธีของโครงการ ไม่ใช่ Modbus และอุปกรณ์ที่ได้สล็อตเดียวกันยังชนกันได้
 - **Units & Variables**: Use the units shown in the equation and current configuration.
-- **Engineering Caveat / ข้อควรระวัง**: IDs separated by multiples of 24 share a slot. Collisions, queued work and transport delay remain possible; addressed follow-up and actual bus measurements are needed. Modbus timing is related comparison only; Mice does not use its RTU framing.
+- **Engineering Caveat / ข้อควรระวัง**: IDs separated by multiples of 24 share a slot. Collisions, queued work and transport delay remain possible; addressed follow-up and actual bus measurements are needed. Modbus timing is related comparison only; MICE does not use its RTU framing.
 - **Implementation Code Location**:
   * `firmware/src/core/RS485Bus.cpp` (Line 95): *the staggered reply slot*
 - **Supporting References**:
@@ -931,7 +931,7 @@ ideal matched termination: Z_L = Z_0
 - **English Description**: The reflection coefficient is transmission-line background for termination. Use the TI guide for topology and biasing and the actual transceiver datasheet for electrical limits.
 - **คำอธิบายภาษาไทย**: การแมตช์อิมพีแดนซ์ช่วยลดการสะท้อน ต้องตรวจตำแหน่งตัวต้านทาน ปลายสาย สายกิ่ง และกราวด์จริง
 - **Units & Variables**: Defined beside each symbol in the equation.
-- **Engineering Caveat / ข้อควรระวัง**: The Mice ASCII command protocol is custom; RS485 is only its electrical transport.
+- **Engineering Caveat / ข้อควรระวัง**: The MICE ASCII command protocol is custom; RS485 is only its electrical transport.
 - **Implementation Code Location**:
   * `firmware/src/core/RS485Bus.cpp` (Line 14): *Serial2*
 - **Supporting References**:
@@ -947,7 +947,7 @@ ideal matched termination: Z_L = Z_0
 request(method, target, body) → response(status, representation)
 ```
 
-- **English Description**: Map control actions, authentication failures and file transfers to the actual routes. HTTP semantics supports the protocol explanation, while Mice defines its route names and data schemas.
+- **English Description**: Map control actions, authentication failures and file transfers to the actual routes. HTTP semantics supports the protocol explanation, while MICE defines its route names and data schemas.
 - **คำอธิบายภาษาไทย**: อ้าง RFC เพื่ออธิบาย HTTP แล้วอ้างซอร์สโค้ดสำหรับ endpoint และ schema ของโครงการ
 - **Units & Variables**: Defined beside each symbol in the equation.
 - **Implementation Code Location**:
@@ -1118,7 +1118,7 @@ s [u v 1]ᵀ = K [R | t] [X Y Z 1]ᵀ
 ```
 
 - **English Description**: Use Zhang’s method and OpenCV for a future calibrated experiment. Intrinsic matrix K, distortion, coordinate frames and reprojection error must be estimated from actual images.
-- **คำอธิบายภาษาไทย**: ใช้เป็นพื้นฐานบททบทวนและแผนสอบเทียบ ไม่พบหลักฐานว่าโมดูลกล้อง Mice ประมาณพารามิเตอร์เหล่านี้แล้ว
+- **คำอธิบายภาษาไทย**: ใช้เป็นพื้นฐานบททบทวนและแผนสอบเทียบ ไม่พบหลักฐานว่าโมดูลกล้อง MICE ประมาณพารามิเตอร์เหล่านี้แล้ว
 - **Units & Variables**: u,v: pixels; X,Y,Z,t: common length unit; R dimensionless.
 - **Implementation Code Location**:
   * `firmware/src/modules/cam/CamModule.cpp` (Line 1): *include*
@@ -1275,7 +1275,7 @@ cosine(x,y) = x·y/(||x||₂ ||y||₂)
 for unit vectors: ||x-y||₂² = 2 - 2 cosine(x,y)
 ```
 
-- **English Description**: FaceNet and ArcFace provide related embedding literature. The visible Mice adapter consumes an external recognition result; it does not establish which embedding model or metric that service runs.
+- **English Description**: FaceNet and ArcFace provide related embedding literature. The visible MICE adapter consumes an external recognition result; it does not establish which embedding model or metric that service runs.
 - **คำอธิบายภาษาไทย**: ต้องตรวจ repository และรุ่นโมเดลของบริการจดจำใบหน้าแยกต่างหากก่อนอ้างว่าใช้ FaceNet หรือ ArcFace จริง
 - **Units & Variables**: Defined beside each symbol in the equation.
 - **Engineering Caveat / ข้อควรระวัง**: Do not compare thresholds across different models, normalization rules or distance definitions.
@@ -1298,8 +1298,8 @@ triplet loss = max(0, ||a-p||₂² - ||a-n||₂² + margin)
 ArcFace target logit = scale × cos(theta_target + angular_margin)
 ```
 
-- **English Description**: These are training concepts for the literature review. They are not losses computed by the Mice adapter and do not demonstrate that this project trained a recognition network.
-- **คำอธิบายภาษาไทย**: ใช้เปรียบเทียบแนวคิดงานวิจัย ไม่ใช่อ้างว่าโครงการฝึกเครือข่ายหรือใช้ loss นี้ในโค้ดของ Mice
+- **English Description**: These are training concepts for the literature review. They are not losses computed by the MICE adapter and do not demonstrate that this project trained a recognition network.
+- **คำอธิบายภาษาไทย**: ใช้เปรียบเทียบแนวคิดงานวิจัย ไม่ใช่อ้างว่าโครงการฝึกเครือข่ายหรือใช้ loss นี้ในโค้ดของ MICE
 - **Units & Variables**: Defined beside each symbol in the equation.
 - **Implementation Code Location**:
   * `apps/faces/service.py` (Line 32): *import*
@@ -1316,7 +1316,7 @@ ArcFace target logit = scale × cos(theta_target + angular_margin)
 image → face detection → alignment → embedding → identity decision
 ```
 
-- **English Description**: RetinaFace supports discussion of detection and landmarks. Mice’s event consumer cannot verify the detector, alignment, training data or liveness mechanisms used upstream.
+- **English Description**: RetinaFace supports discussion of detection and landmarks. MICE’s event consumer cannot verify the detector, alignment, training data or liveness mechanisms used upstream.
 - **คำอธิบายภาษาไทย**: ระบบแจ้งว่าพบบุคคลไม่ได้ยืนยันว่ามี liveness หรือป้องกันภาพปลอม ต้องอ้างและทดสอบบริการต้นทางจริง
 - **Units & Variables**: Defined beside each symbol in the equation.
 - **Implementation Code Location**:

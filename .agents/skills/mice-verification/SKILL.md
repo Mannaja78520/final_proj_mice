@@ -1,9 +1,9 @@
 ---
 name: mice-verification
-description: Verify a completed Mice coding change, regression fix, firmware build, or promotion using current QC evidence and the exact changed tree.
+description: Verify a completed MICE coding change, regression fix, firmware build, or promotion using current QC evidence and the exact changed tree.
 ---
 
-All repository paths refer to the Mice root. Read `qc/README.md` and the relevant
+All repository paths refer to the MICE root. Read `qc/README.md` and the relevant
 staging/promotion rules in `CLAUDE.md`. Derive proof from the requested behavior;
 do not substitute a generic test command for the repository's gate.
 

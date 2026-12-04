@@ -79,7 +79,9 @@ class Preflight(Step):
         if bad:
             raise Abort("site_blocked", sites=", ".join(b.split("//")[-1] for b in bad))
         self.say("net_ok")
-        c.root.mkdir(parents=True, exist_ok=True)
+        if not c.root.exists():
+            c.root.mkdir(parents=True)
+            c.manifest.add("folder", path=str(c.root))
         probe = c.root / ".write_test"
         try:
             probe.write_text("x")
@@ -225,8 +227,9 @@ class FfmpegStep(Step):
         if self.found():
             raise Skip("skip_have", what="ffmpeg")
         self.say("ffmpeg_get")
-        res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
-                       "--accept-package-agreements", "--accept-source-agreements"])
+        with c.manifest.programs("ffmpeg"):
+            res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
+                           "--accept-package-agreements", "--accept-source-agreements"])
         if not res.ok and not self.found():      # winget answers "already installed" with a failure code
             raise Abort("tool_broken", what="ffmpeg")
 
@@ -349,8 +352,9 @@ class OptionalPackages(Step):
             ok = all(self.sh(pip + [p]).ok for p in pkgs)        # one broken package must not hide the others
         for w in g.get("winget", []):
             if shutil.which("winget") and not shutil.which(w.get("exe", "")):
-                ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
-                              "--accept-source-agreements"], timeout=900).ok and ok
+                with self.ctx.manifest.programs(w.get("name") or re.escape(w["id"].split(".")[-1])):
+                    ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
+                                  "--accept-source-agreements"], timeout=900).ok and ok
         return ok
 
     def imports_ok(self, g):
@@ -507,8 +511,15 @@ class SpeechModels(Step):
             raise Skip("skip_not_needed")
         names = self.cfg["speech"]["models"]
         self.say("speech_get", gb=self.cfg["speech"].get("approxGB", 3))
+        cache = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+        fresh = not cache.exists()
         res = self.sh([str(c.venv_python), str(Path(__file__).with_name("fetch_speech.py"))] + names,
                       on_line=lambda l: self.ctx.say.raw(l[:90]) if l.startswith(("ok", "get")) else None)
+        for line in res.out.splitlines():
+            if line.startswith("at "):                      # downloaded by this run (one already in the cache belongs to somebody else)
+                c.manifest.add("folder", path=line[3:].strip())
+        if fresh and cache.exists():                        # the empty shell goes too, unless another program keeps a model in it
+            c.manifest.add("cache", path=str(cache), keepIf="hub/*--*")
         if not res.ok or res.out.count("ok ") < len(names):
             raise Abort("speech_failed", why=self.tail(res))
 
@@ -565,7 +576,13 @@ class FriendApps(Step):
             if not app.get("revision"):
                 self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
         else:
-            self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
+            top = c.root / Path(app["folder"]).parts[0]
+            new = not top.exists()
+            try:
+                self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
+            finally:
+                if new and top.exists():
+                    c.manifest.add("folder", path=str(top))
             if app.get("revision"):
                 checkout = self.sh([git, "-C", str(folder), "checkout", "--detach", app["revision"]], env=env)
                 if not checkout.ok:
@@ -612,12 +629,16 @@ class FriendApps(Step):
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
             raise Abort("friend_nosetup", app=app["name"], file=script)
+        outside = [p for p in (Path(os.path.expanduser(o)) for o in app.get("outside", [])) if not p.exists()]
         seen = []
         gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
         extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
         res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
                       on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
                       **extra)
+        for p in outside:                                  # what their setup keeps in the user's own folder (face models ...)
+            if p.exists():
+                c.manifest.add("folder", path=str(p))
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
         if sha:
@@ -690,7 +711,8 @@ class FriendApps(Step):
     def ssh_clone(self, git, app, folder, env, first):
         """A private repo: this PC gets its own SSH key, the person adds it on GitHub once, then the clone goes over SSH."""
         g = self.cfg["friendGit"]
-        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows)
+        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows,
+                        made=lambda f: self.ctx.manifest.add("file", path=str(f)))
         url = key.ssh_url(app["repo"])
         if not url:
             raise first
@@ -731,6 +753,12 @@ class FriendApps(Step):
         if not self.ctx.is_windows or probe():
             return
         self.say("friend_getpython", app=app["name"], ver=ver)
+        with self.ctx.manifest.programs("Python"):
+            self.get_python(ver, env, probe)
+        if not probe():
+            raise Abort("friend_nopython", app=app["name"], ver=ver)
+
+    def get_python(self, ver, env, probe):
         key = "python" + ver.replace(".", "")
         if shutil.which("winget"):
             self.sh(["winget", "install", "--id", "Python.Python." + ver, "-e", "--silent", "--accept-package-agreements",
@@ -742,8 +770,6 @@ class FriendApps(Step):
         local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python" / "Launcher"    # a per-user launcher is not on this run's PATH yet
         if local.is_dir():
             env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
-        if not probe():
-            raise Abort("friend_nopython", app=app["name"], ver=ver)
 
     def ensure_machine_user(self, app, folder, env):
         """Provision a machine account (e.g. Reconize robot-hub) and write gitignored faces_login.json
@@ -797,7 +823,18 @@ class Launchers(Step):
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
-        (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
+        # Data-driven optional shortcuts (e.g. MICE Lab Test) from config/install_optional.json
+        opt_sc = registry.load(CODE / "config" / "install_optional.json", {}).get("shortcuts", [])
+        for entry in opt_sc:
+            if not isinstance(entry, dict) or (entry.get("windowsOnly") and not c.is_windows):
+                continue
+            name, launcher = str(entry.get("name", "")).strip(), str(entry.get("launcher", "")).strip()
+            if name and launcher:
+                target = c.ours / launcher
+                items.append((name, str(target), str(entry.get("args", "")), str(target.parent)))
+        for name, text in (("Update MICE.bat", self.update_bat()), ("Uninstall MICE.bat", self.uninstall_bat())):
+            c.manifest.add("file", path=str(c.root / name))
+            (c.root / name).write_text(text, encoding="utf-8", newline="")
         if c.ours.parent == c.root:          # the AIs open the folder above the repo: their rules go there too
             sys.path.insert(0, str(c.ours / "tools"))
             import gemini_guard
@@ -822,6 +859,14 @@ class Launchers(Step):
                  'git -C "%s" pull --ff-only' % c.ours,
                  " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
                  "pause"]
+        return "\r\n".join(lines) + "\r\n"
+
+    def uninstall_bat(self):
+        """Runs a COPY of uninstall.ps1: the folder this .bat and the script sit in is what gets deleted."""
+        c = self.ctx
+        lines = ["@echo off", "title MICE uninstall", "chcp 65001 >nul", 'cd /d "%TEMP%"',
+                 'copy /y "%s" "%%TEMP%%\\mice_uninstall.ps1" >nul' % (c.ours / "uninstall.ps1"), 'set "MICE_ROOT=%s"' % c.root,
+                 'start "MICE uninstall" powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File "%TEMP%\\mice_uninstall.ps1" & exit']
         return "\r\n".join(lines) + "\r\n"
 
     @staticmethod
@@ -852,10 +897,19 @@ class KeepAwake(Step):
         if not c.opt.keep_awake or not c.is_windows:
             raise Skip("skip_not_needed")
         ka = self.cfg["keepAwake"]
-        for setting, key in (("standby-timeout-ac", "standbyMinutesAc"), ("hibernate-timeout-ac", "hibernateMinutesAc"),
-                             ("monitor-timeout-ac", "monitorMinutesAc")):
+        for setting, key, sub, item in (("standby-timeout-ac", "standbyMinutesAc", "SUB_SLEEP", "STANDBYIDLE"),
+                                        ("hibernate-timeout-ac", "hibernateMinutesAc", "SUB_SLEEP", "HIBERNATEIDLE"),
+                                        ("monitor-timeout-ac", "monitorMinutesAc", "SUB_VIDEO", "VIDEOIDLE")):
+            before = self.seconds_now(sub, item)
+            if before is not None:
+                c.manifest.add("power", setting=setting, sub=sub, item=item, before=before, set=ka[key] * 60)
             self.sh(["powercfg", "/change", setting, str(ka[key])])
         self.say("awake_ok")
+
+    def seconds_now(self, sub, item):
+        """The value on mains power now: the last two 0x numbers powercfg prints are mains and battery, in any language."""
+        got = re.findall(r"0x([0-9a-fA-F]{8})\b", self.sh(["powercfg", "/query", "SCHEME_CURRENT", sub, item]).out)
+        return int(got[-2], 16) if len(got) >= 2 else None
 
 
 @step

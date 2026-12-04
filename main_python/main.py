@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mice control hub - THE main program of the installation.
+"""MICE control hub - THE main program of the installation.
 
   python main.py        -> opens http://127.0.0.1:8642/  (hub)
 
@@ -590,7 +590,7 @@ RIG_CAD_FILE = STUDIO / "rig_cad.json"
 
 
 def probe_hub(ip, timeout=0.7):
-    """Is another mice hub at this address, and has it shared settings?"""
+    """Is another MICE hub at this address, and has it shared settings?"""
     try:
         with urllib.request.urlopen("http://%s:%d/api/settings" % (ip, PORT),
                                     timeout=timeout) as r:
@@ -2097,7 +2097,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                     # This PC's own webcam, or a camera someone added by its link
                     # (cam_sources): opened once here and shared, so Voice, the
                     # face app and a watch window are not fighting over it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     # Busy a moment ago: say so, start nothing. A clear 503
@@ -2163,7 +2164,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 if cam_sources.is_hub_read(dev):
                     # One picture from a camera the hub reads itself: the next
                     # frame of its shared relay, never a second open of it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     relay.join()
@@ -3317,9 +3319,9 @@ def stop_running_hub():
         with urllib.request.urlopen(req, timeout=15) as r:
             got = json.loads(r.read().decode("utf-8", "replace") or "{}")
         names = got.get("stopped") or []
-        return "Mice hub stopped" + (" (also stopped: %s)" % ", ".join(names) if names else "") + "."
+        return "MICE hub stopped" + (" (also stopped: %s)" % ", ".join(names) if names else "") + "."
     except urllib.error.URLError:
-        return "No Mice hub is running on this PC."
+        return "No MICE hub is running on this PC."
     except Exception as e:                  # noqa: BLE001
         return "Could not stop the hub (%s)." % e
 
@@ -3411,7 +3413,7 @@ def main():
         sys.stdout.reconfigure(line_buffering=True)
     except Exception:
         pass
-    print("Mice hub running:")
+    print("MICE hub running:")
     print("  this PC       ->", local)
     print("  same WiFi     -> http://%s:%d/   (phones / other laptops)" % (lan_ip(), PORT))
     # A NAME as well as an address. It is started here, after the socket is
@@ -3470,7 +3472,7 @@ def main():
         mode.announce()
     elif registry:
         peers.announce("hub", PORT, sorted({c for a in registry.apps() for c in a.get("caps") or []}),
-                       name="Mice hub")
+                       name="MICE hub")
     if not mode:
         # warm the module scan so the hub page fills instantly
         threading.Thread(target=scan_modules, daemon=True).start()

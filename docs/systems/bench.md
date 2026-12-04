@@ -45,11 +45,13 @@ Scripts for real boards on the bench.
 
 - nothing
 
-## Checks that test it (13)
+## Checks that test it (15)
 
 - `check_alone_apps`
 - `check_app_window`
 - `check_bench_nongpins`
+- `check_cam_caps`
+- `check_cam_lab`
 - `check_camera_hub`
 - `check_gacha_event_order`
 - `check_game_friend_contract`
@@ -61,4 +63,4 @@ Scripts for real boards on the bench.
 - `check_relay_rule`
 - `check_scale_robust`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_app_window check_bench_nongpins check_camera_hub check_gacha_event_order check_game_friend_contract check_lab_noncam check_local_ai_on_demand check_mesh check_pc_camera check_qemu_census check_relay_rule check_scale_robust`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_app_window check_bench_nongpins check_cam_caps check_cam_lab check_camera_hub check_gacha_event_order check_game_friend_contract check_lab_noncam check_local_ai_on_demand check_mesh check_pc_camera check_qemu_census check_relay_rule check_scale_robust`

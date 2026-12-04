@@ -58,7 +58,7 @@ for c in cards:
 # 4. Generate dist/thesis_references_bundle/thesis_references.json
 bundle_json = {
     "metadata": {
-        "title": "Mice Humanoid Robot — Master Engineering References & Equations",
+        "title": "MICE Humanoid Robot — Master Engineering References & Equations",
         "generated": datetime.datetime.now().astimezone().isoformat(),
         "total_sources": len(sources),
         "total_topics": len(cards),
@@ -75,7 +75,7 @@ bundle_json = {
             "Suranaree University of Technology (SUT)", "Burapha University (BUU)", "Naresuan University (NU)", 
             "RMUTT", "SWU", "Walailak University (WU)", "VISTEC", "Kasetsart University", "AIT"
         ],
-        "description": "Complete reference catalog and mathematical implementations for Mice humanoid robot."
+        "description": "Complete reference catalog and mathematical implementations for MICE humanoid robot."
     },
     "topics": cards,
     "sources": sources
@@ -119,7 +119,7 @@ for s in sources:
     bib_entries.append("\n".join(lines))
 
 with open(os.path.join(BUNDLE_DIR, 'thesis_references.bib'), 'w', encoding='utf-8') as f:
-    f.write("% Mice Humanoid Robot Master Bibliography\n")
+    f.write("% MICE Humanoid Robot Master Bibliography\n")
     f.write(f"% Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
     f.write(f"% Total entries: {len(sources)}\n\n")
     f.write("\n".join(bib_entries))
@@ -127,7 +127,7 @@ print("Wrote dist/thesis_references_bundle/thesis_references.bib")
 
 # 6. Generate dist/thesis_references_bundle/THESIS_REFERENCES_MASTER.md
 md_lines = [
-    "# Mice Humanoid Robot — Master Engineering References & Equations",
+    "# MICE Humanoid Robot — Master Engineering References & Equations",
     "",
     "> Complete reference documentation with mathematical formulations, code mappings, and verified peer-reviewed bibliography across premier international and Thai research institutions.",
     "",
@@ -194,7 +194,7 @@ html_template = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mice Humanoid Robot — Master Engineering References & Equations</title>
+<title>MICE Humanoid Robot — Master Engineering References & Equations</title>
 <style>
 :root {
   --bg: #0f172a;
@@ -814,12 +814,12 @@ h1 {
 <div class="container">
   <header>
     <div class="badge-row">
-      <span class="badge badge-primary">Mice Thesis Reference Audit A21-12</span>
+      <span class="badge badge-primary">MICE Thesis Reference Audit A21-12</span>
       <span class="badge badge-success">QC Pass: 729 / 729</span>
       <span class="badge badge-accent">All-In-One Self-Contained Standalone</span>
       <span class="badge badge-warning">Zero Dependency / Offline Ready</span>
     </div>
-    <h1>🤖 Mice Humanoid Robot Master Reference Library</h1>
+    <h1>🤖 MICE Humanoid Robot Master Reference Library</h1>
     <p class="subtitle">Complete catalog of 72 engineering equations, runtime architectures, and 146 peer-reviewed research publications across premier world institutions (Stanford, MIT, CMU, Berkeley, ETH, Tokyo, Oxford, Cambridge) and 20+ Thai universities.</p>
   </header>
 
@@ -883,7 +883,7 @@ h1 {
   <div id="auditTab" class="tab-pane">
     <div class="card">
       <h2 style="color:#fff; margin-bottom:12px;">สรุปผลการตรวจสอบวิทยานิพนธ์ (Thesis Audit & Corrections)</h2>
-      <p style="margin-bottom:16px; color:#cbd5e1;">การตรวจสอบความถูกต้องของสมการและรายการอ้างอิงสำหรับวิทยานิพนธ์หุ่นยนต์ฮิวแมนนอยด์ Mice ดำเนินการเสร็จสมบูรณ์ 100%:</p>
+      <p style="margin-bottom:16px; color:#cbd5e1;">การตรวจสอบความถูกต้องของสมการและรายการอ้างอิงสำหรับวิทยานิพนธ์หุ่นยนต์ฮิวแมนนอยด์ MICE ดำเนินการเสร็จสมบูรณ์ 100%:</p>
       <ul style="margin-left:24px; color:#cbd5e1; line-height:1.8;">
         <li><b>การแก้ไขสมการแรงบิด (Torque Corrections)</b>: ปรับปรุงสมการแรงบิดให้รวมค่าความเร่งโน้มถ่วง $g$ และระบุหน่วยเป็น $\\text{N}\\cdot\\text{m}$ และ $\\text{kgf}\\cdot\\text{cm}$ อย่างเคร่งครัด ตัดค่า $\\eta = 0.8$ แบบเหมาจ่ายที่ไม่มีข้อมูลวัดจริง</li>
         <li><b>การแยกการทำงานจริงออกจากแบบจำลองทางทฤษฎี</b>: ระบุสถานะชัดเจนระหว่าง <code>IMPLEMENTED</code> (มีโค้ดรันจริงในหุ่นยนต์), <code>BACKGROUND</code> (ทฤษฎีอ้างอิงการคำนวณ), <code>EVALUATION</code> (การวัดผลการทดลอง), และ <code>RELATED</code> (งานวิจัยที่เกี่ยวข้อง)</li>
@@ -1330,7 +1330,7 @@ Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 Version: Standalone Master Distribution (Task A21-12)
 
 This bundle contains the complete research reference library, mathematical 
-equations, and verified literature citations for the Mice Humanoid Robot thesis.
+equations, and verified literature citations for the MICE Humanoid Robot thesis.
 
 CONTENTS OF THIS FOLDER:
 ------------------------------------------------------------------------

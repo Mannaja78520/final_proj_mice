@@ -34,10 +34,16 @@ THE TWO FAILURES IT IS BUILT AROUND
 import http.client
 import json
 import os
-import re
+import socket
 import subprocess
 import threading
 import time
+
+try:
+    from . import cam_caps, cam_uvc
+except ImportError:
+    import cam_caps
+    import cam_uvc
 
 STALL = 8.0          # no frame for this long: the board has gone quiet
 IDLE_CLOSE = 2.0     # last viewer left; hold the board briefly for a reload
@@ -63,7 +69,10 @@ class CamRelay:
     def watching(cls):
         """{address: viewers} — what the hub is holding open right now."""
         with cls._all_lock:
-            return {a: r.viewers for a, r in cls._all.items() if r.viewers}
+            return {a: r.total_viewers() for a, r in cls._all.items() if r.total_viewers()}
+
+    def total_viewers(self):
+        return self.viewers
 
     def __init__(self, addr, path="/api/cam.stream"):
         self.addr = addr
@@ -123,12 +132,12 @@ class CamRelay:
         """Hold one connection to the board and publish every frame."""
         while True:
             with self.cond:
-                if not self.viewers:
+                if not self.total_viewers():
                     # Hold on a moment: a browser reload drops the last viewer
                     # and adds one again immediately, and reconnecting to the
                     # board for that costs a visible stall.
                     self.cond.wait(IDLE_CLOSE)
-                    if not self.viewers:
+                    if not self.total_viewers():
                         self.thread = None
                         return
             try:
@@ -237,6 +246,9 @@ class CamRelay:
 # the webcam is free again for any other app.
 
 _found = {}           # list command -> (when, names): listing is an ffmpeg launch too
+_found_devices = {}   # list command -> {name: CameraDevice} (with USB id)
+_caps = cam_caps.CamCaps()
+_uvc = cam_uvc.UvcControls()
 
 
 def pc_devices(cfg):
@@ -280,15 +292,61 @@ def _list_now(cfg, key):
         text = (r.stdout + r.stderr).decode("utf-8", "replace")
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
-    names = list(dict.fromkeys(re.findall(r'"([^"]+)" \(video\)', text)))
+    devices = cam_caps.DShowParser.parse_devices(text)
     skip = [w.lower() for w in cfg.get("skip") or []]
-    names = sorted(names, key=lambda n: any(w in n.lower() for w in skip))
+    devices = sorted(devices, key=lambda d: any(w in d.name.lower() for w in skip))
+    names = [d.name for d in devices]
     _found[key] = (time.time(), names)
+    _found_devices[key] = {d.name: d for d in devices}
     return list(names)
 
 
-def pc_relay(cfg, name=""):
-    """(relay, why-not) for this PC's webcam `name` ("" = the first real one)."""
+def pc_device_info(cfg, name):
+    """Cached CameraDevice (including USB id when listed) for `name`."""
+    key = repr(cfg.get("list"))
+    dev = (_found_devices.get(key) or {}).get(name)
+    return dev if dev is not None else cam_caps.CameraDevice(name=name)
+
+
+def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
+    """Build pcCamera run command with CamCaps mode args; fall back to baseline on miss.
+
+    When pcCamera.faceStream.enabled is true (default false), plans with the
+    faceStream.profileJob (realtime_face) and emits a single-ffmpeg two-output
+    command (preview on stdout + full-res or ROI-tiled face stream on face_sink).
+    """
+    dev = device if isinstance(device, cam_caps.CameraDevice) else cam_caps.CameraDevice(name=str(device or ""))
+    run_template = cfg.get("run") or []
+    probe_cmd = cfg.get("probe")
+    dual_on = cam_caps.DualOutputBuilder.is_enabled(cfg)
+    engine = caps or _caps
+    use_job = cam_caps.DualOutputBuilder.job_name(cfg, explicit_job=job)
+
+    if probe_cmd:
+        uvc_supported = uvc.probe_supported(dev) if uvc is not None else None
+        run, plan = engine.apply_to_run(
+            run_template, dev, job=use_job, probe_cmd=probe_cmd, uvc_supported=uvc_supported
+        )
+    else:
+        run = [str(a).replace("{device}", dev.name) for a in run_template if str(a) != "{mode_args}"]
+        plan = None
+
+    if dual_on:
+        sink = face_sink or "tcp://127.0.0.1:{face_port}"
+        run = cam_caps.DualOutputBuilder.build(
+            run, plan, cam_caps.DualOutputBuilder.config(cfg), sink,
+            profiles=engine.profiles if probe_cmd else None,
+        )
+    return run, plan
+
+
+def pc_relay(cfg, name="", job=None, caps=None, stream="", uvc=None):
+    """(relay, why-not) for this PC's webcam `name` ("" = the first real one).
+
+    When pcCamera.faceStream.enabled is true and `stream` matches its
+    streamName, returns the secondary FaceStreamChannel attached to the SAME
+    single PcCamRelay (never opens the webcam twice).
+    """
     if not cfg.get("run"):
         return None, "config/faces.json has no pcCamera.run to read this PC's camera with"
     if not name:
@@ -297,8 +355,14 @@ def pc_relay(cfg, name=""):
         if not found:
             return None, "no camera was found on this PC"
         name = found[0]
-    run = [str(a).replace("{device}", name) for a in cfg["run"]]
-    return PcCamRelay.get("pc:" + name, run=run), ""
+    dev = pc_device_info(cfg, name)
+    use_uvc = uvc if uvc is not None else (_uvc if cfg.get("probe") else None)
+    run, plan = build_pc_run(cfg, dev, job=job, caps=caps, uvc=use_uvc)
+    face_name = cam_caps.DualOutputBuilder.stream_name(cfg)
+    relay = PcCamRelay.get("pc:" + name, run=run, plan=plan, face_stream=face_name, uvc=use_uvc)
+    if stream and face_name and stream == face_name and relay.face_channel is not None:
+        return relay.face_channel, ""
+    return relay, ""
 
 
 # What a viewer is told when the webcam gives nothing. On Windows that is
@@ -309,18 +373,97 @@ PC_CAMERA_BUSY = "this PC's camera is in use by another app (a browser tab, or a
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
 
+def extract_jpegs(buf):
+    """Extract every whole JPEG (FFD8 ... FFD9) from `buf`; return (frames, tail)."""
+    frames = []
+    while True:
+        start = buf.find(b"\xff\xd8")
+        if start < 0:
+            return frames, b""
+        end = buf.find(b"\xff\xd9", start + 2)
+        if end < 0:
+            return frames, buf[start:]
+        frames.append(buf[start:end + 2])
+        buf = buf[end + 2:]
+
+
+class FaceStreamChannel:
+    """Secondary full-res/ROI stream channel sharing one PcCamRelay's single ffmpeg."""
+
+    def __init__(self, parent):
+        self.parent = parent
+        self.frame = b""
+        self.seq = 0
+        self.viewers = 0
+        self.since = 0
+
+    def join(self):
+        with self.parent.cond:
+            if not self.viewers:
+                self.since = self.seq
+            self.viewers += 1
+            self.parent.error = ""
+            self.parent._ensure_puller_locked()
+
+    def leave(self):
+        with self.parent.cond:
+            self.viewers = max(0, self.viewers - 1)
+            self.parent.cond.notify_all()
+
+    def next_frame(self, seen, timeout=FRAME_WAIT):
+        end = time.time() + timeout
+        with self.parent.cond:
+            while self.seq <= max(seen, self.since) and not self.parent.error:
+                left = end - time.time()
+                if left <= 0:
+                    return seen, None
+                self.parent.cond.wait(min(left, 0.5))
+            if self.parent.error:
+                return seen, None
+            return self.seq, self.frame
+
+    def _publish(self, jpeg):
+        with self.parent.cond:
+            self.frame = jpeg
+            self.seq += 1
+            self.parent.error = ""
+            self.parent.cond.notify_all()
+
+    def cooling(self):
+        return self.parent.cooling()
+
+    def why(self):
+        return self.parent.why()
+
+    def retry_wait(self):
+        return self.parent.retry_wait()
+
+
 class PcCamRelay(CamRelay):
     """This PC's webcam, read by one program (`run`, ffmpeg on the PC) that
     writes JPEG after JPEG. Viewers are handled exactly as for a board."""
 
     GONE = PC_CAMERA_BUSY          # what a viewer is told when it gives nothing
 
-    def __init__(self, addr, run=None):
+    def __init__(self, addr, run=None, plan=None, face_stream="", uvc=None):
         super().__init__(addr)
         self.run = list(run or [])
+        self.plan = plan
+        self.face_stream = str(face_stream or "")
+        self.face_channel = FaceStreamChannel(self) if self.face_stream else None
+        self.uvc = uvc
         self.got_at = 0.0
         self.fails = 0                 # starts in a row that gave no picture
         self.failed_at = 0.0
+
+    def total_viewers(self):
+        return self.viewers + (self.face_channel.viewers if self.face_channel else 0)
+
+    def _ensure_puller_locked(self):
+        self.cond.notify_all()
+        if self.thread is None or not self.thread.is_alive():
+            self.thread = threading.Thread(target=self._pull, daemon=True)
+            self.thread.start()
 
     def retry_wait(self):
         # A webcam another app holds stays busy until that app lets go: one
@@ -331,7 +474,7 @@ class PcCamRelay(CamRelay):
         """Seconds until the webcam may be tried again (0 = now). The hub
         answers 503 meanwhile instead of starting a reader: a page coming
         back every 7 s launched ffmpeg every 3 s (PC, 2026-10-15)."""
-        if not self.fails or self.viewers:
+        if not self.fails or self.total_viewers():
             return 0.0
         return max(0.0, self.failed_at + self.retry_wait() - time.time())
 
@@ -339,18 +482,88 @@ class PcCamRelay(CamRelay):
         """The reader's last failure in plain words, without the class name."""
         return self.error.split(": ", 1)[-1] if self.error else self.GONE
 
+    def _apply_uvc_safe(self):
+        if self.uvc is not None and self.plan is not None and self.plan.uvc_controls:
+            try:
+                self.uvc.apply_plan(self.plan)
+            except Exception:                                # noqa: BLE001
+                pass
+
+    def _start_face_listener(self, stop):
+        """Open a loopback TCP listener for ffmpeg's secondary face stream output."""
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("127.0.0.1", 0))
+        port = srv.getsockname()[1]
+        srv.listen(1)
+        srv.settimeout(1.0)
+        holder = {"conn": None}
+
+        def reader():
+            conn = None
+            try:
+                while not stop.is_set():
+                    try:
+                        conn, _ = srv.accept()
+                        break
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        return
+                if conn is None:
+                    return
+                holder["conn"] = conn
+                conn.settimeout(1.0)
+                buf = b""
+                while not stop.is_set():
+                    try:
+                        chunk = conn.recv(65536)
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        return
+                    if not chunk:
+                        return
+                    buf += chunk
+                    frames, buf = extract_jpegs(buf)
+                    for jpeg in frames:
+                        self.got_at = time.time()
+                        self.fails = 0
+                        self.face_channel._publish(jpeg)
+                    if len(buf) > 8 * 1024 * 1024:
+                        buf = b""
+            finally:
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except OSError:
+                        pass
+
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
+        return srv, port, holder
+
     def _read_stream(self):
         # A page that keeps coming back must not relaunch it faster either.
         wait = self.failed_at + self.retry_wait() - time.time() if self.fails else 0
         if wait > 0:
             time.sleep(wait)
-        proc = subprocess.Popen(self.run, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        self._apply_uvc_safe()
+        stop = threading.Event()
+        cmd = list(self.run)
+        face_srv = None
+        face_holder = {}
+        if self.face_channel is not None:
+            face_srv, port, face_holder = self._start_face_listener(stop)
+            sink = "tcp://127.0.0.1:%d" % port
+            cmd = [str(a).replace("{face_port}", str(port)).replace("{face_sink}", sink) for a in cmd]
+
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
         self.got_at = time.time()
         self.fails += 1                # until a picture arrives
         # A camera that stops sending leaves the read waiting forever, and
         # nothing else would end the reader: this ends it after STALL.
-        stop = threading.Event()
 
         def watchdog():
             while not stop.wait(1.0):
@@ -363,7 +576,7 @@ class PcCamRelay(CamRelay):
             idle_since = None
             while True:
                 with self.cond:                # the same reload grace as a board
-                    if self.viewers:
+                    if self.total_viewers():
                         idle_since = None
                     elif idle_since is None:
                         idle_since = time.time()
@@ -380,6 +593,16 @@ class PcCamRelay(CamRelay):
             if self.fails:
                 self.failed_at = time.time()
             stop.set()
+            if face_holder.get("conn") is not None:
+                try:
+                    face_holder["conn"].close()
+                except OSError:
+                    pass
+            if face_srv is not None:
+                try:
+                    face_srv.close()
+                except OSError:
+                    pass
             proc.kill()
             try:
                 proc.wait(5)
@@ -388,14 +611,9 @@ class PcCamRelay(CamRelay):
 
     def _take_jpegs(self, buf):
         """Publish every whole JPEG (FFD8 ... FFD9) in `buf`; return the rest."""
-        while True:
-            start = buf.find(b"\xff\xd8")
-            if start < 0:
-                return b""
-            end = buf.find(b"\xff\xd9", start + 2)
-            if end < 0:
-                return buf[start:]
+        frames, tail = extract_jpegs(buf)
+        for jpeg in frames:
             self.got_at = time.time()
             self.fails = 0
-            self._publish(buf[start:end + 2])
-            buf = buf[end + 2:]
+            self._publish(jpeg)
+        return tail

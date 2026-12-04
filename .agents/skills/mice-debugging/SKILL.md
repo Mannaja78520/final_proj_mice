@@ -1,9 +1,9 @@
 ---
 name: mice-debugging
-description: Diagnose Mice firmware, hub, Studio, transport, timing, or QC failures by reproducing the fault and tracing component boundaries before patching.
+description: Diagnose MICE firmware, hub, Studio, transport, timing, or QC failures by reproducing the fault and tracing component boundaries before patching.
 ---
 
-Resolve the Mice root from the working tree and its `CLAUDE.md`. All repository
+Resolve the MICE root from the working tree and its `CLAUDE.md`. All repository
 paths below are relative to that root. Follow its staging and plan rules.
 
 1. Establish the exact failing tree and running build. Inspect local changes,

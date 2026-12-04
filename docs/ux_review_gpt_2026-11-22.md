@@ -364,7 +364,7 @@ TV remote navigation, loading completion, speed and Chrome 75 compatibility are 
 **(b) Concrete problems & fixes:**
 1. **[High] 90% blank screen with zero visual appeal:** Shows only three plain text buttons on a vast empty card.  
    *Fix:* Display an attractive live preview card showing current photo frames, camera status, and sample souvenir prints.
-2. **[High] Technical backend explanation instead of user guidance:** Text reads: "Photobooth runs beside Mice on this PC. The first start also opens a browser tab that becomes the booth screen."  
+2. **[High] Technical backend explanation instead of user guidance:** Text reads: "Photobooth runs beside MICE on this PC. The first start also opens a browser tab that becomes the booth screen."  
    *Fix:* Replace with simple teacher instructions: "Click Launch to open the photo screen on your TV or guest display."
 3. **[Medium] Perpetual "checking..." status:** Top status indicator stays stuck on "checking..." indefinitely without confirming readiness.  
    *Fix:* Resolve quickly to a clear status pill (`● Ready` or `⚠️ Photo App Not Open`).

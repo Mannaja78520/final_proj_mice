@@ -560,7 +560,7 @@
   }
 
     /* ---------------------------------------------------------------- App */
-  // Base class for all Mice applications providing unified DOM access,
+  // Base class for all MICE applications providing unified DOM access,
   // lifecycle management, status reporting, and event handling.
   class App {
     constructor(name, opts = {}) {
