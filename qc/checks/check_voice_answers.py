@@ -51,6 +51,30 @@ def _brain(cfg=None):
 
 
 def run(t):
+    cfg = json.loads((F.CODE / "config" / "voice.json").read_text(encoding="utf-8"))
+    strict = cfg["answer"]["faqStrict"]
+    t.eq(strict["enabled"], False, "FAQ-strict starts disabled")
+    prompt_brain = _brain(cfg)
+    for lang in ("th", "en", "zh", "ja", "ko"):
+        history = [{"role": "user", "content": "Where is the library?"}]
+        strict["enabled"] = False
+        standard, limit, verse = prompt_brain._think_prompt(history, lang, "", "")
+        del cfg["answer"]["faqStrict"]
+        t.eq(prompt_brain._think_prompt(history, lang, "", ""), (standard, limit, verse),
+             f"{lang} older configs retain the disabled prompt")
+        cfg["answer"]["faqStrict"] = strict
+        strict["enabled"] = True
+        expected = standard + "\n" + strict["instructions"][lang]
+        t.eq(prompt_brain._think_prompt(history, lang, "", ""), (expected, limit, verse),
+             f"{lang} generated venue answers get the configured strict instruction")
+
+    poem = [{"role": "user", "content": "ขอกลอนหนึ่งบท"}]
+    enabled = prompt_brain._think_prompt(poem, "th", "", "")
+    t.eq(enabled[2], True, "the fixture reaches the Thai poetry prompt")
+    strict["enabled"] = False
+    t.eq(prompt_brain._think_prompt(poem, "th", "", ""), enabled,
+         "FAQ-strict leaves the poetry prompt intact")
+
     b = _brain()
     hit, score = b.match_faq("ไวไฟ")
     t.ok(hit is not None and "Welcome2024" in (hit.get("answer") or ""),
@@ -202,7 +226,6 @@ def run(t):
 
     # THE WORDS AND THE BUDGETS ARE DATA, so the next particle or a different
     # apology costs an entry in config/voice.json, not a code change.
-    cfg = json.loads((F.CODE / "config" / "voice.json").read_text(encoding="utf-8"))
     a = cfg.get("answer") or {}
     t.ok(a.get("politeParticle"), "the store says which particle the robot uses")
     t.ok(a.get("politeParticles") and len(a["politeParticles"]) >= 4,

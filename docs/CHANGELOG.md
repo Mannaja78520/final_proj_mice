@@ -123,6 +123,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Add a default-off FAQ-strict Voice prompt — `voice`
+  - *Method:* Add `answer.faqStrict.enabled` for generated Voice answers while keeping the current prompt as the default.
+  - *Numbers:* In the [paired 46-question replay](../../experiments/experiment-records.md#2026-12-02-faq-strict-voice-switch), strict raised Thai median answer time from 1.131 s to 2.490 s and reduced Japanese quality.
 - Opt-in staged multi-camera face pipeline across RTX, iGPU and NPU (16 cams at det 320, 8 at det 640) — `faces`
   - *Problem:* One face pipeline sustains 4 cameras at det 320 (2 at 640) and two parallel lanes top out at 8 (4 at 640).
   - *Method:* Added opt-in staged multi-camera pipeline (`apps/faces/ov_pipeline.py`, `config/face_openvino.json`) with separate detect/align/embed/match queues, multi-device worker pools, OpenVINO THROUGHPUT async requests, batched CUDA embedding, newest-frame-wins camera slots, and per-PC bench/router (`tools/face_ov_pipeline_bench.py`).
