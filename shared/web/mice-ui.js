@@ -214,6 +214,15 @@
     .visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
                           font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
     .visitor .staff,.staged .card,.staged .topbar .sub{display:none}
+    /* A visitor sees only a small way back (user 2026-12-04: the full head covered the app).
+       The rest of the head opens with the reveal key or the small dots, and closes the same way. */
+    .visitor:not(.head-open) header.topbar{margin:0;padding:var(--sp-1) var(--sp-2);gap:var(--sp-2);min-height:0;border:0;background:transparent;box-shadow:none}
+    .visitor:not(.head-open) header.topbar>*:not(.topbar-home):not(.topbar-peek){display:none!important}
+    .visitor:not(.head-open) .topbar-home{min-height:32px;padding:0 var(--sp-3);font-size:14px;opacity:.85}
+    body.visitor.framed:not(.head-open),body.visitor.staged:not(.head-open){max-width:none;padding:0}
+    .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
+    .topbar-peek:hover,.topbar-peek:focus{opacity:1}
+    .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
     /* Another program under our head (Mice.Stage sets top). */
     #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
     #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
@@ -315,6 +324,7 @@
         const look = document.createElement("style");
         look.textContent = VISITOR_LOOK;
         document.head.appendChild(look);
+        TopBar.reveal(el);
       }
       const alone = window.MICE_ALONE;      // this app runs by itself (alone.py): back only while a hub runs
       if (el.dataset.home !== "none" && !(alone && !alone.home)) {
@@ -344,6 +354,36 @@
         box.checked = !!(window.miceAdv && window.miceAdv.on());
         box.onchange = () => window.miceAdv && window.miceAdv.set(box.checked);
       }
+    }
+    // The visitor's head is only the way back. The rest comes with the reveal key
+    // (page_access.json guestHeader.revealKey, e.g. "Ctrl+Shift+H") or the small dots.
+    static reveal(el) {
+      const flip = () => {
+        document.body.classList.toggle("head-open");
+        window.dispatchEvent(new Event("resize"));     // a page under the head refits itself
+      };
+      const peek = document.createElement("button");
+      peek.type = "button";
+      peek.className = "topbar-peek";
+      peek.textContent = "⋯";
+      peek.title = "show or hide the rest of the top bar";
+      peek.setAttribute("aria-label", peek.title);
+      peek.onclick = flip;
+      el.appendChild(peek);
+      let key = "Ctrl+Shift+H";
+      Api.get("/api/access").then(a => {
+        const k = a.ok && a.data && a.data.guestHeader && a.data.guestHeader.revealKey;
+        if (k) key = String(k);
+      });
+      document.addEventListener("keydown", e => {
+        const want = key.toLowerCase().split("+");
+        const k = want[want.length - 1];
+        if (e.ctrlKey === want.includes("ctrl") && e.shiftKey === want.includes("shift") &&
+            e.altKey === want.includes("alt") && (e.key || "").toLowerCase() === k) {
+          e.preventDefault();
+          flip();
+        }
+      });
     }
     static mountAll() {
       document.querySelectorAll("header.topbar").forEach(el => new TopBar(el));

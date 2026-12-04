@@ -23,6 +23,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Apps opened from the play screen show only a small Back to activities button — `web`
+  - *Problem:* the full top bar (name, status, Open in a new tab, language) covered the app for guests.
+  - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.
+  - *Numbers:* tested against fakes in a browser, not on a real TV.
+  - *By:* 2026-12-04 05:46 claude - Apps opened from the play screen show only a small Back to activities button
 - The full QC runs on GitHub in about 4 minutes and no longer needs the PC (#355) — `qc`
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.

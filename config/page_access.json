@@ -35,6 +35,10 @@
     "gacha"           // prize rules, log and app links: people's names (A47-2)
   ],
 
+  // A visitor who came from the play screen sees only a small "Back to activities".
+  // The rest of the top bar opens with this key (or the small dots next to it).
+  "guestHeader": {"revealKey": "Ctrl+Shift+H"},
+
   // What the box says where a card used to be. Editable, because the words on
   // a screen are the designer's, not the programmer's.
   "words": {

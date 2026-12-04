@@ -15,6 +15,10 @@
   #lost { display: none; margin: 0; }
   body.lost #lost { display: block; background: var(--warn); color: #111; font-weight: 600;
                     padding: var(--sp-2) var(--sp-3); border-radius: 8px; }
+  /* Clear, high-contrast button (user 2026-12-04: it was hard to read). */
+  .newtab { font-size: 1rem; font-weight: 700; min-height: 40px; padding: 0 var(--sp-4); text-decoration: none;
+    display: inline-flex; align-items: center; border-radius: var(--r-pill);
+    background: var(--acc, #4f46e5); border: 1px solid var(--acc, #4f46e5); color: var(--on-acc, #fff); }
   .why { font-size: 3rem; line-height: 1; margin: 0 0 var(--sp-2); }
 </style>
 <body class="page">
@@ -24,7 +28,7 @@
 <header class="topbar" id="bar">
   <h1 id="title">🌐 Online app</h1>
   <span class="statline" id="stat">checking…</span>
-  <a class="btn" id="newTab" href="#" target="_blank" rel="noopener" hidden>Open in a new tab ↗</a>
+  <a class="btn primary newtab" id="newTab" href="#" target="_blank" rel="noopener" hidden>Open in a new tab ↗</a>
   <span class="sub">an app that lives on the internet and updates itself</span>
 </header>
 
