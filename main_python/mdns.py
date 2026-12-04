@@ -211,6 +211,10 @@ class Responder:
     def names(self):
         return (self.name, self.alias) if self.alias and self.name == self.wanted else (self.name,)
 
+    @staticmethod
+    def _pin_interface(sock, address):
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(address))
+
     def _refresh_interface(self):
         now = time.monotonic()
         if now - self._interface_checked < 5:
@@ -223,7 +227,7 @@ class Responder:
         new = socket.inet_aton(here)
         try:
             self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, group + new)
-            self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, new)
+            self._pin_interface(self.sock, here)
         except OSError:
             return
         old = socket.inet_aton(self.interface or "0.0.0.0")
@@ -255,8 +259,7 @@ class Responder:
                          socket.inet_aton(GROUP) +
                          socket.inet_aton(here or "0.0.0.0"))
             if here:
-                s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF,
-                             socket.inet_aton(here))
+                self._pin_interface(s, here)
             s.settimeout(1.0)
             self.sock = s
             self.interface = here

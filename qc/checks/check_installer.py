@@ -182,6 +182,8 @@ class FakeRunner:
             out = "\n".join("ok " + n for n in cmd[2:])
         elif "-Mode" in cmd:
             out = "== setup ==\nadmin password: Xyz123abc\n"
+        elif "init-env" in cmd and "--output" in cmd:
+            Path(cmd[cmd.index("--output") + 1]).write_text("PHOTOBOOTH_INSTANCE=main\n")
         elif "install-main.ps1" in text and cwd:
             main_scripts = Path(cwd).parent.parent / "Main" / "app" / "scripts"
             main_scripts.mkdir(parents=True, exist_ok=True)

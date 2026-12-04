@@ -580,8 +580,8 @@ class FriendApps(Step):
                     "--instance-root", str(root), "--frontend-dist", str(root / "frontend-dist"),
                     "--output", str(path)]
             result = self.sh([str(python), *args], cwd=folder, env=env)
-            if not result.ok:
-                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+            if not result.ok or not path.is_file():
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4) or "Main settings were not created")
         self.enable_booth_screen(path, app["screenPort"])
 
     def prepare_installed_booth(self, app, folder, env):
