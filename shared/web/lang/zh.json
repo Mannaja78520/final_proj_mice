@@ -1,4 +1,6 @@
 {
+  "Open the guest link from Network on the TV. Choose a booth and enter the code from Test booth on the host PC. Photos use the host PC camera.": "在电视上打开网络页面提供的访客链接。选择拍照亭，输入主机试拍页面提供的配对码。拍照使用主机的摄像头。",
+  "TV on the local network": "局域网电视",
  "name": "中文",
  "strings": {
     "เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์": "选择首页显示哪些应用，并勾选访客可在触摸电视上打开的应用。移除只是隐藏，不删除文件。",
