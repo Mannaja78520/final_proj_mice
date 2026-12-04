@@ -175,7 +175,8 @@
     {"id": "app-faces", "summary": "Face recognition app.",
      "files": ["apps/faces/", "config/faces.json", "main_python/faces_login.default.json", "main_python/hub_api_faces.py",
                "tools/face_photo_test.py", "config/face_openvino.json", "tools/face_ov_bench.py", "tools/face_ov_cams.py", "tools/face_hires_test.py", "tools/face_ov_pipeline_bench.py", "tools/face_ov_autotest.py"],
-     "checks": ["check_face_openvino", "check_face_ov_pipeline"],
+     "checks": ["check_face_openvino", "check_face_ov_pipeline", "check_friend_ov_lane"],
+
      "depends": []},
 
     {"id": "app-camera", "summary": "Camera viewer app.",

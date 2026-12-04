@@ -8,6 +8,8 @@ On every resume or 'continue' run: python tools/handoff.py check <task> --agent 
   | CLAIM (python tools/handoff.py claim <task> --agent <you> --conversation <id> --push first). Then renew at every step, release [--done] at the end.
 DONE counts only when the last commit is on origin. WORKING = live lease, UNFINISHED = free, LOST = the lease ended while doing.
 TAG | task | owner AI (vendor, conversation) | lease until | last commit | next step
+LOST | llm-runtimes-intel-1202 | codex (gpt, 01a23625-faf1-7ee2-ab1b-feda56c0c0d7) | 2026-12-02 19:15 +0700 | e4eb076b | Run the frozen-tree QC and browser checks. Only mark PR #318 ready and add auto-
+UNFINISHED | ai-rules-gen-1202 | free | - | this che | Wait for CI `quick-qc` + `auto-merge` squash-merge to `main`.
 UNFINISHED | ai-status-page-1124 | codex:11251000-b23d (gpt) | - | a0f1a383 | After a green full gate, record the final scoped review and publish, merge, buil
 UNFINISHED | all-apps-together-1125 | claude (thread cmsg_01R7BbYxaT (claude (thread cmsg_01r7bbyxatb3yv9ys3gqaaa3mfpqxswnhs8jumgmuyvc2p)) | - | see git  | Charts, report, friend doc, experiment-records, full QC, PR, merge.
 UNFINISHED | alone-together-1123 | claude:11230402-8826 (cloud th (claude) | - | see git  | PC: rebuild MiceHub.exe, try `MiceHub.exe --alone voice` and two apps together w
@@ -33,6 +35,7 @@ UNFINISHED | gacha-stock-1105 | claude (claude) | - | this che | PC: full QC, re
 UNFINISHED | gacha-wall-connectors | codex:gacha-wall-connectors (v (gpt) | - | none; ta | Claude may re-export current v2 STEP outside sandbox; intentionally skipped here
 UNFINISHED | gachapon | free | - | (none ye | After PR #60 (A47-6..9: game wins, app keys, Voice topics) on the PC: rebuild Mi
 UNFINISHED | gemini-studio-tv-help-1024 | gemini:ed497bb9 (gemini) | - | 6db1aeb | Keep `apps/tv/index.html` and `build_rig.js` verified and clean.
+UNFINISHED | hardware-auto-1202 | free | - | 47f426d9 | Claude runs full QC once (when shared QC lock frees up), marks draft PR ready, a
 UNFINISHED | help-cute-1122 | claude:help-cute (claude) | - | bf3232e | Remaining images, QC (check_language, help drift, page_frame, board_frame), PR, 
 UNFINISHED | help-friend-apps-1124 | codex:11240637-1d82 (Claude re (gpt) | - | 3f1459c  | After baseline checks pass, reconcile latest main, run the full gate, merge PR #
 UNFINISHED | help-friend-repos-1124 | codex:11240915-1a99 (gpt) | - | Face 743 | With explicit user authorization, push Photobooth add-mice-help at d11cffa and u
@@ -48,8 +51,10 @@ UNFINISHED | lab-robot-1028 | claude:lab-robot-1028 (claude) | - | this che | Fi
 UNFINISHED | lag-diagnosis-1126 | claude (project thread) (claude (project thread)) | - | see git  | 
 UNFINISHED | lang-leftovers-1123 | claude:lang-leftovers-1123 (claude) | - | this che | Re-run `NODE_PATH=$(npm root -g) node tools/lang_scan/scan.js <hub> out.json hel
 UNFINISHED | latest-results-studio-1105 | codex:results-1105-01a1891f (gpt) | - | this che | None in requested scope. Better separated-dancer sources are needed before any n
+UNFINISHED | llm-runtimes-nvidia-1202 | gemini:4b3bd76a-2d40-4ee6-ac96 (gemini) | - | 59d76a03 | Coordinator: review PR and merge (or add `auto-merge` once `check_i18n` on PC we
 UNFINISHED | mice-rebrand-1123 | codex:11232031-46f6 (gpt) | - | this che | Record full QC and land if green and GitHub write access is available.
 UNFINISHED | model-routing-1106 | codex:cross-1105-01a1891f (gpt) | - | this che | Apply this policy to subsequent authorized work without asking for per-step mode
+UNFINISHED | moe-round2-1202 | free | - | c2e0d84d | When the shared QC slot opens, run full QC under BENCH_LOCK on the current PR #3
 UNFINISHED | native-axis-1023 | codex:10231404-5229 (gpt) | - | ee9c0ed  | Parent source owner incorporates command/Home/native-zero wording and retains fa
 UNFINISHED | nong-gemini-audit-1024 | codex:10241515-audit (gpt) | - | this che | Prior Gemini software accepted; adaptivePC A48-18 accepted PR82/root3298e36. Sep
 UNFINISHED | npu-face-moe-1202 | free | - | <sha> | <the next concrete step, with the command if there is one>
@@ -88,6 +93,10 @@ UNFINISHED | voice-keys | free | - | c859601 | User signs in to Google AI Studio
 UNFINISHED | voice-local-think-1104 | claude (cloud thread "Judge lo (claude (cloud thread "judge local ai and voice from short")) | - | 396b89d | PC: keep the 11435 Ollama running (or move models into the 11434 one), re-bench 
 UNFINISHED | voice-user-clips-1106 | claude:voice-clips-1106 (claude) | - | 6d94a50  | A person listens to .local/voice_source/spark_test/ (spark_A/B/C_*.wav vs edge_*
 UNFINISHED | vram-plan-1126 | claude (claude) | - | 6ceaa289 | The FULL 2 to 12 GB run is NOT done. It needs the real Voice stopped for about a
+DONE | ai-model-tiers-1202 | gemini (gemini, 15d5d571-034a-4d53-98c5-1d6aa2595d84) | - | 392556ae | Push PR #324, confirm CI `quick-qc` passes, mark ready + add `auto-merge`.
+DONE | friend-ov-lane-1202 | free | - | f50e81ab | Full QC and merge review are downstream of this draft, per the quick-only scope.
+DONE | hub-reopen-page-1202 | gemini (gemini, 15d5d571-034a-4d53-98c5-1d6aa2595d84) | - | 8019e243 | Push `claude/hub-reopen-page-1202` and open PR.
+DONE | staged-pipeline-1202 | free | - | b5a8bd8c | Full QC gate + merge PR on `claude/staged-pipeline-1202` (all targeted checks PA
 <!-- BOARD:END -->
 
 The one place any AI (Claude, Codex/GPT, Gemini) starts from. This file is
