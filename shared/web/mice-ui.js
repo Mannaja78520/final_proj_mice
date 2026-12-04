@@ -223,6 +223,8 @@
     .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
     .topbar-peek:hover,.topbar-peek:focus{opacity:1}
     .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
+    [data-guest-theme] body.visitor header.topbar{background:var(--bg);color:var(--txt)}
+    [data-guest-theme] .visitor .topbar-peek{background:var(--card);color:var(--txt);opacity:1}
     /* Another program under our head (Mice.Stage sets top). */
     #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
     #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
@@ -327,6 +329,15 @@
       const visitor = Visitor.on();
       if (visitor) {
         document.body.classList.add("visitor");
+        const applyGuestTheme = theme => {
+          if (["christmas", "night", "light"].includes(theme)) {
+            document.documentElement.dataset.guestTheme = theme;
+          }
+        };
+        applyGuestTheme(new URLSearchParams(location.search).get("guestTheme") || "night");
+        Api.get("/api/apps?view=guest").then(result => {
+          if (result.ok && result.data) applyGuestTheme(result.data.guestTheme);
+        });
         const look = document.createElement("style");
         look.textContent = VISITOR_LOOK;
         document.head.appendChild(look);

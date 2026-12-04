@@ -11,7 +11,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* The visitor screen could inherit a browser-local Hub theme or load in white on a new device.
   - *Method:* The NUC stores a separate Guest theme and sends it with the page and activity list.
   - *Numbers:* Edge displayed Christmas on loopback, the mDNS name, and the LAN IP.
-  - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens
+  - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens → 2026-12-04 16:19 codex - Keep the Guest language picker legible in all themes → 2026-12-04 16:22 codex - Carry the Guest palette into each app's navigation bar
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
@@ -67,7 +67,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A booth opening its own camera bypassed the mount setting in Hub Camera.
   - *Method:* Install and update configure the loopback Hub camera relay for both photo booths.
   - *Numbers:* Both booths returned preview and capture JPEGs from the NUC's Logitech BRIO.
-  - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths
+  - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths → 2026-12-04 16:22 codex - Build the installed booth frontend for its Main backend
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
 - Open both photo booths from the guest TV screen on the local network — `hub`

@@ -616,6 +616,7 @@ class FriendApps(Step):
         self.build_friend_frontend(app, folder, env)
 
     def build_friend_frontend(self, app, folder, env):
+        env = {**env, "PHOTOBOOTH_INSTANCE": "main"}
         frontend = folder / "frontend"
         if not (frontend / "package-lock.json").is_file():
             raise Abort("friend_update_failed", app=app["name"], why="Missing frontend lock file")
