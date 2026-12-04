@@ -1,6 +1,26 @@
 {
  "name": "en",
  "strings": {
+    "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "Apps on this PC: add, hide, update and choose for the visitor TV",
+    "แอปในเครื่องนี้": "Apps on this PC",
+    "เพิ่มแอป…": "Add app…",
+    "เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม": "to choose a new app folder. Each row has",
+    "ซ่อน": "Hide",
+    "ใส่กลับ": "Put back",
+    "เพื่อเลือกแอปที่แสดงใน Hub (รวมถึงแอปออนไลน์อย่าง A Place on earth และ Photobooth APOE) และมีช่องติ๊ก": "to choose which apps the Hub shows (online ones such as A Place on earth and Photobooth APOE too), and a tick box",
+    "จอ TV": "TV screen",
+    "เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน แล้วกด": "for only the apps visitors may open on the touch TV. Then press",
+    "เปิดหน้าจอผู้ร่วมงาน (TV) ↗": "Open the visitor screen (TV) ↗",
+    "เช็กอัปเดต": "Check for updates",
+    "เพื่อตรวจรุ่นใหม่": "to look for new versions",
+    "หน้าจอผู้ร่วมงานอยู่ที่": "The visitor screen is at",
+    "อ่านรายการจาก": "reads its list from",
+    "และบันทึกการเลือกไว้ใน": "and the choice is kept in",
+    "(ไม่เข้า git); เปลี่ยนรายการผ่าน": "(not in git); the list is changed with",
+    "; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย": ";a folder says which app it is with",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง ผู้จัดงานซ่อนเครื่องมือหลังบ้านจากหน้าจอผู้ร่วมงานได้ทันที ทำให้คนทั่วไปที่เดินเข้ามาหน้าจอ TV ทัชสกรีนเห็นเฉพาะกิจกรรมที่เปิดให้เล่น (เช่น เกม APOE หรือ Photobooth APOE) โดยไม่ต้องล็อกอิน และไม่ลบไฟล์ใด ๆ": "Each PC only has what was installed. Friend apps (Reconize, Photobooth, Photobooth APOE, All-Jao) get their own card. The organiser can hide back-office tools from the visitor screen at once, so walk-up visitors see only the activities open to them, without signing in. No file is deleted.",
+  "โหมดโชว์ลูกค้า:": "Show mode:",
+    "ติ๊กช่อง จอ TV ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ": "Tick TV screen for each app customers may play, then tick Customer show mode. Visitors see only the play screen and cannot open the management pages. The admin goes to the address /admin and signs in.",
   "ดูความคืบหน้างาน AI": "See AI work progress",
   "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "Sign in as a Hub administrator, then open AI work from Tools in a new tab.",
   "แต่ละงานแสดง AI ที่รับผิดชอบ สิ่งที่กำลังทำ และเวลาที่อัปเดตล่าสุด หน้านี้อ่านจากไฟล์ติดตามงานและโหลดข้อมูลใหม่ทุก 15 วินาที": "Each task shows its AI, current activity and time since the last update. This page reads the task handoffs and refreshes every 15 seconds.",
@@ -661,6 +681,12 @@
   "แอปออนไลน์: เว็บที่อยู่บนอินเทอร์เน็ตและอัปเดตเอง": "Online apps: websites that live on the internet and update themselves",
   "กด เปิด ↗ บนการ์ดของแอปออนไลน์ เช่น A Place on earth แอปจะเปิดในหน้าของ Hub ใต้แถบด้านบนที่มีปุ่มกลับ Hub ใต้คำอธิบายบนการ์ดบอกว่าตอนนี้เปิดได้ไหม": "Press Open ↗ on an online app's card, for example A Place on earth. The app opens inside a Hub page, under a top bar with the way back to the Hub. The line under the card's description says whether it can open right now.",
   "เพิ่มแอปออนไลน์ด้วยหนึ่งรายการใน config/web_apps.json (url, name, icon) ไม่ต้องแก้โค้ด; local = สำเนาในร้านที่ใช้ตอนเน็ตหลุด; open: tab สำหรับแอปที่ใช้กล้องหรือไมค์; query ส่งภาษาและธีมให้เว็บที่รองรับ; เช็กเอง: GET /api/web-apps/check?id=ชื่อแอป": "Add an online app with one entry in config/web_apps.json (url, name, icon), no code; local = a venue copy used when the internet drops; open: tab for apps that use a camera or microphone; query passes language and theme to sites that read them; check by hand: GET /api/web-apps/check?id=<app id>",
-  "Hub เช็กให้ก่อนเปิดและเช็กซ้ำเองระหว่างใช้ ถ้าเปิดไม่ได้จะบอกเป็นคำง่าย ๆ ว่า ไม่มีอินเทอร์เน็ต, เว็บของแอปไม่ตอบ หรือแอปในร้านไม่ตอบ มีปุ่ม เช็กอีกครั้ง และเปิดให้เองเมื่อกลับมา แอปที่ไม่ต้องใช้เน็ต (แอปในเครื่องนี้หรือในเครือข่ายของงาน) เปิดตามปกติ ไม่มีป้ายเตือนเรื่องเน็ต ถ้าเน็ตหลุดระหว่างใช้ จะมีแถบเตือนด้านบนและหน้าเว็บยังอยู่ แอปอัปเดตเองเมื่อเจ้าของเว็บแก้ เราไม่แก้เว็บของคนอื่น จอที่เบราว์เซอร์เก่ากว่า Chrome 93 (เช่น Android TV ที่ไม่ได้อัปเดต) จะเห็นข้อความให้อัปเดต Chrome หรือ Android System WebView และยังกด ลองเปิดอยู่ดี ได้": "The Hub checks before opening and again by itself while the app is in use. If it cannot open, it says so in plain words: no internet, the app's website is not answering, or the venue's app is not answering. There is a Check again button, and the app opens by itself when it is back. Apps that need no internet (on this PC or the event network) open as usual, with no internet notice. If the internet drops while in use, a notice appears at the top and the page stays. The app updates itself when its owner changes the site; we never change someone else's site. A screen whose browser is older than Chrome 93 (for example a TV that was never updated) is asked to update Chrome or Android System WebView, and can still press Try to open anyway."
+  "Hub เช็กให้ก่อนเปิดและเช็กซ้ำเองระหว่างใช้ ถ้าเปิดไม่ได้จะบอกเป็นคำง่าย ๆ ว่า ไม่มีอินเทอร์เน็ต, เว็บของแอปไม่ตอบ หรือแอปในร้านไม่ตอบ มีปุ่ม เช็กอีกครั้ง และเปิดให้เองเมื่อกลับมา แอปที่ไม่ต้องใช้เน็ต (แอปในเครื่องนี้หรือในเครือข่ายของงาน) เปิดตามปกติ ไม่มีป้ายเตือนเรื่องเน็ต ถ้าเน็ตหลุดระหว่างใช้ จะมีแถบเตือนด้านบนและหน้าเว็บยังอยู่ แอปอัปเดตเองเมื่อเจ้าของเว็บแก้ เราไม่แก้เว็บของคนอื่น จอที่เบราว์เซอร์เก่ากว่า Chrome 93 (เช่น Android TV ที่ไม่ได้อัปเดต) จะเห็นข้อความให้อัปเดต Chrome หรือ Android System WebView และยังกด ลองเปิดอยู่ดี ได้": "The Hub checks before opening and again by itself while the app is in use. If it cannot open, it says so in plain words: no internet, the app's website is not answering, or the venue's app is not answering. There is a Check again button, and the app opens by itself when it is back. Apps that need no internet (on this PC or the event network) open as usual, with no internet notice. If the internet drops while in use, a notice appears at the top and the page stays. The app updates itself when its owner changes the site; we never change someone else's site. A screen whose browser is older than Chrome 93 (for example a TV that was never updated) is asked to update Chrome or Android System WebView, and can still press Try to open anyway.",
+    "ผู้ร่วมงานเข้าแอป:": "Visitors opening an app:",
+    "ถ้ายังไม่เคยเลือก จอ TV จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีปุ่มใหญ่ กลับหน้ากิจกรรม เสมอ แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง": "Until you choose, the TV shows only the games and photo booths. Every app opened from there has a big Back to activities button. An app that is not running starts by itself. The photo booths pair the screen by themselves on the PC that has the camera.",
+    "แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง": "Each PC only has what was installed. Friend apps (Reconize, Photobooth, Photobooth APOE, All-Jao) get their own card. Technical tools such as",
+    "จะซ่อนไว้จนกว่าจะเปิดสวิตช์": "stay hidden until you turn on",
+    "แสดงรายละเอียดทางเทคนิค": "Show technical details",
+    "ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ": ". The organiser puts only the visitors' activities on the touch TV at once. No file is deleted."
  }
 }

@@ -74,6 +74,91 @@ def changed(work, main):
     return sorted(out)
 
 
+def branch_changed(code):
+    """Paths this git branch changes against origin/main, committed or not; None when
+    there is no branch to compare (a plain copy, or no origin/main)."""
+    import subprocess
+    if not (Path(code) / ".git").exists():
+        return None
+
+    def git(*a):
+        r = subprocess.run(["git", "-c", "core.quotepath=off", *a], cwd=str(code), capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+        return r.stdout if r.returncode == 0 else None
+    base = (git("merge-base", "origin/main", "HEAD") or "").strip()
+    if not base:
+        return None
+    # numstat, not name-only: a file whose only difference is its line endings is not a change
+    rows = [x.split("\t") for x in (git("diff", "--numstat", "--no-renames", base) or "").splitlines()]
+    new = (git("ls-files", "--others", "--exclude-standard") or "").splitlines()
+    return sorted({x[2] for x in rows if len(x) == 3 and x[:2] != ["0", "0"]} | set(new))
+
+
+def _tight_needles(path, generic):
+    """How a check names this ONE file: its path, its file name, its module import.
+    decide() matches the bare stem, so "install" also found every "reinstall"."""
+    p = Path(path)
+    out = {path.lower()}
+    if p.stem.lower() in generic or len(p.stem) < 4:
+        out.add(p.parent.as_posix().lower() + "/" if len(p.parts) > 2 else path.lower())
+    else:
+        out.add(p.name.lower())
+        if p.suffix == ".py":
+            out |= {"import " + p.stem.lower(), '"%s"' % p.stem.lower()}
+    return out
+
+
+def decide_branch(code, paths, checks_dir=None):
+    """decide() for a branch whose FULL suite runs once at the merge (tools/batch_land.py):
+    the checks that name each changed file, plus the ones its system lists under `checks`.
+    Never "full". Code that no check names falls back to its system's checks, then --quick."""
+    r = rules(code)
+    here = Path(checks_dir or Path(code) / "qc" / "checks")
+    paths = [p for p in paths if not _under(p, list(r.get("ignore") or []) + list(r.get("ignoreInBranch") or []))]
+    picked = [c for c in r.get("alwaysRunInBranch") or [] if (here / (c + ".py")).is_file()]
+    if not paths:
+        return ("checks", picked, "only notes and generated pages changed") if picked else (
+            "quick", "only notes and generated pages changed")
+    generic = {g.lower() for g in r.get("genericNames") or []}
+    texts = [(f.stem, f.read_text(encoding="utf-8", errors="replace").lower())
+             for f in sorted(here.glob("check_*.py")) if f.stem != "check_scope"]
+    unnamed = []
+    for p in paths:
+        if p.startswith("qc/checks/"):
+            got = [Path(p).stem] if (here / Path(p).name).is_file() else []
+        else:
+            # (?<!\w): "steps.py" must not find "footsteps.py"
+            named = re.compile("|".join(r"(?<!\w)" + re.escape(n) for n in sorted(_tight_needles(p, generic))))
+            got = [stem for stem, text in texts if named.search(text)]
+        if not got and Path(p).suffix.lower() in CODE_EXT and not p.startswith("qc/checks/"):
+            unnamed.append(p)
+        picked += [c for c in got if c not in picked]
+    for stem in _listed_checks(code, paths, [s for s, _t in texts]):
+        if stem not in picked:
+            picked.append(stem)
+    if unnamed:                                   # code no check names: its whole system's checks
+        more = _system_checks(code, unnamed, checks_dir)
+        if not more:
+            return ("quick", "no check names %s" % ", ".join(unnamed[:3]))
+        picked += [c for c in more if c not in picked]
+    return ("checks", picked, "%d files changed on this branch" % len(paths))
+
+
+def _listed_checks(code, paths, stems):
+    """Check globs that docs/systems.json lists by hand for the systems of these paths."""
+    import fnmatch
+    import sys
+    if not (Path(code) / "docs" / "systems.json").is_file():
+        return []
+    if str(Path(code) / "tools") not in sys.path:
+        sys.path.insert(0, str(Path(code) / "tools"))
+    import systems
+    reg = systems.load(code)
+    mine = {systems.owner(p, reg) for p in paths}
+    globs = [g for s in reg["systems"] if s["id"] in mine for g in s.get("checks") or []]
+    return [s for s in stems if any(fnmatch.fnmatch(s, g) for g in globs)]
+
+
 def _under(rel, pats):
     return any(rel == p or (p.endswith("/") and rel.startswith(p)) for p in pats)
 

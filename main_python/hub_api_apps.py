@@ -6,11 +6,15 @@ that live in main.py are read late through _hub, so a check that swaps
 main.<name> reaches this code too.
 """
 from pathlib import Path
+import html
 import json
 import os
 import shutil
 import ai_status
+import partner_enter
+import show_mode
 import hub_api_resources
+import lab_test_api
 import subprocess
 import sys
 import urllib.request
@@ -25,7 +29,20 @@ def bind(hub):
 
 
 class AppRoutes:
-    def start_refused(self, method):
+    def visitor_here(self):
+        """In show mode, is this a browser nobody signed in with? Then "this PC"
+        proves nothing: the visitor's screen IS this PC. A program on it sends
+        no Origin, a browser's POST always does."""
+        return bool(_hub.EXT.state()["showMode"] and not self.logged_in()
+                    and self.headers.get("Origin"))
+
+    def visitor_may_open(self, pid):
+        """A visitor may start and enter an app the organizer ticked for them."""
+        return self.origin_is_hub() and pid and any(
+            a.get("needs") == pid for a in _hub.EXT.guest_apps(
+                [a for a in _hub.hub_apps() if a.get("show", True)]))
+
+    def start_refused(self, method, pid=""):
         """None when allowed, True after a refusal has already been sent.
 
         POST only, so an <img> on any website cannot start one. With no login,
@@ -35,8 +52,11 @@ class AppRoutes:
         if method != "POST":
             self.send_err("starting a program needs POST", 405)
             return True
-        if self.logged_in() or (_hub.is_self(self.client_address[0])
-                                and self.origin_is_hub()):
+        if self.visitor_here():
+            if self.visitor_may_open(pid):
+                return None
+        elif self.logged_in() or (_hub.is_self(self.client_address[0])
+                                  and self.origin_is_hub()):
             return None
         self.drain()
         self.send_bytes(json.dumps(
@@ -56,6 +76,24 @@ class AppRoutes:
             return self.send_json(ai_status.AiStatus.from_config(
                 _hub.DATA, _hub.asset("config", "ai_status.json")).read())
 
+        if path == "/api/lab-tests" and method == "GET":
+            return self.send_json({"ok": True, "tests": lab_test_api.LabTestCatalog(_hub.DATA).list_tests()})
+
+        if path == "/api/lab-tests/run":
+            refused = self.start_refused(method)
+            if refused is not None:
+                return refused
+            try:
+                body = json.loads(self.body(16384).decode() or "{}")
+            except ValueError:
+                body = {}
+            try:
+                res = lab_test_api.LabTestCatalog(_hub.DATA).run(
+                    str(body.get("id") or ""), mode=str(body.get("mode") or "dry_run"))
+            except ValueError as e:
+                return self.send_json({"ok": False, "error": str(e)}, 400)
+            return self.send_json(res)
+
         if path == "/api/apps":
             # what the hub page offers to open — rendered from the registry, so
             # a new app appears without editing hub.html
@@ -71,15 +109,19 @@ class AppRoutes:
             try:
                 # this PC's list (A51-2): removed ones and ones whose
                 # partner is not installed here are left out
+                view = (q.get("view") or [""])[0]
+                visible = [a for a in _hub.hub_apps() if a.get("show", True)]
+                if view == "guest":
+                    visible = _hub.EXT.guest_apps(visible)
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
-                                              "needs_internet")}
-                       for a in _hub.hub_apps() if a.get("show", True)]
+                                              "needs_internet", "tech")}
+                       for a in visible]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
                                        "error": str(e)[:300]})
-            return self.send_json({"ok": True, "apps": out})
+            return self.send_json({"ok": True, "apps": out, "view": view or "hub"})
 
         if path == "/api/access":
             # Which pages work with no login, and which cards on the hub ask
@@ -103,10 +145,9 @@ class AppRoutes:
             # Which version of theirs is installed, read from files in their
             # folder - never by running git there (A9). Only tells.
             pid = (q.get("id") or [""])[0]
-            entry = (_hub.read_partners().get("partners") or {}).get(pid)
+            entry, error = _hub.read_partner(pid)
             if not entry:
-                return self.send_json({"ok": False,
-                                       "error": "config/partners.json has no entry called %r" % pid})
+                return self.send_json({"ok": False, "error": error})
             return self.send_json(_hub.partner_version.report(entry))
 
         if path in ("/api/web-apps", "/api/web-apps/check"):
@@ -127,12 +168,10 @@ class AppRoutes:
             # hub's QR is the phone itself: always "not running". Read-only
             # and open, like /api/partners.
             pid = (q.get("id") or [""])[0]
-            got = _hub.read_partners()
-            entry = (got.get("partners") or {}).get(pid)
+            entry, error = _hub.read_partner(pid)
             if not entry:
-                return self.send_json({"ok": False, "error": got.get("error") or
-                                       "config/partners.json has no entry called %r" % pid})
-            # read_partners() already moved api/open to where it answered last.
+                return self.send_json({"ok": False, "error": error})
+            # read_partner() already moved api/open to where it answered last.
             url = (entry.get("api") or entry.get("open") or "").rstrip("/") + (entry.get("health") or "/")
             return self.send_json({"ok": True, "up": _hub.partner_launch.answers(url, 1.0),
                                    "checked": url})
@@ -141,8 +180,8 @@ class AppRoutes:
             # ONE-CLICK STOP (user 2026-11-22). Only from this PC itself and
             # never by a link on a website (POST + our own origin): a phone on
             # the WiFi must not be able to shut the venue's hub down.
-            if method != "POST" or not (_hub.is_self(self.client_address[0])
-                                        and self.origin_is_hub()):
+            if method != "POST" or self.visitor_here() or not (
+                    _hub.is_self(self.client_address[0]) and self.origin_is_hub()):
                 self.drain()
                 return self.send_err("stopping the hub is only possible from the hub's own PC", 403)
             names = _hub.stop_hub()
@@ -152,16 +191,50 @@ class AppRoutes:
             # Starts a configured outside program on THIS PC. No hub login
             # from this PC itself (user 2026-09-17: Reconize and Jao have
             # their own logins); from the network it still needs one.
-            refused = self.start_refused(method)
+            pid = (q.get("id") or [""])[0]
+            refused = self.start_refused(method, pid)
             if refused is not None:
                 return refused
-            pid = (q.get("id") or [""])[0]
-            got = _hub.read_partners()
-            entry = (got.get("partners") or {}).get(pid)
+            entry, error = _hub.read_partner(pid)
             if not entry:
-                return self.send_json({"ok": False, "error": got.get("error") or
-                                       "config/partners.json has no entry called %r" % pid})
+                return self.send_json({"ok": False, "error": error})
             return self.send_json(_hub.partner_launch.start(pid, entry))
+
+        if path == "/api/partners/enter":
+            # An app that only lets paired browsers in (partner_enter.py). Who
+            # may come in is decided here; the address it answers works once.
+            pid, which = (q.get("id") or [""])[0], (q.get("to") or ["open"])[0]
+            refused = self.start_refused(method, pid if which == "open" else "")
+            if refused is not None:
+                return refused
+            entry, error = _hub.read_partner(pid)
+            if not entry or not entry.get("pair"):
+                return self.send_json({"ok": False, "error": error or "this app needs no pairing"})
+            if not _hub.is_self(self.client_address[0]):
+                screen = entry.get("screen") or ""
+                return self.send_json({"ok": False, "only_here": True,
+                                       "screen": screen if _hub.partner_launch.answers(screen) else "", "error":
+                                       "This opens on the PC it runs on. Use that PC's screen."})
+            home = "http://127.0.0.1:%d" % _hub.PORT
+            return self.send_json({"ok": True, "home": home, "open": "%s/api/partners/go?t=%s"
+                                   % (home, partner_enter.TICKETS.make(pid, which))})
+
+        if path == "/api/partners/go" and method == "GET":
+            got = partner_enter.TICKETS.use((q.get("t") or [""])[0])
+            if not got or not _hub.is_self(self.client_address[0]):
+                return self.send_redirect(show_mode.ShowMode.HOME if self.visitor_here() else "/")
+            entry, error = _hub.read_partner(got[0])
+            try:
+                if not entry:
+                    raise partner_enter.EnterError(error)
+                where, cookies = partner_enter.Door(entry).open(got[1], self.headers.get("Cookie"))
+            except partner_enter.EnterError as e:
+                page = ("<!doctype html><meta charset=utf-8><link rel=stylesheet href=/mice.css>"
+                        "<script src=/mice.js></script><script src=/mice-ui.js></script><body class=page>"
+                        "<div class=card><h2>%s</h2><p class='tech mini'>%s</p></div>"
+                        % (html.escape(str(e)), html.escape(e.detail)))
+                return self.send_bytes(page.encode(), _hub.MIME[".html"], 502)
+            return self.send_redirect(where, headers=[("Set-Cookie", c) for c in cookies])
 
         if path == "/api/voice/start" and method == "POST":
             # One owner of the helper's process (main_python/voice_helper.py):
@@ -204,13 +277,13 @@ class AppRoutes:
             return self.send_json({"ok": True, "message": "voice service stopped"})
 
         if path == "/api/all-jao/start":
-            refused = self.start_refused(method)
+            refused = self.start_refused(method, "all-jao")
             if refused is not None:
                 return refused
             # The same starter as every partner: the command and the port come
             # from config/partners.json (node server.cjs, 4173 since 2026-11-05).
             # The game server inherits this hub's GACHA_WEBHOOK_TOKEN.
-            entry = (_hub.read_partners().get("partners") or {}).get("all-jao")
+            entry, _error = _hub.read_partner("all-jao")
             if not entry:
                 return self.send_err("config/partners.json has no all-jao entry", 404)
             got = _hub.partner_launch.start("all-jao", entry)
@@ -226,11 +299,9 @@ class AppRoutes:
             # two `cmd /k` windows and a Chrome tab nobody asked for, and it
             # carried its own copy of the folder and the port - two places to
             # disagree with the one list (user 2026-09-18: *make it in background*).
-            got = _hub.read_partners()
-            entry = (got.get("partners") or {}).get("reconize")
+            entry, error = _hub.read_partner("reconize")
             if not entry:
-                return self.send_err(got.get("error") or
-                                     "config/partners.json has no reconize entry", 404)
+                return self.send_err(error, 404)
             return self.send_json(_hub.partner_launch.start("reconize", entry))
 
         if path == "/api/voice" or path.startswith("/api/voice/"):

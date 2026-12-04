@@ -9,5 +9,7 @@
   "order": 35,
   "help": "photobooth",
   // listed only on a PC where this partner is installed (A51-2)
-  "needs": "photobooth"
+  "needs": "photobooth",
+  // made for visitors: on the play screen (/guest/) until somebody chooses there
+  "play": true
 }
