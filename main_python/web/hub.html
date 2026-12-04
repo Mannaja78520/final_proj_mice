@@ -549,6 +549,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
       <!-- The desktop has ONE MICE Hub icon (user 2026-12-02); updating and stopping live here. Shown only on the hub's
            own PC when this install has them (hub_lifecycle.py). Two presses, like replacing the hub. -->
       <button id="updMiceBtn" onclick="lifeAsk('update')" hidden>⭳ Update MICE</button>
+      <button id="restartMiceBtn" onclick="lifeAsk('restart')" hidden>↻ Restart MICE</button>
       <button id="stopMiceBtn" class="danger" onclick="lifeAsk('stop')" hidden>■ Stop MICE</button>
       <!-- For the PC that just opened this page over WiFi. A browser cannot
            reach that machine's serial ports at ANY address, so the only way it
@@ -574,6 +575,8 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
     </div>
     <div class="mini" id="updSay" aria-live="polite"></div>
     <div class="mini" id="lifeSay" aria-live="polite"></div>
+    <div class="mini" id="lifeChanged" hidden>MICE was updated on this PC. Press Restart MICE to use the new version. The PC does not need a restart.</div>
+    <div class="mini" id="lifeChangedByHand" hidden>MICE was updated on this PC. Close the MICE window, then open MICE Hub again. The PC does not need a restart.</div>
     <!-- Words the buttons above say; kept as page text so they are translated like the rest. -->
     <div hidden>
       <span id="lifeAskStop">Press Stop MICE again to stop the hub and everything it started.</span>
@@ -581,6 +584,9 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
       <span id="lifeDoneStop">MICE is stopping. Use the MICE Hub icon on the desktop to start it again.</span>
       <span id="lifeDoneUpdate">The update window is open. This page reconnects when MICE is back.</span>
       <span id="lifeFail">That did not work. Stopping and updating only work on the PC where MICE runs.</span>
+      <span id="lifeAskRestart">Press Restart MICE again: MICE closes and starts again. It takes about a minute.</span>
+      <span id="lifeDoneRestart">MICE is restarting. This page reconnects when MICE is back.</span>
+      <span id="lifeFailRestart">MICE did not restart. Wait until the show or board update ends, then try again.</span>
     </div>
     <!-- NOT an edge case: navigator.clipboard exists only in a SECURE context
          - https, or localhost. This hub is plain http on a LAN address, so on
@@ -3433,9 +3439,12 @@ async function paintLifecycle(){
   try{ if (local) d = await fetch('/api/lifecycle').then(r => r.json()); }catch(e){ d = {}; }
   $('updMiceBtn').hidden = !d.canUpdate;
   $('stopMiceBtn').hidden = !d.canStop;
+  $('restartMiceBtn').hidden = !d.canRestart;
+  $('lifeChanged').hidden = !(d.changed && d.canRestart);
+  $('lifeChangedByHand').hidden = !(d.changed && !d.canRestart);
 }
 async function lifeAsk(kind){
-  const say = $('lifeSay'), word = kind === 'stop' ? 'Stop' : 'Update';
+  const say = $('lifeSay'), word = kind.charAt(0).toUpperCase() + kind.slice(1);
   if (lifeArmed !== kind){
     lifeArmed = kind;
     say.textContent = $('lifeAsk' + word).textContent;
@@ -3445,7 +3454,7 @@ async function lifeAsk(kind){
   lifeArmed = '';
   let r = {};
   try{ r = await fetch('/api/lifecycle/' + kind, {method: 'POST'}).then(x => x.json()); }catch(e){ r = {}; }
-  say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
+  say.textContent = $(r.ok ? 'lifeDone' + word : kind === 'restart' ? 'lifeFailRestart' : 'lifeFail').textContent;
 }
 onTab('settings', paintLifecycle);
 

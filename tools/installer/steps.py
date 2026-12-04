@@ -861,6 +861,8 @@ class Launchers(Step):
                  'echo Updating MICE. Please wait...',
                  " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
                  'git -C "%s" pull --ff-only' % c.ours,
+                 # a refused pull (files changed on this PC) must not pass silently (2026-12-04)
+                 "if errorlevel 1 echo *** MICE was NOT updated: the new version could not be downloaded. The old version stays. ***",
                  " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
                  "pause"]
         return "\r\n".join(lines) + "\r\n"

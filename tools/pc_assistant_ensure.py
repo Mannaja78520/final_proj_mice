@@ -34,6 +34,22 @@ def installed(name):
     return r.returncode == 0
 
 
+def task_folder(name):
+    """The folder the installed task runs in ("" when it cannot be read)."""
+    r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "(Get-ScheduledTask -TaskName '%s').Actions[0].WorkingDirectory" % name.replace("'", "''")],
+                       capture_output=True, text=True, timeout=60, creationflags=0x08000000)
+    return r.stdout.strip()
+
+
+def broken(folder):
+    """True when the task cannot work: its folder is gone, or it is a worktree that will be deleted."""
+    if not folder:
+        return False
+    p = Path(folder)
+    return not (p / "tools" / "rc_watchdog.ps1").is_file() or (p / ".git").is_file()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--status", action="store_true")
@@ -78,7 +94,7 @@ def main(argv=None):
     if a.status:
         print("The keep-running check is %s." % ("on" if installed(name) else "off"))
         return 0
-    if installed(name):
+    if installed(name) and not broken(task_folder(name)):
         print("The keep-running check is already on.")
         return 0
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",

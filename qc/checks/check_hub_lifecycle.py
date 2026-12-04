@@ -68,6 +68,16 @@ def run(t):
     life = L.Lifecycle(root, free + 2, windows=True)
     t.ok(life.state()["canStop"] is False and life.stop() is False, "with no supervisor (a hub run by hand) Stop is not offered and does nothing")
 
+    (root / "main_python").mkdir()
+    (root / "main_python" / "main.py").write_bytes(b"A = 1\n")
+    L.remember(root)
+    t.ok(L.code_changed(root) is False, "right after the start nothing asks for a restart")
+    (root / "main_python" / "main.py").write_bytes(b"A = 1\r\n")
+    t.ok(L.code_changed(root) is False, "line endings alone are not a change")
+    (root / "main_python" / "main.py").write_bytes(b"A = 2\n")
+    t.ok(L.code_changed(root) is True and L.Lifecycle(root, 9000).state()["changed"] is True,
+         "server code changed on disk (a git pull): the hub says it needs a restart")
+
     spawned = []
     life = L.Lifecycle(root, 9000, spawn=lambda cmd, **kw: spawned.append((cmd, kw)), windows=True)
     t.ok(life.update() is False and not spawned and life.state()["canUpdate"] is False, "no Update MICE.bat (a hub run from source): no Update button")
@@ -81,7 +91,7 @@ def run(t):
     import urllib.request
     state = json.loads(urllib.request.urlopen(base + "/api/lifecycle", timeout=5).read())
     t.ok(state.get("ok") and "canStop" in state and "canUpdate" in state, "GET /api/lifecycle answers what this install can do", repr(state))
-    for path in ("/api/lifecycle/stop", "/api/lifecycle/update"):
+    for path in ("/api/lifecycle/stop", "/api/lifecycle/update", "/api/lifecycle/restart"):
         t.eq(_post(base, path), 403, "a website cannot press it (POST %s with a foreign Origin)" % path)
         try:
             urllib.request.urlopen(base + path, timeout=5)
@@ -91,7 +101,27 @@ def run(t):
         t.eq(code, 403, "a plain GET is refused too (%s)" % path)
     t.ok(urllib.request.urlopen(base + "/api/version", timeout=5).status == 200, "the hub is still running after the refused presses")
 
+    import hub_api_support as S
+    quits, supervised = [], [True]
+    keep = (L.Lifecycle.supervised, main.stop_hub, S.threading.Timer)
+
+    class Now:
+        def __init__(self, _delay, fn):
+            self.start = fn
+    try:
+        L.Lifecycle.supervised = lambda self: supervised[0]
+        main.stop_hub = lambda: quits.append(1) or []
+        S.threading.Timer = Now
+        _post(base, "/api/lifecycle/restart", origin=base)
+        t.eq(len(quits), 1, "Restart from the hub's own page makes a supervised hub quit (the supervisor starts it again)")
+        supervised[0] = False
+        _post(base, "/api/lifecycle/restart", origin=base)
+        t.eq(len(quits), 1, "with no supervisor to bring it back, Restart does not quit the hub")
+    finally:
+        L.Lifecycle.supervised, main.stop_hub, S.threading.Timer = keep
+
     page = (F.HUB / "web" / "hub.html").read_text(encoding="utf-8")
+    t.ok('id="restartMiceBtn"' in page and "need a restart" in page, "settings has Restart MICE and says the PC needs no restart")
     t.ok('id="stopMiceBtn"' in page and 'id="updMiceBtn"' in page and "api/lifecycle" in page, "the settings page has both buttons")
     for tag in ('id="stopMiceBtn" class="danger" onclick="lifeAsk(\'stop\')" hidden', 'id="updMiceBtn" onclick="lifeAsk(\'update\')" hidden'):
         t.ok(tag in page, "the button is hidden until the hub says this install can do it")

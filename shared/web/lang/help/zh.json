@@ -2056,5 +2056,6 @@
   "The secret face test pack is a zip file that you pass in; it is never downloaded. Put its path in front of the line, or run the line with a person at the PC and a window lets you choose the zip. Without the zip everything else still runs, and the summary says plainly that the face tests were not run.": "保密的人脸测试包是一个 zip 文件，需要你自己提供，系统不会下载。把它的路径写在命令前面；或者有人在电脑前运行命令，会弹出窗口让你选择 zip。没有 zip 时其他部分照常运行，总结会明确说明没有做人脸测试。",
   "The speed tests are skipped while another program uses the graphics chip above 20 percent, because they would measure that program. Close it and run the line again. The results are in the folder you installed to, under MICE_system, then .local, then full_test: SUMMARY.md says what passed, what failed and what was left out, and the report has the charts.": "当其他程序占用显卡超过 20% 时会跳过速度测试，因为那样测到的是那个程序。关掉它再运行同一行命令。结果在安装文件夹里：MICE_system，然后 .local，然后 full_test：SUMMARY.md 说明哪些通过、哪些失败、哪些被跳过，报告里有图表。",
   "Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.": "技术说明：本地命令、全部选项以及尚未测试的内容（AMD 尚未在真实硬件上测试）见 docs/FULL_TEST.md。"
- }
+ },
+  "After an update that did not restart MICE by itself, Settings says so and shows Restart MICE. Press it twice; MICE is back in about a minute. The PC never needs a restart. If there is no Restart MICE button, close the MICE window and open MICE Hub again.": "如果更新后 MICE 没有自动重启，设置页会提示并显示“重启 MICE”。按两次，大约一分钟后恢复。无需重启电脑。如果没有这个按钮，请关闭 MICE 窗口，再打开 MICE Hub。"
 }

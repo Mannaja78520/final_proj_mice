@@ -116,9 +116,12 @@ async function paintLifecycle(){
   try{ if (local) d = await fetch('/api/lifecycle').then(r => r.json()); }catch(e){ d = {}; }
   $('updMiceBtn').hidden = !d.canUpdate;
   $('stopMiceBtn').hidden = !d.canStop;
+  $('restartMiceBtn').hidden = !d.canRestart;
+  $('lifeChanged').hidden = !(d.changed && d.canRestart);
+  $('lifeChangedByHand').hidden = !(d.changed && !d.canRestart);
 }
 async function lifeAsk(kind){
-  const say = $('lifeSay'), word = kind === 'stop' ? 'Stop' : 'Update';
+  const say = $('lifeSay'), word = kind.charAt(0).toUpperCase() + kind.slice(1);
   if (lifeArmed !== kind){
     lifeArmed = kind;
     say.textContent = $('lifeAsk' + word).textContent;
@@ -128,6 +131,6 @@ async function lifeAsk(kind){
   lifeArmed = '';
   let r = {};
   try{ r = await fetch('/api/lifecycle/' + kind, {method: 'POST'}).then(x => x.json()); }catch(e){ r = {}; }
-  say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
+  say.textContent = $(r.ok ? 'lifeDone' + word : kind === 'restart' ? 'lifeFailRestart' : 'lifeFail').textContent;
 }
 onTab('settings', paintLifecycle);

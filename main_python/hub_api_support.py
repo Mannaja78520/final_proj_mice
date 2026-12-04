@@ -11,28 +11,32 @@ import report_images
 import socket
 import threading
 import time
+from pathlib import Path
 import uuid
 
 NOT_MINE = object()   # no route here matched: api() carries on
 _hub = None           # the main module, set by bind()
 
 
+ROOT = Path(__file__).resolve().parent.parent
+
+
 def bind(hub):
     global _hub
     _hub = hub
+    hub_lifecycle.remember(ROOT)            # what the code looked like when this hub started
 
 
 def lifecycle():
     """Stop / update of this install (hub_lifecycle.py); made late so a check that swaps main.PORT reaches it."""
-    from pathlib import Path
-    return hub_lifecycle.Lifecycle(Path(_hub.__file__).resolve().parent.parent, _hub.PORT)
+    return hub_lifecycle.Lifecycle(ROOT, _hub.PORT)
 
 
 class SupportRoutes:
     def api_support(self, method, path, q):
         if path == "/api/lifecycle":
             return self.send_json(lifecycle().state())
-        if path in ("/api/lifecycle/stop", "/api/lifecycle/update"):
+        if path in ("/api/lifecycle/stop", "/api/lifecycle/update", "/api/lifecycle/restart"):
             # Like /api/quit: only from this PC itself and by our own page, so a phone on the WiFi cannot stop or
             # replace the venue's hub.
             if method != "POST" or not (_hub.is_self(self.client_address[0]) and self.origin_is_hub()):
@@ -42,6 +46,11 @@ class SupportRoutes:
             life = lifecycle()
             if path.endswith("/update"):
                 ok = life.update()
+            elif path.endswith("/restart"):
+                # only with a supervisor to bring it back, and never mid-flash or mid-show
+                ok = life.supervised() and not (_hub.flasher.running() or _hub.show.running())
+                if ok:
+                    threading.Timer(1.0, _hub.stop_hub).start()
             else:
                 ok = life.state()["canStop"]
                 if ok:                                           # answer first: the stop ends the hub that is answering

@@ -43,11 +43,13 @@ function Read-Config {
             $loc = Get-Content -Raw -Path $LocalCfgPath | ConvertFrom-Json
             foreach ($p in $loc.PSObject.Properties) {
                 if ($p.Name -eq "permissionMode" -and $cfg.args) {
-                    $a = @($cfg.args)
-                    for ($i = 0; $i -lt $a.Count - 1; $i++) {
-                        if ($a[$i] -eq "--permission-mode") { $a[$i + 1] = [string]$p.Value }
+                    foreach ($list in "args", "resumeArgs") {
+                        $a = @($cfg.$list)
+                        for ($i = 0; $i -lt $a.Count - 1; $i++) {
+                            if ($a[$i] -eq "--permission-mode") { $a[$i + 1] = [string]$p.Value }
+                        }
+                        $cfg.$list = $a
                     }
-                    $cfg.args = $a
                 } else {
                     $cfg | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force
                 }
@@ -62,7 +64,7 @@ function Test-Candidate($p, $profileDir) {
     if ($p.Name -ne "claude.exe") { return $false }
     $cmd = [string]$p.CommandLine
     if ($cmd -notmatch '\bremote-control\b') { return $false }
-    if ($cmd -notmatch '--spawn\s+same-dir') { return $false }
+    if ($cmd -notmatch '--spawn\s+same-dir' -and $cmd -notmatch '--continue\b') { return $false }
     if ($cmd -notmatch [regex]::Escape($profileDir)) { return $false }
     return $true
 }
@@ -71,8 +73,9 @@ function Test-Candidate($p, $profileDir) {
 function Get-WatchdogDecision($In) {
     $cfg = $In.Config
     $now = [double]$In.Now
-    $state = @{ pid = 0; unhealthy = 0; launches = @() }
+    $state = @{ pid = 0; unhealthy = 0; launches = @(); netDownSince = 0; netDownCount = 0; netBack = 0 }
     if ($In.State) {
+        foreach ($k in "netDownSince", "netDownCount", "netBack") { if ($In.State.$k) { $state[$k] = [double]$In.State.$k } }
         if ($In.State.pid) { $state.pid = [int]$In.State.pid }
         if ($In.State.unhealthy) { $state.unhealthy = [int]$In.State.unhealthy }
         if ($In.State.launches) { $state.launches = @($In.State.launches | ForEach-Object { [double]$_ }) }
@@ -100,6 +103,16 @@ function Get-WatchdogDecision($In) {
         $out.Action = "limited"; $out.Reason = "Claude is at its usage limit until epoch $([int64]$In.ClaudeLimitedUntil); waiting (the AI watcher hands the work on)"
         return $out
     }
+    # NO NETWORK (user 2026-12-04): starting or stopping now cannot help and used up the hourly starts.
+    if ($In.NetOk -eq $false) {
+        if ($state.netDownCount -eq 0) { $state.netDownSince = $now }
+        $state.netDownCount = $state.netDownCount + 1; $state.netBack = 0; $state.unhealthy = 0
+        $out.Action = "offline"; $out.Reason = "no network (check $($state.netDownCount)); waiting"
+        return $out
+    }
+    $outage = $state.netDownCount -ge [int]$cfg.netDownChecksBeforeRestart
+    if ($outage) { $state.launches = @() }                   # starts spent before the outage do not count against recovery
+    else { $state.netDownCount = 0; $state.netDownSince = 0 }
     $cands = @($In.Procs | Where-Object { Test-Candidate $_ $In.ProfileDir })
     $target = $null
     if ($state.pid -gt 0) { $target = $cands | Where-Object { [int]$_.Id -eq $state.pid } | Select-Object -First 1 }
@@ -114,7 +127,20 @@ function Get-WatchdogDecision($In) {
         if ($In.Connections) { $v = $In.Connections."$($target.Id)"; if ($v) { $conns = [int]$v } }
         $out.Pid = [int]$target.Id
         $state.pid = $out.Pid
-        if ($conns -ge [int]$cfg.minConnections) {
+        # after an outage the old connections can still look Established: only a NEW one proves it reconnected
+        $stale = $false
+        if ($outage) {
+            $newest = 0; if ($In.NewestConnection) { $v = $In.NewestConnection."$($target.Id)"; if ($v) { $newest = [double]$v } }
+            if ($newest -gt $state.netDownSince) { $state.netDownCount = 0; $state.netDownSince = 0; $state.netBack = 0 }
+            else {
+                $state.netBack = $state.netBack + 1
+                if ($state.netBack -lt 2) { $out.Action = "recovering"; $out.Reason = "network is back; giving the session one check to reconnect"; return $out }
+                $stale = $true
+            }
+        }
+        if ($stale) {
+            $out.Action = "restart"; $out.Reason = "the session did not reconnect after the network came back"
+        } elseif ($conns -ge [int]$cfg.minConnections) {
             $state.unhealthy = 0
             if ($out.Action -ne "adopt") { $out.Action = "ok"; $out.Reason = "running, $conns connection(s)" }
             # connected, but is it still WORKING? no heartbeat for stallMinutes while a task says "Doing now"
@@ -147,6 +173,7 @@ function Get-WatchdogDecision($In) {
     }
     $state.launches = @($recent + $now)
     $state.unhealthy = 0
+    $state.netDownCount = 0; $state.netDownSince = 0; $state.netBack = 0
     return $out
 }
 
@@ -175,12 +202,19 @@ function Get-Snapshot($cfg) {
     $procs = @(Get-CimInstance Win32_Process -Filter "Name='claude.exe'" -ErrorAction SilentlyContinue |
                ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine } })
     $conns = @{}
+    $newest = @{}
+    $all = @()                                               # one query for all: one per process took a second each
+    try { $all = @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue) } catch { $all = @() }
     foreach ($p in $procs) {
-        try {
-            $n = @(Get-NetTCPConnection -State Established -OwningProcess $p.Id -ErrorAction SilentlyContinue).Count
-            $conns["$($p.Id)"] = $n
-        } catch { $conns["$($p.Id)"] = 0 }
+        $list = @($all | Where-Object { $_.OwningProcess -eq $p.Id })
+        $conns["$($p.Id)"] = $list.Count
+        $last = $list | Sort-Object CreationTime -Descending | Select-Object -First 1
+        if ($last -and $last.CreationTime) { $newest["$($p.Id)"] = [double][DateTimeOffset]::new($last.CreationTime).ToUnixTimeSeconds() }
     }
+    $netOk = $false
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    try { $netOk = $tcp.ConnectAsync([string]$cfg.probeHost, [int]$cfg.probePort).Wait(5000) -and $tcp.Connected } catch { $netOk = $false }
+    finally { $tcp.Close() }
     $explorer = Get-Process explorer -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1
     $logon = if ($explorer) { ((Get-Date) - $explorer.StartTime).TotalSeconds } else { 0 }
     $exe = Join-Path $profileDir $cfg.exe
@@ -220,7 +254,7 @@ function Get-Snapshot($cfg) {
         HeartbeatAgeMinutes = $hbAge; DoingTasks = $doing; ClaudeLimitedUntil = $limitedUntil
         Config = $cfg; Now = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); LogonAgeSeconds = $logon
         ProfileDir = $profileDir; Procs = $procs; Connections = $conns; ExeExists = (Test-Path $exe)
-        State = $state; ExePath = $exe
+        State = $state; ExePath = $exe; NetOk = $netOk; NewestConnection = $newest
     }
 }
 
@@ -268,7 +302,13 @@ try {
             Stop-Process -Id $d.Pid -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 3
         }
-        $p = Start-Process -FilePath $snap.ExePath -ArgumentList $cfg.args -WorkingDirectory $Repo -WindowStyle Hidden -PassThru
+        $p = $null
+        if ($cfg.resumeArgs) {
+            # --continue exits at once when this folder has no recent session
+            $p = Start-Process -FilePath $snap.ExePath -ArgumentList $cfg.resumeArgs -WorkingDirectory $Repo -WindowStyle Hidden -PassThru
+            if ($p.WaitForExit([int]$cfg.resumeFailSeconds * 1000)) { Write-Log "could not reattach the old session; starting a new one"; $p = $null }
+        }
+        if (-not $p) { $p = Start-Process -FilePath $snap.ExePath -ArgumentList $cfg.args -WorkingDirectory $Repo -WindowStyle Hidden -PassThru }
         $d.State.pid = $p.Id
         Write-Log "$line; started pid $($p.Id)"
     } elseif ($d.Action -ne "ok" -or $d.State.unhealthy -gt 0) {

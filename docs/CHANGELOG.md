@@ -23,6 +23,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- PC assistant reconnects after a network drop; MICE can restart itself after an update — `tooling`
+  - *Problem:* the watchdog task pointed into a deleted worktree and never ran; restarts during a network drop used up the hourly limit; a pulled update left the old hub running.
+  - *Method:* task always runs the main folder; offline checks wait; a session with no new connection after an outage is restarted (old one reattached when possible); Settings offers Restart MICE.
+  - *By:* 2026-12-04 13:17 claude - PC assistant reconnects after a network drop; MICE can restart itself after an update
 - Apps opened from the play screen show only a small Back to activities button — `web`
   - *Problem:* the full top bar (name, status, Open in a new tab, language) covered the app for guests.
   - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.

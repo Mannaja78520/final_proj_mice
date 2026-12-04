@@ -20,7 +20,7 @@ AREA = "tooling"
 TITLE = "the PC assistant watchdog restarts what is down, leaves everything else alone, and installs cleanly"
 
 CFG = {"minConnections": 1, "unhealthyChecksBeforeRestart": 2, "maxRelaunchesPerHour": 3,
-       "minLogonAgeSeconds": 90, "stallMinutes": 90, "stallAction": "restart"}
+       "minLogonAgeSeconds": 90, "stallMinutes": 90, "stallAction": "restart", "netDownChecksBeforeRestart": 2}
 PROFILE = r"C:\Users\someone"
 RC = '"%s\\.local\\bin\\claude.exe" remote-control --permission-mode bypassPermissions --spawn same-dir' % PROFILE
 NOW = 1_800_000_000
@@ -119,6 +119,37 @@ def run(t):
     t.ok(d["Action"] == "self-remove" and d["Pid"] == 0, "and it never restarts anything on its way out", repr(d))
     d = decide(box, Install=None, BootEpochNow=NOW - 100)
     t.ok(d["Action"] == "launch", "without an install record it does not remove itself (a test or manual run)", repr(d))
+
+    # network drops (user 2026-12-04)
+    up = {"pid": 10, "unhealthy": 0, "launches": []}
+    d = decide(box, NetOk=False, State={"pid": 0, "unhealthy": 0, "launches": []})
+    t.ok(d["Action"] == "offline" and not d["State"]["launches"], "no network: nothing is started and no start is used up", repr(d))
+    d = decide(box, NetOk=False, Procs=[proc(10)], Connections={"10": 0}, State=dict(up, unhealthy=1))
+    t.ok(d["Action"] == "offline", "no network: nothing is stopped either", repr(d))
+    gone = dict(up, netDownSince=NOW - 600, netDownCount=3)
+    base = dict(NetOk=True, Procs=[proc(10)], Connections={"10": 2})
+    d = decide(box, State=gone, NewestConnection={"10": NOW - 5000}, **base)
+    t.ok(d["Action"] == "recovering", "network back: the session first gets one check to reconnect", repr(d))
+    d = decide(box, State=dict(gone, netBack=1), NewestConnection={"10": NOW - 5000}, **base)
+    t.ok(d["Action"] == "restart" and "reconnect" in d["Reason"], "still only old connections: the dead session is restarted", repr(d))
+    d = decide(box, State=gone, NewestConnection={"10": NOW - 30}, **base)
+    t.ok(d["Action"] == "ok" and d["State"]["netDownCount"] == 0, "a new connection since the outage: it is left alone", repr(d))
+    d = decide(box, State=dict(up, netDownSince=NOW - 180, netDownCount=1), NewestConnection={"10": NOW - 5000}, **base)
+    t.ok(d["Action"] == "ok", "one missed check is not an outage", repr(d))
+    d = decide(box, NetOk=True, State=dict(gone, launches=[NOW - 700, NOW - 800, NOW - 900]))
+    t.ok(d["Action"] == "launch", "after an outage the session that ended is started again, old starts forgotten", repr(d))
+    resumed = '"%s\\.local\\bin\\claude.exe" remote-control --continue --permission-mode bypassPermissions' % PROFILE
+    d = decide(box, Procs=[proc(10, resumed)], Connections={"10": 2})
+    t.ok(d["Action"] == "adopt", "a reattached (--continue) session is recognised as the same assistant", repr(d))
+
+    # installed from a worktree it must point at the main checkout; a task pointing at a deleted folder is repaired
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import pc_assistant_ensure as E
+    t.ok(E.broken(str(box / "deleted-worktree")) is True and E.broken("") is False, "a task whose folder is gone counts as broken")
+    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                        str(F.CODE / "tools" / "rc_watchdog_install.ps1"), "-PrintRoot"], capture_output=True, text=True, timeout=60)
+    root = Path(r.stdout.strip() or "nowhere")
+    t.ok((root / ".git").is_dir() or not (F.CODE / ".git").exists(), "the installer picks the main checkout, never a worktree", r.stdout + r.stderr)
 
     # stopping: only the session it manages, and a dry run says so
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",

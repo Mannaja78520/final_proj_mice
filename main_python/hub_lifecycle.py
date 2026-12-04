@@ -4,13 +4,46 @@ as buttons inside the hub instead of two more icons).
 Stop asks the supervisor (the program that keeps the hub running) to end, the same word `supervisor.py --stop`
 sends; asking the hub alone to quit would only make the supervisor start it again. Update runs `Update MICE.bat`,
 which the one-command installer writes beside the program folder; a hub that was not set up that way has no such
-file and is simply not offered the button."""
+file and is simply not offered the button.
+
+Restart (user 2026-12-04): after the server code on disk changed (a git pull), the running hub is still the old program.
+The hub notices, and Restart MICE makes it quit so that the supervisor starts it again. Never a PC reboot."""
+import hashlib
 import json
 import os
 import re
 import socket
 import subprocess
 from pathlib import Path
+
+
+# The server code a running hub holds in memory. Web pages are read from disk, so they need no restart.
+CODE = ("main_python/*.py", "tools/registry.py", "tools/jobsched.py")
+
+
+def code_stamp(root):
+    h = hashlib.sha1()
+    for pattern in CODE:
+        for f in sorted(Path(root).glob(pattern)):
+            if not f.name.startswith("_"):
+                try:
+                    h.update(f.name.encode() + f.read_bytes().replace(b"\r\n", b"\n"))
+                except OSError:
+                    pass
+    return h.hexdigest()
+
+
+_STARTED = {}
+
+
+def remember(root):
+    """Call once when the hub starts: what the code on disk looked like then."""
+    _STARTED[str(root)] = code_stamp(root)
+
+
+def code_changed(root):
+    was = _STARTED.get(str(root))
+    return was is not None and code_stamp(root) != was
 
 
 class Lifecycle:
@@ -39,7 +72,8 @@ class Lifecycle:
             return False
 
     def state(self):
-        return {"ok": True, "canStop": self.supervised(),
+        up = self.supervised()
+        return {"ok": True, "canStop": up, "canRestart": up, "changed": code_changed(self.root),
                 "canUpdate": self.windows and self.update_bat().is_file()}
 
     def stop(self):

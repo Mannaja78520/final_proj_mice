@@ -5,9 +5,19 @@ Installs (or refreshes) the Scheduled Task that runs tools\rc_watchdog.ps1: ever
   -Script     run another script instead of the real watchdog (QC uses a harmless one)
 Safe to run twice: the old task is replaced. Remove it with tools\rc_watchdog_uninstall.ps1.
 #>
-param([string]$TaskName = "", [string]$Script = "", [switch]$NoStart)
+param([string]$TaskName = "", [string]$Script = "", [switch]$NoStart, [switch]$PrintRoot)
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
+# Installed from a git worktree, the task pointed into a folder that was later deleted and never ran again (2026-12-04):
+# the task always runs the main checkout.
+try {
+    $common = (& git -C $Repo rev-parse --path-format=absolute --git-common-dir 2>$null)
+    if ($common) {
+        $main = Split-Path -Parent ([IO.Path]::GetFullPath([string]$common))
+        if (Test-Path (Join-Path $main "tools\rc_watchdog.ps1")) { $Repo = $main }
+    }
+} catch {}
+if ($PrintRoot) { $Repo; exit 0 }
 $text = Get-Content -Raw -Path (Join-Path $Repo "config\rc_watchdog.json")
 $cfg = (($text -split "`n" | ForEach-Object { if ($_ -match '^\s*//') { '' } else { $_ } }) -join "`n") | ConvertFrom-Json
 if (-not $TaskName) { $TaskName = $cfg.taskName }
@@ -15,7 +25,7 @@ $every = [int]$cfg.everyMinutes
 
 # what the task runs: the hidden-window wrapper (or a test script)
 if ($Script) { $exe = "powershell.exe"; $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Script`"" }
-else { $exe = "wscript.exe"; $arg = "//B //Nologo `"" + (Join-Path $PSScriptRoot "rc_watchdog_run.vbs") + "`"" }
+else { $exe = "wscript.exe"; $arg = "//B //Nologo `"" + (Join-Path $Repo "tools\rc_watchdog_run.vbs") + "`"" }
 
 $action = New-ScheduledTaskAction -Execute $exe -Argument $arg -WorkingDirectory $Repo
 # NO logon trigger on purpose (user 2026-11-27): a restart or shutdown removes the check, the user starts it again by hand.

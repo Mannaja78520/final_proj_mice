@@ -10,6 +10,21 @@
   "minConnections": 1,
   // it must look unhealthy on this many checks in a row before it is stopped and started again
   "unhealthyChecksBeforeRestart": 2,
+  // the network test: while this address cannot be reached nothing is started or stopped
+  "probeHost": "api.anthropic.com",
+  "probePort": 443,
+  // this many checks in a row without network count as an outage; if the session then has no new connection, restart it
+  "netDownChecksBeforeRestart": 2,
+  // reattach the session this folder had last (claude remote-control --continue); a normal start when that is refused
+  "resumeArgs": ["remote-control", "--continue", "--permission-mode", "bypassPermissions"],
+  // the network test: while this address cannot be reached nothing is started or stopped
+  "probeHost": "api.anthropic.com",
+  "probePort": 443,
+  // this many checks in a row without network count as an outage; if the session then has no new connection, restart it
+  "netDownChecksBeforeRestart": 2,
+  // reattach the session this folder had last (claude remote-control --continue); a normal start when that is refused
+  "resumeArgs": ["remote-control", "--continue", "--permission-mode", "bypassPermissions"],
+  "resumeFailSeconds": 20,
   // never relaunch more than this many times in an hour (then it waits and says so in the log)
   "maxRelaunchesPerHour": 3,
   // do not act in the first seconds after logon, the PC may still be starting or shutting down
@@ -17,8 +32,9 @@
   // a session that has not written a heartbeat (.local/rc_heartbeat.json, tools/rc_heartbeat.py) for this long while a
   // task file says "## Doing now" is STALLED. stallAction: "restart" (stop that one process and start it again, same
   // back-off as above), "log" (only say so in the log) or "off".
+  // "log" since 2026-12-04: with old tasks left at "Doing now" a restart killed a working session every 3 minutes.
   "stallMinutes": 90,
-  "stallAction": "restart",
+  "stallAction": "log",
   "logKeepFiles": 3,
   "logMaxKB": 512
 }

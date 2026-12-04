@@ -17,8 +17,11 @@ and leaves a "turned off" flag (`.local/pc_assistant_off.json`) so no AI switche
 **What the automatic check does** (`tools/rc_watchdog.ps1`, settings in `config/rc_watchdog.json`)
 - If the assistant is not running, it starts it again. If it is running but has lost its connection on two checks in a row, it stops
   that one process and starts it again. It never starts it more than 3 times an hour, and never touches any other Claude window.
+- **Network drops:** while the network is down it does nothing. When the network is back after two or more missed checks, a
+  session that made no new connection is restarted. A start first tries to reattach the old session (`--continue`).
+- The task always runs from the main folder, and is repaired if its folder is gone.
 - If the assistant is connected but has written no heartbeat (`python tools/rc_heartbeat.py write ...`, done at every checkpoint)
-  for 90 minutes while a task file says "Doing now", it counts as stalled and is restarted the same way.
+  for 90 minutes while a task file says "Doing now", that is written in the log (no restart: `stallAction` is `log`).
 - A new session is shown which tasks are still marked "Doing now" (`tools/resume_hint.py`, a SessionStart hook in
   `.claude/settings.json`). `claude remote-control` has no option to send it a first message, so it starts working when the next
   message arrives; the session then says it is back in one line.
