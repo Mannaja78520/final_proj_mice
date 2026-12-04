@@ -138,12 +138,15 @@ def run(t):
     entry = {"name": "Photobooth", "open": booth + "/booth", "admin": booth + "/admin", "api": booth,
              "health": "/api/health", "folder": str(box), "pair": {"cookie": COOKIE, "runtime": "run"},
              "launch": [{"name": "booth", "cwd": "", "run": ["echo"], "check": booth + "/"}]}
+    entry["screen"] = booth + "/tv"
     listed = box / "partners.json"
     listed.write_text(json.dumps({"photobooth": entry}), encoding="utf-8")
     was = os.environ.get("MICE_PARTNERS")
     os.environ["MICE_PARTNERS"] = str(listed)
     main.PLAY_GAMES.at = -1e9
     self_was = main.is_self
+    live_was = partner_launch.live
+    partner_launch.live = lambda pid, cfg: cfg if pid == "photobooth" else live_was(pid, cfg)
     try:
         # ---- the door itself ------------------------------------------------------------
         door = partner_enter.Door(entry)
@@ -170,18 +173,18 @@ def run(t):
         page = {"Origin": base, "Content-Type": "application/json"}
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
         go = json.loads(body).get("open") or ""
-        code, head, _b = ask(go) if go else (0, {}, "")
+        code, head, landing = ask(go) if go else (0, {}, "")
         t.ok(code == 302 and (head.get("Location") or "").startswith(booth + "/booth#pair-key=")
              and COOKIE in (head.get("Set-Cookie") or ""),
-             "opening the booth from a hub page pairs the browser and arrives at the booth", "%s %s" % (code, body))
+             "opening the booth from a hub page pairs the browser and arrives at the booth", "%s %s" % (code, landing[:650] if code != 302 else body))
         code, head, _b = ask(go)
         t.ok(code == 302 and head.get("Location") == "/", "that address works once", "%s %s" % (code, head.get("Location")))
         code, _h, _b = ask(base + "/api/partners/enter?id=photobooth", b"{}", {"Origin": "http://evil.example"})
         t.eq(code, 401, "a website open on this PC cannot open the door")
         main.is_self = lambda ip: False
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth", b"{}", page)
+        t.ok(not json.loads(body).get("open"), "a phone outside show mode gets no loopback pairing ticket", body[:200])
         main.is_self = self_was
-        t.ok(not json.loads(body).get("open"), "a phone on the network gets no address that only works on this PC", body[:200])
 
         # ---- show mode: the visitor's screen is this PC ---------------------------------
         ids = {a["id"] for a in json.loads(F.get(base + "/api/apps?view=guest")[1])["apps"]}
@@ -196,6 +199,16 @@ def run(t):
             t.ok((q_code, lab, adm) == (403, 401, 401), "a visitor cannot stop the hub, run a lab test or open a booth's admin",
                  "%s %s %s" % (q_code, lab, adm))
             t.ok(ok_ == 200 and json.loads(body).get("open"), "a visitor can open a booth that is on their screen", body[:200])
+            main.is_self = lambda ip: False
+            try:
+                _code, _head, body = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
+                answer = json.loads(body)
+                t.ok(answer.get("screen") == booth + "/tv" and not answer.get("open"),
+                     "a guest on the network enters the TV pairing page", body[:200])
+                code, _head, _body = ask(base + "/api/partners/enter?id=photobooth&to=admin", b"{}", page)
+                t.eq(code, 401, "a guest TV cannot open booth admin")
+            finally:
+                main.is_self = self_was
             F.post(base + "/api/extensions/guest", b'{"ids": ["apoe"]}')
             no, _h, _b = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
             t.eq(no, 401, "and not one the organizer took off it")
@@ -259,6 +272,7 @@ def run(t):
                     t.ok('id="mice-stage"' in dom, "and the booth's own screen is inside the page, under the way back", dom[-400:])
     finally:
         main.is_self = self_was
+        partner_launch.live = live_was
         srv.shutdown()
         if was is None:
             os.environ.pop("MICE_PARTNERS", None)
