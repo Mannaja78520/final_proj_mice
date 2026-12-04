@@ -11,7 +11,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One command (`docs/experiments/2026-12-03_nuc/run_all.py`) runs every model on every chip, every detect and recognise pair on the same 126 people, and writes the report with charts.
   - *Numbers:* Faces, mean a picture: NUC iGPU+NPU 10.1 ms against 147.0 as it was; laptop iGPU+NPU 12.2 ms against 14.4 on the RTX. All pairs named 126 of 126 right (docs/experiments/2026-12-03_nuc/report.md).
   - *By:* 2026-12-04 02:09 claude - the scripts and the NUC runs, on the NUC → 2026-12-04 06:55 claude - the laptop runs, on the laptop → 2026-12-04 09:16 claude - speech on the RTX and the speech apps together, on the laptop
-- Turn a sideways camera from its card; every app gets the upright picture — `hub`
+- Choose how each camera is mounted; every app on the hub gets the upright picture — `hub`
   - *Problem:* a camera mounted sideways gave every app a sideways picture.
   - *Method:* the one reader turns it (0, 90, 180, 270), saved per PC.
   - *By:* 2026-12-04 11:45 claude - Turn a sideways camera from its card; every app gets the upright picture
