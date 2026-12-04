@@ -22,8 +22,8 @@
 
 - เปิด Reconize ด้วยฐานข้อมูลและบัญชีทดสอบแยกจากงานจริง ลงชื่อเข้าใช้ด้วย Playwright แล้วบันทึกสถานะส่วนตัวด้วย `context.storage_state(path=...)` เก็บไฟล์นี้ไว้นอก Git.
 - Run an isolated Reconize demo on loopback with a separate database and demo account. Sign in with Playwright and save private storage state with `context.storage_state(path=...)`. Keep that file out of Git.
-- รันคำสั่งจาก repo Mice ใช้ URL ของระบบทดสอบเอง `--only` เลือกภาพตามคีย์ใน `shots.json` และใส่ซ้ำได้ ใช้ `--fake-camera` เมื่อทดสอบกล้อง.
-- Run from the Mice repository and substitute your demo URLs and state path. Repeat `--only` for the recipe keys in `shots.json` that you want to retake. Add `--fake-camera` when testing camera screens.
+- รันคำสั่งจาก repo MICE ใช้ URL ของระบบทดสอบเอง `--only` เลือกภาพตามคีย์ใน `shots.json` และใส่ซ้ำได้ ใช้ `--fake-camera` เมื่อทดสอบกล้อง.
+- Run from the MICE repository and substitute your demo URLs and state path. Repeat `--only` for the recipe keys in `shots.json` that you want to retake. Add `--fake-camera` when testing camera screens.
 
 ```powershell
 python tools/help_shots.py --app faces --base http://127.0.0.1:8642 --native faces=http://127.0.0.1:5173 --state faces=_out/faces-demo-state.json --only reconize-dashboard --out _out/help-review

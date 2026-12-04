@@ -205,7 +205,7 @@ def run(link, args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="transport benchmark for the mice modules")
+    p = argparse.ArgumentParser(description="transport benchmark for the MICE modules")
     p.add_argument("transport", choices=["wifi", "usb", "rs485"])
     p.add_argument("--host", help="wifi: ip or <name>.local")
     p.add_argument("--port", help="usb/rs485: serial port, e.g. COM5")

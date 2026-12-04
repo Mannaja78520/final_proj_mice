@@ -1,9 +1,9 @@
 ---
 name: mice-contract-check
-description: Check Mice cross-component contracts when changing commands, registries, joint motion, calibration, persistence, or WiFi/USB/RS485 behavior.
+description: Check MICE cross-component contracts when changing commands, registries, joint motion, calibration, persistence, or WiFi/USB/RS485 behavior.
 ---
 
-All repository paths refer to the Mice root. Read only the contract affected
+All repository paths refer to the MICE root. Read only the contract affected
 by the task and its producers, consumers, and existing regression checks.
 
 - Commands and module types: inspect `firmware/config/commands.json`,

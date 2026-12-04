@@ -71,7 +71,7 @@ def render(eps):
 
 def main():
     eps = scan()
-    js = json.dumps({"ok": True, "about": "Mice hub API. Docs: docs/HUB_API.md. "
+    js = json.dumps({"ok": True, "about": "MICE hub API. Docs: docs/HUB_API.md. "
                      "Errors are {ok:false, error}. Moving things needs POST /api/login first.",
                      "endpoints": eps}, ensure_ascii=False, indent=1) + "\n"
     md = render(eps)

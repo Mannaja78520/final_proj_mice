@@ -1,4 +1,4 @@
-# Mice thesis reference audit — 12 September 2026
+# MICE thesis reference audit — 12 September 2026
 
 Codex reviewed Antigravity's handoff for task **A21-12**, following the user's
 request to review and add references after Antigravity finished. The library
@@ -42,10 +42,10 @@ or hardware was modified by this audit.
 | --- | --- | --- |
 | Alleged R/C servo paper, old [93] | DOI belongs to **A Nonlinear Clutch Pressure Observer for Automatic Transmission: Considering Drive-Shaft Compliance**, by Gao, Chen, Tian and Sanada. Excluded from servo claims. | [Deposited DOI metadata](https://api.crossref.org/works/10.1115/1.4004778) |
 | Dual-motor paper, old [89] | DOI 10.1109/TMECH.2011.2167156 returned no Crossref record, and the alleged title/identity was not independently established. Excluded; this does not prove no similarly titled work exists. | [DOI lookup](https://api.crossref.org/works/10.1109/TMECH.2011.2167156) |
-| Thermal paper [90] | Wrong author list, DOI and pages. Corrected to Wallscheid and Böcker, **31(1), 354–365, 2016**, DOI **10.1109/TEC.2015.2473673**. The author repository uses the 2015 online year. Related PMSM research, not a fitted Mice servo model. | [Author institution](https://ris.uni-paderborn.de/record/29611), [DOI metadata](https://api.crossref.org/works/10.1109/TEC.2015.2473673) |
+| Thermal paper [90] | Wrong author list, DOI and pages. Corrected to Wallscheid and Böcker, **31(1), 354–365, 2016**, DOI **10.1109/TEC.2015.2473673**. The author repository uses the 2015 online year. Related PMSM research, not a fitted MICE servo model. | [Author institution](https://ris.uni-paderborn.de/record/29611), [DOI metadata](https://api.crossref.org/works/10.1109/TEC.2015.2473673) |
 | Gearbox paper [86] | Correct authors are Du, Yang, Wang, Chen and Fang. Section 4 treats the modified efficiency model; section 5 experiments. No general 80% hobby-servo efficiency follows. | [Publisher full article](https://www.mdpi.com/2076-0825/14/4/173) |
 | Wolfrom gearbox [88] | Corrected authors to Crispel and coauthors, and pages to **1980–1988**, volume 26(4). Removed unverified internal figure/table locators. | [Author institution](https://researchportal.vub.be/en/publications/a-novel-wolfrom-based-gearbox-for-robotic-actuators/) |
-| Cable statics [91] | Corrected to Kozak, Zhou and Wang, **22(3), 425–433**. It concerns cable sag; removed it from claims about the Mice rigid arm's holding torque. | [DOI metadata](https://api.crossref.org/works/10.1109/TRO.2006.870659) |
+| Cable statics [91] | Corrected to Kozak, Zhou and Wang, **22(3), 425–433**. It concerns cable sag; removed it from claims about the MICE rigid arm's holding torque. | [DOI metadata](https://api.crossref.org/works/10.1109/TRO.2006.870659) |
 | Stopwatch timing [85] | Corrected article pages from 126–133 to **110–115**. Replaced the claimed universal ±0.2 s with a start/stop uncertainty model. The paper reports approximately 0.07 s single-event SD and 0.10 s interval SD in its particular experiment. | [Author repository and abstract](https://openresearch.surrey.ac.uk/esploro/outputs/journalArticle/Manual-timing-in-physics-experiments-error/99512206402346), [DOI metadata](https://api.crossref.org/works/10.1119/1.5085437) |
 | Corke [70] | The linked 2023 MATLAB edition has **three authors**, Corke, Jachimczyk and Pillat. Added its subtitle and publisher-verified chapter ranges. | [Springer catalogue and contents](https://link.springer.com/book/10.1007/978-3-031-07262-8) |
 | Heat-transfer book [81] | The original record mixed sixth-edition authors/year/pages with an eighth-edition URL and an unverified DOI. Matched the record to the eighth-edition companion source; removed the invalid DOI and exact passage claim. | [Wiley companion site](https://bcs.wiley.com/he-bcs/Books?action=index&bcsId=10769&itemId=1119320429) |
@@ -129,7 +129,7 @@ latency results.
    pulse-to-angle response, loading, current and temperature. Do not label
    configured values, simulated outputs or textbook examples as measurements.
 4. Identify and inspect the separate face-recognition project's actual model,
-   detector, alignment, normalization, threshold and dataset. This Mice tree
+   detector, alignment, normalization, threshold and dataset. This MICE tree
    contains adapters; FaceNet, ArcFace and RetinaFace remain related literature
    until the external implementation is established.
 5. Evaluate voice with held-out Thai/English utterances, declared normalization,

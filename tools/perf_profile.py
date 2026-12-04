@@ -1,4 +1,4 @@
-"""Sample what every Mice app costs on the PC while they all run together.
+"""Sample what every MICE app costs on the PC while they all run together.
 
 Asked for 2026-11-25: run hub + voice + face + games + cameras at once, find
 the bottleneck, give the friend a concrete list. This only MEASURES; it never

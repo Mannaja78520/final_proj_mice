@@ -1,1 +1,1 @@
-# Mice — read this before doing anything
+# MICE — read this before doing anything

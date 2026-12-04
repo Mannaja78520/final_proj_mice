@@ -66,7 +66,7 @@ def build():
     for day, where, num, what in sorted(rows()):
         days.setdefault(day, []).append((where, num, what))
 
-    out = ["# Mice — diary", "",
+    out = ["# MICE — diary", "",
            "One entry per day, built from the patch logs by "
            "`python tools/make_diary.py`. Every change is snapshotted with its "
            "date when it lands, so this is the record rather than a "
