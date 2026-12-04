@@ -114,7 +114,7 @@
 
   "photobooth-apoe": {
     "name": "Photobooth APOE",
-    "open": "http://127.0.0.1:8131/",
+    "open": "http://127.0.0.1:8131/booth",
     "admin": "http://127.0.0.1:8131/admin",
     "api": "http://127.0.0.1:8131",
     "health": "/api/health",

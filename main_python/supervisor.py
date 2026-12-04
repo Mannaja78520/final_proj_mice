@@ -410,7 +410,7 @@ class Supervisor:
                 self.misses = 0
                 if self.open_page and not self.page_opened:
                     self.page_opened = True
-                    self.open_page("http://127.0.0.1:%d/" % cfg["hubPort"])
+                    self.open_page("http://127.0.0.1:%d/admin" % cfg["hubPort"])
             elif age >= float(cfg["startGraceSeconds"]):
                 self.misses += 1
                 if self.misses >= int(cfg["healthFailsToRestart"]):
@@ -549,7 +549,7 @@ def main(argv=None, open_page=None):
             if opener is None:
                 import webbrowser
                 opener = webbrowser.open
-            opener("http://127.0.0.1:%d/" % cfg["hubPort"])
+            opener("http://127.0.0.1:%d/admin" % cfg["hubPort"])
         return 0
     env = tool_path(dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1"))
     cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]
