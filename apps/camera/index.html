@@ -192,6 +192,7 @@ class CameraApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obje
         `<label><input type="checkbox" class="face"> Recognise faces with this camera</label>` +
         `<span class="mini">In use right now:</span> <b>${c.viewers || 0}</b>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
+        (c.kind !== 'esp32' ? `<button class="secondary turn">↻ Turn the picture</button>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
       `</div>` +
       `<div class="mini say"></div>` +
@@ -251,6 +252,16 @@ class CameraApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obje
             : 'The face app no longer uses this camera.';
         }
       } catch (_) { face.checked = !face.checked; say.textContent = 'the hub did not answer'; }
+    };
+
+    const turn = card.querySelector('.turn');
+    if (turn) turn.onclick = async () => {
+      const deg = ((c.turn || 0) + 90) % 360;
+      try {
+        const r = await fetch('/api/cameras/turn', {method: 'POST', body: JSON.stringify({dev: c.dev, deg})});
+        if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
+        if (r.ok) { c.turn = deg; say.textContent = 'Turned. The picture follows in a few seconds.'; }
+      } catch (_) { say.textContent = 'the hub did not answer'; }
     };
 
     const rm = card.querySelector('.rm');
