@@ -30,7 +30,7 @@ import peers
 # Written once, so every page of this mode says the same thing.
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>%(title)s</title><link rel="stylesheet" href="/mice.css"></head>
+<title>%(title)s</title><link rel="stylesheet" href="/mice.css"><script src="/mice-font.js"></script></head>
 <body><main class="wrap" style="max-width:34rem;margin:3rem auto;padding:0 1rem">
 <h1>%(title)s</h1>%(more)s<script src="/mice.js"></script></main></body></html>"""
 

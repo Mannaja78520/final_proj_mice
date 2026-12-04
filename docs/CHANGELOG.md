@@ -21,6 +21,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Hub pages bring their own Thai letters, emoji and signs (#359) — `shared-web`
+  - *Problem:* A browser that had just started sometimes froze a hub page 8-13 seconds while it asked Windows for a fallback font.
+  - *Method:* The letters and signs travel with the page (tools/build_page_font.py, 69 KB), ready before the first text.
+  - *By:* 2026-12-04 11:50 claude - found the cause with browser traces, first version
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
   - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).

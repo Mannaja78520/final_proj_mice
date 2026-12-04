@@ -547,7 +547,7 @@ def module_ui_html():
             src = WEBUI_H.read_text(encoding="utf-8", errors="replace")
             m = re.search(r'R"rawliteral\((.*)\)rawliteral"', src, re.S)
             html = m.group(1) if m else "<h1>module UI not found</h1>"
-            html = html.replace("<head>", "<head>" + SHIM, 1)
+            html = html.replace("<head>", "<head>" + SHIM + '<script src="/mice-font.js"></script>', 1)
             _webui_cache.update(mtime=st, html=html)
         return _webui_cache["html"]
     except Exception as e:  # noqa: BLE001
@@ -1626,7 +1626,10 @@ def shared_css():
         f = SHARED_WEB / name
         if f.is_file():
             parts.append(b"/* ---- " + name.encode() + b" ---- */" + nl)
-            parts.append(f.read_text(encoding="utf-8").encode("utf-8"))
+            # The hub's own Thai, emoji and signs first (mice-font.js, tools/build_page_font.py). Here and
+            # not in the file: the board serves mice.css from flash and has no such font.
+            parts.append(f.read_text(encoding="utf-8").replace(
+                "--sans:", '--sans:"MICE Thai","MICE Emoji","MICE Signs","MICE Names",', 1).encode("utf-8"))
             parts.append(nl)
     # Theme packs (built in + installed) are hub-only: one more CSS block each.
     parts.append(b"/* ---- theme packs ---- */" + nl)
