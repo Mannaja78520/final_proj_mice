@@ -192,5 +192,62 @@ def run(t):
              "docs/FULL_TEST.md shows the same command, the zip variable and the local command")
         t.ok("MICE_FACETEST_ZIP" in text and "full_test.py" in text, "test.ps1 hands the zip path and options to tools/full_test.py")
         t.ok("AMD is not tested on real hardware" in doc.replace("\n", " ") or "not tested on real AMD" in doc, "docs/FULL_TEST.md says AMD is not tested on real hardware")
+
+        # ---- the percent while it runs (user 2026-12-04) ---------------------------------------------------------------------
+        from fulltest.progress import LogProbe, Progress
+        pg = cfg["progress"]
+        t.ok(set(pg["weights"]) == {"hardware", "qc", "facepack", "videos", "speed"} and all(k in pg["names"] for k in pg["weights"]),
+             "config/full_test.json weights and names every step of the run")
+        ft, code, cmds, said, summary = attempt("percent", zip_path=str(good))
+        out = box / "percent" / "MICE_system" / ".local" / "out"
+        snap = json.loads((out / "progress.json").read_text(encoding="utf-8"))
+        t.ok(snap["finished"] and snap["percent"] == 100.0 and (out / "PROGRESS.txt").is_file() and "[100%]" in (out / "PROGRESS.txt").read_text(encoding="utf-8"),
+             "the finished run leaves progress.json and PROGRESS.txt at 100 %", repr(snap))
+        shown = [x for x in said if x.startswith("[")]
+        t.ok(any("quality checks" in x or "] qc" in x for x in shown) and any("speed" in x for x in shown) and shown[-1].startswith("[100%]"),
+             "the console shows the percent and the step name at every step, ending at 100 %", repr(shown))
+        none_snap = json.loads((box / "qc_none" / "MICE_system" / ".local" / "out" / "progress.json").read_text(encoding="utf-8"))
+        t.ok({x["name"]: x["expectedMinutes"] for x in none_snap["stages"]}["qc"] == 0 and none_snap["percent"] == 100.0,
+             "--qc none takes QC out of the total from the start", repr(none_snap))
+        # the percent is by minutes, not by steps: QC (30 of 94 expected minutes without the face pairs) is a third of the run
+        now = [1000.0]
+        pr = Progress(box / "pr", pg, lambda x: None, clock=lambda: now[0])
+        pr.skip("videos")
+        total = sum(pr.weight.values())
+        pr.begin("hardware"); now[0] += 60; pr.finish("hardware", "ok")
+        pr.begin("qc")
+        s1 = pr.snapshot()
+        t.ok(abs(s1["percent"] - 100 * pr.weight["hardware"] / total) < 0.2 and s1["stage"] == "qc" and "videos" not in [x["name"] for x in s1["stages"] if x["expectedMinutes"]],
+             "steps are weighted by expected minutes and a left-out step is not part of the total", repr(s1))
+        pr.finish("qc", "ok")
+        t.ok(abs(pr.snapshot()["percent"] - 100 * (pr.weight["hardware"] + pr.weight["qc"]) / total) < 0.2, "a finished step adds its whole weight")
+        pr.skip("facepack")
+        t.ok(pr.snapshot()["percent"] > 100 * (pr.weight["hardware"] + pr.weight["qc"]) / total, "a step skipped later is taken out of the total at once, the percent goes up")
+        pr.begin("speed"); pr.fraction = 0.5; now[0] += 600
+        s2 = pr.snapshot()
+        t.ok(s2["percent"] < 100 and s2["etaSeconds"] > 0 and s2["etaSeconds"] <= 650 and s2["etaAt"], "inside a step half done after 10 min: about 10 min left, never 100 %", repr(s2))
+        # QC log: "running N checks" once, one "[area] title" per finished check, the SAME words QC prints (qc/run_qc.py)
+        log = box / "qc_last_run.log"
+        probe = LogProbe(log, pg["probes"]["qc"]["total"], pg["probes"]["qc"]["tick"], None)
+        t.ok(probe.read() == (None, ""), "no QC log yet: no fraction")
+        log.write_text("Fingerprinting QC inputs...\n\x1b[1mrunning 6 checks on 4 workers, 3 browser checks on 2, 1 on their own\x1b[0m\n"
+                       "\x1b[1m[tools]\x1b[0m one\n   ok   a\n\x1b[1m[web]\x1b[0m two\n   ok   b\n", encoding="utf-8")
+        got_q = probe.read()
+        t.ok(got_q[0] == 2 / 10 and got_q[1] == "2 of 10 checks", "the QC log gives checks finished out of the checks started (6 + 3 + 1 = 10)", repr(got_q))
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("\x1b[1m[web]\x1b[0m thr")           # a half line: not counted until it is whole
+        t.ok(probe.read()[0] == 2 / 10, "a half-written line is not counted")
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("ee\n")
+        t.ok(probe.read()[0] == 3 / 10, "...and is counted once complete, reading only the new bytes")
+        old = LogProbe(log, pg["probes"]["qc"]["total"], pg["probes"]["qc"]["tick"], None)
+        old.reset(log.stat().st_mtime + 100)
+        t.ok(old.read() == (None, ""), "a log older than the step's start (an earlier run) is ignored")
+        rl = box / "speed.log"
+        rl.write_text("10:00:00 PROGRESS 0/19\n10:10:00 finished rc=0\n10:10:01 PROGRESS 4/19\n", encoding="utf-8")
+        got_r = LogProbe(rl, None, None, pg["probes"]["speed"]["ratio"]).read()
+        t.ok(abs(got_r[0] - 4 / 19) < 1e-9 and got_r[1] == "4 of 19 parts", "run_all's PROGRESS lines give the speed step's part count", repr(got_r))
+        ra = (F.CODE / cfg["bench"]["folder"] / cfg["bench"]["script"]).read_text(encoding="utf-8")
+        t.ok(ra.count("part(log)") >= 4 and 'say(log, "PROGRESS' in ra, "run_all.py prints the PROGRESS lines the percent reads")
     finally:
         shutil.rmtree(box, ignore_errors=True)

@@ -28,6 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* guests see one small back button; the rest opens with a reveal key (page_access.json guestHeader) or the dots. Open in a new tab is now a clear button.
   - *Numbers:* tested against fakes in a browser, not on a real TV.
   - *By:* 2026-12-04 05:46 claude - Apps opened from the play screen show only a small Back to activities button
+- The full test shows how many percent is done, the step and the time left — `tools`
+  - *Problem:* the full test takes hours and gave no sign of how far it was; a run was stopped after 30 min still inside QC.
+  - *Method:* steps weighted by expected minutes; QC and the speed tests report parts done from their own logs; console line, PROGRESS.txt and progress.json.
+  - *By:* 2026-12-04 05:43 claude - The full test shows how many percent is done, the step and the time left
 - The full QC runs on GitHub in about 4 minutes and no longer needs the PC (#355) — `qc`
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
