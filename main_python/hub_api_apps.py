@@ -42,7 +42,7 @@ class AppRoutes:
             a.get("needs") == pid for a in _hub.EXT.guest_apps(
                 [a for a in _hub.hub_apps() if a.get("show", True)]))
 
-    def start_refused(self, method, pid=""):
+    def start_refused(self, method, pid="", *, guest=False):
         """None when allowed, True after a refusal has already been sent.
 
         POST only, so an <img> on any website cannot start one. With no login,
@@ -52,8 +52,8 @@ class AppRoutes:
         if method != "POST":
             self.send_err("starting a program needs POST", 405)
             return True
-        if self.visitor_here():
-            if self.visitor_may_open(pid):
+        if self.visitor_here() or guest:
+            if self.headers.get("Origin") and self.visitor_may_open(pid):
                 return None
         elif self.logged_in() or (_hub.is_self(self.client_address[0])
                                   and self.origin_is_hub()):
@@ -121,7 +121,10 @@ class AppRoutes:
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
                                        "error": str(e)[:300]})
-            return self.send_json({"ok": True, "apps": out, "view": view or "hub"})
+            result = {"ok": True, "apps": out, "view": view or "hub"}
+            if view == "guest":
+                result["guestTheme"] = _hub.EXT.state()["guestTheme"]
+            return self.send_json(result)
 
         if path == "/api/access":
             # Which pages work with no login, and which cards on the hub ask
@@ -192,7 +195,7 @@ class AppRoutes:
             # from this PC itself (user 2026-09-17: Reconize and Jao have
             # their own logins); from the network it still needs one.
             pid = (q.get("id") or [""])[0]
-            refused = self.start_refused(method, pid)
+            refused = self.start_refused(method, pid, guest=(q.get("view") or [""])[0] == "guest")
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
@@ -204,16 +207,18 @@ class AppRoutes:
             # An app that only lets paired browsers in (partner_enter.py). Who
             # may come in is decided here; the address it answers works once.
             pid, which = (q.get("id") or [""])[0], (q.get("to") or ["open"])[0]
-            refused = self.start_refused(method, pid if which == "open" else "")
+            public = which in ("open", "guest")
+            refused = self.start_refused(method, pid if public else "", guest=which == "guest")
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
             if not entry or not entry.get("pair"):
                 return self.send_json({"ok": False, "error": error or "this app needs no pairing"})
             if not _hub.is_self(self.client_address[0]):
-                screen = (entry.get("screen") or "") if which == "open" else ""
+                screen = (entry.get("screen") or "") if public else ""
                 return self.send_json({"ok": False, "only_here": True,
-                                       "screen": screen if _hub.partner_launch.answers(screen) else "", "error":
+                                       "screen": partner_enter.screen_url(screen, self.connection.getsockname()[0])
+                                       if _hub.partner_launch.answers(screen) else "", "error":
                                        "This opens on the PC it runs on. Use that PC's screen."})
             home = "http://127.0.0.1:%d" % _hub.PORT
             return self.send_json({"ok": True, "home": home, "open": "%s/api/partners/go?t=%s"

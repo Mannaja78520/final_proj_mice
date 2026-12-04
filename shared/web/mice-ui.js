@@ -223,6 +223,8 @@
     .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
     .topbar-peek:hover,.topbar-peek:focus{opacity:1}
     .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
+    [data-guest-theme] body.visitor header.topbar{background:var(--bg);color:var(--txt)}
+    [data-guest-theme] .visitor .topbar-peek{background:var(--card);color:var(--txt);opacity:1}
     /* Another program under our head (Mice.Stage sets top). */
     #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
     #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
@@ -245,17 +247,23 @@
     }
     static _read() {
       const key = "mice.visitor";
-      let kept = false;
-      try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
+      const scope = path => {
+        const parts = path.split("/").filter(Boolean);
+        return (["app", "play"].includes(parts[0]) ? parts.slice(0, 2) : parts.slice(0, 1)).join("/");
+      };
+      const here = scope(location.pathname);
+      let kept = "";
+      try { kept = sessionStorage.getItem(key) || ""; } catch (e) { /* private mode */ }
       let on = new URLSearchParams(location.search || "").get("from") === "guest";
-      if (!on && kept) {
+      if (!on && here && kept === here) {
         const nav = (window.performance && performance.getEntriesByType &&
                      performance.getEntriesByType("navigation")[0]) || {};
         const staff = ["/", "/hub", "/admin"].includes(location.pathname);
-        const inside = (document.referrer || "").startsWith(location.origin + "/");
+        const ref = document.referrer ? new URL(document.referrer) : null;
+        const inside = ref && ref.origin === location.origin && scope(ref.pathname) === here;
         on = !staff && (inside || nav.type === "reload" || nav.type === "back_forward");
       }
-      try { on ? sessionStorage.setItem(key, "1") : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
+      try { on ? sessionStorage.setItem(key, here) : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
       return on;
     }
   }
@@ -273,6 +281,11 @@
         f.allow = "camera *; microphone *; fullscreen *; autoplay *; clipboard-write *";
         document.body.appendChild(f);
         window.addEventListener("resize", Stage.fit);
+        const bar = document.querySelector("header.topbar");
+        if (bar && typeof ResizeObserver === "function") {
+          Stage._barObserver = new ResizeObserver(Stage.fit);
+          Stage._barObserver.observe(bar, {box: "border-box"});
+        }
       }
       f.title = title || "";
       f.src = url;
@@ -321,6 +334,15 @@
       const visitor = Visitor.on();
       if (visitor) {
         document.body.classList.add("visitor");
+        const applyGuestTheme = theme => {
+          if (["christmas", "night", "light"].includes(theme)) {
+            document.documentElement.dataset.guestTheme = theme;
+          }
+        };
+        applyGuestTheme(new URLSearchParams(location.search).get("guestTheme") || "night");
+        Api.get("/api/apps?view=guest").then(result => {
+          if (result.ok && result.data) applyGuestTheme(result.data.guestTheme);
+        });
         const look = document.createElement("style");
         look.textContent = VISITOR_LOOK;
         document.head.appendChild(look);
@@ -431,13 +453,14 @@
 
     // Starts it through the hub when silent, waits until it answers.
     // Resolves to where it answered; rejects with [words, detail].
-    ensure() {
-      if (!this.starting) this.starting = this._start().finally(() => { this.starting = null; });
+    ensure(guest = false) {
+      if (!this.starting) this.starting = this._start(guest).finally(() => { this.starting = null; });
       return this.starting;
     }
-    async _start() {
+    async _start(guest) {
       const until = Date.now() + (this.opts.startWait || 120000);
-      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id);
+      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
+                   (guest ? "&view=guest" : "");
       for (;;) {
         const a = await Api.post(path);
         const got = a.data || {};
@@ -473,7 +496,7 @@
                                "&to=" + encodeURIComponent(which || "open"));
       const got = a.data || {};
       if (a.ok && got.open) { this.home = got.home || ""; return got.open; }
-      if (got.only_here && got.screen && (!which || which === "open")) return here(got.screen);
+      if (got.only_here && got.screen && (!which || which === "open" || which === "guest")) return here(got.screen);
       if (got.only_here)
         throw [this.name + " opens on the PC that has its camera. Use that PC's screen."];
       throw [a.says || this.name + " could not be opened.", a.tech];
@@ -523,19 +546,43 @@
       if (where) where.textContent = "booth " + p.url("open") + " · admin " + p.url("admin") +
                                      " · folder " + (links.folder || "");
       if (Visitor.on()) return this.visit();
+      if (new URLSearchParams(location.search).get("enter") === "admin") {
+        p.status.loading("Opening admin…");
+        try {
+          // A hidden card can still have a running booth and a bookmarked Admin URL.
+          const where = await p.running() ? p.url("open") : await p.ensure();
+          location.replace(await p.door("admin", where));
+        } catch (err) {
+          const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
+          p.status.error(words, detail);
+        }
+        return;
+      }
       await p.check();
     }
     async visit() {
       const p = this.partner;
       Stage.say("Getting it ready. This can take a minute the first time.");
       try {
-        const url = await p.door("open", await p.ensure());
+        const url = await p.door("guest", await p.ensure(true));
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
           return location.replace(p.home + location.pathname + "?from=guest");
-        p.status.ready(p.name + " is running.", url);
-        Stage.show(url, p.name);
+        // The NUC's own Guest screen uses the booth's TV listener too. It renews the
+        // Guest credentials at entry, including when the browser has lost its device key.
+        const localScreen = p.home === location.origin && p.links.screen;
+        const destination = localScreen || url;
+        const screen = new URL(destination, location.href);
+        if (!p.home && screen.pathname === "/tv" && screen.hostname !== location.hostname) {
+          // A TV listener uses the Hub's IPv4 address. Keep the iframe same-site
+          // so its browser can save the guest session even when entry used mDNS.
+          const hub = new URL(location.href);
+          hub.hostname = screen.hostname;
+          return location.replace(hub.href);
+        }
+        p.status.ready(p.name + " is running.", destination);
+        Stage.show(destination, p.name);
       } catch (err) {
         const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
         p.status.error(words, detail);
