@@ -13,7 +13,7 @@ Plan: <plan ids, e.g. A45-11>
 <the user's ask, in their words if possible>
 
 ## Doing now
-PR #373 passed Windows and Quick QC. Diagnose and fix the failing Linux package setup in full-qc.yml before retrying CI.
+PR #373: Linux package setup now refreshes indexes and stops on repeated failure. Changed QC 2401/0; sabotage 1/1. Push the fix and verify GitHub Full QC.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -29,6 +29,11 @@ PR #373 passed Windows and Quick QC. Diagnose and fix the failing Linux package 
 | docs/CHANGELOG.md | Rebuilt changelog | done | changed QC pending | this checkpoint |
 | docs/experiments/experiment-records.md | VM receipt and regression evidence | done | archived receipt read | this checkpoint |
 | handoff/tasks/uninstall-timeout-1205.md | Record evidence and remaining VM verification | done | not run | this checkpoint |
+
+| .github/workflows/full-qc.yml | Refresh APT per retry and fail at setup | done | changed QC and sabotage; Linux pending | this checkpoint |
+| qc/checks/check_ci_shards.py | Guard Linux dependency setup | done | 2401/0 and 1/1 | this checkpoint |
+| docs/changelog/entries/2026-12-05-qc-apt-refresh.md | CI setup entry | done | changed QC | this checkpoint |
+| docs/systems/agents.md | Generated task registry | done | changed QC | d3c37f7e |
 
 ## Facts found
 - PR #341 merged. The later Gemini quick run timed out at uninstall (125.2 min elapsed, 120 min threshold). Screenshot shows a Python firewall prompt but does not establish root cause.

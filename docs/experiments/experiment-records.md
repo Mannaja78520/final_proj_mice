@@ -2781,3 +2781,8 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
 - Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
+
+## 2026-12-05 Linux vision QC package setup
+
+- GitHub Full QC run 47434225448, attempt 2, shard 2: three APT retries hit stale Mesa package URLs (HTTP 404). The shard then ran for 130.3 s: 1707 passed, 2 MuJoCo checks crashed.
+- Local Windows changed QC after refreshing the indexes before each attempt: 2401 passed, 0 failed in 138.4 s. Sabotage replacing the refresh with success was caught (1/1) and the restored check passed. Linux runner validation remains pending.
