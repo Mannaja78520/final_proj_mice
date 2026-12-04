@@ -33,6 +33,14 @@ TIMEOUT = 5
 LAUNCHER_HEADER = "X-Photobooth-Launcher"
 
 
+def screen_url(url, hub_address):
+    """The LAN booth listener accepts an IP address even when the Hub uses mDNS."""
+    target = urllib.parse.urlsplit(url)
+    if target.hostname == "127.0.0.1" and ":" not in hub_address:
+        return target._replace(netloc=f"{hub_address}:{target.port}").geturl()
+    return url
+
+
 class EnterError(Exception):
     """Words for the person; `detail` for the technical switch."""
 

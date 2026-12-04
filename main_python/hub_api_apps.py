@@ -212,12 +212,6 @@ class AppRoutes:
                 return self.send_json({"ok": False, "error": error or "this app needs no pairing"})
             if not _hub.is_self(self.client_address[0]):
                 screen = entry.get("screen") or ""
-                if screen:
-                    from urllib.parse import urlsplit
-                    target = urlsplit(screen)
-                    ip = self.connection.getsockname()[0]
-                    if target.hostname == "127.0.0.1" and ":" not in ip:
-                        screen = target._replace(netloc=f"{ip}:{target.port}").geturl()
                 return self.send_json({"ok": False, "only_here": True,
                                        "screen": screen if _hub.partner_launch.answers(screen) else "", "error":
                                        "This opens on the PC it runs on. Use that PC's screen."})
