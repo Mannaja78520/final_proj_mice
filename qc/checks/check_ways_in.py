@@ -224,6 +224,22 @@ def run(t):
         t.ok(code == 302 and head.get("Location") == "/app/gacha/?from=guest",
              "an address typed without the last slash reaches the app with its own files", "%s %s" % (code, head.get("Location")))
 
+        # ---- a page that froze reads the hub's answer before it gives up -----------------
+        if browser.available():
+            import fake_serial
+            fake_serial.reset()
+            browser.raw_page("""<body><script src="/mice-ui.js"></script><script>
+              addEventListener("load", async () => {
+                await qcWaitFor(() => window.Mice && Mice.Api, 8000);
+                const going = Mice.Api.get("/api/version", {timeout: 300});
+                const until = Date.now() + 2500;
+                while (Date.now() < until) { /* frozen, as while Windows loads a font */ }
+                const a = await going;
+                qcMark("FROZE " + a.ok); qcMark("done");
+              });</script>""", base, seconds=20)
+            t.ok(any(m.startswith("FROZE true") for m in fake_serial.qc_marks),
+                 "a page that was frozen past its timeout still uses the answer that came", str(fake_serial.qc_marks[-3:]))
+
         # ---- the visitor's page in a real browser ---------------------------------------
         if browser.available():
             for q, back, switch in (("?from=guest", "/guest/", False), ("", "/", True)):

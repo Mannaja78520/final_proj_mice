@@ -85,7 +85,15 @@
     static async call(path, opts) {
       opts = opts || {};
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), opts.timeout || 8000);
+      // A page that was FROZEN (Windows took 9-12 s to hand over the emoji font, laptop
+      // 2026-12-04) wakes up with the timeout and the hub's answer both waiting, and
+      // the timeout came first: "could not load" over an answer that was there. A timer
+      // that fires late means the page slept, not the hub: look at the answer first.
+      const limit = opts.timeout || 8000, began = Date.now();
+      let timer = setTimeout(() => {
+        if (Date.now() - began < limit + 1000) return ctl.abort();
+        timer = setTimeout(() => ctl.abort(), 3000);
+      }, limit);
       const init = {method: opts.method || "GET", cache: "no-store", signal: ctl.signal};
       if (opts.body !== undefined) {
         init.headers = {"Content-Type": "application/json"};

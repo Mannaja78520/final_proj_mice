@@ -21,6 +21,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
+  - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
+  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
+  - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
 - Every AI gets the same rules in the folder above the repo too, and Gemini cannot push to main or skip QC (#355) — `tools`
   - *Problem:* Gemini and Codex open the folder above mice_system, where no working rules file was loaded, so Gemini pushed to main and jumped the QC queue.
   - *Method:* the installer, git hooks and the start-of-task command write the rule set from main into that folder; a changed rule rebuilds every rule file in the same commit and a hand edit is refused; Antigravity hooks deny a push to main, --no-verify and --no-lock.

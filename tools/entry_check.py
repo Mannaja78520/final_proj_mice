@@ -242,8 +242,6 @@ def main(argv=None):
     with sync_playwright() as p:
         b = p.chromium.launch(channel=args.channel, headless=True, args=[
             "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
-            # Windows "automatically detect settings": a browser just started holds every page
-            # for about 11 s while it looks for a proxy (laptop, 2026-12-04). Not ours to time.
             "--no-proxy-server"])
         rows = EntryCheck(b, args).run()
         b.close()
