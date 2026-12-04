@@ -137,6 +137,8 @@ Voice 354/354 receipt slots on 30/30 clips verified against the extraction hashe
 
 - 10:40 follow-up: Diagnostic pose agreement by common video clock: 227/423 angles available in at least two views were within a 20-degree screening threshold. By song: CMU 58/105, Come 57/107, Entaneer 63/113, La Phuping 49/98. Do not treat this as calibrated 3D or as a validated training reference. Local report links both the pose visual and five Voice listening samples. The current agent runtime cannot listen to the clips, so keep real FAQ literals unverified. An isolated real-audio replay with an empty FAQ timed out on its first cold request. The guarded retry exited 0: two real clip segments reached /ask and returned the expected controlled no-answer response; one returned no words and skipped /ask. The receipt records real WAV hashes. Matched known-answer and incomplete-speech tests still need manually verified reference utterances.
 
+- 10:56 baseline replay: MuJoCo headless on the actual archived YAML+rig for Come and Cheer and Entaneer the First (one simulated robot, default lag factor 1). Both completed, zero reported collisions and zero added playback time. Come 169.28 s / worst follow 16.04 deg and Entaneer 190.56 s / 14.98 deg. Raw baseline receipts are in private voice-isolated/archive-baseline-sim; retain the same simulator and settings for comparison. No new policy, motion validation or hardware run.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
