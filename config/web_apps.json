@@ -27,7 +27,7 @@
       // answered HTTP 200 on 2026-12-01). Its theme preview param works on
       // localhost only (app/themes.js:114), so no query is passed. Needs
       // Chrome 93+ (Object.hasOwn in app/themes.js; ?. needs 80+).
-      "name": "A Place on earth",
+      "name": "Game",
       "blurb": "เกมของร้านบนเว็บ: วงล้อ จับคู่ ตู้คีบ และตอบคำถาม อัปเดตเอง",
       "icon": "🎡",
       "order": 31,

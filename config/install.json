@@ -99,7 +99,7 @@
       "approxGB": 1.2,
       // user 2026-12-03: factory login admin / admin123 (the script prints it; an old release tag falls back to a random one, saved by secretNote)
       "secretNote": "Photobooth factory login: admin / admin123 (change it after the first sign-in)" },
-    { "id": "photobooth-apoe", "name": "Photobooth APOE", "repo": "https://github.com/Mannaja78520/Photobooth-APOE.git",
+    { "id": "photobooth-apoe", "name": "Photobooth APOE", "repo": "https://github.com/Kittifirst/Photobooth-APOE.git",
       "folder": "Photobooth-APOE", "doneFile": "backend/.venv/Scripts/python.exe",
       "nodeCopy": "Photobooth-APOE/.local/Dummy/tools/node24",
       "fullClone": true, "needs": ["python", "node"], "needsPython": "3.13",
