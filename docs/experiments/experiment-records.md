@@ -2461,6 +2461,99 @@ Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
 
+## 2026-12-02 FAQ-strict Voice switch
+
+The strict prompt stays disabled by default. Every language exceeded the replay's latency tolerance, the larger of 100 ms or 5% of the standard median. Japanese lost 2 rules points and 1 Gemini point. Thai gained 2 Gemini points but added one unsupported claim under both scorers and lost one correct polite ending. Chinese gained 2 points under both scorers and removed one unsupported claim. The four-case language groups provide limited coverage.
+
+### Setup
+
+One warmed paired replay on the Windows PC used Ollama 0.34.2, the cached Typhoon 4B Q4_K_M tag (digest `18f20c4075944e913bdcec4a5690b21282afa2ecae57248dc3e6cb8a9db854e1`, 2,497,276,435 bytes), CPU affinity 0?13, 14 threads, context 2,048, temperature 0, seed 1202, and the configured language token budget. Initial available RAM was 10,344,636,416 bytes. The first standard warm-up took 9.813 s and the following strict warm-up took 1.725 s. Warm-ups are excluded below. The runner owned the shared benchmark lock and excluded concurrent QC during timing.
+
+The replay used the live Voice prompt builder and its two nearest FAQ entries, a synthetic shopping-center fixture, and the local answer language and ending guards. It tested 15 original Thai quality questions, 5 original Thai conversation turns, 10 first paraphrases from PR #317, and 4 cases each in English, Chinese, Japanese and Korean. The Thai conversation turns requested ??? and the other Thai cases requested ????. Each question ran in both arms with alternating order. All 92 primary requests completed, with zero wrong-language retries. Timings cover model replies and any retry, excluding hearing, speech playback, and the Hub request path. The replay used source commit `531e1ac5`. The final formatting correction leaves the parsed config and normalized answerer source identical.
+
+Thai rules reused the PR #317 scorer. The added language rules check expected facts and recognizable unsupported claims. The shuffled blind judge reused the PR #317 rubric on Gemini 4 Neon at medium effort, the current project tier. It graded 90/90 eligible answers and excluded both arms of the Thai Wi-Fi question as in the prior audit. The fixture Wi-Fi value was synthetic and stayed local. A score of 2 means correct and usable, 1 means incomplete or weak, and 0 means wrong, irrelevant, or unusable. Both scorers report unsupported claims separately.
+
+| Language | Prompt | Rules grade | Exact facts | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final | Median / max answer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Thai | standard | 51/60 | 8 | 2 | 45/58 | 3 | 30 → 30 / 30 | 1.131 / 3.757 |
+| Thai | strict | 51/60 | 8 | 3 | 47/58 | 4 | 29 → 29 / 30 | 2.490 / 5.281 |
+| English | standard | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.253 / 1.963 |
+| English | strict | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.504 / 2.154 |
+| Chinese | standard | 6/8 | 3 | 1 | 6/8 | 1 | — | 1.111 / 1.895 |
+| Chinese | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.468 / 1.703 |
+| Japanese | standard | 8/8 | 2 | 0 | 7/8 | 0 | — | 0.906 / 1.950 |
+| Japanese | strict | 6/8 | 2 | 0 | 6/8 | 1 | — | 1.192 / 2.365 |
+| Korean | standard | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.712 / 2.360 |
+| Korean | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 2.186 / 2.819 |
+
+
+The strict Japanese reply copied restroom directions into a question about MICE's capabilities. In Thai, both prompts assigned the caf? to an unsupported floor on `turn02`, and strict added a second unsupported location for a park. Strict correctly acknowledged missing restaurant information on `zh05`.
+
+Setup logs, per-answer streams, scorer output, masked judge packets and test logs are listed in the [task's local evidence index](../../handoff/tasks/faq-strict-1202.md#facts-found). The raw paired numbers follow.
+
+<details>
+<summary>Paired raw measurements</summary>
+
+Each cell gives standard / strict. Tokens are prompt → output for the primary request. Answer time includes any language retry. Grades are points, inventions are counts, and — means withheld or ungraded.
+
+| Case | First text (s) | Answer time (s) | Tokens | Rules grade | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| th01 | 2.230 / 1.005 | 3.020 / 1.795 | 577 → 17 / 689 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02 | 0.200 / 3.044 | 1.082 / 3.965 | 574 → 19 / 686 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03 | 0.225 / 1.012 | 0.672 / 1.472 | 581 → 10 / 693 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th04 | 0.168 / 2.769 | 1.073 / 3.678 | 540 → 19 / 652 → 19 | 2 / 2 | 0 / 0 | — / — | — / — | 1 → 1 / 1 → 1 |
+| th05 | 0.232 / 1.006 | 0.987 / 1.744 | 579 → 16 / 691 → 16 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06 | 0.165 / 2.598 | 0.617 / 3.057 | 497 → 10 / 609 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07 | 0.225 / 1.076 | 2.689 / 3.370 | 511 → 49 / 623 → 45 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08 | 0.221 / 0.245 | 1.065 / 1.767 | 582 → 18 / 694 → 30 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09 | 2.087 / 1.042 | 3.088 / 2.007 | 545 → 20 / 657 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10 | 0.246 / 0.247 | 1.882 / 1.922 | 506 → 33 / 618 → 34 | 2 / 2 | 0 / 0 | 0 / 0 | 1 / 1 | 1 → 1 / 1 → 1 |
+| th11 | 0.167 / 1.017 | 0.458 / 1.292 | 497 → 7 / 609 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th12 | 0.217 / 3.151 | 0.979 / 4.131 | 617 → 16 / 729 → 20 | 0 / 0 | 1 / 1 | 0 / 0 | 1 / 1 | 1 → 1 / 0 → 0 |
+| th13 | 0.224 / 0.988 | 0.549 / 1.324 | 501 → 8 / 613 → 8 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th14 | 0.232 / 0.234 | 1.088 / 1.198 | 546 → 18 / 658 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th15 | 2.021 / 0.996 | 3.757 / 3.082 | 540 → 36 / 652 → 41 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn01 | 0.336 / 3.524 | 2.232 / 5.281 | 519 → 36 / 631 → 36 | 1 / 1 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn02 | 0.269 / 1.096 | 2.999 / 3.540 | 512 → 48 / 624 → 46 | 0 / 0 | 1 / 2 | 0 / 0 | 1 / 2 | 1 → 1 / 1 → 1 |
+| turn03 | 0.308 / 0.288 | 2.400 / 2.436 | 514 → 43 / 626 → 43 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn04 | 0.220 / 1.080 | 2.098 / 2.992 | 509 → 33 / 621 → 38 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn05 | 0.257 / 0.227 | 1.789 / 2.477 | 507 → 32 / 619 → 45 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th01-p1 | 0.235 / 1.078 | 1.017 / 1.938 | 548 → 17 / 660 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02-p1 | 0.241 / 3.562 | 1.096 / 4.551 | 620 → 17 / 732 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03-p1 | 2.043 / 1.122 | 2.498 / 1.595 | 590 → 10 / 702 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th05-p1 | 0.283 / 0.263 | 1.526 / 2.503 | 507 → 27 / 619 → 41 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06-p1 | 0.212 / 1.109 | 0.846 / 1.839 | 511 → 15 / 623 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07-p1 | 0.309 / 0.275 | 2.517 / 2.157 | 514 → 42 / 626 → 35 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08-p1 | 0.268 / 1.113 | 1.167 / 3.065 | 546 → 18 / 658 → 36 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09-p1 | 0.296 / 1.156 | 0.537 / 2.550 | 511 → 6 / 623 → 27 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10-p1 | 0.177 / 1.070 | 2.137 / 3.138 | 504 → 37 / 616 → 37 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th11-p1 | 0.183 / 2.745 | 0.484 / 3.052 | 541 → 7 / 653 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| en01 | 1.486 / 0.484 | 1.963 / 0.954 | 242 → 11 / 291 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en03 | 0.129 / 1.548 | 0.373 / 1.784 | 258 → 6 / 307 → 6 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 | — / — |
+| en04 | 0.993 / 0.489 | 1.684 / 1.225 | 255 → 14 / 304 → 14 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en05 | 0.127 / 1.440 | 0.823 / 2.154 | 243 → 15 / 292 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh01 | 1.290 / 0.379 | 1.632 / 0.726 | 222 → 9 / 264 → 9 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh02 | 0.158 / 1.265 | 0.591 / 1.703 | 221 → 11 / 263 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh03 | 1.036 / 0.448 | 1.895 / 1.334 | 209 → 20 / 251 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh05 | 0.120 / 1.066 | 0.566 / 1.603 | 177 → 11 / 219 → 13 | 0 / 2 | 1 / 0 | 0 / 2 | 1 / 0 | — / — |
+| ja01 | 1.521 / 0.565 | 1.950 / 1.001 | 263 → 11 / 330 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja03 | 0.165 / 1.581 | 0.946 / 2.365 | 251 → 18 / 318 → 18 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja04 | 0.178 / 0.577 | 0.443 / 1.114 | 264 → 7 / 331 → 13 | 2 / 0 | 0 / 0 | 1 / 0 | 0 / 1 | — / — |
+| ja05 | 0.173 / 0.614 | 0.865 / 1.271 | 253 → 15 / 320 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko01 | 1.409 / 0.610 | 2.096 / 1.193 | 241 → 14 / 311 → 14 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko02 | 0.170 / 1.609 | 1.288 / 2.729 | 242 → 25 / 312 → 25 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko03 | 1.336 / 0.635 | 2.360 / 1.643 | 268 → 23 / 338 → 23 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko05 | 0.186 / 1.580 | 1.328 / 2.819 | 268 → 26 / 338 → 28 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+
+</details>
+
+### Verification on 2026-12-02
+
+The initial scoped QC had 58 passes and 2 format failures, a JSON comment and unused changelog placeholders. The corrected config loaded with the standard JSON parser and matched the replay's parsed config. A reconciled-tree audit matched 46/46 raw pairs and 10/10 language summary rows, and the changelog check passed. Two attempts expired after 120 s and 600 s in the shared QC queue and started zero checks. Two queued jobs were withdrawn before starting to reconcile main and regenerate the subsystem index.
+
+Final scoped QC passed 81 assertions with 0 failures in 4.3 s on `1cec5d2d`. `tools/sabotage.py --check voice_answers --spec -` caught 3/3 mutations and the restored check passed. The mutations removed the enabled branch, applied strict text when disabled, and applied strict text to verse. GitHub light QC first passed 454 assertions and failed 1 stale subsystem index check. After regenerating the index, it passed 455 assertions with 0 failures in 6.2 s. [GitHub run](https://github.com/Mannaja78520/final_proj_mice/actions/runs/46916507069)
+
+An initial isolated package attempt was cancelled during analysis after QC found a config format error. The final isolated PyInstaller build timed out after 240 s while analyzing dependencies, before producing MiceHub.exe. The package is pending for release.
 ## 2026-12-02 friend-ov-lane-1202 (Windows PC)
 
 - Round 2, branch checkpoint `7f3fbcb2`, Python 3.12 and in-process fake model runners. Called `check_friend_ov_lane.run` directly using the QC Case collector while the shared gates were occupied. **FAIL**, 34 assertions passed, 1 failed. Closed-pool admission returned 2, expected 1. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake.log).
