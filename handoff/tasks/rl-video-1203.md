@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: codex:rl-video-1203-1203
-Updated: 2026-12-04 07:26 +0700
-Lease-until: 2026-12-04 08:56 +0700
+Updated: 2026-12-04 08:26 +0700
+Lease-until: 2026-12-04 09:56 +0700
 Conversation: 01a23856-c968-7aa2-b27b-11237f287542
 Status: doing
 Branch: task/rl-video-1203
