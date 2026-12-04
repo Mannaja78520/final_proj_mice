@@ -33,6 +33,7 @@ WHAT EACH RULE IS PAYING FOR
 """
 import json
 import sys
+from urllib.parse import urlsplit
 
 import qc as F
 
@@ -54,6 +55,11 @@ def run(t):
     partners = json.loads(registry.strip_jsonc(raw))
     t.ok("reconize" in partners,
          "the face app is an entry in %s" % CFG, sorted(partners))
+
+    for pid in ("photobooth", "photobooth-apoe"):
+        booth = partners[pid]
+        t.eq(urlsplit(booth["open"]).path, "/booth", f"{pid} opens at the start of the photo flow")
+        t.eq(urlsplit(booth["screen"]).path, "/tv", f"{pid} keeps LAN pairing on the TV listener")
 
     for pid, p in sorted(partners.items()):
         for key in NEEDED:
