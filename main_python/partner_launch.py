@@ -20,10 +20,12 @@ URL exactly as printed - 127.0.0.1:5173 never answers.
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -47,9 +49,43 @@ URL = re.compile(r"https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+
 BAT_LINE = re.compile(r'^\s*start\s+"[^"]*"\s+cmd\s+/[kc]\s+"(.+)"\s*$', re.I)
 
 
+LOOPBACK_WAIT = 0.15
+SILENT_S = 1.0             # one page asks about the same silent port several times over
+_silent = {}               # (host, port) -> when it was last found silent
+_asking = {}               # (host, port) -> its lock: ten screens asking at once cost one probe
+
+
+def listening(url):
+    """Is anything listening there? Only ever says no for an address on THIS PC.
+
+    Windows does not refuse a closed port on this PC, it stays silent, so every
+    partner that was not running cost the whole HTTP timeout, several times
+    over: /api/partners took 4 s and the status on every friend app's page 5 s
+    (measured 2026-12-03). An open port here answers the kernel in under 1 ms
+    however busy the program is, so a short connect is enough to say no."""
+    try:
+        u = urlsplit(url)
+        host, port = (u.hostname or "").lower(), u.port or (443 if u.scheme == "https" else 80)
+    except ValueError:
+        return True
+    if host not in ("localhost", "127.0.0.1", "::1"):
+        return True
+    with _asking.setdefault((host, port), threading.Lock()):
+        if time.monotonic() - _silent.get((host, port), -1e9) < SILENT_S:
+            return False
+        for ip in ("::1", "127.0.0.1") if host == "localhost" else (host,):
+            try:
+                with socket.create_connection((ip, port), timeout=LOOPBACK_WAIT):
+                    return True
+            except OSError:
+                continue
+        _silent[(host, port)] = time.monotonic()
+        return False
+
+
 def answers(url, timeout=1.0, below=500, json_only=False):
     """Somebody is listening: any status under `below` (300 = really healthy)."""
-    if not url:
+    if not url or not listening(url):
         return False
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:

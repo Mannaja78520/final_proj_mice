@@ -101,7 +101,9 @@
    "path": "/api/extensions",
    "method": "GET",
    "what": "",
-   "params": [],
+   "params": [
+    "found"
+   ],
    "file": "hub_api_extensions.py"
   },
   {
@@ -113,6 +115,13 @@
   },
   {
    "path": "/api/extensions/check",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_extensions.py"
+  },
+  {
+   "path": "/api/extensions/guest",
    "method": "GET",
    "what": "",
    "params": [],
@@ -134,6 +143,13 @@
   },
   {
    "path": "/api/extensions/restore",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_extensions.py"
+  },
+  {
+   "path": "/api/extensions/show",
    "method": "GET",
    "what": "",
    "params": [],
@@ -384,6 +400,20 @@
    "file": "hub_api_studio.py"
   },
   {
+   "path": "/api/lab-tests",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/lab-tests/run",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
    "path": "/api/lifecycle",
    "method": "GET",
    "what": "",
@@ -511,6 +541,25 @@
    "method": "GET",
    "what": "",
    "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/partners/enter",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "id",
+    "to"
+   ],
+   "file": "hub_api_apps.py"
+  },
+  {
+   "path": "/api/partners/go",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "t"
+   ],
    "file": "hub_api_apps.py"
   },
   {

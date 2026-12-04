@@ -1,9 +1,11 @@
 # Use verified Photobooth release
 
 Owner: codex:photobooth-tag-010
+Updated: 2026-12-03 18:50 +0000
 Status: doing
 Branch: codex/photobooth-tag-010
 Last commit: this checkpoint
+Plan: none (PLAN.html is a hot file; this task file is the record)
 
 ## Goal
 Use the Photobooth release that installs factory admin credentials.

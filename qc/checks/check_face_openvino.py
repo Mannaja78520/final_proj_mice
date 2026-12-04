@@ -39,6 +39,7 @@ def run(t):
     _decide(t, ovs, tol)
     _adapter(t, ovs)
     _apply(t, ovs)
+    _autotest_pick(t)
 
 
 def _tolerance(t, bench, tol, cfg):
@@ -224,3 +225,13 @@ def _apply(t, ovs):
         else:
             sys.modules["openvino"] = old_ov
         shutil.rmtree(tmp, ignore_errors=True)
+
+def _autotest_pick(t):
+    """NUC 155H 2026-12-03: ranking by freed chip alone put detection on the NPU (8x slower)."""
+    import face_ov_autotest as auto
+    got = auto.pick([(0, 33.0, "npu"), (2, 10.0, "igpu_npu"), (4, 12.0, "igpu")], 0.1)
+    tie = auto.pick([(0, 10.5, "npu"), (2, 10.0, "igpu_npu")], 0.1)
+    t.ok(got[2] == "igpu_npu" and tie[2] == "npu",
+         "the fastest device pair wins; within 10 % the one that frees the most", "%s %s" % (got, tie))
+    t.ok(auto.STEPS == ["detection", "recognition"], "timed on the steps the friend's engine runs", "")
+
