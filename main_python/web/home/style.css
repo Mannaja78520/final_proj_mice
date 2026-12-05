@@ -1,3 +1,4 @@
+body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", var(--sans); }
 /* Only what is the HUB's own. Tokens, the reset, cards, buttons, inputs, the
    quiet caption and the five states all come from /mice.css above. */
 

@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait up to three minutes for the tool launcher and report unfinished removal.
   - *Numbers:* The prior quick VM run hit its 120-minute uninstall deadline. Windows regression QC: 32 passed; sabotage: 1 caught.
   - *By:* 2026-12-05 04:54 codex - Report a stalled Windows uninstaller instead of waiting indefinitely
+- Refresh Linux package indexes before installing QC graphics dependencies — `qc`
+  - *By:* 2026-12-05 06:11 codex - Refresh Linux package indexes before installing QC graphics dependencies
+- Load Thai and emoji fonts before drawing the Hub home page — `hub`
+  - *By:* 2026-12-05 10:26 codex - Load Thai and emoji fonts before drawing the Hub home page
 
 ## 2026-12-04
 

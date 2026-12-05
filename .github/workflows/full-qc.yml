@@ -45,7 +45,11 @@ jobs:
       - if: matrix.k == 2
         run: |
           for i in 1 2 3; do
-            sudo timeout -k 5 90 apt-get install -y -q --no-install-recommends libegl1 libgl1-mesa-dri && break
+            if sudo timeout -k 5 90 apt-get update -q &&
+               sudo timeout -k 5 90 apt-get install -y -q --no-install-recommends libegl1 libgl1-mesa-dri; then
+              break
+            fi
+            if [ "$i" -eq 3 ]; then exit 1; fi
           done
           python -m pip install -q -r .github/qc-requirements-vision.txt --extra-index-url https://download.pytorch.org/whl/cpu
       - run: npm ci --prefix tools

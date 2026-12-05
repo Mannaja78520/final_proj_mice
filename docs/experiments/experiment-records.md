@@ -2781,3 +2781,9 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
 - Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
+
+## 2026-12-05 Hub home bundled font cold starts
+
+- Windows laptop, isolated fake Hub, a fresh headless Edge process each sample, alternating bundled fonts and intercepting the font script with an empty response. Timing from navigation start until the first Tools link is visible. Budget: 15 min or 250 starts. Raw data: [cold starts](2026-12-05_hub-cold-font.json).
+- Font script intercepted, 125 starts: median 188 ms, p95 297 ms, max 375 ms. Bundled fonts, 125 starts: median 141 ms, p95 218 ms, max 250 ms. Zero starts over 3 seconds in either group; the earlier intermittent multi-second freeze was not reproduced.
+- Browser page frame QC 74/0; font readiness QC 2/0; deleting font registration was caught and restoring it passed (1/1). Final Windows changed QC 2347/0 in 146.9 s.
