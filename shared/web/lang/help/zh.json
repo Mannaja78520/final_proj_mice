@@ -1,4 +1,5 @@
 {
+  "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "在工具中更新 All-Jao 或 Reconize 时，如果软件包列表发生变化，MICE 也会安装依赖项。如果安装失败，MICE 会报告是否已恢复旧版本。",
  "name": "zh",
  "strings": {
     "Choose a photo booth on the guest screen to open the photo flow. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.": "在访客页面选择拍照亭即可开始拍照。电视或手机提示输入配对码时，请使用主机试拍页面上的代码。拍照使用主机摄像头。",

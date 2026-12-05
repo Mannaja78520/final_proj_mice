@@ -12,6 +12,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait up to three minutes for the tool launcher and report unfinished removal.
   - *Numbers:* The prior quick VM run hit its 120-minute uninstall deadline. Windows regression QC: 32 passed; sabotage: 1 caught.
   - *By:* 2026-12-05 04:54 codex - Report a stalled Windows uninstaller instead of waiting indefinitely
+- Install updated dependencies for All-Jao and Reconize from Tools — `hub`
+  - *By:* 2026-12-05 11:50 codex - Install updated dependencies for All-Jao and Reconize from Tools
 
 ## 2026-12-04
 

@@ -2781,3 +2781,7 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
 - Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
+
+## 2026-12-05 Partner app update setup
+
+- Windows laptop, temporary Git origin and clone, isolated setup script and no live partner applications. Changed QC 2135 passed, 0 failed in 137.0 s. The real Extensions.update entry point passed 5 scenarios: current app, code-only change, dependency change, conflicting local edit, and setup rollback. Skipping setup was caught by both installation and rollback assertions (sabotage 1/1). No live All-Jao or Reconize update performed.
