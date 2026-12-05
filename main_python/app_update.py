@@ -96,7 +96,7 @@ class AppUpdate:
             argv = [str(cwd / p["python"]), "-m", "pip", "install", "--no-deps", "-r", lock]
         elif argv and not Path(argv[0]).is_absolute() and (cwd / argv[0]).is_file():
             argv[0] = str(cwd / argv[0])
-        elif os.name == "nt":
+        elif os.name == "nt" and argv and not Path(argv[0]).is_absolute():
             argv = ["cmd", "/c", *argv]                           # npm is a .cmd file
         try:
             return self.sh(argv, cwd, SETUP_TIMEOUT, env)
