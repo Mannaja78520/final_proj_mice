@@ -14,6 +14,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-05 04:54 codex - Report a stalled Windows uninstaller instead of waiting indefinitely
 - Refresh Linux package indexes before installing QC graphics dependencies — `qc`
   - *By:* 2026-12-05 06:11 codex - Refresh Linux package indexes before installing QC graphics dependencies
+- Install updated dependencies for All-Jao and Reconize from Tools — `hub`
+  - *By:* 2026-12-05 11:50 codex - Install updated dependencies for All-Jao and Reconize from Tools
 - Load Thai and emoji fonts before drawing the Hub home page — `hub`
   - *By:* 2026-12-05 10:26 codex - Load Thai and emoji fonts before drawing the Hub home page
 

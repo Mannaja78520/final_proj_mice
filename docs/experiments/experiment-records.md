@@ -2787,3 +2787,7 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - Windows laptop, isolated fake Hub, a fresh headless Edge process each sample, alternating bundled fonts and intercepting the font script with an empty response. Timing from navigation start until the first Tools link is visible. Budget: 15 min or 250 starts. Raw data: [cold starts](2026-12-05_hub-cold-font.json).
 - Font script intercepted, 125 starts: median 188 ms, p95 297 ms, max 375 ms. Bundled fonts, 125 starts: median 141 ms, p95 218 ms, max 250 ms. Zero starts over 3 seconds in either group; the earlier intermittent multi-second freeze was not reproduced.
 - Browser page frame QC 74/0; font readiness QC 2/0; deleting font registration was caught and restoring it passed (1/1). Final Windows changed QC 2347/0 in 146.9 s.
+
+## 2026-12-05 Partner app update setup
+
+- Windows laptop, temporary Git origin and clone, isolated setup script and no live partner applications. Changed QC 2135 passed, 0 failed in 137.0 s. The real Extensions.update entry point passed 5 scenarios: current app, code-only change, dependency change, conflicting local edit, and setup rollback. Skipping setup was caught by both installation and rollback assertions (sabotage 1/1). No live All-Jao or Reconize update performed.
