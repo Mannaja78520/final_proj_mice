@@ -7,6 +7,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Run Winget directly when removing an installed tool — `installer`
+  - *By:* 2026-12-05 21:28 codex - Run Winget directly when removing an installed tool
 - Report a stalled Windows uninstaller instead of waiting indefinitely — `installer`
   - *Problem:* A Windows tool uninstaller could hold MICE open indefinitely.
   - *Method:* Wait up to three minutes for the tool launcher and report unfinished removal.

@@ -2796,3 +2796,9 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - Isolated laptop smoke: standalone 24,845,910-byte MiceHub.exe served HTTP 200 for /api/version, /help (194,300 bytes) and /mice-font.js (71,495 bytes). The same packaged build returned setup failure for a local Git clone whose dependency step used a native executable under Program Files. No real app was updated by this test.
 - Validation: Windows venv and script each under paths with spaces. Changed QC 562 passed, 0 failed in 75.3 s. First sabotage was silent with a single quoted argument; the two-path probe caught the old cmd.exe routing (1/1), and restoration passed. The updated executable has not been exercised.
+
+## 2026-12-05 VM deploy and Winget uninstall follow-up
+
+- Windows 11 quick VM, 6144 MB, no friend apps. First isolated run from 5e9d436e (private run 20261205-064055_quick_auto) stopped at install: 124.4 min elapsed, 120 min limit. Screenshot showed OneDrive; no cause was proven.
+- New isolated run from 1fd5eb16 (private run 20261205-194237_quick_auto): install passed in 35.2 min, check failed at two shortcuts in 1.9 min, uninstall returned left after 302 guest seconds / 6.2 host min, and leftovers failed in 2.8 min. First uninstall showed Python 3.13.17 as unfinished; its entry was gone before the second attempt. Second uninstall on the same clone removed Python Launcher and VC++ and reported only FFmpeg after 120 guest seconds. A subsequent direct Winget run using the registered FFmpeg product code returned exit 0. Full deploy remains red.
+- Local Windows changed QC for the direct Winget launch: 331 passed, 0 failed in 99.2 s. Switching the launcher back to cmd.exe was caught (1/1) and restoration passed. The patched production uninstaller has not been rerun in a VM.

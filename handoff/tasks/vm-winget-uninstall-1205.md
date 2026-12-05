@@ -10,31 +10,26 @@ Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
-<the user's ask, in their words if possible>
+Use native Winget launch for FFmpeg removal and retain the bounded wait.
 
 ## Doing now
-The latest quick VM reached uninstall but reported Python unfinished; a retry completed other tools and left FFmpeg. Direct winget succeeded inside the same VM. Test routing winget to its native executable, preserving the existing bounded wait. Keep other VM findings separate.
+Open the scoped PR and let GitHub run Full QC.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| uninstall.ps1 | Launch registered Winget commands directly | done | changed QC, sabotage | this checkpoint |
+| qc/checks/check_uninstall.py | Require the native launcher and silent arguments | done | 331/0, sabotage 1/1 | this checkpoint |
+| docs/CHANGELOG.md | Generated entry | done | changed QC | this checkpoint |
+| docs/changelog/entries/2026-12-05-winget-uninstall-direct.md | Fix entry | done | changed QC | this checkpoint |
+| docs/systems/agents.md | Generated task index | done | changed QC | this checkpoint |
+| docs/experiments/experiment-records.md | Evidence from both VM runs and bounded retry | done | measured | this checkpoint |
+| handoff/tasks/vm-winget-uninstall-1205.md | Checkpoint | done | not run | this checkpoint |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- The VM's recorded Winget command removed FFmpeg when invoked directly from PowerShell.
+- Scoped changed QC 331/0, sabotage 1/1.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Verify the new uninstaller on an isolated Windows VM.
+- The shortcut count, delayed Python cleanup and OS-state differences are separate pending deploy checks.
