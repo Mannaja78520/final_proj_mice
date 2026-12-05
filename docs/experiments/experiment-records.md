@@ -2811,3 +2811,8 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 ## 2026-12-06 Laptop Hub source smoke
 
 - Clean sibling worktree based on c3a74447, temporary auth, extension and peer data, automatic Voice startup disabled, isolated port. HTTP 200 on /api/version, / (228733 bytes), and /mice-font.js (71495 bytes). The new homepage referenced the font script. Stopped the test process. This does not change the existing desktop shortcut or validate live user data.
+
+## 2026-12-06 Photobooth APOE isolated update rehearsal and VM cleanup retry
+
+- APOE candidate a6197b6, SQLite backup verified and kept unchanged. Migration ran against a private copy only: 0015 to 0020, zero foreign-key violations before and after, frame rows 48 to 61, media rows 36 to 49. First start refused an incorrectly named instance directory; a new isolated Main directory succeeded on loopback. Backend health HTTP 200 after 2.46 s; frontend build produced 266 package installs and 262 bundled modules; integrated HTTP 200 for health, the 395-byte index and the 590584-byte JavaScript bundle. No live cutoff, no camera or print test.
+- c3a74447 VM quick run: install 47.5 min and check 2.0 min passed. First uninstall returned Python unfinished after 315 guest seconds; retry completed in 133 guest seconds and removed Python Launcher, VC++ and FFmpeg. Full machine comparison still reported Python firewall and directory leftovers; no photos or friend apps were installed in the VM.
