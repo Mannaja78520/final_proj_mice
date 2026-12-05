@@ -2791,3 +2791,8 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 ## 2026-12-05 Partner app update setup
 
 - Windows laptop, temporary Git origin and clone, isolated setup script and no live partner applications. Changed QC 2135 passed, 0 failed in 137.0 s. The real Extensions.update entry point passed 5 scenarios: current app, code-only change, dependency change, conflicting local edit, and setup rollback. Skipping setup was caught by both installation and rollback assertions (sabotage 1/1). No live All-Jao or Reconize update performed.
+
+## 2026-12-05 Packaged Windows Update with spaces in setup paths
+
+- Isolated laptop smoke: standalone 24,845,910-byte MiceHub.exe served HTTP 200 for /api/version, /help (194,300 bytes) and /mice-font.js (71,495 bytes). The same packaged build returned setup failure for a local Git clone whose dependency step used a native executable under Program Files. No real app was updated by this test.
+- Validation: Windows venv and script each under paths with spaces. Changed QC 562 passed, 0 failed in 75.3 s. First sabotage was silent with a single quoted argument; the two-path probe caught the old cmd.exe routing (1/1), and restoration passed. The updated executable has not been exercised.

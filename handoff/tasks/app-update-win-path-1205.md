@@ -10,31 +10,25 @@ Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
-<the user's ask, in their words if possible>
+Finish Windows app Update with setup paths that contain spaces.
 
 ## Doing now
-Packaged test POST to the Update API fast-forwarded a synthetic repo, then cmd.exe split an absolute executable path at its first space. Keep native absolute setup executables out of cmd.exe and prove the fix with a real Windows path containing spaces.
+Submit the verified patch for GitHub QC. RL remains last.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| main_python/app_update.py | Call absolute executables directly | done | changed QC and sabotage | this checkpoint |
+| qc/checks/check_app_update.py | Check two paths containing spaces | done | 562/0; sabotage 1/1 | this checkpoint |
+| docs/CHANGELOG.md | Rebuilt changelog | done | changed QC | this checkpoint |
+| docs/changelog/entries/2026-12-05-app-update-windows-path.md | Fix entry | done | changed QC | this checkpoint |
+| docs/systems/agents.md | Rebuilt handoff index | done | changed QC | this checkpoint |
+| docs/experiments/experiment-records.md | Packaged failure and regression evidence | done | recorded | this checkpoint |
+| handoff/tasks/app-update-win-path-1205.md | Updated checkpoint | done | not run | this checkpoint |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Packaged Update exposed a Windows cmd.exe failure with a spaced executable path.
+- Windows changed QC 562/0 and sabotage 1/1 with both paths containing spaces.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Full QC on GitHub, then rebuild in a minimal Python environment and repeat packaged Update with throwaway Git repos.
