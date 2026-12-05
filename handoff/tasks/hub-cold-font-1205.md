@@ -2,39 +2,57 @@
 
 Owner: codex:01a24301
 Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
-Lease-until: 2026-12-05 10:26 +0700
+Lease-until: 2026-12-05 10:55 +0700
 Status: doing
-Updated: 2026-12-05 09:41 +0700
+Updated: 2026-12-05 10:10 +0700
 Branch: codex/hub-cold-font-1205
 Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
-<the user's ask, in their words if possible>
+Fix the intermittent cold-browser stall on Hub Home by using bundled fonts. Preserve partner apps and the original PR #359.
 
 ## Doing now
-Review the font assets from PR #359 and port only the Hub home integration to current main. Leave both Photobooths, APOE and the original branch/PR untouched. Measure a cold-start baseline and require ready fonts before first text.
+Publish the Hub-only patch after local QC and confirm GitHub full QC.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 5e9d436e
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| `docs/CHANGELOG.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/changelog/entries/2026-12-05-hub-cold-font.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/experiments/2026-12-05_hub-cold-font.json` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/experiments/experiment-records.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/systems.json` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/systems/agents.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/systems/hub-web.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/systems/qc.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `docs/systems/shared-web.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `handoff/tasks/hub-cold-font-1205.md` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `main_python/web/help.html` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `main_python/web/help/parts/hub.html` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `main_python/web/home/index.template.html` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `main_python/web/home/style.css` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `main_python/web/hub.html` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `qc/checks/check_hub_font.py` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/mozilla-twemoji-colr.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/noto-cjk.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/notosansmath.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/notosanssymbols.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/notosanssymbols2.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/notosansthailooped.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/font_notices/twemoji-graphics.txt` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/lang/help/ja.json` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/lang/help/th.json` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/lang/help/zh.json` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `shared/web/mice-font.js` | Hub font patch | done | changed QC or evidence record | this checkpoint |
+| `tools/build_page_font.py` | Hub font patch | done | changed QC or evidence record | this checkpoint |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Added the bundled font only to Hub Home. Help is updated in four languages.
+- Windows changed QC 2347/0. Font registration sabotage caught 1/1.
+- 250 Edge cold starts, 125 each. Median 188 to 141 ms; both groups zero over 3 s. The intermittent stall was not reproduced.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- After GitHub QC, confirm the installed package and keep the original PR as historical WIP.
