@@ -1,10 +1,10 @@
 # Set up new dependencies after updating All-Jao and Reconize
 
 Owner: codex:01a24301
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
-Updated: 2026-12-05 11:48 +0700
+Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
+Lease-until: 2026-12-05 12:34 +0700
+Status: doing
+Updated: 2026-12-05 11:49 +0700
 Branch: codex/partner-update-1205
 Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
