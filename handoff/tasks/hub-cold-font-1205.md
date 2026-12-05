@@ -2,9 +2,9 @@
 
 Owner: codex:01a24301
 Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
-Lease-until: 2026-12-05 10:55 +0700
+Lease-until: 2026-12-05 12:32 +0700
 Status: doing
-Updated: 2026-12-05 10:10 +0700
+Updated: 2026-12-05 11:47 +0700
 Branch: codex/hub-cold-font-1205
 Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
@@ -13,7 +13,7 @@ Plan: <plan ids, e.g. A45-11>
 Fix the intermittent cold-browser stall on Hub Home by using bundled fonts. Preserve partner apps and the original PR #359.
 
 ## Doing now
-Publish the Hub-only patch after local QC and confirm GitHub full QC.
+PR #375 is blocked by repeat Ubuntu Mesa package HTTP 404 in Linux shard 2. Bring over the previously tested APT refresh and dependency guard from 7cf687f8. RL and Voice wait until laptop work is complete.
 
 ## File status
 Baseline: 5e9d436e
