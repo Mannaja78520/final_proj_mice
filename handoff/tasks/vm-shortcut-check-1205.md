@@ -10,31 +10,25 @@ Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
-<the user's ask, in their words if possible>
+Validate all configured Windows shortcuts in deploy QC.
 
 ## Doing now
-VM result from 1fd5eb16 found MICE Hub and MICE Lab Test, both configured. Replace the obsolete count of one with exact configured names and prove missing and extra shortcuts still fail.
+Publish the scoped deploy QC improvement.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+| tools/deploy_vm/guest.ps1 | Compare actual names with installed configuration | done | changed QC 279/0 | this checkpoint |
+| qc/checks/check_deploy_qc.py | Probe the real PowerShell comparison | done | sabotage 1/1 | this checkpoint |
+| docs/CHANGELOG.md | Generated changelog | done | changed QC | this checkpoint |
+| docs/changelog/entries/2026-12-05-deploy-vm-shortcuts.md | Change entry | done | changed QC | this checkpoint |
+| docs/experiments/experiment-records.md | Record checks and VM recovery outcome | done | observed results | this checkpoint |
+| docs/systems/agents.md | Generated task registry | done | changed QC | this checkpoint |
+| handoff/tasks/vm-shortcut-check-1205.md | Updated checkpoint | done | not run | this checkpoint |
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Accepted configured Hub and Lab shortcuts, rejected a missing Hub and an unexpected shortcut.
+- Windows changed QC 279/0, sabotage 1/1.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Run a fresh quick VM with the merged Winget and shortcut changes. Keep Python and OS differences visible.
