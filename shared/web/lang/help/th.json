@@ -1,7 +1,7 @@
 {
-  "The Hub home page includes the fonts it needs for Thai, emoji and common symbols so they are available when the page first draws.": "หน้าแรก Hub มีฟอนต์สำหรับภาษาไทย อีโมจิ และสัญลักษณ์ที่ใช้บ่อยพร้อมใช้ตั้งแต่เริ่มแสดงหน้า",
  "name": "th",
  "strings": {
+    "The Hub home page includes the fonts it needs for Thai, emoji and common symbols so they are available when the page first draws.": "หน้าแรก Hub มีฟอนต์สำหรับภาษาไทย อีโมจิ และสัญลักษณ์ที่ใช้บ่อยพร้อมใช้ตั้งแต่เริ่มแสดงหน้า",
     "Choose a photo booth on the guest screen to open the photo flow. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.": "เลือกตู้ถ่ายรูปบนหน้าผู้ร่วมงานเพื่อเปิดหน้าถ่ายรูป เมื่อทีวีหรือมือถือขอรหัส ให้ใช้รหัสจากหน้าทดสอบถ่ายรูปบนเครื่องโฮสต์ ระบบใช้กล้องของเครื่องโฮสต์ถ่ายรูป",
     "TV on the local network": "TV ในวง LAN",
   "Open Network in the Hub. Connect your phone to the same WiFi and scan the QR code shown on your own Hub.": "เปิดแท็บเครือข่ายใน Hub ให้มือถืออยู่บน WiFi เดียวกัน แล้วสแกน QR ที่แสดงใน Hub ของคุณ",
