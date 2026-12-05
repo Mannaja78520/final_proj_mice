@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Resume Entaneer music-clock candidate 91 from the prepared private runner. Compare the same archived rig and clock; one serialization, one Studio roundtrip, one analytic and collision validation, then stop this trial. Accept only if there are no motion violations, contacts, or timing changes. Voice is deferred.
+Candidate 91 re-export checked and rejected: acceleration 104.48% of rig limit. Timeline unchanged (1058 moves, 190.56 s); no local collision flags in 111 samples. No hardware or training. The older explicitly paused session left a shared bridge claim, reconciled under the native QC lock.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -136,6 +136,7 @@ Resume Entaneer music-clock candidate 91 from the prepared private runner. Compa
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
+- Do not retry variants of the same taper. Prepare a Studio-native, acceleration-bounded candidate at the same timeline; compare with the archive and validate any export end to end.
 1. Voice transcription is complete. Reuse the archived device receipts and only retry NPU with a measured lower-memory path.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
 3. Compare existing cached Come references and previously missed moves on common metrics. Train only after reference validation and resource coordination. Retain baselines and deliver checked projects through results/index.html, with simulation and motion constraints verified.
