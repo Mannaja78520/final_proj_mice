@@ -20,6 +20,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-05 11:50 codex - Install updated dependencies for All-Jao and Reconize from Tools
 - Load Thai and emoji fonts before drawing the Hub home page — `hub`
   - *By:* 2026-12-05 10:26 codex - Load Thai and emoji fonts before drawing the Hub home page
+- Verify the configured desktop shortcuts in the VM install test — `installer`
+  - *By:* 2026-12-05 22:58 codex - Verify the configured desktop shortcuts in the VM install test
 - Run Windows app setup executables from paths with spaces — `hub`
   - *By:* 2026-12-05 18:28 codex - Run Windows app setup executables from paths with spaces
 
