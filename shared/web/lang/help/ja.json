@@ -1,7 +1,7 @@
 {
-  "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "ツールで All-Jao または Reconize を更新すると、パッケージ一覧に変更があった場合は依存関係もインストールします。設定に失敗すると、以前のバージョンに戻せたかどうかを MICE が知らせます。",
  "name": "ja",
  "strings": {
+    "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "ツールで All-Jao または Reconize を更新すると、パッケージ一覧に変更があった場合は依存関係もインストールします。設定に失敗すると、以前のバージョンに戻せたかどうかを MICE が知らせます。",
     "Choose a photo booth on the guest screen to open the photo flow. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.": "ゲスト画面でフォトブースを選ぶと撮影画面が開きます。テレビやスマートフォンでコードが求められたら、ホスト PC のテスト撮影画面に表示されたコードを入力します。撮影にはホスト PC のカメラを使います。",
     "TV on the local network": "同じ LAN 上のテレビ",
     "แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน": "この PC のアプリ：追加・非表示・更新と来場者用 TV の選択",
