@@ -1,4 +1,5 @@
 {
+  "แถบกลับหน้ากิจกรรมใช้สีของแอปที่เปิดอยู่เมื่อแอปรองรับ และมีพื้นที่แยกด้านบน": "在受支持的应用中，返回活动页面的工具栏会跟随当前应用配色，并位于内容上方。",
  "name": "zh",
  "strings": {
     "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "在工具中更新 All-Jao 或 Reconize 时，如果软件包列表发生变化，MICE 也会安装依赖项。如果安装失败，MICE 会报告是否已恢复旧版本。",

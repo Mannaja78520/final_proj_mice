@@ -1,4 +1,5 @@
 {
+  "แถบกลับหน้ากิจกรรมใช้สีของแอปที่เปิดอยู่เมื่อแอปรองรับ และมีพื้นที่แยกด้านบน": "対応アプリでは「アクティビティに戻る」バーがアプリの配色に合わせて変わり、コンテンツの上に表示されます。",
  "name": "ja",
  "strings": {
     "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "ツールで All-Jao または Reconize を更新すると、パッケージ一覧に変更があった場合は依存関係もインストールします。設定に失敗すると、以前のバージョンに戻せたかどうかを MICE が知らせます。",
