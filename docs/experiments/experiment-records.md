@@ -2807,3 +2807,7 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - On the quick Windows VM, both MICE Hub and MICE Lab Test existed, and the old one-icon assertion failed. The VM check now reads the installed configs and checks the named shortcuts, rejecting missing or extra shortcuts pointing into the install tree.
 - Local Windows changed QC: 279 passed, 0 failed in 94.3 seconds, including the configured pair and a missing-plus-extra case. Removing the extra-icon check was caught (1/1); restored pass. The new shortcut check has not run end to end in the VM. The retained former test clone could not open a guest session after resume and did not respond to ACPI shutdown; it was powered off without deleting the saved evidence.
+
+## 2026-12-06 Laptop Hub source smoke
+
+- Clean sibling worktree based on c3a74447, temporary auth, extension and peer data, automatic Voice startup disabled, isolated port. HTTP 200 on /api/version, / (228733 bytes), and /mice-font.js (71495 bytes). The new homepage referenced the font script. Stopped the test process. This does not change the existing desktop shortcut or validate live user data.

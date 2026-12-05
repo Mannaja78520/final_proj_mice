@@ -10,31 +10,21 @@ Last commit: this checkpoint
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
-<the user's ask, in their words if possible>
+Bring the laptop Hub up to date without overwriting the original checkout or app data.
 
 ## Doing now
-The existing desktop entry runs the original root supervisor, not dist/MiceHub.exe. Root has local PLAN and plan_state edits that overlap the upstream versions. Preserve it. Prepare the sibling worktree at c3a74447, then verify the normal Hub with its data and partner paths without changing the original launcher prematurely.
+Plan a safe activation using the verified source checkout. Original shortcut remains on the original checkout.
 
 ## File status
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| docs/experiments/experiment-records.md | Source launch evidence | done | HTTP 200 for version, Hub and fonts | this checkpoint |
+| handoff/tasks/laptop-hub-live-1206.md | Live activation checkpoint | doing | not run | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
-
-## Done
-- <what landed, with PR or commit and how it was verified>
+- Desktop MICE Hub.lnk opens the original source supervisor, not dist/MiceHub.exe.
+- Root HEAD 5e668b60 is 13 commits behind. Local edits to PLAN and plan_state overlap upstream.
+- New sibling worktree at c3a74447 serves its Hub and fonts. It can find sibling partners by their normal paths, but activation must preserve user auth, extensions and Studio data paths.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
-
-## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Make the production route concrete without replacing the original user changes or database. Voice and RL may progress in parallel if shared QC, VM and GPU resources allow.
