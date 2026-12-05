@@ -267,12 +267,14 @@ $fn = $ast.Find({param($x) $x -is [System.Management.Automation.Language.Functio
 function Get-Tools { @{key='stuck'; name='Stuck Git'}, @{key='next'; name='Next tool'} }
 function Get-Reg($key) {
     $entry = [pscustomobject]@{}
-    $entry | Add-Member ScriptMethod GetValue { param($name) 'fake.exe' }
+    $entry | Add-Member ScriptMethod GetValue { param($name) $script:uninstallCommand }
     $entry
 }
 function Start-Process {
     param($file, $ArgumentList, [switch]$PassThru, [switch]$NoNewWindow, $ErrorAction, [switch]$Wait)
     $script:launches++
+    $script:launchFile = $file
+    $script:launchArgs = $ArgumentList
     if ($Wait -or -not $PassThru) { throw 'Unbounded launch' }
     $process = [pscustomobject]@{}
     $process | Add-Member ScriptMethod WaitForExit {
@@ -283,16 +285,30 @@ function Start-Process {
     $process
 }
 function Start-Sleep { throw 'Registry settling should not run after timeout' }
+$script:uninstallCommand = 'fake.exe'
 $script:Left = @()
 Remove-Tools
 if ($script:budget -eq 180000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
     'TIMEOUT_REPORTED'
 } else { exit 1 }
+function Get-Command {
+    param($Name, $CommandType, $ErrorAction)
+    if ($Name -eq 'winget.exe') { return [pscustomobject]@{Source='C:\Program Files\WindowsApps\winget.exe'} }
+}
+$script:uninstallCommand = 'winget uninstall --product-code Gyan.FFmpeg_Test'
+$script:Left = @()
+Remove-Tools
+if ($script:launchFile -eq 'C:\Program Files\WindowsApps\winget.exe' -and
+    $script:launchArgs -eq 'uninstall --product-code Gyan.FFmpeg_Test --silent --disable-interactivity --accept-source-agreements') {
+    'WINGET_DIRECT'
+}
 """
     r = subprocess.run(["powershell", "-NoProfile", "-Command", script],
                        cwd=F.CODE, capture_output=True, text=True, timeout=15)
     t.ok(r.returncode == 0 and "TIMEOUT_REPORTED" in r.stdout,
          "stalled tool is reported without starting the next uninstaller", r.stdout + r.stderr)
+    t.ok("WINGET_DIRECT" in r.stdout,
+         "FFmpeg's recorded Winget command runs through Winget directly with silent flags", r.stdout + r.stderr)
 
 
 def run(t):
