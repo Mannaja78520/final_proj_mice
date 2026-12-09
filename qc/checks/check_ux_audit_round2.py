@@ -24,6 +24,8 @@ def run(t):
     t.ok("(Mobile Controller)" not in tv and "(Stage Display)" not in tv, "TV tabs are one language")
     for code in ("th", "zh", "ja"):
         s = json.loads((root / "shared" / "web" / "lang" / (code + ".json")).read_text(encoding="utf-8"))["strings"]
+        for app_pack in sorted((root / "apps").glob("*/lang/" + code + ".json")):     # per-app packs (2026-12-09)
+            s.update(json.loads(app_pack.read_text(encoding="utf-8"))["strings"])
         for key in ("L on edge", "R ✋ palm up", "no prize kinds yet - add one under Machines and kinds"):
             t.ok(bool(s.get(key)), "%s has '%s'" % (code, key))
 
