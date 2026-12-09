@@ -6,14 +6,20 @@
         "model": "gpt-6.1-terra",
         "effort": "low",
         "alt_effort": "medium",
-        "use_for": "reading logs, status checks, docs, small edits, scoped QC"
+        "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
         "model": "gpt-6.2-sol",
         "effort": "medium",
-        "use_for": "architecture, multi-file debugging, complex fixes, safety decisions"
+        "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
+      },
+      "normal": {
+        "model": "gpt-6.1-terra",
+        "effort": "medium",
+        "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       }
-    }
+    },
+    "advisor_tier": "hard"
   },
   "gemini": {
     "default_tier": "simple",
@@ -23,13 +29,19 @@
         "effort": "low",
         "alt_model": "gemini-4-hydrogen-medium",
         "alt_effort": "medium",
-        "use_for": "reading logs, status checks, docs, small edits, scoped QC"
+        "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
         "model": "gemini-4-neon-medium",
         "effort": "medium",
-        "use_for": "architecture, multi-file debugging, complex fixes, safety decisions"
+        "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
+      },
+      "normal": {
+        "model": "gemini-4-hydrogen-medium",
+        "effort": "medium",
+        "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       }
-    }
+    },
+    "advisor_tier": "hard"
   }
 }
