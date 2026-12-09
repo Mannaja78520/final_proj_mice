@@ -115,7 +115,6 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/lab-robot-1028.md`
 - `handoff/tasks/lag-diagnosis-1126.md`
 - `handoff/tasks/lang-leftovers-1123.md`
-- `handoff/tasks/lang-per-app-1209.md`
 - `handoff/tasks/latest-results-studio-1105.md`
 - `handoff/tasks/llm-runtimes-intel-1202.md`
 - `handoff/tasks/llm-runtimes-nvidia-1202.md`
@@ -172,6 +171,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/voice-user-clips-1106.md`
 - `handoff/tasks/vram-plan-1126.md`
 - `handoff/tasks/web-entries-1203.md`
+- `tools/ai_advisor.py`
 - `tools/ai_brief.txt`
 - `tools/ai_panel.py`
 - `tools/branch.py`

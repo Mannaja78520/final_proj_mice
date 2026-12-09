@@ -63,6 +63,12 @@ def run(t):
     dup = [a.name for a in (_P(F.CODE) / "apps").glob("*/lang") for k in
            json.loads((a / "th.json").read_text(encoding="utf-8"))["strings"] if k in shared_th]
     t.ok(not dup, "no text sits in both the shared pack and an app pack", str(dup[:3]))
+    import subprocess as _sp, sys as _sys, tempfile
+    sheet = _P(tempfile.mkdtemp()) / "g.csv"
+    r = _sp.run([_sys.executable, str(_P(F.CODE) / "tools" / "lang.py"), "export", "gacha", str(sheet)],
+                capture_output=True, text=True, encoding="utf-8", timeout=30)
+    head = sheet.read_text(encoding="utf-8-sig").splitlines()[0] if sheet.is_file() else ""
+    t.ok(r.returncode == 0 and head.startswith("text,") and "ja" in head, "a translator's sheet is exported per app", r.stdout + r.stderr)
     t.ok(not (_P(F.CODE) / "apps/photobooth/lang").exists() and not (_P(F.CODE) / "apps/photobooth-apoe/lang").exists(),
          "Photobooth keeps the shared packs (left out of the split)")
     # A new language is one file (docs/LANGUAGES.md, tools/lang.py): started empty it

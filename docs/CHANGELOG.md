@@ -7,10 +7,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI rules: no duplicate functions, Claude 3-tier models — `ai-rules`
+  - *Problem:* copies of the same function waste tokens and runtime; no rule on Claude model split.
+  - *Method:* new rule lines in AI_RULES.md and the 3 AI rule files; Opus hard / Sonnet normal / Haiku easy, Opus advisor.
+  - *Numbers:* rule text only, no measurement.
+  - *By:* 2026-12-09 13:13 claude - AI rules: no duplicate functions, Claude 3-tier models
 - Each app keeps its own language files — `hub`
   - *Problem:* all translations sat in four shared files, so an app could not carry its own words.
   - *Method:* apps/<id>/lang/<code>.json per app, laid over the shared pack by the page address (main_python/lang_packs.py). Photobooth left out.
-  - *By:* 2026-12-09 13:13 claude - Each app keeps its own language files
+  - *By:* 2026-12-09 13:13 claude - Each app keeps its own language files → 2026-12-09 13:35 claude - added a translator CSV export/import
 
 ## 2026-12-05
 

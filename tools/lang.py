@@ -14,8 +14,11 @@ ones (en.json). Full how-to: docs/LANGUAGES.md.
     python tools/lang.py list                 packs and how complete each is
     python tools/lang.py new fr "Français"    start a pack with every key, empty
     python tools/lang.py missing fr [gacha]   keys still empty/missing (all packs, or one app / shared)
+    python tools/lang.py export gacha [file.csv]   a sheet for a translator (one row per text, a column per language)
+    python tools/lang.py import gacha file.csv    put the filled sheet back (empty cells change nothing)
     python tools/lang.py check                every pack is valid JSON with name + strings
 """
+import csv
 import json
 import sys
 from pathlib import Path
@@ -82,6 +85,31 @@ def main(argv):
             for k in all_keys(scope):
                 if not s.get(k):
                     print(k)
+    elif cmd in ("export", "import") and len(argv) >= 3:
+        # A translator's sheet: one row per text, one column per language (opens in Excel).
+        scope, path = argv[2], Path(argv[3] if len(argv) > 3 else scope + "-translations.csv")
+        codes = [f.stem for f in sorted(LANG.glob("*.json"))]
+        if scope not in scopes():
+            sys.exit("no such app/pack: %s (see: list)" % scope)
+        if cmd == "export":
+            keys = []
+            for c in codes:
+                keys += [k for k in read(c, scope).get("strings", {}) if k not in keys]
+            with open(path, "w", encoding="utf-8-sig", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["text"] + codes)
+                for k in keys:
+                    w.writerow([k] + [read(c, scope).get("strings", {}).get(k, "") for c in codes])
+            print("wrote %s: %d texts x %s" % (path, len(keys), ", ".join(codes)))
+        else:
+            rows = list(csv.DictReader(open(path, encoding="utf-8-sig", newline="")))
+            for c in codes:
+                pack = read(c, scope)
+                for r in rows:
+                    if r.get(c, "").strip():
+                        pack.setdefault("strings", {})[r["text"]] = r[c]
+                write(scope, c, pack)
+            print("imported %d rows into %s" % (len(rows), scope))
     elif cmd == "check":
         bad = 0
         for scope, folder in scopes().items():
