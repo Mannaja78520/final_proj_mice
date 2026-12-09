@@ -7,16 +7,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
-- Tested the Ponytail token-saving skill: no dependable saving — `docs`
-  - *Problem:* we did not know if the Ponytail instruction text really saves tokens on our tasks.
-  - *Method:* 6 small tool tasks x 2 setups x 3 rounds with claude -p sonnet, scored by probes and a rubric.
-  - *Numbers:* cost -10.4% overall but -1.2% without one task; quality not worse; see docs/experiments/2026-12-09_ponytail/.
-  - *By:* 2026-12-09 21:05 claude - Tested the Ponytail token-saving skill: no dependable saving
 - AI rules: no duplicate functions, Claude 3-tier models — `ai-rules`
   - *Problem:* copies of the same function waste tokens and runtime; no rule on Claude model split.
   - *Method:* new rule lines in AI_RULES.md and the 3 AI rule files; Opus hard / Sonnet normal / Haiku easy, Opus advisor.
   - *Numbers:* rule text only, no measurement.
   - *By:* 2026-12-09 13:13 claude - AI rules: no duplicate functions, Claude 3-tier models
+- Tested the Ponytail token-saving skill: no dependable saving — `docs`
+  - *Problem:* we did not know if the Ponytail instruction text really saves tokens on our tasks.
+  - *Method:* 6 small tool tasks x 2 setups x 3 rounds with claude -p sonnet, scored by probes and a rubric.
+  - *Numbers:* cost -10.4% overall but -1.2% without one task; quality not worse; see docs/experiments/2026-12-09_ponytail/.
+  - *By:* 2026-12-09 21:05 claude - Tested the Ponytail token-saving skill: no dependable saving
 - Each app keeps its own language files — `hub`
   - *Problem:* all translations sat in four shared files, so an app could not carry its own words.
   - *Method:* apps/<id>/lang/<code>.json per app, laid over the shared pack by the page address (main_python/lang_packs.py). Photobooth left out.
