@@ -2807,3 +2807,6 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 
 - On the quick Windows VM, both MICE Hub and MICE Lab Test existed, and the old one-icon assertion failed. The VM check now reads the installed configs and checks the named shortcuts, rejecting missing or extra shortcuts pointing into the install tree.
 - Local Windows changed QC: 279 passed, 0 failed in 94.3 seconds, including the configured pair and a missing-plus-extra case. Removing the extra-icon check was caught (1/1); restored pass. The new shortcut check has not run end to end in the VM. The retained former test clone could not open a guest session after resume and did not respond to ACPI shutdown; it was powered off without deleting the saved evidence.
+
+## 2026-12-09 per-app language packs (claude)
+Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
