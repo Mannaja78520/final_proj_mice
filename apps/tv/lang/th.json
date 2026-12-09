@@ -1,0 +1,18 @@
+{
+ "strings": {
+  "📺 TV Remote": "📺 รีโมททีวี",
+  "Choose an available Nong": "เลือกน้องที่ว่างอยู่",
+  "NOW PLAYING": "กำลังเล่น",
+  "Choose Nong": "เลือกน้อง",
+  "▶ Restart selected": "▶ เริ่มใหม่ที่เลือก",
+  "📂 Saved Sequences": "📂 ลำดับการแสดงที่บันทึกไว้",
+  "🦾 Joint Monitor (Real-time)": "🦾 ดูข้อต่อสด ๆ",
+  "10 Servos": "เซอร์โว 10 ตัว",
+  "🏠 Home": "🏠 กลับท่าเริ่มต้น",
+  "Mute all speech": "ปิดเสียงทั้งหมด",
+  "NO ROBOT": "ยังไม่มีหุ่น",
+  "Waiting for Nong": "กำลังรอ Nong",
+  "Choose a robot first": "เลือกหุ่นก่อน",
+  "Connecting…": "กำลังเชื่อมต่อ…"
+ }
+}

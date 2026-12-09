@@ -1,0 +1,28 @@
+{
+ "strings": {
+  "the face app that knows who is here": "",
+  "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "",
+  "Check it is running": "",
+  "Said once a day when this many people have come today (": "",
+  "Polite word before a name": "",
+  "Give this person a title": "",
+  "What each source can report:": "",
+  "the person's name. Somebody it does not know has no name, so only {title} works there.": "",
+  "Add a camera by name": "",
+  "wait its turn": "",
+  "The face helper is not running on this PC, so the rig cannot follow Reconize yet.": "",
+  "Greet people the face app sees": "",
+  "skip this hello": "",
+  "Is the rig following it?": "",
+  "today's count not known yet": "",
+  "When the face app sees somebody at a camera you set up, the rig says hello (or goodbye). Nothing is said until you turn it on.": "",
+  "Titles for particular people": "",
+  "becomes the polite word and": "",
+  "Greet the same person at most once every": "",
+  "Somebody it does not know: once per camera every": "",
+  "Undo my changes": "",
+  "If the rig is already talking or playing": "",
+  "A camera nobody set up": "",
+  "In the words,": ""
+ }
+}

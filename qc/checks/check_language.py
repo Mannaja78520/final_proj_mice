@@ -48,6 +48,23 @@ def run(t):
     t.ok(sum(1 for k in en["strings"] if any("฀" <= c <= "๿" for c in k)) > 40,
          "English has entries for the Thai text the pages carry")
     t.ok(codes.count("en") == 1, "English is listed once", str(codes))
+    # Per-app packs (user 2026-12-09): an app's own texts live in apps/<id>/lang/<code>.json and
+    # are laid over the shared pack only on that app's pages, so an app folder carries its words.
+    from pathlib import Path as _P
+    for app_id, page in (("gacha", "/app/gacha/"), ("studio", "/studio/"), ("voice", "/app/voice/")):
+        mine = json.loads((_P(F.CODE) / "apps" / app_id / "lang" / "ja.json").read_text(encoding="utf-8"))["strings"]
+        key = next((k for k, v in mine.items() if v), None)
+        t.ok(key is not None, "%s keeps its own ja texts" % app_id)
+        on = json.loads(F.get(base + "/lang/ja.json?page=" + page)[1])["strings"]
+        off = json.loads(F.get(base + "/lang/ja.json")[1])["strings"]
+        t.ok(key and on.get(key) == mine[key], "%s page gets its texts" % app_id, str(key))
+        t.ok(key and key not in off, "the shared pack does not carry %s's texts" % app_id, str(key))
+    shared_th = json.loads((_P(F.CODE) / "shared/web/lang/th.json").read_text(encoding="utf-8"))["strings"]
+    dup = [a.name for a in (_P(F.CODE) / "apps").glob("*/lang") for k in
+           json.loads((a / "th.json").read_text(encoding="utf-8"))["strings"] if k in shared_th]
+    t.ok(not dup, "no text sits in both the shared pack and an app pack", str(dup[:3]))
+    t.ok(not (_P(F.CODE) / "apps/photobooth/lang").exists() and not (_P(F.CODE) / "apps/photobooth-apoe/lang").exists(),
+         "Photobooth keeps the shared packs (left out of the split)")
     # A new language is one file (docs/LANGUAGES.md, tools/lang.py): started empty it
     # is listed, valid, and changes nothing on the page until entries are filled.
     import shutil

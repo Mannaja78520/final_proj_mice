@@ -1,0 +1,28 @@
+{
+ "strings": {
+  "the face app that knows who is here": "ここにいる人を見分ける顔認識アプリ",
+  "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize はこのPCでMICEと一緒に動きます。カメラで誰かを見分け、ロボットがそれを追います。",
+  "Check it is running": "動いているか確認",
+  "Said once a day when this many people have come today (": "今日の来場者がこの人数に達したとき、1日1回言います（",
+  "Polite word before a name": "名前の前に付ける丁寧な言葉",
+  "Give this person a title": "この人に呼び名を付ける",
+  "What each source can report:": "各ソースが報告できること：",
+  "the person's name. Somebody it does not know has no name, so only {title} works there.": "その人の名前。知らない人には名前がないので、ここでは {title} だけが使えます。",
+  "Add a camera by name": "名前でカメラを追加",
+  "wait its turn": "順番を待つ",
+  "The face helper is not running on this PC, so the rig cannot follow Reconize yet.": "顔認識ヘルパーがこのPCで動いていないため、ロボットはまだReconizeに追従できません。",
+  "Greet people the face app sees": "顔認識アプリが見た人にあいさつする",
+  "skip this hello": "このあいさつをスキップ",
+  "Is the rig following it?": "ロボットは追従していますか？",
+  "today's count not known yet": "今日の数はまだ分かりません",
+  "When the face app sees somebody at a camera you set up, the rig says hello (or goodbye). Nothing is said until you turn it on.": "顔認識アプリが設定したカメラで人を見つけると、ロボットがあいさつ（またはお別れ）をします。オンにするまで何も言いません。",
+  "Titles for particular people": "特定の人への呼び名",
+  "becomes the polite word and": "は丁寧な言葉になり、",
+  "Greet the same person at most once every": "同じ人へのあいさつは最大でも",
+  "Somebody it does not know: once per camera every": "知らない人：カメラごとに",
+  "Undo my changes": "変更を元に戻す",
+  "If the rig is already talking or playing": "ロボットが話している、または再生中のとき",
+  "A camera nobody set up": "未設定のカメラ",
+  "In the words,": "語の中では、"
+ }
+}

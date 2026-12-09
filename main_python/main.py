@@ -118,6 +118,7 @@ import app_window                                          # noqa: E402
 import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+import lang_packs                                         # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
@@ -2373,6 +2374,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if name.startswith("help/"):
                 folder, name = folder / "help", name[len("help/"):]
             if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", name) and (folder / (name + ".json")).is_file():
+                if folder.name == "lang" and registry:
+                    # the open page's own app adds its texts (apps/<id>/lang/<code>.json)
+                    page = (urllib.parse.parse_qs(url.query).get("page") or [""])[0]
+                    body = lang_packs.merged(folder / (name + ".json"), registry.apps(), page, name)
+                    return self.send_bytes(body.encode("utf-8"), "application/json; charset=utf-8")
                 return self.send_bytes((folder / (name + ".json")).read_bytes(),
                                        "application/json; charset=utf-8")
             return self.send_err("no such language", 404)
