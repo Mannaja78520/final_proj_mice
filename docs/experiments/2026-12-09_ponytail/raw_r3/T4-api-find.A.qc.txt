@@ -1,0 +1,10 @@
+Web build ready: 6 output(s) updated
+[31mBROKEN CHECK[0m check_cam_lab: No module named 'numpy'
+[31mBROKEN CHECK[0m check_cam_liveness: No module named 'numpy'
+[31mBROKEN CHECK[0m check_cam_range_sim: No module named 'numpy'
+[31mBROKEN CHECK[0m check_face_openvino: No module named 'numpy'
+[31mBROKEN CHECK[0m check_face_ov_pipeline: No module named 'numpy'
+[31mBROKEN CHECK[0m check_friend_ov_lane: No module named 'numpy'
+[31mBROKEN CHECK[0m check_nong_sim: No module named 'numpy'
+[31mQC FAIL[0m  3 passed, 0 failed in 4.6s
+full log: qc\last_run.log

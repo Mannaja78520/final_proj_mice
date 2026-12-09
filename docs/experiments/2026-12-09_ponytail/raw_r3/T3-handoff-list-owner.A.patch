@@ -1,0 +1,53 @@
+diff --git a/tools/handoff.py b/tools/handoff.py
+index e855ae17..7820873a 100644
+--- a/tools/handoff.py
++++ b/tools/handoff.py
+@@ -1,6 +1,8 @@
+ """Open work for any AI: one file per task in handoff/tasks/ (see HANDOFF.md).
+ 
+     python tools/handoff.py list                 open tasks, owner, last update
++    python tools/handoff.py list --owner <text>  only tasks whose Owner contains <text> (case-insensitive);
++                                                 --owner free = no owner; skips the unmerged-branches list
+     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
+     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
+     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
+@@ -63,16 +65,25 @@ def task_path(name):
+     return TASKS / (name if name.endswith(".md") else name + ".md")
+ 
+ 
+-def cmd_list():
++def cmd_list(owner_filter=None):
+     files = sorted(TASKS.glob("*.md"))
++    shown = 0
+     for f in files:
+         text = f.read_text(encoding="utf-8")
+         meta = fields(text)
+         title = text.splitlines()[0].lstrip("# ").strip() if text else f.stem
+         owner = meta.get("Owner", "").strip() or "free"
++        if owner_filter is not None:
++            want = owner_filter.strip().lower()
++            if (want == "free") != (owner == "free") or (want != "free" and want not in owner.lower()):
++                continue
++        shown += 1
+         print("%-24s %-22s %-24s %s" % (f.stem, owner, meta.get("Updated", "").strip(), title))
+-    if not files:
+-        print("no open task files in handoff/tasks/")
++    if not shown:
++        print("no open task files in handoff/tasks/" if owner_filter is None
++              else "no task matches owner %r" % owner_filter)
++    if owner_filter is not None:
++        return   # a filtered view is about one owner; branches would be noise
+     # Branches carry their own task files until they merge; show them so nobody doubles up.
+     out = subprocess.run(["git", "branch", "-r", "--no-merged", "origin/main"], cwd=ROOT,
+                          capture_output=True, text=True)
+@@ -222,8 +233,8 @@ def main(argv):
+     if argv[0] in ("check", "claim", "renew", "release", "board"):
+         return lease_cmd(argv)
+     act, rest = argv[0], argv[1:]
+-    if act == "list" and not rest:
+-        cmd_list()
++    if act == "list" and (not rest or (len(rest) == 2 and rest[0] == "--owner")):
++        cmd_list(rest[1] if rest else None)
+     elif act == "new" and len(rest) == 2:
+         cmd_new(*rest)
+     elif act == "take" and len(rest) == 2:
