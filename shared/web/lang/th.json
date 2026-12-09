@@ -906,6 +906,10 @@
   "{} can only be started from the PC that runs MICE, or after signing in on the hub page.": "{} เปิดได้จากเครื่องที่รัน MICE หรือเข้าสู่ระบบที่หน้า Hub ก่อน",
   "{} opens on the PC that has its camera. Use that PC's screen.": "{} ใช้ได้บนจอของเครื่องที่ต่อกล้องเท่านั้น",
   "Reconize has been updated since MICE was tested with it. Everything keeps working as before; if greetings or counts stop, this is the first place to look.": "Reconize อัปเดตแล้วหลังจากที่ MICE ทดสอบไว้ ทุกอย่างยังใช้ได้เหมือนเดิม ถ้าการทักทายหรือการนับหยุด ให้ดูตรงนี้ก่อน",
-  "Lab Test": "ทดสอบในแล็บ"
+  "Lab Test": "ทดสอบในแล็บ",
+  "🧪 Lab Test": "🧪 ทดสอบในแล็บ",
+  "🎁 Prize machines": "🎁 ตู้จ่ายรางวัล",
+  "📺 TV Remote": "📺 รีโมททีวี",
+  "📷 Cameras": "📷 กล้อง"
  }
 }

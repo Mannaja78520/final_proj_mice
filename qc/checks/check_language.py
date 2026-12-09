@@ -63,6 +63,16 @@ def run(t):
     dup = [a.name for a in (_P(F.CODE) / "apps").glob("*/lang") for k in
            json.loads((a / "th.json").read_text(encoding="utf-8"))["strings"] if k in shared_th]
     t.ok(not dup, "no text sits in both the shared pack and an app pack", str(dup[:3]))
+    # the hub Home shows "<icon> <name>" of every app, so those texts must stay in the shared pack
+    # (found by the first full QC: "TV Remote" stayed English on Home in zh and ja)
+    import re as _re
+    tiles = set()
+    for man in (_P(F.CODE) / "apps").glob("*/app.json"):
+        d = json.loads(_re.sub(r"(?m)^\s*//.*$", "", man.read_text(encoding="utf-8")))
+        tiles |= {("%s %s" % (d.get("icon", ""), d.get("name", ""))).strip(), d.get("name", ""), d.get("blurb", "")}
+    leaked = [(a.parent.name, k) for a in (_P(F.CODE) / "apps").glob("*/lang/*.json")
+              for k in json.loads(a.read_text(encoding="utf-8"))["strings"] if k in tiles]
+    t.ok(not leaked, "an app's tile text (icon + name, blurb) stays in the shared pack", str(leaked[:3]))
     import subprocess as _sp, sys as _sys, tempfile
     sheet = _P(tempfile.mkdtemp()) / "g.csv"
     r = _sp.run([_sys.executable, str(_P(F.CODE) / "tools" / "lang.py"), "export", "gacha", str(sheet)],
@@ -98,5 +108,5 @@ def run(t):
         t.ok("/lang/help/" in js, "the Help page loads its own texts")
         t.ok("e.key === KEY" in js and "searchParams.set(\"lang\"" in js, "other tabs are told of a language change and partner links carry ?lang=")
     finally:
-        if pack.exists():
-            pack.unlink()
+        for stray in list(_P(F.CODE).glob("shared/web/lang/zz.json")) + list(_P(F.CODE).glob("apps/*/lang/zz.json")):
+            stray.unlink()          # tools/lang.py new makes an empty pack in every app too

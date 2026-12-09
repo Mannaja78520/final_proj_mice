@@ -1,6 +1,5 @@
 {
  "strings": {
-  "📷 Cameras": "📷 カメラ",
   "No camera chosen: open this from the Cameras page.": "カメラが選ばれていません。カメラのページから開いてください。",
   "reconnecting…": "再接続中…",
   "the camera is not answering — trying again…": "カメラが応答しません。再試行しています…",
