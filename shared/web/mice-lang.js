@@ -2,6 +2,8 @@
    must work, the next one has to be easy to add).
    HOW A LANGUAGE IS ADDED: one file shared/web/lang/<code>.json
      {"name": "ไทย", "strings": {"<the English text on the page>": "<its translation>"}}
+   An app keeps its own texts in apps/<id>/lang/<code>.json; the page sends its address
+   (?page=) and the hub lays that app's texts over the shared pack (main_python/lang_packs.py).
    Nothing else: the hub lists the folder (/lang/index.json) and this file builds
    the picker from it. A text with no entry stays English, so a half-done
    language never breaks a page. Plain ES2015 on purpose: Chrome 75 (Android TV).
@@ -139,7 +141,7 @@
       if (code === "off") return;     // QC: the page exactly as written
       // English is the source language, but a page may carry Thai text of its own
       // (lang/en.json, optional) that English must turn back into English.
-      get("/lang/" + encodeURIComponent(code) + ".json", function (f) {
+      get("/lang/" + encodeURIComponent(code) + ".json?page=" + encodeURIComponent(location.pathname), function (f) {
         if (!f || !f.strings) return;
         dict = f.strings;
         // Help is written in Thai: its texts come from a second file, only on the Help page.

@@ -16,6 +16,23 @@ file.** No code change, no rebuild of the pages.
    that browser. `MICE_LANG=<code>` (environment) sets which language a PC
    offers first (default `th`; `off` shows the pages exactly as written, used by QC).
 
+## One file per language per app
+
+`shared/web/lang/<code>.json` holds the hub pages (Home, Tools, Settings, Help) and shared
+parts. Every app keeps its own texts next to it, so an app folder carries its translations:
+`apps/<id>/lang/<code>.json` (`{"strings": {...}}`, no `name`). A page asks for
+`/lang/<code>.json?page=<its address>`; the hub lays that app's file over the shared one
+(`main_python/lang_packs.py`). A text used by two apps or by the hub stays in the shared pack.
+Photobooth is not split. The Help pages of each app are already per app (`apps/<id>/help`).
+
+- `python tools/lang.py list` shows every pack (shared and per app);
+  `python tools/lang.py missing ja gacha` lists one app's gaps (leave the app off for all).
+- `python tools/lang.py new fr "Français"` starts the shared pack and every app's pack, empty.
+- For a translator who prefers a spreadsheet: `python tools/lang.py export gacha` writes `gacha-translations.csv`
+  (one row per text, a column per language, opens in Excel); after editing, `python tools/lang.py import gacha gacha-translations.csv`
+  puts it back (empty cells change nothing). Reload the page to see it; no rebuild.
+- `python tools/lang_batch.py batch.json --app gacha` adds translations to one app's packs.
+
 Keys are the page's own text, exactly (spacing does not matter). The Thai
 texts pages carry are keys of `en.json`, so every pack can turn them too.
 Not covered: the friend's apps (Reconize, Photobooth, All-Jao), which have their own text.

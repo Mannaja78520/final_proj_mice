@@ -1,0 +1,28 @@
+{
+ "strings": {
+  "the face app that knows who is here": "แอปที่จำหน้าคนได้ว่าใครอยู่ตรงนี้",
+  "Reconize runs beside MICE on this PC. It watches the cameras and knows who is who; the rig follows it.": "Reconize ทำงานคู่กับ MICE บนเครื่องนี้ มันดูภาพจากกล้องแล้วรู้ว่าใครเป็นใคร หุ่นจะหันตามคนนั้น",
+  "Check it is running": "เช็กว่าเปิดอยู่ไหม",
+  "Said once a day when this many people have come today (": "พูดวันละครั้งเมื่อมีคนมาวันนี้ครบจำนวนนี้ (",
+  "Polite word before a name": "คำสุภาพหน้าชื่อ",
+  "Give this person a title": "ตั้งคำนำหน้าให้คนนี้",
+  "What each source can report:": "แต่ละแหล่งรายงานอะไรได้บ้าง:",
+  "the person's name. Somebody it does not know has no name, so only {title} works there.": "ชื่อของคนนั้น คนที่ไม่รู้จักไม่มีชื่อ จึงใช้ได้เฉพาะ {title} ตรงนี้",
+  "Add a camera by name": "เพิ่มกล้องตามชื่อ",
+  "wait its turn": "รอคิวของมัน",
+  "The face helper is not running on this PC, so the rig cannot follow Reconize yet.": "ตัวช่วยจดจำใบหน้าไม่ได้ทำงานบนเครื่องนี้ หุ่นจึงยังตาม Reconize ไม่ได้",
+  "Greet people the face app sees": "ทักทายคนที่แอปจดจำใบหน้าเห็น",
+  "skip this hello": "ข้ามการทักทายนี้",
+  "Is the rig following it?": "หุ่นกำลังตามอยู่หรือไม่?",
+  "today's count not known yet": "ยังไม่รู้จำนวนวันนี้",
+  "When the face app sees somebody at a camera you set up, the rig says hello (or goodbye). Nothing is said until you turn it on.": "เมื่อแอปจดจำใบหน้าเห็นคนที่กล้องที่คุณตั้งไว้ หุ่นจะทักทาย (หรือบอกลา) จะไม่พูดอะไรจนกว่าคุณจะเปิด",
+  "Titles for particular people": "คำนำหน้าสำหรับบางคน",
+  "becomes the polite word and": "กลายเป็นคำสุภาพ และ",
+  "Greet the same person at most once every": "ทักทายคนเดิมอย่างมากทุก",
+  "Somebody it does not know: once per camera every": "คนที่ไม่รู้จัก: ครั้งเดียวต่อกล้องทุก",
+  "Undo my changes": "เลิกการเปลี่ยนแปลงของฉัน",
+  "If the rig is already talking or playing": "ถ้าหุ่นกำลังพูดหรือเล่นอยู่",
+  "A camera nobody set up": "กล้องที่ยังไม่ได้ตั้งค่า",
+  "In the words,": "ในคำ,"
+ }
+}

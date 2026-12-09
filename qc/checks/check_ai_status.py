@@ -139,7 +139,9 @@ def check_words(t):
          [], "AI work uses designer-first wording")
     for lang, native in {"en": "[a-zA-Z]", "th": r"[฀-๿]",
                          "ja": r"[぀-ヿ]", "zh": r"[一-鿿]"}.items():
-        phrases = json.loads((F.CODE / "shared/web/lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"]
+        # the app's own words (apps/ai-status/lang) over the shared pack (the hub tile's words)
+        phrases = {**json.loads((F.CODE / "shared/web/lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"],
+                   **json.loads((app / "lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"]}
         t.ok(all(re.search(native, phrases.get(key, "")) for key in
                      ("AI work", "Loading AI work…", "No recent update", "Sign in to view AI work.")),
              f"{lang} has the AI work status words", lang)

@@ -134,7 +134,7 @@
      "checks": ["check_app_help", "check_rebrand", "check_hub_font"], "depends": ["shared-web"]},
 
     {"id": "shared-web", "summary": "One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (mice-ui.js; guide docs/web_style.md).",
-     "files": ["shared/", "tools/lang.py", "tools/lang_add.py", "tools/lang_batch.py", "tools/lang_scan/", "tools/make_dark_images.py", "tools/pack_images.py", "tools/help_texts.py", "docs/LANGUAGES.md"],
+     "files": ["shared/", "main_python/lang_packs.py", "tools/lang.py", "tools/lang_add.py", "tools/lang_batch.py", "tools/lang_scan/", "tools/make_dark_images.py", "tools/pack_images.py", "tools/help_texts.py", "docs/LANGUAGES.md"],
      "depends": []},
 
     {"id": "studio", "summary": "Nong Studio: pose editor, timeline, 3D monitor.",
@@ -245,7 +245,7 @@
      "depends": []},
 
     {"id": "agents", "summary": "Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files.",
-     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/git_guard.py", "tools/gemini_guard.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py",
+     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/git_guard.py", "tools/gemini_guard.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py", "tools/ai_advisor.py",
                "tools/local_panel.py", "tools/ai_brief.txt", "tools/next_batch.py",
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/", ".github/qc-requirements.txt", ".github/qc-requirements-vision.txt",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py",
