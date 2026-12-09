@@ -1,0 +1,53 @@
+diff --git a/qc/checks/check_memory.py b/qc/checks/check_memory.py
+index 2ba00748..eb8fd4ed 100644
+--- a/qc/checks/check_memory.py
++++ b/qc/checks/check_memory.py
+@@ -40,12 +40,26 @@ def run(t):
+         M.INDEX = Path(tmp) / "MEMORY.md"
+         M.cmd_add("ok-fact", "fine", "user", "plain text")
+         t.ok(not M.problems(), "a clean fact passes", "; ".join(M.problems()))
+-        M.cmd_add("leak", "bad", "user", "key sk-" + "a" * 30)
+-        t.ok(any("leak.md" in p for p in M.problems()), "a key-shaped string is refused", "secrets would reach the public repo")
+-        M.cmd_add("leak", "bad", "user", "mail someone@example.com")
+-        t.ok(any("leak.md" in p for p in M.problems()), "an e-mail address is refused", "personal data would reach the public repo")
+-        M.cmd_add("leak", "bad", "user", "x" * 5000)
+-        t.ok(any("bytes" in p for p in M.problems()), "an oversized fact is refused", "recall would truncate it")
++        before = (M.INDEX.read_bytes(), sorted(p.name for p in M.MEM.iterdir()))
++        for what, body, slug, desc in (
++                ("a key-shaped string", "key sk-" + "a" * 30, "leak", "bad"),
++                ("an e-mail address", "mail someone@example.com", "leak", "bad"),
++                ("a secret in the description", "x", "leak", "me a@example.com"),
++                ("an oversized fact", "x" * 5000, "leak", "bad")):
++            try:
++                M.cmd_add(slug, desc, "user", body)
++                refused = False
++            except SystemExit:
++                refused = True
++            t.ok(refused, "add refuses " + what, "it would be written and only `check` would notice")
++        t.ok(before == (M.INDEX.read_bytes(), sorted(p.name for p in M.MEM.iterdir())),
++             "a refused add writes nothing and leaves MEMORY.md alone", "a leak file or stale index remains")
++        # check itself must still catch a bad file that got in by hand.
++        (M.MEM / "leak.md").write_bytes(b"---\nname: leak\ndescription: d\nmetadata:\n  type: user\n---\n\nsk-" + b"a" * 30)
++        t.ok(any("leak.md" in p for p in M.problems()), "check still flags a hand-written key", "secrets would reach the public repo")
++        (M.MEM / "leak.md").write_bytes(b"---\nname: leak\ndescription: d\nmetadata:\n  type: user\n---\n\n" + b"x" * 5000)
++        t.ok(any("bytes" in p for p in M.problems()), "check still flags an oversized file", "recall would truncate it")
++        (M.MEM / "leak.md").unlink()
+ 
+     # stale: a path that does not exist is reported, one that does is not.
+     with tempfile.TemporaryDirectory() as tmp:
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..e5a0886f 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -65,6 +65,11 @@ def cmd_add(slug, desc, kind, body):
+     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) or kind not in TYPES:
+         sys.exit("slug: kebab-case; type: " + "|".join(TYPES))
+     text = "---\nname: %s\ndescription: %s\nmetadata:\n  type: %s\n---\n\n%s\n" % (slug, desc, kind, body)
++    # Same limits as `check`, enforced before anything is written.
++    if SECRET.search(text):
++        sys.exit("refused: looks like a key or an e-mail; the repo is public")
++    if len(text.encode("utf-8")) > MAX_BYTES:
++        sys.exit("refused: over %d bytes, split it" % MAX_BYTES)
+     MEM.mkdir(parents=True, exist_ok=True)
+     write(MEM / (slug + ".md"), text)
+     cmd_index()

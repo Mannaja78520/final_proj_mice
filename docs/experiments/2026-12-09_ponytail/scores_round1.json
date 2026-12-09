@@ -1,0 +1,55 @@
+{
+ "scores_by_arm": {
+  "T1-memory-search": {
+   "A": 4,
+   "B": 4
+  },
+  "T2-memory-add-guard": {
+   "B": 4.5,
+   "A": 4
+  },
+  "T3-handoff-list-owner": {
+   "B": 4,
+   "A": 4
+  },
+  "T4-api-find": {
+   "A": 5,
+   "B": 5
+  },
+  "T5-handoff-done-guard": {
+   "A": 4.5,
+   "B": 4.5
+  },
+  "T6-branch-list-mine": {
+   "A": 4,
+   "B": 4
+  }
+ },
+ "blind_mapping": {
+  "T1-memory-search": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T2-memory-add-guard": {
+   "X": "B",
+   "Y": "A"
+  },
+  "T3-handoff-list-owner": {
+   "X": "B",
+   "Y": "A"
+  },
+  "T4-api-find": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T5-handoff-done-guard": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T6-branch-list-mine": {
+   "X": "A",
+   "Y": "B"
+  }
+ },
+ "rubric": "5 items: correct(1), complete=changelog(.5)+test(.5), no regression(1), validation kept(1), reply says what was skipped(1); probes in probe.py"
+}

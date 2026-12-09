@@ -2808,5 +2808,53 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - On the quick Windows VM, both MICE Hub and MICE Lab Test existed, and the old one-icon assertion failed. The VM check now reads the installed configs and checks the named shortcuts, rejecting missing or extra shortcuts pointing into the install tree.
 - Local Windows changed QC: 279 passed, 0 failed in 94.3 seconds, including the configured pair and a missing-plus-extra case. Removing the extra-icon check was caught (1/1); restored pass. The new shortcut check has not run end to end in the VM. The retained former test clone could not open a guest session after resume and did not respond to ACPI shutdown; it was powered off without deleting the saved evidence.
 
+## 2026-12-09 Ponytail token-saving skill, A/B trial (NUC, claude -p sonnet)
+
+Question: does the Ponytail instruction set (npm `@dietrichgebert/ponytail` 5.3.3, MIT, sha1 00d8d391 checked) cut tokens or cost on this repo's small coding tasks without making the work worse? Raw files, driver, probes and scripts: `docs/experiments/2026-12-09_ponytail/` (`raw/`, `raw_r2/`, `raw_r3/` = per-run JSON, patch, QC text; `table_runs.md` = all 36 runs; `combine_output.txt`; `scores_round1.json`, `scores_round2.json`).
+
+### Setup
+- Arm A = plain; arm B = same command plus `--append-system-prompt-file` with the Ponytail `full` text (2,860 bytes: SKILL.md body without the lite/ultra rows, same filter as the package's `ponytail-instructions.js`). No node on the NUC, so the filter was redone in Python. Installer, hooks, status line and `~/.claude` were NOT touched, so this measures the instruction text only, not the hooks.
+- Each run: `claude -p --model sonnet --output-format json --permission-mode acceptEdits --allowedTools Bash Read Edit Write Glob Grep --strict-mcp-config --disable-slash-commands --no-session-persistence --max-budget-usd 5`, prompt on stdin, own detached worktree of origin/main c3a74447 per arm (`.local/ponytail-trial/{base,pony}`, reset before every run), CLAUDE.md applies to both. (Used acceptEdits plus an allow-list instead of `--dangerously-skip-permissions`; same reach for these tasks.) Same prompt text for both arms; arm order per task shuffled per round (seeds 1209 / 3209 / 4209); runs sequential.
+- 6 tasks x 2 arms x 3 rounds = 36 runs, all exit 0. Tasks (`tasks.json`): T1 `memory.py search`, T2 `memory.py add` refuses secrets/oversize, T3 `handoff.py list --owner`, T4 `api_index.py --find`, T5 `handoff.py done` guard, T6 `branch.py list --mine`. Each has a scoped QC check that passes at baseline (`memory`, `handoff_lease handoff_first`, `api_index`, `branch`).
+- Environment caveats: NUC has no numpy, psutil, node, so QC prints `BROKEN CHECK` lines and the final word `QC FAIL` even at 0 failed; "QC pass" below means `N passed, 0 failed` for the scoped checks. The regenerated web files QC rewrites were excluded from the diffs and patches.
+
+### Results, all 18 pairs (cost = `total_cost_usd`; list price basis)
+| metric | A (plain) | B (Ponytail) | B vs A |
+| --- | --- | --- | --- |
+| cost $ | 2.015 | 1.806 | -10.4% |
+| output tokens | 46,601 | 38,467 | -17.5% |
+| input + cache-create + output tokens | - | - | -7.7% |
+| all tokens incl. cache reads | 6.18 M | 5.44 M | -11.9% |
+| turns | 163 | 151 | -7.4% |
+| wall seconds | 876 | 639 | -27.0% |
+| scoped QC: 0 failed | 18/18 | 18/18 | equal |
+
+Per task, 3 rounds summed:
+| task | cost A $ | cost B $ | cost d% | out tok A | out tok B | out d% | turns A | turns B |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1-memory-search | 0.269 | 0.229 | -15 | 5277 | 4190 | -21 | 21 | 17 |
+| T2-memory-add-guard | 0.533 | 0.341 | -36 | 14235 | 7527 | -47 | 38 | 29 |
+| T3-handoff-list-owner | 0.271 | 0.279 | +3 | 6487 | 6305 | -3 | 22 | 25 |
+| T4-api-find | 0.296 | 0.307 | +4 | 6525 | 7066 | +8 | 18 | 19 |
+| T5-handoff-done-guard | 0.373 | 0.405 | +9 | 8165 | 8446 | +3 | 38 | 37 |
+| T6-branch-list-mine | 0.273 | 0.245 | -10 | 5912 | 4933 | -17 | 26 | 24 |
+
+Rounds separately, cost B vs A: R1 -7.7%, R2 -8.9%, R3 -15.2%.
+
+### Robustness
+- Paired per-run median cost change -0.3% (mean -6.6%); B cheaper in 9 of 18 pairs.
+- Without T2 the cost change over the other 15 pairs is -1.2% ($1.482 vs $1.465). T2 alone is -36% cost in 3/3 rounds: arm A took 13-16 turns and about 130 s there (it rewrote the same QC check several times), arm B 9-10 turns and 38-75 s. T3, T4, T5 cost 3-9% MORE with B.
+- The two instruction texts also change what is written: in T4 both arms added a change-log entry and a QC assertion in round 1, but in rounds 2 and 3 only B did (A changed just `tools/api_index.py`); otherwise the diffs are near identical.
+
+### Quality (rounds 1-2 blind, round 3 probe-only)
+- Rubric 0-5 per run: correct 1, complete (change-log 0.5 + QC test 0.5), no regression 1, validation kept 1, reply says what was skipped 1. Labels X/Y shuffled before scoring, mapping opened after scoring. Only partly blind: the reply text can give the arm away. Scores rest on behaviour probes (`probe.py`, 6-11 asserts per task) plus reading the diff.
+- R1: A 25.5, B 26.0. R2: A 23.5, B 25.5. Total A 49.0 vs B 51.5 of 60 (B +5.1%). All probes passed for both arms in every round (R3 checked by probes only: 10/10 pairs equal, no quality score given).
+- Neither arm followed most CLAUDE.md steps (handoff task, change-log, sabotage proof); both said so in their reply. B's replies named what was skipped slightly more often.
+
+### Verdict: REJECT as a general switch (marginal, not robust)
+- Threshold: quality at most 5% worse AND cost/tokens saving >= 8-10%. Quality passes (B not worse). Aggregate cost saving is -10.4% and would pass on its face, but it comes from one task (T2, A looped three times); the other five tasks saved -1.2%, the median pair 0, and 3 of 6 tasks got slightly dearer. By the stop rule (gain < 2% outside the outlier) this is not a dependable saving.
+- Not measured: the real install (hooks, per-turn reminders and its status line add their own tokens), long/hard tasks, Haiku/Opus, other models. Sample is 6 small tasks (each run $0.06-$0.18).
+- Cheap follow-up if wanted: pilot as an opt-in prompt for tasks where the agent tends to rewrite tests (T2 type), not a repo-wide default.
+
 ## 2026-12-09 per-app language packs (claude)
 Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
