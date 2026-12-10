@@ -1,6 +1,10 @@
 # Gemini: language parity per app (th/en/zh/ja)
 
-Owner: claude-dispatch (dispatches Gemini, light tier)
+Owner: gemini:gemini-lang-parity-1210
+Updated: 2026-12-11 03:21 +0700
+Status: doing
+Lease-until: 2026-12-11 04:06 +0700
+Conversation: gemini-lang-parity-1210
 Queue: manual. Tier: simple.
 
 ## Doing now
