@@ -1,0 +1,374 @@
+"""Live status of every repo and task, read fresh from git and GitHub each run (user 2026-12-10).
+
+Why: several AIs with different memories reported stale status. A stored board is
+already old when the next AI reads it, and a task file in one checkout does not
+show a lease written on another branch. So nothing here is saved: each run
+fetches git, reads every task file from every unmerged branch and worktree, and
+asks GitHub once for all repos (PRs, CI, labels).
+
+Which repos: config/board_repos.json plus the ones other configs already name
+(split apps, friend apps). Add one: `python tools/handoff.py board add owner/name`.
+`render` is pure (data in, text out) so QC can play it without a network.
+"""
+import concurrent.futures
+import datetime
+import json
+import pathlib
+import re
+import subprocess
+
+import handoff_lease as L
+import registry
+
+CONFIG = "config/board_repos.json"
+BRANCH_DAYS = 14        # older unmerged branches are history, not live work
+RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
+RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
+REQUIRED = ("quick-qc", "full-qc")      # .github/workflows/auto-merge.yml merges only on these
+OLDEST = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
+
+
+def run(cmd, cwd, stdin=None):
+    """(return code, stdout, stderr); a missing program or a hang is a failure, never a crash."""
+    try:
+        p = subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, "", str(e)
+    return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
+
+
+# ---- repo list -----------------------------------------------------------
+
+def slug(text):
+    """'https://github.com/a/b.git' or 'a/b' -> 'a/b', else None."""
+    m = re.match(r"^(?:.*github\.com[:/])?([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", (text or "").strip())
+    return "%s/%s" % m.groups() if m else None
+
+
+def repo_config(root):
+    cfg = registry.load(pathlib.Path(root) / CONFIG, {})
+    return {"main": cfg.get("main", ""), "repos": list(cfg.get("repos", [])), "skip": list(cfg.get("skip", []))}
+
+
+def repo_list(root):
+    """Main repo first, then split apps, friend apps and the hand-added ones; one entry each."""
+    cfg = repo_config(root)
+    split = registry.load(pathlib.Path(root) / "config" / "split_apps.json", {})
+    install = registry.load(pathlib.Path(root) / "config" / "install.json", {})
+    found = [cfg["main"]]
+    found += ["%s/%s" % (split.get("owner", ""), a.get("repo", "")) for a in split.get("apps", {}).values()]
+    found += [a.get("repo", "") for a in install.get("friendApps", [])]
+    skip = {s.lower() for s in cfg["skip"]}
+    out, seen = [], set()
+    for s in map(slug, found + cfg["repos"]):
+        if s and s.lower() not in seen and s.lower() not in skip:
+            seen.add(s.lower())
+            out.append(s)
+    return out
+
+
+def edit_repos(root, name, remove=False):
+    """Add or remove one repo in the config, keeping its comment header."""
+    s = slug(name)
+    if not s:
+        raise ValueError("not a GitHub repo: %r (use owner/name or its URL)" % name)
+    path = pathlib.Path(root) / CONFIG
+    cfg = repo_config(root)
+    cfg["repos"] = [r for r in cfg["repos"] if r.lower() != s.lower()]
+    cfg["skip"] = [r for r in cfg["skip"] if r.lower() != s.lower()]
+    cfg["skip" if remove else "repos"].append(s)
+    head = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        if not line.startswith("//"):
+            break
+        head.append(line)
+    path.write_bytes(("\n".join(head + [json.dumps(cfg, indent=2)]) + "\n").encode("utf-8"))
+    return s
+
+
+# ---- GitHub (one query for every repo) -----------------------------------
+
+_CHECKS = ("statusCheckRollup { contexts(first: 40) { nodes { __typename "
+           "... on CheckRun { name status conclusion } ... on StatusContext { context state } } } }")
+_REPO = """r%d: repository(owner: "%s", name: "%s") {
+  defaultBranchRef { name target { ... on Commit { oid committedDate messageHeadline """ + _CHECKS + """ } } }
+  open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
+    number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
+    commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefOid } }
+  refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
+    name target { ... on Commit { committedDate } } } }
+}"""
+
+
+def ci_state(commit, required=()):
+    """('RED'|'RUNNING'|'GREEN'|'NONE'|'PARTIAL', names) for one commit node."""
+    nodes = (((commit or {}).get("statusCheckRollup") or {}).get("contexts") or {}).get("nodes") or []
+    red, busy, names = [], [], set()
+    for n in nodes:
+        name = n.get("name") or n.get("context") or "?"
+        result = n.get("conclusion") or n.get("state") or ""
+        names.add(name)
+        if result in RED:
+            red.append(name)
+        elif not result or result in ("PENDING", "EXPECTED"):
+            busy.append(name)
+    if red:
+        return "RED", sorted(red)
+    if busy:
+        return "RUNNING", sorted(busy)
+    if not nodes:
+        return "NONE", []
+    missing = [r for r in required if r not in names]
+    return ("PARTIAL", missing) if missing else ("GREEN", [])
+
+
+def github(root, repos):
+    """({slug: data or None}, error text). None = not found or no access."""
+    parts = []
+    for i, s in enumerate(repos):
+        owner, name = s.split("/")
+        parts.append(_REPO % (i, owner, name, 100 if i == 0 else 1))
+    rc, out, err = run(["gh", "api", "graphql", "-F", "query=@-"], root, ("query {\n%s\n}" % "\n".join(parts)).encode())
+    try:
+        data = json.loads(out).get("data")
+    except ValueError:
+        data = None
+    if not data:
+        return {}, (err.strip().splitlines() or ["gh gave no answer (rc %s)" % rc])[0][:160]
+    return {s: data.get("r%d" % i) for i, s in enumerate(repos)}, ""
+
+
+# ---- local git: task copies across branches and worktrees ----------------
+
+def _updated(text):
+    return L.parse_stamp(L.fields(text).get("Updated", ""))
+
+
+def _blobs(root, specs):
+    """{spec: text} for many 'ref:path' in one git process."""
+    if not specs:
+        return {}
+    try:
+        p = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input="\n".join(specs).encode() + b"\n",
+                           capture_output=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    out, raw, i = {}, p.stdout, 0
+    for spec in specs:
+        end = raw.find(b"\n", i)
+        if end < 0:
+            break
+        head = raw[i:end].split()
+        i = end + 1
+        if len(head) == 3 and head[1] == b"blob":
+            size = int(head[2])
+            out[spec] = raw[i:i + size].decode("utf-8", "replace")
+            i += size + 1
+    return out
+
+
+def fetch(root):
+    rc, _, err = run(["git", "fetch", "--prune", "--quiet", "origin"], root)
+    return "" if rc == 0 else (err.strip().splitlines() or ["git fetch failed"])[0][:160]
+
+
+def refs(root, now, merged_heads=()):
+    """Unmerged local and remote branches with recent commits: [(ref, name, sha, time, local)]."""
+    _, out, _ = run(["git", "for-each-ref", "--no-merged", "origin/main",
+                     "--format=%(refname)%09%(objectname)%09%(committerdate:unix)", "refs/heads", "refs/remotes/origin"], root)
+    found = []
+    for line in out.splitlines():
+        ref, sha, when = line.split("\t")
+        local = ref.startswith("refs/heads/")
+        name = ref[len("refs/heads/"):] if local else ref[len("refs/remotes/origin/"):]
+        if sha in merged_heads or now.timestamp() - int(when) > BRANCH_DAYS * 86400:
+            continue
+        found.append((ref, name, sha, int(when), local))
+    return found
+
+
+def task_copies(root, now, branches):
+    """{task name: [{text, source, branch}]} from origin/main, each branch that changed it, and every checkout."""
+    root = pathlib.Path(root)
+    wanted = []                                                   # (spec, task, source, branch, commit time)
+    _, out, _ = run(["git", "ls-tree", "--name-only", "origin/main", "handoff/tasks/"], root)
+    on_main = [p for p in out.splitlines() if p.endswith(".md")]
+    wanted += [("origin/main:" + p, pathlib.Path(p).stem, "main", "", 0) for p in on_main]
+
+    def changed(b):
+        _, out, _ = run(["git", "diff", "--name-only", "--diff-filter=AM", "origin/main...%s" % b[0], "--", "handoff/tasks"], root)
+        return b, [p for p in out.splitlines() if p.endswith(".md")]
+
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for (ref, name, _, when, local), paths in pool.map(changed, branches):
+            wanted += [("%s:%s" % (ref, p), pathlib.Path(p).stem, ("local " if local else "") + name, name, when) for p in paths]
+    texts = _blobs(root, [w[0] for w in wanted])
+    # A task deleted on main is finished; a branch copy older than the deletion must not bring it back.
+    _, out, _ = run(["git", "log", "origin/main", "--since=%d.days" % (BRANCH_DAYS * 2), "--diff-filter=D",
+                     "--format=@%ct", "--name-only", "--", "handoff/tasks"], root)
+    gone, when = {}, 0
+    for line in out.splitlines():
+        if line.startswith("@"):
+            when = int(line[1:])
+        elif line and line not in on_main:
+            gone.setdefault(pathlib.Path(line).stem, when)
+    copies = {}
+    for spec, task, source, branch, when in wanted:
+        if spec in texts and not (task in gone and gone[task] >= when):
+            copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
+    # Checkouts: a lease claimed but not committed or pushed yet is only visible here.
+    _, out, _ = run(["git", "worktree", "list", "--porcelain"], root)
+    trees = [pathlib.Path(l[len("worktree "):]) for l in out.splitlines() if l.startswith("worktree ")] or [root]
+    for tree in trees:
+        for f in (tree / "handoff" / "tasks").glob("*.md"):
+            try:
+                if now.timestamp() - f.stat().st_mtime > 86400:
+                    continue
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            mine = tree.resolve() == root.resolve()
+            if mine or L.Task(f.stem, text).live(now):
+                copies.setdefault(f.stem, []).append({"text": text, "source": "checkout " + tree.name, "branch": ""})
+    return copies
+
+
+def newest(copies):
+    return max(copies, key=lambda c: _updated(c["text"]) or OLDEST)
+
+
+def live_copies(name, copies, now):
+    """{owner: copy} holding a live lease now. A newer copy that released the task cancels an older lease."""
+    freed = max([_updated(c["text"]) or OLDEST for c in copies if not L.Task(name, c["text"]).owner], default=OLDEST)
+    out = {}
+    for c in sorted(copies, key=lambda c: _updated(c["text"]) or OLDEST):
+        task = L.Task(name, c["text"])
+        if task.live(now) and task.status != "done" and (_updated(c["text"]) or OLDEST) >= freed:
+            out[task.owner] = c
+    return out
+
+
+def truth(root, name, agent, now):
+    """The task text `check` / `claim` must judge: another AI's live lease from anywhere, else the newest copy."""
+    fetch(root)
+    copies = task_copies(root, now, refs(root, now)).get(name)
+    if not copies:
+        return None
+    others = [c for owner, c in live_copies(name, copies, now).items() if owner != agent]
+    return (others[0] if others else newest(copies))["text"]
+
+
+# ---- collect and render --------------------------------------------------
+
+def collect(root, now):
+    repos = repo_list(root)
+    data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    data["github"], data["github_error"] = github(root, repos)
+    main = data["github"].get(repos[0]) if repos else None
+    merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
+    branches = refs(root, now, merged)
+    data["copies"] = task_copies(root, now, branches)
+    data["unpushed"] = []
+    for ref, name, _, when, local in branches:
+        if local and now.timestamp() - when <= RECENT_DAYS * 86400:
+            _, out, _ = run(["git", "rev-list", "--count", ref, "--not", "--remotes=origin"], root)
+            if out.strip() not in ("", "0"):
+                data["unpushed"].append((name, int(out)))
+    return data
+
+
+def _age(iso, now):
+    try:
+        then = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return "?"
+    minutes = int((now - then).total_seconds() // 60)
+    if minutes < 90:
+        return "%dm" % max(minutes, 0)
+    return "%dh" % (minutes // 60) if minutes < 48 * 60 else "%dd" % (minutes // 1440)
+
+
+def _ci_text(state, names):
+    return "CI %s%s" % (state, " (%s)" % ", ".join(names[:3]) if names else "")
+
+
+def render(data, show_all=False):
+    now, repos = data["now"], data["repos"]
+    problems, working, prs, summary, idle = [], [], [], [], []
+    tasks = {}                      # name -> (Task, copy)
+    by_branch = {}
+    for name, copies in sorted(data["copies"].items()):
+        live = live_copies(name, copies, now)
+        copy = list(live.values())[-1] if live else newest(copies)
+        task = L.Task(name, copy["text"])
+        tasks[name] = (task, copy)
+        if len(live) > 1:
+            problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
+        for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
+            by_branch.setdefault(branch, []).append(name)
+        row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
+        end = task.lease_end()
+        if live:
+            working.append(row)
+        elif task.lost(now) and (now - end.astimezone()).days < RECENT_DAYS:
+            problems.append("STALE lease, task %s: %s stopped, lease ended %s" % (name, task.owner, task.f.get("Lease-until")))
+        else:
+            idle.append(row)
+    for i, repo in enumerate(repos):
+        info = data["github"].get(repo)
+        short = repo.split("/")[1]
+        if info is None:
+            summary.append("%s | %s" % (repo, "NOT READ" if data["github_error"] else "not found or no access"))
+            continue
+        head = (info.get("defaultBranchRef") or {})
+        commit = head.get("target") or {}
+        state, names = ci_state(commit)
+        open_prs = (info.get("open") or {}).get("nodes", [])
+        heads = {p["headRefName"] for p in open_prs} | {head.get("name")}
+        loose = [r["name"] for r in (info.get("refs") or {}).get("nodes", [])
+                 if r["name"] not in heads and _age((r.get("target") or {}).get("committedDate"), now).endswith(("m", "h"))]
+        summary.append("%s | %s %s %s ago %s | %s | open PRs %d%s" % (
+            repo, head.get("name", "-"), (commit.get("oid") or "-")[:8], _age(commit.get("committedDate"), now),
+            (commit.get("messageHeadline") or "")[:50], _ci_text(state, names), len(open_prs),
+            " | pushed, no PR: " + ", ".join(loose[:4]) if loose else ""))
+        for p in open_prs:
+            commits = (p.get("commits") or {}).get("nodes") or [{}]
+            state, names = ci_state(commits[-1].get("commit"), REQUIRED if i == 0 else ())
+            labels = [l["name"] for l in (p.get("labels") or {}).get("nodes", [])]
+            ref = "%s PR %d" % (short, p["number"])
+            flags = [state] if state != "GREEN" else []
+            if p.get("isDraft"):
+                flags.append("draft")
+            if p.get("mergeable") == "CONFLICTING":
+                flags.append("conflict")
+            owners = []
+            for name in by_branch.get(p["headRefName"], []) if i == 0 else []:
+                task = tasks[name][0]
+                owners.append("%s (%s)" % (name, task.owner if task.live(now) else "no live lease"))
+            prs.append("%s | %s | %s | %s | updated %s ago | %s | %s%s" % (
+                ref, p["headRefName"], p["headRefOid"][:8], _ci_text(state, names), _age(p.get("updatedAt"), now),
+                ",".join(labels) or "no label", p["title"][:60], " | task " + "; ".join(owners) if owners else ""))
+            if "auto-merge" in labels and state == "RED":
+                problems.append("RULE %s: label auto-merge on red CI (%s)" % (ref, ", ".join(names[:3])))
+            if "auto-merge" in labels and p.get("mergeable") == "CONFLICTING":
+                problems.append("STUCK %s: label auto-merge but it conflicts with main" % ref)
+            if "auto-merge" in labels and state in ("NONE", "PARTIAL") and _age(p.get("updatedAt"), now).endswith("d"):
+                problems.append("STUCK %s: label auto-merge but required checks never ran" % ref)
+            if i == 0 and not owners:
+                problems.append("RULE %s (%s): no task file in handoff/tasks/" % (ref, p["headRefName"]))
+    for name, count in data["unpushed"]:
+        problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
+    out = ["LIVE BOARD %s (read now, saved nowhere)" % L.stamp(now)]
+    if data["fetch_error"]:
+        out.append("WARNING git fetch failed (%s): branch data may be OLD" % data["fetch_error"])
+    if data["github_error"]:
+        out.append("WARNING GitHub not read (%s): do NOT report any PR or CI status" % data["github_error"])
+    for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
+                        ("OPEN PRS", prs), ("REPOS", summary)):
+        out.append("\n== %s (%d)" % (title, len(rows)))
+        out += rows or ["none"]
+    out.append("\n== IDLE: %d unfinished tasks with no live lease%s" % (len(idle), "" if show_all else " (--all lists them)"))
+    if show_all:
+        out += idle
+    return "\n".join(out)

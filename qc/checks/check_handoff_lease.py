@@ -2,7 +2,7 @@
 
 The real incident: Claude resumed after a usage limit with stale memory and redid, then overwrote, what Codex had finished
 in between. Now the task file carries Owner / Lease-until / Status / Conversation / Last commit, `handoff.py check` is the
-first thing any AI runs on 'continue', and the board in HANDOFF.md is generated from the task files (tools/handoff_lease.py).
+first thing any AI runs on 'continue', and board rows come from the task files (tools/handoff_lease.py).
 This check plays the exact scenario with a movable clock: AI-A owns, its lease runs out, AI-B takes over and commits, AI-A comes
 back with the old head in mind: it must be told HANDS_OFF while B's lease is live and NEWER_HEAD once B let go, never CLAIM or CONTINUE.
 """
@@ -67,12 +67,6 @@ def _board(t, L, t0, mins):
     t.ok(L.board_line(live, mins(5)).startswith("WORKING | live | codex:AAA (gpt, codex 019a)"), "a live lease is WORKING and names owner, vendor, conversation", L.board_line(live, mins(5)))
     t.ok(L.board_line(fin, now, verified=False).startswith("UNFINISHED"), "done without a commit on origin is not DONE on the board", "")
     t.ok(len(L.board_line(L.Task("x", BASE.replace("first step", "z" * 200)), now).split(" | ")[-1]) <= 80, "next step is cut to 80 characters", "")
-    text = "# HANDOFF\n\nintro\n"
-    once = L.put_board(text, L.board([live], mins(5)))
-    twice = L.put_board(once, L.board([free], mins(5)))
-    t.ok(once.count(L.BOARD_START) == 1 and twice.count(L.BOARD_START) == 1 and "WORKING | live" not in twice and "UNFINISHED | free" in twice,
-         "the board block is replaced in place, never duplicated, never hand-edited", "")
-
 
 def _cli(t, handoff):
     tmp = Path(tempfile.mkdtemp(prefix="qc_lease_"))

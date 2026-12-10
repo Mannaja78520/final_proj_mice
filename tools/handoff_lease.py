@@ -14,8 +14,8 @@ RESUME RULE (any AI, on 'continue' or after a limit), `python tools/handoff.py c
   other AI, live  -> HANDS OFF, pick other work
   newer head      -> the branch moved since you last looked: re-read it, never reset / force / overwrite, continue from the new head
   expired / free  -> claim it first (commit + push the Owner line; a failed push = lost the race, back off), then edit
-The BOARD in HANDOFF.md (between the markers) is generated from the task files by `python tools/handoff.py board`,
-never edited by hand; every AI reads only that board first and opens a task file only for the task it claims.
+No board is stored in the repo (a stored one is stale): `python tools/handoff.py board` reads it live
+(tools/handoff_live.py). `board()` here only formats task rows for the PC watcher's private log.
 Standard library only; the pure parts take `now` and `git` as arguments so QC can play the whole scenario.
 """
 import datetime
@@ -30,7 +30,7 @@ FIELD = re.compile(r"^([A-Z][A-Za-z -]*):[ \t]*(.*)$", re.M)
 
 
 RULE = """## Status board
-LEASES (user 2026-12-02, all AIs; tools/handoff_lease.py): read ONLY this board first, open only the task you claim.
+LEASES (user 2026-12-02, all AIs; tools/handoff_lease.py): run `python tools/handoff.py board` for the live board.
 On every resume or 'continue' run: python tools/handoff.py check <task> --agent <you> --seen <sha>
   STOP (done) | HANDS_OFF (another AI's live lease) | NEWER_HEAD (git fetch, continue from the new head, never reset, force or overwrite)
   | CLAIM (python tools/handoff.py claim <task> --agent <you> --conversation <id> --push first). Then renew at every step, release [--done] at the end.
@@ -153,11 +153,3 @@ def board(tasks, now, verify=None):
     rows.sort(key=lambda r: (order.get(r.split(" | ", 1)[0], 9), r))
     return "%s\n%s\nTAG | task | owner AI (vendor, conversation) | lease until | last commit | next step\n%s\n%s" % (
         BOARD_START, RULE, "\n".join(rows) or "(no open tasks)", BOARD_END)
-
-
-def put_board(handoff_text, block):
-    """HANDOFF.md with the board block replaced (or inserted under the title when it has none)."""
-    if BOARD_START in handoff_text:
-        return re.sub(re.escape(BOARD_START) + r".*?" + re.escape(BOARD_END), lambda m: block, handoff_text, count=1, flags=re.S)
-    head, _, rest = handoff_text.partition("\n")
-    return head + "\n\n## Status board (read this first, then open only the task you claim)\n\n" + block + "\n" + rest
