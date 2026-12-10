@@ -24,5 +24,12 @@ Starts after handoff/tasks/ai-failover-1210.md is merged.
 6. Measure tokens before and after on past tasks (max 3 rounds, stop if the gain is under 2%), record in
    docs/experiments/experiment-records.md.
 
+User 2026-12-10, agreed additions:
+- Item 3 also uses time to reset: a window that resets soon = park the work and take it back after the reset; move it
+  only when the reset is far or the weekly window is empty. Give short jobs to an AI whose quota is about to expire
+  unused. WIP commit per step, so a parked job loses nothing.
+- Item 2 works like HR in a company: triage picks the category; the worker may send the task back with a reason
+  (a re-route command), once; a second miss goes to a stronger AI. The board logs each re-route.
+
 ## Next
 1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
