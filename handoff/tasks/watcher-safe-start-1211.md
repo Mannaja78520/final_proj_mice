@@ -1,10 +1,10 @@
 # Watcher must not wake finished or held tasks on its first start
 
-Owner: gemini:safestart-1211
+Owner:
 Conversation: 211d55be-dc22-45cd-b927-275aac76deca
-Lease-until: 2026-12-11 01:11 +0700
-Status: doing
-Updated: 2026-12-11 00:26 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 00:39 +0700
 Branch: claude/watcher-safe-start-1211
 Last commit: -
 Plan: -
