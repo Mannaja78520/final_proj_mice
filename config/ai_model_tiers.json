@@ -3,7 +3,7 @@
     "default_tier": "simple",
     "tiers": {
       "simple": {
-        "model": "gpt-6.1-terra",
+        "model": "gpt-6-luna",
         "effort": "low",
         "alt_effort": "medium",
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
