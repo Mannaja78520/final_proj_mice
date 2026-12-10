@@ -244,7 +244,7 @@
       return Visitor._on;
     }
     static _read() {
-      const key = "mice.visitor";
+      const key = "MICE.visitor";
       let kept = false;
       try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
       let on = new URLSearchParams(location.search || "").get("from") === "guest";

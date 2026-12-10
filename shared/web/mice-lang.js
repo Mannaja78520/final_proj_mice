@@ -7,10 +7,10 @@
    Nothing else: the hub lists the folder (/lang/index.json) and this file builds
    the picker from it. A text with no entry stays English, so a half-done
    language never breaks a page. Plain ES2015 on purpose: Chrome 75 (Android TV).
-   The pick is kept in this browser (localStorage "mice.lang"); Thai is the
+   The pick is kept in this browser (localStorage "MICE.lang"); Thai is the
    default; changing it reloads the page, which keeps this file simple. */
 (function () {
-  var KEY = "mice.lang", DEFAULT = "th", SOURCE = "en";
+  var KEY = "MICE.lang", DEFAULT = "th", SOURCE = "en";
   var ATTRS = ["placeholder", "title", "aria-label", "alt"];   // alt: drawn icons and QR codes (2026-11-23)
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var dict = null;
@@ -18,7 +18,7 @@
 
   var fallback = DEFAULT;   // the hub's own default (index.json), until a person picks
   function current() {
-    try { return localStorage.getItem(KEY) || fallback; } catch (e) { return fallback; }
+    try { return (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || fallback; } catch (e) { return fallback; }
   }
   function lookup(text) {
     var t = text.replace(/\s+/g, " ").trim();

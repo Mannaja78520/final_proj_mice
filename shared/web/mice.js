@@ -14,8 +14,20 @@
  * command and servo registries already keep. A list in this file would be a
  * second place to update, and second places do not get updated.
  */
+// MICE rename (2026-12-10): browser settings saved under the old lowercase names
+// (mice.lang, mice_theme, mice.pw.snooze.<user> ...) are copied once to the MICE
+// names before anything reads them. The old keys stay, so an older page still works.
+(function () {
+  ["localStorage", "sessionStorage"].forEach(function (kind) {
+    try {
+      var s = window[kind], old = [];
+      for (var i = 0; i < s.length; i++) if (/^mice[._]/.test(s.key(i))) old.push(s.key(i));
+      old.forEach(function (k) { var n = "MICE" + k.slice(4); if (s.getItem(n) === null) s.setItem(n, s.getItem(k)); });
+    } catch (e) { /* storage blocked: nothing to move */ }
+  });
+})();
 class MICEThemeManager {
-  constructor(storageKey = "mice_theme") {
+  constructor(storageKey = "MICE_theme") {
     this.key = storageKey;
     this._listeners = new Set();
     this.init();

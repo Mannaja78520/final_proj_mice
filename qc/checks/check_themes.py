@@ -130,7 +130,7 @@ setTimeout(async function(){
     await new Promise(function(r){ setTimeout(r, 300); });
     var after = getComputedStyle(d.body).backgroundColor;
     var attr = d.documentElement.getAttribute('data-theme') || 'none';
-    var saved = w.localStorage.getItem('mice_theme') || 'none';
+    var saved = w.localStorage.getItem('MICE_theme') || 'none';
     w.MICETheme.set('');
 
     done(["found=" + found, "opts=" + opts, "names=" + names,

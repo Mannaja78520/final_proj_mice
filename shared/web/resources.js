@@ -13,10 +13,10 @@
       this.storage = storage;
       this.mode = "auto";
       this.lastFrame = null;
-      try { this.mode = storage.getItem("mice_display_mode") || "auto"; } catch (_) {}
+      try { this.mode = (storage.getItem("MICE_display_mode") || storage.getItem("mice_display_mode")) || "auto"; } catch (_) {}
       if (!this.modes().includes(this.mode)) this.mode = "auto";
       if (root.addEventListener) root.addEventListener("storage", event => {
-        if (event.key !== "mice_display_mode" && event.key !== null) return;
+        if (event.key !== "MICE_display_mode" && event.key !== null) return;
         this.mode = this.modes().includes(event.newValue) ? event.newValue : "auto";
         this.lastFrame = null;
         if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent("mice-resource-change"));
@@ -38,7 +38,7 @@
     setMode(mode) {
       if (!this.modes().includes(mode)) throw Error("ไม่มีโหมดภาพนี้");
       this.mode = mode;
-      try { this.storage.setItem("mice_display_mode", mode); } catch (_) {}
+      try { this.storage.setItem("MICE_display_mode", mode); } catch (_) {}
       this.lastFrame = null;
       if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent("mice-resource-change"));
     }

@@ -118,6 +118,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Saved language, theme and display choices move to MICE names — `hub`
+  - *Problem:* browser settings were saved under mice.lang, mice_theme and other lowercase names.
+  - *Method:* pages save under MICE names; mice.js copies old keys once and first-paint scripts read the new key, else the old one (check_mice_keys).
+  - *By:* 2026-12-10 22:54 claude - Saved language, theme and display choices move to MICE names
 - Code names use MICE in capitals (old names kept as aliases) — `hub`
   - *Problem:* code names still said mice/Mice (window.Mice, miceTheme, MiceToolsManager ...).
   - *Method:* renamed to MICE; shared scripts keep one alias line per old name so cached, board and friend pages keep working (check_mice_ids).

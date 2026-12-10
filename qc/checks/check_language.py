@@ -30,7 +30,7 @@ def run(t):
     code, _ = F.get(base + "/lang/..%2Fmain.json")
     t.ok(code == 404, "a path trick is refused", str(code))
     code, js = F.get(base + "/mice-lang.js")
-    t.ok(code == 200 and "mice.lang" in js, "the switch script is served")
+    t.ok(code == 200 and "MICE.lang" in js, "the switch script is served")
     code, ui = F.get(base + "/mice-ui.js")
     t.ok('/mice-lang.js' in ui, "every page that loads mice-ui.js gets the switch")
     t.ok("?." not in js and "??" not in js, "the switch is Chrome 75 safe")

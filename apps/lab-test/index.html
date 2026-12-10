@@ -56,7 +56,7 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
   // The list's own names: the page's language, then English.
   nameOf(item) {
     var lang = "th";
-    try { lang = localStorage.getItem("mice.lang") || "th"; } catch (e) { /* private mode */ }
+    try { lang = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th"; } catch (e) { /* private mode */ }
     var n = item.names || {};
     return n[lang] || n.en || n.th || item.id;
   }

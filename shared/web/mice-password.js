@@ -136,7 +136,7 @@
       var b = field("Type it again", "password", { autocomplete: "new-password", maxlength: "32" });
       var save = h("button", { type: "button", class: "primary", text: "Save my password" });
       var later = h("button", { type: "button", text: "Remind me later", onclick: function () {
-        store("set", "mice.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
+        store("set", "MICE.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
         close();
       } });
       save.onclick = function () {
@@ -348,7 +348,7 @@
   function check() {
     return fetch("/api/whoami").then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.authed || !j.mustChange || open) return false;
-      var until = parseInt(store("get", "mice.pw.snooze." + (j.user || "")) || "0", 10);
+      var until = parseInt(store("get", "MICE.pw.snooze." + (j.user || "")) || "0", 10);
       if (until && Date.now() < until) return false;
       choose(j.user);
       return true;

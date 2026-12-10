@@ -32,7 +32,7 @@ const grab = () => {
   const report = [];
   for (const lang of LANGS) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await ctx.addInitScript(l => { try { localStorage.setItem('mice.lang', l); localStorage.setItem('mice.tech', '1'); } catch (e) {} }, lang);
+    await ctx.addInitScript(l => { try { localStorage.setItem('MICE.lang', l); localStorage.setItem('MICE.tech', '1'); } catch (e) {} }, lang);
     for (const pg of pages) {
       const page = await ctx.newPage();
       const seen = new Set(); const bad = [];

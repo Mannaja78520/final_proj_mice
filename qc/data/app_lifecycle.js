@@ -197,7 +197,7 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     app.init(); ok(app.currentMode === "tech" && polls === 1, "TV initializes controls and polling when storage access is denied");
   });
   await test("Theme selectors stay synchronized", () => {
-    const c = context(); c.storage.set("mice_theme", "first");
+    const c = context(); c.storage.set("MICE_theme", "first");
     c.document.styleSheets = [{cssRules: ["first", "second"].map(id => ({selectorText: ':root[data-theme="' + id + '"]',
       style: {getPropertyValue: key => key === "--theme-name" ? id : key === "--theme-note" ? id + " note" : ""}}))}];
     const src = read("shared/web/mice.js"); vm.runInContext(src.slice(0, src.indexOf("/* ONE ANSWER")), c);
@@ -206,9 +206,9 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     c.MICETheme.set("second");
     ok(a.value === "second" && b.value === "second", "same-page theme selectors follow manager changes");
     ok(left.children[1].textContent === "second note", "theme explanatory note follows its selection");
-    c.fire("storage", {key: "mice_theme", newValue: "first"});
+    c.fire("storage", {key: "MICE_theme", newValue: "first"});
     ok(a.value === "first" && b.value === "first", "cross-tab theme changes update both selectors");
-    c.MICETheme.set("second"); c.fire("storage", {key: "mice_theme", newValue: null});
+    c.MICETheme.set("second"); c.fire("storage", {key: "MICE_theme", newValue: null});
     ok(!c.document.documentElement["data-theme"] && a.value === "first", "removing a stored theme restores default and picker together");
   });
   await test("Tools registry order, fallback and single global help", () => {

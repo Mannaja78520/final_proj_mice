@@ -36,9 +36,9 @@ window.addEventListener('load',async()=>{
   await mark('display_local',w.MICEResources.mode==='fast'&&unchanged.revision===revision);
   await mark('next_load',d.getElementById('resourceNotice').textContent.includes('ครั้งถัดไป'));
   d.getElementById('resourceMode').value='fast';
-  w.dispatchEvent(new w.StorageEvent('storage',{key:'mice_display_mode',newValue:'light'}));
+  w.dispatchEvent(new w.StorageEvent('storage',{key:'MICE_display_mode',newValue:'light'}));
   await mark('display_sync',d.getElementById('resourceDisplay').value==='light');
-  w.dispatchEvent(new w.StorageEvent('storage',{key:'mice_display_mode',newValue:null}));
+  w.dispatchEvent(new w.StorageEvent('storage',{key:'MICE_display_mode',newValue:null}));
   await mark('display_reset',d.getElementById('resourceDisplay').value==='auto');
   await mark('unsaved_kept',d.getElementById('resourceMode').value==='fast');
  }catch(error){await qcMark('RESOURCE~error='+String(error));}

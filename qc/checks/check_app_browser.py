@@ -53,7 +53,7 @@ window.addEventListener('load',async()=>{
   const themes=MICETheme.list();if(themes.length<2)throw Error('Missing themes');
   MICETheme.set(themes[1].id);
   await mark('theme_sync',a.value===themes[1].id&&b.value===themes[1].id);
-  window.dispatchEvent(new StorageEvent('storage',{key:'mice_theme',newValue:null}));
+  window.dispatchEvent(new StorageEvent('storage',{key:'MICE_theme',newValue:null}));
   await mark('theme_reset',a.value===themes[0].id&&b.value===themes[0].id&&!document.documentElement.hasAttribute('data-theme'));
  }catch(e){await qcMark('LIFE~error='+String(e));}
  await qcMark('done');

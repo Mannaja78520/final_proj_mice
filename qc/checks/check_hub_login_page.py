@@ -28,7 +28,7 @@ async function until(f, win, ms){
   return null;
 }
 async function frame(lang, width){
-  localStorage.setItem("mice.lang", lang);
+  localStorage.setItem("MICE.lang", lang);
   var f = document.createElement("iframe");
   f.style.cssText = "width:" + width + "px;height:760px;border:0";
   document.body.appendChild(f);
@@ -108,7 +108,7 @@ async function run(){
   var zb = await until(function(){ return dlg(gw); });
   await sleep(600);
   mark("zhTitle", zb ? zb.querySelector("h2").textContent : "");
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   qcMark("done");
 }
 window.addEventListener("load", function(){ run(); });
