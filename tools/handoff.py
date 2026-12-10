@@ -3,6 +3,7 @@
     python tools/handoff.py list                 open tasks, owner, last update
     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
+    python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
     python tools/handoff.py queue <name> [simple|normal|hard]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
@@ -10,6 +11,7 @@
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
     python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
     python tools/handoff.py yield <name> --agent A [--reason R] [--tier T]   release the lease and queue for another AI
+    python tools/handoff.py board --brief         at most 5 lines: running, red, quota (for session start)
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
     python tools/handoff.py board add|remove <owner/repo>   put a repo on the board or hide it (config/board_repos.json)
     python tools/handoff.py send <task> [--tier simple|normal|hard] [--agent ID] [--dry-run]   start the task on the first free AI
@@ -31,7 +33,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TASKS = ROOT / "handoff" / "tasks"
 TEMPLATE = ROOT / "handoff" / "TEMPLATE.md"
-FIELD = re.compile(r"^([A-Z][A-Za-z ]*):[ \t]*(.*)$", re.M)
+FIELD = re.compile(r"^([A-Z][A-Za-z -]*):[ \t]*(.*)$", re.M)
 _ensure_watcher = None  # test hook; None -> tools/ai_watch.ensure_running(root=ROOT)
 
 
@@ -106,8 +108,11 @@ def cmd_new(name, title):
         sys.exit("%s already exists - take it or pick another name" % _shown(path))
     text = TEMPLATE.read_text(encoding="utf-8")
     text = re.sub(r"^# .*$", "# " + title, text, count=1, flags=re.M)
-    text = set_field(text, "Owner", "")
-    text = set_field(text, "Updated", now())
+    L = _lease()
+    import handoff_fields
+    for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"), ("Updated", now()),
+                       ("Branch", handoff_fields.current_branch(ROOT) or "main"), ("Last commit", "-"), ("Plan", "-")):
+        text = L.set_field(text, key, value)
     TASKS.mkdir(parents=True, exist_ok=True)
     write(path, text)
     print("made", _shown(path))
@@ -158,6 +163,28 @@ def _live():
     return handoff_live
 
 
+def _sync(path, now):
+    """Rewrite one task's program-owned parts from git (tools/handoff_fields.py)."""
+    _lease()
+    import handoff_fields
+    text, gone = handoff_fields.sync(ROOT, path, now)
+    write(path, text)
+    return gone, handoff_fields.problems(text)
+
+
+def cmd_sync(name):
+    path = task_path(name)
+    try:
+        gone, bad = _sync(path, datetime.datetime.now().astimezone())
+    except ValueError as e:
+        sys.exit("not synced: %s" % e)
+    print("synced", _shown(path))
+    if gone:
+        print("dropped rows git no longer shows as changed: %s" % ", ".join(gone))
+    if bad:
+        sys.exit("fix by hand:\n  " + "\n  ".join(bad))
+
+
 def _truth(path, agent, now):
     """The task as it stands NOW anywhere (other branches and checkouts too), not only in this checkout."""
     L = _lease()
@@ -171,12 +198,15 @@ def board_cmd(argv):
     if argv[:1] in (["add"], ["remove"]) and len(argv) == 2:
         name = live.edit_repos(ROOT, argv[1], remove=argv[0] == "remove")
         print("%s %s - commit %s" % (name, "hidden from the board" if argv[0] == "remove" else "added to the board", live.CONFIG))
-    elif argv in ([], ["--all"]):
+    elif argv in ([], ["--all"], ["--brief"]):
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(errors="replace")                   # a Thai title on an old console must not crash it
-        print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
+        if argv == ["--brief"]:
+            print(live.brief(live.collect(ROOT, now, brief=True)))
+        else:
+            print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
     else:
-        sys.exit("board [--all] | board add <owner/repo> | board remove <owner/repo>")
+        sys.exit("board [--all | --brief] | board add <owner/repo> | board remove <owner/repo>")
 
 
 def _git(*args):
@@ -249,6 +279,12 @@ def lease_cmd(argv):
         sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
     if a.act == "renew":
         write(path, L.claim(local.text, a.agent, now, local.f.get("Conversation", ""), a.minutes))
+        # renew happens every step, so the header and file table stay fresh without a second command
+        if (ROOT / ".git").exists():
+            try:
+                _sync(path, now)
+            except ValueError as e:
+                print("file table not synced:", e)
         print("%s renewed until %s" % (path.stem, task_lease(path)))
     else:
         write(path, L.release(local.text, now, a.done))
@@ -396,6 +432,8 @@ def main(argv):
         cmd_take(*rest)
     elif act == "queue" and len(rest) in (1, 2):
         cmd_queue(*rest)
+    elif act == "sync" and len(rest) == 1:
+        cmd_sync(*rest)
     elif act == "done" and len(rest) == 1:
         cmd_done(*rest)
     else:

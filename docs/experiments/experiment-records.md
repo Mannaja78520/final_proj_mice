@@ -3005,3 +3005,7 @@ Question: does a design pass (frontend-design principles) make `apps/ai-status` 
 - Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
 - Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
 - Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
+
+## 2026-12-11 board --brief cost and task-header audit (claude, PC)
+Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 s, about 100 lines. `board --brief`: 6.2 s, 4 lines (5 with a warning). Slow parts: GitHub query 3.8 s, AI quota readers 3.3 s (run side by side), fetch 1.0 s, task copies 1.6 s.
+Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.
