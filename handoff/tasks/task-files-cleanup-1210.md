@@ -1,11 +1,11 @@
 # Clean up finished handoff task files
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:task-files-cleanup-1210
+Owner:
 Conversation: task-files-cleanup-1210
-Lease-until: 2026-12-11 05:08 +0700
-Status: doing
-Updated: 2026-12-11 04:23 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 04:24 +0700
 Branch: claude/task-files-cleanup-1210
 Last commit: 1bcb22ac
 Plan: -
