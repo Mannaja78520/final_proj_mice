@@ -1,12 +1,12 @@
 # Program writes task-file headers and file table; short board
 
-Owner: claude:autohdr-1211
+Owner:
 Conversation: cmsg_01R7BbYxaTb3Yv9YS3gQaaA37Jj9Dqum9C2qpVzK7Af7WV
-Lease-until: 2026-12-11 01:47 +0700
+Lease-until:
 Status: doing
-Updated: 2026-12-11 01:11 +0700
+Updated: 2026-12-11 01:12 +0700
 Branch: claude/auto-headers-1211
-Last commit: 26082729
+Last commit: 1d90a6d5
 Plan: -
 
 ## Goal
@@ -31,7 +31,7 @@ Baseline: c5b77962
 | `docs/systems/qc.md` | record / generated | modified | --changed 680 passed | 3df0708a |
 | `handoff/TEMPLATE.md` | two comments marking program-written parts | modified | check_handoff_first | 3df0708a |
 | `qc/checks/check_handoff_fields.py` | new check with temp git repo and fake board data | added | --changed 680 passed | 56318699 |
-| `tools/handoff.py` | sync, renew refreshes, new writes header, board --brief | modified | check_handoff_fields, check_handoff_first, check_handoff_lease | uncommitted |
+| `tools/handoff.py` | sync, renew refreshes, new writes header, board --brief | modified | check_handoff_fields, check_handoff_first, check_handoff_lease | 1d90a6d5 |
 | `tools/handoff_fields.py` | validator and git-derived refresh | added | check_handoff_fields, 10/10 sabotages | 56318699 |
 | `tools/handoff_live.py` | digest() shared by render() and brief() | modified | check_handoff_live, check_handoff_fields | 3df0708a |
 
