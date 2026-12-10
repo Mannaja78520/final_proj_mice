@@ -31,6 +31,33 @@ PIO_HOME = Path.home() / ".platformio"
 ARTIFACTS = ("firmware.bin", "bootloader.bin", "partitions.bin", "firmware.elf")
 
 
+# PlatformIO's own object cache, shared by every checkout and worktree on this
+# PC. It is keyed on the compile command + source content, so a hit is the
+# same object a fresh compile would make. Measured 2026-11-25 (24 threads,
+# fresh worktree, 5 envs at once): cold 474 s, same build with the cache warm
+# 42 s. A new worktree or staging tree used to pay the 474 s every time.
+OBJECT_CACHE = Path.home() / ".platformio" / "qc_object_cache"
+
+
+def pio_env():
+    env = dict(os.environ)
+    env.setdefault("PLATFORMIO_BUILD_CACHE_DIR", str(OBJECT_CACHE))
+    return env
+
+
+def pio_run(args, cwd, timeout=900):
+    """(exit code, output) of one PlatformIO (or generator) command, object cache on."""
+    env = pio_env()
+    # One cache folder PER ENVIRONMENT: the five builds run at once and SCons keeps its own database
+    # (.sconsign*.dblite) in the cache folder; one shared folder gave "PermissionError ... .sconsign311.tmp ->
+    # .sconsign311.dblite" in a full run (2026-11-27, mice_lift). Objects are still reused across runs and trees.
+    if "-e" in args:
+        env["PLATFORMIO_BUILD_CACHE_DIR"] = str(Path(env["PLATFORMIO_BUILD_CACHE_DIR"]) / args[args.index("-e") + 1])
+    r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
+                       timeout=timeout, env=env)
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
 def forced():
     return os.environ.get("MICE_QC_REBUILD", "") not in ("", "0")
 

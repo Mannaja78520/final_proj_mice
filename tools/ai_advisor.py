@@ -61,7 +61,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     cmd = build_cmd(a.provider, a.ask, a.cwd)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"))
+                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sys.stdout.write(r.stdout)
     code = exit_code(r.returncode, r.stdout)
     if code:

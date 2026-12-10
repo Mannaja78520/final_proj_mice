@@ -5,6 +5,42 @@
   "codex",
   "gemini"
  ],
+ "min_left_percent": 3,
+ "_reassign_why": "A task with no Queue: auto is handed to another AI only this long after its lease ended; older ones wait for a person.",
+ "reassign_max_age_hours": 6,
+ "tier_prefer": {
+  "simple": [
+   "gemini",
+   "codex",
+   "claude"
+  ],
+  "normal": [
+   "codex",
+   "claude",
+   "gemini"
+  ],
+  "hard": [
+   "claude",
+   "codex",
+   "gemini"
+  ]
+ },
+ "failover": {
+  "max_transient_retries": 2,
+  "pause_after_failures": 3,
+  "cooldown_minutes": 15,
+  "transient_patterns": [
+   "timeout",
+   "timed out",
+   "connection reset",
+   "temporarily unavailable",
+   "502",
+   "503",
+   "504",
+   "ECONNRESET",
+   "ETIMEDOUT"
+  ]
+ },
  "ping_interval_seconds": 300,
  "ping_timeout_seconds": 30,
  "ping_log": ".local/ai_watch/ping.log",
@@ -84,7 +120,12 @@
    ],
    "tier_models": {
     "simple": "haiku",
+    "normal": "sonnet",
     "hard": "opus"
+   },
+   "usage": {
+    "kind": "statusline_json",
+    "path": "~/.claude/statusline.json"
    },
    "tier_dispatch": {
     "argv": [
@@ -160,6 +201,11 @@
      "{tier}",
      "{prompt}"
     ]
+   },
+   "usage": {
+    "kind": "codex_rollout",
+    "glob": "~/.codex/sessions/**/*.jsonl",
+    "max_files": 20
    }
   },
   "gemini": {
@@ -226,7 +272,21 @@
      "{prompt}"
     ]
    },
-   "max_parallel": 4
+   "max_parallel": 4,
+   "usage": {
+    "kind": "agy_usage",
+    "argv": [
+     "agy",
+     "usage",
+     "--output-format",
+     "json"
+    ],
+    "group": "Gemini Models",
+    "extra_groups": [
+     "Claude and GPT models"
+    ],
+    "timeout_seconds": 15
+   }
   }
  }
 }

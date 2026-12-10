@@ -1,6 +1,9 @@
 {
  "name": "zh",
  "strings": {
+    "Security questions (optional)": "安全问题（可选）",
+    "After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security questions instead. When all answers are right you are logged in: set a new password, or keep the old one if you remember it. Then write it down. The hub keeps only scrambled answers on this PC, so it works without internet. Capital letters and spaces do not matter. After several wrong tries the hub makes you wait.": "设置密码后，Hub 会让您从列表中选择 3 个问题，可以按跳过。之后可随时在“我的账户”中通过安全问题按钮设置或修改。忘记密码时，按忘记密码，再选择改为回答安全问题。全部答对后即登录：可设置新密码，如果想起了旧密码也可继续使用。然后请写下来。Hub 只在本机保存加密后的答案，因此无需联网。大小写和空格不影响。多次答错后需要等待。",
+    "Anyone who knows your answers can get in, so choose answers that others cannot guess.": "知道您答案的人就能进入，请选择别人猜不到的答案。",
     "In Tools, updating All-Jao or Reconize also installs dependencies when their package lists change. If setup fails, MICE reports whether the previous version was restored.": "在工具中更新 All-Jao 或 Reconize 时，如果软件包列表发生变化，MICE 也会安装依赖项。如果安装失败，MICE 会报告是否已恢复旧版本。",
     "The Hub home page includes the fonts it needs for Thai, emoji and common symbols so they are available when the page first draws.": "Hub 首页自带泰文、表情符号和常用符号字体，首次绘制页面时即可使用。",
     "Choose a photo booth on the guest screen to open the photo flow. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.": "在访客页面选择拍照亭即可开始拍照。电视或手机提示输入配对码时，请使用主机试拍页面上的代码。拍照使用主机摄像头。",

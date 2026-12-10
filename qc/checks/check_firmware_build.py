@@ -9,10 +9,12 @@ Slow (a clean build is ~70 s), so it is skipped by --quick. Run it before
 flashing anything.
 """
 import re
-import subprocess
 import time
 
 import qc as F
+# the same runner as check_build_split: without its object cache this check compiled mice_nong a second
+# time in every run (58-67 s on GitHub, 2026-12-11)
+from fw_cache import pio_run as _run
 
 AREA = "firmware"
 TITLE = "firmware builds, and its logic is correct"
@@ -24,12 +26,6 @@ PIO = F.PIO
 # others and proves each carries only its own type.
 ENV = "mice_nong"
 FLASH_CEILING = 90.0     # % — a change must not quietly fill the chip
-
-
-def _run(args, cwd, timeout=900):
-    r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
-                       timeout=timeout)
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
 def run(t):
