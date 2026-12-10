@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
   - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
   - *By:* 2026-12-10 09:00 claude - Apps can be split into their own repos
+- Live board across repos and handoff send — `tools`
+  - *Problem:* Stored handoff boards went stale across branches and AIs could not dispatch tasks from one command.
+  - *Method:* Added live cross-repo/branch board (`handoff_live.py`), `handoff.py send`, and `board` AI availability lines.
+  - *By:* 2026-12-10 23:05 gemini - Live board across repos and handoff send
 - Pick the language once and every app follows — `hub`
   - *Problem:* Each app kept its own language pick, so an app run alone did not follow the hub.
   - *Method:* The picker sends its pick to /api/lang (one file in the peers folder); a page that loads adopts a newer pick. Each app keeps its own picker.
@@ -46,6 +50,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Record per-app language browser sweep — `hub`
+  - *By:* 2026-12-10 23:12 claude - Record per-app language browser sweep
 - Photobooth APOE and Features & help have their own Help — `help`
   - *Problem:* Two apps had no Help of their own and could not be used apart from the hub.
   - *Method:* help/ folders in 4 languages with light and dark screenshots.
@@ -75,6 +81,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the task is re-installed from the main folder when broken, old heartbeats no longer restart a new session, the name moved to the shared pack, an empty answer is an error.
   - *Numbers:* docs/experiments/experiment-records.md (2026-12-10).
   - *By:* 2026-12-10 15:11 claude - PC assistant check repairs itself; TV shows 'all move' translated again
+- Release non-MICE and errored serial ports after USB scan — `hub`
+  - *Problem:* Hub USB scan could hold an ESP32/non-MICE serial port open until cable replug (usb_close called inside non-reentrant ent["lock"] on error, silent ports kept open, _usb_get leaking handle/entry on settle failure).
+  - *Method:* Moved usb_close() outside ent["lock"] in hub_probe.py, closed silent non-MICE ports when idle, and closed/removed _usb_open entry on _usb_get() failure in hub_usb.py.
+  - *By:* 2026-12-10 18:18 gemini - Release non-MICE and errored serial ports after USB scan
 - Stop MICE now closes every app, the friends' apps too — `hub`
   - *Problem:* on the NUC, Stop left Photobooth and other apps running (their start script exits, so the hub lost them).
   - *Method:* a job object per started app, the app's own stop script, and a sweep of apps found by folder and port.

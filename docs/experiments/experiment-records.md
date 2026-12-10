@@ -2995,3 +2995,6 @@ Not run: the dances at normal speed (190 deg/s).
 | PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
 
 - Not run: the NUC (in real use), Photobooth with a booking in progress.
+
+## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
+Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.
