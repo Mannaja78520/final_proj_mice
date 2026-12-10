@@ -21,7 +21,9 @@ import sys
 import time
 from pathlib import Path
 
+import fw_cache
 import qc as F
+from fw_cache import pio_env as _env, pio_run as _run
 
 AREA = "firmware"
 TITLE = "each module type builds its own binary, without the others"
@@ -45,33 +47,6 @@ ENVS = {
 }
 LEGACY = "mice_module_firmware"     # every type in one binary, kept for now
 FLASH_CEILING = 90.0
-
-
-# PlatformIO's own object cache, shared by every checkout and worktree on this
-# PC. It is keyed on the compile command + source content, so a hit is the
-# same object a fresh compile would make. Measured 2026-11-25 (24 threads,
-# fresh worktree, 5 envs at once): cold 474 s, same build with the cache warm
-# 42 s. A new worktree or staging tree used to pay the 474 s every time.
-OBJECT_CACHE = Path.home() / ".platformio" / "qc_object_cache"
-
-
-def _env():
-    import os
-    env = dict(os.environ)
-    env.setdefault("PLATFORMIO_BUILD_CACHE_DIR", str(OBJECT_CACHE))
-    return env
-
-
-def _run(args, cwd, timeout=900):
-    env = _env()
-    # One cache folder PER ENVIRONMENT: the five builds run at once and SCons keeps its own database
-    # (.sconsign*.dblite) in the cache folder; one shared folder gave "PermissionError ... .sconsign311.tmp ->
-    # .sconsign311.dblite" in a full run (2026-11-27, mice_lift). Objects are still reused across runs and trees.
-    if "-e" in args:
-        env["PLATFORMIO_BUILD_CACHE_DIR"] = str(Path(env["PLATFORMIO_BUILD_CACHE_DIR"]) / args[args.index("-e") + 1])
-    r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
-                       timeout=timeout, env=env)
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
 def _inputs_key():
@@ -194,7 +169,6 @@ def run(t):
         # BUILD ONCE, CHECK A CACHE (user 2026-11-25: firmware changed once, yet
         # every gate rebuilt it). Per env, keyed on inputs + toolchain + env;
         # a hit restores the binaries and every assertion below still runs.
-        import fw_cache
         acache = fw_cache.ArtifactCache(key, fw_cache.toolchain_key(PIO),
                                         F.FIRMWARE / ".pio" / "build")
         built, todo = {}, []
