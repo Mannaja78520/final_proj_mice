@@ -11,32 +11,33 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+User 2026-12-11 "RL, is it all done? do all the remaining work": train + evaluate RL dance imitation (tools/rl_compare) for entaneer_the_first, la_phu_phing, mor_chor_ramluek from the 2026-11-23 lab videos (E:/final_proj/mice/video). Budget: one camera/take per song (best pose coverage on a short probe), servo_5mm only, rl + hybrid + rl_smooth, max 3 rounds per song, stop when gain < 2 %, GPU cap 8 h, order entaneer -> la_phu_phing -> mor_chor_ramluek. Do not retrain come_and_cheer / witsawa.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Probe pose coverage per camera (private .local/rl_songs_1211/lab_extract.py probe <song>).
+
+## Resume (if the PC or the session dies)
+All private work is in E:/final_proj/mice/mice_system/.local/rl_songs_1211 (README there lists the run order).
+- Extraction resumes from <name>_raw.partial.jsonl: `python lab_extract.py extract <song> <take> <camera> <name>`.
+- RL resumes from the last round_NN when run.py is re-run without --fresh.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 4548dc25
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `handoff/tasks/rl-songs-1211.md` | this task | doing | - | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Pipeline (private): lab_extract.py (new, reuses extract_30fps.frame_record) -> cheer_rig_1029_30fps/retarget_30fps.cjs (now takes --dir/--name/--anchor) -> python -m tools.rl_compare.run --data-dir/--out/--set -> to_sequence -> check_pass.py / compare_reach.py.
+- Song clock: song s = camera s + shift; shift from _out/rl-video-1203/voice-isolated/alignment-candidates.json (stairs->song + stairs->camera). Entaneer peak 0.436 (usable); la_phu 0.134 and mor_chor 0.186/0.134 weak -> whole clip kept, music offset unverified.
+- 3 s probe (rl-video-1203 pose pilot): both arms visible best on glass_wall for Entaneer (30/30) and la_phu (20/30), sotus_wall for mor_chor 2118 (26/31).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- nothing yet
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Probe all cameras, pick one per song; extract 30 FPS; retarget; RL (final_all.sh settings); board files; records.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
