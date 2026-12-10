@@ -37,7 +37,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Phase 1a: category A in JS/Python (window globals + class names) with old-name aliases, plus a QC check.
+Waiting: PR #400 (1a) and #405 (1b) are red only on `check_ota` (mice_nong OTA size), which is red on main for every PR; #397 (Gemini) fixes it. After #397 merges: merge main into both branches, push, auto-merge does the rest. Next: phase 2.
 
 ## File status
 Baseline: c2da1d39 (origin/main)
@@ -47,6 +47,8 @@ Baseline: c2da1d39 (origin/main)
 | `handoff/tasks/mice-ids-1210.md` | task + design | done | n/a | this checkpoint |
 
 ## Facts found
+- Local-only QC fails (not the rename): `check_health_fast` (timing, red on clean main on this PC); `check_visual_language` camera th/zh/ja (red on main); Help Thai in en/zh/ja appears only in worktrees under `E:\final_proj\mice` because the hub then finds the friend apps (All-Jao, Reconize) beside the repo and their Help quotes Thai game names; a worktree in TEMP or CI does not list them.
+- Sweep scripts: `$TEMP/mice_ids/rename1a.py`, `rename1b.py` (idempotent: they skip alias lines and fallback reads). Re-run after each rebase on main.
 - 970 tracked files mention mice; most are paths, `mice.css` (667) and history (patches/changelog).
 - `shared/web/mice.js` is embedded in firmware by `firmware/tools/gen_tables.py` -> `firmware/src/web/WebUI.h` (MiceJs/MiceCss tables): editing it means regenerating WebUI.h.
 - `main_python/main.py:3407` board probe already lowercases (`"mice" in ...lower()`): accepts MICE.
@@ -56,6 +58,8 @@ Baseline: c2da1d39 (origin/main)
 
 ## Done
 - Design and inventory (this file).
+- Phase 1a PR #400 (branch claude/mice-ids-1210): code names -> MICE, alias lines, `check_mice_ids` (sabotage 2/2).
+- Phase 1b PR #405 (branch claude/mice-keys-1210, stacked on 1a): browser keys -> MICE names, one-time copy in mice.js, fallback reads, `check_mice_keys` (sabotage 2/2). `--changed` 7960 passed, 5 failed, all also red on main or caused by this PC.
 
 ## Next
 1. Phase 1a PR: JS/Python identifiers + aliases + `check_mice_ids`.
