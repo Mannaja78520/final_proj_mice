@@ -63,6 +63,14 @@ def run(t):
          ("gemini-4-hydrogen-low", "low"), "gemini default resolves to the simple tier (user 2026-12-02: default light)")
     t.eq(gemini.resolve_model_effort(tier="simple", model="gemini-4-hydrogen-medium", effort="medium", config_path=cfg_path),
          ("gemini-4-hydrogen-medium", "medium"), "gemini explicit model/effort override works")
+    t.eq(gemini.resolve_model_effort(model="gemini-4-neon-medium", config_path=cfg_path),
+         ("gemini-4-neon-medium", "medium"), "gemini explicit model infers medium effort")
+    t.eq(gemini.resolve_model_effort(model="gemini-4-neon-high", config_path=cfg_path),
+         ("gemini-4-neon-high", "high"), "gemini explicit model infers high effort")
+    agents_data = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    gem_work = agents_data["agents"]["gemini"]["models"]["work"]
+    t.ok(not gem_work.endswith("-high"),
+         "ai_agents.json gemini work model does not default to -high", gem_work)
 
     for provider in ("codex", "gemini"):
         t.ok("normal" in data[provider]["tiers"], "%s defines a normal tier (3 tiers)" % provider, "missing normal")

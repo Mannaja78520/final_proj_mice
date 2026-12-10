@@ -326,6 +326,26 @@ def run(t):
         n = len(w.state["goals"])
         w.tick()
         t.eq(len(w.state["goals"]), n, "a limit older than the history window is ignored")
+
+        # --- 5-hour Claude limit wording & pinger _resolve_exe ------------------
+        from limitwatch.agents import AgentRegistry
+        from limitwatch.pinger import _resolve_exe
+        sample_5h = "You've hit your 5-hour limit · resets 5:40am (Asia/Bangkok) · out of usage credits"
+        t.ok(w.matcher.is_limit("claude", sample_5h),
+             "Claude 5-hour limit wording matches ai_watch.json", sample_5h)
+        reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+        t.ok(reg.is_limit("claude", sample_5h),
+             "Claude 5-hour limit wording matches ai_agents.json", sample_5h)
+        fake_bin = tmp / ".local" / "bin"
+        fake_bin.mkdir(parents=True, exist_ok=True)
+        fake_cli = fake_bin / ("dummy_cli_probe.exe" if os.name == "nt" else "dummy_cli_probe")
+        fake_cli.write_text("", encoding="utf-8")
+        if os.name == "nt":
+            t.eq(_resolve_exe("dummy_cli_probe", home=tmp), str(fake_cli),
+                 "pinger resolves ~/.local/bin/<cmd>.exe on Windows")
+        t.eq(_resolve_exe("nonexistent_cli_xyz_999", home=tmp), None,
+             "pinger returns None for missing CLI so mocked popen_fn keeps original argv")
+
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()
             if not any(j["status"] == "running" for j in w.state["jobs"]):

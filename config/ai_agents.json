@@ -113,7 +113,7 @@
     ]
    },
    "limit_patterns": [
-    "hit your [a-zA-Z ]*limit",
+    "hit your [a-zA-Z0-9 -]*limit",
     "limit reached",
     "usage limit",
     "rate limit"
@@ -213,7 +213,7 @@
    "vendor": "gemini",
    "cli": "agy",
    "models": {
-    "work": "gemini-4-neon-high",
+    "work": "gemini-4-neon-medium",
     "cheap": "gemini-4-hydrogen-low"
    },
    "ping": {
