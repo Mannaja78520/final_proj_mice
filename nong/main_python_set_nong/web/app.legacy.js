@@ -4909,6 +4909,16 @@ class OverAccelPolicy {
       say("Not sent: speed-up reaches " + pct(r.maxSoftAccelRatio) + " of the rig limit (" + r.softAccelOver.length + ' move(s)). Tick "Allow faster speed-up than rig limit" if this motion should follow the video.');
       return false;
     }
+    if (r.allowed) {
+      if (r.hardSpeedOver.length) {
+        const ok = typeof confirm === "function" && confirm(
+          "This motion exceeds the servo speed spec (" + pct(r.maxSpeedRatio) + ").\nNote: servo acceleration is not measured.\n\nAre you physically present with the robot and sure you want to " + action + "?\nOK — I am present, continue\nCancel — keep the robot still"
+        );
+        if (!ok) say("Cancelled: servo speed spec exceeded (" + pct(r.maxSpeedRatio) + ").");
+        return !!ok;
+      }
+      return true;
+    }
     if (r.hardSpeedOver.length || r.hardAccelOver.length) {
       const parts = [];
       if (r.hardSpeedOver.length) parts.push("servo speed spec (" + pct(r.maxSpeedRatio) + ")");
@@ -4917,13 +4927,6 @@ class OverAccelPolicy {
         "This motion exceeds the servo's hard limit: " + parts.join(" and ") + ".\n\nAre you physically present with the robot and sure you want to " + action + "?\nOK — I am present, continue\nCancel — keep the robot still"
       );
       if (!ok) say("Cancelled: servo hard limit exceeded (" + parts.join(", ") + ").");
-      return !!ok;
-    }
-    if (r.softAccelOver.length && r.allowed && r.hardAccelUnknown) {
-      const ok = typeof confirm === "function" && confirm(
-        "This motion is ticked to exceed the rig's soft speed-up limit (" + pct(r.maxSoftAccelRatio) + " across " + r.softAccelOver.length + " move(s)).\nThe servo's real speed-up limit is unknown (not in the servo spec or bench-measured).\n\nAre you physically present with the robot and sure you want to " + action + "?\nOK — I am present, continue\nCancel — keep the robot still"
-      );
-      if (!ok) say("Cancelled: motion exceeds soft speed-up limit and real servo speed-up spec is unknown.");
       return !!ok;
     }
     return true;
@@ -4949,17 +4952,17 @@ class OverAccelPolicy {
     if (!st) return;
     const K = typeof playKeys === "function" ? playKeys() : [];
     if (K.length < 2) {
-      st.textContent = this.enabled ? "Faster speed-up allowed for this motion (above the rig's soft limit). Real servo speed-up spec is unknown; playing on a real robot will ask to confirm." : "Using the rig's soft speed-up limit. Real servo speed-up spec is unknown.";
+      st.textContent = this.enabled ? "Faster speed-up allowed for this motion (above the rig's soft limit). Servo acceleration is not measured; a real robot asks to confirm only when speed exceeds the servo spec." : "Using the rig's soft speed-up limit (servo acceleration is not measured).";
       return;
     }
     const r = this.analyze(K);
     const pct = Math.round(r.maxSoftAccelRatio * 100);
     if (r.hardSpeedOver.length) {
-      st.textContent = `Peak speed reaches ${Math.round(r.maxSpeedRatio * 100)}% of the servo speed spec — real robot play requires confirmation.`;
+      st.textContent = `Peak speed reaches ${Math.round(r.maxSpeedRatio * 100)}% of the servo speed spec — real robot play requires confirmation (servo acceleration is not measured).`;
     } else if (r.softAccelOver.length) {
-      st.textContent = this.enabled ? `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — allowed for preview/export. ` + (r.hardAccelUnknown ? "Real servo speed-up spec is unknown; playing on a real robot asks to confirm." : "Within known servo hard limit.") : `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — tick to allow following the video.`;
+      st.textContent = this.enabled ? `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — allowed (speed within servo spec; servo acceleration is not measured).` : `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — tick to allow following the video (servo acceleration is not measured).`;
     } else {
-      st.textContent = this.enabled ? `Allowed for this motion (peak speed-up ${pct}% of rig soft limit).` : "";
+      st.textContent = this.enabled ? `Allowed for this motion (peak speed-up ${pct}% of rig soft limit; servo acceleration is not measured).` : "";
     }
   }
 }
