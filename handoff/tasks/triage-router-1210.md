@@ -47,6 +47,11 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Code writes what has a fixed rule (user 2026-12-11): header fields, status, times, branch, commit, PR, quota, model
+  name come from hooks, wrappers and the watcher; AI writes only Doing now / Next / Facts and judgements. A daily check
+  on the PC that header and board formats, model names, status values and usage-reader output still parse; a broken
+  reader is marked on the board, not used for dispatch, alerted once. Version the header and board schema.
+
 - Quota snapshots (user 2026-12-11): dispatch wrappers and session hooks (not the AI's memory) write time, percent and
   reset time at the start and end of each job. The reset time is the window id; never subtract across windows, split at
   the reset. Long gaps give totals only. Other PCs record the same way after a pull.
