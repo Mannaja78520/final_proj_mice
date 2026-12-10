@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Watcher skips merged or held tasks and records baseline on first start — `tooling`
+  - *Problem:* On first start the AI watcher could try to reassign tasks whose PR/branch was already merged, deleted on main (resurrected by stale worktrees), or freshly claimed by another process.
+  - *Method:* Treat merged branches/PRs and on-main done files as done, filter deleted-on-main tasks from stale worktrees, resolve the newest copy across branches with unsure-skip guards, protect active live leases, and make the first watcher tick observe-only.
+  - *By:* 2026-12-11 00:34 gemini - Watcher skips merged or held tasks and records baseline on first start
 - Studio no longer loses the picked USB port when a slow port list answers late — `studio`
   - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
   - *Method:* Only the newest port list may draw the choice box.
