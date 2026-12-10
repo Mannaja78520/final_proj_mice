@@ -13,10 +13,10 @@ The hub as the show clock: the show player, live audio to a speaker, saved shows
 ## Files (5)
 
 - `config/speakers.json`
-- `main_python/hub_api_play.py`
-- `main_python/hub_api_speak.py`
-- `main_python/hub_show.py`
-- `main_python/hub_speak.py`
+- `main_python/hub_api_play.py` - The hub's routes for the show clock, live audio, saved shows and stop-all.  [PlayRoutes]
+- `main_python/hub_api_speak.py` - The hub's routes for the rig's voice: speakers, the speaking queue, silence.  [SpeakRoutes]
+- `main_python/hub_show.py` - The show player: runs a sequence on a real thread at real times.  [ShowPlayer]
+- `main_python/hub_speak.py` - The rig's voice: which speakers there are, and ONE queue that decides who talks.  [PcPlayer, Speech]
 
 ## Depends on
 

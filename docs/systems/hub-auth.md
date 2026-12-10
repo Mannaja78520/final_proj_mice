@@ -12,15 +12,15 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 
 - `config/board_logins.json`
 - `config/page_access.json`
-- `main_python/hub_auth.py`
+- `main_python/hub_auth.py` - Who is allowed to make the hub DO something.  [Auth]
 - `main_python/hub_login.default.json`
-- `main_python/hub_pair.py`
-- `main_python/hub_recovery.py`
+- `main_python/hub_pair.py` - Pairing two hubs, so ONE login works on every PC in the installation.  [Pending, Pairing]
+- `main_python/hub_recovery.py` - Getting back into the hub when the password is forgotten.  [Throttle]
 - `main_python/launchers/Reset Hub Password.bat`
-- `qc/checks/check_hub_login.py`
-- `qc/checks/check_hub_login_page.py`
-- `shared/web/mice-password.js`
-- `tools/hub_reset_password.py`
+- `qc/checks/check_hub_login.py` - The hub's shipped login, choosing your own password, and getting back in.  [Clock]
+- `qc/checks/check_hub_login_page.py` - The login dialogs in a real browser: choose your own password, keep the code, forgot password.
+- `shared/web/mice-password.js` - The hub's own-password dialogs: choose a password, keep a recovery code, use one.
+- `tools/hub_reset_password.py` - Reset the hub's factory logins on THIS PC (the double-click "Reset Hub Password").
 
 ## Depends on
 

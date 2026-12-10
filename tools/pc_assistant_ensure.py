@@ -21,6 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 
 def task_name(root):
@@ -28,9 +29,38 @@ def task_name(root):
     return json.loads(re.sub(r"(?m)^\s*//.*$", "", text))["taskName"]
 
 
+def main_checkout(code):
+    """The repo's own folder, also when run from a worktree: a worktree is removed later and takes the task's script with it."""
+    try:
+        r = subprocess.run(["git", "-C", str(code), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+    except OSError:
+        return code                              # no git: an installed copy is its own home
+    common = Path(r.stdout.strip())
+    return common.parent if r.returncode == 0 and common.name == ".git" else code
+
+
+def task_home(name):
+    """The folder the installed task runs in ("" when it cannot be read)."""
+    r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+                        "(Get-ScheduledTask -TaskName '%s').Actions[0].WorkingDirectory" % name.replace("'", "''")],
+                       capture_output=True, text=True, encoding="utf-8", timeout=60, creationflags=NO_WINDOW)
+    return r.stdout.strip()
+
+
+def stale(name, home):
+    """True when the task would run nothing, or a copy that is not the repo's own folder (2026-12-10: a removed
+    worktree left the task failing every 3 minutes for 8 days while this tool said "already on")."""
+    got = task_home(name)
+    if not got:
+        return False                             # unreadable: leave it alone
+    return not (Path(got) / "tools" / "rc_watchdog.ps1").is_file() or Path(got).resolve() != home.resolve()
+
+
 def installed(name):
     r = subprocess.run(["schtasks", "/Query", "/TN", name], capture_output=True, text=True,
-                       creationflags=0x08000000 if sys.platform == "win32" else 0)
+                       creationflags=NO_WINDOW)
     return r.returncode == 0
 
 
@@ -42,7 +72,9 @@ def main(argv=None):
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--task-name", default="")
     ap.add_argument("--script", default="", help="run this script instead of the real watchdog (tests)")
+    ap.add_argument("--home", default="", help="the folder the task must run from (default: the main checkout)")
     a = ap.parse_args(argv)
+    run_dir = Path(a.home) if a.home else main_checkout(ROOT)
     root = Path(a.root)
     flag = root / ".local" / "pc_assistant_off.json"
     name = a.task_name or task_name(root)
@@ -76,20 +108,24 @@ def main(argv=None):
         print("The keep-running check is a Windows Scheduled Task; nothing to do on this system.")
         return 0
     if a.status:
-        print("The keep-running check is %s." % ("on" if installed(name) else "off"))
+        on = installed(name)
+        word = "broken (its folder is gone or is not the main one); run without --status to repair" if on and stale(name, run_dir) else ("on" if on else "off")
+        print("The keep-running check is %s." % word)
         return 0
-    if installed(name):
+    repair = installed(name) and stale(name, run_dir)
+    if installed(name) and not repair:
         print("The keep-running check is already on.")
         return 0
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-           str(HERE / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name]
+           str(run_dir / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name]
     if a.script:
         cmd += ["-Script", a.script]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, creationflags=0x08000000)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)
     if r.returncode != 0:
         print("Could not turn on the keep-running check: %s" % (r.stderr or r.stdout).strip()[-200:])
         return 1
-    print("Turned on the keep-running check (low priority, no window; it removes itself when the PC restarts).")
+    print("%s the keep-running check (low priority, no window; it removes itself when the PC restarts)."
+          % ("Repaired" if repair else "Turned on"))
     return 0
 
 

@@ -11,13 +11,13 @@ Optional MuJoCo world: any number of Nongs play Studio sequences with servo lag,
 ## Files (8)
 
 - `config/nong_sim.json`
-- `tools/nong_sim/__init__.py`
-- `tools/nong_sim/board_clock.py`
-- `tools/nong_sim/kinematics.py`
-- `tools/nong_sim/play.py`
-- `tools/nong_sim/record.py`
-- `tools/nong_sim/studio.py`
-- `tools/nong_sim/world.py`
+- `tools/nong_sim/__init__.py` - (no header line - add one)
+- `tools/nong_sim/board_clock.py` - A Studio sequence played on the board's own clock, as the firmware does it.  [Move, BoardClock]
+- `tools/nong_sim/kinematics.py` - Nong's joint tree, built the way Studio's buildRigShapes()/applyPose() build it.  [Geom, Body, NongTree]
+- `tools/nong_sim/play.py` - Play Nong Studio sequences on simulated robots in MuJoCo, and say what went wrong.
+- `tools/nong_sim/record.py` - Film sequences in the MuJoCo world from several cameras, with their song.  [Caption, Film]
+- `tools/nong_sim/studio.py` - What the simulator takes from Nong Studio and the firmware, read from THEIR files.  [StudioFacts]
+- `tools/nong_sim/world.py` - N Nong robots in one MuJoCo world, each following the board's clock.  [NongWorld]
 
 ## Depends on
 

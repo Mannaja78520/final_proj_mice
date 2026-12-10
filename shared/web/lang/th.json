@@ -1,6 +1,7 @@
 {
  "name": "ไทย",
  "strings": {
+  "all move": "ขยับทั้งหมด",
   "QR code for the guest screen": "QR สำหรับหน้าผู้ร่วมงาน",
   "Guest screen": "หน้าผู้ร่วมงาน",
   "Speech recognition": "รู้จำเสียงพูด",

@@ -11,8 +11,8 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 ## Files (2)
 
-- `main_python/motion_smooth.py`
-- `tools/smooth_sequence.py`
+- `main_python/motion_smooth.py` - The one smoothing stage every move passes through (A54-1).  [Smoother, DensePath]
+- `tools/smooth_sequence.py` - Smooth a sequence file: the shared smoother for makers outside Studio (A54-1).
 
 ## Depends on
 
@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (238)
+## Checks that test it (239)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -223,6 +223,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_studio_resume`
 - `check_supervisor`
 - `check_sweep_keeps_live`
+- `check_systems`
 - `check_tabs`
 - `check_thai_names`
 - `check_theme_packs`
