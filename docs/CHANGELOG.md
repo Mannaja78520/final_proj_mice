@@ -15,10 +15,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Fixed**
 
 - Studio no longer loses the picked USB port when a slow port list answers late — `studio`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
+  - *Method:* Only the newest port list may draw the choice box.
+  - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:03 claude - Studio no longer loses the picked USB port when a slow port list answers late
+- Test runs open no browser tabs and skip a second firmware compile — `qc`
+  - *Problem:* Test runs left browser tabs open; the firmware was compiled twice in one run.
+  - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
+  - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
+  - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
 
 ## 2026-12-10
 

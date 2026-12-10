@@ -3005,3 +3005,30 @@ Question: does a design pass (frontend-design principles) make `apps/ai-status` 
 - Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
 - Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
 - Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
+
+## 2026-12-11 CI and QC time, per job and per check (claude, GitHub runs; read with gh)
+
+Setup: Full QC runs 48607783278, 48606811610, 48601439592 (job steps from the jobs API, check times from the `qc-*` artifacts' `last_timing.json`); `gh run list --limit 60` for totals (2026-12-10 08:13 to 17:56 UTC).
+
+Totals, seconds:
+
+| Workflow | Runs | Median | Min | Max |
+| --- | --- | --- | --- | --- |
+| Main repo `Full QC`, green | 23 | 213 | 141 | 256 |
+| Main repo `Full QC`, red | 27 | 220 | 179 | 635 |
+| Main repo `CI` (quick-qc), green | 43 | 38 | 26 | 427 |
+| App repo `qc` (ai-status, tv, camera, lab-test, gacha; 4 runs each) | 20 | 8-30 per run | | |
+
+`mice-app-faces`, `mice-app-voice`, `mice-app-nong-studio`: not found or no access (not split yet).
+
+One run (48607783278), job seconds as total = setup + QC step: shard1 229 = 53 + 176; shard2 125 = 56 + 69 (apt 31); shard3 161 = 32 + 129; shard4 146 = 32 + 114; shard5 130 = 28 + 102; shard6 147 = 38 + 109; shard7 128 = 29 + 99; shard8 151 = 24 + 127; windows 115 = 51 + 64. Machine time 1332 s, wall 235 s. 486 checks, 2456 s summed (median of 3 runs).
+
+Slowest checks (median s): visual_language 108, theme_contrast 100, robot_pose 84, deploy_qc 80, network_tab 71, firmware_build 63, build_split 63, flash_type 54. Shard 1 runs build_split alone (45-84 s) before its other checks; firmware_build then compiled `mice_nong` again (58-67 s).
+
+Shard balance, model only (solo + max(plain/4, browser/2, longest check), measured times): current times give shard maxima 126 84 121 106 87 103 90 100; new times as seed 126; new times + lane weight 126. Gain under 2%: not changed.
+
+Random red Studio checks: runs 48608862970, 48596896610, 48594175454, 48593274863, 48585451579 (adapter check) and 48599393908, 48596896610, 48596740503, 48588829991 and others (monitor check). Cause: two overlapping `loadPorts()`; the older answer drew last and wiped the picked port. Held-back older answer reproduces the GitHub marks every time: red before the fix, green after, sabotage caught. Verdict: fixed.
+
+OTA size check: red in runs 48585451579, 48593274863, 48596480173, 48599393908 (15:52-16:58 UTC), all before PR #397 merged (17:23 UTC). It was a real size overflow (1.59 of 1.88 MB), not a random failure.
+
+Firmware checks after the change, on this PC (`check_fw_cache check_firmware_build check_build_split`): 86 passed in 343 s with a cold object cache. GitHub time after the change: see the PR's own run.

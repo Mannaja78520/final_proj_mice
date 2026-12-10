@@ -8,6 +8,7 @@ corrupted or truncated entry is a miss (so it is rebuilt), and
 MICE_QC_REBUILD=1 forces a miss.
 """
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -66,6 +67,21 @@ def run(t):
     src = (F.QC / "checks" / "check_build_split.py").read_text(encoding="utf-8")
     t.ok("cache hit" in src and "cache miss" in src and "not t.failed" in src,
          "check_build_split prints hit/miss and stores only after its assertions held")
+
+
+    code, out = fw_cache.pio_run(
+        [sys.executable, "-c", "import os;print(os.environ['PLATFORMIO_BUILD_CACHE_DIR'])", "-e", "mice_nong"], d)
+    t.ok(code == 0 and Path(out.strip()).name == "mice_nong",
+         "a pio command gets the object cache folder of its environment", out[-200:])
+    again = (F.QC / "checks" / "check_firmware_build.py").read_text(encoding="utf-8")
+    t.ok("from fw_cache import pio_run as _run" in again,
+         "check_firmware_build builds with that cache, not a second full compile")
+    # GitHub's copy of the cache must get a new key when ANY build input changes: with the same key it is
+    # never saved again, so a changed stylesheet or registry missed the artifact cache on every later run
+    key = [l for l in (F.CODE / ".github" / "workflows" / "full-qc.yml").read_text(encoding="utf-8").splitlines()
+           if "key: pio-${{" in l]
+    t.ok(key and all(x in key[0] for x in ("'firmware/**'", "'config/**'", "'shared/web/**'")),
+         "the GitHub cache key covers every folder the build reads", repr(key))
 
 
 def shutil_rm(p, file=False):
