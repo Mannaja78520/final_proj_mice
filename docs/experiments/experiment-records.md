@@ -3007,3 +3007,15 @@ Result, total tokens per 1% (p25 / median / p75): 5h window 0.45M / 0.69M / 0.85
 steps), sol 6.2 0.56M (0.36..1.02M, 552); weekly: terra 2.83M (38 steps), sol 3.50M (96).
 Verdict: usable as an estimate with a wide margin (over 2x between steps); not enough to rank terra against sol; work
 done per token was not compared. Gemini and Claude logs hold no percent beside the tokens: record pairs from now on.
+
+## 2026-12-11 Official credit rates against measured quota (Codex)
+Setup: same logs as above. Official rates read 2026-12-11, credits per 1M (fresh / cached / output), Standard:
+gpt-6.2-sol 50/2.5/250, gpt-6.1-terra 25/1.25/125, gpt-6-luna 2.5/0.25/12.5
+(https://help.openai.com/en/articles/20001106-codex-rate-card-2). Google and Anthropic publish no token or credit
+figure for subscription limits.
+Result, credits per 1% (median, p25..p75): 5h sol 1.93 (1.42..2.35, 551 steps), terra 1.19 (0.90..1.37, 255); weekly
+sol 12.26 (10.94..14.00, 96), terra 8.09 (7.12..8.43, 38). So terra gives about 1.2-1.3x the tokens of sol per
+percent, not the 2x of the rate card. Percent moving with under 50k local tokens: 1% (5h), 0% (weekly).
+Verdict: count in credits, not raw tokens (long sessions are cache heavy). Terra is cheaper than sol. Confounders not
+removed: different dates and tasks per model; use from other machines at the same time is invisible, so figures are
+lower bounds.
