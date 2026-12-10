@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: gemini
-Updated: 2026-12-11 00:11 +0700
-Lease-until: 2026-12-11 00:56 +0700
+Updated: 2026-12-11 00:15 +0700
+Lease-until: 2026-12-11 01:00 +0700
 Conversation: 035bce1b-ad62-44a8-a7d5-b790b6fb569f
 Status: doing
 Branch: task/rl-video-1203
@@ -136,6 +136,14 @@ Preparing a Studio-native, acceleration-bounded Entaneer right-arm candidate on 
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
+Refined (user 2026-12-11): the tick is a real control in Nong Studio, per motion, where motions follow a video.
+- SOFT limit = our configured/assumed rig limit: ticked motions may exceed it, no extra confirm.
+- HARD limit = the servo's real speed/acceleration from its spec: stays blocked or warned on a real module, and
+  playing above it needs the user present. If a spec value is unknown, say so; do not invent one.
+- Edit Studio sources (parts), not built files; Help in th/en/zh/ja; change log; reuse existing helpers.
+- Branches claude/mice-ids-1210 and claude/mice-keys-1210 rename strings in Studio files: keep this change small and
+  in its own part file where possible.
+
 User 2026-12-11 (replaces the acceleration-bounded candidate): follow the video even above the rig's acceleration limit.
 - A per-motion tick "allow over-acceleration" (yes/no, stored with the motion, shown in the UI, Help in 4 languages).
   Set it to YES for the current motions (move 91 included). Without the tick the old limit still rejects.
