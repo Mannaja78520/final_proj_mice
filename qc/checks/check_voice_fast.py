@@ -63,7 +63,7 @@ def run(t):
                          "languages": {"th": {"bias": "robot"}, "en": {"bias": "robot"}}},
                  "providers": {"local": {"hear": {"byLanguage": {"th": "thai-model"},
                     "batchSize": 8, "chunkSeconds": 10,
-                    "contextByLanguage": {"th": "ตู้มหัศจรรย์ Mice"}}}}}
+                    "contextByLanguage": {"th": "ตู้มหัศจรรย์ MICE"}}}}}
         b._stt = Model("general")
         b._stt_loaded_model = "small"
         b._stt_own = {"thai-model": Model("thai", "ไทย")}

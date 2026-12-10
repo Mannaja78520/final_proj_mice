@@ -24,10 +24,10 @@ route to a board reached more than one way.
 ## Files (5)
 
 - `config/route_latency.json`
-- `main_python/discovery.py`
-- `main_python/mdns.py`
-- `main_python/qr.py`
-- `main_python/route_latency.py`
+- `main_python/discovery.py` - Finding things on the network — one sweep, however many kinds of thing.  [Sweep, Finder]
+- `main_python/mdns.py` - Answer to `mice.local`, so nobody has to type an IP address.  [Responder]
+- `main_python/qr.py` - A QR code, from nothing but the standard library.
+- `main_python/route_latency.py` - Which way to a board is fastest right now: USB cable, RS485 or WiFi.  [Latency]
 
 ## Depends on
 

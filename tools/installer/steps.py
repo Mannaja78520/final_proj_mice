@@ -22,6 +22,7 @@ from .addons import AddonPicker, loc
 from .gitkey import GithubKey
 from .apoe import configure_apoe
 from .verify import PostInstallVerifier
+from . import lockfile
 
 REGISTRY = {}
 
@@ -286,6 +287,9 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
+        lock = self.ctx.ours / lockfile.LOCK              # the versions we tested; no lock = loose, as before
+        if lock.is_file():
+            keep = lockfile.apply(keep, lock.read_text(encoding="utf-8"))
         prof = self.ctx.current_profile() or {}
         keep += prof.get("pipExtras", [])              # what this kind of PC adds (CUDA libraries, OpenVINO ...)
         return "\n".join(keep) + "\n"

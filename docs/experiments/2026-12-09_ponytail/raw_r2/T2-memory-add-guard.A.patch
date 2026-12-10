@@ -1,0 +1,78 @@
+diff --git a/qc/checks/check_memory.py b/qc/checks/check_memory.py
+index 2ba00748..3b32a0d2 100644
+--- a/qc/checks/check_memory.py
++++ b/qc/checks/check_memory.py
+@@ -40,12 +40,26 @@ def run(t):
+         M.INDEX = Path(tmp) / "MEMORY.md"
+         M.cmd_add("ok-fact", "fine", "user", "plain text")
+         t.ok(not M.problems(), "a clean fact passes", "; ".join(M.problems()))
+-        M.cmd_add("leak", "bad", "user", "key sk-" + "a" * 30)
+-        t.ok(any("leak.md" in p for p in M.problems()), "a key-shaped string is refused", "secrets would reach the public repo")
+-        M.cmd_add("leak", "bad", "user", "mail someone@example.com")
+-        t.ok(any("leak.md" in p for p in M.problems()), "an e-mail address is refused", "personal data would reach the public repo")
+-        M.cmd_add("leak", "bad", "user", "x" * 5000)
+-        t.ok(any("bytes" in p for p in M.problems()), "an oversized fact is refused", "recall would truncate it")
++        for label, slug, desc, body in (
++                ("a key-shaped body", "leak", "bad", "key sk-" + "a" * 30),
++                ("an e-mail body", "leak", "bad", "mail someone@example.com"),
++                ("a key-shaped description", "leak", "sk-" + "a" * 30, "x"),
++                ("an e-mail slug-less description", "leak", "a@example.com", "x"),
++                ("an oversized body", "leak", "bad", "x" * 5000)):
++            try:
++                M.cmd_add(slug, desc, "user", body)
++                refused = False
++            except SystemExit:
++                refused = True
++            t.ok(refused and not (Path(tmp) / "leak.md").exists(), "add refuses %s and writes nothing" % label,
++                 "a bad fact would land in the public repo before check ran")
++        t.ok(not M.problems(), "refused adds leave memory clean", "; ".join(M.problems()))
++        # check must still catch a file dropped in by hand (not via add).
++        head = b"---\nname: leak\ndescription: d\nmetadata:\n  type: user\n---\n"
++        hand = head + b"sk-" + b"a" * 30 + b"\n"
++        (Path(tmp) / "leak.md").write_bytes(hand)
++        t.ok(any("leak.md" in p for p in M.problems()), "check still flags a hand-written key", "secrets would reach the public repo")
++        (Path(tmp) / "leak.md").unlink()
+ 
+     # stale: a path that does not exist is reported, one that does is not.
+     with tempfile.TemporaryDirectory() as tmp:
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..b2ee4e4d 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -61,10 +61,23 @@ def cmd_index():
+     print("wrote", INDEX.name)
+ 
+ 
++def content_problems(raw):
++    """Size and secret rules shared by add (refuses) and check (reports)."""
++    out = []
++    if len(raw) > MAX_BYTES:
++        out.append("%d bytes, split it (max %d)" % (len(raw), MAX_BYTES))
++    if SECRET.search(raw.decode("utf-8", "replace")):
++        out.append("looks like a key or an e-mail; the repo is public")
++    return "; ".join(out)
++
++
+ def cmd_add(slug, desc, kind, body):
+     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) or kind not in TYPES:
+         sys.exit("slug: kebab-case; type: " + "|".join(TYPES))
+     text = "---\nname: %s\ndescription: %s\nmetadata:\n  type: %s\n---\n\n%s\n" % (slug, desc, kind, body)
++    why = content_problems(text.encode("utf-8"))   # same rules as check: refuse before any write
++    if why or "\n" in desc:
++        sys.exit("refused, nothing written: " + (why or "description must be one line"))
+     MEM.mkdir(parents=True, exist_ok=True)
+     write(MEM / (slug + ".md"), text)
+     cmd_index()
+@@ -82,10 +95,8 @@ def problems():
+             out.append("%s: name '%s' must equal the file name" % (p.name, h[0]))
+         if h[2] not in TYPES:
+             out.append("%s: type '%s' not in %s" % (p.name, h[2], TYPES))
+-        if len(raw) > MAX_BYTES:
+-            out.append("%s: %d bytes, split it (max %d)" % (p.name, len(raw), MAX_BYTES))
+-        if SECRET.search(raw.decode("utf-8", "replace")):
+-            out.append("%s: looks like a key or an e-mail; the repo is public" % p.name)
++        for why in filter(None, content_problems(raw).split("; ")):
++            out.append("%s: %s" % (p.name, why))
+     if not INDEX.is_file() or INDEX.read_text(encoding="utf-8") != build_index():
+         out.append("MEMORY.md is stale: run python tools/memory.py index")
+     return out

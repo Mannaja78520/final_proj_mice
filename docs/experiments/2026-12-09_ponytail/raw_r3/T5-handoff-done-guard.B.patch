@@ -1,0 +1,64 @@
+diff --git a/qc/checks/check_handoff_first.py b/qc/checks/check_handoff_first.py
+index 25685068..999df24b 100644
+--- a/qc/checks/check_handoff_first.py
++++ b/qc/checks/check_handoff_first.py
+@@ -87,5 +87,22 @@ def run(t):
+              "take writes the agent id as Owner", made.read_text(encoding="utf-8")[:120])
+         t.ok("## File status" in made.read_text(encoding="utf-8"),
+              "taking a task preserves its file inventory", "ownership update removed the table")
++        try:
++            H.cmd_done("probe")
++            refused = False
++        except SystemExit as e:
++            refused = bool(e.code)
++        t.ok(refused and made.exists(), "done refuses while Last commit is still <sha>", "work could be dropped unpushed")
++        made.write_bytes(H.set_field(made.read_text(encoding="utf-8"), "Last commit", "").encode("utf-8"))
++        try:
++            H.cmd_done("probe")
++            refused = False
++        except SystemExit as e:
++            refused = bool(e.code)
++        t.ok(refused and made.exists(), "done refuses an empty Last commit", "empty sha passed")
++        H.cmd_done("probe", force=True)
++        t.ok(not made.exists(), "done --force removes the task file", "the finished task still looks open")
++        H.cmd_new("probe", "Probe task")
++        made.write_bytes(H.set_field(made.read_text(encoding="utf-8"), "Last commit", "abc1234").encode("utf-8"))
+         H.cmd_done("probe")
+-        t.ok(not made.exists(), "done removes the task file", "the finished task still looks open")
++        t.ok(not made.exists(), "done removes a task that has a real Last commit", "the finished task still looks open")
+diff --git a/tools/handoff.py b/tools/handoff.py
+index e855ae17..fc3e03bf 100644
+--- a/tools/handoff.py
++++ b/tools/handoff.py
+@@ -3,7 +3,8 @@
+     python tools/handoff.py list                 open tasks, owner, last update
+     python tools/handoff.py new <name> "<title>" make handoff/tasks/<name>.md from the template
+     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
+-    python tools/handoff.py done <name>          delete the file (do it in the merging PR)
++    python tools/handoff.py done <name> [--force]   delete the file (do it in the merging PR); refuses (exit 1, file kept)
++                                                 while 'Last commit:' is empty or still <sha>, unless --force
+     python tools/handoff.py queue <name> [simple|hard]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
+     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
+     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
+@@ -119,8 +120,11 @@ def cmd_queue(name, tier="simple"):
+     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
+ 
+ 
+-def cmd_done(name):
++def cmd_done(name, force=False):
+     path = task_path(name)
++    sha = fields(path.read_text(encoding="utf-8")).get("Last commit", "").strip()
++    if not force and sha in ("", "<sha>"):
++        sys.exit("%s kept: 'Last commit:' is empty or still <sha> - push the work and write its sha, or use --force" % _shown(path))
+     path.unlink()
+     print("removed", _shown(path), "- commit it with the work that finished it")
+ 
+@@ -232,6 +236,8 @@ def main(argv):
+         cmd_queue(*rest)
+     elif act == "done" and len(rest) == 1:
+         cmd_done(*rest)
++    elif act == "done" and rest[1:] == ["--force"]:
++        cmd_done(rest[0], force=True)
+     else:
+         sys.exit(usage)
+ 

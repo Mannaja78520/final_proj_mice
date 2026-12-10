@@ -9,6 +9,8 @@
   "healthEverySeconds": 30,
   "healthFailsToRestart": 4,
   "startGraceSeconds": 120,
+  // how long a Stop may take: apps with their own stop script need some seconds
+  "stopWaitSeconds": 90,
 
   // Restart after a stop: wait 2 s, then 4, 8 ... up to the cap. A hub that ran
   // stableSeconds in a row starts the count again (a crash loop never spins fast).

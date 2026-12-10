@@ -14,6 +14,9 @@
   // The file and line is written beside each claim that could rot.
 
   "all-jao": {
+    "afterUpdate": [
+      { "name": "packages", "when": ["package-lock.json"], "run": ["npm", "ci", "--no-audit", "--no-fund"] }
+    ],
     "name": "All-Jao Games",
     // Since the friend's G1-G6 (2026-11-05) the game needs its own server.cjs
     // (state in /api/state/*, default port 4173; PORT changes it). The hub
@@ -89,6 +92,8 @@
     "health": "/api/health",
     "folder": "{parent}/Photobooth/Main/app",
     "detect": ["scripts/run-main.ps1"],
+    // their own stop: run-main leaves the booth running after it returns
+    "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\stop-main.ps1"],
     "refuseFolders": ["dummy"],
     "launch": [
       { "name": "booth", "cwd": "",
@@ -138,6 +143,12 @@
   },
 
   "reconize": {
+    "afterUpdate": [
+      { "name": "face engine packages", "when": ["backend/requirements.lock.txt"], "cwd": "backend",
+        "pip": { "python": ".venv/Scripts/python.exe", "list": "requirements.lock.txt", "skip": "onnxruntime" } },
+      { "name": "screen packages", "when": ["frontend/package-lock.json"], "cwd": "frontend",
+        "run": ["npm", "ci", "--no-audit", "--no-fund"] }
+    ],
     "name": "Reconize",
     "open": "http://localhost:5173",          // their React front end (::1 only)
     "api": "http://127.0.0.1:8000",           // their FastAPI

@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "AI work — MICE": "AI 工作 — MICE",
+  "Loading AI work…": "正在加载 AI 工作…",
+  "Sign in on the Hub": "在 Hub 登录",
+  "Just now": "刚刚",
+  "In progress": "进行中",
+  "No recent update": "较久未更新",
+  "Untitled task": "未命名任务",
+  "AI not recorded": "未记录 AI",
+  "No activity recorded.": "尚未记录工作内容。",
+  "Showing the last update. Trying again soon.": "正在显示上次更新，即将重试。",
+  "Could not load AI work. Trying again soon.": "无法加载 AI 工作，即将重试。",
+  "There are no AI tasks yet.": "还没有 AI 任务。",
+  "Task files are unavailable on this Hub.": "此 Hub 无法读取任务文件。"
+ }
+}

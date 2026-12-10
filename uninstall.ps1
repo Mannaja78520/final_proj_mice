@@ -288,7 +288,22 @@
             if (-not $cmd) { continue }
             Write-Host "    - $($r.name)"
             # Start-Process avoids PowerShell pipe hangs when an uninstaller spawns a detached child
-            Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$cmd`"" -Wait -NoNewWindow
+            try {
+                if ($cmd -match '(?i)^\s*winget(?:\.exe)?\s+(.+)$') {
+                    $wingetArgs = $Matches[1]
+                    $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
+                    $process = Start-Process $winget.Source -ArgumentList $wingetArgs -PassThru -NoNewWindow -ErrorAction Stop
+                } else {
+                    $process = Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$cmd`"" -PassThru -NoNewWindow -ErrorAction Stop
+                }
+                if (-not $process.WaitForExit(180000)) {
+                    $script:Left += "program $($r.name)"
+                    break
+                }
+            } catch {
+                $script:Left += "program $($r.name)"
+                break
+            }
             for ($i = 0; $i -lt 60 -and (Get-Reg $r.key); $i++) { Start-Sleep -Seconds 1 }   # some uninstallers hand over to a copy of themselves
             if (Get-Reg $r.key) { $script:Left += "program $($r.name)" } else { $script:Done += "program $($r.name)" }
         }

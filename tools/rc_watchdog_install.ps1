@@ -10,6 +10,10 @@ $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
 $text = Get-Content -Raw -Path (Join-Path $Repo "config\rc_watchdog.json")
 $cfg = (($text -split "`n" | ForEach-Object { if ($_ -match '^\s*//') { '' } else { $_ } }) -join "`n") | ConvertFrom-Json
+$localCfg = Join-Path $Repo ".local\rc_watchdog.local.json"
+if (Test-Path $localCfg) {
+    foreach ($p in (Get-Content -Raw -Path $localCfg | ConvertFrom-Json).PSObject.Properties) { $cfg | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force }
+}
 if (-not $TaskName) { $TaskName = $cfg.taskName }
 $every = [int]$cfg.everyMinutes
 
@@ -41,7 +45,10 @@ if (-not (Test-Path $localDir)) { New-Item -ItemType Directory -Path $localDir |
 if (-not $Script) {
     (@{ boot = $bootNow; logon = $logonNow; task = $TaskName } | ConvertTo-Json -Compress) | Set-Content -Path (Join-Path $localDir "rc_install.json") -Encoding UTF8
 }
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($repeat, $ev) -Settings $settings `
+$triggers = @($repeat, $ev)
+if ($cfg.startAtLogon) { $triggers += New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME" }   # always-on PC only
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers -Settings $settings `
     -Principal $principal -Description "Keeps the Claude PC assistant (remote control) for $Repo running. Remove: tools\rc_watchdog_uninstall.ps1" | Out-Null
 if (-not $NoStart) { Start-ScheduledTask -TaskName $TaskName }
-"installed: $TaskName (every $every minutes until the PC restarts, low priority, no window)"
+$until = if ($cfg.startAtLogon) { "also at every logon" } else { "until the PC restarts" }
+"installed: $TaskName (every $every minutes $until, low priority, no window)"

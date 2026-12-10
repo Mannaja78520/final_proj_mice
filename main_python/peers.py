@@ -41,6 +41,22 @@ def folder():
     return p
 
 
+def lang():
+    """The language last picked in any MICE program on this PC: {"lang": code, "at": unix seconds}
+    (empty dict when nobody picked). One file in the peers folder, so the hub and every app run
+    alone read the same choice (user 2026-12-10: pick once, every app follows)."""
+    return _read(folder() / "lang.json") or {}
+
+
+def set_lang(code, at=None):
+    """Record a pick. Same plain code the language picker offers; anything else is refused."""
+    if not re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})?", str(code)):
+        return {}
+    rec = {"lang": str(code), "at": int(at or time.time())}
+    _write(folder() / "lang.json", rec)
+    return rec
+
+
 def _slug(text):
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")[:60] or "x"
 
