@@ -1,11 +1,11 @@
 # Gemini: language parity per app (th/en/zh/ja)
 
-Owner: gemini:gemini-lang-parity-1210
+Owner:
 Last commit: 7228711c
 Branch: claude/gemini-lang-parity-1210
 Updated: 2026-12-11 04:23 +0700
-Status: doing
-Lease-until: 2026-12-11 05:08 +0700
+Status: done
+Lease-until:
 Conversation: gemini-lang-parity-1210
 Plan: -
 Queue:
