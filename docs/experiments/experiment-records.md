@@ -2879,3 +2879,7 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 - This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
 - After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.
