@@ -131,3 +131,76 @@ async function lifeAsk(kind){
   say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
 }
 onTab('settings', paintLifecycle);
+
+// ---- the Stop window: tick what stops (stop_chooser.py lists what runs and is connected right now) ----
+function stopRow(group, key, name, says, limp){
+  const row = document.createElement('label'), box = document.createElement('input');
+  const text = document.createElement('span'), title = document.createElement('b');
+  row.className = 'checkbox-row';
+  box.type = 'checkbox'; box.checked = true; box.value = key;
+  box.dataset.group = group; box.dataset.limp = limp ? '1' : '';
+  box.addEventListener('change', paintStop);
+  title.textContent = name; text.appendChild(title);
+  if (says){
+    const small = document.createElement('span');
+    small.className = 'mini'; small.textContent = says;
+    text.appendChild(document.createElement('br')); text.appendChild(small);
+  }
+  row.appendChild(box); row.appendChild(text); $('stopList').appendChild(row);
+}
+function stopHead(id){
+  const h = document.createElement('h3');
+  h.textContent = $(id).textContent; $('stopList').appendChild(h);
+}
+function stopBoxes(){ return Array.prototype.slice.call($('stopList').querySelectorAll('input')); }
+function paintStop(){
+  const on = stopBoxes().filter(function(b){ return b.checked; });
+  $('stopLimp').hidden = !on.some(function(b){ return b.dataset.limp; });
+  $('stopTicked').disabled = !on.length;
+}
+function closeStop(){ $('stopModal').hidden = true; $('stopMiceBtn').focus(); }
+async function openStop(){
+  $('stopModal').hidden = false;
+  $('stopList').textContent = ''; $('stopResult').textContent = '';
+  $('stopLimp').hidden = true; $('stopLoading').hidden = false;
+  $('stopTicked').disabled = true; $('stopEvery').disabled = true;
+  $('stopClose').focus();
+  let d = {};
+  try{ d = await fetch('/api/stop/targets').then(function(r){ return r.json(); }); }catch(e){ d = {}; }
+  $('stopLoading').hidden = true;
+  if (!d.ok){ $('stopResult').textContent = $('lifeFail').textContent; return; }
+  if (d.apps.length) stopHead('stopHeadApps');
+  d.apps.forEach(function(a){ stopRow('apps', a.key, a.name); });
+  if (d.boards.length) stopHead('stopHeadBoards');
+  d.boards.forEach(function(b){ stopRow('boards', b.key, b.name, b.says, b.limp); });
+  if (d.mice){ stopHead('stopHeadMice'); stopRow('mice', 'mice', $('stopMiceName').textContent, $('stopMiceSays').textContent); }
+  if (!stopBoxes().length) $('stopResult').textContent = $('stopNothing').textContent;
+  $('stopEvery').disabled = !stopBoxes().length;
+  paintStop();
+}
+async function stopChosen(all){
+  if (all) stopBoxes().forEach(function(b){ b.checked = true; });
+  paintStop();
+  const picked = {apps: [], boards: [], mice: false};
+  stopBoxes().forEach(function(b){
+    if (!b.checked) return;
+    if (b.dataset.group === 'mice') picked.mice = true; else picked[b.dataset.group].push(b.value);
+  });
+  $('stopTicked').disabled = true; $('stopEvery').disabled = true;
+  $('stopResult').textContent = $('stopWorking').textContent;
+  let r = {};
+  try{
+    r = await fetch('/api/stop/chosen', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                         body: JSON.stringify(picked)}).then(function(x){ return x.json(); });
+  }catch(e){ r = {}; }
+  const missed = (r.failed || []).concat(r.slow || []);
+  // A board that did not stop must be named: silence reads as "it worked".
+  $('stopResult').textContent = missed.length ? $('stopMissed').textContent + ' ' + missed.join(', ')
+    : !r.ok ? $('lifeFail').textContent
+    : $(picked.mice ? 'lifeDoneStop' : 'stopDone').textContent;
+  $('stopEvery').disabled = false;
+  paintStop();
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && !$('stopModal').hidden) closeStop();
+});

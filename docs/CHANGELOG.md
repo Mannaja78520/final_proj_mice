@@ -30,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Stop MICE asks what to stop — `hub`
+  - *Problem:* Stop MICE closed everything at once, and robots and motors were left powered.
+  - *Method:* a window lists the apps that run and the boards that are connected; tick what stops, or stop everything. A ticked board goes to its safe state (nong lets its servos go, motors off).
+  - *Numbers:* check_stop_chooser on fake boards; not yet run on a real robot.
+  - *By:* 2026-12-10 22:44 claude - Stop MICE asks what to stop
 - Bundle shared AI skills (frontend-design, webapp-design, caveman, plain-speak, token-thrift) in git — `tools`
   - *Problem:* Shared UI design, communication, and token-thrift skills lived only in per-PC user folders, so different PCs and AIs had different skill sets.
   - *Method:* Bundled frontend-design, webapp-design, caveman, plain-speak, and token-thrift under .agents/skills/ and listed them in docs/ai_rules/workflow_plan_qc.md.

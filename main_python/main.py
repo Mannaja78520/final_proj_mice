@@ -3280,17 +3280,26 @@ def children_stay():
     return got.get("stopWithHub", True) is False
 
 
+STOP_KEEP = set()   # app keys the Stop chooser was told to leave running
+
+
 def stop_hub(everything=False):
     """Stop what the hub started, then the hub. -> names of the stopped programs.
 
     Runs from /api/quit, Ctrl+C, SIGTERM, the console window closing and
     interpreter exit; a second call finds nothing left to stop. `everything`
     (a person's Stop) also ends the apps started some other way."""
-    names = [] if children_stay() else children.CHILDREN.stop_all()
+    names, entries = [], {}
+    if not children_stay():
+        try:
+            entries = EXT.partners_here(_partner_templates())
+        except Exception:                   # noqa: BLE001 - the helpers must still stop
+            pass
+        names = children.CHILDREN.stop_all(
+            wanted=lambda n: partner_stop.child_key(n, entries) not in STOP_KEEP)
     if everything and not children_stay():
         try:
-            got = partner_stop.stop_all(EXT.partners_here(_partner_templates()),
-                                        ours=[HERE.parent / "apps"])
+            got = partner_stop.stop_all(entries, ours=[HERE.parent / "apps"], keep=STOP_KEEP)
             names = sorted(set(names) | set(got))
         except Exception as e:              # noqa: BLE001 - the hub must still stop
             print("could not stop every app:", e)
