@@ -7,6 +7,7 @@ Status: doing
 Updated: 2026-12-10 15:25 +0700
 Branch: claude/lab-robot-1210
 Last commit: this checkpoint
+Plan: -
 
 ## Goal
 User 2026-12-10 (translated): in the lab now with nong on this PC's hotspot and on RS485, run what is
@@ -15,7 +16,7 @@ and others running). Test on the laptop only; do not touch the NUC (in real use;
 to deploy there).
 
 ## Doing now
-Merge origin/main into PR 389, rerun checks, mark ready.
+PR 389: waiting for GitHub checks to merge it.
 
 ## File status
 Baseline: origin/main 0b4f24dd
@@ -35,6 +36,7 @@ Baseline: origin/main 0b4f24dd
 - RS485 on COM9: no board answers (2026-12-10).
 
 ## Done
+- Real Stop test on the laptop PASS: Face, All-Jao and Photobooth all closed in 3 s with the new code (old code left ports 8000, 5173, 4173 up).
 - ESP-NOW both ways 50/50 (desk distance). COM10 board restored and boots its own program (backup D:\mice_test\com10_backup).
 - Found and fixed: no sequence file played since the streaming parser (8debf3c2); verified on nong #67.
 - Both dances played at 60 deg/s; no reboot. Person has not reported knocks yet.
@@ -42,7 +44,7 @@ Baseline: origin/main 0b4f24dd
 
 ## Next
 1. Dances at normal speed only after the person says nothing knocked.
-2. Real Photobooth Stop test on this laptop (so far fakes only).
+2. NUC: the user says when to deploy; do not touch it before.
 3. Separate: `mice_nong` image is 128 bytes over the 85 % OTA-slot margin on main (check_ota on this PC; GitHub does not build it).
 4. Separate: the hub USB scan can hold a serial port until replug.
 

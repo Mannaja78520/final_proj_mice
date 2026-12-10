@@ -2979,3 +2979,15 @@ Not run: the dances at normal speed (190 deg/s).
 - A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
 - Not run: any distance beyond the desk.
 - Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
+
+## 2026-12-10 lab: hub Stop against the real friend apps (laptop)
+
+- Setup: laptop; Face_Regonize (ports 8000, 5173), All-Jao (4173), Photobooth (8121, 8125). Face was left over from an earlier hub.
+- Press Stop (`POST /api/lifecycle/stop`) and watch the listening ports.
+
+| Hub code | Still listening after Stop | Verdict |
+| --- | --- | --- |
+| before (main) | 8000, 5173, 4173 | FAIL (the bug) |
+| PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
+
+- Not run: the NUC (in real use), Photobooth with a booking in progress.
