@@ -51,6 +51,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the task is re-installed from the main folder when broken, old heartbeats no longer restart a new session, the name moved to the shared pack, an empty answer is an error.
   - *Numbers:* docs/experiments/experiment-records.md (2026-12-10).
   - *By:* 2026-12-10 15:11 claude - PC assistant check repairs itself; TV shows 'all move' translated again
+- Release non-MICE and errored serial ports after USB scan — `hub`
+  - *Problem:* Hub USB scan could hold an ESP32/non-MICE serial port open until cable replug (usb_close called inside non-reentrant ent["lock"] on error, silent ports kept open, _usb_get leaking handle/entry on settle failure).
+  - *Method:* Moved usb_close() outside ent["lock"] in hub_probe.py, closed silent non-MICE ports when idle, and closed/removed _usb_open entry on _usb_get() failure in hub_usb.py.
+  - *By:* 2026-12-10 18:18 gemini - Release non-MICE and errored serial ports after USB scan
 - Stop MICE now closes every app, the friends' apps too — `hub`
   - *Problem:* on the NUC, Stop left Photobooth and other apps running (their start script exits, so the hub lost them).
   - *Method:* a job object per started app, the app's own stop script, and a sweep of apps found by folder and port.
