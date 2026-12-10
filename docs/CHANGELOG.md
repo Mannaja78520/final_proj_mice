@@ -71,6 +71,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
   - *Method:* run the tests on the previous image, pinned.
   - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
+- Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff — `tools`
+  - *Problem:* AI Watch missed Claude's "5-hour limit" wording, pinger failed with WinError 2 on ~/.local/bin and .cmd shims, and Gemini dispatch conflicted with effort=low when given an explicit work model.
+  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
+  - *By:* 2026-12-11 03:34 gemini - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff
 
 ## 2026-12-10
 
@@ -128,6 +132,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Fill missing app language texts (draft) — `lang`
+  - *By:* 2026-12-10 16:28 gemini - Fill missing app language texts (draft)
 - Record per-app language browser sweep — `hub`
   - *By:* 2026-12-10 23:12 claude - Record per-app language browser sweep
 - Photobooth APOE and Features & help have their own Help — `help`
