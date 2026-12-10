@@ -126,7 +126,7 @@ none
 ## Handoff (2026-12-11 01:45 +0700, claude)
 Thread is closing. New work goes to new threads (user weekly quota; this thread used the most).
 - Watcher app: moved to its own thread, private repo `Mannaja78520/ai-desk`. Not part of this repo.
-- Waiting for the user: PROTECTED DATA rule (experiment/RL/benchmark/thesis data never deleted or summarized over). Not written: rule files change only on the user's order.
+- PROTECTED DATA rule: done on the user's order, PR 416 merged. Not covered: no code guard in cleanup scripts; split app repos get it on their next split.
 - Watcher is OFF. Window fixes: PR 410 and 414.
 - Open: calibration round 2 (task ai-calibration-1211); department rules; remaining automation; `handoff.py sync` on older open PRs; delete released task auto-headers-1211; rl-video-1203 has an uncommitted task-file change and no PR.
 - Raw data backup: D:\mice_backup\2026-12-11 and E:\mice_backup\2026-12-11\mice_media.
