@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Candidate 91 re-export checked and rejected: acceleration 104.48% of rig limit. Timeline unchanged (1058 moves, 190.56 s); no local collision flags in 111 samples. No hardware or training. The older explicitly paused session left a shared bridge claim, reconciled under the native QC lock.
+Preparing a Studio-native, acceleration-bounded Entaneer right-arm candidate on the unchanged 1058-move / 190.56 s timeline (joints 4-7 in music 99.80-101.78 s), exporting through Studio buildYaml, and validating round-trip identity, analytic limits, Studio collision geometry, and full-song MuJoCo replay against the archive. No hardware, training, or watcher.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -136,6 +136,12 @@ Candidate 91 re-export checked and rejected: acceleration 104.48% of rig limit. 
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
 
 ## Next
+User 2026-12-11 (replaces the acceleration-bounded candidate): follow the video even above the rig's acceleration limit.
+- A per-motion tick "allow over-acceleration" (yes/no, stored with the motion, shown in the UI, Help in 4 languages).
+  Set it to YES for the current motions (move 91 included). Without the tick the old limit still rejects.
+- This is for simulation / Studio data only. Playing a ticked motion on a real module must need an explicit confirm
+  each time (or be clamped), with the user present. Add a QC check proven by sabotage. Never move hardware.
+
 - Do not retry variants of the same taper. Prepare a Studio-native, acceleration-bounded candidate at the same timeline; compare with the archive and validate any export end to end.
 1. Voice transcription is complete. Reuse the archived device receipts and only retry NPU with a measured lower-memory path.
 2. Review actual speech against the clip timestamps, create simulated FAQ items only from verified speech, and test incomplete/no-match answers.
