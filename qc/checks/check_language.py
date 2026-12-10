@@ -73,6 +73,12 @@ def run(t):
     leaked = [(a.parent.name, k) for a in (_P(F.CODE) / "apps").glob("*/lang/*.json")
               for k in json.loads(a.read_text(encoding="utf-8"))["strings"] if k in tiles]
     t.ok(not leaked, "an app's tile text (icon + name, blurb) stays in the shared pack", str(leaked[:3]))
+    # shipped move names are DATA: the TV page lists them too, so their words must be shared (the split put
+    # "all move" in Studio's pack and TV Remote showed it untranslated, found 2026-12-10)
+    moves = {p.stem.replace("_", " ") for p in (_P(F.CODE) / "nong/main_python_set_nong/sequences").glob("*.yaml")}
+    hidden = [(a.parent.name, k) for a in (_P(F.CODE) / "apps").glob("*/lang/*.json")
+              for k in json.loads(a.read_text(encoding="utf-8"))["strings"] if k in moves]
+    t.ok("all move" in moves and not hidden, "a shipped move's name is translated on every page that lists it", str(hidden[:3]))
     import subprocess as _sp, sys as _sys, tempfile
     sheet = _P(tempfile.mkdtemp()) / "g.csv"
     r = _sp.run([_sys.executable, str(_P(F.CODE) / "tools" / "lang.py"), "export", "gacha", str(sheet)],

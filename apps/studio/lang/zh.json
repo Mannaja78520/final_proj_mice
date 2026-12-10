@@ -288,7 +288,6 @@
   "fastest speed between sequences, degrees per second": "序列之间的最高速度，单位：度/秒",
   "Pick a saved YAML: its moves open in the timeline, ready to edit.": "选择一个已保存的 YAML：其中的动作会在时间线中打开，可以直接编辑。",
   "which CAD model file": "哪个 CAD 模型文件",
-  "all move": "全部移动",
   "move the selected keyframe one place later": "将所选关键帧后移一位",
   "The arm moves as you press, and the robot remembers this by itself. It only shifts where that joint sits — every pose and sequence you have saved keeps working.": "您一按，手臂就会移动，机器人会自己记住这一点。它只是移动该关节所在的位置 — 您保存的所有姿势和序列仍然有效。",
   "(instead of placing every STL by hand)": "（无需手动逐个放置 STL）",

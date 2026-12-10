@@ -27,6 +27,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
   - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
 
+**Fixed**
+
+- PC assistant check repairs itself; TV shows 'all move' translated again — `hub`
+  - *Problem:* the keep-running task pointed to a removed folder and failed silently; TV Remote showed one move name untranslated; the Gemini advisor answered with nothing.
+  - *Method:* the task is re-installed from the main folder when broken, old heartbeats no longer restart a new session, the name moved to the shared pack, an empty answer is an error.
+  - *Numbers:* docs/experiments/experiment-records.md (2026-12-10).
+  - *By:* 2026-12-10 15:11 claude - PC assistant check repairs itself; TV shows 'all move' translated again
+- PC assistant check is installed from the repo folder on a real task start — `tools`
+  - *Problem:* on a real task start the repair looked for its install script in the Gemini config folder.
+  - *Method:* the run folder has its own variable; a QC case runs a real start with the guards mocked.
+  - *Numbers:* docs/experiments/experiment-records.md (2026-12-10).
+  - *By:* 2026-12-10 15:27 claude - PC assistant check is installed from the repo folder on a real task start
+
 ## 2026-12-09
 
 **Improved**
