@@ -3030,3 +3030,6 @@ Question: does a design pass (frontend-design principles) make `apps/ai-status` 
 - Setup: copy (never move) of mice_system .local/rl_*, .local/perf, results, worktree .local folders and E:\work\*\.local to D:\mice_backup\2026-12-11.
 - Numbers: 58372 files, 10.38 GB, SHA-256 of source and copy compared, 0 failed. Not followed: the rl_playlist_1030 junction (it lives under D:\mice_media, copied separately to E:).
 - Verdict: backup verified; both disks are inside this one PC, so theft or a dead machine still loses everything.
+## 2026-12-11 board --brief cost and task-header audit (claude, PC)
+Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 s, about 100 lines. `board --brief`: 6.2 s, 4 lines (5 with a warning). Slow parts: GitHub query 3.8 s, AI quota readers 3.3 s (run side by side), fetch 1.0 s, task copies 1.6 s.
+Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.

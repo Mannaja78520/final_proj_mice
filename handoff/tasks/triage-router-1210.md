@@ -3,11 +3,11 @@
 Owner:
 Conversation: 
 Lease-until: 
-Last commit: 
+Last commit: 050fb5c6
 Plan: 
 Baseline: 
 Status: doing
-Updated: 2026-12-10 23:25 +0700
+Updated: 2026-12-11 01:23 +0700
 Branch: claude/triage-router-1210
 
 ## Goal
@@ -101,11 +101,28 @@ User 2026-12-11, do these first (right after ai-failover merges):
 none
 
 ## File status
-Baseline: origin/main
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: b573f2d2
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/experiments/experiment-records.md` | quota measurements, raw-data backup note | done | quick QC | this checkpoint |
+| `config/handoff_fields.json` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-auto-headers.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-router-notes.md` | - | added | not run | 588d2c61 |
+| `docs/experiments/experiment-records.md` | quota measurements, raw-data backup note | modified | quick QC | uncommitted |
+| `docs/reports/automation-audit-2026-12-11.md` | - | added | not run | c77219c9 |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `handoff/TEMPLATE.md` | - | modified | not run | uncommitted |
+| `handoff/tasks/auto-headers-1211.md` | - | added | not run | uncommitted |
+| `handoff/tasks/chat-panel-spike-1210.md` | - | added | not run | 21127270 |
+| `qc/checks/check_handoff_fields.py` | - | added | not run | uncommitted |
+| `tools/handoff.py` | - | modified | not run | uncommitted |
+| `tools/handoff_fields.py` | - | added | not run | uncommitted |
+| `tools/handoff_live.py` | - | modified | not run | uncommitted |
 
 ## Facts found
 none

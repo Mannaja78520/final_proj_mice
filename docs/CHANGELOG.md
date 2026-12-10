@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- The program writes task-file headers and the file table; short board — `tools`
+  - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
+  - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
+  - *By:* 2026-12-11 00:58 claude - The program writes task-file headers and the file table; short board
 
 **Fixed**
 
