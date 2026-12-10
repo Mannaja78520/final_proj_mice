@@ -1,7 +1,7 @@
 # Gemini: language parity per app (th/en/zh/ja)
 
 Owner: gemini:gemini-lang-parity-1210
-Last commit: 5fe69ac8
+Last commit: 7228711c
 Branch: claude/gemini-lang-parity-1210
 Updated: 2026-12-11 04:23 +0700
 Status: doing
@@ -37,7 +37,7 @@ Baseline: c97d1ee4
 | `apps/all-jao/lang/zh.json` | Fill missing zh translations (draft) | modified | quick QC 87/0 | 80598b7f |
 | `docs/CHANGELOG.md` | Rebuilt changelog | modified | check_changelog + quick QC 87/0 | ae1fdf7b |
 | `docs/changelog/entries/2026-12-10-lang-parity-gaps.md` | Changelog entry | added | check_changelog + quick QC 87/0 | 80598b7f |
-| `docs/systems/agents.md` | Rebuilt systems map | modified | check_systems + quick QC 87/0 | ae1fdf7b |
+| `docs/systems/agents.md` | Rebuilt systems map | modified | check_systems + quick QC 87/0 | 7228711c |
 
 ## Done
 - [x] Gaps filled (drafts listed: `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/zh.json`)
