@@ -51,6 +51,33 @@ class AgentRegistry:
         order = self.cfg.get("fallback_order") or list(self.agents.keys())
         return [aid for aid in order if aid in self.agents and aid not in skip]
 
+    def prefer_order(self, tier=None, exclude=()):
+        """Preferred AI order for a tier (config `tier_prefer`), falling back to `fallback_order`."""
+        skip = set(exclude)
+        preferred = list((self.cfg.get("tier_prefer") or {}).get(tier or "", []))
+        rest = self.fallback_candidates(exclude=skip)
+        out = []
+        for aid in preferred + rest:
+            if aid in self.agents and aid not in skip and aid not in out:
+                out.append(aid)
+        return out
+
+    def usage_spec(self, agent_id):
+        spec = self.agents.get(agent_id) or {}
+        return spec.get("usage") or {}
+
+    @property
+    def min_left_percent(self):
+        return float(self.cfg.get("min_left_percent", 3))
+
+    @property
+    def reassign_max_age_hours(self):
+        return float(self.cfg.get("reassign_max_age_hours", 6))
+
+    @property
+    def failover_cfg(self):
+        return dict(self.cfg.get("failover") or {})
+
     def is_limit(self, agent_id, text):
         return any(p.search(text or "") for p in self._limit_re.get(agent_id, []))
 
