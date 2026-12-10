@@ -125,8 +125,8 @@ class Watcher:
             entries = self.dispatcher.discover_tasks(now)
         else:
             entries = self._discover_local_tasks(now)
-        for _, task, _ in entries:
-            if self.dispatcher and self.dispatcher.is_done(task):
+        for _, task, copy in entries:
+            if self.dispatcher and self.dispatcher.is_done(task, copy):
                 continue
             if task.status == "done" and not self.dispatcher:
                 continue
@@ -174,10 +174,14 @@ class Watcher:
         self._check_running(now)
         if self.pinger:
             self.pinger.tick(now)
+        first_start = not self.state.get("baseline_at")
         if self.dispatcher:
-            self.dispatcher.tick(now)
+            self.dispatcher.tick(now, observe_only=first_start)
             # No human in the loop: a free AI takes the next unclaimed task (lease_dispatch.auto_dispatch).
-            self.dispatcher.auto_dispatch(now)
+            if not first_start:
+                self.dispatcher.auto_dispatch(now)
+        elif first_start:
+            self.state["baseline_at"] = _iso(now)
         self.save()
 
     # ---- decide ---------------------------------------------------------------
