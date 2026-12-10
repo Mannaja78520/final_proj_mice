@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
   - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
+- MICE is written in capitals in docs, config text and voice hints, and a check keeps it so — `docs`
+  - *Problem:* a few docs, voice hints and comments still wrote the brand as Mice.
+  - *Method:* fixed them and added a docs/config sweep to check_rebrand.
+  - *By:* 2026-12-10 09:39 claude - MICE is written in capitals in docs, config text and voice hints, and a check keeps it so
 
 **Fixed**
 

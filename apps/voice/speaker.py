@@ -86,7 +86,7 @@ def one_pronoun(text, keep, pronouns=None):
     of verse the rig is asked to recite, and from ฉันทะ.
 
     What is on the list matters more than this code: หนู is a first-person word
-    in Thai and also means mouse, and this robot is called Mice, so it is
+    in Thai and also means mouse, and this robot is called MICE, so it is
     deliberately NOT shipped in politePronouns. It is one entry away for
     anybody who wants it.
     """
