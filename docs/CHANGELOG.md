@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Same package versions on every PC; tests never touch real data — `installer`
+  - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
+  - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
+  - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
 - Each system page lists what every file does — `tooling`
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.

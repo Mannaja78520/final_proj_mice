@@ -22,6 +22,12 @@ Before reading code: `python tools/systems.py which <file>` (or open `docs/syste
 
 Each header in `docs/systems/` lists every file with a one-line purpose and its classes (generated, so `check_systems` fails when it is stale). To find where something lives: `python tools/systems.py find <words>` (path + purpose lines, tiny output), then read ONLY the one header or file section you need; never open `docs/systems/qc.md`-size headers whole (use `rg`/`find`). Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `python tools/systems.py build`.
 
+## Tests, locks and packages (user 2026-12-10)
+
+- Tests that delete, move or migrate data (a registered face, a store version) use a temporary folder/database and their own free port, removed at the end; never the real folders or a running app's data (`check_test_isolation`). Do not change test data while a person is trying the app.
+- Each app header has `## Do not change without the user`: whatever is listed there needs the user's word first. Empty = everything editable. Check it when you open an app.
+- Package versions: `requirements.lock` holds the tested versions and the installer installs them exactly. To upgrade, freeze on a PC where QC passes (`python tools/installer/lockfile.py freeze`), commit the lock. `lockfile.py check` says whether a PC matches.
+
 ## How to read (tokens are paid; user 2026-09-22, A26-93)
 
 - `python tools/systems.py which <file>` -> read that ONE header first.

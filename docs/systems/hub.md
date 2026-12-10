@@ -104,7 +104,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 
 - [hub-always-on](hub-always-on.md)
 
-## Checks that test it (34)
+## Checks that test it (35)
 
 - `check_app_window`
 - `check_code_patches`
@@ -133,6 +133,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 - `check_play_proxy`
 - `check_polite`
 - `check_registries`
+- `check_requirements_lock`
 - `check_scale_robust`
 - `check_show_continuous`
 - `check_stale_build`
@@ -141,4 +142,4 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 - `check_voice_stt`
 - `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_app_window check_code_patches check_extensions check_faces_app check_faces_cursor check_faces_login check_faces_loopback check_faces_poll check_friend_api check_gacha check_game_prize check_hub_stop check_installer check_job_scheduler check_no_console_window check_no_data_loss check_no_gpu_priorities check_onefile check_page_frame check_partner_launch check_partner_live check_partner_resume check_partner_version check_partners check_play_proxy check_polite check_registries check_scale_robust check_show_continuous check_stale_build check_voice_identify check_voice_reconize check_voice_stt check_ways_in`
+Run them: `python qc/run_qc.py --no-build check_app_window check_code_patches check_extensions check_faces_app check_faces_cursor check_faces_login check_faces_loopback check_faces_poll check_friend_api check_gacha check_game_prize check_hub_stop check_installer check_job_scheduler check_no_console_window check_no_data_loss check_no_gpu_priorities check_onefile check_page_frame check_partner_launch check_partner_live check_partner_resume check_partner_version check_partners check_play_proxy check_polite check_registries check_requirements_lock check_scale_robust check_show_continuous check_stale_build check_voice_identify check_voice_reconize check_voice_stt check_ways_in`
