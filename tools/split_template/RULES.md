@@ -13,3 +13,4 @@ It was split from `{core_repo}` on {date}; the hub clones it, so keep `mice-app.
 7. Before every push: `python qc/run_qc.py`; add a line to `CHANGELOG.md`.
 8. Brand is MICE (uppercase). Browser floor: Chrome 93. Reply in the user's language (Thai first).
 9. Never push to `main` directly; one branch per task, open a PR.
+10. Never delete, cut down or summarize over experiment, RL, benchmark or thesis data; only move it to another disk.
