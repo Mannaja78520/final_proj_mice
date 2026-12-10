@@ -122,3 +122,12 @@ none
 none
 
 - Raw data backup (2026-12-11 01:17): `D:\mice_backup\2026-12-11`, 58372 files, 10.38 GB, SHA-256 in SHA256SUMS.txt, 0 failed. Copy only; do not delete the originals.
+
+## Handoff (2026-12-11 01:45 +0700, claude)
+Thread is closing. New work goes to new threads (user weekly quota; this thread used the most).
+- Watcher app: moved to its own thread, private repo `Mannaja78520/ai-desk`. Not part of this repo.
+- Waiting for the user: PROTECTED DATA rule (experiment/RL/benchmark/thesis data never deleted or summarized over). Not written: rule files change only on the user's order.
+- Watcher is OFF. Window fixes: PR 410 and 414.
+- Open: calibration round 2 (task ai-calibration-1211); department rules; remaining automation; `handoff.py sync` on older open PRs; delete released task auto-headers-1211; rl-video-1203 has an uncommitted task-file change and no PR.
+- Raw data backup: D:\mice_backup\2026-12-11 and E:\mice_backup\2026-12-11\mice_media.
+
