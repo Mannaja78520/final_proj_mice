@@ -2858,3 +2858,11 @@ Rounds separately, cost B vs A: R1 -7.7%, R2 -8.9%, R3 -15.2%.
 
 ## 2026-12-09 per-app language packs (claude)
 Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
+
+## 2026-12-10 Code map (per-file purpose lines in system headers), A/B on the laptop PC
+
+Question: do the system-header file purposes + `tools/systems.py find` + the "look up, do not browse" rule make an AI find the right file cheaper and not worse? Driver and questions: `docs/experiments/2026-12-10_code_map/` (`tasks.json`, `run_trial.py`). Raw per-run JSON stays on the laptop PC at `C:\Users\manma\codemap-trial-results` (E: was full; not committed).
+- Setup: `claude -p --model haiku`, 8 "which file does X" questions x 3 rounds x 2 arms = 48 runs, arm order shuffled (seed 1210), read-only tools. Arm A = origin/main (no map), arm B = PR 384 branch. Laptop PC WIN-RO2UQQ0R3FN. Both trees sit under mice_system, so the parent CLAUDE.md may load in both (same effect on both).
+- Results (A, no map -> B, map): avg tokens 228,670 -> 164,957 (-28%); avg cost $0.0049 -> $0.0042 (-14%); avg turns 5.5 -> 4.0; correct by the script 17/24 -> 22/24; correct by hand 19/24 -> 23/24 (3 answers used `\` instead of `/`, the script counted them wrong).
+- Wrong answers: A: greeting question answered `apps/faces/rules.json` twice (right: `rules.py`); Face_Regonize question answered a PDF once and `qc/checks/check_friend_api.py` twice (right: `apps/faces/friend_api.py`). B: USB question answered `hub_usb.py` once (right: `hub_probe.py`).
+- Verdict: keep. Meets the token-tool rule (saving >= 8-10%, quality not worse). Limits: find-the-file only, not edit tasks; one machine, small n (48); Haiku only. Paper comparison: none.
