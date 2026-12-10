@@ -218,7 +218,8 @@ const motionSmooth = {
   sig(K) {
     let s = K.length;
     for (const k of K) { s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7; for (const v of k.pose) s = (s * 1.000001 + v) % 1e12; }
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + JSON.stringify(SMOOTH);
+    const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -227,10 +228,13 @@ const motionSmooth = {
     if (got && got.sig === sig) return got.V;
     const world = safeRevision() + "|" + CLEAR + "|" + planPace();
     if (world !== this.memoSig) { this.memo = new Map(); this.memoSig = world; }
+    const acc = typeof overAccel !== "undefined"
+      ? Array.from({ length: NJ }, (_, j) => overAccel.smoothAccel(j))
+      : RIG.servoAccel;
     const sm = new MotionSmooth({
       cfg: { ...SMOOTH, checkDeg: SAFE.checkDeg },
       maxDps: Array.from({ length: NJ }, (_, j) => jointMaxDps(j)),
-      acc: RIG.servoAccel, cap: planPace(K) === "music" ? musicPace.cap(K) : SAFE_DPS,
+      acc, cap: planPace(K) === "music" ? musicPace.cap(K) : SAFE_DPS,
       touches: p => !!collisionAt(p), memo: this.memo,
       // planner detours (safe_path.js marks them k.via) are corners the RRT
       // chose; with "planner" off the arm rests on them exactly as before

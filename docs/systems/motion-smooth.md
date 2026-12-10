@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (224)
+## Checks that test it (225)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -149,6 +149,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_onefile`
 - `check_open_route`
 - `check_ota`
+- `check_over_accel`
 - `check_page_frame`
 - `check_page_login`
 - `check_page_version`

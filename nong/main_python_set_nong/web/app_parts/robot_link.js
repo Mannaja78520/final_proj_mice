@@ -846,6 +846,7 @@ async function uploadYaml() {
   if (nothingToWrite("sdStat")) return;
   if (!(await ensureSafeTimeline())) return;
   if (!crashGate("UPLOAD it")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("UPLOAD it")) return;
   const { name, yaml } = buildYaml();
   try {
     await sdUpload(name + ".yaml", yaml);
@@ -980,6 +981,7 @@ async function robotRun() {
   if (nothingToWrite("sdStat")) return;     // a file with no moves does nothing
   if (!(await ensureSafeTimeline())) return;
   if (!crashGate("RUN it on the robot")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("RUN it on the robot")) return;
   // Run from where the clock is parked. Clicking a keyframe parks it there, so
   // Run continues the show from the pose on screen instead of sweeping back to
   // the first one — which is what the robot's arm would have to travel through.

@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: gemini
-Updated: 2026-12-11 00:15 +0700
-Lease-until: 2026-12-11 01:00 +0700
+Updated: 2026-12-11 00:18 +0700
+Lease-until: 2026-12-11 01:03 +0700
 Conversation: 035bce1b-ad62-44a8-a7d5-b790b6fb569f
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Preparing a Studio-native, acceleration-bounded Entaneer right-arm candidate on the unchanged 1058-move / 190.56 s timeline (joints 4-7 in music 99.80-101.78 s), exporting through Studio buildYaml, and validating round-trip identity, analytic limits, Studio collision geometry, and full-song MuJoCo replay against the archive. No hardware, training, or watcher.
+Implementing the per-motion Nong Studio over-acceleration tick (soft rig limit vs hard servo spec limit, unknown hard acceleration spec stated explicitly, user-present confirm on real module), 4-language Help, changelog, sabotage-proven QC check, then rebuilding and validating the Entaneer video-following candidate (move 91 included) with the tick set to YES. No hardware, training, or watcher.
 
 ## File status
 | File | Change | State | Verification | Commit |
