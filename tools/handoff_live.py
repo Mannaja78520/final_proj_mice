@@ -102,7 +102,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefOid } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
 }"""
@@ -146,6 +146,26 @@ def github(root, repos):
     return {s: data.get("r%d" % i) for i, s in enumerate(repos)}, ""
 
 
+def origin_slug(root):
+    """GitHub 'owner/name' for origin remote, or None for non-GitHub remotes (e.g. local bare test repos)."""
+    rc, out, _ = run(["git", "remote", "get-url", "origin"], root)
+    return slug(out) if rc == 0 else None
+
+
+def merged_prs(root):
+    """({headRefName}, {headRefOid}, error) for origin's merged PRs on GitHub; non-GitHub returns empty without error."""
+    repo = origin_slug(root)
+    if not repo:
+        return set(), set(), ""
+    data, err = github(root, [repo])
+    if err or not data.get(repo):
+        return set(), set(), err or "GitHub repo not read"
+    nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
+    names = {n["headRefName"] for n in nodes if n.get("headRefName")}
+    oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
+    return names, oids, ""
+
+
 # ---- local git: task copies across branches and worktrees ----------------
 
 def _updated(text):
@@ -178,6 +198,27 @@ def _blobs(root, specs):
 def fetch(root):
     rc, _, err = run(["git", "fetch", "--prune", "--quiet", "origin"], root)
     return "" if rc == 0 else (err.strip().splitlines() or ["git fetch failed"])[0][:160]
+
+
+def branch_merged_in_git(root, branch):
+    """True when `branch` has a non-first-parent commit merged into origin/main (ignores fresh unstarted branches)."""
+    if not branch or branch in ("main", "master"):
+        return False
+    sha = ""
+    for ref in ("refs/remotes/origin/" + branch, "refs/heads/" + branch):
+        rc, out, _ = run(["git", "rev-parse", "--verify", "--quiet", ref], root)
+        if rc == 0 and out.strip():
+            sha = out.strip()
+            break
+    if not sha:
+        return False
+    rc, _, _ = run(["git", "merge-base", "--is-ancestor", sha, "origin/main"], root)
+    if rc != 0:
+        return False
+    rc2, fp_out, _ = run(["git", "rev-list", "--first-parent", "-n", "500", "origin/main"], root)
+    if rc2 != 0:
+        return False
+    return sha not in set(fp_out.splitlines())
 
 
 def refs(root, now, merged_heads=()):
@@ -236,6 +277,10 @@ def task_copies(root, now, branches):
             except OSError:
                 continue
             mine = tree.resolve() == root.resolve()
+            if f.stem in gone:
+                upd = _updated(text)
+                if upd is None or upd.timestamp() <= gone[f.stem]:
+                    continue
             task = L.Task(f.stem, text)
             queued = task.f.get("Queue", "").strip().lower() == "auto"
             end = task.lease_end()
@@ -255,9 +300,36 @@ def newest(copies):
     return max(copies, key=lambda c: _updated(c["text"]) or OLDEST)
 
 
+def resolve_copy(name, copies):
+    """(copy, unsure_reason): newest copy by Updated across all branches/worktrees; flags missing/tied conflicts."""
+    if len(copies) == 1:
+        return copies[0], ""
+    best = newest(copies)
+    best_ts = _updated(best["text"])
+    if best_ts is None:
+        return best, "multiple copies without Updated timestamp"
+    tied = [c for c in copies if _updated(c["text"]) == best_ts]
+    sigs = set()
+    for c in tied:
+        t = L.Task(name, c["text"])
+        sigs.add((t.owner, t.status, t.f.get("Lease-until", "")))
+    if len(sigs) > 1:
+        return best, "conflicting copies share the newest Updated timestamp"
+    # Prefer a copy with a non-main branch or worktree path when content is identical; keep on_main flag if present.
+    on_main = any(c.get("source") == "main" for c in tied)
+    best = sorted(tied, key=lambda c: (bool(c.get("branch")), bool(c.get("worktree"))))[-1]
+    if on_main and best.get("source") != "main":
+        best = dict(best, on_main=True)
+    return best, ""
+
+
 def live_copies(name, copies, now):
-    """{owner: copy} holding a live lease now. A newer copy that released the task cancels an older lease."""
-    freed = max([_updated(c["text"]) or OLDEST for c in copies if not L.Task(name, c["text"]).owner], default=OLDEST)
+    """{owner: copy} holding a live lease now. A newer release or done copy cancels an older lease."""
+    freed = max(
+        [_updated(c["text"]) or OLDEST for c in copies
+         if not L.Task(name, c["text"]).owner or L.Task(name, c["text"]).status == "done"],
+        default=OLDEST,
+    )
     out = {}
     for c in sorted(copies, key=lambda c: _updated(c["text"]) or OLDEST):
         task = L.Task(name, c["text"])
