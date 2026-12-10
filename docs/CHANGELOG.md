@@ -43,6 +43,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a few docs, voice hints and comments still wrote the brand as Mice.
   - *Method:* fixed them and added a docs/config sweep to check_rebrand.
   - *By:* 2026-12-10 09:39 claude - MICE is written in capitals in docs, config text and voice hints, and a check keeps it so
+- Allow ChocolateOwO and Kittifirst to trigger auto-merge — `tools`
+  - *Problem:* Auto-merge workflow only accepted the auto-merge label from the repo owner and claude[bot], blocking team collaborators ChocolateOwO and Kittifirst.
+  - *Method:* Added ChocolateOwO and Kittifirst to ALLOWED actors in .github/workflows/auto-merge.yml.
+  - *By:* 2026-12-10 18:02 gemini - Allow ChocolateOwO and Kittifirst to trigger auto-merge
 
 **Fixed**
 

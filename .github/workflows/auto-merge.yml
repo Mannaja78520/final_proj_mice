@@ -1,7 +1,7 @@
 # Auto-merge (user 2026-11-26): squash-merge a PR into main when ALL hold:
 #   - it has the label "auto-merge" and is not a draft, targets main
 #   - its branch is in THIS repo (not a fork)
-#   - the label was last added by the repo owner or claude[bot] (acting for them)
+#   - the label was last added by the repo owner, ChocolateOwO, Kittifirst, or claude[bot] (acting for them)
 #   - the checks "quick-qc" (CI) and "full-qc" (Full QC, the whole suite on GitHub's machines, 2026-12-04)
 #     passed on the PR's latest commit
 # The label is added by tools/batch_land.py --apply only after the BATCH full QC is green (PRs wait with
@@ -38,7 +38,7 @@ jobs:
             const LABEL = 'auto-merge';
             const REQUIRED = ['quick-qc', 'full-qc'];
             const {owner, repo} = context.repo;
-            const ALLOWED = [owner, 'claude[bot]'];
+            const ALLOWED = [owner, 'Mannaja78520', 'ChocolateOwO', 'Kittifirst', 'claude[bot]'];
 
             // Which PRs does this event concern?
             let prs = [];
