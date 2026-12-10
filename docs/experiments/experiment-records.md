@@ -2998,3 +2998,12 @@ Not run: the dances at normal speed (190 deg/s).
 
 ## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
 Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.
+
+## 2026-12-11 Quota percent to tokens (Codex, passive)
+Setup: `~/.codex/sessions/**/*.jsonl`, last 45 days; all events merged in time order per quota window; tokens between two
+rises of `used_percent` divided by the rise. No quota spent.
+Result, total tokens per 1% (p25 / median / p75): 5h window 0.45M / 0.69M / 0.85M (850 steps); weekly 2.97M / 4.23M /
+5.08M (151 steps). Cached input is almost all of it. Per model, 5h: terra 6.1 0.71M cached (p10..p90 0.18..1.08M, 255
+steps), sol 6.2 0.56M (0.36..1.02M, 552); weekly: terra 2.83M (38 steps), sol 3.50M (96).
+Verdict: usable as an estimate with a wide margin (over 2x between steps); not enough to rank terra against sol; work
+done per token was not compared. Gemini and Claude logs hold no percent beside the tokens: record pairs from now on.

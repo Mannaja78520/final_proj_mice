@@ -47,6 +47,9 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Calibrate tokens per 1% per AI and window from usage pairs (Codex done, see experiment records 2026-12-11); store
+  in config with the error range; scheduler plans in tokens with a safety margin.
+
 - Scheduler (user 2026-12-11), plain code, no AI calls: rank AIs by quota that would expire at reset, give queued work
   of the right tier that is expected to finish in time, charge a switch cost (re-reading, conflict risk). Never invent
   work to burn quota. Log success and cost per job; add a small learning layer later; compare with an MDP only after
