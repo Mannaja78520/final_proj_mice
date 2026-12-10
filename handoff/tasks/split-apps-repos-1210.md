@@ -47,6 +47,8 @@ Baseline: a2f2c81
 - Gap: ai-status has no Help of its own (it uses the hub section 'hub').
 
 ## Next
+0. DONE 2026-12-10: 5 private repos exist (mice-app-ai-status/-tv/-camera/-lab-test/-gacha), CI workflow pushed, green. Cloud session has push access to them via add_repo (access=push).
+0b. Installer: add an `ourApps` step (clone repo into <root>/apps-ext/<id>, register via tools/add_app.py). TRAP: a shipped app and an extension with the same id clash; keep the monorepo copy until the extension path is proven on the laptop, then drop it from apps/. Private repos need the installer's GitHub sign-in flow (FriendApps step does it) until the owner makes them public.
 0. Create private repo mice-app-ai-status (re-run tools/split_app.py), add installer clone entry; then waves 2-4 per config/split_apps.json.
 1. Build `mice-devkit` out of tools/ (systems, lang, changelog, rules, qc harness) inside the monorepo as `tools/devkit/` first, no behaviour change.
 2. Build `mice-core` package folder in monorepo (`core/`), move peers/cam-client/schema there with tests.
