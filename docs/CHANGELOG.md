@@ -233,6 +233,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Forgot password: optional security questions — `hub`
+  - *Problem:* a customer who lost both the password and the recovery code had to use the reset file on the hub PC.
+  - *Method:* optional security questions (config/security_questions.json); answers kept as salted hashes on the PC; shared lockout.
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
