@@ -6,7 +6,7 @@ Lease-until:
 Status: doing
 Updated: 2026-12-10 16:46 +0700
 Branch: claude/mice-ids-1210
-Last commit: this checkpoint
+Last commit: 571af636
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal

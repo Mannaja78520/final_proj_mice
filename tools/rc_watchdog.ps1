@@ -274,6 +274,11 @@ try {
         Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
         exit 0
     }
+    if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not (Test-Path (Join-Path $Repo "_out\ai_watch\stop"))) {
+        try {
+            Start-Process -FilePath "python" -ArgumentList @((Join-Path $Repo "tools\ai_watch.py"), "start") -WorkingDirectory $Repo -WindowStyle Hidden | Out-Null
+        } catch {}
+    }
     if ($d.Action -in @("restart", "launch")) {
         if ($d.Action -eq "restart" -and $d.Pid -gt 0) {
             Write-Log "restart: stopping only pid $($d.Pid)"
