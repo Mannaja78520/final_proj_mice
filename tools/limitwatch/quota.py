@@ -140,7 +140,7 @@ class QuotaReader:
 
     def _default_run(self, argv, timeout):
         try:
-            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return p.returncode, p.stdout, p.stderr
         except (OSError, subprocess.TimeoutExpired) as e:
             return 1, "", str(e)
