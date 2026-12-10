@@ -80,3 +80,10 @@ def run(t):
                         ("Stop everything", "and a stop-everything button"),
                         ("Robot arms let go and can drop", "and a warning before arms go limp")):
         t.ok(needle in page, why, needle)
+
+    for lang in ("th", "zh", "ja"):                 # inside "strings", or the page stays English
+        words = json.loads((F.CODE / "shared/web/lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"]
+        missing = [w for w in ("Stop everything", "Stop the ticked ones", "\u25a0 What should stop?",
+                               "Servos let go and the arms can drop",
+                               "Robot arms let go and can drop. Hold or support them first.") if not words.get(w)]
+        t.eq(missing, [], "the window is translated in " + lang)

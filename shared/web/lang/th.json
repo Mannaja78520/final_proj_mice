@@ -910,8 +910,7 @@
   "🧪 Lab Test": "🧪 ทดสอบในแล็บ",
   "🎁 Prize machines": "🎁 ตู้จ่ายรางวัล",
   "📺 TV Remote": "📺 รีโมททีวี",
-  "📷 Cameras": "📷 กล้อง"
- },
+  "📷 Cameras": "📷 กล้อง",
   "■ What should stop?": "■ จะปิดอะไรบ้าง",
   "The list shows what is running and connected right now.": "รายการนี้คือของที่เปิดอยู่และเชื่อมต่ออยู่ตอนนี้",
   "Looking at what is running…": "กำลังดูว่าอะไรเปิดอยู่…",
@@ -933,4 +932,5 @@
   "MICE helper programs": "โปรแกรมช่วยของ MICE",
   "Voice helper": "ตัวช่วยเสียง",
   "Face watcher": "ตัวเฝ้าดูใบหน้า"
+  }
 }

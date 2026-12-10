@@ -1062,8 +1062,7 @@
   "🧪 Lab Test": "🧪 实验室测试",
   "🎁 Prize machines": "🎁 奖品机",
   "📺 TV Remote": "📺 电视遥控",
-  "📷 Cameras": "📷 摄像头"
- },
+  "📷 Cameras": "📷 摄像头",
   "■ What should stop?": "■ 要停止哪些？",
   "The list shows what is running and connected right now.": "列表显示当前正在运行和已连接的项目。",
   "Looking at what is running…": "正在查看运行中的项目…",
@@ -1085,4 +1084,5 @@
   "MICE helper programs": "MICE 辅助程序",
   "Voice helper": "语音助手",
   "Face watcher": "人脸监看程序"
+  }
 }

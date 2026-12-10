@@ -1062,8 +1062,7 @@
   "🧪 Lab Test": "🧪 ラボテスト",
   "🎁 Prize machines": "🎁 景品マシン",
   "📺 TV Remote": "📺 テレビリモコン",
-  "📷 Cameras": "📷 カメラ"
- },
+  "📷 Cameras": "📷 カメラ",
   "■ What should stop?": "■ 何を停止しますか？",
   "The list shows what is running and connected right now.": "今動いているもの・接続しているものを表示します。",
   "Looking at what is running…": "動作中のものを確認しています…",
@@ -1085,4 +1084,5 @@
   "MICE helper programs": "MICE補助プログラム",
   "Voice helper": "音声ヘルパー",
   "Face watcher": "顔ウォッチャー"
+  }
 }
