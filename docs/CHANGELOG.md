@@ -12,6 +12,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
   - *By:* 2026-12-11 00:38 gemini - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary
 
+**Fixed**
+
+- Studio no longer loses the picked USB port when a slow port list answers late — `studio`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-11 01:03 claude - Studio no longer loses the picked USB port when a slow port list answers late
+
 ## 2026-12-10
 
 **New**
