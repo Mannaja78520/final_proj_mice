@@ -1,0 +1,16 @@
+{
+  "title": {
+    "th": "Lab Test",
+    "en": "Lab Test",
+    "zh": "实验室测试",
+    "ja": "ラボテスト"
+  },
+  "summary": {
+    "th": "ทดสอบบอร์ด หุ่นยนต์ ทีวี และเครือข่าย",
+    "en": "Test boards, robot, TV and network",
+    "zh": "测试电路板、机器人、电视和网络",
+    "ja": "基板・ロボット・テレビ・ネットワークを試験する"
+  },
+  "group": "build",
+  "order": 92
+}

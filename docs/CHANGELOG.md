@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-10
 
+**New**
+
+- AI work and Lab Test have their own Help; AI work dates use your language at once — `help`
+  - *Problem:* two apps used the Hub's Help, and the first AI work list showed Thai dates in every language.
+  - *Method:* a help folder per app with four languages and pictures; the page reads the stored language.
+  - *By:* 2026-12-10 15:44 claude - AI work and Lab Test have their own Help; AI work dates use your language at once
+
 **Fixed**
 
 - PC assistant check repairs itself; TV shows 'all move' translated again — `hub`
