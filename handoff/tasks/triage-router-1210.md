@@ -47,6 +47,12 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- GPT tiers decided (user 2026-12-11): light = gpt-6-luna, mid = gpt-6.1-terra, hard = gpt-6.2-sol medium; a failed or
+  unsure luna task goes up to terra. Change config and rule text after PR 404 merges.
+- Session switch is a cost-benefit call, never a fixed token number (user 2026-12-11): finish if nearly done; switch only
+  when the expected saving clearly beats a fresh start (task file, facts, re-reading); never mid-step; unsure = stay.
+  Report cached and fresh tokens apart (measured on past terra sessions: 28.5M cached, 0.5M fresh, 0.04M out).
+
 - Tier picking rule (user 2026-12-11): in each tier take the model with better measured quality at the same or lower
   quota cost; keep the picks of one tier close in quality across providers; same task set in the daily model check.
 
