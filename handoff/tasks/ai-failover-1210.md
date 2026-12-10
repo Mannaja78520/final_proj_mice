@@ -72,3 +72,12 @@ Committed on `claude/ai-failover-1210` (not pushed, per task instruction). Ready
 
 ## Blocked
 - -
+
+## Round 2: make it work end to end (user 2026-12-10: watcher first, nothing may be lost midway)
+Gap found in review: the watcher reads only its own checkout's handoff/tasks and runs jobs there, and every
+worktree would start its own watcher.
+1. One watcher per repository, whichever worktree starts it (its pid / state / log live under the main worktree).
+2. It sees queued and just-lapsed tasks on every branch and worktree (reuse tools/handoff_live.py task_copies).
+3. Each job runs in the worktree of the task's branch; create one when none exists. Never run a job on main.
+4. QC check with fakes for 1-3, sabotage proof, change log, changed QC green. Commit here, do not push.
+5. Say plainly what you could not prove without a real run.
