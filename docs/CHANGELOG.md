@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
   - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
   - *By:* 2026-12-10 09:00 claude - Apps can be split into their own repos
+- Live board across repos and handoff send — `tools`
+  - *Problem:* Stored handoff boards went stale across branches and AIs could not dispatch tasks from one command.
+  - *Method:* Added live cross-repo/branch board (`handoff_live.py`), `handoff.py send`, and `board` AI availability lines.
+  - *By:* 2026-12-10 23:05 gemini - Live board across repos and handoff send
 - Pick the language once and every app follows — `hub`
   - *Problem:* Each app kept its own language pick, so an app run alone did not follow the hub.
   - *Method:* The picker sends its pick to /api/lang (one file in the peers folder); a page that loads adopts a newer pick. Each app keeps its own picker.
