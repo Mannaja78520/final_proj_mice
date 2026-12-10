@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import brief
 from .agents import AgentRegistry
+from .calibration import QuotaCalibrator
 from .failover import FailoverPolicy
 from .jobs import Launcher, session_running
 from .lease_dispatch import LeaseDispatcher
@@ -54,7 +55,8 @@ class Matcher:
 
 class Watcher:
     def __init__(self, cfg, out_dir, repo_root, now=None, home=None,
-                 agents_cfg=None, pinger=None, dispatcher=None, quota_reader=None):
+                 agents_cfg=None, pinger=None, dispatcher=None, quota_reader=None,
+                 calibrator=None):
         self.cfg = cfg
         self.out = Path(out_dir)
         self.repo_root = str(repo_root)
@@ -82,6 +84,7 @@ class Watcher:
                             event_fn=self.event, quota_reader=self.quota_reader, failover=self.failover)
             if self.registry and self.pinger else None
         )
+        self.calibrator = calibrator or QuotaCalibrator(self.repo_root, home=self.home, now=self.now)
 
     # ---- state ---------------------------------------------------------------
     def _load(self):
@@ -178,6 +181,9 @@ class Watcher:
             self.dispatcher.tick(now)
             # No human in the loop: a free AI takes the next unclaimed task (lease_dispatch.auto_dispatch).
             self.dispatcher.auto_dispatch(now)
+        if self.calibrator:
+            qmap = self.quota_reader.read_all(now) if self.quota_reader else None
+            self.calibrator.collect(qmap)
         self.save()
 
     # ---- decide ---------------------------------------------------------------
