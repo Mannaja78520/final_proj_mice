@@ -44,6 +44,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- Full QC runs on main every day — `qc`
+  - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
+  - *Method:* run the full test on main once a day.
+  - *By:* 2026-12-11 01:32 claude - Full QC runs on main every day
 
 ## 2026-12-10
 
