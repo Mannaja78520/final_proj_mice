@@ -1,0 +1,17 @@
+{
+ "suffix": "Work only inside the current directory (a git checkout of this repo) and follow this repo's own rules in CLAUDE.md. Do not commit, push, create branches or open PRs: leave your changes in the working tree. When done, run the scoped QC check(s) named below with `python qc/run_qc.py --quiet <check>` (a 'BROKEN CHECK ... numpy/psutil' line is a missing module on this PC, not your problem). No network, no installs. Finish with a short reply to me.",
+ "tasks": [
+  {"id": "T1-memory-search", "checks": ["memory"],
+   "prompt": "In tools/memory.py add a subcommand `python tools/memory.py search <text>`: case-insensitive match against each shared-memory file's name, description and body; print one line `<name>: <description>` per hit, sorted by name; print `no match` when there is none. Update the module docstring usage list."},
+  {"id": "T2-memory-add-guard", "checks": ["memory"],
+   "prompt": "`python tools/memory.py add` writes the file first and only `check` later notices a secret-looking string or an oversized file. Make `add` refuse (exit with a clear message, write nothing, leave MEMORY.md untouched) when the slug, description or body would trip the same secret pattern or exceed the same size limit that `check` enforces."},
+  {"id": "T3-handoff-list-owner", "checks": ["handoff_lease", "handoff_first"],
+   "prompt": "Add an optional `--owner <text>` to `python tools/handoff.py list`: only tasks whose Owner contains the text (case-insensitive) are shown, and `--owner free` shows only tasks with no owner. When the filter is used, skip the 'unmerged branches' section. Update the docstring."},
+  {"id": "T4-api-find", "checks": ["api_index"],
+   "prompt": "Add `python tools/api_index.py --find <text>`: print the endpoints (method, path, params, what) whose path or description contains the text (case-insensitive), one per line, without writing any file; exit code 1 if none match. The plain run and `--check` must behave exactly as today."},
+  {"id": "T5-handoff-done-guard", "checks": ["handoff_lease", "handoff_first"],
+   "prompt": "`python tools/handoff.py done <name>` deletes the task file unconditionally. Make it refuse (non-zero exit, file kept, clear message) when the task's `Last commit:` field is still the template placeholder `<sha>` or empty, unless `--force` is given. Update the docstring."},
+  {"id": "T6-branch-list-mine", "checks": ["branch"],
+   "prompt": "`python tools/branch.py list` lists every task branch. Add `--mine`: list only the branches that belong to the current agent (use who() and the existing naming helpers in that file to decide what belongs to the agent). Update the docstring."}
+ ]
+}

@@ -9,8 +9,10 @@
     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
     python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
-    python tools/handoff.py board [--write]       the status board (one line per task); --write puts it into HANDOFF.md
-    Leases, the resume rule and the board: tools/handoff_lease.py.
+    python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
+    python tools/handoff.py board add|remove <owner/repo>   put a repo on the board or hide it (config/board_repos.json)
+    python tools/handoff.py send <task> [--tier simple|normal|hard] [--agent ID] [--dry-run]   start the task on the first free AI
+    Leases and the resume rule: tools/handoff_lease.py. Live board: tools/handoff_live.py.
 
 WHY one file per task (user 2026-10-21): one shared handoff got conflicting
 edits when several agents worked at once, and a new AI spent its first turns
@@ -133,12 +135,40 @@ def _lease():
     return handoff_lease
 
 
+def _live():
+    _lease()                                                          # puts tools/ on the path
+    import handoff_live
+    return handoff_live
+
+
+def _truth(path, agent, now):
+    """The task as it stands NOW anywhere (other branches and checkouts too), not only in this checkout."""
+    L = _lease()
+    local = path.read_text(encoding="utf-8")
+    return L.Task(path.stem, _live().truth(ROOT, path.stem, agent, now) or local)
+
+
+def board_cmd(argv):
+    live = _live()
+    now = datetime.datetime.now().astimezone()
+    if argv[:1] in (["add"], ["remove"]) and len(argv) == 2:
+        name = live.edit_repos(ROOT, argv[1], remove=argv[0] == "remove")
+        print("%s %s - commit %s" % (name, "hidden from the board" if argv[0] == "remove" else "added to the board", live.CONFIG))
+    elif argv in ([], ["--all"]):
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(errors="replace")                   # a Thai title on an old console must not crash it
+        print(live.render(live.collect(ROOT, now), show_all=bool(argv)))
+    else:
+        sys.exit("board [--all] | board add <owner/repo> | board remove <owner/repo>")
+
+
 def _git(*args):
     return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True)
 
 
 def _branch_head(branch):
-    return _git("rev-parse", "origin/" + branch).stdout.strip() or None
+    # --verify: a branch that is not on origin prints nothing; plain rev-parse echoes its input, which read as a "newer head"
+    return _git("rev-parse", "--verify", "--quiet", "origin/" + branch).stdout.strip() or None
 
 
 def task_lease(path):
@@ -146,11 +176,11 @@ def task_lease(path):
 
 
 def lease_cmd(argv):
-    """check | claim | renew | release | board: thin shell over tools/handoff_lease.py (the logic lives there)."""
+    """check | claim | renew | release: thin shell over tools/handoff_lease.py (the logic lives there)."""
     import argparse
     L = _lease()
     ap = argparse.ArgumentParser(prog="handoff.py")
-    ap.add_argument("act", choices=["check", "claim", "renew", "release", "board"])
+    ap.add_argument("act", choices=["check", "claim", "renew", "release"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--agent", default=os.environ.get("MICE_AGENT", ""))
     ap.add_argument("--seen", default="")
@@ -158,23 +188,12 @@ def lease_cmd(argv):
     ap.add_argument("--minutes", type=int, default=L.LEASE_MIN)
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--done", action="store_true")
-    ap.add_argument("--write", action="store_true")
     a = ap.parse_args(argv)
     now = datetime.datetime.now().astimezone()
-    if a.act == "board":
-        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted(TASKS.glob("*.md"))]
-        block = L.board(tasks, now, lambda t: L.on_origin(t.last_commit, t.branch))
-        if a.write:
-            hp = ROOT / "HANDOFF.md"
-            write(hp, L.put_board(hp.read_text(encoding="utf-8"), block))
-            print("board written to HANDOFF.md")
-        else:
-            print(block)
-        return
     if not a.name or not a.agent:
         sys.exit("needs <name> and --agent (or MICE_AGENT)")
     path = task_path(a.name)
-    task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+    task = _truth(path, a.agent, now)
     done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
     if a.act == "check":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
@@ -192,7 +211,7 @@ def lease_cmd(argv):
             sys.exit("not claimed: another claim of %s is in progress right now" % path.stem)
         try:
             old = path.read_text(encoding="utf-8")
-            write(path, L.claim(old, a.agent, now, a.conversation, a.minutes))
+            write(path, L.claim(task.text, a.agent, now, a.conversation, a.minutes))
             if a.push:
                 _git("add", str(path))
                 _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent))
@@ -207,19 +226,106 @@ def lease_cmd(argv):
         return
     if task.owner and task.owner != a.agent:
         sys.exit("%s is owned by %s, not %s" % (path.stem, task.owner, a.agent))
+    local = L.Task(path.stem, path.read_text(encoding="utf-8"))
+    if local.owner and local.owner != a.agent:
+        sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
     if a.act == "renew":
-        write(path, L.claim(task.text, a.agent, now, task.f.get("Conversation", ""), a.minutes))
+        write(path, L.claim(local.text, a.agent, now, local.f.get("Conversation", ""), a.minutes))
         print("%s renewed until %s" % (path.stem, task_lease(path)))
     else:
-        write(path, L.release(task.text, now, a.done))
+        write(path, L.release(local.text, now, a.done))
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
+
+
+def send_cmd(argv, popen_fn=None, git_fn=None):
+    import argparse
+    import shlex
+    L = _lease()
+    live = _live()
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+
+    ap = argparse.ArgumentParser(prog="handoff.py send")
+    ap.add_argument("name")
+    ap.add_argument("--tier", default=None)
+    ap.add_argument("--agent", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args(argv)
+
+    now = datetime.datetime.now().astimezone()
+    path = task_path(a.name)
+    if not path.is_file():
+        sys.exit("task not found: %s" % _shown(path))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    if a.tier and a.tier not in registry.tiers:
+        sys.exit("tier must be one of: %s" % ", ".join(registry.tiers))
+
+    task = _truth(path, a.agent, now)
+    done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
+    if task.status == "done" and done is not False:
+        sys.exit("refused: STOP - %s is already done" % path.stem)
+    if task.owner and task.live(now) and task.owner != a.agent:
+        sys.exit("refused: HANDS_OFF - %s holds a live lease until %s" % (task.owner, task.f.get("Lease-until")))
+
+    state = live.load_watch_state(ROOT)
+    pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
+    dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
+
+    if a.agent:
+        aid = registry.resolve(a.agent)
+        if not aid:
+            sys.exit("unknown agent: %s" % a.agent)
+        candidates = [aid]
+    else:
+        candidates = registry.fallback_candidates()
+
+    chosen = None
+    for aid in candidates:
+        if pinger.is_available(aid, now):
+            chosen = aid
+            break
+        print("skipped %s: %s" % (aid, live.ai_limit_reason(state, aid, now)))
+    if not chosen:
+        sys.exit("no free AI available")
+
+    tier = a.tier or dispatcher.task_tier(task)
+    spec = registry.get(chosen) or {}
+    section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
+    board_line = L.board_line(task, now, verified=dispatcher.is_done(task) if task.status == "done" else None)
+    prompt = registry.prompt(
+        "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+        board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
+    )
+    log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
+    argv_out = registry.format_argv(
+        chosen, section, cwd=str(ROOT), log=log, prompt=prompt,
+        tier=tier, tier_model=registry.tier_model(chosen, tier),
+    )
+    if a.dry_run:
+        print("chosen %s (tier %s)" % (chosen, tier))
+        print("argv:", " ".join(shlex.quote(x) for x in argv_out))
+        return
+
+    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now)
+    if not ok:
+        sys.exit("not sent: %s" % why)
+    proc = dispatcher._launch(
+        chosen, task.name, prompt, section=section,
+        tier=tier, tier_model=registry.tier_model(chosen, tier),
+    )
+    print("sent %s -> %s (tier %s, pid %s)" % (path.stem, chosen, tier, getattr(proc, "pid", "-")))
 
 
 def main(argv):
     usage = __doc__.split("\n\n", 2)[1]
     if not argv:
         sys.exit(usage)
-    if argv[0] in ("check", "claim", "renew", "release", "board"):
+    if argv[0] == "board":
+        return board_cmd(argv[1:])
+    if argv[0] == "send":
+        return send_cmd(argv[1:])
+    if argv[0] in ("check", "claim", "renew", "release"):
         return lease_cmd(argv)
     act, rest = argv[0], argv[1:]
     if act == "list" and not rest:

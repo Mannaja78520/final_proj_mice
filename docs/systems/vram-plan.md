@@ -12,10 +12,10 @@ Dynamic GPU-memory planner: measures free VRAM when a model loads and places mod
 
 - `config/vram_bench.json`
 - `config/vram_models.json`
-- `tools/bench_vram.py`
-- `tools/chart_vram.py`
-- `tools/vram_measure.py`
-- `tools/vramplan.py`
+- `tools/bench_vram.py` - Compare low-VRAM strategies by simulation: spill to CPU, swap through the GPU queue, or a mix.
+- `tools/chart_vram.py` - Charts and a table from a tools/vram_measure.py session folder.
+- `tools/vram_measure.py` - Measure the GPU-memory planner on the real PC: calibrate, card sizes, spill / swap / hybrid.
+- `tools/vramplan.py` - Dynamic GPU-memory planner: place models by live free VRAM and priority.  [Registry, Arbiter]
 
 ## Depends on
 

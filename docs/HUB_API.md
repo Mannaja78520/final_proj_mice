@@ -74,6 +74,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/hubs` | - | force | hub_api_studio.py |
 | GET | `/api/lab-tests` | - | - | hub_api_apps.py |
 | GET | `/api/lab-tests/run` | - | - | hub_api_apps.py |
+| GET | `/api/lang` | - | - | hub_api_peers.py |
 | GET | `/api/lifecycle` | - | - | hub_api_support.py |
 | GET | `/api/list` | studio: | deep, kind | hub_api_studio.py |
 | GET | `/api/load` | - | name | hub_api_studio.py |

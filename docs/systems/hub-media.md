@@ -14,16 +14,16 @@ Camera relay and audio streaming to boards.
 
 - `config/camera_profiles.json`
 - `config/cameras.json`
-- `main_python/cam_caps.py`
-- `main_python/cam_ir.py`
-- `main_python/cam_relay.py`
-- `main_python/cam_sources.py`
-- `main_python/cam_uvc.py`
-- `main_python/cam_xu.py`
-- `main_python/hub_api_cameras.py`
-- `main_python/hub_cam.py`
-- `main_python/stream_audio.py`
-- `tools/cam_mode_bench.py`
+- `main_python/cam_caps.py` - Capability-driven PC camera probing and mode selection.  [CameraMode, CameraDevice, CapturePlan, DShowParser, ProfileCatalog, CamCaps]
+- `main_python/cam_ir.py` - Optional Windows IR camera reader via WinRT MediaFrameSourceGroup.  [IrSource, IrFrame, IrOwnershipGuard, WinRtIrBackend, IrCameraReader]
+- `main_python/cam_relay.py` - One connection to a camera, many people watching it.  [CamRelay, FaceStreamChannel, PcCamRelay]
+- `main_python/cam_sources.py` - Every camera the rig can see, as ONE list (user 2026-11-23).  [UrlCamRelay]
+- `main_python/cam_uvc.py` - DirectShow UVC control applier for Windows PC cameras.  [UvcRange, UvcResult, DirectShowUvcBackend, UvcControls]
+- `main_python/cam_xu.py` - Logitech-style UVC Extension Unit (XU) controls over Windows IKsControl.  [XuResult, KsXuBackend, NullXuBackend, XuControls]
+- `main_python/hub_api_cameras.py` - The hub's one list of cameras (user 2026-11-23), and adding / removing them.  [CamerasRoutes]
+- `main_python/hub_cam.py` - Camera boards: which board, and its pinout drawn as SVG.
+- `main_python/stream_audio.py` - Live audio from this PC to a module's speaker, over UDP (A24-32).  [Sender]
+- `tools/cam_mode_bench.py` - Measure delivered fps and ffmpeg CPU % for each capture mode of one DirectShow camera.
 
 ## Depends on
 

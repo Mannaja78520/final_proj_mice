@@ -11,8 +11,8 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 ## Files (14)
 
 - `docs/architecture/standalone-apps.md`
-- `main_python/alone.py`
-- `main_python/hub_api_peers.py`
+- `main_python/alone.py` - One app by itself: `MiceHub.exe --alone voice` (user 2026-11-23).  [AloneMode]
+- `main_python/hub_api_peers.py` - Who else is running on this PC (user 2026-11-23, every app alone AND together).  [PeersRoutes]
 - `main_python/launchers/Cameras.bat`
 - `main_python/launchers/Features & help.bat`
 - `main_python/launchers/MICE Lab Test.bat`
@@ -22,8 +22,8 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 - `main_python/launchers/Stop PC Assistant.bat`
 - `main_python/launchers/TV Remote.bat`
 - `main_python/launchers/Voice.bat`
-- `main_python/peers.py`
-- `tools/make_launchers.py`
+- `main_python/peers.py` - Who else is running on this PC - so every app works alone AND together.
+- `tools/make_launchers.py` - Double-click starters for every app that runs alone (user 2026-11-23).
 
 ## Depends on
 
@@ -33,7 +33,7 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 
 - [hub](hub.md)
 
-## Checks that test it (7)
+## Checks that test it (8)
 
 - `check_alone_apps`
 - `check_board_auth`
@@ -41,6 +41,7 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 - `check_pc_assistant_ensure`
 - `check_rc_watchdog`
 - `check_reach`
+- `check_split_app`
 - `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_board_auth check_cam_lab check_pc_assistant_ensure check_rc_watchdog check_reach check_ways_in`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_board_auth check_cam_lab check_pc_assistant_ensure check_rc_watchdog check_reach check_split_app check_ways_in`

@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "พร้อมทดสอบ {} รายการ": "{} tests ready",
+  "ชุดทดสอบฮาร์ดแวร์และระบบในห้องแล็บ (แสดงเมื่อเปิดรายละเอียดทางเทคนิค)": "Lab tests for hardware and the system (shown with technical details on)",
+  "เริ่มจาก": "Start with",
+  "เช็กความพร้อม": "Check it is ready",
+  "ซ้อมรัน": "Practice run",
+  "ก่อน แล้วค่อยกด": "first, and only then press",
+  "รันทดสอบจริง": "Run the real test",
+  "เมื่อต่อบอร์ดหรืออุปกรณ์พร้อมแล้ว": "when the boards and devices are connected",
+  "ต้องใช้:": "Needs:",
+  "ผลการรันล่าสุด": "Last result",
+  "ยังไม่ได้รันการทดสอบ": "No test has been run yet",
+  "เลือกการทดสอบด้านบนเพื่อดูผลลัพธ์": "Choose a test above to see its result",
+  "กำลังโหลดรายการทดสอบ…": "Loading the tests…",
+  "โหลดรายการทดสอบไม่ได้": "The tests could not be loaded",
+  "กรุณารอสักครู่…": "One moment…",
+  "เข้าสู่ระบบก่อนรันการทดสอบ": "Sign in before running a test",
+  "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง": "Sign in on the Hub page and try again",
+  "ทดสอบผ่าน: {}": "Passed: {}",
+  "ทดสอบไม่ผ่าน: {}": "Did not pass: {}"
+ }
+}

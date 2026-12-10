@@ -348,6 +348,9 @@ class Extensions:
         folder, argv = self.update_command(app_id, entry)
         if not folder or not argv:
             return {"ok": False, "error": "no way to update %s is known" % app_id}
+        if argv == ["git", "pull", "--ff-only"] and (entry or {}).get("afterUpdate"):
+            from app_update import AppUpdate
+            return dict(AppUpdate(folder, entry, timeout=UPDATE_TIMEOUT).run(), folder=folder)
         try:
             r = subprocess.run(argv, cwd=folder, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=UPDATE_TIMEOUT,

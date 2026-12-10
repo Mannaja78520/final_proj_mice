@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "AI work — MICE": "งาน AI — MICE",
+  "Loading AI work…": "กำลังโหลดงาน AI…",
+  "Sign in on the Hub": "เข้าสู่ระบบที่ Hub",
+  "Just now": "เมื่อสักครู่",
+  "In progress": "กำลังทำ",
+  "No recent update": "ไม่มีการอัปเดตล่าสุด",
+  "Untitled task": "งานไม่มีชื่อ",
+  "AI not recorded": "ไม่ได้ระบุ AI",
+  "No activity recorded.": "ยังไม่ได้บันทึกความคืบหน้า",
+  "Showing the last update. Trying again soon.": "กำลังแสดงข้อมูลล่าสุดที่โหลดได้ จะลองใหม่อีกครั้ง",
+  "Could not load AI work. Trying again soon.": "โหลดงาน AI ไม่สำเร็จ จะลองใหม่อีกครั้ง",
+  "There are no AI tasks yet.": "ยังไม่มีงาน AI",
+  "Task files are unavailable on this Hub.": "Hub เครื่องนี้ไม่มีไฟล์ติดตามงาน"
+ }
+}

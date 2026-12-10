@@ -296,6 +296,7 @@ def start_hub(fake=True):
         # hub must not meet the peers an earlier one left
         os.environ["MICE_PEERS_DIR"] = str(Path(tempfile.gettempdir()) / ("mice_qc_peers_%d_%d" % (os.getpid(), time.time_ns())))
     os.environ["MICE_VOICE_AUTOSTART"] = "0"
+    os.environ["MICE_STOP_SWEEP"] = "0"          # POST /api/quit must not end this PC's apps
     # QC pages are shown exactly as written ("off"): the checks look for the page's own words. The
     # Thai default (mice-lang.js) has its own check, check_language.
     os.environ["MICE_LANG"] = "off"

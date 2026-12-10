@@ -5,9 +5,12 @@ tools/deploy_vm code against a pretend VBoxManage that behaves like the real one
 in the result folder). What only a real VM shows is the test itself: python tools/deploy_qc.py run.
 """
 import base64
+import base64
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -109,6 +112,32 @@ class FakeHost:
         return "c0ffee" * 6
 
 
+def check_shortcuts(t, guest, install, optional):
+    if os.name != "nt":
+        return
+    script = guest.decode("ascii").split("function Get-ExpectedShortcuts", 1)[1].split("function Run-Logged", 1)[0]
+    names = [install["shortcuts"]["hub"] + ".lnk"]
+    names += [row["name"].strip() + ".lnk" for row in optional["shortcuts"] if row["name"] and row["launcher"]]
+    powershell_names = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
+    python = sys.executable.replace("'", "''")
+    root = str(F.CODE).replace("'", "''")
+    driver = "function Get-ExpectedShortcuts" + script + f'''
+$ErrorActionPreference = 'Stop'
+$expected = @(Get-ExpectedShortcuts '{python}' '{root}')
+$valid = @({powershell_names})
+if (@(Compare-DesktopShortcuts $valid $expected).Count -ne 0) {{ exit 1 }}
+$changed = @($valid | Where-Object {{ $_ -ne $valid[0] }}) + 'Unexpected.lnk'
+$issues = @(Compare-DesktopShortcuts $changed $expected)
+if ($issues.Count -ne 2 -or $issues -notcontains ('missing shortcut: ' + $valid[0]) -or
+    $issues -notcontains 'unexpected shortcut: Unexpected.lnk') {{ exit 2 }}
+'SHORTCUT_SET_CHECKED'
+'''
+    encoded = base64.b64encode(driver.encode("utf-16-le")).decode("ascii")
+    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15)
+    t.ok(r.returncode == 0 and "SHORTCUT_SET_CHECKED" in r.stdout,
+         "VM accepts its configured shortcuts and reports a missing and an extra name", r.stdout + r.stderr)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import registry
@@ -123,6 +152,8 @@ def run(t):
     called = [str(p.relative_to(F.CODE)) for p in users if re.search(r"deploy_qc\.py|import deploy_qc|deploy_vm", p.read_text(encoding="utf-8", errors="replace"))]
     t.ok(not called, "nothing starts the deploy test by itself: not run_qc.py, not CI, not the hub", repr(called))
     guest = (F.CODE / "tools" / "deploy_vm" / "guest.ps1").read_bytes()
+    check_shortcuts(t, guest, registry.load(F.CODE / "config/install.json"),
+                    registry.load(F.CODE / "config/install_optional.json"))
     t.ok(all(b < 128 for b in guest), "the script for the test PC is ASCII (Windows PowerShell reads it without a BOM)")
     t.ok(not re.search(rb"(?m)^\s*[^#\r\n]*\bStop-Service\b", guest), "guest.ps1 does not use blocking Stop-Service (can hang take_rights on busy Windows Update)")
     t.ok(b"[Win32.MiceAwake]::SetThreadExecutionState(" in guest, "guest.ps1 keeps the headless VM awake during phases without changing powercfg")

@@ -66,6 +66,36 @@ function Test-Hub([int]$seconds) {
     } while ((Get-Date) -lt $end)
     return ''
 }
+function Get-ExpectedShortcuts([string]$python, [string]$repo) {
+    # Use the installed revision's configuration, not the controller's checkout.
+    $reader = @'
+import json
+import sys
+from pathlib import Path
+
+repo = Path(sys.argv[1])
+sys.path.insert(0, str(repo / "tools"))
+from registry import load
+
+config = repo / "config"
+hub = load(config / "install.json")["shortcuts"]["hub"]
+optional = load(config / "install_optional.json", {}).get("shortcuts", [])
+names = [hub] + [item["name"].strip() for item in optional
+                 if isinstance(item, dict) and item.get("name", "").strip() and item.get("launcher", "").strip()]
+print(json.dumps([name + ".lnk" for name in names]))
+'@
+    $out = $reader | & $python - $repo 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "cannot read expected MICE shortcuts: $($out.Trim())" }
+    foreach ($name in (ConvertFrom-Json -InputObject $out -ErrorAction Stop)) { $name }
+}
+function Compare-DesktopShortcuts([string[]]$actual, [string[]]$expected) {
+    foreach ($name in $expected) {
+        if ($actual -notcontains $name) { "missing shortcut: $name" }
+    }
+    foreach ($name in $actual) {
+        if ($expected -notcontains $name) { "unexpected shortcut: $name" }
+    }
+}
 function Run-Logged([string]$command, [string]$log) {
     # a window of its own, like the person's: what it prints is kept by its transcript
     $file = "C:\qc\$Name.run.ps1"
@@ -94,18 +124,19 @@ try {
             } else { Bad 'the installer never started its own log (stopped before tools\install_mice.py)' }
         }
         'check' {
-            # what a person sees after the install: the hub answers, one icon, it starts by itself, the voice packages load
+            # what a person sees after the install: the hub answers, named shortcuts are present, it starts by itself, the voice packages load
             $v = Test-Hub $S.hubWaitSeconds
             $a.hub = $v
             if (-not $v) { Bad "the hub does not answer on port $($S.port)" }
             $sh = New-Object -ComObject WScript.Shell
             $icons = @(Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter *.lnk | Where-Object { $l = $sh.CreateShortcut($_.FullName); "$($l.TargetPath) $($l.Arguments)" -like "*$Root\*" })
             $a.icons = @($icons | ForEach-Object { $_.Name })
-            if ($icons.Count -ne 1) { Bad "expected one MICE icon on the desktop, found $($icons.Count)" }
+            $py = Join-Path $Ours '.local\venv\Scripts\python.exe'
+            $a.expectedIcons = @(Get-ExpectedShortcuts $py $Ours)
+            foreach ($problem in @(Compare-DesktopShortcuts $a.icons $a.expectedIcons)) { Bad $problem }
             $task = Get-ScheduledTask | Where-Object { "$($_.Actions.Execute) $($_.Actions.Arguments)" -like "*$Root\*" }
             $a.task = "$($task.TaskName)"
             if (-not $task) { Bad 'no auto-start task' }
-            $py = Join-Path $Ours '.local\venv\Scripts\python.exe'
             $out = & $py -c 'import serial, requests, numpy, faster_whisper, edge_tts, ctranslate2; print(1)' 2>&1 | Out-String
             if ($out.Trim() -ne '1') { Bad "a voice package does not load: $($out.Trim())" }
             $manifest = Join-Path $env:LOCALAPPDATA 'MICE\install_manifest.jsonl'

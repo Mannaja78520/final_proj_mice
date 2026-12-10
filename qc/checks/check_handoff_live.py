@@ -1,0 +1,238 @@
+"""Live handoff board and `handoff.py send` contract check (user 2026-12-10).
+
+Verifies with temp git repos and fake run/Popen (no network, no real CLIs):
+- repo list from config/board_repos.json + split_apps.json + install.json and board add/remove
+- newest copy wins and a newer release cancels an older live lease
+- two live owners on one task are flagged as CLASH
+- auto-merge label on red CI is flagged as RULE
+- a failed gh call prints the do-NOT-report warning
+- a lease written only on another branch makes `handoff.py check` answer HANDS_OFF
+- `handoff.py send --dry-run` skips a limited AI, prints chosen AI + argv, claims/starts nothing,
+  and refuses when a live lease exists
+"""
+import datetime
+import io
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "Live handoff board & send: repo list, lease truth, clash/CI flags, offline check, and send --dry-run"
+SLOW = False
+
+BASE = (
+    "# t\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\n"
+    "Updated: %s\nBranch: main\nLast commit: aaaa1111\n\n## Next\n1. step\n"
+)
+
+
+def _git(cwd, *args):
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    return p.stdout.strip()
+
+
+def _call(handoff, *argv):
+    out = io.StringIO()
+    try:
+        with redirect_stdout(out):
+            handoff.main(list(argv))
+        return 0, out.getvalue()
+    except SystemExit as e:
+        return (e.code if isinstance(e.code, int) else 1), out.getvalue() + str(e.code)
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import handoff
+    import handoff_lease as L
+    import handoff_live as HL
+
+    now = datetime.datetime.now().astimezone()
+    _repo_list_and_edit(t, handoff, HL)
+    _copies_clash_ci_and_gh_fail(t, L, HL, now)
+    _branch_lease_and_send(t, handoff, L, HL, now)
+
+
+def _repo_list_and_edit(t, handoff, HL):
+    tmp = Path(tempfile.mkdtemp(prefix="qc_hl_repos_"))
+    old = (handoff.ROOT, handoff.TASKS)
+    try:
+        (tmp / "config").mkdir(parents=True)
+        (tmp / "config" / "board_repos.json").write_text(
+            json.dumps({"main": "o/main", "repos": ["o/extra1"], "skip": ["o/skipme"]}),
+            encoding="utf-8",
+        )
+        (tmp / "config" / "split_apps.json").write_text(
+            json.dumps({"owner": "o", "apps": {"a": {"repo": "app1"}, "b": {"repo": "skipme"}}}),
+            encoding="utf-8",
+        )
+        (tmp / "config" / "install.json").write_text(
+            json.dumps({"friendApps": [{"repo": "f/friend1"}, {"repo": "o/main"}]}),
+            encoding="utf-8",
+        )
+        repos = HL.repo_list(tmp)
+        t.eq(repos, ["o/main", "o/app1", "f/friend1", "o/extra1"], "repo_list merges configs, skips, deduplicates")
+
+        handoff.ROOT, handoff.TASKS = tmp, tmp / "handoff" / "tasks"
+        rc, out = _call(handoff, "board", "add", "https://github.com/o/added.git")
+        t.ok(rc == 0 and "o/added" in HL.repo_list(tmp), "board add appends repo to config", out)
+        rc, out = _call(handoff, "board", "remove", "o/added")
+        t.ok(rc == 0 and "o/added" not in HL.repo_list(tmp), "board remove hides repo from config", out)
+    finally:
+        handoff.ROOT, handoff.TASKS = old
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _copies_clash_ci_and_gh_fail(t, L, HL, now):
+    t1 = now - datetime.timedelta(minutes=30)
+    t2 = now - datetime.timedelta(minutes=10)
+    t3 = now - datetime.timedelta(minutes=5)
+    old_live = L.claim(BASE % L.stamp(t1), "claude:A", t1, "s1", 90)
+    newer_release = L.release(old_live, t2)
+    t.eq(
+        HL.newest([{"text": old_live, "source": "b1", "branch": "b1"},
+                   {"text": newer_release, "source": "b2", "branch": "b2"}])["source"],
+        "b2",
+        "newest copy wins by Updated timestamp",
+    )
+    t.eq(
+        HL.live_copies("t", [{"text": old_live, "source": "b1", "branch": "b1"},
+                              {"text": newer_release, "source": "b2", "branch": "b2"}], now),
+        {},
+        "a newer release cancels an older live lease",
+    )
+
+    live_a = L.claim(BASE % L.stamp(t2), "claude:A", t2, "s1", 90)
+    live_b = L.claim(BASE % L.stamp(t3), "codex:B", t3, "s2", 90)
+    data = {
+        "now": now,
+        "repos": ["o/main"],
+        "fetch_error": "",
+        "github_error": "",
+        "github": {
+            "o/main": {
+                "defaultBranchRef": {"name": "main", "target": {"oid": "11112222", "committedDate": now.isoformat(), "messageHeadline": "init"}},
+                "open": {"nodes": [{
+                    "number": 7,
+                    "title": "broken PR",
+                    "headRefName": "feat/x",
+                    "headRefOid": "33334444",
+                    "isDraft": False,
+                    "mergeable": "MERGEABLE",
+                    "updatedAt": now.isoformat(),
+                    "labels": {"nodes": [{"name": "auto-merge"}]},
+                    "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                        {"name": "full-qc", "conclusion": "FAILURE"}
+                    ]}}}}]},
+                }]},
+                "refs": {"nodes": []},
+            }
+        },
+        "copies": {"t": [{"text": live_a, "source": "b1", "branch": "b1"}, {"text": live_b, "source": "b2", "branch": "b2"}]},
+        "unpushed": [],
+        "ais": ["claude | free", "codex | unknown"],
+    }
+    text = HL.render(data)
+    t.ok("CLASH task t: live leases by claude:A and codex:B" in text, "two live owners are flagged as CLASH", text)
+    t.ok("RULE main PR 7: label auto-merge on red CI (full-qc)" in text, "auto-merge on red CI is flagged", text)
+    t.ok(text.rstrip().endswith("codex | unknown"), "board ends with AI status lines", text)
+
+    # Failed gh call prints do-NOT-report warning
+    tmp = Path(tempfile.mkdtemp(prefix="qc_hl_gh_"))
+    old_run = HL.run
+    try:
+        (tmp / "config").mkdir(parents=True)
+        (tmp / "config" / "board_repos.json").write_text(json.dumps({"main": "o/main"}), encoding="utf-8")
+        HL.run = lambda cmd, cwd, stdin=None: (1, "", "gh auth failed") if cmd[0] == "gh" else (0, "", "")
+        rendered = HL.render(HL.collect(tmp, now))
+        t.ok("WARNING GitHub not read" in rendered and "do NOT report any PR or CI status" in rendered,
+             "failed gh call prints do-NOT-report warning", rendered)
+    finally:
+        HL.run = old_run
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _branch_lease_and_send(t, handoff, L, HL, now):
+    tmp = Path(tempfile.mkdtemp(prefix="qc_hl_git_"))
+    origin = tmp / "origin.git"
+    repo = tmp / "repo"
+    old = (handoff.ROOT, handoff.TASKS)
+    old_run = HL.run
+    try:
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        _git(repo, "config", "user.email", "qc@example.com")
+        _git(repo, "config", "user.name", "QC")
+        _git(repo, "checkout", "-b", "main")
+        (repo / "handoff" / "tasks").mkdir(parents=True)
+        (repo / "config").mkdir(parents=True)
+        (repo / "config" / "board_repos.json").write_text(json.dumps({"main": "o/main"}), encoding="utf-8")
+        shutil.copyfile(F.CODE / "config" / "ai_agents.json", repo / "config" / "ai_agents.json")
+
+        free_text = BASE % L.stamp(now - datetime.timedelta(minutes=20))
+        tfile = repo / "handoff" / "tasks" / "t.md"
+        tfile.write_bytes(free_text.encode("utf-8"))
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-m", "init main")
+        _git(repo, "push", "-u", "origin", "main")
+
+        # Write a live lease only on another branch
+        _git(repo, "checkout", "-b", "other-branch")
+        claimed = L.claim(free_text, "claude:A", now, "claude s1", 60)
+        tfile.write_bytes(claimed.encode("utf-8"))
+        _git(repo, "add", "handoff/tasks/t.md")
+        _git(repo, "commit", "-m", "claim on other branch")
+        _git(repo, "checkout", "main")
+
+        handoff.ROOT, handoff.TASKS = repo, repo / "handoff" / "tasks"
+        rc, out = _call(handoff, "check", "t", "--agent", "codex:B")
+        t.ok(rc == 3 and "HANDS_OFF" in out and "claude:A" in out,
+             "lease written only on another branch makes check answer HANDS_OFF", out)
+
+        # send refuses when a live lease exists
+        rc, out = _call(handoff, "send", "t", "--dry-run")
+        t.ok(rc != 0 and "HANDS_OFF" in out, "send refuses when live check says another AI holds a lease", out)
+
+        # Remove the other branch so task is free, mark claude limited in watcher state, test send --dry-run
+        _git(repo, "branch", "-D", "other-branch")
+        state_dir = repo / "_out" / "ai_watch"
+        state_dir.mkdir(parents=True)
+        until = (now + datetime.timedelta(hours=1)).astimezone(datetime.timezone.utc).isoformat()
+        (state_dir / "state.json").write_text(json.dumps({
+            "availability": {
+                "claude": {"status": "unavailable", "unavailable_until": until, "reason": "usage limit"},
+                "codex": {"status": "available", "unavailable_until": None, "reason": "ok"},
+            },
+            "limited": {"claude": until},
+        }), encoding="utf-8")
+
+        popen_calls = []
+
+        def fake_popen(argv, **kwargs):
+            popen_calls.append(argv)
+            raise AssertionError("Popen must not be called on --dry-run")
+
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            handoff.send_cmd(["t", "--tier", "hard", "--dry-run"], popen_fn=fake_popen)
+        send_out = out_buf.getvalue()
+        t.ok("skipped claude" in send_out and "chosen codex (tier hard)" in send_out and "argv:" in send_out,
+             "send --dry-run skips limited AI and prints chosen AI + argv", send_out)
+        t.eq(popen_calls, [], "send --dry-run starts nothing")
+        t.eq(L.Task("t", tfile.read_text(encoding="utf-8")).owner, "", "send --dry-run claims nothing")
+
+        # Verify board ends with AI status lines (fake gh so no network)
+        HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
+        rc, board_out = _call(handoff, "board")
+        t.ok(rc == 0 and "claude | limited until" in board_out and "codex | free" in board_out and "gemini | unknown" in board_out,
+             "board ends with AI status lines from saved watcher state", board_out[-300:])
+    finally:
+        HL.run = old_run
+        handoff.ROOT, handoff.TASKS = old
+        shutil.rmtree(tmp, ignore_errors=True)

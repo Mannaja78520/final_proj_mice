@@ -134,7 +134,7 @@ void SequencePlayer::loop() {
         LOGF(seq, "step not readable in %s - skipped", file_.c_str());
         return;
     }
-    execStep(step_[0]);
+    execStep(step_.as<JsonVariant>());
 }
 
 // A real stall (an SD read, a slow WiFi request holding the router lock) is not

@@ -13,13 +13,13 @@ One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (p
 - `config/full_test.json`
 - `docs/FULL_TEST.md`
 - `test.ps1`
-- `tools/full_test.py`
-- `tools/fulltest/__init__.py`
-- `tools/fulltest/guard.py`
-- `tools/fulltest/pack.py`
-- `tools/fulltest/progress.py`
-- `tools/fulltest/runner.py`
-- `tools/fulltest/videos.py`
+- `tools/full_test.py` - Run the FULL test of this PC with one command: quality checks, every app on every chip, the face pack, a few e
+- `tools/fulltest/__init__.py` - The one-command full test (tools/full_test.py): QC, every app on every chip, the secret face pack, a few event
+- `tools/fulltest/guard.py` - Is somebody else using the graphics chip? A benchmark taken then measures them, not us (user 2026-12-04: skip   [BusyGuard]
+- `tools/fulltest/pack.py` - The secret face test pack (a zip with the 126-person database, registration and scan photos; never in git).  [PackError, FacePack]
+- `tools/fulltest/progress.py` - How far the full test is: percent, step name and time left, on the console and in a small file (user 2026-12-0  [LogProbe, Progress]
+- `tools/fulltest/runner.py` - The steps of the full test, one after another, each leaving a plain result: ok, failed or skipped (with the re  [Result, FullTest]
+- `tools/fulltest/videos.py` - A small piece of the event videos from the public Drive folder (user 2026-12-04: the machine downloads them it  [DriveVideos]
 
 ## Depends on
 

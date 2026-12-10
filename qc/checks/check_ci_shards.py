@@ -39,6 +39,11 @@ def run(t):
         t.ok(set(group[i - 1]) <= cuts[i - 1], "group %d of shardTogether is all in shard %d" % (i, i),
              sorted(set(group[i - 1]) - cuts[i - 1]))
         t.ok(re.search(r"if: matrix\.k == %d\n\s+run:[^#]*?%s" % (i, tool), flow), "and shard %d installs %s" % (i, tool))
+    vision = flow.split("if: matrix.k == 2", 1)[1].split("- run: npm ci", 1)[0]
+    t.ok(re.search(r"for i in.*?apt-get update -q &&\s+sudo .*?apt-get install .*?libegl1", vision, re.S),
+         "vision setup refreshes package indexes inside each retry before installing Mesa")
+    t.ok('if [ "$i" -eq 3 ]; then exit 1; fi' in vision,
+         "vision setup fails at dependency installation when retries are exhausted")
     loose = [s for s in stems if s not in group[1] and re.search(
         r"^\s*(import|from) (torch|mujoco|cv2)\b", (F.QC / "checks" / (s + ".py")).read_text(encoding="utf-8"), re.M)]
     t.ok(not loose, "every check that imports torch, mujoco or cv2 is in group 2", loose)

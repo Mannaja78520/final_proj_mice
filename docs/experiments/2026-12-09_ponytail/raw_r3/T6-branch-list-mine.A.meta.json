@@ -1,0 +1,7 @@
+{
+ "task": "T6-branch-list-mine",
+ "arm": "A",
+ "rc": 0,
+ "wall_s": 28.3,
+ "numstat": "1\t1\tdocs/PLAN.html\n1\t1\tdocs/plan_state.js\n9\t3\ttools/branch.py\n"
+}

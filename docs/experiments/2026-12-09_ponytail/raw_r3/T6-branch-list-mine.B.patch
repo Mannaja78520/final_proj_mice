@@ -1,0 +1,35 @@
+diff --git a/tools/branch.py b/tools/branch.py
+index 04ad5e40..2b44b580 100644
+--- a/tools/branch.py
++++ b/tools/branch.py
+@@ -7,6 +7,7 @@
+     python tools/branch.py check A0-24      would it merge into main? names the conflicts
+     python tools/branch.py land  A0-24      gate, then fast-forward main to a merge commit
+     python tools/branch.py list             every task branch
++    python tools/branch.py list --mine      only this agent's branches (MICE_AGENT session)
+     python tools/branch.py live             commit the plan, logs and Studio saves
+ 
+ User decision 2026-09-17 (A0-24): *main stays clean* - no agent writes main
+@@ -286,9 +287,12 @@ def land(main, task, agent, full=False):
+     return 0
+ 
+ 
+-def list_tasks(main):
++def list_tasks(main, mine=False):
+     out = git(main, "for-each-ref", "--format=%(refname:short) %(objectname:short)",
+               "refs/heads/task/").stdout.strip()
++    if mine:  # same "-<session>" tail that names() gives every branch
++        tail = "-" + who().split(":", 1)[1]
++        out = "\n".join(l for l in out.splitlines() if l.split()[0].endswith(tail))
+     print(out or "no task branches")
+     return 0
+ 
+@@ -299,7 +303,7 @@ def main(argv):
+         return 0
+     action = argv[0]
+     if action == "list":
+-        return list_tasks(REAL)
++        return list_tasks(REAL, "--mine" in argv)
+     if action == "live":
+         return live(REAL)
+     if len(argv) < 2:
