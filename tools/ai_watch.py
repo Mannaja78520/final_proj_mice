@@ -113,8 +113,8 @@ def nap(w, stop):
 
 
 def refresh_board(w):
-    """Each tick: write the lease board to .local/handoff_board.md (never HANDOFF.md of the PC checkout: that file is committed
-    through PRs with `handoff.py board --write`) and log every task that turned LOST (owner's lease ran out while doing)."""
+    """Each tick: write the lease board to .local/handoff_board.md (a private log; AIs read the live
+    `handoff.py board` instead) and log every task that turned LOST (owner's lease ran out while doing)."""
     try:
         root = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(root / "tools"))
