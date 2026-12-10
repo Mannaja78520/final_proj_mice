@@ -195,8 +195,16 @@ def cmd_start(args):
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
     argv, flags = launch_spec(args)
-    subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=os.name != "nt",
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if os.name == "nt":
+        try:
+            subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags | 0x01000000, start_new_session=False,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=False,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if watcher_pid(w):
             say(args, w.cfg, "on")

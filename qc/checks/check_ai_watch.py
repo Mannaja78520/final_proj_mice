@@ -336,6 +336,14 @@ def run(t):
         reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
         t.ok(reg.is_limit("claude", sample_5h),
              "Claude 5-hour limit wording matches ai_agents.json", sample_5h)
+        t.ok(w.matcher.is_limit("codex", sample_5h) and reg.is_limit("codex", sample_5h),
+             "Codex 5-hour limit wording matches ai_watch.json and ai_agents.json", sample_5h)
+        gem_5h = "You have exhausted your 5-hour quota"
+        t.ok(w.matcher.is_limit("gemini", gem_5h) and w.matcher.is_limit("gemini_argon", gem_5h) and reg.is_limit("gemini", gem_5h),
+             "Gemini 5-hour quota wording matches ai_watch.json and ai_agents.json", gem_5h)
+        ps1 = (F.CODE / "tools" / "rc_watchdog.ps1").read_text(encoding="utf-8", errors="replace")
+        t.ok("ai_watch.py" in ps1 and r"_out\ai_watch\stop" in ps1,
+             "Prasan rc_watchdog.ps1 ensures ai_watch.py start while respecting _out\\ai_watch\\stop")
         fake_bin = tmp / ".local" / "bin"
         fake_bin.mkdir(parents=True, exist_ok=True)
         fake_cli = fake_bin / ("dummy_cli_probe.exe" if os.name == "nt" else "dummy_cli_probe")

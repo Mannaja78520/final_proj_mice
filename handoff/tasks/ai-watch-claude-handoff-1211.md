@@ -1,11 +1,11 @@
 # Fix AI Watch Claude 5h limit detection and Gemini dispatch handoff
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch-fix
+Owner:
 Conversation: b23f276a-e6a5-4479-a22c-7e4d533f4fa3
-Lease-until: 2026-12-11 04:17 +0700
+Lease-until:
 Status: done
-Updated: 2026-12-11 03:32 +0700
+Updated: 2026-12-11 03:35 +0700
 Branch: gemini/ai-watch-claude-handoff-1211
 Last commit: -
 Plan: -
@@ -22,14 +22,18 @@ Baseline: 4548dc25
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_watch.json` | Widen Claude limit_patterns to match `5-hour limit` | ready | `check_ai_watch` + `sabotage.py` (1/1 caught) | pending |
-| `config/ai_agents.json` | Widen Claude limit_patterns; set Gemini work model to `gemini-4-neon-medium` | ready | `check_ai_watch`, `check_ai_model_tiers` | pending |
+| `config/ai_watch.json` | Widen Claude, Codex, Gemini limit_patterns to match `5-hour` wording | ready | `check_ai_watch` + `sabotage.py` (1/1 caught) | pending |
+| `config/ai_agents.json` | Widen Claude, Codex, Gemini limit_patterns; set Gemini work model to `gemini-4-neon-medium` | ready | `check_ai_watch`, `check_ai_model_tiers` | pending |
+| `tools/ai_watch.py` | Break away from Windows Job Object (`CREATE_BREAKAWAY_FROM_JOB`) in `cmd_start` | ready | `check_ai_watch` | pending |
+| `tools/rc_watchdog.ps1` | Ensure `ai_watch.py start` when `DoingTasks > 0` and not stopped | ready | `check_ai_watch` | pending |
 | `tools/gemini_dispatch.py` | Infer effort from explicit `-low/-medium/-high` model suffix when effort omitted | ready | `check_ai_model_tiers` | pending |
 | `tools/limitwatch/pinger.py` | Resolve `.cmd` / `~/.local/bin/<cmd>.exe` only for real `subprocess.Popen` | ready | `check_ai_watch`, `check_ai_watch_lease` | pending |
-| `qc/checks/check_ai_watch.py` | Add 5-hour Claude limit & `_resolve_exe` assertions | ready | `check_ai_watch` | pending |
+| `qc/checks/check_ai_watch.py` | Add 5-hour Claude/Codex/Gemini limit, `_resolve_exe`, and `rc_watchdog.ps1` assertions | ready | `check_ai_watch` | pending |
 | `qc/checks/check_ai_model_tiers.py` | Add explicit model effort inference & `gemini.models.work` assertions | ready | `check_ai_model_tiers` | pending |
-| `docs/changelog/entries/2026-12-11-ai-watch-claude-5h-handoff.md` | Add changelog entry | ready | `changelog.py build` | pending |
-| `docs/CHANGELOG.md` | Rebuilt changelog | ready | `changelog.py build` | pending |
+| `docs/systems/ai-watch.md` | Rebuilt system header (`tools/systems.py build`) | ready | `check_systems` | pending |
+| `docs/systems/agents.md` | Rebuilt system header (`tools/systems.py build`) | ready | `check_systems` | pending |
+| `docs/changelog/entries/2026-12-11-ai-watch-claude-5h-handoff.md` | Add changelog entry | ready | `check_changelog` | pending |
+| `docs/CHANGELOG.md` | Rebuilt changelog | ready | `check_changelog` | pending |
 | `handoff/tasks/ai-watch-claude-handoff-1211.md` | Task record & verification | ready | this checkpoint | pending |
 
 ## Facts found
