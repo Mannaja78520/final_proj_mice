@@ -3032,3 +3032,7 @@ Random red Studio checks: runs 48608862970, 48596896610, 48594175454, 4859327486
 OTA size check: red in runs 48585451579, 48593274863, 48596480173, 48599393908 (15:52-16:58 UTC), all before PR #397 merged (17:23 UTC). It was a real size overflow (1.59 of 1.88 MB), not a random failure.
 
 Firmware checks after the change, on this PC (`check_fw_cache check_firmware_build check_build_split`): 86 passed in 343 s with a cold object cache. GitHub time after the change: see the PR's own run.
+
+## 2026-12-11 board --brief cost and task-header audit (claude, PC)
+Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 s, about 100 lines. `board --brief`: 6.2 s, 4 lines (5 with a warning). Slow parts: GitHub query 3.8 s, AI quota readers 3.3 s (run side by side), fetch 1.0 s, task copies 1.6 s.
+Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.

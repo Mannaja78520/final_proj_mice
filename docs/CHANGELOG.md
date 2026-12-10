@@ -12,6 +12,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
   - *By:* 2026-12-11 00:38 gemini - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary
 
+**Improved**
+
+- The program writes task-file headers and the file table; short board — `tools`
+  - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
+  - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
+  - *By:* 2026-12-11 00:58 claude - The program writes task-file headers and the file table; short board
+
 **Fixed**
 
 - Watcher skips merged or held tasks and records baseline on first start — `tooling`

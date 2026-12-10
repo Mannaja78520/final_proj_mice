@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "note": "Task-file format (handoff/tasks/*.md). The program writes it: python tools/handoff.py sync <name>. Read by tools/handoff_fields.py.",
+  "header": {
+    "Owner": {},
+    "Conversation": {},
+    "Lease-until": {"format": "stamp"},
+    "Status": {"values": ["doing", "done"]},
+    "Updated": {"format": "stamp"},
+    "Branch": {},
+    "Last commit": {"format": "sha"},
+    "Plan": {},
+    "Queue": {"values": ["auto"]},
+    "Tier": {"values": ["simple", "normal", "hard"]},
+    "Queue-reason": {}
+  },
+  "always": ["Owner", "Conversation", "Lease-until", "Status", "Updated", "Branch", "Last commit"],
+  "files": {
+    "columns": ["File", "Change", "State", "Verification", "Commit"],
+    "exclude": ["reports/", "qc/last_run.log"]
+  }
+}
