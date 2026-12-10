@@ -28,7 +28,8 @@ def _load(name):
 
 def build_cmd(provider, question, cwd):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
-    prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files."
+    prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files. "
+    prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
     if provider == "codex":
         mod = _load("codex_dispatch")
         model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
@@ -37,6 +38,11 @@ def build_cmd(provider, question, cwd):
     mod = _load("gemini_dispatch")
     model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
+
+
+def exit_code(returncode, answer):
+    """An empty answer is a failure: agy exits 0 and prints nothing when it was refused a tool (2026-12-10)."""
+    return returncode or (0 if answer.strip() else 1)
 
 
 def _advisor_tier(provider):
@@ -51,13 +57,16 @@ def main():
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     a = ap.parse_args()
+    # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     cmd = build_cmd(a.provider, a.ask, a.cwd)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"))
     sys.stdout.write(r.stdout)
-    if r.returncode:
-        sys.stderr.write(r.stderr[-500:])
-    raise SystemExit(r.returncode)
+    code = exit_code(r.returncode, r.stdout)
+    if code:
+        sys.stderr.write(r.stderr[-500:] or "the advisor gave no answer; ask a narrower question\n")
+    raise SystemExit(code)
 
 
 if __name__ == "__main__":

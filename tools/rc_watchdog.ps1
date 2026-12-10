@@ -119,8 +119,11 @@ function Get-WatchdogDecision($In) {
             if ($out.Action -ne "adopt") { $out.Action = "ok"; $out.Reason = "running, $conns connection(s)" }
             # connected, but is it still WORKING? no heartbeat for stallMinutes while a task says "Doing now"
             $stallMin = [double]$cfg.stallMinutes
+            # a heartbeat written before this process started is another session's: restarting for it cut a good
+            # connection 3 times an hour (log 2026-12-01)
             $age = $null; if ($In.HeartbeatAgeMinutes -ne $null) { $age = [double]$In.HeartbeatAgeMinutes }
             $doing = 0; if ($In.DoingTasks) { $doing = [int]$In.DoingTasks }
+            if ($age -ne $null -and $target.StartEpoch -and $age -gt (($now - [double]$target.StartEpoch) / 60)) { $age = $null }
             if ($cfg.stallAction -ne "off" -and $doing -gt 0 -and $age -ne $null -and $age -gt $stallMin) {
                 if ($cfg.stallAction -eq "restart") {
                     $out.Action = "restart"; $out.Reason = "stalled: no heartbeat for $([int]$age) min while $doing task(s) say Doing now"
@@ -173,7 +176,8 @@ function Write-Log($msg) {
 function Get-Snapshot($cfg) {
     $profileDir = $env:USERPROFILE
     $procs = @(Get-CimInstance Win32_Process -Filter "Name='claude.exe'" -ErrorAction SilentlyContinue |
-               ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine } })
+               ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine
+                                  StartEpoch = [double][DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds() } })
     $conns = @{}
     foreach ($p in $procs) {
         try {

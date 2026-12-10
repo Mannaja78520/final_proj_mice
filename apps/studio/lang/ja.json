@@ -288,7 +288,6 @@
   "fastest speed between sequences, degrees per second": "シーケンス間の最高速度（度/秒）",
   "Pick a saved YAML: its moves open in the timeline, ready to edit.": "保存済みYAMLを選ぶと、その動きがタイムラインで開き、編集できます。",
   "which CAD model file": "どのCADモデルファイルか",
-  "all move": "すべて動く",
   "move the selected keyframe one place later": "選択したキーフレームを1つ後ろへ",
   "The arm moves as you press, and the robot remembers this by itself. It only shifts where that joint sits — every pose and sequence you have saved keeps working.": "押すと腕が動き、ロボットがこれを自分で覚えます。その関節の位置がずれるだけで、保存済みのポーズとシーケンスはすべてそのまま使えます。",
   "(instead of placing every STL by hand)": "（STLを1つずつ手で配置する代わりに）",
