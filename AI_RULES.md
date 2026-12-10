@@ -22,6 +22,16 @@ Records (all AIs, user 2026-12-02): every test, experiment or measurement you ru
 
 Before reading code: `python tools/systems.py which <file>` (or open `docs/systems/README.md`) and read that ONE header in `docs/systems/`. Stay in that system's files; its header lists the checks to run. New file or system: add it to `docs/systems.json`, then `python tools/systems.py build` (`check_systems` fails on unowned files or stale headers).
 
+## Code map: look up, do not browse (user 2026-12-10)
+
+Each header in `docs/systems/` lists every file with a one-line purpose and its classes (generated, so `check_systems` fails when it is stale). To find where something lives: `python tools/systems.py find <words>` (path + purpose lines, tiny output), then read ONLY the one header or file section you need; never open `docs/systems/qc.md`-size headers whole (use `rg`/`find`). Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `python tools/systems.py build`.
+
+## Tests, locks and packages (user 2026-12-10)
+
+- Tests that delete, move or migrate data (a registered face, a store version) use a temporary folder/database and their own free port, removed at the end; never the real folders or a running app's data (`check_test_isolation`). Do not change test data while a person is trying the app.
+- Each app header has `## Do not change without the user`: whatever is listed there needs the user's word first. Empty = everything editable. Check it when you open an app.
+- Package versions: `requirements.lock` holds the tested versions and the installer installs them exactly. To upgrade, freeze on a PC where QC passes (`python tools/installer/lockfile.py freeze`), commit the lock. `lockfile.py check` says whether a PC matches.
+
 ## How to read (tokens are paid; user 2026-09-22, A26-93)
 
 - `python tools/systems.py which <file>` -> read that ONE header first.
@@ -35,8 +45,8 @@ Before reading code: `python tools/systems.py which <file>` (or open `docs/syste
 ## Safety, friend repos, and public-repo hygiene
 
 - Work only in your worktree (`<root>` = `E:\final_proj\mice\mice_system`) and your own temp folders. Never edit anything else under `E:\final_proj\mice`.
-- Friend repos (`Face_Regonize`, `All-Jao-Games`, `Photobooth`): read, `git pull --ff-only`, run their start scripts only; never edit beyond what the task file explicitly allows. List their problems for the friend.
-- Never touch `APOE` or `Kittifirst`. Never delete outside your own files; never delete `E:\final_proj\mice\_to_delete_2026-10-10` unless the user writes "ลบ". Leave PC git stashes and friend backup branches/stashes alone.
+- Friend repos (`Face_Regonize`, `All-Jao-Games`, `Photobooth`, `APOE`, `Photobooth-APOE`; user 2026-12-04 and 2026-12-10): fixes and docs may be pushed to their `main` (standing approval): back up first (a branch), test in the browser first, `git pull --ff-only`, add files by name (never `git add -A`), keep their own rules first, never commit secrets or open their `.env` files. Photobooth code stays untouched while it is in use (docs only). Problems you do not fix go on the friend list (`.md`).
+- Never delete outside your own files; never delete `E:\final_proj\mice\_to_delete_2026-10-10` unless the user writes "ลบ". Leave PC git stashes and friend backup branches/stashes alone.
 - Never edit URDF or SolidWorks originals; never change rig axes, senses, zero, home, or servo numbers (`handoff/memory/robot-lab-rules.md`).
 - Public repo (`handoff/memory/public-repo-rules.md`): never commit API keys (`main_python/voice_keys.json` stays gitignored), real passwords, thesis files (dropped), model files, audio/video/private data, or friend's code. Factory defaults live in tracked `*.default.json`; customer values stay gitignored. `tools/memory.py check` refuses secrets and emails.
 - Rule files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `tools/ai_brief.txt`, `docs/ai_rules/*`) change only when the user orders it (`handoff/memory/rule-files-need-user-order.md`). Edit `docs/ai_rules/` parts and run `python tools/build_ai_rules.py` — never hand-edit generated rule files.
@@ -72,5 +82,5 @@ Read `docs/web_style.md` first; build from `shared/web/mice-ui.js`. Anything set
 - Hardware & lab (`handoff/memory/robot-lab-rules.md`): robot tests happen only in a lab session (until 21:00 Thai time). Never wait for or ask for a robot test mid-task — collect board tests into `handoff/tasks/lab-day.md`. Almost nothing is tested on real hardware (only A1-1/A1-2, nong id 85, 2026-08-19): say "tested against fakes" plainly. A failed model call is not an approving review, and a simulated check is not a hardware measurement.
 - Delivered work (user 2026-11-05): update the normal user-facing entry and selected current version; Hub Home "ผลงานล่าสุด" (`E:/final_proj/mice/mice_system/results/index.html`) for saved results, portable `.nong.json` for Nong Studio, one `results/` folder, no Desktop shortcuts, root tidy (`check_root_tidy`).
 - Communication (`handoff/memory/user-working-style.md`): Caveman **full**, plain-speak, token-thrift; clarity, exact detail, and verified results outrank compression. Reply in Thai when user writes Thai; short replies except warnings, destructive steps, and "why". No questions for reversible choices; ask only for hardware, user accounts, or irreversible steps.
-- Project skills (`.agents/skills/`): `mice-debugging/SKILL.md` (bugs/builds/transport), `mice-contract-check/SKILL.md` (commands/motion/registries/calibration), `mice-web-check/SKILL.md` (Hub/Studio/app UI), `mice-verification/SKILL.md` (before completing/promoting). Skills complement staging/QC/review and do not authorize subagents, hardware actions, or publication by themselves.
+- Project skills (`.agents/skills/`, shared across all PCs and AIs): `mice-debugging/SKILL.md` (bugs/builds/transport), `mice-contract-check/SKILL.md` (commands/motion/registries/calibration), `mice-web-check/SKILL.md` (Hub/Studio/app UI), `mice-verification/SKILL.md` (before completing/promoting); UI design: `frontend-design/SKILL.md` (visual direction/typography), `webapp-design/SKILL.md` (real web app UX/UI tokens/states); style & thrift: `caveman/SKILL.md`, `plain-speak/SKILL.md`, `token-thrift/SKILL.md`. Skills complement staging/QC/review and do not authorize subagents, hardware actions, or publication by themselves.
 - Extra docs: `docs/architecture/` (file:line evidence), `firmware/CLAUDE.md`, `nong/main_python_set_nong/CLAUDE.md`.

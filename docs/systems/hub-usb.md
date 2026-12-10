@@ -13,12 +13,12 @@ The hub's USB serial manager (one owner of every cable) and the port probe that 
 ## Files (7)
 
 - `docs/architecture/scaling-ids.md`
-- `main_python/bus_ids.py`
-- `main_python/bus_net.py`
-- `main_python/hub_busmap.py`
-- `main_python/hub_probe.py`
-- `main_python/hub_usb.py`
-- `qc/lib/bus_sim.py`
+- `main_python/bus_ids.py` - Find, check and repair board ids on ONE RS485 bus - however many boards.  [BusIds]
+- `main_python/bus_net.py` - Every board reachable through chained buses, loops and clones included.  [SubBus, Topology]
+- `main_python/hub_busmap.py` - The hub's "Check board addresses" job: find duplicate ids and map chained buses.  [BusMapJob, BusMapRoutes]
+- `main_python/hub_probe.py` - Which module is on which cable: list the ports, then ask each one.
+- `main_python/hub_usb.py` - The USB serial manager: the hub's one owner of every cable.
+- `qc/lib/bus_sim.py` - A half-duplex RS485 bus with real collisions, in virtual time.  [Board, Gateway, Bus]
 
 ## Depends on
 
@@ -30,7 +30,7 @@ The hub's USB serial manager (one owner of every cable) and the port probe that 
 - [hub-flash](hub-flash.md)
 - [hub-modules](hub-modules.md)
 
-## Checks that test it (36)
+## Checks that test it (37)
 
 - `check_adapter_fast_fail`
 - `check_adapter_reopen_fast`
@@ -66,7 +66,8 @@ The hub's USB serial manager (one owner of every cable) and the port probe that 
 - `check_show_misses`
 - `check_speak`
 - `check_studio_auto_route`
+- `check_systems`
 - `check_transports`
 - `check_wifi_live`
 
-Run them: `python qc/run_qc.py --no-build check_adapter_fast_fail check_adapter_reopen_fast check_api_index check_board_frame check_boot_noise check_bus_dongle check_bus_flash check_bus_group check_bus_path_cmd check_bus_scale check_bus_topology check_bus_wifi_path check_busmap_screen check_chatty_board check_connection check_flash_confirm check_hub_auth check_login_anywhere check_modsite_tabs check_network_tab check_one_cable check_one_call_path check_one_hub check_one_module_list check_other_pc check_race_guards check_route_latency check_rs485_census check_scale_robust check_serve_stale check_shared_modules check_show_misses check_speak check_studio_auto_route check_transports check_wifi_live`
+Run them: `python qc/run_qc.py --no-build check_adapter_fast_fail check_adapter_reopen_fast check_api_index check_board_frame check_boot_noise check_bus_dongle check_bus_flash check_bus_group check_bus_path_cmd check_bus_scale check_bus_topology check_bus_wifi_path check_busmap_screen check_chatty_board check_connection check_flash_confirm check_hub_auth check_login_anywhere check_modsite_tabs check_network_tab check_one_cable check_one_call_path check_one_hub check_one_module_list check_other_pc check_race_guards check_route_latency check_rs485_census check_scale_robust check_serve_stale check_shared_modules check_show_misses check_speak check_studio_auto_route check_systems check_transports check_wifi_live`

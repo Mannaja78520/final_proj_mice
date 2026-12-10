@@ -10,6 +10,7 @@ from .core import Clock, VirtualClock
 
 NONG = 67
 IP = "192.168.137.92"
+IP_AFTER_DROP = "192.168.137.215"      # a restarted hotspot hands out a new address (lab 2026-12-10)
 
 
 class FakeWorld:
@@ -17,6 +18,7 @@ class FakeWorld:
         self.clock = VirtualClock()
         self.online = True
         self.dropped_at = None
+        self.ip = IP
         self.distance = 1
         self.slot, self.boots, self.ota = "app0", 3, None     # ota = (start, end) in virtual s
         self.pace, self.move_end = "NORMAL cap=190 deg/s", 0.0
@@ -25,7 +27,7 @@ class FakeWorld:
 
     # ---- the boards the hub would list ----
     def modules(self):
-        mods = [{"id": NONG, "name": "nong", "type": "nong", "routes": [{"kind": "wifi", "dev": "wifi:" + IP, "ip": IP}]}]
+        mods = [{"id": NONG, "name": "nong", "type": "nong", "routes": [{"kind": "wifi", "dev": "wifi:" + self.ip, "ip": self.ip}]}]
         if self.online or self.clock.now() - self.dropped_at < 6:
             pass
         else:
@@ -39,7 +41,7 @@ class FakeWorld:
         self.online, self.dropped_at = False, self.clock.now()
 
     def restore_wifi(self):
-        self.online = True
+        self.online, self.ip = True, IP_AFTER_DROP
 
     def _ota_state(self):
         if self.ota and self.clock.now() >= self.ota[1] and self.slot_pending:
@@ -54,7 +56,7 @@ class FakeWorld:
         c = c.strip()
         now = self.clock.now()
         if dev.startswith("wifi:"):
-            if not self.online:
+            if not self.online or dev != "wifi:" + self.ip:
                 self.clock.sleep(2.0)
                 return "\x01ERR timed out"
             if self.ota and self.ota[1] <= now < self.ota[1] + 8:     # rebooting

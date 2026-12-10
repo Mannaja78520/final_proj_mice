@@ -1,0 +1,22 @@
+{
+  // WHICH APPS BECOME THEIR OWN REPO (user 2026-12-10, thread "Split Nong Studio and apps into own repos").
+  // Read by tools/split_app.py. One entry = one repo; add the next app here, no code.
+  // Design + order: handoff/tasks/split-apps-repos-1210.md (advisor-reviewed).
+  //   repo       GitHub name (owner is "owner"); created PRIVATE first, the user flips it public
+  //   from       folders/files of THIS repo that move (app folder content lands at the new repo's root)
+  //   keep_in_hub true = the hub keeps its copy until the app repo is installed on a PC (no gap in between)
+  //   wave       order of the split: 1 = pilot (no python imports), 2 = web apps, 3 = apps that import hub code, 4 = big ones
+  "owner": "Mannaja78520",
+  "core": { "repo": "Mannaja78520/final_proj_mice", "paths": ["main_python", "shared", "config", "tools", "apps"] },
+  "apps": {
+    "ai-status": { "repo": "mice-app-ai-status", "from": ["apps/ai-status/"], "wave": 1 },
+    "tv":        { "repo": "mice-app-tv",        "from": ["apps/tv/"], "wave": 2 },
+    "camera":    { "repo": "mice-app-camera",    "from": ["apps/camera/"], "wave": 2 },
+    "lab-test":  { "repo": "mice-app-lab-test",  "from": ["apps/lab-test/"], "wave": 2 },
+    "gacha":     { "repo": "mice-app-gacha",     "from": ["apps/gacha/"], "wave": 2 },
+    "faces":     { "repo": "mice-app-faces",     "from": ["apps/faces/"], "wave": 3, "todo": "remove sys.path imports of main_python/tools first" },
+    "voice":     { "repo": "mice-app-voice",     "from": ["apps/voice/"], "wave": 3, "todo": "remove sys.path imports of main_python/tools first" },
+    "studio":    { "repo": "mice-app-nong-studio", "from": ["nong/", "apps/studio/", "config/rig_presets.json"], "wave": 4,
+                   "todo": "Nong Studio is its own program in nong/ (web/, main_python_set_nong/main.py); hub_api_studio.py stays as the hub's door to it" }
+  }
+}

@@ -108,3 +108,56 @@ def run(t):
     t0 = time.time()
     F.get("%s/api/usb/cmd?port=COM_NOPE&c=INFO" % base)
     t.under(time.time() - t0, 12, "an absent port gives up quickly", " s")
+
+    # ---- USB scan must release silent, errored, and failed-settle ports ----
+    import hub_probe
+    import hub_usb
+
+    def _clear_port():
+        hub_usb._usb_touch.pop(PORT, None)
+        hub_usb._usb_ident.pop(PORT, None)
+        F.get(base + "/api/usb/close?port=" + PORT)
+
+    # 1) Silent/non-MICE port: probe finishes with no module/rs485 -> released
+    _clear_port()
+    orig_write = fake_serial.Serial.write
+    try:
+        fake_serial.Serial.write = lambda self, data: len(data)
+        res = hub_probe.probe_usb_port(PORT)
+        t.eq(res.get("module"), None, "silent port reports no direct module")
+        t.ok(hub_usb.usb_free(PORT), "silent port is released after USB scan")
+        t.ok(PORT not in fake_serial._open_holders, "silent port OS handle is closed")
+    finally:
+        fake_serial.Serial.write = orig_write
+
+    # 2) Write/read error during probe: closes outside ent["lock"] without 3s deadlock
+    _clear_port()
+    orig_write = fake_serial.Serial.write
+    try:
+        def _boom_write(self, data):
+            raise OSError("cable pulled")
+        fake_serial.Serial.write = _boom_write
+        t0 = time.time()
+        res = hub_probe.probe_usb_port(PORT)
+        t.under(time.time() - t0, 2.5, "errored probe does not deadlock usb_close for 3s", " s")
+        t.ok(bool(res.get("error")), "errored probe records error")
+        t.ok(hub_usb.usb_free(PORT), "errored port is released after USB scan")
+        t.ok(PORT not in fake_serial._open_holders, "errored port OS handle is closed")
+    finally:
+        fake_serial.Serial.write = orig_write
+
+    # 3) _usb_get settle failure after open(): handle and _usb_open entry must be cleaned
+    _clear_port()
+    orig_in_waiting = fake_serial.Serial.in_waiting
+    try:
+        fake_serial.Serial.in_waiting = property(lambda self: (_ for _ in ()).throw(OSError("settle boom")))
+        threw = False
+        try:
+            hub_usb._usb_get(PORT)
+        except OSError:
+            threw = True
+        t.ok(threw, "_usb_get raises OSError on settle failure")
+        t.ok(hub_usb.usb_free(PORT), "_usb_get cleans _usb_open when settle fails")
+        t.ok(PORT not in fake_serial._open_holders, "_usb_get closes handle when settle fails")
+    finally:
+        fake_serial.Serial.in_waiting = orig_in_waiting
