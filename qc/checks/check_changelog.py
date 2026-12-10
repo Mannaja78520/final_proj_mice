@@ -37,8 +37,14 @@ def changed_vs_main():
     base = git("merge-base", "origin/main", "HEAD")
     if not base:
         return None            # no origin/main here (zip copy, promote staging): nothing to compare
-    files = git("diff", "--name-only", base) or ""
-    return [f for f in files.splitlines() if f]
+    files = (git("diff", "--name-only", base) or "").splitlines()
+    committed = (git("diff", "--name-only", base, "HEAD") or "").splitlines()
+    return drop_rewritten([f for f in files if f], committed)
+
+
+def drop_rewritten(files, committed):
+    """A QC run itself rewrites PLAN.html's data file; only a committed edit of it counts (full QC on main failed)."""
+    return [f for f in files if f != "docs/plan_state.js" or f in committed]
 
 
 def run(t):
@@ -79,6 +85,8 @@ def run(t):
         t.ok("oldest first" in said("".join(reversed(good.splitlines(True)))), "the wrong order is refused")
         t.ok("not one of" in said("By: 2026-12-05 09:00 somebody - x\n"), "an unknown name is refused")
 
+    t.eq(drop_rewritten(["docs/plan_state.js", "a.py"], []), ["a.py"], "a test run's own rewrite is not a code change")
+    t.eq(drop_rewritten(["docs/plan_state.js"], ["docs/plan_state.js"]), ["docs/plan_state.js"], "a committed edit still is")
     files = changed_vs_main()
     if files is None:
         return

@@ -48,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- Full QC on main no longer fails on generated plan data — `qc`
+  - *Problem:* a test run rewrote a generated file, which then counted as a code change with no log entry.
+  - *Method:* the generated plan data is not counted as code.
+  - *By:* 2026-12-11 01:41 claude - Full QC on main no longer fails on generated plan data
 - Full QC runs on main every day — `qc`
   - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
   - *Method:* run the full test on main once a day.
@@ -56,6 +60,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI tools could still open a terminal window when started from a program with no console.
   - *Method:* every captured program start asks Windows for no window; a check scans for it.
   - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
+- Full QC runs on a fixed Linux image — `qc`
+  - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
+  - *Method:* run the tests on the previous image, pinned.
+  - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
 
 ## 2026-12-10
 
