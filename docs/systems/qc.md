@@ -386,6 +386,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_splitter.py` - A control you cannot hit is a control you do not have.
 - `qc/checks/check_stale_build.py` - The hub says when its own exe is older than the source beside it.
 - `qc/checks/check_stale_pose.py` - The module page stops presenting old numbers as if they were current.
+- `qc/checks/check_stop_chooser.py` - Stop MICE shows a list and stops only what is ticked (user 2026-12-10).
 - `qc/checks/check_stop_silences.py` - STOP means quiet as well as still.
 - `qc/checks/check_stream_audio.py` - Live audio from the PC to a robot's speaker, over UDP (A24-32).
 - `qc/checks/check_stt_openvino.py` - Thai hearing moves to an Intel built-in GPU only where that PC measured it as accurate.
@@ -772,6 +773,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_split_app`
 - `check_splitter`
 - `check_stale_build`
+- `check_stop_chooser`
 - `check_stt_openvino`
 - `check_studio_auto_route`
 - `check_studio_bad_number`

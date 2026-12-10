@@ -909,7 +909,6 @@
   "Try to open anyway": "ลองเปิดอยู่ดี",
   "⭳ Update MICE": "⭳ อัปเดต MICE",
   "■ Stop MICE": "■ หยุด MICE",
-  "Press Stop MICE again to stop the hub and everything it started.": "กด หยุด MICE อีกครั้งเพื่อหยุดฮับและทุกอย่างที่มันเปิดไว้",
   "Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.": "กด อัปเดต MICE อีกครั้ง: MICE จะปิด อัปเดตตัวเองจาก GitHub แล้วเปิดใหม่ ใช้เวลาไม่กี่นาที",
   "MICE is stopping. Use the MICE Hub icon on the desktop to start it again.": "MICE กำลังหยุด ถ้าจะเปิดอีกครั้งให้ใช้ไอคอน MICE Hub บนหน้าจอ",
   "The update window is open. This page reconnects when MICE is back.": "หน้าต่างอัปเดตเปิดอยู่ หน้านี้จะเชื่อมต่อใหม่เมื่อ MICE กลับมา",
@@ -939,6 +938,27 @@
   "🧪 Lab Test": "🧪 ทดสอบในแล็บ",
   "🎁 Prize machines": "🎁 ตู้จ่ายรางวัล",
   "📺 TV Remote": "📺 รีโมททีวี",
-  "📷 Cameras": "📷 กล้อง"
- }
+  "📷 Cameras": "📷 กล้อง",
+  "■ What should stop?": "■ จะปิดอะไรบ้าง",
+  "The list shows what is running and connected right now.": "รายการนี้คือของที่เปิดอยู่และเชื่อมต่ออยู่ตอนนี้",
+  "Looking at what is running…": "กำลังดูว่าอะไรเปิดอยู่…",
+  "Robot arms let go and can drop. Hold or support them first.": "แขนหุ่นจะปล่อยแรงและอาจตก ช่วยจับหรือรองแขนไว้ก่อน",
+  "Stop everything": "ปิดทั้งหมด",
+  "Stop the ticked ones": "ปิดเฉพาะที่ติ๊ก",
+  "Apps on this PC": "แอปบนเครื่องนี้",
+  "Robots and boards": "หุ่นและบอร์ด",
+  "MICE itself": "ตัว MICE เอง",
+  "This hub": "ฮับนี้",
+  "The page closes. Start it again with the MICE Hub icon.": "หน้านี้จะปิด เปิดใหม่ด้วยไอคอน MICE Hub",
+  "Nothing is running or connected.": "ไม่มีอะไรเปิดอยู่หรือเชื่อมต่ออยู่",
+  "Stopping…": "กำลังปิด…",
+  "Stopped.": "ปิดแล้ว",
+  "Could not stop these. Use their power switch:": "ปิดสิ่งเหล่านี้ไม่ได้ ให้ปิดที่สวิตช์ไฟ:",
+  "The motor stops": "มอเตอร์หยุด",
+  "Servos let go and the arms can drop": "เซอร์โวปล่อยแรง แขนอาจตก",
+  "Show and sound stop": "หยุดการแสดงและเสียง",
+  "MICE helper programs": "โปรแกรมช่วยของ MICE",
+  "Voice helper": "ตัวช่วยเสียง",
+  "Face watcher": "ตัวเฝ้าดูใบหน้า"
+  }
 }

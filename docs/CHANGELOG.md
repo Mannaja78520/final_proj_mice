@@ -107,6 +107,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Stop MICE asks what to stop — `hub`
+  - *Problem:* Stop MICE closed everything at once, and robots and motors were left powered.
+  - *Method:* a window lists the apps that run and the boards that are connected; tick what stops, or stop everything. A ticked board goes to its safe state (nong lets its servos go, motors off).
+  - *Numbers:* check_stop_chooser on fake boards; not yet run on a real robot.
+  - *By:* 2026-12-10 22:44 claude - Stop MICE asks what to stop
 - Split app repos get CI and can be updated from the template — `tools`
   - *Problem:* the new app repos had no CI and no way to take later template changes.
   - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
