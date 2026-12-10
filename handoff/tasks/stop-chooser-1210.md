@@ -1,10 +1,10 @@
 # Stop chooser: pick what to stop, boards go safe
 
-Owner: claude
-Conversation: project thread "lab tests + Stop" (claude)
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
+Owner: gemini:stop-chooser-1210
+Conversation: stop-chooser-1210
+Lease-until: 2026-12-11 04:06 +0700
 Status: doing
-Updated: 2026-12-10 22:31 +0700
+Updated: 2026-12-11 03:21 +0700
 Branch: claude/stop-chooser-1210
 Last commit: this checkpoint
 Plan: -
