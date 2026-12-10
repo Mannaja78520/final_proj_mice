@@ -7,6 +7,8 @@ on:
   push:
     branches: [main, 'batch/**']          # batch/**: tools/ci_qc.py, several PRs merged together
   workflow_dispatch:
+  schedule:                             # main: a merge done by Auto-merge's token starts no push run
+    - cron: '17 20 * * *'               # 03:17 Thai time
 permissions:
   contents: read
 concurrency:
