@@ -1,10 +1,10 @@
 # Security-question password recovery
 
-Owner:
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
-Updated: 2026-12-04 02:35 +0700
+Owner: claude
+Conversation: cse_019omLJi1DYsp8Sk3cUECYD8
+Lease-until: 2026-12-11 03:04 +0700
+Status: doing
+Updated: 2026-12-11 02:19 +0700
 Branch: <branch, or main>
 Last commit: <sha>
 Plan: <plan ids, e.g. A45-11>
