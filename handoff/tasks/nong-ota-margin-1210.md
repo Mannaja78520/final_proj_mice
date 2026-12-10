@@ -1,8 +1,8 @@
 # Trim embedded CSS whitespace so mice_nong fits 85% OTA margin
 
-Owner: codex:prclean1210
+Owner:
 Conversation: prclean1210
-Lease-until: 2026-12-10 23:50 +0700
+Lease-until:
 Status: doing
 Updated: 2026-12-10 23:05 +0700
 Branch: gemini/nong-ota-margin-1210
