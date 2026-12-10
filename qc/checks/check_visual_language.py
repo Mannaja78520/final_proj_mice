@@ -36,7 +36,7 @@ function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument;
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function run(){
   for (var li = 0; li < LANGS.length; li++) {
-    localStorage.setItem("mice.lang", LANGS[li]);
+    localStorage.setItem("MICE.lang", LANGS[li]);
     for (var pi = 0; pi < PAGES.length; pi++) {
       var pg = PAGES[pi], f = document.createElement("iframe");
       f.style.cssText = "width:1200px;height:800px";
@@ -64,7 +64,7 @@ async function run(){
     }
   }
   // phone width: no page may scroll sideways (a hand cannot reach what sits past the edge)
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   for (var qi = 0; qi < PAGES.length; qi++) {
     var f2 = document.createElement("iframe");
     f2.style.cssText = "width:390px;height:800px";

@@ -95,7 +95,7 @@ class HelpApps {
 
   async language() {
     var saved;
-    try { saved = localStorage.getItem("mice.lang"); } catch (e) {}
+    try { saved = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); } catch (e) {}
     if (!saved) {
       try {
         var response = await fetch("/lang/index.json");
@@ -159,6 +159,6 @@ class HelpApps {
 (async function(){
   var groups = await new HelpApps().load();
   initHelpTopics(groups);
-  window.miceHelp = new window.MiceHelpNavigator();
-  window.miceHelp.init();
+  window.MICEHelp = new window.MICEHelpNavigator();
+  window.MICEHelp.init();
 })();

@@ -49,11 +49,11 @@ window.addEventListener('load',async()=>{
   if(!await qcWaitFor(()=>v.voiceApp,15000)) throw Error('Voice did not initialize');
   v.voiceApp.say('Shared App browser fixture');
   await mark('voice',vf.contentDocument.getElementById('stat').textContent.includes('Shared App browser fixture'));
-  const a=miceTheme.picker(document.getElementById('left')),b=miceTheme.picker(document.getElementById('right'));
-  const themes=miceTheme.list();if(themes.length<2)throw Error('Missing themes');
-  miceTheme.set(themes[1].id);
+  const a=MICETheme.picker(document.getElementById('left')),b=MICETheme.picker(document.getElementById('right'));
+  const themes=MICETheme.list();if(themes.length<2)throw Error('Missing themes');
+  MICETheme.set(themes[1].id);
   await mark('theme_sync',a.value===themes[1].id&&b.value===themes[1].id);
-  window.dispatchEvent(new StorageEvent('storage',{key:'mice_theme',newValue:null}));
+  window.dispatchEvent(new StorageEvent('storage',{key:'MICE_theme',newValue:null}));
   await mark('theme_reset',a.value===themes[0].id&&b.value===themes[0].id&&!document.documentElement.hasAttribute('data-theme'));
  }catch(e){await qcMark('LIFE~error='+String(e));}
  await qcMark('done');

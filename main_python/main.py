@@ -2138,7 +2138,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                             code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
                 self.send_response(200)
                 self.send_header("Content-Type",
-                                 "multipart/x-mixed-replace; boundary=mice")
+                                 "multipart/x-mixed-replace; boundary=MICE")
                 self.send_header("Cache-Control", "no-store")
                 # No length is possible: it ends when the viewer leaves. So
                 # this one response opts out of keep-alive explicitly,

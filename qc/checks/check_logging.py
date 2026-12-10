@@ -27,7 +27,7 @@ SLOW = False
 SRC = F.FIRMWARE / "src"
 
 # Nothing writes to the port directly any more. Both paths — a LOG through
-# mlog::line and a REPLY through emitLine — go through mice::writeOnce, so the
+# mlog::line and a REPLY through emitLine — go through MICE::writeOnce, so the
 # "one line, one write" rule lives in ONE file (core/PortWrite.h) instead of
 # being restated in two places where half of it could be lost.
 ALLOWED = {"PortWrite.h"}
@@ -58,9 +58,9 @@ def run(t):
     main_code = _code(SRC / "main.cpp")
     t.ok(not re.search(r"Serial\.(print|println|printf|write)\s*\(", main_code),
          "main.cpp does not write to the port itself",
-         "the reply path shares mice::writeOnce; a second way to write is a "
+         "the reply path shares MICE::writeOnce; a second way to write is a "
          "second place the one-write rule can be lost")
-    t.contains(main_code, "mice::writeOnce",
+    t.contains(main_code, "MICE::writeOnce",
                "and the reply goes out through the shared write")
 
     # ---- the shared write really is one write --------------------------
@@ -72,7 +72,7 @@ def run(t):
          "and does not use println, which is two")
 
     log_cpp = _code(F.FIRMWARE / "src/core/Log.cpp")
-    t.contains(log_cpp, "mice::writeOnce",
+    t.contains(log_cpp, "MICE::writeOnce",
                "the log path goes out through the shared write too")
 
     # ---- the tag list lives in ONE place ------------------------------

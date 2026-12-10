@@ -9,7 +9,7 @@
 // in no source font:
 (function () {
   var lang = "";
-  try { lang = localStorage.getItem("mice.lang") || ""; } catch (e) { /* private mode */ }
+  try { lang = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || ""; } catch (e) { /* private mode */ }
   function add(family, range, more, data) {
     if (family === "MICE Names" && (lang === "zh" || lang === "ja")) return;   // those pages use the whole font anyway
     try {

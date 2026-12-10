@@ -61,7 +61,7 @@ globalThis.fetch = async (u, o) => {
                                         faqs: [], parts: {}, modules: [], sequences: []})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 class FakeRec {
   constructor() { this.state = "inactive"; this.n = 0; }
   start() { this.state = "recording"; }
