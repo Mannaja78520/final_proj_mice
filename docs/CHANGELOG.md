@@ -48,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
   - *Method:* run the full test on main once a day.
   - *By:* 2026-12-11 01:32 claude - Full QC runs on main every day
+- AI tools start programs without a window — `tools`
+  - *Problem:* AI tools could still open a terminal window when started from a program with no console.
+  - *Method:* every captured program start asks Windows for no window; a check scans for it.
+  - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
 
 ## 2026-12-10
 
