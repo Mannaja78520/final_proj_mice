@@ -37,6 +37,11 @@ def run(t):
         t.ok(not gone, "%s carries the read rules" % name,
              "missing: %s - an agent reads whole files again" % ", ".join(gone))
 
+    # user 2026-12-11: experiment and thesis data is never deleted or summarized away, by any AI or script.
+    for name in ("AI_RULES.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "tools/ai_brief.txt", "tools/split_template/RULES.md"):
+        text = (F.CODE / name).read_text(encoding="utf-8", errors="replace").lower()
+        t.ok("thesis data" in text or "protected data (user" in text, "%s protects experiment and thesis data" % name)
+
     builder = _load_builder_cls()(repo_root=F.CODE)
     expected = builder.build_all()
     t.ok(len(expected) >= 4, "docs/ai_rules/manifest.json defines all 4 rule targets",

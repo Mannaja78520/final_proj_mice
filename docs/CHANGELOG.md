@@ -7,6 +7,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- AI rules: experiment and thesis data is never deleted — `docs`
+  - *By:* 2026-12-11 02:21 claude - AI rules: experiment and thesis data is never deleted
 - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
   - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
