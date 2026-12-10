@@ -313,6 +313,8 @@ OPEN = {
     "/api/extensions/guest", "/api/extensions/show",
     # Theme packs (2026-11-23): the list is open; install/remove go through start_refused.
     "/api/themes", "/api/themes/install", "/api/themes/remove",
+    # The language pick (2026-12-10): any visitor may choose; the last pick is kept for every app.
+    "/api/lang",
     # Reconize and our face watcher together, by the same rule (A11-1).
     "/api/faces/start",
     # A report is a complaint, not a command: it changes nothing on any

@@ -1,0 +1,16 @@
+{
+  "title": {
+    "th": "ตู้ถ่ายภาพ APOE",
+    "en": "Photobooth APOE",
+    "zh": "APOE 拍照亭",
+    "ja": "APOE フォトブース"
+  },
+  "summary": {
+    "th": "เปิดตู้ถ่ายภาพ APOE ที่ทำงานอยู่ข้าง MICE",
+    "en": "Open the APOE photo booth that runs beside MICE",
+    "zh": "打开与 MICE 并行运行的 APOE 拍照亭",
+    "ja": "MICE の隣で動く APOE フォトブースを開く"
+  },
+  "group": "use",
+  "order": 90
+}

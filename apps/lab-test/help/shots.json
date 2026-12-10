@@ -1,0 +1,6 @@
+{
+  "lab-test-page": {
+    "url": "/app/lab-test/",
+    "ready": "h1"
+  }
+}

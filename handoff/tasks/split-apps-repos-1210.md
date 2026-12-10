@@ -37,6 +37,11 @@ Baseline: a2f2c81
 4. Cameras: one `cam-client` interface in core. Under hub: ask peers for cap `camera`, read the hub relay stream. Standalone: open the device itself with an in-process relay, register cap `camera`; whoever holds the cap owns the device; alone apps hand off when the hub starts. QC check: no cv2/UVC open outside cam-client.
 5. Risks: version skew (add `core`/`api_version` range in mice-app.json, extensions.py warns); installer cloning ~10 repos (pin tags in a hub manifest, rollback on fail); PyInstaller cannot import app code not in tree (apps stay separate processes); core growing into a monolith; cross-repo protocol changes need N PRs (version peers protocol, one-release compatibility).
 
+## Design additions (user 2026-12-10, coordinator relay)
+- Language: one choice. Done in PR 388: /api/lang + peers.py lang.json; every picker POSTs, a loading page adopts a newer pick (shared/web/mice-lang.js). Alone apps keep their own picker (same file).
+- Camera: a separate small CAMERA SERVICE app (apps/camera, cap `camera`) owns the device/relay; hub and every app read from it directly. If it is not running, an app alone opens the camera itself and becomes the owner. Already half there: peers.py claim_camera / camera_owner / release_camera (one owner per device) and cam_relay.py. Advisor (Opus) said the same (whoever holds the cap owns the device); no real problem found. Work left: cam-client in core + QC check that nobody opens a device outside it.
+- Help: every app has its own Help (4 langs + screenshots); split_app.py refuses an app without it. Done: ai-status, lab-test, photobooth-apoe, help. Present: camera, faces, gacha, tv, voice.
+
 ## Done
 - tools/split_app.py + tools/split_template/ + config/split_apps.json + qc/checks/check_split_app.py. Pilot ai-status: tree passes its own qc/run_qc.py and `python run_alone.py` serves it from the pinned core (cloud box only, not real laptop). Sabotage 1/1 caught; check_split_app green.
 - Gap: ai-status has no Help of its own (it uses the hub section 'hub').
