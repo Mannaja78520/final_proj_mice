@@ -4,17 +4,28 @@ User 2026-11-27: whichever AI starts a task runs `python tools/pc_assistant_ensu
 restart the user's first message means "continue" and the AI runs it again; nothing starts by itself at logon;
 "Stop PC Assistant" must hold. Everything here uses a throwaway task name, a throwaway root and a harmless script.
 """
+import contextlib
+import importlib.util
+import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from unittest import mock
 from pathlib import Path
 
 import qc as F
 
 AREA = "tooling"
 TITLE = "the ensure step turns the check on once, respects Stop, never adds a logon trigger; AIs are told to run it"
+
+
+def _load(path):
+    spec = importlib.util.spec_from_file_location("mice_pc_ensure", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def run(t):
@@ -87,6 +98,16 @@ def run(t):
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(uninst),
                         "-TaskName", name], capture_output=True, text=True, timeout=60)
     t.ok(not triggers(), "the throwaway task is gone again")
+
+    # a REAL start (root is the tool's own tree) also installs the guards: that step must not change which folder the
+    # task is installed from (2026-12-10 it did: the Gemini config folder, "rc_watchdog_install.ps1 does not exist")
+    mod = _load(F.CODE / "tools" / "pc_assistant_ensure.py")
+    seen = []
+    guards = {"git_guard": mock.MagicMock(), "gemini_guard": mock.MagicMock()}
+    with mock.patch.dict(sys.modules, guards), mock.patch.object(mod, "installed", return_value=False),             mock.patch.object(Path, "exists", return_value=False), mock.patch.object(mod, "main_checkout", return_value=F.CODE),             mock.patch.object(mod.subprocess, "run", side_effect=lambda c, **k: seen.append(c) or mock.MagicMock(returncode=0)),             contextlib.redirect_stdout(io.StringIO()):
+        mod.main(["--task-name", name])
+    script = next((c[c.index("-File") + 1] for c in seen if "-File" in c), "")
+    t.ok(script == str(F.CODE / "tools" / "rc_watchdog_install.ps1"), "a real task start installs from the repo's own folder", script)
 
     # the AIs are told, and the launchers say it in plain words
     hint = subprocess.run([sys.executable, str(F.CODE / "tools" / "resume_hint.py")], capture_output=True,

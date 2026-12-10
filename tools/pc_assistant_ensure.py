@@ -74,7 +74,7 @@ def main(argv=None):
     ap.add_argument("--script", default="", help="run this script instead of the real watchdog (tests)")
     ap.add_argument("--home", default="", help="the folder the task must run from (default: the main checkout)")
     a = ap.parse_args(argv)
-    home = Path(a.home) if a.home else main_checkout(ROOT)
+    run_dir = Path(a.home) if a.home else main_checkout(ROOT)
     root = Path(a.root)
     flag = root / ".local" / "pc_assistant_off.json"
     name = a.task_name or task_name(root)
@@ -109,15 +109,15 @@ def main(argv=None):
         return 0
     if a.status:
         on = installed(name)
-        word = "broken (its folder is gone or is not the main one); run without --status to repair" if on and stale(name, home) else ("on" if on else "off")
+        word = "broken (its folder is gone or is not the main one); run without --status to repair" if on and stale(name, run_dir) else ("on" if on else "off")
         print("The keep-running check is %s." % word)
         return 0
-    repair = installed(name) and stale(name, home)
+    repair = installed(name) and stale(name, run_dir)
     if installed(name) and not repair:
         print("The keep-running check is already on.")
         return 0
     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-           str(home / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name]
+           str(run_dir / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name]
     if a.script:
         cmd += ["-Script", a.script]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)

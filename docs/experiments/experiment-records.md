@@ -2870,3 +2870,4 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 - Watchdog: the task pointed to the removed worktree moe-cpu-1202, last result 0x8007010B; no log line since 2026-12-01 22:06. Log 2026-12-01 also shows it restarting a connected session 3 times an hour for a heartbeat older than that session.
 - This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
+- After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
