@@ -1,8 +1,8 @@
 # RL from four multi-view dance videos and old baseline
-Owner: codex:01a24301
-Updated: 2026-12-06 01:03 +0700
-Lease-until: 2026-12-06 01:48 +0700
-Conversation: 01a24301-892e-73b2-9239-5a6259644e1c
+Owner: gemini
+Updated: 2026-12-11 00:11 +0700
+Lease-until: 2026-12-11 00:56 +0700
+Conversation: 035bce1b-ad62-44a8-a7d5-b790b6fb569f
 Status: doing
 Branch: task/rl-video-1203
 Baseline: 40bcd8ac
