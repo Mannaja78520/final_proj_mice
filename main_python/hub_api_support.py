@@ -6,6 +6,7 @@ that live in main.py are read late through _hub, so a check that swaps
 main.<name> reaches this code too.
 """
 import hub_lifecycle
+import stop_chooser
 import json
 import report_images
 import socket
@@ -47,6 +48,20 @@ class SupportRoutes:
                 if ok:                                           # answer first: the stop ends the hub that is answering
                     threading.Timer(1.0, life.stop).start()
             return self.send_json({"ok": ok})
+        if path in ("/api/stop/targets", "/api/stop/chosen"):
+            # The chooser ends programs: this PC and our own page only, like /api/lifecycle/stop.
+            if not (_hub.is_self(self.client_address[0]) and (method == "GET" or self.origin_is_hub())):
+                self.drain()
+                return self.send_err("this is only possible from the hub's own PC", 403)
+            if path.endswith("/targets"):
+                return self.send_json(stop_chooser.targets(_hub, lifecycle()))
+            if method != "POST":
+                return self.send_err("use POST", 405)
+            try:
+                asked = json.loads(self.body(65536) or b"{}")
+                return self.send_json(stop_chooser.choose(_hub, lifecycle(), asked))
+            except (ValueError, AttributeError, TypeError) as e:
+                return self.send_err(e)
         if path == "/api/app/version":
             me = _hub.app_here()
             if not me:

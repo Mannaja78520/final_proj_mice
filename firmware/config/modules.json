@@ -22,6 +22,9 @@
   //    class    the C++ class, which must subclass Module
   //    header   where that class lives, as the #include is written
   //    board    the PlatformIO board its env builds for
+  //    safeStop commands the hub's Stop sends to leave this type safe (default MOVE STOP);
+  //             only commands boards already have, so old firmware works too
+  //    stopSays what that does, in plain words, for the Stop list
   //    flashable  false for a type nobody flashes on purpose (blank is not
   //               here at all — it is the fallback inside the firmware)
 
@@ -31,35 +34,45 @@
       "blurb": "motor up/down between stages, RGB strip, speaker, stage tracking",
       "class": "LiftModule",
       "header": "modules/lift/LiftModule.h",
-      "board": "nodemcu-32s"
+      "board": "nodemcu-32s",
+      "safeStop": ["MOVE STOP", "STOP"],
+      "stopSays": "The motor stops"
     },
     "nong": {
       "label": "Nong (humanoid)",
       "blurb": "upper body: 2 arms with universal shoulder and elbow, waist and shrug",
       "class": "NongModule",
       "header": "modules/nong/NongModule.h",
-      "board": "nodemcu-32s"
+      "board": "nodemcu-32s",
+      "safeStop": ["MOVE STOP", "STOP", "RELAX"],
+      "stopSays": "Servos let go and the arms can drop"
     },
     "cam": {
       "label": "Camera",
       "blurb": "ESP32-CAM: stills and a live view over WiFi, and onto the SD card",
       "class": "CamModule",
       "header": "modules/cam/CamModule.h",
-      "board": "esp32cam"
+      "board": "esp32cam",
+      "safeStop": ["MOVE STOP"],
+      "stopSays": "Show and sound stop"
     },
     "dummy": {
       "label": "Nong dummy",
       "blurb": "hand-posed copy of the nong: a pot on every joint instead of a servo, read by Nong Studio",
       "class": "DummyModule",
       "header": "modules/dummy/DummyModule.h",
-      "board": "nodemcu-32s"
+      "board": "nodemcu-32s",
+      "safeStop": ["MOVE STOP"],
+      "stopSays": "Show and sound stop"
     },
     "gacha": {
       "label": "Prize dispenser",
       "blurb": "gachapon: a motor turns a pocket holder, one hall sensor counts magnets, drops one prize per dispense",
       "class": "GachaModule",
       "header": "modules/gacha/GachaModule.h",
-      "board": "nodemcu-32s"
+      "board": "nodemcu-32s",
+      "safeStop": ["MOVE STOP", "STOP"],
+      "stopSays": "The motor stops"
     }
   }
 }
