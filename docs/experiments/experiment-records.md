@@ -2880,6 +2880,122 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
 - After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
 
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.103)
+- hardware run through the hub, 163 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | never (limit 120 s) | - |
+| back within 120 s without touching it | 125.0 s | FAIL |
+| board did not reboot | boots 1 -> None | FAIL |
+
+Verdict: FAIL (2)
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.215)
+- hardware run through the hub, 53 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 21.4 | - |
+| back within 120 s without touching it | 21.4 s | PASS |
+| address before / after | wifi:192.168.137.215 / wifi:192.168.137.164 | - |
+| board did not reboot | boots 1 -> 1 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.164)
+- type: nong
+- hardware run through the hub, 25 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.164", "type": "nong", "percent": 0, "stage": "starting", "ok" | PASS |
+| image written | 20 s  | PASS |
+| write seconds | 20.3 | - |
+| board came back after reboot | 3 s | PASS |
+| reboot seconds | 3.1 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 1 -> 2 | PASS |
+| after: loop_max_us / heap_min | 484195 / 146756 | - |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: notes on the runs above (laptop MSI, nong #67, firmware built from 0b4f24dd)
+
+- Setup: Windows hotspot "manny" was off at start; turned on by script; the board joined by itself (rssi -31).
+- The first net-drop run above (2 FAIL) is a bug in the test, not in the board: the restarted hotspot gave a new IP. The second run, after the fix, passed.
+- RS485: COM9 (CH340) opens, but no board answers `#* PING` at 115200. Not tested further (wiring to be checked by hand).
+- `PERF?` shows `lock_max_us=469156 lock_by=OTA@async_tcp`: the `OTA` status command holds the lock for 0.47 s. Do not send it during motion.
+- Not run: ESP-NOW (needs 2 boards), gachapon (no board), Android TV (needs the TV), dance (waiting for the person at the robot).
+
+## 2026-12-10 lab: dance files on the real nong (#67), found broken, fixed, played
+
+- Found: every `MOVE <file>` answered `OK playing` and ended at once, even a file with only `- wait: 4000`.
+- Cause: the step parser gave a one-item list; the YAML library kept only a mapping, so no step ran.
+- Fix flashed over WiFi (22 s, size 1671296, slot app0, boots 2).
+
+| What (after the fix, `PACE MUSIC 60`) | Value | Verdict |
+| --- | --- | --- |
+| `wait` probe file still running after 3 s | yes | PASS |
+| `pose` probe file, last joint | 90.5 -> 100 | PASS |
+| `bench-check.yaml` wall time | 3.8 s | PASS |
+| `LhongMarePing.show.yaml` wall time (sound file on) | 95.1 s | PASS |
+| reboots during the two dances | 0 | PASS |
+| loop_max_us / heap_min during LhongMarePing | 34001 / 44456 | - |
+| joints knocking or shaking | not reported yet by the person at the robot | open |
+
+Not run: the dances at normal speed (190 deg/s).
+
+## 2026-12-10 lab: ESP-NOW ping between nong #67 and a spare ESP32, both ways
+
+- Setup: boards about a desk apart, both on the laptop hotspot "manny" (mesh channel 1), same group, `SET MESH ON`.
+- Spare board: ESP32 on USB with the `mice_blank` build, id 99. Its own program was saved first and written back after (MD5 checked, booted).
+- A = nong over WiFi through the hub, B = spare board over USB.
+
+| Direction | Result | Verdict |
+| --- | --- | --- |
+| A to B, `MESH 99 PING` x50 (counted on B) | 50 sent, B counted 50 commands | PASS |
+| B to A, `MESH 67 PING` x50 (PONG read on B) | 50/50, p50 17 ms, p95 22 ms | PASS |
+
+- A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
+- Not run: any distance beyond the desk.
+- Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
+
+## 2026-12-10 lab: hub Stop against the real friend apps (laptop)
+
+- Setup: laptop; Face_Regonize (ports 8000, 5173), All-Jao (4173), Photobooth (8121, 8125). Face was left over from an earlier hub.
+- Press Stop (`POST /api/lifecycle/stop`) and watch the listening ports.
+
+| Hub code | Still listening after Stop | Verdict |
+| --- | --- | --- |
+| before (main) | 8000, 5173, 4173 | FAIL (the bug) |
+| PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
+
+- Not run: the NUC (in real use), Photobooth with a booking in progress.
+
 ## 2026-12-10 design-skills trial on the AI work page (claude, cloud container)
 Question: does a design pass (frontend-design principles) make `apps/ai-status` clearly better without making it slower? Setup: shared mice.css/themes.css/mice.js served by a stub server with 4 sample tasks, headless Chromium (Playwright), 1280x800 and 390x844, default (light) and midnight theme.
 - Plugins: the `frontend-design` skill, Design plugin and Playwright plugin were NOT available in this session (only Canva is enabled); the design was done by hand to the same principles, Playwright came from the container.

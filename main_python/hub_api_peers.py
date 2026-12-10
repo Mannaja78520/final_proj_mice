@@ -7,10 +7,14 @@
                       give a prize?" and does not care whether it is the hub
                       or the prize machines app by itself)
         ?app=gacha    only that app
+    GET /api/lang     the language last picked in any program on this PC; POST {lang, at} records a pick
+                      (every app's picker sends it, so one choice makes every app follow)
 
 Reading is open like the other lists. The records come from peers.py, which
 drops the ones whose program has gone, so this is always the true list.
 """
+import json
+
 import peers
 
 NOT_MINE = object()
@@ -22,4 +26,11 @@ class PeersRoutes:
             return self.send_json({"ok": True, "peers": peers.peers(
                 app=(q.get("app") or [""])[0] or None,
                 cap=(q.get("cap") or [""])[0] or None)})
+        if path == "/api/lang":
+            if method == "GET":
+                return self.send_json(dict(peers.lang(), ok=True))
+            if method == "POST":
+                d = json.loads(self.body().decode() or "{}")
+                rec = peers.set_lang(d.get("lang", ""), d.get("at"))
+                return self.send_json(dict(rec, ok=bool(rec)))
         return NOT_MINE

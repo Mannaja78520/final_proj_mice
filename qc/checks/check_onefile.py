@@ -104,6 +104,13 @@ def run(t):
     # that explains why projects are not bundled.
     import ast  # noqa: PLC0415
     tree = ast.parse(spec.read_text(encoding="utf-8"))
+    # a PC with the model runtimes in its user site packed 5 GB into the exe and filled the drive (2026-12-10)
+    heavy = next((ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                  and getattr(n.targets[0], "id", "") == "HEAVY"), [])
+    excluded = [k.value for n in ast.walk(tree) if isinstance(n, ast.keyword) and n.arg == "excludes"
+                for k in [n] if any(isinstance(x, ast.Starred) and getattr(x.value, "id", "") == "HEAVY" for x in k.value.elts)]
+    t.ok({"torch", "transformers", "openvino", "llvmlite"} <= set(heavy) and excluded,
+         "the model runtimes are left out of the one-file app", str(heavy))
     listed = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(
