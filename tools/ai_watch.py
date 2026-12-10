@@ -371,7 +371,7 @@ def make_shortcut(folder, name, action):
           "$s.WorkingDirectory=%s;$s.Description=%s;$s.Save()") % (q(lnk), q(py), q(args), q(LAUNCH_FILE.parent), q(name))
     try:
         ok = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                            capture_output=True, timeout=60).returncode == 0 and lnk.exists()
+                            capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0 and lnk.exists()
     except (OSError, subprocess.TimeoutExpired):
         ok = False
     if ok:
@@ -385,7 +385,7 @@ def make_shortcut(folder, name, action):
 def remove_logon():
     """The first version (PR #105) started at logon; take that away."""
     try:
-        subprocess.run(["schtasks", "/Delete", "/TN", TASK, "/F"], capture_output=True)
+        subprocess.run(["schtasks", "/Delete", "/TN", TASK, "/F"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:  # no Task Scheduler (not Windows)
         pass
     STARTUP.unlink(missing_ok=True)

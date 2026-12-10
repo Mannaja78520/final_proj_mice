@@ -121,7 +121,7 @@ def on_origin(sha, branch, git=None):
     then the PR state is the proof, which the caller may pass as git='merged')."""
     if not sha:
         return False
-    run = git or (lambda *a: subprocess.run(["git"] + list(a), capture_output=True, text=True).returncode)
+    run = git or (lambda *a: subprocess.run(["git"] + list(a), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)
     return any(run("merge-base", "--is-ancestor", sha, ref) == 0 for ref in ("origin/" + branch, "origin/main"))
 
 

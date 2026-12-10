@@ -84,6 +84,25 @@ def _settle(w, clock, t, pred, label):
     return False
 
 
+def _hidden_children(t):
+    """Each captured program start in the AI tools hides its console (user 2026-12-11: terminal windows popped up)."""
+    import ast
+    names = ["ai_watch.py", "ai_advisor.py", "ai_panel.py", "codex_dispatch.py", "gemini_dispatch.py", "gemini_guard.py"]
+    files = [F.CODE / "tools" / n for n in names] + sorted((F.CODE / "tools").glob("handoff*.py")) \
+        + sorted((F.CODE / "tools" / "limitwatch").glob("*.py"))
+    bad = []
+    for f in (f for f in files if f.is_file()):
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                    and getattr(n.func.value, "id", "") == "subprocess" \
+                    and n.func.attr in ("run", "Popen", "check_output", "call", "check_call"):
+                kw = {k.arg for k in n.keywords}
+                captured = n.func.attr == "check_output" or kw & {"capture_output", "stdout"}
+                if captured and not kw & {"creationflags", None}:
+                    bad.append("%s:%d" % (f.name, n.lineno))
+    t.ok(not bad, "AI tools start programs without a window", ", ".join(bad[:6]))
+
+
 def _hidden_console(t, ai_watch):
     """A watcher with no console made each child (git, gh, agy) open its own terminal window (user 2026-12-11)."""
     import argparse
@@ -189,6 +208,7 @@ def run(t):
                                str(pc / "mice_system" / ".staging" / "ai-watch"), str(lay.work)],
          "the desktop launcher tries the renamed repo, the old name, then the copy (survives rename/merge)")
     _hidden_console(t, ai_watch)
+    _hidden_children(t)
     _on_off(t, ai_watch)
     codex = real["providers"]["codex"]["resume"]["argv"]
     t.ok("resume" in codex and "{session}" in codex and "{cwd}" in codex,

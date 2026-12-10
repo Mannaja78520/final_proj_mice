@@ -89,7 +89,7 @@ class LeaseDispatcher:
         self.state.setdefault("status_asked", {})
 
     def _default_git(self, *args, cwd=None):
-        p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True)
+        p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return p.returncode, p.stdout, p.stderr
 
     def _git_rc(self, *args, cwd=None):

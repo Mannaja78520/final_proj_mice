@@ -24,6 +24,8 @@ def run(t):
     import run_qc as R
     stems = [f.stem for f in sorted((F.QC / "checks").glob("check_*.py"))]
     flow = (F.CODE / ".github" / "workflows" / "full-qc.yml").read_text(encoding="utf-8")
+    # 2026-12-11: auto-merged commits start no push run, so main had no full QC since 2026-12-04.
+    t.ok("schedule:" in flow.split("permissions:")[0], "main gets a full QC every day even when only Auto-merge writes it")
     ks = [int(x) for x in re.search(r"k: \[([\d, ]+)\]", flow).group(1).split(",")]
     n = int(re.search(r"--shard \$\{\{ matrix\.k \}\}/(\d+)", flow).group(1))
     t.eq(ks, list(range(1, n + 1)), "the workflow starts exactly the shards it cuts")
