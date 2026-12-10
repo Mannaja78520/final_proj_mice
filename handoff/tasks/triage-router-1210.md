@@ -47,4 +47,7 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Model freshness (user 2026-12-11): once a day the watcher lists what each CLI offers, compares with the tier config,
+  runs one small fixed check for a newer model, then proposes the change to the user. Never change a tier silently.
+
 1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
