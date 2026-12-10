@@ -15,7 +15,7 @@ and others running). Test on the laptop only; do not touch the NUC (in real use;
 to deploy there).
 
 ## Doing now
-ESP-NOW test with the spare ESP32 on COM10 (flash backup first, restore after); then the PR.
+Merge origin/main into PR 389, rerun checks, mark ready.
 
 ## File status
 Baseline: origin/main 0b4f24dd
@@ -35,14 +35,16 @@ Baseline: origin/main 0b4f24dd
 - RS485 on COM9: no board answers (2026-12-10).
 
 ## Done
+- ESP-NOW both ways 50/50 (desk distance). COM10 board restored and boots its own program (backup D:\mice_test\com10_backup).
 - Found and fixed: no sequence file played since the streaming parser (8debf3c2); verified on nong #67.
 - Both dances played at 60 deg/s; no reboot. Person has not reported knocks yet.
 - OTA over WiFi PASS (20 s write, 3 s reboot); net drop PASS (21.4 s back, no reboot).
 
 ## Next
-1. COM10 = the user's "smart cricket farm" ESP32. Backup in D:\mice_test\com10_backup\original.bin (keep out of git); flash MICE, run the mesh test, write the backup back, check it boots.
-2. Dances at normal speed only after the person says nothing knocked.
-3. Real Photobooth Stop test on this laptop (so far fakes only). RS485: parked by the user.
+1. Dances at normal speed only after the person says nothing knocked.
+2. Real Photobooth Stop test on this laptop (so far fakes only).
+3. Separate: `mice_nong` image is 128 bytes over the 85 % OTA-slot margin on main (check_ota on this PC; GitHub does not build it).
+4. Separate: the hub USB scan can hold a serial port until replug.
 
 ## Blocked
 - RS485: parked by the user (COM9 got no answer).

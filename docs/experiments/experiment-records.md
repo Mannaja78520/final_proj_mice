@@ -2943,3 +2943,18 @@ Verdict: all checks passed
 | joints knocking or shaking | not reported yet by the person at the robot | open |
 
 Not run: the dances at normal speed (190 deg/s).
+
+## 2026-12-10 lab: ESP-NOW ping between nong #67 and a spare ESP32, both ways
+
+- Setup: boards about a desk apart, both on the laptop hotspot "manny" (mesh channel 1), same group, `SET MESH ON`.
+- Spare board: ESP32 on USB with the `mice_blank` build, id 99. Its own program was saved first and written back after (MD5 checked, booted).
+- A = nong over WiFi through the hub, B = spare board over USB.
+
+| Direction | Result | Verdict |
+| --- | --- | --- |
+| A to B, `MESH 99 PING` x50 (counted on B) | 50 sent, B counted 50 commands | PASS |
+| B to A, `MESH 67 PING` x50 (PONG read on B) | 50/50, p50 17 ms, p95 22 ms | PASS |
+
+- A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
+- Not run: any distance beyond the desk.
+- Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
