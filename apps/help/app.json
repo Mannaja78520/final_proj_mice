@@ -11,5 +11,6 @@
   "show": false,
   "order": 20,
   "alonePort": 8656,
-  "caps": []
+  "caps": [],
+  "help": "help"
 }
