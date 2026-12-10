@@ -66,6 +66,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI tools could still open a terminal window when started from a program with no console.
   - *Method:* every captured program start asks Windows for no window; a check scans for it.
   - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
+- The rules note above the project no longer points at a temporary work folder — `agents`
+  - *By:* 2026-12-11 05:46 claude - The rules note above the project no longer points at a temporary work folder
 - Full QC runs on a fixed Linux image — `qc`
   - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
   - *Method:* run the tests on the previous image, pinned.
