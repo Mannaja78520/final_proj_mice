@@ -15,9 +15,6 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Improved**
 
 - Records and audit for AI quota work — `docs`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
 
 ## 2026-12-10
