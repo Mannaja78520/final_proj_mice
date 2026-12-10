@@ -2999,6 +2999,26 @@ Not run: the dances at normal speed (190 deg/s).
 ## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
 Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.
 
+## 2026-12-11 Quota percent to tokens (Codex, passive)
+Setup: `~/.codex/sessions/**/*.jsonl`, last 45 days; all events merged in time order per quota window; tokens between two
+rises of `used_percent` divided by the rise. No quota spent.
+Result, total tokens per 1% (p25 / median / p75): 5h window 0.45M / 0.69M / 0.85M (850 steps); weekly 2.97M / 4.23M /
+5.08M (151 steps). Cached input is almost all of it. Per model, 5h: terra 6.1 0.71M cached (p10..p90 0.18..1.08M, 255
+steps), sol 6.2 0.56M (0.36..1.02M, 552); weekly: terra 2.83M (38 steps), sol 3.50M (96).
+Verdict: usable as an estimate with a wide margin (over 2x between steps); not enough to rank terra against sol; work
+done per token was not compared. Gemini and Claude logs hold no percent beside the tokens: record pairs from now on.
+
+## 2026-12-11 Official credit rates against measured quota (Codex)
+Setup: same logs as above. Official rates read 2026-12-11, credits per 1M (fresh / cached / output), Standard:
+gpt-6.2-sol 50/2.5/250, gpt-6.1-terra 25/1.25/125, gpt-6-luna 2.5/0.25/12.5
+(https://help.openai.com/en/articles/20001106-codex-rate-card-2). Google and Anthropic publish no token or credit
+figure for subscription limits.
+Result, credits per 1% (median, p25..p75): 5h sol 1.93 (1.42..2.35, 551 steps), terra 1.19 (0.90..1.37, 255); weekly
+sol 12.26 (10.94..14.00, 96), terra 8.09 (7.12..8.43, 38). So terra gives about 1.2-1.3x the tokens of sol per
+percent, not the 2x of the rate card. Percent moving with under 50k local tokens: 1% (5h), 0% (weekly).
+Verdict: count in credits, not raw tokens (long sessions are cache heavy). Terra is cheaper than sol. Confounders not
+removed: different dates and tasks per model; use from other machines at the same time is invisible, so figures are
+lower bounds.
 ## 2026-12-10 design-skills trial on the AI work page (claude, cloud container)
 Question: does a design pass (frontend-design principles) make `apps/ai-status` clearly better without making it slower? Setup: shared mice.css/themes.css/mice.js served by a stub server with 4 sample tasks, headless Chromium (Playwright), 1280x800 and 390x844, default (light) and midnight theme.
 - Plugins: the `frontend-design` skill, Design plugin and Playwright plugin were NOT available in this session (only Canva is enabled); the design was done by hand to the same principles, Playwright came from the container.
@@ -3006,6 +3026,10 @@ Question: does a design pass (frontend-design principles) make `apps/ai-status` 
 - Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
 - Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
 
+## 2026-12-11 raw data backup
+- Setup: copy (never move) of mice_system .local/rl_*, .local/perf, results, worktree .local folders and E:\work\*\.local to D:\mice_backup\2026-12-11.
+- Numbers: 58372 files, 10.38 GB, SHA-256 of source and copy compared, 0 failed. Not followed: the rl_playlist_1030 junction (it lives under D:\mice_media, copied separately to E:).
+- Verdict: backup verified; both disks are inside this one PC, so theft or a dead machine still loses everything.
 ## 2026-12-11 CI and QC time, per job and per check (claude, GitHub runs; read with gh)
 
 Setup: Full QC runs 48607783278, 48606811610, 48601439592 (job steps from the jobs API, check times from the `qc-*` artifacts' `last_timing.json`); `gh run list --limit 60` for totals (2026-12-10 08:13 to 17:56 UTC).

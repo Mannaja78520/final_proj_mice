@@ -14,6 +14,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Records and audit for AI quota work — `docs`
+  - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
 - Easy GPT jobs now use the cheaper luna model — `tools`
   - *Problem:* easy jobs used the same model as normal jobs.
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
