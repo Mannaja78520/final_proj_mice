@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Split app repos get CI and can be updated from the template — `tools`
+  - *Problem:* the new app repos had no CI and no way to take later template changes.
+  - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
+  - *By:* 2026-12-10 15:34 claude - Split app repos get CI and can be updated from the template
 - Bundle shared AI skills (frontend-design, webapp-design, caveman, plain-speak, token-thrift) in git — `tools`
   - *Problem:* Shared UI design, communication, and token-thrift skills lived only in per-PC user folders, so different PCs and AIs had different skill sets.
   - *Method:* Bundled frontend-design, webapp-design, caveman, plain-speak, and token-thrift under .agents/skills/ and listed them in docs/ai_rules/workflow_plan_qc.md.
