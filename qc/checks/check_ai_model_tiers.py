@@ -80,7 +80,9 @@ def run(t):
         cmd = adv.build_cmd(provider, "q", ".")
         t.ok(flag in cmd, "%s advisor command is read-only" % provider, str(cmd))
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
-    t.ok("gemini-4-neon-medium" in adv.build_cmd("gemini", "q", "."), "gemini advisor uses the hard model", "wrong model")
+    gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
+    t.ok("gemini-4-neon-high" in gem_adv_cmd and "high" in gem_adv_cmd,
+         "gemini advisor uses gemini-4-neon-high (high) while hard worker stays neon-medium", str(gem_adv_cmd))
 
     t.ok("do not run shell commands" in adv.build_cmd("gemini", "q", ".")[-1],
          "the advisor is told not to run commands (print mode refuses them and prints nothing)")

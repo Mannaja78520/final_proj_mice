@@ -29,7 +29,9 @@ Baseline: 4548dc25
 | `tools/gemini_dispatch.py` | Infer effort from explicit `-low/-medium/-high` model suffix when effort omitted | ready | `check_ai_model_tiers` | pending |
 | `tools/limitwatch/pinger.py` | Resolve `.cmd` / `~/.local/bin/<cmd>.exe` only for real `subprocess.Popen` | ready | `check_ai_watch`, `check_ai_watch_lease` | pending |
 | `qc/checks/check_ai_watch.py` | Add 5-hour Claude/Codex/Gemini limit, `_resolve_exe`, and `rc_watchdog.ps1` assertions | ready | `check_ai_watch` | pending |
-| `qc/checks/check_ai_model_tiers.py` | Add explicit model effort inference & `gemini.models.work` assertions | ready | `check_ai_model_tiers` | pending |
+| `config/ai_model_tiers.json` | Set Gemini read-only `advisor` to `gemini-4-neon-high` (`high`) while keeping workers `hydrogen-low`/`hydrogen-medium`/`neon-medium` | ready | `check_ai_model_tiers` | pending |
+| `tools/ai_advisor.py` | Read explicit `advisor` model/effort from `config/ai_model_tiers.json` when present | ready | `check_ai_model_tiers` | pending |
+| `qc/checks/check_ai_model_tiers.py` | Assert Gemini advisor uses `gemini-4-neon-high` (`high`) and explicit model effort inference | ready | `check_ai_model_tiers` | pending |
 | `docs/systems/ai-watch.md` | Rebuilt system header (`tools/systems.py build`) | ready | `check_systems` | pending |
 | `docs/systems/agents.md` | Rebuilt system header (`tools/systems.py build`) | ready | `check_systems` | pending |
 | `docs/changelog/entries/2026-12-11-ai-watch-claude-5h-handoff.md` | Add changelog entry | ready | `check_changelog` | pending |

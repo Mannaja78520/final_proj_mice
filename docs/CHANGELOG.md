@@ -68,7 +68,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
 - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff — `tools`
   - *Problem:* AI Watch missed Claude's "5-hour limit" wording, pinger failed with WinError 2 on ~/.local/bin and .cmd shims, and Gemini dispatch conflicted with effort=low when given an explicit work model.
-  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Gemini work model to gemini-4-neon-medium, and infer effort from explicit model suffix in gemini_dispatch.py.
+  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
   - *By:* 2026-12-11 03:34 gemini - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff
 
 ## 2026-12-10
@@ -106,6 +106,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Stop MICE asks what to stop — `hub`
+  - *Problem:* Stop MICE closed everything at once, and robots and motors were left powered.
+  - *Method:* a window lists the apps that run and the boards that are connected; tick what stops, or stop everything. A ticked board goes to its safe state (nong lets its servos go, motors off).
+  - *Numbers:* check_stop_chooser on fake boards; not yet run on a real robot.
+  - *By:* 2026-12-10 22:44 claude - Stop MICE asks what to stop
 - Split app repos get CI and can be updated from the template — `tools`
   - *Problem:* the new app repos had no CI and no way to take later template changes.
   - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
@@ -122,6 +127,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Fill missing app language texts (draft) — `lang`
+  - *By:* 2026-12-10 16:28 gemini - Fill missing app language texts (draft)
 - Record per-app language browser sweep — `hub`
   - *By:* 2026-12-10 23:12 claude - Record per-app language browser sweep
 - Photobooth APOE and Features & help have their own Help — `help`
