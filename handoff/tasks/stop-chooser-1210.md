@@ -1,12 +1,12 @@
 # Stop chooser: pick what to stop, boards go safe
 
-Owner: gemini:stop-chooser-1210
+Owner:
 Conversation: stop-chooser-1210
-Lease-until: 2026-12-11 04:06 +0700
+Lease-until:
 Status: doing
-Updated: 2026-12-11 03:21 +0700
+Updated: 2026-12-11 03:35 +0700
 Branch: claude/stop-chooser-1210
-Last commit: this checkpoint
+Last commit: 93cdc0b7
 Plan: -
 
 ## Goal
@@ -17,14 +17,44 @@ servos go); warn first; a list to tick what stops, plus "stop everything"; the l
 Merged origin/main, fixed check_hub_lifecycle.py, running --changed QC and pushing PR 401.
 
 ## File status
-Baseline: origin/main (after PR 389)
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 4548dc25
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `main_python/stop_chooser.py`, `partner_stop.py`, `children.py`, `main.py`, `hub_api_support.py`, `hub_api_play.py` | list, partial stop, shared board stopper | done | check_stop_chooser + sabotage 2/2, check_hub_stop; fakes only | this checkpoint |
-| `firmware/config/modules.json` | safeStop, stopSays per type | done | check_stop_chooser | this checkpoint |
-| web parts, hub.html, help, 4 languages | Stop window | done | --changed QC | this checkpoint |
-| `qc/checks/check_stop_chooser.py`, `check_hub_reach.py`, `check_hub_lifecycle.py`, systems docs, changelog | checks and docs | done | check_hub_lifecycle + check_stop_chooser + check_systems (57/57) | this checkpoint |
+| `docs/CHANGELOG.md` | - | modified | not run | 9ea86324 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-10-stop-chooser.md` | - | added | not run | 9ea86324 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/systems.json` | - | modified | not run | 9ea86324 |
+| `docs/systems/agents.md` | - | modified | not run | 9ea86324 |
+| `docs/systems/hub-modules.md` | - | modified | not run | f55ead9b |
+| `docs/systems/hub-themes.md` | - | modified | not run | 9ea86324 |
+| `docs/systems/hub.md` | - | modified | not run | 9ea86324 |
+| `docs/systems/qc.md` | - | modified | not run | 9ea86324 |
+| `firmware/config/modules.json` | safeStop, stopSays per type | modified | check_stop_chooser | 9ea86324 |
+| `main_python/children.py` | - | modified | not run | 9ea86324 |
+| `main_python/hub_api_play.py` | - | modified | not run | 9ea86324 |
+| `main_python/hub_api_support.py` | - | modified | not run | 9ea86324 |
+| `main_python/main.py` | - | modified | not run | 9ea86324 |
+| `main_python/partner_stop.py` | - | modified | not run | 9ea86324 |
+| `main_python/stop_chooser.py` | - | added | not run | 9ea86324 |
+| `main_python/web/help.html` | - | modified | not run | uncommitted |
+| `main_python/web/help/parts/install.html` | - | modified | not run | 9ea86324 |
+| `main_python/web/home/parts/dialogs.html` | - | modified | not run | 9ea86324 |
+| `main_python/web/home/parts/hub_upkeep.js` | - | modified | not run | 9ea86324 |
+| `main_python/web/home/parts/settings.html` | - | modified | not run | 9ea86324 |
+| `main_python/web/home/style.css` | - | modified | not run | 9ea86324 |
+| `main_python/web/hub.html` | - | modified | not run | 9ea86324 |
+| `qc/checks/check_hub_lifecycle.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_hub_reach.py` | - | modified | not run | 9ea86324 |
+| `qc/checks/check_stop_chooser.py` | - | added | not run | a53118a6 |
+| `shared/web/lang/help/ja.json` | - | modified | not run | 9ea86324 |
+| `shared/web/lang/help/th.json` | - | modified | not run | 9ea86324 |
+| `shared/web/lang/help/zh.json` | - | modified | not run | 9ea86324 |
+| `shared/web/lang/ja.json` | - | modified | not run | a53118a6 |
+| `shared/web/lang/th.json` | - | modified | not run | a53118a6 |
+| `shared/web/lang/zh.json` | - | modified | not run | a53118a6 |
 
 ## Facts found
 - The header STOP button stays instant (safety, never asks). The window is on Settings > Stop MICE.
