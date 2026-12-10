@@ -11,10 +11,10 @@ One shared priority scheduler (live work jumps the queue, background yields, agi
 ## Files (5)
 
 - `config/scheduler.json`
-- `main_python/hub_api_scheduler.py`
-- `tools/bench_sched.py`
-- `tools/chart_sched.py`
-- `tools/jobsched.py`
+- `main_python/hub_api_scheduler.py` - The hub's side of the shared job scheduler: one order for the GPU across programs.  [SchedulerRoutes]
+- `tools/bench_sched.py` - Measure what the shared scheduler changes, same load, plain lock vs scheduler.
+- `tools/chart_sched.py` - Chart of what the shared scheduler changes: live-question wait, before vs after.
+- `tools/jobsched.py` - One shared job scheduler: priority queues in front of the machine's scarce  [Gate, _Resource, Scheduler, _Both, LeaseTable, LeaseClient]
 
 ## Depends on
 

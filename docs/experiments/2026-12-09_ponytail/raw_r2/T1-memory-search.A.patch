@@ -1,0 +1,41 @@
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..39c4db1c 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -5,6 +5,7 @@
+     python tools/memory.py index                      rebuild MEMORY.md from the files
+     python tools/memory.py check                      validate (QC runs this)
+     python tools/memory.py stale                      paths a memory names that no longer exist
++    python tools/memory.py search <text>              memories whose name, description or body has <text>
+ 
+ WHY (user 2026-11-20): each AI had its own memory (Claude's lives in the cloud,
+ GPT and Gemini had none), so a fact told to one was lost to the others. The
+@@ -107,6 +108,19 @@ def stale():
+     return out
+ 
+ 
++def search(text):
++    """`name: description` lines of memories containing text (case-insensitive)."""
++    needle = text.lower()
++    hits = []
++    for p in files():
++        raw = p.read_text(encoding="utf-8")
++        h = parse(p)
++        name, desc = (h[0], h[1]) if h else (p.stem, "")
++        if needle in raw.lower() or needle in name.lower():
++            hits.append("%s: %s" % (name, desc))
++    return sorted(hits)
++
++
+ def main(argv):
+     if argv[:1] == ["list"]:
+         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
+@@ -122,6 +136,8 @@ def main(argv):
+         gone = stale()
+         print("\n".join(gone) or "no stale paths")
+         sys.exit(1 if gone else 0)
++    elif argv[:1] == ["search"] and len(argv) >= 2:
++        print("\n".join(search(" ".join(argv[1:]))) or "no match")
+     else:
+         sys.exit(__doc__.split("\n\n", 2)[1])
+ 

@@ -11,9 +11,9 @@ Supervisor that keeps the hub running for days: restarts a crash or hang, memory
 ## Files (4)
 
 - `config/supervisor.json`
-- `main_python/hub_lifecycle.py`
-- `main_python/supervisor.py`
-- `tools/bench_lock.py`
+- `main_python/hub_lifecycle.py` - Stop and update MICE from the hub page (user 2026-12-02: one "MICE Hub" shortcut on the desktop, with Update a  [Lifecycle]
+- `main_python/supervisor.py` - Always-on MICE hub: starts it, brings it back, keeps the disk from filling (config/supervisor.json).  [RotatingLog, HealthProbe, ProcessTree, DiskGuard, Supervisor]
+- `tools/bench_lock.py` - Cross-process timing lock shared by benchmark entry points.
 
 ## Depends on
 

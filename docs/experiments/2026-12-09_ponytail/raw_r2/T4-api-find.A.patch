@@ -1,0 +1,39 @@
+diff --git a/tools/api_index.py b/tools/api_index.py
+index a19424c7..afa53813 100644
+--- a/tools/api_index.py
++++ b/tools/api_index.py
+@@ -6,7 +6,8 @@ of main.py to learn which URLs exist. This reads the route lines
+ (`path == "/api/..."`) and the comment above each, and writes
+   main_python/api_index.json   served by the hub at GET /api
+   docs/HUB_API.md              the same, as a page to read
+-Run after adding an endpoint:  python tools/api_index.py   (`--check` for QC).
++Run after adding an endpoint:  python tools/api_index.py   (`--check` for QC,
++`--find <text>` to look up endpoints without writing files).
+ """
+ import json
+ import re
+@@ -69,8 +70,24 @@ def render(eps):
+     return "\n".join(out) + "\n"
+ 
+ 
++def find(eps, text):
++    """Endpoints whose path or description contains text (case-insensitive)."""
++    t = text.lower()
++    return [e for e in eps if t in e["path"].lower() or t in e["what"].lower()]
++
++
+ def main():
+     eps = scan()
++    if "--find" in sys.argv:
++        i = sys.argv.index("--find")
++        if i + 1 >= len(sys.argv):
++            print("usage: api_index.py --find <text>")
++            return 2
++        hits = find(eps, sys.argv[i + 1])
++        for e in hits:
++            print("%s %s  params=%s  %s" % (e["method"], e["path"],
++                  ",".join(e["params"]) or "-", e["what"] or "-"))
++        return 0 if hits else 1
+     js = json.dumps({"ok": True, "about": "MICE hub API. Docs: docs/HUB_API.md. "
+                      "Errors are {ok:false, error}. Moving things needs POST /api/login first.",
+                      "endpoints": eps}, ensure_ascii=False, indent=1) + "\n"

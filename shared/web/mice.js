@@ -1,4 +1,4 @@
-/* The one behaviour every mice page shares: which theme it is wearing.
+/* The one behaviour every MICE page shares: which theme it is wearing.
  * =====================================================================
  *
  * Served at /mice.js by the hub, and compiled into the board's flash by

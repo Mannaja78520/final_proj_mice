@@ -21,7 +21,7 @@ async function one(lang){
   var f = document.createElement("iframe");
   f.style.cssText = "width:800px;height:600px";
   document.body.appendChild(f);
-  f.src = "/";
+  f.src = "/studio/";      // these are Studio's own texts: its page gets apps/studio/lang (2026-12-09)
   await ready(f); await sleep(1500);
   var w = f.contentWindow, say = w.MiceLang.say;
   qcMark("D~" + lang + "~wrapped~" + (String(w.confirm).indexOf("say(") >= 0 ? 1 : 0));

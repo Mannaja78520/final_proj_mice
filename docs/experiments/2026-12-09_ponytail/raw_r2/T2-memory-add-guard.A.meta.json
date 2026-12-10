@@ -1,0 +1,7 @@
+{
+ "task": "T2-memory-add-guard",
+ "arm": "A",
+ "rc": 0,
+ "wall_s": 130.9,
+ "numstat": "1\t1\tdocs/PLAN.html\n1\t1\tdocs/plan_state.js\n20\t6\tqc/checks/check_memory.py\n15\t4\ttools/memory.py\n"
+}

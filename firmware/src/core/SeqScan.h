@@ -97,6 +97,9 @@ public:
             item.append(s, (size_t)indent_, std::string::npos);
             item += '\n';
         }
+        // A MAPPING, not a one-item list: deserializeYml(JsonDocument) keeps only
+        // an object, so the list parsed to nothing and every step was skipped.
+        if (started) item[0] = ' ';
         return started;
     }
 

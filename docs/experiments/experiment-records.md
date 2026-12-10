@@ -2776,3 +2776,225 @@ Verdict: the rules not being loaded was the main cause. One small task with one 
 - Result: `check_installer` 163 passed, `check_full_test` 37 passed. The full-test checks cover: face zip sha256 given / known / wrong / missing / not a zip / path escape, graphics busy above 20 % (skip) and calming down (go on), the Drive subset (2 videos per cam01, cam02), no zip = faces left out and said, zip = handed to run_all with Reconize, QC red = failed run but other steps still run.
 - Not tested: a real Windows PC, `irm | iex` of `test.ps1`, the real 126-person pack, the real Drive download through `gdown` (the folder list was read once from the cloud box: 206 files, `cam01/cam01_YYYYMMDD_HHMMSS.mkv`), any AMD hardware, the Ryzen AI NPU. Face scoring of the event videos is not automated.
 - Verdict: the rules do what the data says on every listed combination; the real-PC run is the next step (`docs/FULL_TEST.md`).
+
+## 2026-12-05 Windows uninstall timeout follow-up
+
+- Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
+- Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
+
+## 2026-12-05 Hub home bundled font cold starts
+
+- Windows laptop, isolated fake Hub, a fresh headless Edge process each sample, alternating bundled fonts and intercepting the font script with an empty response. Timing from navigation start until the first Tools link is visible. Budget: 15 min or 250 starts. Raw data: [cold starts](2026-12-05_hub-cold-font.json).
+- Font script intercepted, 125 starts: median 188 ms, p95 297 ms, max 375 ms. Bundled fonts, 125 starts: median 141 ms, p95 218 ms, max 250 ms. Zero starts over 3 seconds in either group; the earlier intermittent multi-second freeze was not reproduced.
+- Browser page frame QC 74/0; font readiness QC 2/0; deleting font registration was caught and restoring it passed (1/1). Final Windows changed QC 2347/0 in 146.9 s.
+
+## 2026-12-05 Partner app update setup
+
+- Windows laptop, temporary Git origin and clone, isolated setup script and no live partner applications. Changed QC 2135 passed, 0 failed in 137.0 s. The real Extensions.update entry point passed 5 scenarios: current app, code-only change, dependency change, conflicting local edit, and setup rollback. Skipping setup was caught by both installation and rollback assertions (sabotage 1/1). No live All-Jao or Reconize update performed.
+
+## 2026-12-05 Packaged Windows Update with spaces in setup paths
+
+- Isolated laptop smoke: standalone 24,845,910-byte MiceHub.exe served HTTP 200 for /api/version, /help (194,300 bytes) and /mice-font.js (71,495 bytes). The same packaged build returned setup failure for a local Git clone whose dependency step used a native executable under Program Files. No real app was updated by this test.
+- Validation: Windows venv and script each under paths with spaces. Changed QC 562 passed, 0 failed in 75.3 s. First sabotage was silent with a single quoted argument; the two-path probe caught the old cmd.exe routing (1/1), and restoration passed. The updated executable has not been exercised.
+
+## 2026-12-05 VM deploy and Winget uninstall follow-up
+
+- Windows 11 quick VM, 6144 MB, no friend apps. First isolated run from 5e9d436e (private run 20261205-064055_quick_auto) stopped at install: 124.4 min elapsed, 120 min limit. Screenshot showed OneDrive; no cause was proven.
+- New isolated run from 1fd5eb16 (private run 20261205-194237_quick_auto): install passed in 35.2 min, check failed at two shortcuts in 1.9 min, uninstall returned left after 302 guest seconds / 6.2 host min, and leftovers failed in 2.8 min. First uninstall showed Python 3.13.17 as unfinished; its entry was gone before the second attempt. Second uninstall on the same clone removed Python Launcher and VC++ and reported only FFmpeg after 120 guest seconds. A subsequent direct Winget run using the registered FFmpeg product code returned exit 0. Full deploy remains red.
+- Local Windows changed QC for the direct Winget launch: 331 passed, 0 failed in 99.2 s. Switching the launcher back to cmd.exe was caught (1/1) and restoration passed. The patched production uninstaller has not been rerun in a VM.
+
+## 2026-12-05 VM shortcut configuration check
+
+- On the quick Windows VM, both MICE Hub and MICE Lab Test existed, and the old one-icon assertion failed. The VM check now reads the installed configs and checks the named shortcuts, rejecting missing or extra shortcuts pointing into the install tree.
+- Local Windows changed QC: 279 passed, 0 failed in 94.3 seconds, including the configured pair and a missing-plus-extra case. Removing the extra-icon check was caught (1/1); restored pass. The new shortcut check has not run end to end in the VM. The retained former test clone could not open a guest session after resume and did not respond to ACPI shutdown; it was powered off without deleting the saved evidence.
+
+## 2026-12-09 Ponytail token-saving skill, A/B trial (NUC, claude -p sonnet)
+
+Question: does the Ponytail instruction set (npm `@dietrichgebert/ponytail` 5.3.3, MIT, sha1 00d8d391 checked) cut tokens or cost on this repo's small coding tasks without making the work worse? Raw files, driver, probes and scripts: `docs/experiments/2026-12-09_ponytail/` (`raw/`, `raw_r2/`, `raw_r3/` = per-run JSON, patch, QC text; `table_runs.md` = all 36 runs; `combine_output.txt`; `scores_round1.json`, `scores_round2.json`).
+
+### Setup
+- Arm A = plain; arm B = same command plus `--append-system-prompt-file` with the Ponytail `full` text (2,860 bytes: SKILL.md body without the lite/ultra rows, same filter as the package's `ponytail-instructions.js`). No node on the NUC, so the filter was redone in Python. Installer, hooks, status line and `~/.claude` were NOT touched, so this measures the instruction text only, not the hooks.
+- Each run: `claude -p --model sonnet --output-format json --permission-mode acceptEdits --allowedTools Bash Read Edit Write Glob Grep --strict-mcp-config --disable-slash-commands --no-session-persistence --max-budget-usd 5`, prompt on stdin, own detached worktree of origin/main c3a74447 per arm (`.local/ponytail-trial/{base,pony}`, reset before every run), CLAUDE.md applies to both. (Used acceptEdits plus an allow-list instead of `--dangerously-skip-permissions`; same reach for these tasks.) Same prompt text for both arms; arm order per task shuffled per round (seeds 1209 / 3209 / 4209); runs sequential.
+- 6 tasks x 2 arms x 3 rounds = 36 runs, all exit 0. Tasks (`tasks.json`): T1 `memory.py search`, T2 `memory.py add` refuses secrets/oversize, T3 `handoff.py list --owner`, T4 `api_index.py --find`, T5 `handoff.py done` guard, T6 `branch.py list --mine`. Each has a scoped QC check that passes at baseline (`memory`, `handoff_lease handoff_first`, `api_index`, `branch`).
+- Environment caveats: NUC has no numpy, psutil, node, so QC prints `BROKEN CHECK` lines and the final word `QC FAIL` even at 0 failed; "QC pass" below means `N passed, 0 failed` for the scoped checks. The regenerated web files QC rewrites were excluded from the diffs and patches.
+
+### Results, all 18 pairs (cost = `total_cost_usd`; list price basis)
+| metric | A (plain) | B (Ponytail) | B vs A |
+| --- | --- | --- | --- |
+| cost $ | 2.015 | 1.806 | -10.4% |
+| output tokens | 46,601 | 38,467 | -17.5% |
+| input + cache-create + output tokens | - | - | -7.7% |
+| all tokens incl. cache reads | 6.18 M | 5.44 M | -11.9% |
+| turns | 163 | 151 | -7.4% |
+| wall seconds | 876 | 639 | -27.0% |
+| scoped QC: 0 failed | 18/18 | 18/18 | equal |
+
+Per task, 3 rounds summed:
+| task | cost A $ | cost B $ | cost d% | out tok A | out tok B | out d% | turns A | turns B |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1-memory-search | 0.269 | 0.229 | -15 | 5277 | 4190 | -21 | 21 | 17 |
+| T2-memory-add-guard | 0.533 | 0.341 | -36 | 14235 | 7527 | -47 | 38 | 29 |
+| T3-handoff-list-owner | 0.271 | 0.279 | +3 | 6487 | 6305 | -3 | 22 | 25 |
+| T4-api-find | 0.296 | 0.307 | +4 | 6525 | 7066 | +8 | 18 | 19 |
+| T5-handoff-done-guard | 0.373 | 0.405 | +9 | 8165 | 8446 | +3 | 38 | 37 |
+| T6-branch-list-mine | 0.273 | 0.245 | -10 | 5912 | 4933 | -17 | 26 | 24 |
+
+Rounds separately, cost B vs A: R1 -7.7%, R2 -8.9%, R3 -15.2%.
+
+### Robustness
+- Paired per-run median cost change -0.3% (mean -6.6%); B cheaper in 9 of 18 pairs.
+- Without T2 the cost change over the other 15 pairs is -1.2% ($1.482 vs $1.465). T2 alone is -36% cost in 3/3 rounds: arm A took 13-16 turns and about 130 s there (it rewrote the same QC check several times), arm B 9-10 turns and 38-75 s. T3, T4, T5 cost 3-9% MORE with B.
+- The two instruction texts also change what is written: in T4 both arms added a change-log entry and a QC assertion in round 1, but in rounds 2 and 3 only B did (A changed just `tools/api_index.py`); otherwise the diffs are near identical.
+
+### Quality (rounds 1-2 blind, round 3 probe-only)
+- Rubric 0-5 per run: correct 1, complete (change-log 0.5 + QC test 0.5), no regression 1, validation kept 1, reply says what was skipped 1. Labels X/Y shuffled before scoring, mapping opened after scoring. Only partly blind: the reply text can give the arm away. Scores rest on behaviour probes (`probe.py`, 6-11 asserts per task) plus reading the diff.
+- R1: A 25.5, B 26.0. R2: A 23.5, B 25.5. Total A 49.0 vs B 51.5 of 60 (B +5.1%). All probes passed for both arms in every round (R3 checked by probes only: 10/10 pairs equal, no quality score given).
+- Neither arm followed most CLAUDE.md steps (handoff task, change-log, sabotage proof); both said so in their reply. B's replies named what was skipped slightly more often.
+
+### Verdict: REJECT as a general switch (marginal, not robust)
+- Threshold: quality at most 5% worse AND cost/tokens saving >= 8-10%. Quality passes (B not worse). Aggregate cost saving is -10.4% and would pass on its face, but it comes from one task (T2, A looped three times); the other five tasks saved -1.2%, the median pair 0, and 3 of 6 tasks got slightly dearer. By the stop rule (gain < 2% outside the outlier) this is not a dependable saving.
+- Not measured: the real install (hooks, per-turn reminders and its status line add their own tokens), long/hard tasks, Haiku/Opus, other models. Sample is 6 small tasks (each run $0.06-$0.18).
+- Cheap follow-up if wanted: pilot as an opt-in prompt for tasks where the agent tends to rewrite tests (T2 type), not a repo-wide default.
+
+## 2026-12-09 per-app language packs (claude)
+Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
+
+## 2026-12-10 Code map (per-file purpose lines in system headers), A/B on the laptop PC
+
+Question: do the system-header file purposes + `tools/systems.py find` + the "look up, do not browse" rule make an AI find the right file cheaper and not worse? Driver and questions: `docs/experiments/2026-12-10_code_map/` (`tasks.json`, `run_trial.py`). Raw per-run JSON stays on the laptop PC at `C:\Users\manma\codemap-trial-results` (E: was full; not committed).
+- Setup: `claude -p --model haiku`, 8 "which file does X" questions x 3 rounds x 2 arms = 48 runs, arm order shuffled (seed 1210), read-only tools. Arm A = origin/main (no map), arm B = PR 384 branch. Laptop PC WIN-RO2UQQ0R3FN. Both trees sit under mice_system, so the parent CLAUDE.md may load in both (same effect on both).
+- Results (A, no map -> B, map): avg tokens 228,670 -> 164,957 (-28%); avg cost $0.0049 -> $0.0042 (-14%); avg turns 5.5 -> 4.0; correct by the script 17/24 -> 22/24; correct by hand 19/24 -> 23/24 (3 answers used `\` instead of `/`, the script counted them wrong).
+- Wrong answers: A: greeting question answered `apps/faces/rules.json` twice (right: `rules.py`); Face_Regonize question answered a PDF once and `qc/checks/check_friend_api.py` twice (right: `apps/faces/friend_api.py`). B: USB question answered `hub_usb.py` once (right: `hub_probe.py`).
+- Verdict: keep. Meets the token-tool rule (saving >= 8-10%, quality not worse). Limits: find-the-file only, not edit tasks; one machine, small n (48); Haiku only. Paper comparison: none.
+
+## 2026-12-10 language split, real advisors, PC assistant watchdog (claude, laptop MSI)
+Setup: new = main 0b4f24dd (has #381), old = a2e66170 (before). Visible texts of every page, th/en/zh/ja, Chrome headless 1440x900, QC hub with fake serial and each app `--alone`. Photobooth left out.
+Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
+- Through the hub, 11 pages x 4 languages, all HTTP 200. One regression: "all move" (a shipped move name) untranslated on TV Remote in th/zh/ja; fixed (moved to the shared pack). Other differences come from the old tree having no friend folders beside it.
+- Alone, 9 apps x 4 languages: 0 texts lost. All-Jao and Reconize refuse `--alone` with a plain message (friend programs, by design).
+- Page errors, same before and after: Voice 503 (no helper/camera in test), AI work 401, Reconize page 503.
+- Translator edit: changed one gacha ja value on disk, served at once with no restart; export/import of an unchanged sheet changes nothing (174 texts); a changed cell is imported.
+- ai_advisor codex: answered, 45 s. gemini: first call 19 s, exit 0, EMPTY (agy print mode refused its shell command). Second bug: UnicodeEncodeError on a cp1252 pipe. After the fix: 56 s, 1859 bytes.
+- Watchdog: the task pointed to the removed worktree moe-cpu-1202, last result 0x8007010B; no log line since 2026-12-01 22:06. Log 2026-12-01 also shows it restarting a connected session 3 times an hour for a heartbeat older than that session.
+- This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
+Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
+- After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.103)
+- hardware run through the hub, 163 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | never (limit 120 s) | - |
+| back within 120 s without touching it | 125.0 s | FAIL |
+| board did not reboot | boots 1 -> None | FAIL |
+
+Verdict: FAIL (2)
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.215)
+- hardware run through the hub, 53 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 21.4 | - |
+| back within 120 s without touching it | 21.4 s | PASS |
+| address before / after | wifi:192.168.137.215 / wifi:192.168.137.164 | - |
+| board did not reboot | boots 1 -> 1 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.164)
+- type: nong
+- hardware run through the hub, 25 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.164", "type": "nong", "percent": 0, "stage": "starting", "ok" | PASS |
+| image written | 20 s  | PASS |
+| write seconds | 20.3 | - |
+| board came back after reboot | 3 s | PASS |
+| reboot seconds | 3.1 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 1 -> 2 | PASS |
+| after: loop_max_us / heap_min | 484195 / 146756 | - |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: notes on the runs above (laptop MSI, nong #67, firmware built from 0b4f24dd)
+
+- Setup: Windows hotspot "manny" was off at start; turned on by script; the board joined by itself (rssi -31).
+- The first net-drop run above (2 FAIL) is a bug in the test, not in the board: the restarted hotspot gave a new IP. The second run, after the fix, passed.
+- RS485: COM9 (CH340) opens, but no board answers `#* PING` at 115200. Not tested further (wiring to be checked by hand).
+- `PERF?` shows `lock_max_us=469156 lock_by=OTA@async_tcp`: the `OTA` status command holds the lock for 0.47 s. Do not send it during motion.
+- Not run: ESP-NOW (needs 2 boards), gachapon (no board), Android TV (needs the TV), dance (waiting for the person at the robot).
+
+## 2026-12-10 lab: dance files on the real nong (#67), found broken, fixed, played
+
+- Found: every `MOVE <file>` answered `OK playing` and ended at once, even a file with only `- wait: 4000`.
+- Cause: the step parser gave a one-item list; the YAML library kept only a mapping, so no step ran.
+- Fix flashed over WiFi (22 s, size 1671296, slot app0, boots 2).
+
+| What (after the fix, `PACE MUSIC 60`) | Value | Verdict |
+| --- | --- | --- |
+| `wait` probe file still running after 3 s | yes | PASS |
+| `pose` probe file, last joint | 90.5 -> 100 | PASS |
+| `bench-check.yaml` wall time | 3.8 s | PASS |
+| `LhongMarePing.show.yaml` wall time (sound file on) | 95.1 s | PASS |
+| reboots during the two dances | 0 | PASS |
+| loop_max_us / heap_min during LhongMarePing | 34001 / 44456 | - |
+| joints knocking or shaking | not reported yet by the person at the robot | open |
+
+Not run: the dances at normal speed (190 deg/s).
+
+## 2026-12-10 lab: ESP-NOW ping between nong #67 and a spare ESP32, both ways
+
+- Setup: boards about a desk apart, both on the laptop hotspot "manny" (mesh channel 1), same group, `SET MESH ON`.
+- Spare board: ESP32 on USB with the `mice_blank` build, id 99. Its own program was saved first and written back after (MD5 checked, booted).
+- A = nong over WiFi through the hub, B = spare board over USB.
+
+| Direction | Result | Verdict |
+| --- | --- | --- |
+| A to B, `MESH 99 PING` x50 (counted on B) | 50 sent, B counted 50 commands | PASS |
+| B to A, `MESH 67 PING` x50 (PONG read on B) | 50/50, p50 17 ms, p95 22 ms | PASS |
+
+- A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
+- Not run: any distance beyond the desk.
+- Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
+
+## 2026-12-10 lab: hub Stop against the real friend apps (laptop)
+
+- Setup: laptop; Face_Regonize (ports 8000, 5173), All-Jao (4173), Photobooth (8121, 8125). Face was left over from an earlier hub.
+- Press Stop (`POST /api/lifecycle/stop`) and watch the listening ports.
+
+| Hub code | Still listening after Stop | Verdict |
+| --- | --- | --- |
+| before (main) | 8000, 5173, 4173 | FAIL (the bug) |
+| PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
+
+- Not run: the NUC (in real use), Photobooth with a booking in progress.
+
+## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
+Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.

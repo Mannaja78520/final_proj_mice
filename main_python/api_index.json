@@ -421,6 +421,13 @@
    "file": "hub_api_apps.py"
   },
   {
+   "path": "/api/lang",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_peers.py"
+  },
+  {
    "path": "/api/lifecycle",
    "method": "GET",
    "what": "",

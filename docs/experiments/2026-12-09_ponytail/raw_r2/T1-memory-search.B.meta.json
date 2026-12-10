@@ -1,0 +1,7 @@
+{
+ "task": "T1-memory-search",
+ "arm": "B",
+ "rc": 0,
+ "wall_s": 34.3,
+ "numstat": "1\t1\tdocs/PLAN.html\n1\t1\tdocs/plan_state.js\n17\t1\ttools/memory.py\n"
+}

@@ -1,0 +1,29 @@
+{
+  "ai-status-list": {
+    "url": "/app/ai-status/",
+    "clip": "main",
+    "ready": "#task-list .card",
+    "responses": {
+      "/api/ai-status": {
+        "ok": true,
+        "available": true,
+        "tasks": [
+          {
+            "name": "Update the Help pages",
+            "state": "working",
+            "agent": "Claude",
+            "activity": "Writing the Japanese page",
+            "updated": 1796800000
+          },
+          {
+            "name": "Check the language switch",
+            "state": "done",
+            "agent": "Codex",
+            "activity": "All pages checked",
+            "updated": 1796790000
+          }
+        ]
+      }
+    }
+  }
+}

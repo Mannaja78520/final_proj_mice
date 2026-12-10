@@ -184,7 +184,11 @@ class AppRoutes:
                     _hub.is_self(self.client_address[0]) and self.origin_is_hub()):
                 self.drain()
                 return self.send_err("stopping the hub is only possible from the hub's own PC", 403)
-            names = _hub.stop_hub()
+            try:                    # {"all": false} = the supervisor restarting us, apps stay
+                everything = json.loads(self.body(4096) or b"{}").get("all", True)
+            except (ValueError, AttributeError):
+                everything = True
+            names = _hub.stop_hub(everything=bool(everything))
             return self.send_json({"ok": True, "stopped": names})
 
         if path == "/api/partners/start":

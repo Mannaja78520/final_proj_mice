@@ -1,0 +1,40 @@
+{
+  "lab-test-list": {
+    "url": "/app/lab-test/",
+    "clip": ".card:has(#labList)",
+    "ready": ".lab-item",
+    "responses": {
+      "/api/lab-tests": {
+        "ok": true,
+        "tests": [
+          {
+            "id": "demo-board",
+            "command": "demo",
+            "needs": [
+              "USB"
+            ],
+            "names": {
+              "th": "ตรวจบอร์ด",
+              "en": "Board check",
+              "zh": "电路板检查",
+              "ja": "基板チェック"
+            }
+          },
+          {
+            "id": "demo-network",
+            "command": "demo",
+            "needs": [
+              "WiFi"
+            ],
+            "names": {
+              "th": "ตรวจเครือข่าย",
+              "en": "Network check",
+              "zh": "网络检查",
+              "ja": "ネットワークチェック"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

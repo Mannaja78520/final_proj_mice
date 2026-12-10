@@ -22,6 +22,7 @@ from .addons import AddonPicker, loc
 from .gitkey import GithubKey
 from .apoe import configure_apoe
 from .verify import PostInstallVerifier
+from . import lockfile
 
 REGISTRY = {}
 
@@ -286,6 +287,9 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
+        lock = self.ctx.ours / lockfile.LOCK              # the versions we tested; no lock = loose, as before
+        if lock.is_file():
+            keep = lockfile.apply(keep, lock.read_text(encoding="utf-8"))
         prof = self.ctx.current_profile() or {}
         keep += prof.get("pipExtras", [])              # what this kind of PC adds (CUDA libraries, OpenVINO ...)
         return "\n".join(keep) + "\n"
@@ -641,8 +645,8 @@ class FriendApps(Step):
         if (folder / ".git").exists():
             if app.get("adapter") == "photobooth-apoe":
                 remote = self.sh([git, "-C", str(folder), "remote", "get-url", "origin"], env=env)
-                old_urls = {"https://github.com/Kittifirst/Photobooth-APOE.git",
-                            "git@github.com:Kittifirst/Photobooth-APOE.git"}
+                old_urls = {"https://github.com/Mannaja78520/Photobooth-APOE.git",
+                            "git@github.com:Mannaja78520/Photobooth-APOE.git"}
                 if remote.ok and remote.out.strip() in old_urls:
                     for args in (["fetch", app["repo"], "main"], ["merge", "--ff-only", "FETCH_HEAD"],
                                  ["remote", "set-url", "origin", app["repo"]]):

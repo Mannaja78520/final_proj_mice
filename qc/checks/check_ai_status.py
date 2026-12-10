@@ -1,6 +1,8 @@
 """AI work shows bounded, link-free handoff summaries to Hub administrators."""
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -139,13 +141,40 @@ def check_words(t):
          [], "AI work uses designer-first wording")
     for lang, native in {"en": "[a-zA-Z]", "th": r"[฀-๿]",
                          "ja": r"[぀-ヿ]", "zh": r"[一-鿿]"}.items():
-        phrases = json.loads((F.CODE / "shared/web/lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"]
+        # the app's own words (apps/ai-status/lang) over the shared pack (the hub tile's words)
+        phrases = {**json.loads((F.CODE / "shared/web/lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"],
+                   **json.loads((app / "lang" / (lang + ".json")).read_text(encoding="utf-8"))["strings"]}
         t.ok(all(re.search(native, phrases.get(key, "")) for key in
                      ("AI work", "Loading AI work…", "No recent update", "Sign in to view AI work.")),
              f"{lang} has the AI work status words", lang)
 
 
+AGES_JS = r"""
+const vm = require("vm"), fs = require("fs");
+const words = [];
+const node = () => ({set textContent(v) { words.push(v); }, append() {}, appendChild() {}, replaceChildren() {}});
+const box = {document: {getElementById: node, createElement: node}, Intl, Date, Math, JSON, Array,
+  localStorage: {getItem: () => "ja"}, window: {setTimeout() {}},
+  Mice: {Status: function () { this.show = this.warn = this.stale = () => {}; },
+         Api: {get: async () => ({ok: true, data: {available: true, tasks: [{updated: 0, state: "done"}]}})}}};
+vm.runInNewContext(fs.readFileSync(process.argv[1], "utf8"), box);
+setImmediate(() => console.log(JSON.stringify(words)));
+"""
+
+
+def check_first_ages(t, app):
+    node = shutil.which("node")
+    if not node:
+        t.ok(True, "node is not installed; the first-list language is not checked here")
+        return
+    r = subprocess.run([node, "-e", AGES_JS, str(app / "status.js")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=30)
+    t.ok("日前" in r.stdout, "the first list uses the chosen language before the language script loads",
+         (r.stdout + r.stderr)[-200:])
+
+
 def run(t):
+    check_first_ages(t, F.CODE / "apps" / "ai-status")
     sys.path.insert(0, str(F.CODE / "main_python"))
     from ai_status import AiStatus
 

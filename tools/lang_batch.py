@@ -6,7 +6,7 @@ batch.json = [{"src": "<text as the page carries it>", "th": "...", "en": "...",
 A Thai source text is a key of en/zh/ja; an English source text is a key of th/zh/ja
 (see docs/LANGUAGES.md). Existing non-empty entries are kept unless --force.
 --help writes to shared/web/lang/help/<code>.json (Help page strings) instead of the main packs;
-a missing pack file is created.
+--app <id> writes to apps/<id>/lang/<code>.json (that app's own texts); a missing pack file is created.
 """
 import json
 import sys
@@ -22,8 +22,11 @@ def is_thai(t):
 def main(argv):
     force = "--force" in argv
     lang_dir = LANG / "help" if "--help" in argv else LANG
+    if "--app" in argv:        # one app's own packs: apps/<id>/lang/
+        lang_dir = LANG.parent.parent.parent / "apps" / argv[argv.index("--app") + 1] / "lang"
     lang_dir.mkdir(parents=True, exist_ok=True)
-    items = json.loads(Path([a for a in argv[1:] if not a.startswith("--")][0]).read_text(encoding="utf-8"))
+    skip = {argv[argv.index("--app") + 1]} if "--app" in argv else set()
+    items = json.loads(Path([a for a in argv[1:] if not a.startswith("--") and a not in skip][0]).read_text(encoding="utf-8"))
     packs = {}
     for c in ("th", "en", "zh", "ja"):
         f = lang_dir / (c + ".json")
