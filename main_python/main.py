@@ -118,12 +118,14 @@ import app_window                                          # noqa: E402
 import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+import lang_packs                                         # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
-import partner_launch                                      # noqa: E402
+import partner_launch
+import partner_stop                                      # noqa: E402
 import partner_enter                                       # noqa: E402
 import play_proxy                                          # noqa: E402
 import show_mode                                           # noqa: E402
@@ -2373,6 +2375,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if name.startswith("help/"):
                 folder, name = folder / "help", name[len("help/"):]
             if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", name) and (folder / (name + ".json")).is_file():
+                if folder.name == "lang" and registry:
+                    # the open page's own app adds its texts (apps/<id>/lang/<code>.json)
+                    page = (urllib.parse.parse_qs(url.query).get("page") or [""])[0]
+                    body = lang_packs.merged(folder / (name + ".json"), registry.apps(), page, name)
+                    return self.send_bytes(body.encode("utf-8"), "application/json; charset=utf-8")
                 return self.send_bytes((folder / (name + ".json")).read_bytes(),
                                        "application/json; charset=utf-8")
             return self.send_err("no such language", 404)
@@ -3273,12 +3280,20 @@ def children_stay():
     return got.get("stopWithHub", True) is False
 
 
-def stop_hub():
+def stop_hub(everything=False):
     """Stop what the hub started, then the hub. -> names of the stopped programs.
 
     Runs from /api/quit, Ctrl+C, SIGTERM, the console window closing and
-    interpreter exit; a second call finds nothing left to stop."""
+    interpreter exit; a second call finds nothing left to stop. `everything`
+    (a person's Stop) also ends the apps started some other way."""
     names = [] if children_stay() else children.CHILDREN.stop_all()
+    if everything and not children_stay():
+        try:
+            got = partner_stop.stop_all(EXT.partners_here(_partner_templates()),
+                                        ours=[HERE.parent / "apps"])
+            names = sorted(set(names) | set(got))
+        except Exception as e:              # noqa: BLE001 - the hub must still stop
+            print("could not stop every app:", e)
     srv = SERVER[0]
     if srv is not None:
         SERVER[0] = None
@@ -3321,7 +3336,7 @@ def stop_running_hub():
     try:
         req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % PORT, data=b"{}",
                                      method="POST", headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=90) as r:
             got = json.loads(r.read().decode("utf-8", "replace") or "{}")
         names = got.get("stopped") or []
         return "MICE hub stopped" + (" (also stopped: %s)" % ", ".join(names) if names else "") + "."

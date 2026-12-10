@@ -1,0 +1,132 @@
+ai-status|en       st=200/200 texts=12/12 gone=0 new=0 err=2 newerr=0 diff_from_th=8
+ai-status|ja       st=200/200 texts=12/12 gone=0 new=0 err=2 newerr=0 diff_from_th=8
+ai-status|th       st=200/200 texts=12/12 gone=0 new=0 err=2 newerr=0 diff_from_th=0
+ai-status|zh       st=200/200 texts=12/12 gone=0 new=0 err=2 newerr=0 diff_from_th=8
+all-jao|en         st=200/200 texts=19/19 gone=1 new=1 err=0 newerr=0 diff_from_th=13
+     - (a line with a local folder path, environment difference)
+     + (a line with a local folder path, environment difference)
+all-jao|ja         st=200/200 texts=19/19 gone=1 new=1 err=0 newerr=0 diff_from_th=13
+     - (a line with a local folder path, environment difference)
+     + (a line with a local folder path, environment difference)
+all-jao|th         st=200/200 texts=19/20 gone=2 new=3 err=0 newerr=0 diff_from_th=0
+     - (a line with a local folder path, environment difference)
+     - กำลังตรวจ…
+     + (a line with a local folder path, environment difference)
+     + (a line with a local folder path, environment difference)
+     + กำลังเปิด All-Jao Games… อาจใช้เวลาราว # วินาที
+all-jao|zh         st=200/200 texts=19/19 gone=1 new=1 err=0 newerr=0 diff_from_th=13
+     - (a line with a local folder path, environment difference)
+     + (a line with a local folder path, environment difference)
+camera|en          st=200/200 texts=69/69 gone=0 new=0 err=0 newerr=0 diff_from_th=46
+camera|ja          st=200/200 texts=67/67 gone=0 new=0 err=0 newerr=0 diff_from_th=44
+camera|th          st=200/200 texts=67/67 gone=0 new=0 err=0 newerr=0 diff_from_th=0
+camera|zh          st=200/200 texts=67/67 gone=0 new=0 err=0 newerr=0 diff_from_th=44
+faces|en           st=200/200 texts=62/59 gone=4 new=1 err=2 newerr=0 diff_from_th=42
+     - MICE cannot tell which version of Reconize is installed.
+     - Reconize is not installed on this PC.
+     - (a line with a local folder path, environment difference)
+     - (a line with a local folder path, environment difference)
+     + Starting Reconize… this can take about twenty seconds
+faces|ja           st=200/200 texts=58/54 gone=4 new=0 err=2 newerr=0 diff_from_th=37
+     - (a line with a local folder path, environment difference)
+     - (a line with a local folder path, environment difference)
+     - このPCにはReconizeが入っていません。
+     - インストール済みReconizeのバージョンがMICEからは分かりません。
+faces|th           st=200/200 texts=58/56 gone=4 new=2 err=2 newerr=0 diff_from_th=0
+     - MICE ดูไม่ออกว่า Reconize ที่ติดตั้งอยู่เป็นเวอร์ชันไหน
+     - (a line with a local folder path, environment difference)
+     - (a line with a local folder path, environment difference)
+     - เครื่องนี้ยังไม่ได้ติดตั้ง Reconize
+     + (a line with a local folder path, environment difference)
+     + กำลังเปิด Reconize… อาจใช้เวลาราว # วินาที
+faces|zh           st=200/200 texts=58/55 gone=4 new=1 err=2 newerr=0 diff_from_th=38
+     - MICE 无法得知已安装的 Reconize 版本。
+     - (a line with a local folder path, environment difference)
+     - (a line with a local folder path, environment difference)
+     - 这台电脑还没有安装 Reconize。
+     + 正在启动 Reconize…大约需要 # 秒
+gacha|en           st=200/200 texts=295/295 gone=0 new=0 err=0 newerr=0 diff_from_th=259
+gacha|ja           st=200/200 texts=273/273 gone=0 new=0 err=0 newerr=0 diff_from_th=238
+gacha|th           st=200/200 texts=272/272 gone=0 new=0 err=0 newerr=0 diff_from_th=0
+gacha|zh           st=200/200 texts=272/272 gone=0 new=0 err=0 newerr=0 diff_from_th=237
+help|en            st=200/200 texts=2243/2941 gone=0 new=698 err=0 newerr=0 diff_from_th=2466
+     + # gachapon machine (# keychains, # stickers in reserve), limited to # per person
+     + # lucky machines A/B (# sweets and # souvenirs), play as many times per person as you like
+     + # magnets on the wheel, and a single Hall sensor at the receive point
+     + #-Click Setup
+     + #. Add and find people
+     + #. Add and preview frames
+help|ja            st=200/200 texts=1689/2345 gone=0 new=656 err=0 newerr=0 diff_from_th=1869
+     + # つのキュー
+     + # つのファイルを別の PC に移せます。下書きの音楽はブラウザー内に別に保存されるので、その保存領域が閉じられたり消されたりすると、元のファイルをもう一度選ぶ必要があるかもしれません（復元した動きは残っています）。実際のロボットには、pl
+     + # スロットのテスト、# スロットのテスト / すべてのスロットのテスト：
+     + # 人の動画やグループダンスに追従する
+     + # 分間だれも音声ヘルパーに質問しないと、モデルは GPU メモリから解放され（このPCで約 # GB）、CAD などほかのプログラムがカードを使えます。ヘルパーは動き続け、次の質問でモデルが再読み込みされ、その間 Voice の状態に「準
+     + # 回だけ渡す
+help|th            st=200/200 texts=1687/2356 gone=0 new=669 err=0 newerr=0 diff_from_th=0
+     + # ตู้กาชาปอง (พวงกุญแจ # ชิ้น สำรองสติกเกอร์ # ชิ้น) จำกัดสิทธิ์คนละ # ชิ้น
+     + # ตู้ลุ้นโชค A/B (ขนม # ชิ้น และของที่ระลึก # ชิ้น) เล่นได้ไม่จำกัดจำนวนต่อคน
+     + #. คีบแคปซูล
+     + #. ค้นผลการรู้จำ
+     + #. ค้นรอบถ่ายที่ผ่านมา
+     + #. จัดรูปงานเป็นชุด
+help|zh            st=200/200 texts=1683/2335 gone=0 new=652 err=0 newerr=0 diff_from_th=1859
+     + # 台幸运机 A/B（# 个糖果和 # 个纪念品），每人可无限次玩
+     + # 台扭蛋机（# 个钥匙扣，备用 # 个贴纸），每人限领 # 个
+     + #. 下载成品
+     + #. 从其他设备打开 Reconize
+     + #. 使用签到画面
+     + #. 写下问候语并设置重复问候的间隔
+hub|en             st=200/200 texts=293/286 gone=15 new=8 err=0 newerr=0 diff_from_th=262
+     - # modules, reachable: # on a USB cable, # on the RS# bus.
+     - ##
+     - Pin this module. Pinned modules are listed first, on this computer only.
+     - Studio + monitor
+     - checked just now
+     - nong
+     + All-Jao Games
+     + Looking for modules — on the
+     + Looking for modules — over WiFi, on the cables, and on any other PC running this hub…
+     + Open All-Jao Games (new tab)
+     + Open Reconize (new tab)
+     + Play the event's games and win prizes
+hub|ja             st=200/200 texts=249/254 gone=0 new=5 err=0 newerr=0 diff_from_th=231
+     + All-Jao Games を開く（新しいタブ）
+     + All-Jao ゲーム
+     + Reconize を開く（新しいタブ）
+     + イベントのゲームで遊んで賞品をもらう
+     + 顔認識の結果を見て、ロボットの反応を設定する
+hub|th             st=200/200 texts=235/240 gone=0 new=5 err=0 newerr=0 diff_from_th=0
+     + ดูผลการรู้จำใบหน้าและตั้งค่าการตอบสนองของหุ่นยนต์
+     + เกม All-Jao
+     + เปิด All-Jao Games (แท็บใหม่)
+     + เปิด Reconize (แท็บใหม่)
+     + เล่นเกมของงานและรับรางวัล
+hub|zh             st=200/200 texts=250/255 gone=0 new=5 err=0 newerr=0 diff_from_th=232
+     + All-Jao 游戏
+     + 打开 All-Jao Games（新标签页）
+     + 打开 Reconize（新标签页）
+     + 查看人脸识别结果并设置机器人的反应
+     + 玩活动的游戏并赢取奖品
+lab-test|en        st=200/200 texts=45/45 gone=0 new=0 err=0 newerr=0 diff_from_th=26
+lab-test|ja        st=200/200 texts=45/45 gone=0 new=0 err=0 newerr=0 diff_from_th=26
+lab-test|th        st=200/200 texts=45/45 gone=0 new=0 err=0 newerr=0 diff_from_th=0
+lab-test|zh        st=200/200 texts=45/45 gone=0 new=0 err=0 newerr=0 diff_from_th=26
+studio|en          st=200/200 texts=844/844 gone=0 new=0 err=0 newerr=0 diff_from_th=647
+studio|ja          st=200/200 texts=770/770 gone=0 new=0 err=0 newerr=0 diff_from_th=574
+studio|th          st=200/200 texts=772/772 gone=0 new=0 err=0 newerr=0 diff_from_th=0
+studio|zh          st=200/200 texts=771/771 gone=0 new=0 err=0 newerr=0 diff_from_th=575
+tv|en              st=200/200 texts=92/92 gone=0 new=0 err=0 newerr=0 diff_from_th=48
+tv|ja              st=200/200 texts=92/92 gone=1 new=1 err=0 newerr=0 diff_from_th=48
+     - すべて動く
+     + all move
+tv|th              st=200/200 texts=92/92 gone=1 new=1 err=0 newerr=0 diff_from_th=0
+     - ขยับทั้งหมด
+     + all move
+tv|zh              st=200/200 texts=92/92 gone=1 new=1 err=0 newerr=0 diff_from_th=48
+     - 全部移动
+     + all move
+voice|en           st=200/200 texts=237/237 gone=0 new=0 err=4 newerr=0 diff_from_th=221
+voice|ja           st=200/200 texts=205/205 gone=0 new=0 err=4 newerr=0 diff_from_th=189
+voice|th           st=200/200 texts=205/205 gone=0 new=0 err=4 newerr=0 diff_from_th=0
+voice|zh           st=200/200 texts=206/206 gone=0 new=0 err=4 newerr=0 diff_from_th=190

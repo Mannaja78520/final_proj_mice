@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "AI work — MICE": "AI の作業 — MICE",
+  "Loading AI work…": "AI の作業を読み込み中…",
+  "Sign in on the Hub": "Hub でログイン",
+  "Just now": "たった今",
+  "In progress": "作業中",
+  "No recent update": "しばらく更新がありません",
+  "Untitled task": "名前のない作業",
+  "AI not recorded": "AI の記録なし",
+  "No activity recorded.": "作業内容は未記録です。",
+  "Showing the last update. Trying again soon.": "前回の更新を表示しています。まもなく再試行します。",
+  "Could not load AI work. Trying again soon.": "AI の作業を読み込めませんでした。まもなく再試行します。",
+  "There are no AI tasks yet.": "AI の作業はまだありません。",
+  "Task files are unavailable on this Hub.": "この Hub では作業ファイルを利用できません。"
+ }
+}

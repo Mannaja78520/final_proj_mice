@@ -10,9 +10,9 @@ Self-update, the diagnostics text and problem reports.
 
 ## Files (3)
 
-- `main_python/hub_api_support.py`
-- `main_python/hub_update.py`
-- `main_python/report_images.py`
+- `main_python/hub_api_support.py` - The hub's routes for self-update, the diagnostics text and problem reports.  [SupportRoutes]
+- `main_python/hub_update.py` - Self-update from the app branch, and the diagnostics text for support.
+- `main_python/report_images.py` - Pictures that travel with a problem report (screenshots, phone photos).
 
 ## Depends on
 

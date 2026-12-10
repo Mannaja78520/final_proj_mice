@@ -1,5 +1,6 @@
 ## Code style, OOP, UI, Help, browser floor, and performance
 
+- No duplicate functions (user 2026-12-09, all AIs): before writing a function, `rg` for an existing helper and reuse it; never write a second copy inside one app (a copy wastes tokens, review time and runtime). The same code in two different apps is fine: each app must run standalone, so apps do not share files. Two copies found: merge into one shared helper. Apps must be as fast as possible: no extra work on the hot path.
 - Strict OOP & modularity (user 2026-10-24, all AIs): keep reusable logic in small, focused classes and modules (token-friendly). Never dump features into monolithic files (`main.py`). Reuse existing evaluators/interfaces; do not refactor unrelated code.
 - Config-driven / nothing hardcoded (user 2026-10-21): settings, lists, and choices live in `config/*.json` or registries, one source with no copies. Test: can someone add the next one without opening code? Shallow beats clever; no layer that exists only to be a layer.
 - Never edit built web files (`hub.html`, `help.html`, `app.js`) directly; edit their sources in `parts/` (or `app_parts/`) and run `python tools/build_web.py`.

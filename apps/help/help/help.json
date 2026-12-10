@@ -1,0 +1,16 @@
+{
+  "title": {
+    "th": "ฟีเจอร์และวิธีใช้",
+    "en": "Features & help",
+    "zh": "功能与帮助",
+    "ja": "機能とヘルプ"
+  },
+  "summary": {
+    "th": "ทุกอย่างที่ระบบทำได้ ค้นหาได้ ใช้ออฟไลน์ได้",
+    "en": "Everything the system can do, searchable, works offline",
+    "zh": "系统能做的一切，可搜索，可离线使用",
+    "ja": "システムでできること全部。検索でき、オフラインでも使えます"
+  },
+  "group": "use",
+  "order": 90
+}

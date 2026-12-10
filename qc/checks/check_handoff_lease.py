@@ -2,7 +2,7 @@
 
 The real incident: Claude resumed after a usage limit with stale memory and redid, then overwrote, what Codex had finished
 in between. Now the task file carries Owner / Lease-until / Status / Conversation / Last commit, `handoff.py check` is the
-first thing any AI runs on 'continue', and the board in HANDOFF.md is generated from the task files (tools/handoff_lease.py).
+first thing any AI runs on 'continue', and board rows come from the task files (tools/handoff_lease.py).
 This check plays the exact scenario with a movable clock: AI-A owns, its lease runs out, AI-B takes over and commits, AI-A comes
 back with the old head in mind: it must be told HANDS_OFF while B's lease is live and NEWER_HEAD once B let go, never CLAIM or CONTINUE.
 """
@@ -50,6 +50,8 @@ def _scenario(t, L, t0, mins):
     code, why = freed.verdict(a, mins(101), seen="aaaa1111", head="bbbb2222")
     t.ok(code == "NEWER_HEAD" and "never reset" in why, "B let go, A still remembers the old head: NEWER_HEAD, never CLAIM / CONTINUE", repr((code, why)))
     t.ok(freed.verdict(a, mins(101), seen="bbbb2222", head="bbbb2222")[0] == "CLAIM", "A re-read the new head: it may claim", "")
+    blank = L.Task("t", BASE.replace("Branch: claude/t", "Branch: <branch, or main>"))
+    t.eq(blank.branch, "main", "a task still holding the template placeholder has no branch of its own")
     done = L.Task("t", L.release(taken, mins(100), done=True))
     t.ok(done.verdict(a, mins(101), seen="aaaa1111", head="bbbb2222", done_on_origin=True)[0] == "STOP", "Status done and on origin: STOP", "")
     t.ok(done.verdict(a, mins(101), done_on_origin=False)[0] != "STOP", "a self-reported done whose commit is not on origin is NOT trusted", "")
@@ -67,12 +69,6 @@ def _board(t, L, t0, mins):
     t.ok(L.board_line(live, mins(5)).startswith("WORKING | live | codex:AAA (gpt, codex 019a)"), "a live lease is WORKING and names owner, vendor, conversation", L.board_line(live, mins(5)))
     t.ok(L.board_line(fin, now, verified=False).startswith("UNFINISHED"), "done without a commit on origin is not DONE on the board", "")
     t.ok(len(L.board_line(L.Task("x", BASE.replace("first step", "z" * 200)), now).split(" | ")[-1]) <= 80, "next step is cut to 80 characters", "")
-    text = "# HANDOFF\n\nintro\n"
-    once = L.put_board(text, L.board([live], mins(5)))
-    twice = L.put_board(once, L.board([free], mins(5)))
-    t.ok(once.count(L.BOARD_START) == 1 and twice.count(L.BOARD_START) == 1 and "WORKING | live" not in twice and "UNFINISHED | free" in twice,
-         "the board block is replaced in place, never duplicated, never hand-edited", "")
-
 
 def _cli(t, handoff):
     tmp = Path(tempfile.mkdtemp(prefix="qc_lease_"))

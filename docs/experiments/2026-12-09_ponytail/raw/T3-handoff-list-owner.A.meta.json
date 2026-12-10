@@ -1,0 +1,7 @@
+{
+ "task": "T3-handoff-list-owner",
+ "arm": "A",
+ "rc": 0,
+ "wall_s": 29.8,
+ "numstat": "1\t1\tdocs/PLAN.html\n1\t1\tdocs/plan_state.js\n18\t3\ttools/handoff.py\n"
+}

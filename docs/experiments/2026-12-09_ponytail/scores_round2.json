@@ -1,0 +1,54 @@
+{
+ "scores_by_arm": {
+  "T1-memory-search": {
+   "A": 3.5,
+   "B": 4
+  },
+  "T2-memory-add-guard": {
+   "A": 4,
+   "B": 4
+  },
+  "T3-handoff-list-owner": {
+   "B": 4,
+   "A": 4
+  },
+  "T4-api-find": {
+   "B": 5,
+   "A": 4
+  },
+  "T5-handoff-done-guard": {
+   "A": 4,
+   "B": 4.5
+  },
+  "T6-branch-list-mine": {
+   "B": 4,
+   "A": 4
+  }
+ },
+ "blind_mapping": {
+  "T1-memory-search": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T2-memory-add-guard": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T3-handoff-list-owner": {
+   "X": "B",
+   "Y": "A"
+  },
+  "T4-api-find": {
+   "X": "B",
+   "Y": "A"
+  },
+  "T5-handoff-done-guard": {
+   "X": "A",
+   "Y": "B"
+  },
+  "T6-branch-list-mine": {
+   "X": "B",
+   "Y": "A"
+  }
+ }
+}

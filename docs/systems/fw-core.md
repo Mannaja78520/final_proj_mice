@@ -40,7 +40,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `firmware/README.md`
 - `firmware/include/README`
 - `firmware/platformio.ini`
-- `firmware/save_fw_patch.py`
+- `firmware/save_fw_patch.py` - Save the current FIRMWARE source as a numbered patch — a preserved snapshot.
 - `firmware/src/core/AudioPlayer.cpp`
 - `firmware/src/core/AudioPlayer.h`
 - `firmware/src/core/AudioStream.cpp`
@@ -103,7 +103,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `firmware/test/esp32_sketches/test_wifi.cpp`
 - `firmware/test/esp32_sketches/test_wifi_scan_24.cpp`
 - `firmware/test/test_logic/test_main.cpp`
-- `firmware/tools/gen_tables.py`
+- `firmware/tools/gen_tables.py` - Turn the config/*.json registries and the master web page into C++ headers  [SDStore]
 - `firmware/tools/usb-console.html`
 
 ## Depends on

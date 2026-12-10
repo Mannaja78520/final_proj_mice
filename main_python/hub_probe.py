@@ -153,6 +153,7 @@ def probe_usb_port(port, full=False):
     except Exception as e:  # held by an outside program, or not a module
         out["error"] = str(e)
         return out
+    close_after = False
     with ent["lock"]:
         ent["last"] = time.time()
         ser = ent["ser"]
@@ -318,11 +319,15 @@ def probe_usb_port(port, full=False):
             out["rs485"] = [v for k, v in sorted(seen.items()) if k != mod_id]
             if out["module"] or out["rs485"]:
                 _usb_ident[port] = dict(out)   # answer to reuse while in use
+            elif not usb_in_use(port):
+                close_after = True
         except Exception as e:  # noqa: BLE001
             out["error"] = str(e)
             if "hEvent" in out["error"]:  # pyserial's way of saying "not usable"
                 out["error"] = "port not usable (Bluetooth or half-open) — skipped"
-            usb_close(port)  # reset a wedged port for the next attempt
+            close_after = True
+    if close_after:
+        usb_close(port)  # close outside ent["lock"] so usb_close can acquire it
     return out
 
 

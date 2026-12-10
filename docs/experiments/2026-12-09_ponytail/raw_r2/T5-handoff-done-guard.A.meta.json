@@ -1,0 +1,7 @@
+{
+ "task": "T5-handoff-done-guard",
+ "arm": "A",
+ "rc": 0,
+ "wall_s": 34.4,
+ "numstat": "1\t1\tdocs/PLAN.html\n1\t1\tdocs/plan_state.js\n9\t2\tqc/checks/check_handoff_first.py\n9\t2\ttools/handoff.py\n"
+}

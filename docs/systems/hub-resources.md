@@ -13,11 +13,11 @@ Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, nex
 - `config/ai_jobs.json`
 - `config/hardware_profiles.json`
 - `config/resource_policy.json`
-- `main_python/ai_jobs.py`
-- `main_python/hub_api_resources.py`
-- `main_python/resource_hardware.py`
-- `main_python/resource_policy.py`
-- `main_python/resource_settings.py`
+- `main_python/ai_jobs.py` - Choose optional AI runtimes and queue first-run measurements after Hub startup.  [AiJobs]
+- `main_python/hub_api_resources.py` - Resource settings API and public browser-only bootstrap.  [ResourceRoutes]
+- `main_python/resource_hardware.py` - Shared hardware inventory and optional runtime capability discovery.  [DeviceCache, Capabilities]
+- `main_python/resource_policy.py` - Data-driven resource choices, shared by the Hub and separately launched helpers.  [ResourcePolicy]
+- `main_python/resource_settings.py` - One revisioned, atomic machine-local store; only the Hub writes it.  [StaleSettings, ResourceSettings]
 
 ## Depends on
 

@@ -22,7 +22,10 @@ check COMPILES it with the PC's g++ and runs it on generated shows:
   step, whatever the show's length;
 * SequencePlayer no longer calls loadYaml / keeps a `steps` JsonArray.
 
-Not tested on the board yet: flashing waits for the next lab day.
+Lab 2026-12-10, nong 67: every MOVE answered OK and ended at once, nothing moved.
+deserializeYml(JsonDocument) turns the document into an object, so the one-item
+list each step was parsed from came out empty. Steps are now handed over as
+mappings.
 """
 from pathlib import Path
 import shutil
@@ -49,12 +52,12 @@ def _show(n, crlf=False, col0=False, flow=False):
     else:
         lines.append("steps:")
         lines.append(ind + "- pace: music 0")
-        items.append("- pace: music 0\n")
+        items.append("  pace: music 0\n")
         for i in range(n):
             pose = '- pose: "%d 120.9 155 25 25 56.5 25 25 90 90 T %d"    # move %d' % (
                 i % 180, 300 + i, i)
             lines.append(ind + pose)
-            text = pose + "\n"
+            text = " " + pose[1:] + "\n"      # the dash is blanked: a mapping
             if i % 50 == 7:
                 lines.append(ind + "  wait: %d" % i)
                 text += "  wait: %d\n" % i
@@ -87,6 +90,8 @@ def run(t):
          "SequencePlayer.cpp still calls loadYaml")
     t.ok('["steps"]' not in src, "the player keeps no whole steps array in memory")
     t.ok("scan_.next(" in src, "the player takes the next step from the scanner")
+    t.ok("step_[0]" not in src and "execStep(step_.as<JsonVariant>())" in src,
+         "the player runs the parsed step itself (deserializeYml keeps no list)")
 
     cxx = shutil.which("g++") or shutil.which("clang++")
     if not t.ok(bool(cxx), "host C++ compiler exists; the stream proof cannot be skipped"):

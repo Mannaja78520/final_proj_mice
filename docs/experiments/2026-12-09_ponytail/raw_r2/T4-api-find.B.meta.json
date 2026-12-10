@@ -1,0 +1,7 @@
+{
+ "task": "T4-api-find",
+ "arm": "B",
+ "rc": 0,
+ "wall_s": 35.3,
+ "numstat": "7\t0\tdocs/CHANGELOG.md\n8\t0\tdocs/changelog/entries/2026-12-09-api-index-find.md\n5\t0\tqc/checks/check_api_index.py\n9\t1\ttools/api_index.py\n"
+}
