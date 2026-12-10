@@ -1,14 +1,18 @@
 # Gemini: language parity per app (th/en/zh/ja)
 
 Owner: gemini:gemini-lang-parity-1210
-Updated: 2026-12-11 03:21 +0700
+Last commit: 477b0b86
+Branch: claude/gemini-lang-parity-1210
+Updated: 2026-12-11 03:23 +0700
 Status: doing
-Lease-until: 2026-12-11 04:06 +0700
+Lease-until: 2026-12-11 04:08 +0700
 Conversation: gemini-lang-parity-1210
-Queue: manual. Tier: simple.
+Plan: -
+Queue: manual
+Tier: simple
 
 ## Doing now
-Step 8: Pushing branch `claude/gemini-lang-parity-1210` and opening draft PR.
+Done: scoped QC green (87 passed, 0 failed); pushing branch, marking PR #391 ready with auto-merge, and releasing lease.
 
 ## Task
 1. Run `python tools/lang.py list`. Find every app (not shared, not Photobooth) with missing texts in th/en/zh/ja.
@@ -23,11 +27,23 @@ Step 8: Pushing branch `claude/gemini-lang-parity-1210` and opening draft PR.
 ## Rules
 Read `AI_RULES.md` first. Update `## Doing now` before each step and push a WIP commit each step.
 
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 4548dc25
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `apps/all-jao/lang/ja.json` | Fill missing ja translations (draft) | modified | quick QC 87/0 | 80598b7f |
+| `apps/all-jao/lang/zh.json` | Fill missing zh translations (draft) | modified | quick QC 87/0 | 80598b7f |
+| `docs/CHANGELOG.md` | Rebuilt changelog | modified | check_changelog + quick QC 87/0 | uncommitted |
+| `docs/changelog/entries/2026-12-10-lang-parity-gaps.md` | Changelog entry | added | check_changelog + quick QC 87/0 | 80598b7f |
+| `docs/systems/agents.md` | Rebuilt systems map | modified | check_systems + quick QC 87/0 | uncommitted |
+
 ## Done
 - [x] Gaps filled (drafts listed: `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/zh.json`)
 - [x] Changelog entry
+- [x] Merged `origin/main` and fixed `check_handoff_first` + `check_systems` (`313 passed, 0 failed`)
 - [x] Scoped QC green
-- [ ] PR opened
 
 ## Next
-Report the PR link and what was not run.
+Push branch, update PR #391 body, mark ready, add `auto-merge`, and release lease.
