@@ -4,7 +4,7 @@ Owner: claude:livebd-1210
 Conversation: project thread: finish my final project
 Lease-until: 2026-12-10 23:40 +0700
 Status: doing
-Updated: 2026-12-10 22:55 +0700
+Updated: 2026-12-10 23:05 +0700
 Branch: claude/live-board-1210
 Last commit: this checkpoint
 Plan: -
@@ -14,7 +14,7 @@ User 2026-12-10: many AIs with different memory must never report stale status. 
 PR, CI and lease; add a repo with one line; every AI runs it first; work can be sent to any AI (Codex, Gemini, later ones).
 
 ## Doing now
-Gemini does the part below ("Work for the helper AI"); Claude reviews it.
+Helper AI finished items 1-4; running final QC and committing on claude/live-board-1210.
 
 ## Work for the helper AI (only this)
 1. New command `python tools/handoff.py send <task> [--tier simple|normal|hard] [--agent ID] [--dry-run]`:
@@ -47,6 +47,14 @@ Baseline: 6f6dd022
 | `HANDOFF.md` | stored board replaced by the command | done | not run | this checkpoint |
 | `qc/checks/check_handoff_lease.py` | drop put_board case | done | not run | this checkpoint |
 | `tools/ai_watch.py` | comment only | done | not run | this checkpoint |
+| `tools/handoff.py` | add `send` command (reusing AgentRegistry, AgentPinger, LeaseDispatcher) | done | check_handoff_live (15 ok), sabotage (4/4 caught) | this commit |
+| `tools/handoff_live.py` | add read-only AI status lines (`ai_statuses`) at end of `board` | done | check_handoff_live (15 ok), sabotage (4/4 caught) | this commit |
+| `qc/checks/check_handoff_live.py` | new QC check for live board, branch lease, clash/CI, failed gh, send --dry-run | done | check_handoff_live (15 ok) | this commit |
+| `docs/systems.json` | add `tools/handoff_live.py`, `config/board_repos.json`, `check_handoff_live` to `agents` | done | systems.py build + check_systems | this commit |
+| `docs/systems/` | rebuilt via `python tools/systems.py build` | done | check_systems | this commit |
+| `HANDOFF.md` | tighten intro by 7 lines to stay under 150-line limit | done | check_handoff | this commit |
+| `docs/changelog/entries/2026-12-10-live-board-1210.md` | changelog entry for live board + send | done | check_changelog | this commit |
+| `docs/CHANGELOG.md` | rebuilt via `python tools/changelog.py build` | done | check_changelog | this commit |
 
 ## Facts found
 - tools/handoff.py `_truth` = newest copy of a task across branches and checkouts.
@@ -54,6 +62,7 @@ Baseline: 6f6dd022
 
 ## Done
 - Live board runs on the PC and already lists real problems (red PRs with auto-merge, unpushed branches).
+- Helper AI: implemented `handoff.py send`, `handoff.py board` AI status lines, `qc/checks/check_handoff_live.py` (15/15 ok, 4/4 sabotages caught), `docs/systems.json` + `systems.py build`, changelog entry.
 
 ## Next
 1. Review the helper's commit, add the rule to docs/ai_rules + build_ai_rules.py, change log, PR.

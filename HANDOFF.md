@@ -1,15 +1,8 @@
 # HANDOFF — read this first
 
-Run `python tools/handoff.py board` BEFORE you report status or take work (user 2026-12-10, all AIs).
-It reads every repo, PR, CI result and lease live; nothing is saved, so never repeat status from memory.
-Report only what it printed this turn. Add a repo: `python tools/handoff.py board add owner/name`.
-Then `check <task> --agent <you>` | `claim ... --push` | `renew` at every step | `release [--done]`.
+Run `python tools/handoff.py board` BEFORE you report status or take work (user 2026-12-10, all AIs): live across every repo, PR, CI and lease; add repo: `board add owner/name`. Then `check <task> --agent <you>` | `claim ... --push` | `renew` every step | `release [--done]`.
 
-The one place any AI (Claude, Codex/GPT, Gemini) starts from. This file is
-stable: rules, where things are, how to hand off. Open work lives in one file
-per task under `handoff/tasks/`, so agents working in parallel never edit the
-same file. History is in `docs/BRIDGE.md` and the STATE block of
-`docs/PLAN.html`; you do not need to read them to start.
+The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where things are, how to hand off. Open work lives in one file per task under `handoff/tasks/`. History is in `docs/BRIDGE.md` and `docs/PLAN.html` (no need to read them to start).
 
 ## How to pick up
 

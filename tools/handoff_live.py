@@ -16,9 +16,12 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
 
 import handoff_lease as L
 import registry
+from limitwatch.agents import AgentRegistry
+from limitwatch.pinger import AgentPinger
 
 CONFIG = "config/board_repos.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
@@ -261,6 +264,86 @@ def truth(root, name, agent, now):
 
 # ---- collect and render --------------------------------------------------
 
+def _parse_iso(text):
+    if not text:
+        return None
+    try:
+        return datetime.datetime.fromisoformat(str(text))
+    except ValueError:
+        return None
+
+
+def agents_config_path(root):
+    p = pathlib.Path(root) / "config" / "ai_agents.json"
+    return p if p.is_file() else pathlib.Path(__file__).resolve().parent.parent / "config" / "ai_agents.json"
+
+
+def _watch_state_path(root):
+    root = pathlib.Path(root)
+    local = root / "_out" / "ai_watch" / "state.json"
+    if local.is_file():
+        return local
+    if (root / ".git").exists():
+        rc, out, _ = run(["git", "worktree", "list", "--porcelain"], root)
+        if rc == 0:
+            for line in out.splitlines():
+                if line.startswith("worktree "):
+                    cand = pathlib.Path(line[len("worktree "):]) / "_out" / "ai_watch" / "state.json"
+                    if cand.is_file():
+                        return cand
+                    break
+    return None
+
+
+def load_watch_state(root):
+    path = _watch_state_path(root)
+    if not path:
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _limit_until(state, agent_id, now):
+    rec = (state.get("availability") or {}).get(agent_id)
+    until = _parse_iso(rec.get("unavailable_until")) if rec and rec.get("status") == "unavailable" else None
+    lim = _parse_iso((state.get("limited") or {}).get(agent_id))
+    candidates = [t for t in (until, lim) if t and t > now]
+    return max(candidates) if candidates else None
+
+
+def ai_limit_reason(state, agent_id, now):
+    until = _limit_until(state, agent_id, now)
+    if until:
+        return "limited until %s" % L.stamp(until)
+    rec = (state.get("availability") or {}).get(agent_id)
+    if rec and rec.get("status") == "unavailable":
+        return "limited until unknown"
+    return "unavailable"
+
+
+def ai_statuses(root, now):
+    """One line per configured AI from the watcher's saved state (read-only, no ping, no network)."""
+    cfg_path = agents_config_path(root)
+    if not cfg_path.is_file():
+        return []
+    reg = AgentRegistry.load(cfg_path)
+    state = load_watch_state(root)
+    avail = state.get("availability") or {}
+    limited = state.get("limited") or {}
+    pinger = AgentPinger(reg, None, root, state, now=lambda: now)
+    lines = []
+    for aid in reg.ids():
+        if aid not in avail and aid not in limited:
+            lines.append("%s | unknown" % aid)
+        elif pinger.is_available(aid, now):
+            lines.append("%s | free" % aid)
+        else:
+            lines.append("%s | %s" % (aid, ai_limit_reason(state, aid, now)))
+    return lines
+
+
 def collect(root, now):
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
@@ -275,6 +358,7 @@ def collect(root, now):
             _, out, _ = run(["git", "rev-list", "--count", ref, "--not", "--remotes=origin"], root)
             if out.strip() not in ("", "0"):
                 data["unpushed"].append((name, int(out)))
+    data["ais"] = ai_statuses(root, now)
     return data
 
 
@@ -371,4 +455,8 @@ def render(data, show_all=False):
     out.append("\n== IDLE: %d unfinished tasks with no live lease%s" % (len(idle), "" if show_all else " (--all lists them)"))
     if show_all:
         out += idle
+    ais = data.get("ais") or []
+    if ais:
+        out.append("\n== AIS (%d)" % len(ais))
+        out += ais
     return "\n".join(out)
