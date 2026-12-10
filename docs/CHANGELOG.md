@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Apps can be split into their own repos — `tools`
+  - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
+  - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
+  - *By:* 2026-12-10 09:00 claude - Apps can be split into their own repos
 - Code map tool for other repos — `tooling`
   - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
   - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.

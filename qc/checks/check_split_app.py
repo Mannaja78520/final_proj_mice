@@ -1,0 +1,33 @@
+"""An app can leave this repo as its own repo and still pass its own QC (split-apps-repos-1210).
+
+User 2026-12-10: every app in its own repo with AI rules, code map, lang, Help, lock file and QC.
+tools/split_app.py writes that tree from config/split_apps.json. This check builds the pilot app into a
+throwaway folder and runs the NEW repo's own qc/run_qc.py; it also holds that every app named in the
+config exists here, so the list cannot rot. Break it by deleting mice-core.lock.json writing or the
+rules copies in split_app.build: the check goes red.
+"""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "split_app builds a standalone repo tree that passes its own QC"
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import split_app
+
+    cfg = split_app.load_json(F.CODE / "config" / "split_apps.json")
+    for app_id, e in cfg["apps"].items():
+        for src in e["from"]:
+            t.ok(bool(split_app.tracked(src)), "split list: %s source %s exists" % (app_id, src))
+    out = Path(tempfile.mkdtemp(prefix="qc_split_")) / "ai-status"
+    split_app.build("ai-status", out)
+    for name in ("mice-app.json", "mice-core.lock.json", "run_alone.py", "CODE_MAP.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "qc/run_qc.py", "lang/th.json"):
+        t.ok((out / name).exists(), "new repo has " + name)
+    r = subprocess.run([sys.executable, str(out / "qc" / "run_qc.py")], capture_output=True, text=True)
+    t.ok(r.returncode == 0, "the new repo's own QC passes", (r.stdout + r.stderr)[-300:])

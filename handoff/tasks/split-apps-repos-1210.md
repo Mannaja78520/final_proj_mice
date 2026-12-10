@@ -3,7 +3,7 @@
 Owner: claude:split-1210
 Conversation: claude project thread "Split Nong Studio and apps into own repos"
 Lease-until:
-Status: doing (design done, no code yet)
+Status: doing (tool + pilot done)
 Updated: 2026-12-10 09:05 +0000
 Branch: claude/project-thread-vms1kp
 Last commit: this checkpoint
@@ -38,10 +38,12 @@ Baseline: a2f2c81
 5. Risks: version skew (add `core`/`api_version` range in mice-app.json, extensions.py warns); installer cloning ~10 repos (pin tags in a hub manifest, rollback on fail); PyInstaller cannot import app code not in tree (apps stay separate processes); core growing into a monolith; cross-repo protocol changes need N PRs (version peers protocol, one-release compatibility).
 
 ## Done
-- Design only.
+- tools/split_app.py + tools/split_template/ + config/split_apps.json + qc/checks/check_split_app.py. Pilot ai-status: tree passes its own qc/run_qc.py and `python run_alone.py` serves it from the pinned core (cloud box only, not real laptop). Sabotage 1/1 caught; check_split_app green.
+- Gap: ai-status has no Help of its own (it uses the hub section 'hub').
 
 ## Next
-1. After PR 384 merges: build `mice-devkit` out of tools/ (systems, lang, changelog, rules, qc harness) inside the monorepo as `tools/devkit/` first, no behaviour change.
+0. Create private repo mice-app-ai-status (re-run tools/split_app.py), add installer clone entry; then waves 2-4 per config/split_apps.json.
+1. Build `mice-devkit` out of tools/ (systems, lang, changelog, rules, qc harness) inside the monorepo as `tools/devkit/` first, no behaviour change.
 2. Build `mice-core` package folder in monorepo (`core/`), move peers/cam-client/schema there with tests.
 3. Pilot: export ai-status via `tools/split_app.py` into a temp tree, run its QC alone, then create private repo, push, add installer clone entry in config/install.json + hub manifest.
 4. Repeat per app in the order above. Laptop test only; never NUC.
