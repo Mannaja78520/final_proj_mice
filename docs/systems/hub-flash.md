@@ -13,8 +13,8 @@ Flashing a board: esptool over the cable, OTA over WiFi, chunks over the command
 
 ## Files (2)
 
-- `main_python/hub_api_flash.py`
-- `main_python/hub_flash.py`
+- `main_python/hub_api_flash.py` - The hub's routes for flashing: over the cable, from another PC, over WiFi, over the bus.  [FlashRoutes]
+- `main_python/hub_flash.py` - Flashing a board: over its cable (esptool), over WiFi (OTA), or as commands.  [Flasher]
 
 ## Depends on
 

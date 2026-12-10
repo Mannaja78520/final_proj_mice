@@ -35,7 +35,7 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - `firmware/config/modules.json`
 - `firmware/config/rgb_pins.json`
 - `firmware/config/servos.json`
-- `tools/registry.py`
+- `tools/registry.py` - Data files that describe things, so adding a thing is one edit in one place.  [RegistryError]
 
 ## Depends on
 

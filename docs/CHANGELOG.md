@@ -5,6 +5,28 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-10
 
+**New**
+
+- Code map tool for other repos — `tooling`
+  - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
+  - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.
+  - *By:* 2026-12-10 08:45 claude - Code map tool for other repos
+
+**Improved**
+
+- Rules: friend repos may be fixed and pushed — `tooling`
+  - *Problem:* the rule files still said never to edit friend repos or touch APOE.
+  - *Method:* the user's standing approval (2026-12-04, 2026-12-10) is now written in the rules.
+  - *By:* 2026-12-10 08:53 claude - Rules: friend repos may be fixed and pushed
+- Same package versions on every PC; tests never touch real data — `installer`
+  - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
+  - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
+  - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Each system page lists what every file does — `tooling`
+  - *Problem:* an AI had to open files to learn where things live.
+  - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
+  - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
+
 **Fixed**
 
 - PC assistant check repairs itself; TV shows 'all move' translated again — `hub`
