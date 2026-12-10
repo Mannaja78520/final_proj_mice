@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* On first start the AI watcher could try to reassign tasks whose PR/branch was already merged, deleted on main (resurrected by stale worktrees), or freshly claimed by another process.
   - *Method:* Treat merged branches/PRs and on-main done files as done, filter deleted-on-main tasks from stale worktrees, resolve the newest copy across branches with unsure-skip guards, protect active live leases, and make the first watcher tick observe-only.
   - *By:* 2026-12-11 00:34 gemini - Watcher skips merged or held tasks and records baseline on first start
+- The AI watcher no longer opens terminal windows — `tools`
+  - *Problem:* the background watcher had no console, so each program it ran opened a window.
+  - *Method:* start it with one hidden console that its programs share.
+  - *By:* 2026-12-11 01:08 claude - The AI watcher no longer opens terminal windows
 
 ## 2026-12-10
 
