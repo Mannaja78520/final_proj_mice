@@ -1,4 +1,4 @@
-# Mice — what changed, 27 Jul → 10 Aug 2026
+# MICE — what changed, 27 Jul → 10 Aug 2026
 
 Two weeks. Short version: the project went from *one program that drove one
 robot* to *a system that finds its own modules, flashes them, and keeps a show

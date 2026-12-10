@@ -12,30 +12,30 @@ Scripts for real boards on the bench.
 
 - `config/lab_noncam.json`
 - `config/lab_tests.d/noncam.json`
-- `tools/bench/bench_a20_3.py`
-- `tools/bench/bench_busfind.py`
-- `tools/bench/bus_census_model.py`
-- `tools/bench/chaos_services.py`
-- `tools/bench/hub_many_boards.js`
-- `tools/bench/mesh_model.py`
-- `tools/bench/page_crawl.js`
-- `tools/bench/wifi_topology_model.py`
-- `tools/bench_nongpins.py`
-- `tools/bench_perf.py`
+- `tools/bench/bench_a20_3.py` - A20-3 bench test: two nongs linked over RS485 (85 = leader, 67 = partner).
+- `tools/bench/bench_busfind.py` - Find who is on the RS485 bus, with nothing configured.
+- `tools/bench/bus_census_model.py` - How many modules answer a `#* PING` census, old slot rule vs new, 5..255 boards.
+- `tools/bench/chaos_services.py` - Speed and reconnect of the PC services: hub 8642, voice 8767, faces 8769.
+- `tools/bench/hub_many_boards.js` - How the hub's module list behaves with many boards of mixed firmware.
+- `tools/bench/mesh_model.py` - Router-less multi-hop mesh at 5..255 boards: does a command get there and back?
+- `tools/bench/page_crawl.js` - A stranger's walk through every page of the hub: open it, press every safe button, write down what broke.
+- `tools/bench/wifi_topology_model.py` - Boards far from the router with other boards in between: what the WiFi rules do.
+- `tools/bench_nongpins.py` - Every nong the hub can see answers PIN? with its servo pins SET.
+- `tools/bench_perf.py` - Does a real board keep up during every task? Reads PERF? around each one.  [Wifi]
 - `tools/build_exe.bat`
-- `tools/lab_noncam.py`
-- `tools/lab_tests/__init__.py`
-- `tools/lab_tests/core.py`
-- `tools/lab_tests/dance.py`
-- `tools/lab_tests/fake.py`
-- `tools/lab_tests/gacha.py`
-- `tools/lab_tests/mesh.py`
-- `tools/lab_tests/netdrop.py`
-- `tools/lab_tests/ota.py`
-- `tools/lab_tests/rs485.py`
-- `tools/lab_tests/tv.py`
-- `tools/make_app_shortcuts.py`
-- `tools/rs485_test.py`
+- `tools/lab_noncam.py` - Press-and-go lab tests that are not about a camera.
+- `tools/lab_tests/__init__.py` - Press-and-go lab tests for everything that is not a camera (see lab_noncam.py).
+- `tools/lab_tests/core.py` - Shared parts of the lab tests: clock, hub client, session (prompts + records), base test.  [Clock, VirtualClock, Hub, Need, Session, LabTest]
+- `tools/lab_tests/dance.py` - Dance files with music pace: slow first, hand on STOP, stop at the first knock (lab-day 2 / A48-23).  [DanceTest]
+- `tools/lab_tests/fake.py` - A pretend lab: same calls as the real Hub, boards answer like the firmware does (dry-run, no hardware).  [FakeWorld, FakeHub]
+- `tools/lab_tests/gacha.py` - Gachapon machine: spin, dispense, pockets-per-drop, speed, jam (lab-day 1 / A47-5).  [GachaTest]
+- `tools/lab_tests/mesh.py` - ESP-NOW mesh range: A sends `MESH <idB> PING` while B is carried to each distance (lab-day 4 / A20).  [MeshTest]
+- `tools/lab_tests/netdrop.py` - Network drop: WiFi gone -> board marked missing fast, commands fail fast, everything back without a reboot.  [NetDropTest]
+- `tools/lab_tests/ota.py` - OTA firmware update over WiFi: slot flips, board reboots once, comes back (lab-day 3 / A13-8).  [OtaTest]
+- `tools/lab_tests/rs485.py` - RS485 bus: every board answers a census and replies come back whole (no NUL runs; tools/rs485_test.py).  [Rs485Test]
+- `tools/lab_tests/tv.py` - Android TV: page load + button-to-robot timing, legibility at 3 m, remote-only use (lab-day 4 / A9).  [TvTest]
+- `tools/make_app_shortcuts.py` - Make one Windows shortcut per app: double-click it, get only that app (A26-6).
+- `tools/rs485_test.py` - Measure how badly RS485 replies are corrupted, before and after a fix.
 
 ## Depends on
 
@@ -45,11 +45,13 @@ Scripts for real boards on the bench.
 
 - nothing
 
-## Checks that test it (13)
+## Checks that test it (15)
 
 - `check_alone_apps`
 - `check_app_window`
 - `check_bench_nongpins`
+- `check_cam_caps`
+- `check_cam_lab`
 - `check_camera_hub`
 - `check_gacha_event_order`
 - `check_game_friend_contract`
@@ -61,4 +63,4 @@ Scripts for real boards on the bench.
 - `check_relay_rule`
 - `check_scale_robust`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_app_window check_bench_nongpins check_camera_hub check_gacha_event_order check_game_friend_contract check_lab_noncam check_local_ai_on_demand check_mesh check_pc_camera check_qemu_census check_relay_rule check_scale_robust`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_app_window check_bench_nongpins check_cam_caps check_cam_lab check_camera_hub check_gacha_event_order check_game_friend_contract check_lab_noncam check_local_ai_on_demand check_mesh check_pc_camera check_qemu_census check_relay_rule check_scale_robust`

@@ -7,10 +7,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MICE Control Hub</title>
 <link rel="stylesheet" href="/mice.css">
+<script src="/mice-font.js"></script>
 <link rel="stylesheet" href="/img-dark.css">
 <script src="/mice.js"></script>
 <script src="/mice-ui.js"></script>
 <style>
+body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", var(--sans); }
 /* Only what is the HUB's own. Tokens, the reset, cards, buttons, inputs, the
    quiet caption and the five states all come from /mice.css above. */
 
@@ -177,6 +179,11 @@
 /* A single grid preserves registry order without empty category columns. */
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
+body:not(.adv) .mod.tool-tile.tech{display:none}
+/* The way to the visitor screen: the one filled button of the page, with the TV's own picture. */
+.guest-open{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-md);
+            background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
+.guest-open img{border-radius:var(--r-sm)}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .tool-tile .ip{line-height:1.5;font-size:14px}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */
@@ -457,7 +464,10 @@
        login gate anyway, so the Home tab showed "Sign in to use this" under
        the login card - two login boxes on one screen (audit, 2026-10-14). -->
   <div class="card" data-tab="home" style="grid-column:1/-1">
-    <h2>เครื่องมือ</h2>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0">เครื่องมือ</h2>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
+    </div>
     <div class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่ การควบคุมอุปกรณ์ต้องเข้าสู่ระบบ</div>
     <div class="js-tools" id="homeTools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
   </div>
@@ -757,6 +767,18 @@
     </div>
   </div>
 
+  <div class="card" data-tab="network">
+    <h2>Guest screen</h2>
+    <div class="row" style="align-items:flex-start">
+      <img id="guestQrImg" alt="QR code for the guest screen" width="144" height="144"
+           style="background:#fff;border-radius:var(--r-sm);flex:0 0 auto">
+      <div>
+        <div><a id="guestQrName" hidden></a></div>
+        <div><a id="guestQrUrl"></a></div>
+      </div>
+    </div>
+  </div>
+
   <!-- OTHER PCs. A sweep only ever covers this PC's own /24, and the case
        that matters is a DIFFERENT one - measured 2026-08-19, two laptops on one
        venue WiFi at 10.126.226.x and 10.123.98.x that could reach each other
@@ -855,18 +877,32 @@
   </div>
 
   <div class="card" data-tab="tools">
-    <h2>เครื่องมือ</h2>
-    <p class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่</p>
-    <div id="tools" class="js-tools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+      <div>
+        <h2 style="margin:0">เครื่องมือ</h2>
+        <p class="mini" style="margin:4px 0 0">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่</p>
+      </div>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
+    </div>
+    <div id="tools" class="js-tools" aria-busy="true" style="margin-top:12px">กำลังโหลดเครื่องมือ…</div>
   </div>
 
-  <div class="card" data-tab="tools" id="apps-manage">
-    <h2>แอปในเครื่องนี้</h2>
-    <p class="mini">เครื่องนี้มีแอปไหนบ้าง การถอดแค่ซ่อนแอปจากเครื่องนี้ ไม่ลบไฟล์</p>
+  <details class="card" data-tab="tools" id="apps-manage">
+    <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h2 style="margin:0">จัดการแอปในเครื่องนี้</h2>
+      <span class="mini">เลือกแอปที่แสดงใน Hub / จอ TV · อัปเดต · เพิ่มแอป ▾</span>
+    </summary>
+    <p class="mini" style="margin-top:10px">ติ๊ก <b>จอ TV</b> เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้าจอ TV หรือกด <b>ซ่อน</b> เพื่อเอาออกจาก Hub (ไม่ลบไฟล์)</p>
     <div class="row">
-      <button id="apps-check" type="button" class="primary">เช็กอัปเดต</button>
+      <button id="guest-all" type="button">แสดงทุกแอปบนจอ TV</button>
+      <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
     </div>
+    <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:var(--sp-2);cursor:pointer">
+      <input id="show-mode" type="checkbox">
+      <span><b>โหมดโชว์ลูกค้า</b> — คนทั่วไปเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทางที่อยู่ /admin</span>
+    </label>
+    <div id="guest-url" class="tech mini"></div>
     <div id="apps-say" class="mini" aria-live="polite"></div>
     <div id="apps-addbox" hidden>
       <div class="row">
@@ -878,7 +914,7 @@
       <div id="apps-found" class="js-apps-found">กำลังหา…</div>
     </div>
     <div id="apps-list" class="js-apps-list">กำลังโหลด…</div>
-  </div>
+  </details>
 
   <!-- Complaints screen — reads reports from /api/reports, newest first.
        One short line per report, click to open full detail.
@@ -1779,6 +1815,12 @@ async function paintQr(){
     const j = await fetch('/api/mine').then(x => x.json());
     const url = j.url || (location.protocol + '//' + location.host + '/');
     $('qrUrl').textContent = url;
+    const guestUrl = j.guest_url || new URL('/guest/', url).href;
+    const guestName = j.guest_name_url || '';
+    $('guestQrUrl').href = $('guestQrUrl').textContent = guestUrl;
+    $('guestQrName').hidden = !guestName;
+    $('guestQrName').href = $('guestQrName').textContent = guestName;
+    $('guestQrImg').src = '/api/qr?text=' + encodeURIComponent(guestUrl);
     // two text nodes: "this PC is" is translated as a whole text, the host name never is
     $('qrName').textContent = ''; if (j.host) { const sp = document.createElement('span'); sp.textContent = 'this PC is'; $('qrName').appendChild(sp); $('qrName').appendChild(document.createTextNode(' ' + j.host)); }
     $('qrNameRow').hidden = !j.name_url;
@@ -1803,7 +1845,7 @@ function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){
 
 // Both launchers use the registry's order and metadata; no second app catalog.
 class MiceToolsManager {
-  constructor() { this.revision = 0; }
+  constructor() { this.revision = 0; this.lastKey = ''; }
   boxes() { return Array.from(document.querySelectorAll('.js-tools')); }
   destination(app) {
     if (!app || typeof app.path !== 'string' || !app.path.trim())
@@ -1815,7 +1857,7 @@ class MiceToolsManager {
   }
   createToolRow(app) {
     const row = document.createElement('div');
-    row.className = 'mod tool-tile';
+    row.className = 'mod tool-tile' + (app.tech ? ' tech' : '');
     const name = document.createElement('span');
     name.className = 'nm';
     // A drawn icon when the app has one (app.json "image"), the emoji otherwise.
@@ -1897,7 +1939,8 @@ class MiceToolsManager {
   async load(focusBox) {
     const revision = ++this.revision;
     const keepFocus = focusBox && focusBox.contains(document.activeElement);
-    this.state('loading', 'กำลังโหลดเครื่องมือ…');
+    // Only show the loading placeholder on initial empty paint; never wipe rendered cards on refresh (prevents flicker/CLS).
+    if (!this.lastKey) this.state('loading', 'กำลังโหลดเครื่องมือ…');
     try {
       const result = await Mice.Api.get('/api/apps');
       if (revision !== this.revision) return;
@@ -1906,11 +1949,15 @@ class MiceToolsManager {
         throw new Error(result.says || (data && data.error) || 'invalid app registry response');
       // Validate every destination before drawing either list. Malformed is not empty.
       data.apps.forEach(app => this.destination(app));
+      const key = JSON.stringify(data.apps.map(a => [a.id, a.name, a.blurb, a.path, a.image, !!a.tech, !!a.web]));
+      if (key === this.lastKey) return;
+      this.lastKey = key;
       if (!data.apps.length)
         this.state('empty', 'ยังไม่มีเครื่องมือในรายการ เพิ่มเครื่องมือแล้วลองอีกครั้ง');
       else this.boxes().forEach(box => this.render(box, data.apps));
     } catch (error) {
       if (revision !== this.revision) return;
+      this.lastKey = '';
       this.state('error', 'โหลดรายการเครื่องมือไม่ได้ ตรวจว่า Hub ยังทำงานอยู่ แล้วลองอีกครั้ง',
         String(error.message || error) + (window.HUB_BUILT ? ' — hub build ' + window.HUB_BUILT : ''));
     }
@@ -1938,7 +1985,14 @@ class MiceAppsManager {
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
+    const guestAll = document.getElementById('guest-all');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    const show = document.getElementById('show-mode');
+    if (show) show.onchange = () => this.setShowMode(show.checked);
+    const guestUrl = document.getElementById('guest-url');
+    if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
+    this.lastList = null;
   }
   button(text, fn, cls) {
     const b = document.createElement('button');
@@ -1967,11 +2021,13 @@ class MiceAppsManager {
     return row;
   }
   async ask(path, body, good, opts) {
-    this.say.loading('กำลังทำ…');
     const ans = await Mice.Api.post(path, body, opts);
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return ans; }
     this.say.from(ans, good);
-    if (ans.ok) { this.draw(ans.data.list); if (window.miceTools) window.miceTools.load(); }
+    if (ans.ok) {
+      this.draw(ans.data.list);
+      if (path !== '/api/extensions/guest' && window.miceTools) window.miceTools.load();
+    }
     return ans;
   }
   add(folder) {
@@ -1988,7 +2044,7 @@ class MiceAppsManager {
     const open = box.hidden;
     box.hidden = !open;
     document.getElementById('apps-toggle').setAttribute('aria-expanded', String(open));
-    if (open) this.load();      // opening it is the scan for apps not added yet
+    if (open) this.load(true);  // opening it is the scan for apps not added yet
   }
   async check() {
     this.say.loading('กำลังเช็กอัปเดต…');
@@ -2003,8 +2059,26 @@ class MiceAppsManager {
       : 'ทุกแอปเป็นรุ่นล่าสุดแล้ว');
     await this.load();
   }
+  async setShowMode(on) {
+    const ans = await this.ask('/api/extensions/show', {on},
+      on ? 'เปิดโหมดโชว์ลูกค้าแล้ว แอดมินเข้าทาง /admin' : 'ปิดโหมดโชว์ลูกค้าแล้ว');
+    if (!ans.ok) document.getElementById('show-mode').checked = !on;
+  }
+  saveGuest(ids, msg) {
+    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว');
+  }
+  toggleGuest(appId, on) {
+    const d = this.lastList || {};
+    const current = new Set((d.apps || []).filter(x => x.guest).map(x => x.id));
+    if (on) current.add(appId);
+    else current.delete(appId);
+    return this.saveGuest(Array.from(current));
+  }
   draw(d) {
     if (!d) return;
+    this.lastList = d;
+    const show = document.getElementById('show-mode');
+    if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');
     found.replaceChildren(...(d.found || []).map(f =>
       this.row(f.name, 'พร้อมเพิ่ม', f.folder, [this.button('เพิ่ม', () => this.add(f.folder), 'primary')])));
@@ -2015,10 +2089,24 @@ class MiceAppsManager {
     list.replaceChildren(...(d.apps || []).map(a => {
       const p = a.needs ? partners[a.needs] : null;
       const hidden = (d.hidden || []).includes(a.id);
-      let sub = a.shown ? 'แสดงอยู่' : hidden ? 'ถอดออกจากเครื่องนี้แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
+      let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
+      if (a.tech) sub += ' · แสดงเมื่อเปิดรายละเอียดทางเทคนิค';
+      else if (a.shown && a.guest) sub += ' · จอ TV';
       const btns = [];
+      if (a.shown && !a.tech) {
+        const lbl = document.createElement('label');
+        lbl.className = 'mini';
+        lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:8px;white-space:nowrap';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!a.guest;
+        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนจอ TV ผู้ร่วมงาน');
+        cb.onchange = () => this.toggleGuest(a.id, cb.checked);
+        lbl.append(cb, document.createTextNode('จอ TV'));
+        btns.push(lbl);
+      }
       if (hidden) btns.push(this.button('ใส่กลับ', () => this.ask('/api/extensions/restore', {id: a.id}, 'ใส่กลับแล้ว')));
-      else btns.push(this.button('ถอด', () => this.ask('/api/extensions/remove', {id: a.id}, 'ถอดแล้ว')));
+      else btns.push(this.button('ซ่อน', () => this.ask('/api/extensions/remove', {id: a.id}, 'ซ่อนแล้ว')));
       const upId = p ? p.id : (a.added ? a.id : '');
       const up = this.updates && upId ? this.updates[upId] : null;
       if (up && !hidden) {
@@ -2046,8 +2134,9 @@ class MiceAppsManager {
     box.replaceChildren(this.row(msg, '', '', needLogin ? [] : [retry]));
     document.getElementById('apps-found').replaceChildren();
   }
-  async load() {
-    const ans = await Mice.Api.get('/api/extensions');
+  async load(scanFound) {
+    const url = scanFound ? '/api/extensions?found=1' : '/api/extensions';
+    const ans = await Mice.Api.get(url, {timeout: 30000});
     if (!ans.ok) {
       this.say.error('โหลดรายการแอปไม่ได้', ans.tech || ans.says);
       this.drawFailed(ans.status === 401 || ans.status === 403);

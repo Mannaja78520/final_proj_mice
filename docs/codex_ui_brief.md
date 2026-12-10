@@ -5,7 +5,7 @@ Copy everything below the line into Codex. It is written to be pasted whole.
 ---
 
 You are working in `E:\final_proj\mice\code` — the control software for a robot
-rig called Mice: a Python hub (`main_python/`), an ESP32 firmware whose module
+rig called MICE: a Python hub (`main_python/`), an ESP32 firmware whose module
 website is compiled into it (`firmware/`), a pose editor called Nong Studio
 (`nong/main_python_set_nong/`), and a QC suite of 170 checks (`qc/`).
 

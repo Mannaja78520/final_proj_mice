@@ -104,14 +104,14 @@
       } }));
       row.appendChild(h("button", { type: "button", text: "Save as a file", onclick: function () {
         var a = h("a", { href: "data:text/plain;charset=utf-8," + encodeURIComponent(
-          "Mice hub recovery code: " + code + "\r\nUse it once on the login box (Forgot password) " +
+          "MICE hub recovery code: " + code + "\r\nUse it once on the login box (Forgot password) " +
           "to choose a new password.\r\n"), download: "mice-hub-recovery-code.txt" });
         document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
       } }));
       row.appendChild(h("button", { type: "button", text: "Print", onclick: function () {
         var w = window.open("", "_blank");
         if (!w) return;
-        w.document.write("<pre style='font:20px monospace'>Mice hub recovery code\n\n" +
+        w.document.write("<pre style='font:20px monospace'>MICE hub recovery code\n\n" +
                           code + "\n\nUse it once (Forgot password) to choose a new password.</pre>");
         w.document.close(); w.print();
       } }));

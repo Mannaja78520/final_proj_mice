@@ -12,8 +12,8 @@ The one module list: every board once, with every route to it, and the fastest r
 
 ## Files (2)
 
-- `main_python/hub_appass.py`
-- `main_python/hub_modules.py`
+- `main_python/hub_appass.py` - The hub hands each module its group-mates' WiFi passwords (user 2026-09-28).
+- `main_python/hub_modules.py` - One list of modules: every board once, with every route to it, fastest first.
 
 ## Depends on
 

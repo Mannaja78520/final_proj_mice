@@ -1,0 +1,6 @@
+{
+  "photobooth-apoe-page": {
+    "url": "/app/photobooth-apoe/",
+    "ready": "h1"
+  }
+}

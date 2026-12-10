@@ -99,7 +99,8 @@ class AiRulesBuilder:
         drifted: list[str] = []
         for rel_path, expected in self.build_all().items():
             dest = self.repo_root / rel_path
-            if not dest.is_file() or dest.read_bytes() != expected:
+            # git hands out LF on Linux and CRLF on Windows: only the text can drift
+            if not dest.is_file() or dest.read_bytes().splitlines() != expected.splitlines():
                 drifted.append(rel_path)
         return drifted
 

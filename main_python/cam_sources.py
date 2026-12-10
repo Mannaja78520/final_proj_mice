@@ -66,6 +66,7 @@ def load():
         got = {}
     got.setdefault("sources", [])
     got.setdefault("face", [])
+    got.setdefault("turn", {})
     return got
 
 
@@ -169,6 +170,31 @@ def set_face(dev, on):
     return faces
 
 
+def set_turn(dev, deg):
+    """Keep how far this PC turns a camera's picture; a running reader restarts."""
+    if deg != 0 and deg not in cam_relay.TURNS:
+        return False
+    with _lock:
+        data = load()
+        data["turn"].pop(dev, None)
+        if deg:
+            data["turn"][dev] = deg
+        save(data)
+    with cam_relay.CamRelay._all_lock:
+        relay = cam_relay.CamRelay._all.get(dev)
+    if relay is not None:
+        relay.turn = deg
+    return True
+
+
+def _turn_of(dev, got):
+    """Set the saved turn on a reader (a face stream's turn is its parent's)."""
+    relay = got[0]
+    if relay is not None:
+        getattr(relay, "parent", relay).turn = load()["turn"].get(dev, 0)
+    return got
+
+
 # ------------------------------------------------------------ opening one
 def _expand(spec, link):
     run = []
@@ -181,24 +207,24 @@ def _expand(spec, link):
     return run
 
 
-def relay_for(dev, pc_cfg=None):
+def relay_for(dev, pc_cfg=None, stream=""):
     """(relay, why-not) for any camera that is read by the hub itself
     (pc: and cam:). A board (wifi:) is the caller's own path."""
     if dev.startswith("pc:"):
-        return _pc_or_peer(dev, pc_cfg or {})
+        return _pc_or_peer(dev, pc_cfg or {}, stream=stream)
     if dev.startswith("cam:"):
         src = next((s for s in load()["sources"] if s["id"] == dev[4:]), None)
         spec = (config().get("kinds") or {}).get(src["kind"]) if src else None
         if not src or not spec:
             return None, "no camera is added with that name"
-        return UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""
+        return _turn_of(dev, (UrlCamRelay.get(dev, run=_expand(spec, src.get("value", ""))), ""))
     return None, "not a camera the hub reads itself"
 
 
 _claims = {}          # dev -> (when, (mine, owner)): asking the folder every frame is waste
 
 
-def _pc_or_peer(dev, pc_cfg):
+def _pc_or_peer(dev, pc_cfg, stream=""):
     """This PC's webcam, opened by ONE program on the PC (user 2026-11-23).
 
     Whoever asks first owns the camera (peers.claim_camera); a second MICE
@@ -218,12 +244,15 @@ def _pc_or_peer(dev, pc_cfg):
         _claims[dev] = (now, got)
     mine, owner = got
     if mine:
-        return cam_relay.pc_relay(pc_cfg, dev[3:])
+        return _turn_of(dev, cam_relay.pc_relay(pc_cfg, dev[3:], stream=stream))
     spec = (config().get("kinds") or {}).get("link")
     if not spec:
         return None, "another MICE program has this camera open"
     link = owner["url"].rstrip("/") + "/api/dev/cam.stream?dev=" + urllib.parse.quote(dev)
-    return UrlCamRelay.get(dev + "@peer", run=_expand(spec, link)), ""
+    if stream:
+        link += "&stream=" + urllib.parse.quote(stream)
+    key = dev + "@peer" + ((":" + stream) if stream else "")
+    return UrlCamRelay.get(key, run=_expand(spec, link)), ""
 
 
 def is_hub_read(dev):
@@ -235,7 +264,9 @@ def _viewers(dev):
     key = dev[5:] if dev.startswith("wifi:") else dev
     with cam_relay.CamRelay._all_lock:
         r = cam_relay.CamRelay._all.get(key)
-    return r.viewers if r else 0
+    if not r:
+        return 0
+    return r.total_viewers() if hasattr(r, "total_viewers") else r.viewers
 
 
 def listing(boards, pc_names):
@@ -249,7 +280,7 @@ def listing(boards, pc_names):
     def row(dev, name, kind, **more):
         d = {"dev": dev, "name": name, "kind": kind,
              "viewers": _viewers(dev), "face": dev in faces,
-             "live": True, "removable": False}
+             "live": True, "removable": False, "turn": data["turn"].get(dev, 0)}
         d.update(more)
         out.append(d)
 

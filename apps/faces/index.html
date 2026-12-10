@@ -44,6 +44,7 @@ input,select{background:var(--card)}
 .statline.warn{color:var(--warn);background:var(--warn-soft)}
 .statline.err{color:var(--err);background:var(--err-soft)}
 p.warn{color:var(--warn)}
+.visitor .tabbed{display:none}
 #rWords>p.mini{margin-top:var(--sp-3);font-weight:600;color:var(--txt)}
 #rCams>.row,#rMiles>.row,#rPeople>.row{padding:var(--sp-2) 0;
   border-bottom:1px solid var(--line)}
@@ -62,7 +63,7 @@ p.warn{color:var(--warn)}
      network, in main.py. -->
 
 <!-- One section at a time (Mice.Tabs, user 2026-10-23: tabs like Reconize's own). -->
-<div class="tabbed"><nav id="tabs"></nav><div>
+<div class="tabbed staff"><nav id="tabs"></nav><div>
 <div class="card" data-tab="open">
   <h2>Open it</h2>
   <p class="mini" id="whatIs">Reconize runs beside MICE on this PC. It watches the
@@ -204,6 +205,7 @@ async function showVersion(){
 }
 
 function showFrame(where){
+  if (Mice.Visitor.on()) return Mice.Stage.show(where, "Reconize");
   const frame = document.getElementById("reconFrame");
   if (frame.src === "about:blank") frame.src = where;
   document.getElementById("frameCard").hidden = false;

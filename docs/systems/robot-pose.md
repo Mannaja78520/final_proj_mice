@@ -11,22 +11,22 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 ## Files (17)
 
 - `config/robot_pose.json`
-- `tools/robot_pose/__init__.py`
-- `tools/robot_pose/__main__.py`
-- `tools/robot_pose/bench.py`
-- `tools/robot_pose/calibrate.py`
-- `tools/robot_pose/camera.py`
-- `tools/robot_pose/check.py`
-- `tools/robot_pose/compare.py`
-- `tools/robot_pose/detect.py`
-- `tools/robot_pose/fit.py`
-- `tools/robot_pose/keypoints.py`
-- `tools/robot_pose/lab_labels.py`
-- `tools/robot_pose/render_meshes.py`
-- `tools/robot_pose/render_mujoco.py`
-- `tools/robot_pose/render_scene.py`
-- `tools/robot_pose/solver.py`
-- `tools/robot_pose/synth.py`
+- `tools/robot_pose/__init__.py` - Nong's own skeleton from a camera (A52-3): keypoints, fit, compare, calibrate.
+- `tools/robot_pose/__main__.py` - nong's skeleton from a camera (A52-3). Results go to .local (git-ignored).
+- `tools/robot_pose/bench.py` - The synthetic accuracy table in docs/experiments/2026-10-28_robot_pose.md.
+- `tools/robot_pose/calibrate.py` - Auto-calibration SUGGESTIONS from frames whose command is known.  [Calibrator]
+- `tools/robot_pose/camera.py` - A pinhole camera in Studio's frame (mm, Y up), OpenCV image axes (x right, y down).  [Camera]
+- `tools/robot_pose/check.py` - One filmed move -> is every joint where the file said? (A52-3)  [VideoCheck]
+- `tools/robot_pose/compare.py` - Seen against commanded: per joint error, servo lag, stuck joints, a verdict.  [MoveCheck]
+- `tools/robot_pose/detect.py` - 2D keypoints from a video with a YOLO pose model trained on nong (optional).  [YoloKeypoints]
+- `tools/robot_pose/fit.py` - From 2D keypoints to nong's joint angles, the camera, and which way it faces.  [Fit, PoseFitter]
+- `tools/robot_pose/keypoints.py` - Where nong's keypoints are, in 3D, for any pose of any rig.  [RobotKeypoints]
+- `tools/robot_pose/lab_labels.py` - Conservative labels from independently annotated, observed command holds.  [LabFrameLabels]
+- `tools/robot_pose/render_meshes.py` - Private CAD appearance attached to the shared rig, without changing its joints.  [CadAppearance]
+- `tools/robot_pose/render_mujoco.py` - Render synth/views.jsonl as textured, lit YOLO-pose images with depth labels.  [MujocoPoseRenderer]
+- `tools/robot_pose/render_scene.py` - Static MuJoCo geometry from Studio's NongTree; no simulation or GPU tensors.  [RenderScene]
+- `tools/robot_pose/solver.py` - Levenberg-Marquardt with box bounds and a numeric Jacobian (numpy only: the
+- `tools/robot_pose/synth.py` - Labelled training views for free: a random pose seen by a random camera.  [SynthViews]
 
 ## Depends on
 
@@ -37,7 +37,7 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 
 - nothing
 
-## Checks that test it (8)
+## Checks that test it (9)
 
 - `check_face_openvino`
 - `check_qc_parallel`
@@ -47,5 +47,6 @@ nong's own skeleton from a camera (A52-3, user 2026-10-28): keypoints on Studio'
 - `check_stt_openvino`
 - `check_voice_bench`
 - `check_voice_faq_speed`
+- `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_face_openvino check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_stt_openvino check_voice_bench check_voice_faq_speed`
+Run them: `python qc/run_qc.py --no-build check_face_openvino check_qc_parallel check_robot_pose check_robot_pose_lab check_robot_pose_render check_stt_openvino check_voice_bench check_voice_faq_speed check_ways_in`

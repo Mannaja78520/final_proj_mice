@@ -1,0 +1,11 @@
+// Repos on the live board (python tools/handoff.py board). Read by tools/handoff_live.py.
+// Split apps (config/split_apps.json) and friend apps (config/install.json friendApps) join by themselves.
+// Any other repo: python tools/handoff.py board add owner/name   (hide one: board remove owner/name)
+{
+  "main": "Mannaja78520/final_proj_mice",
+  "repos": [
+    "Kittifirst/APOE",
+    "Mannaja78520/Photobooth-APOE"
+  ],
+  "skip": []
+}

@@ -1,0 +1,44 @@
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..96b88a2a 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -2,7 +2,8 @@
+ 
+     python tools/memory.py list                       the index (read this first)
+     python tools/memory.py add <slug> "<one line>" <type> "<body>"   write or replace one fact
+-    python tools/memory.py index                      rebuild MEMORY.md from the files
++    python tools/memory.py search <text>              name: description of each memory matching text
++    python tools/memory.py index                   rebuild MEMORY.md from the files
+     python tools/memory.py check                      validate (QC runs this)
+     python tools/memory.py stale                      paths a memory names that no longer exist
+ 
+@@ -107,6 +108,20 @@ def stale():
+     return out
+ 
+ 
++def search(text):
++    """Case-insensitive hit in a memory's name, description or body, sorted by name."""
++    needle = text.lower()
++    hits = []
++    for p in files():
++        h = parse(p)
++        if not h:
++            continue
++        body = p.read_text(encoding="utf-8")[HEAD.match(p.read_text(encoding="utf-8")).end():]
++        if needle in "\n".join((h[0], h[1], body)).lower():
++            hits.append((h[0], h[1]))
++    return ["%s: %s" % hit for hit in sorted(hits)]
++
++
+ def main(argv):
+     if argv[:1] == ["list"]:
+         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
+@@ -114,6 +129,8 @@ def main(argv):
+         cmd_index()
+     elif argv[:1] == ["add"] and len(argv) == 5:
+         cmd_add(*argv[1:])
++    elif argv[:1] == ["search"] and len(argv) == 2:
++        print("\n".join(search(argv[1])) or "no match")
+     elif argv[:1] == ["check"]:
+         bad = problems()
+         print("\n".join(bad) or "memory ok")

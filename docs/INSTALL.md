@@ -13,7 +13,7 @@ irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.
 เลือกโฟลเดอร์หรือตัวเลือกอื่น: ตั้งตัวแปรก่อนรันคำสั่ง เช่น
 
 ```
-$env:MICE_ROOT = 'D:\Mice'          # โฟลเดอร์ติดตั้ง (ปกติ C:\Mice)
+$env:MICE_ROOT = 'D:\MICE'          # โฟลเดอร์ติดตั้ง (ปกติ C:\MICE)
 $env:MICE_ARGS = '--lang en --no-autostart'
 ```
 
@@ -26,7 +26,7 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | ตรวจเครื่อง | Windows 64 บิต, อินเทอร์เน็ต, พื้นที่ดิสก์ (ประมาณ 15 GB), เขียนโฟลเดอร์ได้ |
 | ดูฮาร์ดแวร์ | CPU, RAM, การ์ดจอ NVIDIA / AMD / Intel / ไม่มี แล้วเลือกให้เองตามตารางข้างล่าง |
 | Git + Python 3.13 | ใช้ winget ถ้ามี ไม่มีก็โหลดตรง (อาจมีหน้าต่างถามสิทธิ์ ให้กดใช่) |
-| โปรแกรม MICE | ลงที่ `<โฟลเดอร์>\mice_system` (git clone; อัปเดตด้วย git pull) |
+| โปรแกรม MICE | ลงที่ `<โฟลเดอร์>\MICE_system` (git clone; อัปเดตด้วย git pull) |
 | Python packages | ใน `.local\venv` จาก `requirements.txt` (ไม่ลง torch ที่ใหญ่และไม่จำเป็น) |
 | Ollama + โมเดลไทย | Ollama แบบ zip ใน `.local\ollama` (ไม่ใช่ตัวถาดของ Windows จึงไม่เปิดเอง) แล้วโหลด `typhoon25-4b` และทดสอบตอบ 1 ครั้ง |
 | โมเดลฟังเสียง | `Thaweewat/whisper-th-medium-ct2`, `medium`, `small` โหลดไว้ก่อน |
@@ -50,7 +50,12 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 | `nvidia` NVIDIA 4 GB ขึ้นไป | `$env:MICE_PROFILE='nvidia'; irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/install.ps1 \| iex` | การ์ดจอ (CUDA) | การ์ดจอ (ลง cuBLAS/cuDNN ให้) | โหมด GPU |
 | `amd` AMD Radeon **(ยังไม่ได้ทดสอบกับเครื่อง AMD จริง)** | `$env:MICE_PROFILE='amd'; irm ... \| iex` | การ์ดจอ (ชุด ROCm ของ Ollama) | CPU | โหมด CPU |
 | `intel-nuc` Intel ไม่มีการ์ดจอแยก (NUC, Core Ultra) | `$env:MICE_PROFILE='intel-nuc'; irm ... \| iex` | CPU (วัดเองว่า iGPU เร็วกว่าไหม) | OpenVINO: วัดว่า iGPU/NPU/CPU แบบไหนเร็วกว่าแล้วใช้เอง | โหมด CPU |
+| `amd-apu` AMD Ryzen การ์ดจอ Radeon ในตัว ไม่มีการ์ดแยก **(ยังไม่ได้ทดสอบกับเครื่อง AMD จริง)** | `$env:MICE_PROFILE='amd-apu'; irm ... \| iex` | CPU (วัดเองว่าการ์ดจอในตัวผ่าน Vulkan เร็วกว่าไหม) | CPU | โหมด CPU |
 | `cpu` อย่างอื่นทั้งหมด | `$env:MICE_PROFILE='cpu'; irm ... \| iex` | CPU | CPU | โหมด CPU |
+
+**CPU กับการ์ดจอแยกกัน (ขอเมื่อ 2026-12-04):** ตัวติดตั้งดู CPU (Intel/AMD, มีการ์ดจอในตัว/NPU ไหม) กับการ์ดจอ (NVIDIA / AMD Radeon / ไม่มี) แยกกัน การ์ดจอเป็นตัวเลือกแบบ ส่วน CPU Intel ที่มีการ์ดจอในตัวหรือ NPU เพิ่ม OpenVINO ซ้อนให้ เช่น Intel + NVIDIA = `nvidia` + OpenVINO, AMD CPU + NVIDIA = `nvidia`, Intel + Radeon = `amd` + OpenVINO, Ryzen ที่มี Radeon ในตัวอย่างเดียว = `amd-apu` ชื่อแบบเดิมใช้ได้เหมือนเดิม ตารางเต็ม: [เลือกแบบเครื่อง](install/choose-your-pc.md) **AMD ยังไม่ได้ทดสอบกับเครื่องจริง**
+
+ทดสอบเครื่องเต็มระบบด้วยคำสั่งเดียว: [docs/FULL_TEST.md](FULL_TEST.md)
 
 (`...` คือ URL เดียวกับคำสั่งแรก) ใช้ `--profile` ก็ได้ผ่าน `MICE_ARGS` และ `--list-profiles` ดูว่าแต่ละแบบลงอะไร ตัวเลือก `auto` = ให้เครื่องเลือกให้ ไม่ถาม
 
@@ -62,6 +67,30 @@ $env:MICE_ARGS = '--lang en --no-autostart'
 
 `main_python/supervisor.py` (ตั้งค่าที่ `config/supervisor.json`) เป็นตัวเปิดฮับ: เปิดกลับให้เองเมื่อฮับหยุด/ค้าง/กินหน่วยความจำเกินกำหนด, รีสตาร์ตตามแผนวันละครั้งตอน 04:30, เก็บบันทึกที่ `.local\logs\hub.log` (หมุนไฟล์ ไม่โตเกิน 5 MB x 8), ลบบันทึกเก่าและไฟล์ชั่วคราวเมื่อดิสก์เหลือน้อย (ไม่แตะโปรเจกต์/ซีเควนซ์/ฐานข้อมูล), และเขียนสถานะที่ `.local\logs\supervisor_status.json` ดูด้วย `python main_python\supervisor.py --status` หยุดด้วยทางลัด "MICE stop"
 ถ้าจะให้เปิดเองหลังไฟดับ ต้องตั้ง Windows ให้เข้าสู่ระบบอัตโนมัติด้วย (netplwiz) และตั้ง BIOS ให้เปิดเองเมื่อไฟมา
+
+### ลบทั้งหมดด้วยคำสั่งเดียว (ขอเมื่อ 2026-12-03)
+
+```
+irm https://raw.githubusercontent.com/Mannaja78520/final_proj_mice/main/uninstall.ps1 | iex
+```
+
+หรือดับเบิลคลิก `Uninstall MICE.bat` ในโฟลเดอร์ติดตั้ง มันแสดงรายการก่อนแล้วให้พิมพ์ `YES` (ลบ MICE) หรือ `ALL` (ลบ Git, Python, Visual C++ ที่ตัวติดตั้งเป็นคนลงด้วย) กด Enter เฉยๆ คือยกเลิก
+
+มันรู้เองว่าต้องลบอะไร ไม่มีรายชื่อเขียนตายตัว:
+
+1. ตัวติดตั้ง **จดทุกอย่างที่มันสร้าง** ไว้ที่ `%LOCALAPPDATA%\MICE\install_manifest.jsonl` (อยู่นอกโฟลเดอร์ติดตั้ง จึงยังใช้ได้แม้มีคนลบ `C:\MICE` ไปเองแล้ว) ของที่มีอยู่ก่อนไม่ถูกจด จึงไม่ถูกลบ
+2. ตอนลบมัน **ค้นเครื่องเองอีกรอบ**: โปรแกรมที่เปิดอยู่ งานเปิดเครื่องอัตโนมัติ ทางลัด กฎไฟร์วอลล์ และ PATH ที่ชี้เข้าโฟลเดอร์นั้น
+3. ลบเสร็จแล้ว **ตรวจซ้ำ** และบอกชื่อสิ่งที่ยังเหลือ (ถ้ามี)
+
+ก่อนลบมันคัดลอกงานของคุณ (โชว์ การตั้งค่า รูป ฐานข้อมูลใบหน้า) ไปที่ `Documents\MICE-backup-<วันเวลา>` ถ้าคัดลอกไม่ครบจะไม่ลบอะไรเลย ค่าไม่ให้เครื่องหลับถูกตั้งกลับเป็นค่าเดิม มันไม่ยอมลบไดรฟ์ทั้งลูก โฟลเดอร์ของผู้ใช้ หรือโฟลเดอร์ที่ใช้พัฒนาโค้ด
+
+ตั้งก่อนรันคำสั่ง: `$env:MICE_DRY='1'` ดูรายการอย่างเดียว, `$env:MICE_ROOT='D:\MICE'` ติดตั้งไว้ที่อื่น, `$env:MICE_YES='1'` ไม่ต้องถาม, `$env:MICE_TOOLS='1'` ลบ Git/Python/VC++ ที่เราลงด้วย, `$env:MICE_NO_BACKUP='1'` ไม่ต้องเก็บงาน (หายถาวร)
+
+สิ่งที่อยู่นอกเครื่องต้องลบเอง: กุญแจ SSH ที่วางไว้บน GitHub (ตัวลบเอาไฟล์กุญแจในเครื่องออกให้แล้ว)
+
+### ทดสอบการติดตั้งใน VM (เฉพาะตอนสั่ง)
+
+`python tools/deploy_qc.py run` ลงจริงบน Windows ใหม่ใน VirtualBox ตรวจ แล้วลบ แล้วหาของที่เหลือ ดู [docs/deploy_test.md](deploy_test.md)
 
 ### ยังไม่ได้ทดสอบกับของจริง
 
@@ -86,12 +115,12 @@ hub คือศูนย์กลาง แอปอื่นทั้งหม
 | จากซอร์ส | Python 3.8+ แล้ว `pip install -r requirements.txt` | `python main_python/main.py` หรือ `main_python/run_hub.bat` |
 
 เปิดแล้วไปที่ `http://127.0.0.1:8642/` จะมีลิงก์ WiFi ให้มือถือในวงเดียวกันเปิดได้ด้วย
-แนะนำให้วางโฟลเดอร์ของเรา (`mice_system`, ชื่อเดิม `code`) ไว้ข้าง ๆ โฟลเดอร์แอปอื่น
+แนะนำให้วางโฟลเดอร์ของเรา (`MICE_system`, ชื่อเดิม `code`) ไว้ข้าง ๆ โฟลเดอร์แอปอื่น
 เช่น
 
 ```
-D:\mice\
-  mice_system\        hub + แอปของเรา
+D:\MICE\
+  MICE_system\        hub + แอปของเรา
   Face_Regonize\      (ถ้ามี) แอปจดจำหน้า
   All-Jao-Games\      (ถ้ามี) เกมแจกรางวัล
   photobooth\         (ถ้ามี) ตู้ถ่ายรูป
@@ -130,14 +159,14 @@ hub จะเจอแอปที่อยู่ข้าง ๆ เองโ�
 หลังก๊อปไฟล์เสร็จ ตัวติดตั้งเรียกอย่างใดอย่างหนึ่ง (บนเครื่องเดียวกับ hub ไม่ต้องล็อกอิน)
 
 ```
-python tools/add_app.py "D:\mice\LuckyDraw" --wait
+python tools/add_app.py "D:\MICE\LuckyDraw" --wait
 ```
 
 หรือเครื่องที่ไม่มี Python (PowerShell):
 
 ```
 Invoke-RestMethod -Method Post http://127.0.0.1:8642/api/extensions/add `
-  -ContentType application/json -Body '{"folder":"D:\\mice\\LuckyDraw"}'
+  -ContentType application/json -Body '{"folder":"D:\\MICE\\LuckyDraw"}'
 ```
 
 ถ้า hub ยังไม่เปิด `--wait` จะรอจนเปิด ถ้าใช้ PowerShell ให้เปิด hub ก่อน

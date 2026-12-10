@@ -1,0 +1,62 @@
+{
+  // THE ONE-COMMAND FULL TEST (tools/full_test.py, test.ps1; docs/FULL_TEST.md). Everything a new PC needs to prove itself.
+  // Read by tools/fulltest/runner.py. A new step or limit is an edit here, not in code.
+  "qc": {
+    // the full quality-check suite of this checkout; "changed" = only the files changed since main (nothing on a fresh PC)
+    "full": ["qc/run_qc.py", "--quiet"],
+    "changed": ["qc/run_qc.py", "--changed", "--quiet"],
+    "timeoutSeconds": 5400
+  },
+  "bench": {
+    // every app, every chip pair, same script on every PC; results are copied out of git into the output folder first
+    "folder": "docs/experiments/2026-12-03_nuc",
+    "script": "run_all.py",
+    "timeoutSeconds": 14400,
+    // skip the speed tests while another program uses the graphics chip above this percent (they would measure it, not us)
+    "gpuBusyPercent": 20,
+    "gpuWaitSeconds": 120
+  },
+  "pack": {
+    // the secret face test pack is passed in (--zip, MICE_FACETEST_ZIP, or the file window); never in git.
+    // known = hashes (start and end of the sha256) of packs we have seen, so the report can say "the known pack"
+    "env": "MICE_FACETEST_ZIP",
+    "known": [ { "name": "mice_nuc_all 2026-12-03", "prefix": "1f97b994", "suffix": "39f6" } ]
+  },
+  "videos": {
+    // a few event videos from the public Drive folder (about 200 GB in all: never all of it); the machine downloads them
+    "folderUrl": "https://drive.google.com/drive/folders/1O03WJcJaljKYrsSUuzql8h9v9gdv7nkL",
+    "folders": ["cam01", "cam02"],
+    "perFolder": 2,
+    "extensions": [".mkv", ".mp4"],
+    "frameEvery": 10,
+    "framesPerVideo": 120,
+    // Face scoring of the video pictures: empty until the pack's facetest.py has a command for it
+    // (the NUC did it by hand, docs/experiments/experiment-records.md 2026-12-04). Words {py} {facetest} {reconize} {frames} {out}.
+    "faceCommand": []
+  },
+  "progress": {
+    // The percent shown while the test runs (console + <results>/PROGRESS.txt + progress.json). Weights are GUESSED minutes per
+    // step, not equal steps; the time left is scaled by how fast the finished steps really were. 0 = left out. A step
+    // that is left out (no zip, --qc none ...) is taken out of the total at once, so the percent never waits for it.
+    "weights": { "hardware": 1, "qc": 30, "facepack": 3, "videos": 15, "speed": 60 },
+    // added to "speed" when the face pairs run too (they are most of the time: one run of the pictures per chip pair)
+    "facePairsMinutes": 120,
+    "names": { "hardware": "reading this PC", "qc": "quality checks", "facepack": "face test pack", "videos": "event videos", "speed": "speed tests (every app, every chip)" },
+    "pollSeconds": 15,
+    // a line on the console at least this often (and at every step change); the files are written at every poll
+    "printSeconds": 300,
+    "speedRatioLimits": [0.5, 3.0],
+    // how to read each step's own log: QC prints "running N checks on ... workers" once and one "[area] title" line per finished check;
+    // run_all prints "PROGRESS done/total" after each part. QC's full log is qc/last_run.log of the checkout (--quiet hides it from the screen).
+    "probes": {
+      "qc": { "log": "qc/last_run.log", "root": "code", "total": "running (\\d+) checks on \\d+ workers, (\\d+) browser checks on \\d+, (\\d+) on their own",
+              "tick": "^(?:\\x1b\\[[0-9;]*m)*\\[[^\\]\\x1b]+\\](?:\\x1b\\[[0-9;]*m)* \\S" },
+      "speed": { "log": "speed.log", "root": "out", "ratio": "PROGRESS (\\d+)/(\\d+)" }
+    }
+  },
+  "friend": {
+    // where Reconize sits next to MICE_system, and its python
+    "folderNames": ["Face_Regonize"],
+    "backend": "backend"
+  }
+}

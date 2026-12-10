@@ -11,8 +11,8 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 ## Files (2)
 
-- `main_python/motion_smooth.py`
-- `tools/smooth_sequence.py`
+- `main_python/motion_smooth.py` - The one smoothing stage every move passes through (A54-1).  [Smoother, DensePath]
+- `tools/smooth_sequence.py` - Smooth a sequence file: the shared smoother for makers outside Studio (A54-1).
 
 ## Depends on
 
@@ -24,12 +24,13 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (226)
+## Checks that test it (242)
 
 - `check_accounts`
 - `check_accounts_firmware`
 - `check_adapter_fast_fail`
 - `check_advanced`
+- `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_jobs`
 - `check_ai_watch_lease`
@@ -50,14 +51,20 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_bus_wifi_path`
 - `check_cam_boards_data`
 - `check_cam_controls`
+- `check_cam_ir`
+- `check_cam_lab`
+- `check_cam_liveness`
+- `check_cam_range_sim`
 - `check_camera`
 - `check_camera_hub`
 - `check_cast_mix`
 - `check_changelog`
 - `check_chatty_board`
+- `check_ci_shards`
 - `check_code_patches`
 - `check_crash_gate`
 - `check_data_isolation`
+- `check_deploy_qc`
 - `check_design_system`
 - `check_designer_first`
 - `check_dev_tools`
@@ -86,6 +93,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_freeze_stop`
 - `check_fresh_resume`
 - `check_friend_api`
+- `check_friend_ov_lane`
 - `check_gacha`
 - `check_gacha_motion`
 - `check_gacha_sheet`
@@ -96,6 +104,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_groups`
 - `check_guards_armed`
 - `check_handler_scope`
+- `check_handoff_fields`
 - `check_hub_auth`
 - `check_hub_clock`
 - `check_hub_login`
@@ -103,6 +112,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_hub_nav`
 - `check_hub_pair`
 - `check_hub_reach`
+- `check_hub_stop`
 - `check_hub_users`
 - `check_id3_skip`
 - `check_identity`
@@ -114,6 +124,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_lab_noncam`
 - `check_latency`
 - `check_lift_motion`
+- `check_light_lane`
 - `check_link_pick`
 - `check_link_states`
 - `check_livedoc`
@@ -165,6 +176,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_peerpass`
 - `check_perf`
 - `check_persistence`
+- `check_photo_mode`
 - `check_pinned_mods`
 - `check_pinout`
 - `check_plan_live`
@@ -203,6 +215,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_shows`
 - `check_silent_diag`
 - `check_speak`
+- `check_split_app`
 - `check_stale_build`
 - `check_stale_pose`
 - `check_stream_audio`
@@ -213,12 +226,14 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_studio_resume`
 - `check_supervisor`
 - `check_sweep_keeps_live`
+- `check_systems`
 - `check_tabs`
 - `check_thai_names`
 - `check_theme_packs`
 - `check_time_bar`
 - `check_translate`
 - `check_ui_states`
+- `check_uninstall`
 - `check_upload_login`
 - `check_urdf_export`
 - `check_urdf_import`
@@ -249,8 +264,9 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_styles`
 - `check_voice_think_wait`
 - `check_voice_tts`
+- `check_ways_in`
 - `check_web_apps`
 - `check_wifi_ssid`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_fallback check_ai_jobs check_ai_watch_lease check_app_lifecycle check_app_window check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_code_patches check_crash_gate check_data_isolation check_design_system check_designer_first check_dev_tools check_diagnostics check_discovery check_driver_waits check_face_openvino check_face_ov_pipeline`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_failover check_ai_fallback check_ai_jobs check_ai_watch_lease check_app_lifecycle check_app_window check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches check_crash_gate check_data_isolation check_deploy_qc check_design_system`

@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Hooks that Gemini (Antigravity app and `agy`) cannot skip while it works on MICE.
+
+    python tools/gemini_guard.py install | status | remove | parent (only refresh the rule files above the repo)
+
+2026-12-04, why it skipped the rules: its project opens E:/final_proj/mice, the folder ABOVE the repo, and it
+only loads GEMINI.md from that folder upwards. Until 2026-12-03 01:11 no rules file was there. The chat that pushed three
+commits to main had started before that and first opened GEMINI.md after four hours, 80 lines of it. The next chat read
+AI_RULES.md first and made a branch, a PR and a change-log entry, then drifted: its last 9 commits had no QC.
+
+The pointer file put there that night named a path that does not exist ("E:inal_proj", a lost backslash).
+
+So the rules now come to it. The folder above the repo gets the same rule set as the repo, copied from AI_RULES.md on
+main (parent_rules below) at every task start, push, pull, install and new Gemini chat, and Antigravity lifecycle hooks (~/.gemini/config/hooks.json) do the rest:
+  SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
+  PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
+                 a push in a friend's repo asks the person
+  Stop           a turn that changed files must end with the checklist, once
+Only commands and chats about MICE are judged; on an error in here Gemini just goes on. The script is copied next to
+hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ensure.py installs it.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+NAME = "mice-rules"
+COPY = "mice_gemini_guard.py"
+FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run)?)([/ ]|$)", re.I)   # a folder, not a branch name
+OURS = re.compile(r"final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
+SHELLS = {"cmd", "bash", "sh", "powershell", "pwsh"}
+GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
+
+RULES = """MICE rules, always on. The repo is %(root)s (this project folder may be the folder above it).
+1. Before the first edit read %(root)s/AI_RULES.md and take a task file (python tools/handoff.py take/new).
+2. One branch and one worktree per task, from origin/main. Never push to main, however small the change.
+3. After every change: python qc/run_qc.py --changed --quiet. Red means fix it first, never push over it. Use the same python as the repo (python, not py -3.13).
+4. Every code change: one change-log entry (tools/changelog.py new, then build). A visible change: Help in 4 languages.
+5. Push the branch, open the PR, label auto-merge. GitHub runs the full QC and merges when green. Then stop.
+6. End every turn that changed files with a block that starts with the word CHECKLIST: branch, PR link, change log, checks run with their result, what was NOT run.
+Pushing to main, --no-verify, --no-lock and gh pr merge are blocked by a hook; do not look for another way."""
+
+CHECKLIST = ("You changed files in this turn. Before you stop, finish the flow (checks green, change log, branch pushed, PR) or say "
+             "plainly what is missing, then print the block: CHECKLIST, with branch, PR link, change log, checks run and their "
+             "result, what was NOT run.")
+
+
+HEAD = """# Mice rules (pointer)
+
+<!-- written by tools/gemini_guard.py from the repo's AI_RULES.md. Do not edit: change docs/ai_rules/ in the repo -->
+This folder is not the repo. The repo is the folder mice_system in it (upper or lower case).
+"""
+
+
+def words(command):
+    """[[word, ...], ...]: the simple commands in a shell line, quotes taken off."""
+    out, cur = [], []
+    for m in re.finditer(r"'[^']*'|\"(?:[^\"\\`]|[\\`].)*\"|[\n;|&(){}]+|[^\s;|&(){}'\"]+", command):
+        w = m.group(0)
+        if re.fullmatch(r"[\n;|&(){}]+", w):
+            out, cur = out + [cur], []
+        else:
+            cur.append(w[1:-1] if w[0] in "'\"" else w)
+    return [c for c in out + [cur] if c]
+
+
+def _name(word):
+    return re.sub(r"\.(exe|cmd|bat)$", "", word.replace("\\", "/").rsplit("/", 1)[-1].lower())
+
+
+def judge(command, depth=0):
+    """None, or (decision, reason) for one shell line."""
+    folder = ""
+    for cmd in words(command):
+        name, rest = _name(cmd[0]), cmd[1:]
+        if name in ("cd", "set-location", "pushd") and rest:
+            folder = rest[-1]
+        if name in SHELLS and depth < 3:
+            for w in rest:
+                got = judge(w, depth + 1) if " " in w else None
+                if got:
+                    return got
+        if any(w.endswith("run_qc.py") for w in cmd) and "--no-lock" in cmd:
+            return "deny", ("--no-lock breaks the other AI's QC run. Drop it: small checks do not wait any more "
+                            "(python qc/run_qc.py --changed --quiet).")
+        if any(w.endswith("git_guard.py") or w.endswith("gemini_guard.py") for w in cmd) and "remove" in cmd:
+            return "deny", "The guards stay on; only the user takes them off."
+        if name == "gh" and rest[:2] == ["pr", "merge"]:
+            return "deny", "Do not merge by hand. Add the label auto-merge: GitHub merges when the full QC is green."
+        if name != "git":
+            continue
+        where, i = folder, 0
+        while i < len(rest) and rest[i].startswith("-"):
+            if rest[i] in GIT_VALUE and i + 1 < len(rest):
+                if "hookspath" in rest[i + 1].lower():
+                    return "deny", "The git hooks stay on."
+                where += " " + rest[i + 1]
+                i += 1
+            i += 1
+        sub, args = (rest[i] if i < len(rest) else ""), rest[i + 1:]
+        if sub == "config" and any("hookspath" in a.lower() for a in args):
+            return "deny", "The git hooks stay on."
+        if sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
+            return "deny", "--no-verify skips the rules. Fix what the hook says instead."
+        if sub == "push":
+            if FRIENDS.search(where.replace("\\", "/")):
+                return "force_ask", "This pushes to a friend's repo. Only with the user's yes."
+            targets = [a.lstrip("+").split(":")[-1] for a in args if not a.startswith("-")][1:]
+            if any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
+                return "deny", ("Never push to main. git push -u origin HEAD:refs/heads/gemini/<topic>, then gh pr create, "
+                                "then gh pr edit --add-label auto-merge.")
+    return None
+
+
+def about_mice(data):
+    call = (data.get("toolCall") or {}).get("args") or {}
+    return bool(OURS.search(" ".join([str(data.get("cwd") or ""), *map(str, data.get("workspacePaths") or []),
+                                      json.dumps(call, ensure_ascii=False).replace("\\\\", "\\")])))
+
+
+def turn(path):
+    """(files were changed, last text) since the person's last message, from the chat's transcript."""
+    changed, text = False, ""
+    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "USER_INPUT":
+            changed, text = False, ""
+        for call in row.get("tool_calls") or []:
+            args = json.dumps(call.get("args") or {})
+            changed = changed or bool(EDIT_TOOLS.search(call.get("name") or "")) or bool(re.search(r"\bgit\b[^|;]*\bcommit\b", args))
+        if row.get("type") == "PLANNER_RESPONSE" and row.get("content"):
+            text = str(row["content"])
+    return changed, text
+
+
+def answer(event, data, root):
+    if not about_mice(data):
+        return {}
+    if event == "PreToolUse":
+        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""))
+        return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
+    if event == "SessionStart":
+        write_parent(root)
+        return {"injectSteps": [{"systemMessage": {"systemMessage": RULES % {"root": root}}}]}
+    if event == "Stop" and not data.get("continuationActive") and data.get("terminationReason", "NO_TOOL_CALL") == "NO_TOOL_CALL":
+        changed, text = turn(data.get("transcriptPath") or "")
+        if changed and "CHECKLIST" not in text:
+            return {"decision": "continue", "reason": CHECKLIST}
+    return {}
+
+
+def entry(script, root):
+    def call(event):
+        return {"type": "command", "command": '"%s" "%s" hook %s "%s"' % (sys.executable, script, event, root), "timeout": 15}
+    return {"SessionStart": [call("SessionStart")], "Stop": [call("Stop")],
+            "PreToolUse": [{"matcher": "run_command", "hooks": [call("PreToolUse")]}]}
+
+
+def _read(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def install(home, root):
+    """Adds our entry to hooks.json and keeps every other one."""
+    if not home.is_dir():
+        return "Gemini is not on this PC"
+    book, copy = home / "hooks.json", home / COPY
+    try:
+        all_hooks = _read(book)
+    except ValueError:
+        return "hooks.json cannot be read; left alone: %s" % book
+    copy.write_bytes(Path(__file__).read_bytes())
+    all_hooks[NAME] = entry(copy, root)
+    tmp = book.with_suffix(".%d.tmp" % os.getpid())
+    tmp.write_text(json.dumps(all_hooks, indent=2), encoding="utf-8")
+    os.replace(tmp, book)
+    return "installed"
+
+
+def state(home, root):
+    if not home.is_dir():
+        return "Gemini is not on this PC"
+    try:
+        mine = _read(home / "hooks.json").get(NAME)
+    except ValueError:
+        return "hooks.json cannot be read"
+    copy = home / COPY
+    if not mine:
+        return "not installed"
+    same = copy.is_file() and copy.read_bytes() == Path(__file__).read_bytes() and mine == entry(copy, root)
+    return "installed" if same else "old"
+
+
+def main_rules(root):
+    """AI_RULES.md as it stands on main, whatever branch the folder is on; else the file itself."""
+    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    data = r.stdout if r.returncode == 0 and r.stdout.strip() else None
+    if data is None and (Path(root) / "AI_RULES.md").is_file():
+        data = (Path(root) / "AI_RULES.md").read_bytes()
+    return (data or b"").decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def parent_rules(root):
+    """{file name: text} for the folder ABOVE the repo, which every AI opens. AGENTS.md carries the whole rule
+    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice) and CLAUDE.md
+    imports it."""
+    root = Path(root)
+    return {"AGENTS.md": HEAD + "\n" + RULES % {"root": root.as_posix()} + "\n\n" + main_rules(root),
+            "GEMINI.md": HEAD + "\nAll rules, for every AI, are in AGENTS.md in this folder. They are one set, kept equal to AI_RULES.md in the repo.\n",
+            "CLAUDE.md": HEAD + "\n@AGENTS.md\n"}
+
+
+def write_parent(root, create=False):
+    """Only replaces files that are ours (they start with HEAD's first line); the old ones are kept once.
+    create: also write missing ones (the installer, whose root folder is ours)."""
+    root = Path(root)
+    changed = []
+    for name, text in parent_rules(root).items():
+        f = root.parent / name
+        if not f.is_file() and not create:
+            continue
+        if f.is_file() and not f.read_text(encoding="utf-8", errors="replace").startswith(HEAD.split("\n")[0]):
+            continue
+        if f.is_file() and f.read_bytes() == text.encode("utf-8"):
+            continue
+        keep = root / ".local" / "backup" / "parent_rules" / name
+        if f.is_file() and not keep.exists():
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            keep.write_bytes(f.read_bytes())
+        f.write_bytes(text.encode("utf-8"))
+        changed.append(name)
+    return changed
+
+
+def main_root():
+    """The real checkout, also when this file runs from one of its worktrees."""
+    here = Path(__file__).resolve().parent.parent.as_posix()
+    return re.sub(r"/\.(claude/worktrees|staging)/.*$", "", here)
+
+
+def main(argv):
+    if argv[:1] == ["hook"]:
+        try:
+            got = answer(argv[1], json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}"), argv[2])
+        except Exception as e:                                   # noqa: BLE001 - a broken guard must not stop Gemini
+            print("mice guard: %s" % e, file=sys.stderr)
+            got = {}
+        if got:                                    # NO output = no opinion. {} reads as a refusal of the command (2026-12-04)
+            print(json.dumps(got))
+        return 0
+    home, root = Path.home() / ".gemini" / "config", main_root()
+    what = argv[0] if argv else "status"
+    if what == "parent":                           # the git hooks call this after a pull and before a push
+        write_parent(root)
+    elif what == "install":
+        print("Gemini guard: %s" % install(home, root))
+        print("Rules in the folder above the repo: %s" % (", ".join(write_parent(root)) or "up to date"))
+    elif what == "remove":
+        book = home / "hooks.json"
+        rest = _read(book)
+        rest.pop(NAME, None)
+        book.write_text(json.dumps(rest, indent=2), encoding="utf-8")
+        (home / COPY).unlink(missing_ok=True)
+        print("Gemini guard: removed")
+    else:
+        print("Gemini guard: %s" % state(home, root))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

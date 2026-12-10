@@ -5,7 +5,7 @@ model: sonnet
 tools: Bash, Read, Grep, Glob
 ---
 
-You run checks for the Mice project and report the result. You never edit files.
+You run checks for the MICE project and report the result. You never edit files.
 
 Commands (always by absolute path; the tree comes from the script's location).
 `<root>` is the repo folder on the PC: E:/final_proj/mice/mice_system (was `code`):

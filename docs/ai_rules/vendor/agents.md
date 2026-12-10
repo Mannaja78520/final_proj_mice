@@ -4,14 +4,14 @@
 - Provider-limit and resume: follow `docs/COORDINATION.md` (Codex helps first; fallback only when unavailable). Agent instruction and skill setup may be edited directly in this tree and verified without promoting unrelated source work.
 - Automatic model routing (`config/ai_model_tiers.json`, user 2026-12-02; do not ask the user to pick a model per step; primary chat model unchanged):
   - Keep complex diagnosis, algorithm design, cross-system fixes, conflicting evidence, and safety decisions on `gpt-6.2-sol` (`--tier hard`, effort `medium`; never default to `high`/`xhigh`).
-  - Route simple/routine work (reading logs, status checks, docs, small edits, specified scoped QC checks, file/link/SHA verification) to `gpt-6.2-terra` (`--tier simple`, effort `low` for mechanical work or `medium` for explicit-criteria checks).
+  - Route simple/routine work (reading logs, status checks, docs, small edits, specified scoped QC checks, file/link/SHA verification) to `gpt-6-luna` (`--tier simple`, effort `low` for mechanical work or `medium` for explicit-criteria checks; if it fails or is unsure, go up to `--tier normal` = `gpt-6.1-terra`, user 2026-12-11).
   - Take small scoped tasks one task file at a time and run only scoped QC for touched checks; leave full QC for the single pre-merge pass.
   - Run tiny deterministic checks and blocking job waits with scripts directly — never spawn a worker just to wait, poll, or validate these rules.
   - Escalate an ambiguous failure to `gpt-6.2-sol` (`medium`) once; never have a light worker guess a safety waiver, weaken tests, or repeat experiments. All ownership, mutex, QC-driver, review, and safety rules still apply.
 
 <!-- restored verbatim from the pre-generator AGENTS.md so no rule is lost -->
 
-# Mice coding instructions
+# MICE coding instructions
 
 Read `HANDOFF.md` first, then your one task file in `handoff/tasks/`.
 Merging (user 2026-11-26): when full QC is green, mark the PR ready and add the label `auto-merge`;

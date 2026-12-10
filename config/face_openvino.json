@@ -58,5 +58,16 @@
         ]
       }
     }
+  },
+  // Opt-in live-lane wiring for the friend's Face_Regonize engine (apps/faces/friend_ov_lane.py).
+  // OFF by default: when disabled and no FACE_OV_LIVE_MODE / FACE_OV_PIPELINE / FACE_OV_LIVE_POOL
+  // env is set, the friend's engine runs its main path unchanged.
+  // mode: "off" | "pool" (primary live app + second OpenVINO lane) | "pipeline" (StagedPipeline).
+  "liveLane": {
+    "enabled": false,
+    "mode": "off",
+    "secondLane": {"det": "GPU.0", "rec": "NPU"},
+    "pipelineCameras": 16,
+    "pipelineTimeoutMs": 5000
   }
 }

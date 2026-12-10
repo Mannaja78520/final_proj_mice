@@ -5,17 +5,29 @@
 <title>AI work — MICE</title>
 <link rel="stylesheet" href="/mice.css">
 <style>
+  /* Design pass (trial, user 2026-12-10): state is read at a glance from the
+     card's left bar and a soft pill, not by colour of a word alone. Page-only
+     CSS on theme tokens, so every theme and dark mode follow. */
   .task-list { display: grid; gap: 12px; }
-  .task-list .card { margin: 0; min-width: 0; overflow-wrap: break-word; overflow-wrap: anywhere; }
-  .task-line h2 { margin: 0 12px 0 0; }
-  .task-line { display: flex; flex-wrap: wrap; align-items: baseline; }
-  .task-line > * { margin-inline-end: 12px; }
+  .task-list .card { margin: 0; min-width: 0; overflow-wrap: break-word; overflow-wrap: anywhere;
+    border-left: 4px solid var(--line); padding: 14px 18px; }
+  .task-list .card[data-state="working"] { border-left-color: var(--acc); }
+  .task-list .card[data-state="done"] { border-left-color: var(--ok); }
+  .task-list .card[data-state="blocked"] { border-left-color: var(--warn); }
+  .task-list .card[data-state="stale"] { border-left-color: var(--mut); opacity: .8; }
+  .task-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .task-line h2 { margin: 0; font-size: 16px; }
+  .task-line > span[class^="state-"] { font-size: 12px; font-weight: 600; padding: 2px 10px;
+    border-radius: 999px; background: var(--sunk); border: 1px solid currentColor; }
+  .task-line > span.state-stale { color: var(--mut); }
+  .task-line.mini > * + *::before { content: "·"; margin-inline-end: 10px; color: var(--line); }
   .task-list p { margin: 8px 0 0; white-space: pre-wrap; }
+  .task-list p.task-line { margin-top: 4px; }
 </style>
 <body class="page">
 <header class="topbar">
   <h1>AI work</h1>
-  <a class="btn" href="/help#hub">Help</a>
+  <a class="btn" href="/help#ai-status">Help</a>
 </header>
 <main>
   <p id="task-status" class="statline">Loading AI work…</p>

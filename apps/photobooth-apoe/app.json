@@ -1,0 +1,11 @@
+{
+  "name": "Photobooth",
+  "blurb": "ตู้ถ่ายภาพ APOE ถ่ายภาพและรับรูปผ่าน QR",
+  "icon": "📸",
+  "image": "/img/apps/photobooth.webp",
+  "order": 36,
+  "help": "photobooth-apoe",
+  "needs": "photobooth-apoe",
+  // made for visitors: on the play screen (/guest/) until somebody chooses there
+  "play": true
+}

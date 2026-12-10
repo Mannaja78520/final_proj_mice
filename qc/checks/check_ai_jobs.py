@@ -35,7 +35,7 @@ def run(t):
     gpu = ("GPU.0", INTEL_GPU["DeviceName"])
     npu = ("NPU", INTEL_NPU["DeviceName"])
     profiles = hw.load_profiles()
-    expected_tiers = {"nvidia": "gpu", "amd": "gpu-other", "intel-nuc": "igpu", "cpu": "cpu"}
+    expected_tiers = {"nvidia": "gpu", "amd": "gpu-other", "amd-apu": "apu", "intel-nuc": "igpu", "cpu": "cpu"}
     intel = ["openvino==2026.5.0", "openvino-genai==2026.5.0.0", "openvino-tokenizers==2026.5.0.0"]
     cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12"]
     cases = [
@@ -46,6 +46,11 @@ def run(t):
         ("NVIDIA PC", [NVIDIA, INTEL_GPU], "0", [], {"nvidia", "intel"}, "nvidia", cuda),
         ("AMD PC", [{"DeviceName": "AMD Radeon RX 7800 XT", "DeviceClass": "DISPLAY"}],
          "", [], {"amd"}, "amd", []),
+        # the card decides, not the processor's brand (user 2026-12-04): Radeon built-in only = its own kind;
+        # a Radeon built-in beside an NVIDIA card = NVIDIA; Intel built-in beside a Radeon card = AMD
+        ("Ryzen built-in only", [{"DeviceName": "AMD Radeon(TM) 780M Graphics", "DeviceClass": "DISPLAY"}], "", [], {"amd"}, "amd-apu", []),
+        ("AMD processor + NVIDIA", [NVIDIA, {"DeviceName": "AMD Radeon(TM) Graphics", "DeviceClass": "DISPLAY"}], "0", [], {"nvidia", "amd"}, "nvidia", cuda),
+        ("Intel + Radeon card", [INTEL_GPU, {"DeviceName": "AMD Radeon RX 7800 XT", "DeviceClass": "DISPLAY"}], "", [], {"intel", "amd"}, "amd", []),
     ]
     for profile_id, profile in profiles.items():
         t.eq(profile["id"], profile_id, profile_id + ": installer ID")

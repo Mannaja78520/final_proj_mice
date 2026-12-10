@@ -1,6 +1,6 @@
 # Panel review - 2026-08-26 13:04
 
-**Question.** Read docs/a23_brief.md - the brief two competing full-UX redesigns of the Mice hub will both answer. Attack the BRIEF, not the code: what is missing, ambiguous, or unfair between the two designers; what would make the comparison useless; what constraint will hurt a designer needlessly. Answer in at most 15 lines.
+**Question.** Read docs/a23_brief.md - the brief two competing full-UX redesigns of the MICE hub will both answer. Attack the BRIEF, not the code: what is missing, ambiguous, or unfair between the two designers; what would make the comparison useless; what constraint will hurt a designer needlessly. Answer in at most 15 lines.
 
 **Files.** a23_brief.md
 **Cost.** 146094 tokens across 3 models

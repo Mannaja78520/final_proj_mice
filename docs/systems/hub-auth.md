@@ -13,16 +13,16 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - `config/board_logins.json`
 - `config/page_access.json`
 - `config/security_questions.json`
-- `main_python/hub_auth.py`
+- `main_python/hub_auth.py` - Who is allowed to make the hub DO something.  [Auth]
 - `main_python/hub_login.default.json`
-- `main_python/hub_pair.py`
-- `main_python/hub_questions.py`
-- `main_python/hub_recovery.py`
+- `main_python/hub_pair.py` - Pairing two hubs, so ONE login works on every PC in the installation.  [Pending, Pairing]
+- `main_python/hub_questions.py` - Security questions: the optional third way back into the hub (see hub_recovery.py).
+- `main_python/hub_recovery.py` - Getting back into the hub when the password is forgotten.  [Throttle]
 - `main_python/launchers/Reset Hub Password.bat`
-- `qc/checks/check_hub_login.py`
-- `qc/checks/check_hub_login_page.py`
-- `shared/web/mice-password.js`
-- `tools/hub_reset_password.py`
+- `qc/checks/check_hub_login.py` - The hub's shipped login, choosing your own password, and getting back in.  [Clock]
+- `qc/checks/check_hub_login_page.py` - The login dialogs in a real browser: choose your own password, keep the code, forgot password.
+- `shared/web/mice-password.js` - The hub's own-password dialogs: choose a password, keep a recovery code, use one.
+- `tools/hub_reset_password.py` - Reset the hub's factory logins on THIS PC (the double-click "Reset Hub Password").
 
 ## Depends on
 
@@ -33,7 +33,7 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - [hub-resources](hub-resources.md)
 - [hub](hub.md)
 
-## Checks that test it (18)
+## Checks that test it (19)
 
 - `check_accounts`
 - `check_board_login_sync`
@@ -53,5 +53,6 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - `check_stale_build`
 - `check_stream_audio`
 - `check_voice_services`
+- `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_board_login_sync check_guards_armed check_hub_auth check_hub_login check_hub_pair check_hub_reach check_hub_users check_no_data_loss check_one_hub check_onefile check_page_login check_report_button check_rig_presets check_self_update check_stale_build check_stream_audio check_voice_services`
+Run them: `python qc/run_qc.py --no-build check_accounts check_board_login_sync check_guards_armed check_hub_auth check_hub_login check_hub_pair check_hub_reach check_hub_users check_no_data_loss check_one_hub check_onefile check_page_login check_report_button check_rig_presets check_self_update check_stale_build check_stream_audio check_voice_services check_ways_in`

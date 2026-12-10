@@ -40,7 +40,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `firmware/README.md`
 - `firmware/include/README`
 - `firmware/platformio.ini`
-- `firmware/save_fw_patch.py`
+- `firmware/save_fw_patch.py` - Save the current FIRMWARE source as a numbered patch — a preserved snapshot.
 - `firmware/src/core/AudioPlayer.cpp`
 - `firmware/src/core/AudioPlayer.h`
 - `firmware/src/core/AudioStream.cpp`
@@ -103,7 +103,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `firmware/test/esp32_sketches/test_wifi.cpp`
 - `firmware/test/esp32_sketches/test_wifi_scan_24.cpp`
 - `firmware/test/test_logic/test_main.cpp`
-- `firmware/tools/gen_tables.py`
+- `firmware/tools/gen_tables.py` - Turn the config/*.json registries and the master web page into C++ headers  [SDStore]
 - `firmware/tools/usb-console.html`
 
 ## Depends on
@@ -120,7 +120,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - [fw-cam](fw-cam.md)
 - [bench](bench.md)
 
-## Checks that test it (84)
+## Checks that test it (85)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -147,6 +147,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `check_design_system`
 - `check_dev_tools`
 - `check_docs`
+- `check_extensions`
 - `check_firmware_build`
 - `check_flash`
 - `check_gacha_motion`
@@ -207,4 +208,4 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `check_wifi_resilience`
 - `check_wifi_ssid`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_amp_kind check_amp_wiring check_audio_nong check_board_auth check_board_password check_boot_noise check_brownout_guard check_build_split check_bus_flash check_bus_nonblocking check_bus_path_cmd check_bus_scale check_bus_topology check_bus_wifi_path check_calibration check_cam_boards_data check_cam_controls check_camera check_cast_mix check_contracts check_design_system check_dev_tools check_docs check_firmware_build check_flash check_gacha_motion check_gacha_ui check_groups check_guards_armed check_history check_hub_api check_hub_users check_id3_skip check_joint_fields check_joint_select check_latency check_lift_motion check_line_protocol`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_amp_kind check_amp_wiring check_audio_nong check_board_auth check_board_password check_boot_noise check_brownout_guard check_build_split check_bus_flash check_bus_nonblocking check_bus_path_cmd check_bus_scale check_bus_topology check_bus_wifi_path check_calibration check_cam_boards_data check_cam_controls check_camera check_cast_mix check_contracts check_design_system check_dev_tools check_docs check_extensions check_firmware_build check_flash check_gacha_motion check_gacha_ui check_groups check_guards_armed check_history check_hub_api check_hub_users check_id3_skip check_joint_fields check_joint_select check_latency check_lift_motion`

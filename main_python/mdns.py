@@ -125,7 +125,7 @@ class Responder:
     kept answering with the old address would be worse than none at all.
     """
 
-    def __init__(self, name, ip_of, fallback=""):
+    def __init__(self, name, ip_of, fallback="", alias=""):
         self.name = name.lower().rstrip(".")
         if not self.name.endswith(".local"):
             self.name += ".local"
@@ -134,6 +134,9 @@ class Responder:
         # use it belongs here, because only this thread sees the packets that
         # prove a clash. Empty means never retreat - a name nobody shares.
         self.wanted = self.name
+        self.alias = alias.lower().rstrip(".")
+        self.interface = ""
+        self._interface_checked = 0.0
         self.fallback = (fallback or "").lower().rstrip(".")
         if self.fallback and not self.fallback.endswith(".local"):
             self.fallback += ".local"
@@ -205,6 +208,36 @@ class Responder:
             s.close()
         return ""
 
+    def names(self):
+        return (self.name, self.alias) if self.alias and self.name == self.wanted else (self.name,)
+
+    @staticmethod
+    def _pin_interface(sock, address):
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(address))
+
+    def _refresh_interface(self):
+        now = time.monotonic()
+        if now - self._interface_checked < 5:
+            return
+        self._interface_checked = now
+        here = self.ip_of()
+        if here == self.interface or here.startswith("127."):
+            return
+        group = socket.inet_aton(GROUP)
+        new = socket.inet_aton(here)
+        try:
+            self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, group + new)
+            self._pin_interface(self.sock, here)
+        except OSError:
+            return
+        old = socket.inet_aton(self.interface or "0.0.0.0")
+        try:
+            self.sock.setsockopt(socket.IPPROTO_IP, socket.IP_DROP_MEMBERSHIP, group + old)
+        except OSError:
+            pass
+        self.interface = here
+        self.announce()
+
     def start(self):
         """Begin answering. Never raises: no name is a nuisance, not a failure."""
         try:
@@ -226,10 +259,10 @@ class Responder:
                          socket.inet_aton(GROUP) +
                          socket.inet_aton(here or "0.0.0.0"))
             if here:
-                s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF,
-                             socket.inet_aton(here))
+                self._pin_interface(s, here)
             s.settimeout(1.0)
             self.sock = s
+            self.interface = here
         except OSError as e:
             # Something else already holds 5353 - Bonjour on Windows, avahi on
             # Linux. That is not an error worth stopping the hub for: the QR
@@ -246,13 +279,16 @@ class Responder:
         if not self.sock:
             return False          # never started, or already closed
         try:
-            self.sock.sendto(answer(self.name, self.ip_of()), (GROUP, PORT))
+            ip = self.ip_of()
+            for name in self.names():
+                self.sock.sendto(answer(name, ip), (GROUP, PORT))
             return True
         except OSError:
             return False
 
     def _serve(self):
         while not self.stop.is_set():
+            self._refresh_interface()
             try:
                 data, addr = self.sock.recvfrom(2048)
             except socket.timeout:
@@ -278,24 +314,27 @@ class Responder:
                     self._clash(addr[0])
                 continue
 
-            if self.name not in questions(data):
-                continue
-            pkt = answer(self.name, self.ip_of())
-            # STRAIGHT BACK first. The unicast reply is the one that reaches
-            # the device that asked; the multicast copy is a courtesy to
-            # everything else listening. Sending the courtesy first meant that
-            # on a network where multicast fails - which is the case this whole
-            # feature exists for - the failure threw and the real answer was
-            # never sent at all.
-            try:
-                self.sock.sendto(pkt, addr)
-                self.answered += 1
-            except OSError:
-                continue
-            try:
-                self.sock.sendto(pkt, (GROUP, PORT))
-            except OSError:
-                pass                                    # no multicast route here
+            asked = set(questions(data))
+            for name in self.names():
+                if name in asked:
+                    self._reply(answer(name, self.ip_of()), addr)
+
+    def _reply(self, pkt, addr):
+        # STRAIGHT BACK first. The unicast reply is the one that reaches
+        # the device that asked; the multicast copy is a courtesy to
+        # everything else listening. Sending the courtesy first meant that
+        # on a network where multicast fails - which is the case this whole
+        # feature exists for - the failure threw and the real answer was
+        # never sent at all.
+        try:
+            self.sock.sendto(pkt, addr)
+            self.answered += 1
+        except OSError:
+            return
+        try:
+            self.sock.sendto(pkt, (GROUP, PORT))
+        except OSError:
+            pass                                    # no multicast route here
 
     def _reclaim(self):
         """Go back to the short name when the machine that held it is gone.

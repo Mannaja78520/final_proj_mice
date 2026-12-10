@@ -1,0 +1,86 @@
+[dshow @ 0] pixel_format=yuyv422  min s=640x480 fps=5 max s=640x480 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=640x480 fps=5 max s=640x480 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=160x120 fps=5 max s=160x120 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=160x120 fps=5 max s=160x120 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=176x144 fps=5 max s=176x144 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=176x144 fps=5 max s=176x144 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=320x180 fps=5 max s=320x180 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=320x180 fps=5 max s=320x180 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=320x240 fps=5 max s=320x240 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=320x240 fps=5 max s=320x240 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=352x288 fps=5 max s=352x288 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=352x288 fps=5 max s=352x288 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=340x340 fps=30 max s=340x340 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=340x340 fps=30 max s=340x340 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=424x240 fps=5 max s=424x240 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=424x240 fps=5 max s=424x240 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=440x440 fps=30 max s=440x440 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=440x440 fps=30 max s=440x440 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=480x270 fps=5 max s=480x270 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=480x270 fps=5 max s=480x270 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=640x360 fps=5 max s=640x360 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=640x360 fps=5 max s=640x360 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=800x448 fps=5 max s=800x448 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=800x448 fps=5 max s=800x448 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=800x600 fps=5 max s=800x600 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=800x600 fps=5 max s=800x600 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=848x480 fps=5 max s=848x480 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=848x480 fps=5 max s=848x480 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=960x540 fps=5 max s=960x540 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=960x540 fps=5 max s=960x540 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=1024x576 fps=5 max s=1024x576 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=1024x576 fps=5 max s=1024x576 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=1280x720 fps=5 max s=1280x720 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=1280x720 fps=5 max s=1280x720 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=1600x896 fps=5 max s=1600x896 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=1600x896 fps=5 max s=1600x896 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=yuyv422  min s=1920x1080 fps=5 max s=1920x1080 fps=30
+[dshow @ 0] pixel_format=yuyv422  min s=1920x1080 fps=5 max s=1920x1080 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] vcodec=mjpeg  min s=640x480 fps=5 max s=640x480 fps=120
+[dshow @ 0] vcodec=mjpeg  min s=640x480 fps=5 max s=640x480 fps=120 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=160x120 fps=5 max s=160x120 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=160x120 fps=5 max s=160x120 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=176x144 fps=5 max s=176x144 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=176x144 fps=5 max s=176x144 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=320x180 fps=5 max s=320x180 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=320x180 fps=5 max s=320x180 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=320x240 fps=5 max s=320x240 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=320x240 fps=5 max s=320x240 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=352x288 fps=5 max s=352x288 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=352x288 fps=5 max s=352x288 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=424x240 fps=5 max s=424x240 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=424x240 fps=5 max s=424x240 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=480x270 fps=5 max s=480x270 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=480x270 fps=5 max s=480x270 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=640x360 fps=5 max s=640x360 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=640x360 fps=5 max s=640x360 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=800x448 fps=5 max s=800x448 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=800x448 fps=5 max s=800x448 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=800x600 fps=5 max s=800x600 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=800x600 fps=5 max s=800x600 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=848x480 fps=5 max s=848x480 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=848x480 fps=5 max s=848x480 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=960x540 fps=5 max s=960x540 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=960x540 fps=5 max s=960x540 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=1024x576 fps=5 max s=1024x576 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=1024x576 fps=5 max s=1024x576 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=1280x720 fps=5 max s=1280x720 fps=90.0001
+[dshow @ 0] vcodec=mjpeg  min s=1280x720 fps=5 max s=1280x720 fps=90.0001 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=1600x896 fps=5 max s=1600x896 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=1600x896 fps=5 max s=1600x896 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=1920x1080 fps=5 max s=1920x1080 fps=60.0002
+[dshow @ 0] vcodec=mjpeg  min s=1920x1080 fps=5 max s=1920x1080 fps=60.0002 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=2560x1440 fps=5 max s=2560x1440 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=2560x1440 fps=5 max s=2560x1440 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=3840x2160 fps=5 max s=3840x2160 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=3840x2160 fps=5 max s=3840x2160 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] vcodec=mjpeg  min s=4096x2160 fps=5 max s=4096x2160 fps=30
+[dshow @ 0] vcodec=mjpeg  min s=4096x2160 fps=5 max s=4096x2160 fps=30 (pc, bt470bg/bt709/unknown, center)
+[dshow @ 0] pixel_format=nv12  min s=640x480 fps=5 max s=640x480 fps=30
+[dshow @ 0] pixel_format=nv12  min s=640x480 fps=5 max s=640x480 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=nv12  min s=640x360 fps=5 max s=640x360 fps=30
+[dshow @ 0] pixel_format=nv12  min s=640x360 fps=5 max s=640x360 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=nv12  min s=1280x720 fps=5 max s=1280x720 fps=30
+[dshow @ 0] pixel_format=nv12  min s=1280x720 fps=5 max s=1280x720 fps=30 (tv, bt470bg/bt709/unknown, topleft)
+[dshow @ 0] pixel_format=nv12  min s=1920x1080 fps=5 max s=1920x1080 fps=30
+[dshow @ 0] pixel_format=nv12  min s=1920x1080 fps=5 max s=1920x1080 fps=30 (tv, bt470bg/bt709/unknown, topleft)

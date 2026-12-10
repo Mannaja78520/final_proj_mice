@@ -47,5 +47,6 @@ HOW TO READ (tokens are paid):
 SHARED PROJECT RULES (full source in docs/ai_rules/*.md and handoff/memory/*.md):
 - Safety: worktree only; friend repos read/pull/run only; never touch APOE/Kittifirst/URDF/SolidWorks; public repo (no keys/passwords/models/videos/thesis).
 - Build: OOP/config-driven; edit web parts/ + tools/build_web.py; Help 4 langs (Rule 11); designer-first (docs/web_style.md); Chrome 93+; one benchmark via .local/perf/BENCH_LOCK.
-- Process: handoff leases (tools/handoff.py check/claim/renew/release/board); model tiers in config/ai_model_tiers.json (simple=Terra/Hydrogen, hard=Sol/Neon medium; move Codex tasks to Gemini on limit); changelog + QC + tools/sabotage.py + PR auto-merge; lab tests go to handoff/tasks/lab-day.md.
+- Disagree honestly: if the request or another AI is wrong, risky or sloppy, say why and a better option first; no flattery; say when unsure.
+- Process: run tools/handoff.py board before reporting or taking work (live repos/PR/CI/leases, never from memory); handoff leases (tools/handoff.py check/claim/renew/release, send <task> starts a free AI); model tiers in config/ai_model_tiers.json (simple=Terra/Hydrogen, hard=Sol/Neon medium; move Codex tasks to Gemini on limit); changelog + QC + tools/sabotage.py + PR auto-merge; lab tests go to handoff/tasks/lab-day.md.
 - Records: every test/experiment/measurement adds raw numbers + setup + date + verdict to docs/experiments/experiment-records.md; every fix needs a QC check proven by tools/sabotage.py.

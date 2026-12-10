@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Ask the top-tier model of an AI for advice (Opus-advisor pattern for Codex and Gemini).
+
+    python tools/ai_advisor.py --provider codex  --ask "Which lock fits here? ..." [--cwd <dir>]
+    python tools/ai_advisor.py --provider gemini --ask "..."
+
+Cheap workers (simple / normal tier) call this ONLY for a hard decision or an important review (user 2026-12-09).
+The advisor reads and answers; it never edits files (codex `-s read-only`, agy `--mode plan`). It uses the provider's
+`advisor_tier` from config/ai_model_tiers.json, so the model name lives in one place. Answer is printed to stdout.
+Ask one narrow question with the facts it needs; the answer is capped by the line budget in the prompt.
+"""
+import argparse
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LINES = 25
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def build_cmd(provider, question, cwd):
+    """Return the read-only advisor command for a provider (pure, so QC can test it)."""
+    prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files. "
+    prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
+    if provider == "codex":
+        mod = _load("codex_dispatch")
+        model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
+        return ["node", mod.codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
+                "-s", "read-only", "--skip-git-repo-check", "-C", cwd, prompt]
+    mod = _load("gemini_dispatch")
+    model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
+    return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
+
+
+def exit_code(returncode, answer):
+    """An empty answer is a failure: agy exits 0 and prints nothing when it was refused a tool (2026-12-10)."""
+    return returncode or (0 if answer.strip() else 1)
+
+
+def _advisor_tier(provider):
+    import json
+    cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
+    return cfg[provider].get("advisor_tier", "hard")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
+    ap.add_argument("--ask", required=True)
+    ap.add_argument("--cwd", default=str(HERE.parent))
+    a = ap.parse_args()
+    # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    cmd = build_cmd(a.provider, a.ask, a.cwd)
+    r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    sys.stdout.write(r.stdout)
+    code = exit_code(r.returncode, r.stdout)
+    if code:
+        sys.stderr.write(r.stderr[-500:] or "the advisor gave no answer; ask a narrower question\n")
+    raise SystemExit(code)
+
+
+if __name__ == "__main__":
+    main()

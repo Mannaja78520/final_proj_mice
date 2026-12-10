@@ -85,7 +85,15 @@
     static async call(path, opts) {
       opts = opts || {};
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), opts.timeout || 8000);
+      // A page that was FROZEN (Windows took 9-12 s to hand over the emoji font, laptop
+      // 2026-12-04) wakes up with the timeout and the hub's answer both waiting, and
+      // the timeout came first: "could not load" over an answer that was there. A timer
+      // that fires late means the page slept, not the hub: look at the answer first.
+      const limit = opts.timeout || 8000, began = Date.now();
+      let timer = setTimeout(() => {
+        if (Date.now() - began < limit + 1000) return ctl.abort();
+        timer = setTimeout(() => ctl.abort(), 3000);
+      }, limit);
       const init = {method: opts.method || "GET", cache: "no-store", signal: ctl.signal};
       if (opts.body !== undefined) {
         init.headers = {"Content-Type": "application/json"};
@@ -199,6 +207,107 @@
     }
   }
 
+  // Kept here and not in mice.css: that file is compiled into every board, whose
+  // flash is nearly full, and no board has a play screen.
+  const VISITOR_LOOK = `
+    /* A visitor from the play screen (Mice.Visitor): a way back big enough for a TV, no staff controls. */
+    .visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
+                          font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+    .visitor .staff,.staged .card,.staged .topbar .sub{display:none}
+    /* A visitor sees only a small way back (user 2026-12-04: the full head covered the app).
+       The rest of the head opens with the reveal key or the small dots, and closes the same way. */
+    .visitor:not(.head-open) header.topbar{margin:0;padding:var(--sp-1) var(--sp-2);gap:var(--sp-2);min-height:0;border:0;background:transparent;box-shadow:none}
+    .visitor:not(.head-open) header.topbar>*:not(.topbar-home):not(.topbar-peek){display:none!important}
+    .visitor:not(.head-open) .topbar-home{min-height:32px;padding:0 var(--sp-3);font-size:14px;opacity:.85}
+    body.visitor.framed:not(.head-open),body.visitor.staged:not(.head-open){max-width:none;padding:0}
+    .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
+    .topbar-peek:hover,.topbar-peek:focus{opacity:1}
+    .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
+    /* Another program under our head (Mice.Stage sets top). */
+    #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
+    #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
+    #mice-stage-say button{min-height:56px;padding:0 var(--sp-6);font-size:20px}
+    .staged #mice-stage-say{display:none}
+    body.staged{overflow:hidden;max-width:none;padding:var(--sp-2) var(--sp-4)}
+    .staged .topbar{margin-bottom:0;padding-bottom:var(--sp-2)}
+  `;
+
+  /* ------------------------------------------------------------ Visitor */
+  // Did this person come from the play screen (/guest/)? Then the way back is
+  // that screen, and staff buttons are not shown. The mark is ?from=guest on
+  // the first page; it lives on in this tab through links, reloads and the
+  // back button. An address typed by hand is the app on its own again
+  // (user 2026-12-03: the button only when the app was opened from there).
+  class Visitor {
+    static on() {
+      if (Visitor._on === undefined) Visitor._on = Visitor._read();
+      return Visitor._on;
+    }
+    static _read() {
+      const key = "mice.visitor";
+      let kept = false;
+      try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
+      let on = new URLSearchParams(location.search || "").get("from") === "guest";
+      if (!on && kept) {
+        const nav = (window.performance && performance.getEntriesByType &&
+                     performance.getEntriesByType("navigation")[0]) || {};
+        const staff = ["/", "/hub", "/admin"].includes(location.pathname);
+        const inside = (document.referrer || "").startsWith(location.origin + "/");
+        on = !staff && (inside || nav.type === "reload" || nav.type === "back_forward");
+      }
+      try { on ? sessionStorage.setItem(key, "1") : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
+      return on;
+    }
+  }
+
+  /* -------------------------------------------------------------- Stage */
+  // Another program filling the screen UNDER our head, so the way back is
+  // always on top of it. One frame per page.
+  class Stage {
+    static show(url, title) {
+      let f = document.getElementById("mice-stage");
+      if (!f) {
+        f = document.createElement("iframe");
+        f.id = "mice-stage";
+        // Their page gets the camera only because the person chose that app.
+        f.allow = "camera *; microphone *; fullscreen *; autoplay *; clipboard-write *";
+        document.body.appendChild(f);
+        window.addEventListener("resize", Stage.fit);
+      }
+      f.title = title || "";
+      f.src = url;
+      document.body.classList.add("staged");
+      Stage.fit();
+    }
+    // What a visitor reads while the program is not on the screen yet.
+    static say(words, again) {
+      let box = document.getElementById("mice-stage-say");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "mice-stage-say";
+        box.setAttribute("role", "status");
+        document.body.appendChild(box);
+      }
+      const p = document.createElement("p");
+      p.textContent = words;
+      box.replaceChildren(p);
+      if (!again) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "primary";
+      b.textContent = "Try again";
+      b.onclick = again;
+      box.appendChild(b);
+    }
+    static fit() {
+      const f = document.getElementById("mice-stage"), bar = document.querySelector("header.topbar");
+      if (!f) return;
+      const top = bar ? Math.ceil(bar.getBoundingClientRect().bottom) : 0;
+      f.style.top = top + "px";
+      f.style.height = Math.max(0, innerHeight - top) + "px";
+    }
+  }
+
   /* ------------------------------------------------------------- TopBar */
   // One head on every page: the way back to the hub always first, then what
   // the page wrote inside <header class="topbar"> (title, status, its own
@@ -209,30 +318,72 @@
       this.el = el;
       if (el.dataset.mounted) return;
       el.dataset.mounted = "1";
-      if (el.dataset.home !== "none") {
+      const visitor = Visitor.on();
+      if (visitor) {
+        document.body.classList.add("visitor");
+        const look = document.createElement("style");
+        look.textContent = VISITOR_LOOK;
+        document.head.appendChild(look);
+        TopBar.reveal(el);
+      }
+      const alone = window.MICE_ALONE;      // this app runs by itself (alone.py): back only while a hub runs
+      if (el.dataset.home !== "none" && !(alone && !alone.home)) {
         const home = document.createElement("a");
         home.className = "topbar-home";
-        home.href = el.dataset.home || "/";
-        home.textContent = "← Hub";
-        home.title = "back to the hub's Home page";
+        home.href = visitor ? "/guest/" : alone ? here(alone.home) : (el.dataset.home || "/");
+        home.textContent = visitor ? "← Back to activities" : "← Hub";
+        home.title = visitor ? "back to the page where you pick something to play"
+                             : "back to the hub's Home page";
         el.insertBefore(home, el.firstChild);
       }
       // One switch per page: a page that already carries its own keeps it.
+      // Visitors from the play screen get the language picker but never the technical switch.
       if (!document.getElementById("advOn")) {
         // The right-hand corner of every page: language picker (added by mice-lang.js) and the
         // technical switch together, so the language is in the same place on every app
         // (user 2026-11-22: it sat after the buttons and looked lost).
         const end = document.createElement("span");
         end.className = "topbar-end";
+        el.appendChild(end);
+        if (visitor) return;
         const lab = document.createElement("label");
         lab.className = "topbar-adv mini";
         lab.innerHTML = '<input type="checkbox" id="advOn"> Show technical details';
         end.appendChild(lab);
-        el.appendChild(end);
         const box = lab.firstChild;
         box.checked = !!(window.miceAdv && window.miceAdv.on());
         box.onchange = () => window.miceAdv && window.miceAdv.set(box.checked);
       }
+    }
+    // The visitor's head is only the way back. The rest comes with the reveal key
+    // (page_access.json guestHeader.revealKey, e.g. "Ctrl+Shift+H") or the small dots.
+    static reveal(el) {
+      const flip = () => {
+        document.body.classList.toggle("head-open");
+        window.dispatchEvent(new Event("resize"));     // a page under the head refits itself
+      };
+      const peek = document.createElement("button");
+      peek.type = "button";
+      peek.className = "topbar-peek";
+      peek.textContent = "⋯";
+      peek.title = "show or hide the rest of the top bar";
+      peek.setAttribute("aria-label", peek.title);
+      peek.onclick = flip;
+      el.appendChild(peek);
+      let key = "Ctrl+Shift+H";
+      Api.get("/api/access").then(a => {
+        const k = a.ok && a.data && a.data.guestHeader && a.data.guestHeader.revealKey;
+        if (k) key = String(k);
+      });
+      document.addEventListener("keydown", e => {
+        const want = key.toLowerCase().split("+");
+        const k = want[want.length - 1];
+        if (e.ctrlKey === want.includes("ctrl") && e.shiftKey === want.includes("shift") &&
+            e.altKey === want.includes("alt") && (e.key || "").toLowerCase() === k) {
+          e.preventDefault();
+          flip();
+        }
+      });
     }
     static mountAll() {
       document.querySelectorAll("header.topbar").forEach(el => new TopBar(el));
@@ -291,6 +442,8 @@
         const a = await Api.post(path);
         const got = a.data || {};
         const log = [].concat(got.log || []).join(" ");
+        // Already running: a phone may open it, only STARTING it needs the PC or a login.
+        if (a.needLogin && await this._answers()) return this._where({});
         if (a.needLogin)
           throw [this.name + " can only be started from the PC that runs MICE, or after signing in on the hub page."];
         if (!a.ok) throw [a.says || this.name + " could not be started.", log || a.tech];
@@ -310,7 +463,23 @@
         await new Promise(res => setTimeout(res, 2000));
       }
     }
+    // The address this browser can really use. An app that only lets paired
+    // browsers in (`pair` in partners.json: the photo booths) is entered
+    // through the hub, which pairs this browser on the way (partner_enter.py).
+    async door(which, where) {
+      if (!this.links || !this.links.pair)
+        return which && which !== "open" ? this.url(which) : where;
+      const a = await Api.post("/api/partners/enter?id=" + encodeURIComponent(this.id) +
+                               "&to=" + encodeURIComponent(which || "open"));
+      const got = a.data || {};
+      if (a.ok && got.open) { this.home = got.home || ""; return got.open; }
+      if (got.only_here && got.screen && (!which || which === "open")) return here(got.screen);
+      if (got.only_here)
+        throw [this.name + " opens on the PC that has its camera. Use that PC's screen."];
+      throw [a.says || this.name + " could not be opened.", a.tech];
+    }
     _where(got) { return here(got.open || (this.links && this.links.open) || ""); }
+    running() { return this._answers(); }
     async _answers() {
       const a = await Api.get("/api/partners/health?id=" + encodeURIComponent(this.id));
       return a.ok && !!a.data.up;
@@ -324,17 +493,53 @@
       const tab = window.open("about:blank", "_blank");
       try {
         const where = await this.ensure();
-        const target = which && which !== "open" ? this.url(which) : where;
+        const target = await this.door(which, where);
         if (tab && !tab.closed) tab.location.href = target; else window.open(target, "_blank");
         this.status.ready(this.name + " is running.", target);
-        return target;
+        return this.links.pair ? where : target;
       } catch (err) {
         if (tab && !tab.closed) tab.close();
         const [words, detail] = Array.isArray(err) ? err : [this.name + " could not be started.", String(err)];
-        this.status.error(words + " Press the button to try again.", detail);
+        this.status.error(words, detail);
         return "";
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+  }
+
+  /* -------------------------------------------------------- PartnerPage */
+  // The whole page of a partner that is only started and opened (the photo
+  // booths). Staff get the buttons; a visitor from the play screen gets the
+  // app itself under the way back, started by itself when it is not running.
+  class PartnerPage {
+    constructor(id, statusId) {
+      this.partner = new Partner(id, {status: new Status(statusId || "stat")});
+    }
+    async start() {
+      const p = this.partner, links = await p.load();
+      if (!links) return;
+      const where = document.getElementById("where");
+      if (where) where.textContent = "booth " + p.url("open") + " · admin " + p.url("admin") +
+                                     " · folder " + (links.folder || "");
+      if (Visitor.on()) return this.visit();
+      await p.check();
+    }
+    async visit() {
+      const p = this.partner;
+      Stage.say("Getting it ready. This can take a minute the first time.");
+      try {
+        const url = await p.door("open", await p.ensure());
+        // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
+        // other name cannot hold their screen, so it moves there first.
+        if (p.home && p.home !== location.origin)
+          return location.replace(p.home + location.pathname + "?from=guest");
+        p.status.ready(p.name + " is running.", url);
+        Stage.show(url, p.name);
+      } catch (err) {
+        const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
+        p.status.error(words, detail);
+        Stage.say(words, () => this.visit());
       }
     }
   }
@@ -395,7 +600,7 @@
   }
 
     /* ---------------------------------------------------------------- App */
-  // Base class for all Mice applications providing unified DOM access,
+  // Base class for all MICE applications providing unified DOM access,
   // lifecycle management, status reporting, and event handling.
   class App {
     constructor(name, opts = {}) {
@@ -427,7 +632,7 @@
     init() {}
   }
 
-  window.Mice = {Api, Words, fail: Words.fail, Status, TopBar, Partner, Tabs, App, here};
+  window.Mice = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
   if (window.miceTheme) window.Mice.theme = window.miceTheme;
   if (window.MiceThemeManager) window.Mice.ThemeManager = window.MiceThemeManager;
 

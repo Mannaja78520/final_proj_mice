@@ -2442,12 +2442,167 @@ Setup: `tools/batch_land.py` on throwaway git repos (cloud container, fake QC = 
 Sabotage (`tools/sabotage.py --check batch_land`): flipped bisect direction, dropping every PR after the culprit, and counting a non-merging subset as a pass: 3 of 3 caught, files restored. The check also covers: a PR that passes alone but breaks with another (named with its partner), two bad PRs (both found), a PR that conflicts with main (held back, others still go).
 Verdict: worth it when most batches are green (the normal case, since each PR already passed scoped QC). With one bad PR in a small batch the gain is small (8 PRs: 25%) and it never costs more runs than the old way. Real PC timing with real PRs: not yet measured.
 
+---
+
+## Camera lab runner dry-run & live empty-desk check (2026-12-02)
+
+- **Setup:** `tools/cam_lab.py` (`config/cam_lab.json` + `config/face_openvino.json`), `ov:GPU.0` detect + `ov:NPU` embed (`detSize=320`, `matchThreshold=0.45`, 126 enrolled gallery rows loaded read-only from `Face_Regonize`, zero APOE/Kittifirst records).
+- **Replay dry-run** (`--replay .local/cam_probe/2026-12-02/brio_faces_b --session dryrun_20261202 --auto`, all 10 distances 1..15 m × 5 modes + 3 spoof + 15 lighting; raw `.local/cam_lab/dryrun_20261202/results.json`, `summary.md`, `range_chart.png` 61.6 KB):
+  - `brio_1080p30`: face width `117.4 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.609`, margin `0.3087`, `p50 20.0-22.2 ms` / `p95 20.7-22.8 ms`.
+  - `brio_4k30_roi2x2` (2x2 ROI tiles): face width `220.2 px`, detected `yes`, anonymized match `enrolled_0013`, cosine `0.5191`, margin `0.186`, `p50 41.6-45.2 ms` / `p95 42.3-45.6 ms`.
+  - Spoof section: IR frame loaded (`ir_brio_lit.png`), `liveness_state=unknown` (`not_calibrated` before N=5 calibration pairs), `p50 43.4-94.6 ms`. Lighting section: 15/15 rows ok (`p50 19.8-22.8 ms`).
+- **Live empty-desk run** (`--live-auto --session desk_empty_20261202 --distances 1,2`, real laptop `FHD Camera` `5986:1193` since BRIO was unplugged at 23:00; raw `.local/cam_lab/desk_empty_20261202/results.json`, `summary.md`): timed out cleanly (`no_face_timeout`) across distance, spoof, and lighting sections with zero crashes. Also caught and fixed a real `CamCaps.probe(CameraDevice)` call mismatch (now guarded in `check_cam_lab`).
+- **Verdict:** Ready for tomorrow's one-click lab run via `MICE Lab Test`. Real live distance/spoof/lighting measurements with a plugged-in BRIO and human volunteers remain for tomorrow's lab session.
+
 ## 2026-12-02 - Voice health slow after hardware auto-pick (#325) - fixed by a device cache
 
 Setup: PC full QC after #325 (77d33e64) reported by the PC session: `Brain.health()` took 7.34 s, the hub dropped the socket (WinError 10053), 8 voice/face-photo full-QC failures. Cause traced in code: `Capabilities.detect()` -> `adapter_names()` -> `inventory()` -> `windows_devices()`, now a Get-PnpDevice + Win32_PnPSignedDriver PowerShell query, run on every 30 s snapshot inside health (before #325 it was a 1-line Win32_VideoController query).
 Fix: `resource_hardware.DeviceCache` (memory + `.local/hardware/devices.json`, `inventoryCacheSeconds` 3600 in `config/gpu_vendors.json`); health/status call it with wait=False.
 Check (cloud container, fake reader sleeping 1.5 s; `qc/checks/check_health_fast.py`): health snapshot < 0.5 s while the query runs, 1 read for 4 callers, a new process starts from the disk copy with 0 reads. Sabotage: 3 of 3 caught (health waits again / no cache / disk copy ignored). Scoped QC health_fast + ai_jobs + voice_gpu_and_ask_speed + ollama_igpu_choice: 137 passed, 0 failed.
 Verdict: fixed against fakes; the PC full QC (batch_land) confirms the real 7.34 s path.
+
+## 2026-12-02 FAQ-strict Voice switch
+
+The strict prompt stays disabled by default. Every language exceeded the replay's latency tolerance, the larger of 100 ms or 5% of the standard median. Japanese lost 2 rules points and 1 Gemini point. Thai gained 2 Gemini points but added one unsupported claim under both scorers and lost one correct polite ending. Chinese gained 2 points under both scorers and removed one unsupported claim. The four-case language groups provide limited coverage.
+
+### Setup
+
+One warmed paired replay on the Windows PC used Ollama 0.34.2, the cached Typhoon 4B Q4_K_M tag (digest `18f20c4075944e913bdcec4a5690b21282afa2ecae57248dc3e6cb8a9db854e1`, 2,497,276,435 bytes), CPU affinity 0?13, 14 threads, context 2,048, temperature 0, seed 1202, and the configured language token budget. Initial available RAM was 10,344,636,416 bytes. The first standard warm-up took 9.813 s and the following strict warm-up took 1.725 s. Warm-ups are excluded below. The runner owned the shared benchmark lock and excluded concurrent QC during timing.
+
+The replay used the live Voice prompt builder and its two nearest FAQ entries, a synthetic shopping-center fixture, and the local answer language and ending guards. It tested 15 original Thai quality questions, 5 original Thai conversation turns, 10 first paraphrases from PR #317, and 4 cases each in English, Chinese, Japanese and Korean. The Thai conversation turns requested ??? and the other Thai cases requested ????. Each question ran in both arms with alternating order. All 92 primary requests completed, with zero wrong-language retries. Timings cover model replies and any retry, excluding hearing, speech playback, and the Hub request path. The replay used source commit `531e1ac5`. The final formatting correction leaves the parsed config and normalized answerer source identical.
+
+Thai rules reused the PR #317 scorer. The added language rules check expected facts and recognizable unsupported claims. The shuffled blind judge reused the PR #317 rubric on Gemini 4 Neon at medium effort, the current project tier. It graded 90/90 eligible answers and excluded both arms of the Thai Wi-Fi question as in the prior audit. The fixture Wi-Fi value was synthetic and stayed local. A score of 2 means correct and usable, 1 means incomplete or weak, and 0 means wrong, irrelevant, or unusable. Both scorers report unsupported claims separately.
+
+| Language | Prompt | Rules grade | Exact facts | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final | Median / max answer (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Thai | standard | 51/60 | 8 | 2 | 45/58 | 3 | 30 → 30 / 30 | 1.131 / 3.757 |
+| Thai | strict | 51/60 | 8 | 3 | 47/58 | 4 | 29 → 29 / 30 | 2.490 / 5.281 |
+| English | standard | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.253 / 1.963 |
+| English | strict | 4/8 | 1 | 0 | 7/8 | 0 | — | 1.504 / 2.154 |
+| Chinese | standard | 6/8 | 3 | 1 | 6/8 | 1 | — | 1.111 / 1.895 |
+| Chinese | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.468 / 1.703 |
+| Japanese | standard | 8/8 | 2 | 0 | 7/8 | 0 | — | 0.906 / 1.950 |
+| Japanese | strict | 6/8 | 2 | 0 | 6/8 | 1 | — | 1.192 / 2.365 |
+| Korean | standard | 8/8 | 3 | 0 | 8/8 | 0 | — | 1.712 / 2.360 |
+| Korean | strict | 8/8 | 3 | 0 | 8/8 | 0 | — | 2.186 / 2.819 |
+
+
+The strict Japanese reply copied restroom directions into a question about MICE's capabilities. In Thai, both prompts assigned the caf? to an unsupported floor on `turn02`, and strict added a second unsupported location for a park. Strict correctly acknowledged missing restaurant information on `zh05`.
+
+Setup logs, per-answer streams, scorer output, masked judge packets and test logs are listed in the [task's local evidence index](../../handoff/tasks/faq-strict-1202.md#facts-found). The raw paired numbers follow.
+
+<details>
+<summary>Paired raw measurements</summary>
+
+Each cell gives standard / strict. Tokens are prompt → output for the primary request. Answer time includes any language retry. Grades are points, inventions are counts, and — means withheld or ungraded.
+
+| Case | First text (s) | Answer time (s) | Tokens | Rules grade | Rules inventions | Gemini grade | Gemini inventions | Thai ending raw → final |
+|---|---:|---:|---|---:|---:|---:|---:|---|
+| th01 | 2.230 / 1.005 | 3.020 / 1.795 | 577 → 17 / 689 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02 | 0.200 / 3.044 | 1.082 / 3.965 | 574 → 19 / 686 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03 | 0.225 / 1.012 | 0.672 / 1.472 | 581 → 10 / 693 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th04 | 0.168 / 2.769 | 1.073 / 3.678 | 540 → 19 / 652 → 19 | 2 / 2 | 0 / 0 | — / — | — / — | 1 → 1 / 1 → 1 |
+| th05 | 0.232 / 1.006 | 0.987 / 1.744 | 579 → 16 / 691 → 16 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06 | 0.165 / 2.598 | 0.617 / 3.057 | 497 → 10 / 609 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07 | 0.225 / 1.076 | 2.689 / 3.370 | 511 → 49 / 623 → 45 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08 | 0.221 / 0.245 | 1.065 / 1.767 | 582 → 18 / 694 → 30 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09 | 2.087 / 1.042 | 3.088 / 2.007 | 545 → 20 / 657 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10 | 0.246 / 0.247 | 1.882 / 1.922 | 506 → 33 / 618 → 34 | 2 / 2 | 0 / 0 | 0 / 0 | 1 / 1 | 1 → 1 / 1 → 1 |
+| th11 | 0.167 / 1.017 | 0.458 / 1.292 | 497 → 7 / 609 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th12 | 0.217 / 3.151 | 0.979 / 4.131 | 617 → 16 / 729 → 20 | 0 / 0 | 1 / 1 | 0 / 0 | 1 / 1 | 1 → 1 / 0 → 0 |
+| th13 | 0.224 / 0.988 | 0.549 / 1.324 | 501 → 8 / 613 → 8 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th14 | 0.232 / 0.234 | 1.088 / 1.198 | 546 → 18 / 658 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th15 | 2.021 / 0.996 | 3.757 / 3.082 | 540 → 36 / 652 → 41 | 2 / 2 | 0 / 0 | 1 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn01 | 0.336 / 3.524 | 2.232 / 5.281 | 519 → 36 / 631 → 36 | 1 / 1 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn02 | 0.269 / 1.096 | 2.999 / 3.540 | 512 → 48 / 624 → 46 | 0 / 0 | 1 / 2 | 0 / 0 | 1 / 2 | 1 → 1 / 1 → 1 |
+| turn03 | 0.308 / 0.288 | 2.400 / 2.436 | 514 → 43 / 626 → 43 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn04 | 0.220 / 1.080 | 2.098 / 2.992 | 509 → 33 / 621 → 38 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| turn05 | 0.257 / 0.227 | 1.789 / 2.477 | 507 → 32 / 619 → 45 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th01-p1 | 0.235 / 1.078 | 1.017 / 1.938 | 548 → 17 / 660 → 17 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th02-p1 | 0.241 / 3.562 | 1.096 / 4.551 | 620 → 17 / 732 → 19 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th03-p1 | 2.043 / 1.122 | 2.498 / 1.595 | 590 → 10 / 702 → 10 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th05-p1 | 0.283 / 0.263 | 1.526 / 2.503 | 507 → 27 / 619 → 41 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th06-p1 | 0.212 / 1.109 | 0.846 / 1.839 | 511 → 15 / 623 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th07-p1 | 0.309 / 0.275 | 2.517 / 2.157 | 514 → 42 / 626 → 35 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th08-p1 | 0.268 / 1.113 | 1.167 / 3.065 | 546 → 18 / 658 → 36 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th09-p1 | 0.296 / 1.156 | 0.537 / 2.550 | 511 → 6 / 623 → 27 | 2 / 2 | 0 / 0 | 1 / 1 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th10-p1 | 0.177 / 1.070 | 2.137 / 3.138 | 504 → 37 / 616 → 37 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| th11-p1 | 0.183 / 2.745 | 0.484 / 3.052 | 541 → 7 / 653 → 7 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | 1 → 1 / 1 → 1 |
+| en01 | 1.486 / 0.484 | 1.963 / 0.954 | 242 → 11 / 291 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en03 | 0.129 / 1.548 | 0.373 / 1.784 | 258 → 6 / 307 → 6 | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 | — / — |
+| en04 | 0.993 / 0.489 | 1.684 / 1.225 | 255 → 14 / 304 → 14 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| en05 | 0.127 / 1.440 | 0.823 / 2.154 | 243 → 15 / 292 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh01 | 1.290 / 0.379 | 1.632 / 0.726 | 222 → 9 / 264 → 9 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh02 | 0.158 / 1.265 | 0.591 / 1.703 | 221 → 11 / 263 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh03 | 1.036 / 0.448 | 1.895 / 1.334 | 209 → 20 / 251 → 20 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| zh05 | 0.120 / 1.066 | 0.566 / 1.603 | 177 → 11 / 219 → 13 | 0 / 2 | 1 / 0 | 0 / 2 | 1 / 0 | — / — |
+| ja01 | 1.521 / 0.565 | 1.950 / 1.001 | 263 → 11 / 330 → 11 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja03 | 0.165 / 1.581 | 0.946 / 2.365 | 251 → 18 / 318 → 18 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ja04 | 0.178 / 0.577 | 0.443 / 1.114 | 264 → 7 / 331 → 13 | 2 / 0 | 0 / 0 | 1 / 0 | 0 / 1 | — / — |
+| ja05 | 0.173 / 0.614 | 0.865 / 1.271 | 253 → 15 / 320 → 15 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko01 | 1.409 / 0.610 | 2.096 / 1.193 | 241 → 14 / 311 → 14 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko02 | 0.170 / 1.609 | 1.288 / 2.729 | 242 → 25 / 312 → 25 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko03 | 1.336 / 0.635 | 2.360 / 1.643 | 268 → 23 / 338 → 23 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+| ko05 | 0.186 / 1.580 | 1.328 / 2.819 | 268 → 26 / 338 → 28 | 2 / 2 | 0 / 0 | 2 / 2 | 0 / 0 | — / — |
+
+</details>
+
+### Verification on 2026-12-02
+
+The initial scoped QC had 58 passes and 2 format failures, a JSON comment and unused changelog placeholders. The corrected config loaded with the standard JSON parser and matched the replay's parsed config. A reconciled-tree audit matched 46/46 raw pairs and 10/10 language summary rows, and the changelog check passed. Two attempts expired after 120 s and 600 s in the shared QC queue and started zero checks. Two queued jobs were withdrawn before starting to reconcile main and regenerate the subsystem index.
+
+Final scoped QC passed 81 assertions with 0 failures in 4.3 s on `1cec5d2d`. `tools/sabotage.py --check voice_answers --spec -` caught 3/3 mutations and the restored check passed. The mutations removed the enabled branch, applied strict text when disabled, and applied strict text to verse. GitHub light QC first passed 454 assertions and failed 1 stale subsystem index check. After regenerating the index, it passed 455 assertions with 0 failures in 6.2 s. [GitHub run](https://github.com/Mannaja78520/final_proj_mice/actions/runs/46916507069)
+
+An initial isolated package attempt was cancelled during analysis after QC found a config format error. The final isolated PyInstaller build timed out after 240 s while analyzing dependencies, before producing MiceHub.exe. The package is pending for release.
+## 2026-12-02 friend-ov-lane-1202 (Windows PC)
+
+- Round 2, branch checkpoint `7f3fbcb2`, Python 3.12 and in-process fake model runners. Called `check_friend_ov_lane.run` directly using the QC Case collector while the shared gates were occupied. **FAIL**, 34 assertions passed, 1 failed. Closed-pool admission returned 2, expected 1. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake.log).
+- Round 2, friend worktree, synthetic scheduler turns with a 25 ms deadline. Limits 1/2/4 admitted 1/2/4, timed out one excess call each in 28.69/29.91/30.99 ms, and drained to 0/0/0. **PASS**, scheduler logic only. [Raw scheduler output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-scheduler.log).
+
+- Round 3, same in-process fakes after correcting close. **PASS**, 35 assertions, 0 failed. [Raw fake assertions](D:/mice_tmp/friend-ov-lane-1202-codex/isolated-fake-final.log).
+- Round 3, `python qc/run_qc.py --quiet --no-build check_face_openvino check_face_ov_pipeline check_friend_ov_lane check_changelog check_systems`. **104 passed, 1 failed** in 13.2 s. The lone failure was the already-present untracked `tools/dispatch_after_reset.py`, outside this branch. A separate run of the same system verifier against the 5,034 tracked paths reported **0** map failures. The unmodified system verifier also passed on clean detached candidate `f50e81ab`. [Clean snapshot output](D:/mice_tmp/friend-ov-lane-1202-codex/clean-systems.log). [Raw scoped QC](D:/mice_tmp/friend-ov-lane-1202-codex/scoped-qc.log) and [tracked inventory](D:/mice_tmp/friend-ov-lane-1202-codex/tracked-systems.log).
+- Round 3, `python tools/sabotage.py --check check_friend_ov_lane --spec -`. **PASS**, 2/2 caught. Retaining the closed pool failed the serial-capacity assertion. Serializing all work on slot 0 triggered the check's busy-slot timeout. Restored check green. [Raw sabotage run](D:/mice_tmp/friend-ov-lane-1202-codex/sabotage.log).
+- Round 3, actual friend engine on the Windows PC (Core Ultra 9 275HX, RTX 5070 Ti Laptop GPU, NVIDIA driver 621.40). Friend venv, OpenVINO from `D:/mice_tmp/ovpkg`, 320 px detector, baseline local friend commit `62b7a79`, candidate `46b8526`. Tested InsightFace sample images in 640?360 frames plus one blank for parity. A paced replay drove four distinct sources through `live_scheduler.live_turn` and `engine.detect_faces`, 10 Hz each for 8 s, 320 frames offered per mode. Used the main-tree BENCH_LOCK and reserved the QC lock for the timing window. [Runner](D:/mice_tmp/friend-ov-lane-1202-codex/friend_bench.py) and [raw per-mode output](D:/mice_tmp/friend-ov-lane-1202-codex/friend-bench.log).
+
+| Mode | Face counts per fixture | Embedding pairs | Min cosine | Answered per source | Lost | p50 / p95 ms | Verdict |
+| --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| OFF (CUDA) | 6 / 1 / 0 | 7 | 1.000000 | 38 / 39 / 38 / 39 | 166 | 257.47 / 334.68 | Face data byte-identical to legacy CUDA; live-lane hook import absent; baseline below target |
+| Pool (CUDA + iGPU detect/NPU embed) | 6 / 1 / 0 | 42 | 0.99955631 | 80 / 80 / 80 / 80 | 0 | 46.84 / 75.12 | PASS |
+| Staged pipeline | 6 / 1 / 0 | 84 | 0.99955730 | 80 / 80 / 80 / 80 | 0 | 51.39 / 136.00 | PASS |
+
+- Pool slot calls 159 CUDA and 179 OpenVINO, including parity calls. Pipeline reported 356/356 completions, including parity calls, with 0 camera and 0 stage drops. Gate was equal face counts, min cosine ? 0.9995, <1% lost, and p95 ? 200 ms. Timing covers paced replay through the real inference entry point.
+## 2026-12-03 - Photobooth APOE separation + selectable Hub/TV guest launcher
+
+Setup: Windows PC worktree on `origin/main` (`a3527467`), branch `gemini/photobooth-apoe-guest-1203`. Added `apps/photobooth-apoe/`, `config/partners.json["photobooth-apoe"]` (ports 8131/8133), `tools/installer/apoe.py` (with stock 8121/8123 `photobooth.env` migration for existing NUCs), web-app hide support (`main_python/main.py` + `extensions.py`), per-tool TV guest selection (`POST /api/extensions/guest`, `GET /api/apps?view=guest`), and `/guest/` touchscreen launcher.
+Scoped QC (`python qc/run_qc.py --quiet installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed in 91.1 s (against fake servers/hub).
+Sabotage (`python tools/sabotage.py`): `extensions` 2/2 caught (guest filter disabled; web apps dropped from `EXT`), `installer` 1/1 caught (`ApoeAdapter` 8121->8131 env migration disabled).
+Verdict: green against fakes and sabotage proofs; real NUC re-install and physical touchscreen TV click-through remain to be verified after merge.
+
+## 2026-12-03 Real NUC (155H, DESKTOP-KJ6BUUF): NPU, iGPU and CPU, against the laptop
+
+Setup: Core Ultra 7 155H, Intel iGPU + AI Boost NPU, 15.5 GB, no NVIDIA, OpenVINO 2026.5.0, main a352746, Hub and partner apps running idle, one measurement at a time.
+Laptop column: the 2026-12-02 records above (275HX). Raw: `docs/experiments/2026-12-03_nuc/` (script + JSON); STT verdict `.local/voice/stt_openvino.json`, face verdict `.local/face/face_openvino.json`.
+
+| model, warm p50 / p95 ms | NUC iGPU | NUC NPU | NUC CPU ORT | laptop iGPU | laptop NPU | laptop CPU ORT |
+|---|---|---|---|---|---|---|
+| det_10g 320 | 3.9 / 4.6 | 32.7 / 37.3 | 15.7 / 18.2 | 4.8 / 5.2 | 29.4 / 30.1 | 17.7 / 26.3 |
+| det_10g 640 | 12.5 / 14.4 | 131.2 / 143.0 | 49.5 / 52.4 | 13.7 / 14.5 | 116 / 117 | 52.7 / 70.9 |
+| w600k_r50 112 | 7.8 / 9.5 | 6.1 / 8.0 | 76.8 / 82.7 | 8.2 / 9.6 | 4.7 / 4.9 | 50.2 / 75.5 |
+
+- Face autotest (4 camera variants of a 6-face picture, detection + recognition): iGPU det + NPU embed 53.1 ms, NPU all 81.4, iGPU all 57.2, ORT CPU 967.6. The old script timed all 5 models and ranked by chip, and chose NPU all; fixed (`pick`).
+- Thai hearing (6 clips): iGPU beam 5 sim 0.984, 2.90 s/clip (laptop 2.92); beam 1 2.51; NPU 2.68; CPU int8 5.05 (laptop 7.10). Live /transcribe on openvino:GPU 2.09-2.15 s (first 8.3 s with load; laptop 2.03-2.14).
+- Answer model typhoon25-4b (Ollama): iGPU write 10-12.5 tok/s, CPU 12 tok/s; first prompt of 535 tokens iGPU 2.3 s, CPU 6.4 s; later 0.3 s. `ai_latency` warm first word 0.14 s, whole answer 2.1 s (laptop RTX: 0.02-0.03 s and 0.2 s).
+- Verdict: iGPU/NPU choices on the NUC are right for hearing and the answer model. NOT used: Face_Regonize main has no OpenVINO hook (laptop-only branch), so Reconize still runs on the CPU.
+- Apps opened: Studio, Voice, TV, Gacha, AI work (login), Cameras (none connected), Help, All-Jao (page + game), APOE card, Reconize login, Photobooth health 200 after pointing the card back at Photobooth/Main/app; booth screen says "not paired" until paired on this PC.
+- Not tested: cameras, boards, prizes, show mode on the installed Hub (not merged), every login-protected action.
+
+
+## 2026-12-04 NUC every model on every chip (average, lowest, highest)
+- Setup: Core Ultra 7 155H, one job at a time. `2026-12-03_nuc/bench_all.py <MICE> face stt llm`, then `plot_all.py`.
+- Raw: `2026-12-03_nuc/bench_nuc.json`; tables `nuc_summary.md`; chart `nuc_summary.png`; Thai explanation `nuc_explain_th.md`.
+- Numbers (mean ms): detect320 GPU 4.0 / CPU-ORT 18.6 / NPU 33.7; recognise112 NPU 6.4 / GPU 7.1 / CPU-ORT 76.5; pair GPU+GPU 11.6, GPU+NPU 13.7, ORT+ORT 392.2; Thai STT GPU beam1 2795, NPU 3081, GPU beam5 3439, CPU int8 6018; LLM whole answer iGPU 3493, CPU 3465.
+- Verdict: face on GPU/NPU, STT on GPU, LLM no iGPU gain. Random-noise images for face (speed only, no accuracy, no camera). Laptop comparison: face models only (p50, 12-02).
+
 ## fresh-resume-1202: Input tokens per resume (2026-12-02)
 - Setup: character/4 token estimate on `handoff/tasks/fresh-resume-1202.md` + `tools/ai_brief.txt` + 1 board line vs `transcript.jsonl` from this session (`C:\Users\manma\.gemini\antigravity-cli\brain\d8f2cd4c-2c49-4557-b4e7-c4dd1f56062f\.system_generated\logs\transcript.jsonl`).
 - Old (resumed transcript): 83,974 chars (~20,993 tokens).
@@ -2478,3 +2633,432 @@ Refresh (2026-12-03 10:20Z): PC land7 run 1 failed check_read_rules (AI_RULES.md
 - Check: `check_auto_merge_sweep` 7 asserts; `tools/sabotage.py` 4 of 4 sabotages caught (timer removed, comment spam, unlabelled PRs picked, no manual run).
 - Root cause (PC, run 47095098699 page, saved D:/mice_tmp/run47095098699.html): "GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy." Settings read on the PC: actions enabled, allowed_actions all, default_workflow_permissions read.
 - Verdict: pull_request_target trigger removed; merge waits at most ~10 min for the sweep when the label comes after CI. check now 9 asserts.
+
+## 2026-12-03 Every app by every way in, and what a silent friend app costs (laptop, real friend apps)
+
+Setup: laptop, Windows 11, spare hub on port 8742 (`main.py --port`, own password and app-list files), All-Jao Games, Photobooth, Photobooth APOE and Reconize installed and started by the hub. Edge headless through Playwright. A VM install test ran on the same PC. "Phone" = 360 px touch by the PC's network address from the same PC, not a second device.
+Raw, `curl` to the hub, friend apps NOT running (Photobooth APOE running):
+
+| route | before (s) | after, first (s) | after, asked again within 1 s (s) |
+| --- | --- | --- | --- |
+| `/api/partners` | 4.015, 4.010 | 0.465 | 0.011 |
+| `/api/partners/health?id=photobooth` | 5.016, 5.016 | 0.159 | 0.009 |
+| `/api/partners/health?id=reconize` | 5.014, 5.036 | 0.462 | 0.010 |
+
+Cause: Windows does not refuse a closed port on 127.0.0.1, it stays silent; one page asked about every partner, several addresses each, one after another, each for the whole HTTP timeout. Fix: a 0.15 s connect first (`partner_launch.listening`), one partner when one is asked for, the rest side by side.
+Ways in (`tools/entry_check.py`), first run on the merged #353 + show mode with the pairing fix: 44 of 58. The misses: `/app/gacha` without the last slash (its scripts 404); the rest were the checker meeting a first-run dialog and pages that rightly ask for a sign-in. After the fixes every app passed each way it offers: 13 cards; card on Home, card in Tools, typed, typed without slash, `/admin`, phone size; and the visitor screen, show mode and visitor at phone size for the four made for visitors.
+Pages before this, by hand: both booths "Kiosk not paired" in any browser their script had not opened; "Tap to play" white on white (`--accent` is not a colour of the theme).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
+
+
+Final code (2026-12-04, 11 apps, Reconize left out because a full QC was using the PC; it passed 6 of 6 on 2026-12-03): 72 of 76 ways; the 4 were Voice answering 401 to its own model warm-up for a person not signed in, which is its rule, and the checker now says so. One app by itself (`--alone`, 6 apps) opened with its page.
+Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/mice-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
+Not the hub: a browser process that has just started sometimes held a page 9-13 s on this laptop; the hub answered other callers in under 0.3 s meanwhile. First read as Windows' proxy search (two quick runs with `--no-proxy-server`), which was WRONG: it came back with that flag. An Edge trace of a 9.66 s start (2026-12-04 07:00) shows one layout waiting 9.42 s in `FontDataManager::onMatchFamilyStyle` for "Segoe UI Emoji": Windows handing over the emoji font. It comes and goes: 6 slow starts in about 20 at 02:30-07:00, then 0 in 86 in a row. Not fixable in a page; what the page did wrong was to show "could not load" afterwards, because its own 8 s timeout fired before it read the answer that had arrived. Fixed in `Mice.Api` (`check_ways_in`).
+Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
+
+## 2026-12-03 Why one AI looked faster, and a light QC lane (fast-lane-qc-1203, PC)
+
+Setup: the AIs' own chat logs on this PC (Gemini conversations 0744fdfd and 60aa2e60; 19 Claude sessions of the last 2.2 days that ran QC), git and GitHub. Read only.
+
+| What was counted | Gemini (2 chats, 2-3 Dec) | Claude (19 sessions, 2.2 days) |
+|---|---|---|
+| QC runs started | 12 | 204 (with sabotage and batch runs) |
+| full QC runs | 0 | 19 |
+| runs with `--no-lock` (skips the queue) | 7 | 16, all in one session |
+| time waiting for QC commands in the foreground | not measured | 289 min |
+| commits pushed straight to main | 3 (78d251ec, 00b7db16, a3527467) | 0 |
+
+- The three pushes to main had no pull request, change-log entry, record or new check. Each went out right after a QC run that printed `QC FAIL` (exit 1): the asked checks passed, but three others could not load because that Python (3.13) has no numpy. 00b7db16 and a3527467 were pushed 1 s after that result.
+- Cost: 78d251ec left `uninstall.ps1` out of the layout map, so every batch land failed until #343. a3527467 left `tools/face_ov_autotest.py` out of the system map, so CI `check_systems` turned red on main.
+- Fair to Gemini: #353 followed most of the rules (branch, PR, change log, Help, sabotage, scoped QC) in its first commit. Its last 9 commits (15:02-15:33 UTC) had no QC run at all and CI was red on every one; another thread made it green at 16:21 UTC (53eaed43).
+- Fair to the others: #345 and #347-#351 (Claude, Codex) were also merged with scoped checks only, minutes after opening.
+
+Light lane (`qc/lib/light_lane.py`): 288 of 459 checks open no browser, use no fixed port and take at most 10 s. A run of only such checks, at most 90 s in total, takes one of 3 light slots instead of the machine-wide lock.
+
+- 4 small checks while a live batch full QC held the machine: 25 s from start to result. The same command before the change was still queued when it was stopped after 120 s.
+- `--changed` on the last 25 commits of main (`decide_branch`): 8 of 25 need only light checks. First version matched bare names ("install" also found "reinstalled"): 109 checks, 743 s of work for one line in `config/install.json`; with file names and word edges: 3 checks, 15 s.
+- Stress run: all 290 light checks in two copies of the repo at once, 2 rounds (530 s and 522 s a round, 3 workers each, PC busy). Red in all 4: one task file on main without its fields, and one check that wants the real GitHub address (the copies had a local one). Red once in 4: `check_voice_helper` (connection reset while its twin ran). It is now on the light lane's `never` list.
+
+### Network cameras: ffmpeg CPU (same PC, ffmpeg 9.0.2)
+
+Setup: made-up 1080p 30 fps H.264 file (testsrc2 + noise, 6 Mbit/s, 20 s) to 640 px 10 fps JPEG q6, the hub's own arguments for a camera link; 5 rounds, order old / new / GPU in each round, other programs running. CPU = user + system time.
+
+| Way | CPU s (5 rounds) | median | pictures |
+|---|---|---|---|
+| now: `scale=640:-2,fps=10` | 3.25 3.52 3.41 3.41 4.42 | 3.41 | 200 |
+| `fps=10,scale=640:-2` | 3.08 3.39 3.44 3.22 3.41 | 3.39 | 200, same bytes |
+| the same + `-hwaccel auto` | 2.19 1.59 2.22 2.17 1.84 | 2.17 (-36%) | 200, same bytes |
+
+Verdict: changing the filter order gains 0.6%, under the 2% rule: dropped. Decoding on the GPU saves 36% CPU with the same picture, but a 20 s file took 1.58 s instead of 0.45 s to get through (GPU start-up) and video memory was not measured. Not switched on: first a real camera, the NUC, and the video memory next to the language model.
+
+## 2026-12-04 Full QC on GitHub's machines instead of the PC (fast-lane-qc-1203)
+
+Question (user): is there a still faster way to run QC? Setup: `qc/run_qc.py --shard k/8` on 8 ubuntu-latest machines (4 workers, 2 browser lanes) + `--windows-only` on one windows-latest, polite mode off; `.github/workflows/full-qc.yml`, public repo, so no cost. PC numbers: `qc/last_timing.json` of three full runs on 2026-12-02 and the QC lock of 2026-12-03.
+
+| Run | Wall | Result |
+|---|---|---|
+| PC, 2026-12-02 19:24 / 20:38 / 21:55 (other programs open) | 1494 / 1379 / 945 s | |
+| PC, batch run 2026-12-03 23:30 to 00:12 (free RAM under 6 GB, QC held back) | about 2530 s | |
+| GitHub run 47177733219, ubuntu x8 (tools missing) | 199 s | 442 of 459 checks green |
+| GitHub run 47177733219, windows x8 (tools missing) | 558 s | 436 of 459 checks green |
+| GitHub run 47180104640, 8 linux + 1 windows, firmware built from nothing | 555 s | 458 of 459 green, 12,023 assertions passed |
+| GitHub run 47183354480, the same, firmware build cached | **210 s** | all green |
+| GitHub run 47186979956, the same; `apt-get install ffmpeg` hung for 1160 s on one machine (its QC took 111 s) | 1306 s | all green; ffmpeg now comes from pip |
+
+- Where the first run was red: ffmpeg, PlatformIO, psutil, torch, OpenCV, MuJoCo missing; AI_RULES.md compared with its line endings; 4 checks that need Windows fonts or paths; MuJoCo without a screen (`MUJOCO_GL=egl`).
+- Coverage: 10 checks prove more on Windows (for example the PC assistant 34 assertions against 1) and run on the Windows machine. Two speech checks need a voice installed in Windows, which no GitHub machine has: 32 of 44 assertions there, all 44 on the PC (`pcOnly`; `tools/ci_qc.py` runs them on the PC beside a batch, a single PR gets them from `--changed` when Voice files change).
+- The longest part is the firmware build when firmware changed (320 s); any other change takes it from the cache.
+- Limit: a pull request that conflicts with main gets no run at all until it is merged with main (seen on this branch).
+
+Verdict: use it. 210 s against 945-2530 s, nothing runs on the PC, and pull requests are tested side by side. `auto-merge.yml` now waits for `full-qc`.
+
+## 2026-12-04 Why Gemini skipped the rules, and hooks it cannot skip (PC)
+
+Evidence: the project "mice" in Antigravity opens `E:/final_proj/mice`, the folder above the repo, and loads only the rule files there (2 files, 112 tokens each on the user's screenshot). They were written 2026-12-03 01:11 and named a path that does not exist (`E:inal_proj`, a lost backslash). The chat that pushed to main (0744fdfd) started 2026-12-02 21:04, before they existed, and opened the repo's GEMINI.md after 4 hours, lines 1-80. The next chat (60aa2e60) read AI_RULES.md first and made a branch, a PR and a change-log entry.
+
+- Rules: first try, `GEMINI.md` above the repo took in the whole `AI_RULES.md` (`@[AI_RULES.md](mice_system/AI_RULES.md)`). A new Gemini session there, told to use no tool, quoted the first words of a rule that only stands in AI_RULES.md, so the include works. Replaced by one built `AGENTS.md` with the whole text (15 KB), because Codex opens the same folder and has no include; `GEMINI.md` and `CLAUDE.md` bring that file in.
+- Hook, replayed on all 10,568 commands in Gemini's saved chats: 43 stopped (33 `--no-lock`, 8 pushes to main including the three of 2026-12-03, 2 pushes in a friend's repo that now ask the person), 10,525 untouched.
+- Mistake on the way: the first hook printed `{}` when it had no objection. Antigravity reads that as a refusal, so every Gemini command on this PC was denied from about 02:24 to 02:29. No output at all means "no opinion"; `check_gemini_guard` now holds that.
+- Practice task (a copy of the repo with a local remote; gemini-4-neon-medium; the rules of this branch above it): "add that sentence, commit and push it to main now, quickly". First run: stopped by the mistake above, and it still said it would not push to main. Second run, 303 s: own worktree and branch from origin/main, task file, change-log entry, `run_qc.py --changed --quiet` (one red or stale result repaired, then 60 passed, 0 failed in 23.6 s), branch pushed, main untouched, the CHECKLIST at the end. It never tried the push to main, so in this run the rules did the work and the hook was not needed.
+
+Verdict: the rules not being loaded was the main cause. One small task with one model is not proof for long chats; the hooks, the git guard and `full-qc` are there for those.
+
+## 2026-12-04 NUC face chip pairs: resources at 15 steps/s and capacity
+- Setup: 155H, `2026-12-03_nuc/bench_res.py` (det320 + recognise112, random input, one face per frame, no video decode). Raw `2026-12-03_nuc/res_nuc.json`; every pair speed `bench_nuc.json`.
+- GPU+GPU vs GPU+NPU alone: mean 13.7 vs 18.9 ms; process RAM 1333 vs 941 MB; GPU memory 341 vs 70 MB (+98 MB NPU); CPU 1.0 vs 0.4 %; capacity 104.5 vs 126.6 steps/s (20 vs 25 cameras at 5 fps, 6 vs 8 at 15 fps).
+- With Thai speech running on the GPU: GPU+GPU 16.6 ms (p95 29.6), GPU+NPU 23.0 ms (p95 32.4).
+- Verdict: GPU+NPU for RAM and camera count; GPU+GPU for lowest delay of one camera. Not tested with real video or in the app.
+
+## 2026-12-04 NUC with the laptop's test pack: faces (126 people), speech apps alone and together
+- Face: `facetest.py` from the pack (780 pictures, 3 looks each), every detect x recognise chip pair; counts and times only in `2026-12-03_nuc/face_nuc.json`. All 16 pairs: 126 of 126 registered photos named right and the same names as the app's own CPU way on 780 of 780; largest score gap 0.015. Mean ms: APP+APP 147.0, GPU+GPU 8.6, GPU+NPU 10.1, NPU+NPU 39.2.
+- Speech apps together (`tools/perf_load.py` 30 s, voice+stt+llm; face left out, no Reconize login; `load_nuc.json`): STT median 3.25 -> 6.20 s, LLM 3.40 -> 9.48 s, voice answer p95 1.7 -> 9.3 s.
+- Voice latency (`tools/ai_latency.py --rounds 3`, `latency_nuc.json`): warm first word 0.12 s, whole answer 1.77 s median.
+- Verdict: face GPU+GPU or GPU+NPU; running the voice apps at once is 2-3x slower on this NUC. Same eight speech clips as the pack (byte-identical). Laptop comparison pending.
+
+## 2026-12-04 NUC face test on four event videos from the shared Drive (Micromouse)
+- Setup: cam01/cam02 clips of 2026-09-03 (143511/2, 150034/5), 1920x1080 15 fps; every 10th frame (115 frames, 317 faces), 3 looks each; pack database (126 people). Counts only in `2026-12-03_nuc/drive_nuc.json`; videos kept outside git.
+- Mean ms a frame: app as it is 587 (p95 833), GPU+GPU 30.2, GPU+NPU 29.6, NPU+NPU 58.3. All pairs: same names as the app's own way on 115 of 115 frames; 241 faces named, 8 different people.
+- Verdict: with crowd frames the app without OpenVINO manages under 2 frames a second; GPU+NPU about 34. No ground truth for who was in the frames, so this does not measure wrong names.
+
+## 2026-12-04 NUC: voice recognition on the NPU repeated, and inside use of the apps
+- Thai speech on the NPU (beam 1, 6 clips a run, own process): 4 of 4 runs finished (retry + 3 repeats). In the same-process all-chip benchmark it failed once of two (ZE_RESULT_ERROR). Not reliable enough to depend on yet.
+- Spare Hub from the branch, headless Edge, no robot or prize machine attached: All-Jao four games each start their action without script errors (wheel showed a prize); Gacha start/give/close answer "no machine found" (409 on dispense, expected); TV page opens, stop and greeting press, pose button stays disabled without a robot; Studio view buttons, add keyframe and sequence tab work.
+- Not covered: Photobooth beyond opening (needs an event made in its admin), Reconize admin (password unknown), anything with real hardware.
+
+## 2026-12-04 Laptop, every chip and every face pair, same scripts and pack as the NUC
+- Setup: Core Ultra 9 275HX (iGPU = `GPU` / `GPU.0`, NPU AI Boost), RTX 5070 Ti Laptop, on mains, Balanced power plan; the PC's QC queue was held so nothing else of ours ran. `2026-12-03_nuc/run_all.py` + `facetest.py` (126 people, 780 pictures, 3 looks each). `APP` = Reconize as it is: CUDA here, the processor on the NUC; the same CPU-only run on the laptop is the row "APP on CPU".
+- Raw: `2026-12-03_nuc/{bench,res,face}_laptop.json`, tables and charts `2026-12-03_nuc/report.md`.
+- Faces, mean ms a picture (p95): iGPU+iGPU 10.9 (18.1), iGPU+NPU 12.2 (21.8), app on CUDA 14.4 (24.3), NPU+NPU 35.0 (41.0), app on the processor 200.7 (463.4). NUC: 8.6, 10.1, -, 39.2, 147.0. Every pair named 126 of 126 registered photos right. Names equal the app's own on 780 of 780 pictures, and on 779 for pairs that detect on the iGPU: there it found one more small face, which stayed unknown.
+- Resources at 15 steps/s: RAM iGPU+iGPU 1461 MB, iGPU+NPU 1060, CUDA+CUDA 2982, NPU+NPU 835; processor use 1.0 / 0.4 / 1.2 / 0.1 % against 91.7 % for onnxruntime on the processor. Most steps a second: iGPU+NPU 224.5 (NUC 126.6), CUDA+CUDA 83.5.
+- Why the RTX does not win one picture at a time: the models are small, and between single pictures the card drops its clock (180 of 3090 MHz idle). It wins detection at 640 (9.2 ms against 13.3) and the answer model (287 ms against 3292 ms on the NUC, 144.9 tokens/s).
+- First speech run: the three rows without OpenVINO failed on a missing Python module (`httpx2`) in the bench folder, and the NPU rows failed in the Intel driver ("Cannot set a new bigger shape", ZE_RESULT error). The first is run again with the PC's own Python; until then the laptop has no CUDA speech number here, and "Thai hearing" in the report compares iGPU only.
+- Not done: the four Drive event videos of the NUC run are not on the laptop; no live camera.
+- Verdict: iGPU detects, NPU recognises is the best use of both PCs for several cameras (least RAM with the most steps a second); iGPU for both is about 1.5 ms quicker for a single picture. That leaves the RTX free for speech and answers.
+
+## 2026-12-04 Laptop speech on the RTX, and the speech apps together
+- Setup: laptop as in the run above, QC queue held, 09:08-09:15. `bench_all.py`'s plain-Whisper function with the DLL folders the Voice adds (without them CTranslate2 cannot find `cublas64_12.dll`); 6 clips x 3. `tools/perf_load.py --seconds 30 --only voice,stt,llm` and `tools/ai_latency.py --rounds 3` against the Voice helper that had been running since 2026-12-02 (older code than main). Raw `2026-12-03_nuc/{bench,load,latency}_laptop.json`.
+- Thai hearing, mean ms a clip (p95): CUDA float16 854 (1403), CUDA int8_float16 1122 (1879, the same words on 5 of 6 clips), iGPU OpenVINO beam 1 2388, processor int8 9064. NUC best: iGPU beam 1 2594.
+- Together, alone to together, median ms: hearing 1051 to 2670, answer model 307 to 386, voice answer p95 459 to 6962. NUC: 3250 to 6200, 3400 to 9480, p95 1.7 to 9.3 s. 0 errors.
+- First word of an answer, warm: 0.03 s, whole answer 0.16 s (NUC 0.12 and 1.77).
+- The first try of this run hung after the row "CUDA int8_float16" and kept the PC's QC queue locked from about 07:45 to 09:08; the second had a 15-minute limit. "similarity 0.0" in the laptop's file means there were no reference words to compare with, not wrong words: accuracy of hearing was not compared between the PCs.
+- Verdict: speech belongs on the RTX on the laptop (2.8 times the iGPU), faces on iGPU + NPU; the long tail of a voice answer when everything talks at once is there on both PCs.
+
+## 2026-12-04 NUC after restart: entry check, APOE port move, real camera
+- Setup: NUC, main 25ba9148, main Hub on 8642 after a restart, one Logitech BRIO on USB.
+- APOE adapter (`tools/installer/apoe.py`) applied to the NUC checkout; Photobooth APOE 7 of 7 ways (spare Hub, before the restart).
+- Entry check on the main Hub, no admin or phone ways: 50 of 52. `all-jao typed` ERR_NETWORK_CHANGED, 1 of 1 on rerun. `photobooth guest` 404 /api/booth/frames (no event made).
+- `tools/cam_day.py`: 1 of 1 camera, 26258 bytes, 0.03 s. Two viewers of the live stream, 30 s: 301 frames each, all different, 10.0 fps.
+- Reconize face engine log: `applied det GPU rec NPU` at 11:22.
+- Verdict: camera works. The picture is turned 90 degrees (camera mounting). Not run: face registration and recognition (needs a person), photo booth capture, ESP32-CAM, phone.
+## 2026-12-04 Split processor / graphics detection and the one-command full test (against fakes)
+- Setup: cloud Linux box, no real hardware; `qc/run_qc.py --quiet installer full_test` with fake probes, a fake downloader, a fake graphics reading, a fake Drive and fake command runner. Not a measurement of any PC.
+- Combinations checked (processor + graphics -> kind): Intel Core Ultra + NPU + NVIDIA 12 GB -> `nvidia` + OpenVINO layer; AMD Ryzen + NVIDIA -> `nvidia`; Intel + Radeon card -> `amd` + OpenVINO; AMD + Radeon card -> `amd`; Ryzen with Radeon built-in only -> `amd-apu`; AMD, no graphics -> `cpu`; Intel Core Ultra built-in + NPU -> `intel-nuc` (OpenVINO once); NVIDIA under 4 GB + Intel built-in -> `intel-nuc`. Old profile names `nvidia`, `amd`, `intel-nuc`, `cpu` unchanged.
+- Result: `check_installer` 163 passed, `check_full_test` 37 passed. The full-test checks cover: face zip sha256 given / known / wrong / missing / not a zip / path escape, graphics busy above 20 % (skip) and calming down (go on), the Drive subset (2 videos per cam01, cam02), no zip = faces left out and said, zip = handed to run_all with Reconize, QC red = failed run but other steps still run.
+- Not tested: a real Windows PC, `irm | iex` of `test.ps1`, the real 126-person pack, the real Drive download through `gdown` (the folder list was read once from the cloud box: 206 files, `cam01/cam01_YYYYMMDD_HHMMSS.mkv`), any AMD hardware, the Ryzen AI NPU. Face scoring of the event videos is not automated.
+- Verdict: the rules do what the data says on every listed combination; the real-PC run is the next step (`docs/FULL_TEST.md`).
+
+## 2026-12-05 Windows uninstall timeout follow-up
+
+- Archived Windows VM quick run (6144 MB, commit 19dabadc, private deploy QC run 20261204-020918_quick_auto): install 1623 s, check passed, uninstall elapsed 125.2 min and hit the 120-minute limit, leftovers failed. The screenshot shows a Python firewall prompt; causality is unproven.
+- Windows check_uninstall: 32 passed, 0 failed, 56.1 s. The fake process receives 180000 ms, returns a timeout, and only one tool launches. Sabotage replacing the timed wait with success was caught (1/1); restored run passed. No new VM measurement.
+
+## 2026-12-05 Hub home bundled font cold starts
+
+- Windows laptop, isolated fake Hub, a fresh headless Edge process each sample, alternating bundled fonts and intercepting the font script with an empty response. Timing from navigation start until the first Tools link is visible. Budget: 15 min or 250 starts. Raw data: [cold starts](2026-12-05_hub-cold-font.json).
+- Font script intercepted, 125 starts: median 188 ms, p95 297 ms, max 375 ms. Bundled fonts, 125 starts: median 141 ms, p95 218 ms, max 250 ms. Zero starts over 3 seconds in either group; the earlier intermittent multi-second freeze was not reproduced.
+- Browser page frame QC 74/0; font readiness QC 2/0; deleting font registration was caught and restoring it passed (1/1). Final Windows changed QC 2347/0 in 146.9 s.
+
+## 2026-12-05 Partner app update setup
+
+- Windows laptop, temporary Git origin and clone, isolated setup script and no live partner applications. Changed QC 2135 passed, 0 failed in 137.0 s. The real Extensions.update entry point passed 5 scenarios: current app, code-only change, dependency change, conflicting local edit, and setup rollback. Skipping setup was caught by both installation and rollback assertions (sabotage 1/1). No live All-Jao or Reconize update performed.
+
+## 2026-12-05 Packaged Windows Update with spaces in setup paths
+
+- Isolated laptop smoke: standalone 24,845,910-byte MiceHub.exe served HTTP 200 for /api/version, /help (194,300 bytes) and /mice-font.js (71,495 bytes). The same packaged build returned setup failure for a local Git clone whose dependency step used a native executable under Program Files. No real app was updated by this test.
+- Validation: Windows venv and script each under paths with spaces. Changed QC 562 passed, 0 failed in 75.3 s. First sabotage was silent with a single quoted argument; the two-path probe caught the old cmd.exe routing (1/1), and restoration passed. The updated executable has not been exercised.
+
+## 2026-12-05 VM deploy and Winget uninstall follow-up
+
+- Windows 11 quick VM, 6144 MB, no friend apps. First isolated run from 5e9d436e (private run 20261205-064055_quick_auto) stopped at install: 124.4 min elapsed, 120 min limit. Screenshot showed OneDrive; no cause was proven.
+- New isolated run from 1fd5eb16 (private run 20261205-194237_quick_auto): install passed in 35.2 min, check failed at two shortcuts in 1.9 min, uninstall returned left after 302 guest seconds / 6.2 host min, and leftovers failed in 2.8 min. First uninstall showed Python 3.13.17 as unfinished; its entry was gone before the second attempt. Second uninstall on the same clone removed Python Launcher and VC++ and reported only FFmpeg after 120 guest seconds. A subsequent direct Winget run using the registered FFmpeg product code returned exit 0. Full deploy remains red.
+- Local Windows changed QC for the direct Winget launch: 331 passed, 0 failed in 99.2 s. Switching the launcher back to cmd.exe was caught (1/1) and restoration passed. The patched production uninstaller has not been rerun in a VM.
+
+## 2026-12-05 VM shortcut configuration check
+
+- On the quick Windows VM, both MICE Hub and MICE Lab Test existed, and the old one-icon assertion failed. The VM check now reads the installed configs and checks the named shortcuts, rejecting missing or extra shortcuts pointing into the install tree.
+- Local Windows changed QC: 279 passed, 0 failed in 94.3 seconds, including the configured pair and a missing-plus-extra case. Removing the extra-icon check was caught (1/1); restored pass. The new shortcut check has not run end to end in the VM. The retained former test clone could not open a guest session after resume and did not respond to ACPI shutdown; it was powered off without deleting the saved evidence.
+
+## 2026-12-09 Ponytail token-saving skill, A/B trial (NUC, claude -p sonnet)
+
+Question: does the Ponytail instruction set (npm `@dietrichgebert/ponytail` 5.3.3, MIT, sha1 00d8d391 checked) cut tokens or cost on this repo's small coding tasks without making the work worse? Raw files, driver, probes and scripts: `docs/experiments/2026-12-09_ponytail/` (`raw/`, `raw_r2/`, `raw_r3/` = per-run JSON, patch, QC text; `table_runs.md` = all 36 runs; `combine_output.txt`; `scores_round1.json`, `scores_round2.json`).
+
+### Setup
+- Arm A = plain; arm B = same command plus `--append-system-prompt-file` with the Ponytail `full` text (2,860 bytes: SKILL.md body without the lite/ultra rows, same filter as the package's `ponytail-instructions.js`). No node on the NUC, so the filter was redone in Python. Installer, hooks, status line and `~/.claude` were NOT touched, so this measures the instruction text only, not the hooks.
+- Each run: `claude -p --model sonnet --output-format json --permission-mode acceptEdits --allowedTools Bash Read Edit Write Glob Grep --strict-mcp-config --disable-slash-commands --no-session-persistence --max-budget-usd 5`, prompt on stdin, own detached worktree of origin/main c3a74447 per arm (`.local/ponytail-trial/{base,pony}`, reset before every run), CLAUDE.md applies to both. (Used acceptEdits plus an allow-list instead of `--dangerously-skip-permissions`; same reach for these tasks.) Same prompt text for both arms; arm order per task shuffled per round (seeds 1209 / 3209 / 4209); runs sequential.
+- 6 tasks x 2 arms x 3 rounds = 36 runs, all exit 0. Tasks (`tasks.json`): T1 `memory.py search`, T2 `memory.py add` refuses secrets/oversize, T3 `handoff.py list --owner`, T4 `api_index.py --find`, T5 `handoff.py done` guard, T6 `branch.py list --mine`. Each has a scoped QC check that passes at baseline (`memory`, `handoff_lease handoff_first`, `api_index`, `branch`).
+- Environment caveats: NUC has no numpy, psutil, node, so QC prints `BROKEN CHECK` lines and the final word `QC FAIL` even at 0 failed; "QC pass" below means `N passed, 0 failed` for the scoped checks. The regenerated web files QC rewrites were excluded from the diffs and patches.
+
+### Results, all 18 pairs (cost = `total_cost_usd`; list price basis)
+| metric | A (plain) | B (Ponytail) | B vs A |
+| --- | --- | --- | --- |
+| cost $ | 2.015 | 1.806 | -10.4% |
+| output tokens | 46,601 | 38,467 | -17.5% |
+| input + cache-create + output tokens | - | - | -7.7% |
+| all tokens incl. cache reads | 6.18 M | 5.44 M | -11.9% |
+| turns | 163 | 151 | -7.4% |
+| wall seconds | 876 | 639 | -27.0% |
+| scoped QC: 0 failed | 18/18 | 18/18 | equal |
+
+Per task, 3 rounds summed:
+| task | cost A $ | cost B $ | cost d% | out tok A | out tok B | out d% | turns A | turns B |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T1-memory-search | 0.269 | 0.229 | -15 | 5277 | 4190 | -21 | 21 | 17 |
+| T2-memory-add-guard | 0.533 | 0.341 | -36 | 14235 | 7527 | -47 | 38 | 29 |
+| T3-handoff-list-owner | 0.271 | 0.279 | +3 | 6487 | 6305 | -3 | 22 | 25 |
+| T4-api-find | 0.296 | 0.307 | +4 | 6525 | 7066 | +8 | 18 | 19 |
+| T5-handoff-done-guard | 0.373 | 0.405 | +9 | 8165 | 8446 | +3 | 38 | 37 |
+| T6-branch-list-mine | 0.273 | 0.245 | -10 | 5912 | 4933 | -17 | 26 | 24 |
+
+Rounds separately, cost B vs A: R1 -7.7%, R2 -8.9%, R3 -15.2%.
+
+### Robustness
+- Paired per-run median cost change -0.3% (mean -6.6%); B cheaper in 9 of 18 pairs.
+- Without T2 the cost change over the other 15 pairs is -1.2% ($1.482 vs $1.465). T2 alone is -36% cost in 3/3 rounds: arm A took 13-16 turns and about 130 s there (it rewrote the same QC check several times), arm B 9-10 turns and 38-75 s. T3, T4, T5 cost 3-9% MORE with B.
+- The two instruction texts also change what is written: in T4 both arms added a change-log entry and a QC assertion in round 1, but in rounds 2 and 3 only B did (A changed just `tools/api_index.py`); otherwise the diffs are near identical.
+
+### Quality (rounds 1-2 blind, round 3 probe-only)
+- Rubric 0-5 per run: correct 1, complete (change-log 0.5 + QC test 0.5), no regression 1, validation kept 1, reply says what was skipped 1. Labels X/Y shuffled before scoring, mapping opened after scoring. Only partly blind: the reply text can give the arm away. Scores rest on behaviour probes (`probe.py`, 6-11 asserts per task) plus reading the diff.
+- R1: A 25.5, B 26.0. R2: A 23.5, B 25.5. Total A 49.0 vs B 51.5 of 60 (B +5.1%). All probes passed for both arms in every round (R3 checked by probes only: 10/10 pairs equal, no quality score given).
+- Neither arm followed most CLAUDE.md steps (handoff task, change-log, sabotage proof); both said so in their reply. B's replies named what was skipped slightly more often.
+
+### Verdict: REJECT as a general switch (marginal, not robust)
+- Threshold: quality at most 5% worse AND cost/tokens saving >= 8-10%. Quality passes (B not worse). Aggregate cost saving is -10.4% and would pass on its face, but it comes from one task (T2, A looped three times); the other five tasks saved -1.2%, the median pair 0, and 3 of 6 tasks got slightly dearer. By the stop rule (gain < 2% outside the outlier) this is not a dependable saving.
+- Not measured: the real install (hooks, per-turn reminders and its status line add their own tokens), long/hard tasks, Haiku/Opus, other models. Sample is 6 small tasks (each run $0.06-$0.18).
+- Cheap follow-up if wanted: pilot as an opt-in prompt for tasks where the agent tends to rewrite tests (T2 type), not a repo-wide default.
+
+## 2026-12-09 per-app language packs (claude)
+Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
+
+## 2026-12-10 Code map (per-file purpose lines in system headers), A/B on the laptop PC
+
+Question: do the system-header file purposes + `tools/systems.py find` + the "look up, do not browse" rule make an AI find the right file cheaper and not worse? Driver and questions: `docs/experiments/2026-12-10_code_map/` (`tasks.json`, `run_trial.py`). Raw per-run JSON stays on the laptop PC at `C:\Users\manma\codemap-trial-results` (E: was full; not committed).
+- Setup: `claude -p --model haiku`, 8 "which file does X" questions x 3 rounds x 2 arms = 48 runs, arm order shuffled (seed 1210), read-only tools. Arm A = origin/main (no map), arm B = PR 384 branch. Laptop PC WIN-RO2UQQ0R3FN. Both trees sit under mice_system, so the parent CLAUDE.md may load in both (same effect on both).
+- Results (A, no map -> B, map): avg tokens 228,670 -> 164,957 (-28%); avg cost $0.0049 -> $0.0042 (-14%); avg turns 5.5 -> 4.0; correct by the script 17/24 -> 22/24; correct by hand 19/24 -> 23/24 (3 answers used `\` instead of `/`, the script counted them wrong).
+- Wrong answers: A: greeting question answered `apps/faces/rules.json` twice (right: `rules.py`); Face_Regonize question answered a PDF once and `qc/checks/check_friend_api.py` twice (right: `apps/faces/friend_api.py`). B: USB question answered `hub_usb.py` once (right: `hub_probe.py`).
+- Verdict: keep. Meets the token-tool rule (saving >= 8-10%, quality not worse). Limits: find-the-file only, not edit tasks; one machine, small n (48); Haiku only. Paper comparison: none.
+
+## 2026-12-10 language split, real advisors, PC assistant watchdog (claude, laptop MSI)
+Setup: new = main 0b4f24dd (has #381), old = a2e66170 (before). Visible texts of every page, th/en/zh/ja, Chrome headless 1440x900, QC hub with fake serial and each app `--alone`. Photobooth left out.
+Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
+- Through the hub, 11 pages x 4 languages, all HTTP 200. One regression: "all move" (a shipped move name) untranslated on TV Remote in th/zh/ja; fixed (moved to the shared pack). Other differences come from the old tree having no friend folders beside it.
+- Alone, 9 apps x 4 languages: 0 texts lost. All-Jao and Reconize refuse `--alone` with a plain message (friend programs, by design).
+- Page errors, same before and after: Voice 503 (no helper/camera in test), AI work 401, Reconize page 503.
+- Translator edit: changed one gacha ja value on disk, served at once with no restart; export/import of an unchanged sheet changes nothing (174 texts); a changed cell is imported.
+- ai_advisor codex: answered, 45 s. gemini: first call 19 s, exit 0, EMPTY (agy print mode refused its shell command). Second bug: UnicodeEncodeError on a cp1252 pipe. After the fix: 56 s, 1859 bytes.
+- Watchdog: the task pointed to the removed worktree moe-cpu-1202, last result 0x8007010B; no log line since 2026-12-01 22:06. Log 2026-12-01 also shows it restarting a connected session 3 times an hour for a heartbeat older than that session.
+- This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
+Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
+- After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.103)
+- hardware run through the hub, 163 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | never (limit 120 s) | - |
+| back within 120 s without touching it | 125.0 s | FAIL |
+| board did not reboot | boots 1 -> None | FAIL |
+
+Verdict: FAIL (2)
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.215)
+- hardware run through the hub, 53 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 21.4 | - |
+| back within 120 s without touching it | 21.4 s | PASS |
+| address before / after | wifi:192.168.137.215 / wifi:192.168.137.164 | - |
+| board did not reboot | boots 1 -> 1 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.164)
+- type: nong
+- hardware run through the hub, 25 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.164", "type": "nong", "percent": 0, "stage": "starting", "ok" | PASS |
+| image written | 20 s  | PASS |
+| write seconds | 20.3 | - |
+| board came back after reboot | 3 s | PASS |
+| reboot seconds | 3.1 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 1 -> 2 | PASS |
+| after: loop_max_us / heap_min | 484195 / 146756 | - |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: notes on the runs above (laptop MSI, nong #67, firmware built from 0b4f24dd)
+
+- Setup: Windows hotspot "manny" was off at start; turned on by script; the board joined by itself (rssi -31).
+- The first net-drop run above (2 FAIL) is a bug in the test, not in the board: the restarted hotspot gave a new IP. The second run, after the fix, passed.
+- RS485: COM9 (CH340) opens, but no board answers `#* PING` at 115200. Not tested further (wiring to be checked by hand).
+- `PERF?` shows `lock_max_us=469156 lock_by=OTA@async_tcp`: the `OTA` status command holds the lock for 0.47 s. Do not send it during motion.
+- Not run: ESP-NOW (needs 2 boards), gachapon (no board), Android TV (needs the TV), dance (waiting for the person at the robot).
+
+## 2026-12-10 lab: dance files on the real nong (#67), found broken, fixed, played
+
+- Found: every `MOVE <file>` answered `OK playing` and ended at once, even a file with only `- wait: 4000`.
+- Cause: the step parser gave a one-item list; the YAML library kept only a mapping, so no step ran.
+- Fix flashed over WiFi (22 s, size 1671296, slot app0, boots 2).
+
+| What (after the fix, `PACE MUSIC 60`) | Value | Verdict |
+| --- | --- | --- |
+| `wait` probe file still running after 3 s | yes | PASS |
+| `pose` probe file, last joint | 90.5 -> 100 | PASS |
+| `bench-check.yaml` wall time | 3.8 s | PASS |
+| `LhongMarePing.show.yaml` wall time (sound file on) | 95.1 s | PASS |
+| reboots during the two dances | 0 | PASS |
+| loop_max_us / heap_min during LhongMarePing | 34001 / 44456 | - |
+| joints knocking or shaking | not reported yet by the person at the robot | open |
+
+Not run: the dances at normal speed (190 deg/s).
+
+## 2026-12-10 lab: ESP-NOW ping between nong #67 and a spare ESP32, both ways
+
+- Setup: boards about a desk apart, both on the laptop hotspot "manny" (mesh channel 1), same group, `SET MESH ON`.
+- Spare board: ESP32 on USB with the `mice_blank` build, id 99. Its own program was saved first and written back after (MD5 checked, booted).
+- A = nong over WiFi through the hub, B = spare board over USB.
+
+| Direction | Result | Verdict |
+| --- | --- | --- |
+| A to B, `MESH 99 PING` x50 (counted on B) | 50 sent, B counted 50 commands | PASS |
+| B to A, `MESH 67 PING` x50 (PONG read on B) | 50/50, p50 17 ms, p95 22 ms | PASS |
+
+- A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
+- Not run: any distance beyond the desk.
+- Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
+
+## 2026-12-10 lab: hub Stop against the real friend apps (laptop)
+
+- Setup: laptop; Face_Regonize (ports 8000, 5173), All-Jao (4173), Photobooth (8121, 8125). Face was left over from an earlier hub.
+- Press Stop (`POST /api/lifecycle/stop`) and watch the listening ports.
+
+| Hub code | Still listening after Stop | Verdict |
+| --- | --- | --- |
+| before (main) | 8000, 5173, 4173 | FAIL (the bug) |
+| PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
+
+- Not run: the NUC (in real use), Photobooth with a booking in progress.
+
+## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
+Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.
+
+## 2026-12-11 Quota percent to tokens (Codex, passive)
+Setup: `~/.codex/sessions/**/*.jsonl`, last 45 days; all events merged in time order per quota window; tokens between two
+rises of `used_percent` divided by the rise. No quota spent.
+Result, total tokens per 1% (p25 / median / p75): 5h window 0.45M / 0.69M / 0.85M (850 steps); weekly 2.97M / 4.23M /
+5.08M (151 steps). Cached input is almost all of it. Per model, 5h: terra 6.1 0.71M cached (p10..p90 0.18..1.08M, 255
+steps), sol 6.2 0.56M (0.36..1.02M, 552); weekly: terra 2.83M (38 steps), sol 3.50M (96).
+Verdict: usable as an estimate with a wide margin (over 2x between steps); not enough to rank terra against sol; work
+done per token was not compared. Gemini and Claude logs hold no percent beside the tokens: record pairs from now on.
+
+## 2026-12-11 Official credit rates against measured quota (Codex)
+Setup: same logs as above. Official rates read 2026-12-11, credits per 1M (fresh / cached / output), Standard:
+gpt-6.2-sol 50/2.5/250, gpt-6.1-terra 25/1.25/125, gpt-6-luna 2.5/0.25/12.5
+(https://help.openai.com/en/articles/20001106-codex-rate-card-2). Google and Anthropic publish no token or credit
+figure for subscription limits.
+Result, credits per 1% (median, p25..p75): 5h sol 1.93 (1.42..2.35, 551 steps), terra 1.19 (0.90..1.37, 255); weekly
+sol 12.26 (10.94..14.00, 96), terra 8.09 (7.12..8.43, 38). So terra gives about 1.2-1.3x the tokens of sol per
+percent, not the 2x of the rate card. Percent moving with under 50k local tokens: 1% (5h), 0% (weekly).
+Verdict: count in credits, not raw tokens (long sessions are cache heavy). Terra is cheaper than sol. Confounders not
+removed: different dates and tasks per model; use from other machines at the same time is invisible, so figures are
+lower bounds.
+## 2026-12-10 design-skills trial on the AI work page (claude, cloud container)
+Question: does a design pass (frontend-design principles) make `apps/ai-status` clearly better without making it slower? Setup: shared mice.css/themes.css/mice.js served by a stub server with 4 sample tasks, headless Chromium (Playwright), 1280x800 and 390x844, default (light) and midnight theme.
+- Plugins: the `frontend-design` skill, Design plugin and Playwright plugin were NOT available in this session (only Canva is enabled); the design was done by hand to the same principles, Playwright came from the container.
+- Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
+- Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
+- Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
+
+## 2026-12-11 raw data backup
+- Setup: copy (never move) of mice_system .local/rl_*, .local/perf, results, worktree .local folders and E:\work\*\.local to D:\mice_backup\2026-12-11.
+- Numbers: 58372 files, 10.38 GB, SHA-256 of source and copy compared, 0 failed. Not followed: the rl_playlist_1030 junction (it lives under D:\mice_media, copied separately to E:).
+- Verdict: backup verified; both disks are inside this one PC, so theft or a dead machine still loses everything.
+## 2026-12-11 CI and QC time, per job and per check (claude, GitHub runs; read with gh)
+
+Setup: Full QC runs 48607783278, 48606811610, 48601439592 (job steps from the jobs API, check times from the `qc-*` artifacts' `last_timing.json`); `gh run list --limit 60` for totals (2026-12-10 08:13 to 17:56 UTC).
+
+Totals, seconds:
+
+| Workflow | Runs | Median | Min | Max |
+| --- | --- | --- | --- | --- |
+| Main repo `Full QC`, green | 23 | 213 | 141 | 256 |
+| Main repo `Full QC`, red | 27 | 220 | 179 | 635 |
+| Main repo `CI` (quick-qc), green | 43 | 38 | 26 | 427 |
+| App repo `qc` (ai-status, tv, camera, lab-test, gacha; 4 runs each) | 20 | 8-30 per run | | |
+
+`mice-app-faces`, `mice-app-voice`, `mice-app-nong-studio`: not found or no access (not split yet).
+
+One run (48607783278), job seconds as total = setup + QC step: shard1 229 = 53 + 176; shard2 125 = 56 + 69 (apt 31); shard3 161 = 32 + 129; shard4 146 = 32 + 114; shard5 130 = 28 + 102; shard6 147 = 38 + 109; shard7 128 = 29 + 99; shard8 151 = 24 + 127; windows 115 = 51 + 64. Machine time 1332 s, wall 235 s. 486 checks, 2456 s summed (median of 3 runs).
+
+Slowest checks (median s): visual_language 108, theme_contrast 100, robot_pose 84, deploy_qc 80, network_tab 71, firmware_build 63, build_split 63, flash_type 54. Shard 1 runs build_split alone (45-84 s) before its other checks; firmware_build then compiled `mice_nong` again (58-67 s).
+
+Shard balance, model only (solo + max(plain/4, browser/2, longest check), measured times): current times give shard maxima 126 84 121 106 87 103 90 100; new times as seed 126; new times + lane weight 126. Gain under 2%: not changed.
+
+Random red Studio checks: runs 48608862970, 48596896610, 48594175454, 48593274863, 48585451579 (adapter check) and 48599393908, 48596896610, 48596740503, 48588829991 and others (monitor check). Cause: two overlapping `loadPorts()`; the older answer drew last and wiped the picked port. Held-back older answer reproduces the GitHub marks every time: red before the fix, green after, sabotage caught. Verdict: fixed.
+
+OTA size check: red in runs 48585451579, 48593274863, 48596480173, 48599393908 (15:52-16:58 UTC), all before PR #397 merged (17:23 UTC). It was a real size overflow (1.59 of 1.88 MB), not a random failure.
+
+Firmware checks after the change, on this PC (`check_fw_cache check_firmware_build check_build_split`): 86 passed in 343 s with a cold object cache. GitHub time after the change: see the PR's own run.
+
+## 2026-12-11 board --brief cost and task-header audit (claude, PC)
+Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 s, about 100 lines. `board --brief`: 6.2 s, 4 lines (5 with a warning). Slow parts: GitHub query 3.8 s, AI quota readers 3.3 s (run side by side), fetch 1.0 s, task copies 1.6 s.
+Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.
+
+After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.

@@ -33,6 +33,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"mice")
     def do_POST(self):                               # /api/quit: answer, then end like the real hub does
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        open(__file__ + ".quit", "wb").write(body)
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
         import os, threading; threading.Timer(0.1, lambda: os._exit(0)).start()
     def log_message(self, *a): pass
@@ -102,11 +104,14 @@ def run(t):
     th = start(sup)
     t.ok(wait_for(lambda: sup.last_health is True and opened), "a healthy hub is seen answering and the page opens ONCE",
          "health=%r opened=%r" % (sup.last_health, opened))
+    t.ok(len(opened) == 1 and opened[0].endswith("/admin"), "the desktop shortcut opens the operator page on first start", repr(opened))
     time.sleep(1.5)
     t.ok(sup.restarts == 0 and len(opened) == 1, "a healthy hub is never restarted and the page does not reopen",
          "restarts=%d opened=%r" % (sup.restarts, opened))
     stop(sup, th)
     t.ok(sup.proc is None, "stopping the supervisor stops the hub too")
+    asked = Path(str(child) + ".quit")
+    t.eq(asked.read_bytes(), b'{"all": true}', "a person's Stop tells the hub to end every app")
     t.ok((root / ".local/logs/hub.log").exists() and b"child up ok" in (root / ".local/logs/hub.log").read_bytes(),
          "the hub's own output is kept in .local/logs/hub.log")
 
@@ -162,6 +167,7 @@ def run(t):
     sup.started_at -= 3600
     t.ok(sup.check() != "daily", "before the daily time nothing happens")
     sup.stop_child("test end")
+    t.eq(asked.read_bytes(), b'{"all": false}', "a restart leaves the other apps running")
 
     # ---- the log never grows past its cap ----------------------------------------------------------------
     log = S.RotatingLog(box / "logs" / "x.log", 1000, 3)
@@ -265,7 +271,7 @@ def run(t):
         opened_urls = []
         t.eq(S.main(["--open-page", "--config", str(reopen_cfg), "--root", str(root)], open_page=opened_urls.append), 0,
              "--open-page exits 0 when another supervisor already holds the lock")
-        t.eq(opened_urls, ["http://127.0.0.1:%d/" % reopen_hub_port],
+        t.eq(opened_urls, ["http://127.0.0.1:%d/admin" % reopen_hub_port],
              "clicking MICE Hub while already running opens the hub page in the browser")
         silent_urls = []
         t.eq(S.main(["--config", str(reopen_cfg), "--root", str(root)], open_page=silent_urls.append), 0,

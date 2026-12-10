@@ -227,7 +227,7 @@ class Hardware:
     def probe(self):
         gpus = self._gpus()
         return {"cpu": self._cpu(), "threads": os.cpu_count() or 1, "ramGB": round(self._ram_gb(), 1),
-                "gpus": gpus, "nvidiaSmi": bool(self._nvidia_vram())}
+                "gpus": gpus, "npu": self._has_npu(), "nvidiaSmi": bool(self._nvidia_vram())}
 
     @staticmethod
     def _powershell(expr):
@@ -287,7 +287,18 @@ class Hardware:
         sys.path.insert(0, str(CODE / "main_python"))
         import resource_hardware as hw
         found = hw.classify_adapters(hw.adapter_names(), hw.load_vendors())
-        return [{"name": g["name"], "vendor": g["vendor"], "cudaRuntime": g.get("cudaRuntime", False)} for g in found]
+        return [{"name": g["name"], "vendor": g["vendor"], "cudaRuntime": g.get("cudaRuntime", False),
+                 "integrated": g.get("integrated", False)} for g in found]
+
+    @staticmethod
+    def _has_npu():
+        """An Intel NPU (AI Boost) shown by Windows; False when it cannot say. Best effort, never stops the install."""
+        sys.path.insert(0, str(CODE / "main_python"))
+        import resource_hardware as hw
+        try:
+            return any(a.get("kind") == "npu" for a in hw.inventory())
+        except Exception:                                     # a read that fails is the same as no NPU
+            return False
 
     def vram_nvidia(self):
         return self._nvidia_vram()

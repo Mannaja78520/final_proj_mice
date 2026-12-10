@@ -20,7 +20,9 @@ from pathlib import Path
 from .context import Abort, Skip, CODE, registry
 from .addons import AddonPicker, loc
 from .gitkey import GithubKey
+from .apoe import configure_apoe
 from .verify import PostInstallVerifier
+from . import lockfile
 
 REGISTRY = {}
 
@@ -78,7 +80,9 @@ class Preflight(Step):
         if bad:
             raise Abort("site_blocked", sites=", ".join(b.split("//")[-1] for b in bad))
         self.say("net_ok")
-        c.root.mkdir(parents=True, exist_ok=True)
+        if not c.root.exists():
+            c.root.mkdir(parents=True)
+            c.manifest.add("folder", path=str(c.root))
         probe = c.root / ".write_test"
         try:
             probe.write_text("x")
@@ -94,20 +98,24 @@ class HardwareStep(Step):
     def run(self):
         c = self.ctx
         info = c.hw.probe()
-        vendors = [g["vendor"] for g in info["gpus"]]
-        vendor = next((v for v in ("nvidia", "amd", "intel") if v in vendors), "none")
-        vram = c.hw.vram_nvidia() if vendor == "nvidia" else 0.0
-        tier = {"nvidia": "gpu", "amd": "gpu-other", "intel": "igpu", "none": "cpu"}[vendor]
-        # a card too small for the model runs it on the CPU anyway
-        if vendor == "nvidia" and vram and vram < 4:
-            tier = "cpu"
-        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor})
+        vram = c.hw.vram_nvidia() if any(g["vendor"] == "nvidia" for g in info["gpus"]) else 0.0
+        # the processor and the graphics are two separate findings (AMD processor + NVIDIA card, Intel + Radeon ...);
+        # the graphics pick the profile, the processor may add a layer on top of it (config/install_profiles.json)
+        kinds = c.profiles.detect(info, vram)
+        vendor, tier = kinds["vendor"], kinds["tier"]
+        info.update({"vendor": vendor, "tier": tier, "vramGB": round(vram, 1), "detectedVendor": vendor, "kinds": kinds})
         gpu_text = ", ".join(g["name"] for g in info["gpus"]) or {"th": "ไม่มี", "en": "none"}[c.say.lang]
         self.say("hw_found", cpu=info["cpu"], ram=info["ramGB"], gpu=gpu_text)
+        self.say("hw_split", cpu=c.say.text("kind_cpu_" + kinds["cpuVendor"]), dgpu=c.say.text("kind_gpu_" + kinds["dgpu"]),
+                 igpu=c.say.text("kind_gpu_" + kinds["igpu"]), npu=c.say.text("kind_npu_" + ("yes" if kinds["npu"] or kinds["cpuAiChip"] else "no")))
         # the kind of PC: the person's choice (flag, menu, or last time's), else what was detected
-        p = self.choose_profile(c.profiles.suggest(vendor, tier), vendor)
+        p = self.choose_profile(c.profiles.suggest(vendor, tier), [v for v in (kinds["dgpu"], kinds["igpu"], vendor) if v != "none"])
+        p = c.profiles.layered(p, kinds)
         c.profile = p
-        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"]})
+        for layer in p["layers"]:
+            key = "layer_" + layer
+            self.say(key)
+        info.update({"profile": p["id"], "vendor": p["vendor"], "tier": p["tier"], "faceMode": p["faceMode"], "layers": p["layers"]})
         c.facts["hardware"] = info
         tier = p["tier"]
         self.say("hw_plan_" + tier)
@@ -224,8 +232,9 @@ class FfmpegStep(Step):
         if self.found():
             raise Skip("skip_have", what="ffmpeg")
         self.say("ffmpeg_get")
-        res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
-                       "--accept-package-agreements", "--accept-source-agreements"])
+        with c.manifest.programs("ffmpeg"):
+            res = self.sh(["winget", "install", "--id", "Gyan.FFmpeg", "-e", "--silent",
+                           "--accept-package-agreements", "--accept-source-agreements"])
         if not res.ok and not self.found():      # winget answers "already installed" with a failure code
             raise Abort("tool_broken", what="ffmpeg")
 
@@ -278,6 +287,9 @@ class PythonEnv(Step):
             m = re.match(r"[A-Za-z0-9_.\-]+", line)
             if m and m.group(0).lower() not in skip:
                 keep.append(line)
+        lock = self.ctx.ours / lockfile.LOCK              # the versions we tested; no lock = loose, as before
+        if lock.is_file():
+            keep = lockfile.apply(keep, lock.read_text(encoding="utf-8"))
         prof = self.ctx.current_profile() or {}
         keep += prof.get("pipExtras", [])              # what this kind of PC adds (CUDA libraries, OpenVINO ...)
         return "\n".join(keep) + "\n"
@@ -348,8 +360,9 @@ class OptionalPackages(Step):
             ok = all(self.sh(pip + [p]).ok for p in pkgs)        # one broken package must not hide the others
         for w in g.get("winget", []):
             if shutil.which("winget") and not shutil.which(w.get("exe", "")):
-                ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
-                              "--accept-source-agreements"], timeout=900).ok and ok
+                with self.ctx.manifest.programs(w.get("name") or re.escape(w["id"].split(".")[-1])):
+                    ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
+                                  "--accept-source-agreements"], timeout=900).ok and ok
         return ok
 
     def imports_ok(self, g):
@@ -490,7 +503,7 @@ class ModelsStep(Step):
                 return
         except OSError:
             return
-        if self.ctx.facts.get("hardware", {}).get("tier") != "igpu":
+        if not (self.ctx.current_profile() or {}).get("pickBackend"):
             return
         self.say("bench_run")
         self.sh([str(self.ctx.venv_python), str(script), "--bench"], env=env, cwd=self.ctx.ours, timeout=1500)
@@ -506,8 +519,15 @@ class SpeechModels(Step):
             raise Skip("skip_not_needed")
         names = self.cfg["speech"]["models"]
         self.say("speech_get", gb=self.cfg["speech"].get("approxGB", 3))
+        cache = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+        fresh = not cache.exists()
         res = self.sh([str(c.venv_python), str(Path(__file__).with_name("fetch_speech.py"))] + names,
                       on_line=lambda l: self.ctx.say.raw(l[:90]) if l.startswith(("ok", "get")) else None)
+        for line in res.out.splitlines():
+            if line.startswith("at "):                      # downloaded by this run (one already in the cache belongs to somebody else)
+                c.manifest.add("folder", path=line[3:].strip())
+        if fresh and cache.exists():                        # the empty shell goes too, unless another program keeps a model in it
+            c.manifest.add("cache", path=str(cache), keepIf="hub/*--*")
         if not res.ok or res.out.count("ok ") < len(names):
             raise Abort("speech_failed", why=self.tail(res))
 
@@ -547,6 +567,68 @@ class FriendApps(Step):
         if not done and failed:
             raise Skip("skip_none")
 
+    @staticmethod
+    def enable_booth_screen(path, port):
+        data = path.read_bytes()
+        if not re.search(rb"(?m)^\s*(?:export\s+)?PHOTOBOOTH_SCREEN_PORT\s*=", data):
+            with path.open("ab") as config:
+                config.write(f"\nPHOTOBOOTH_SCREEN_PORT={port}\n".encode("ascii"))
+
+    def prepare_apoe_screen(self, app, folder, env):
+        root = folder / ".local" / "Main"
+        path = root / "config" / "photobooth.env"
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            python = folder / "backend" / ".venv" / "Scripts" / "python.exe"
+            args = ["-m", "photobooth", "init-env", "--instance", "main", "--profile", "prod",
+                    "--instance-root", str(root), "--frontend-dist", str(root / "frontend-dist"),
+                    "--output", str(path)]
+            result = self.sh([str(python), *args], cwd=folder, env=env)
+            if not result.ok or not path.is_file():
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4) or "Main settings were not created")
+        self.enable_booth_screen(path, app["screenPort"])
+
+    def prepare_installed_booth(self, app, folder, env):
+        backend = folder / "backend"
+        root = folder.parent
+        config = root / "config" / "photobooth.env"
+        python = backend / ".venv" / "Scripts" / "python.exe"
+        if not config.is_file() or not python.is_file():
+            raise Abort("friend_update_failed", app=app["name"], why="Main settings or Python is missing")
+        install = self.sh([str(python), "-m", "pip", "install", "--disable-pip-version-check",
+                           "--no-deps", "-r", "requirements-dev.lock"], cwd=backend, env=env, timeout=300)
+        if not install.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(install, 4))
+        intent = ["--env-file", str(config), "--expect-root", str(root), "--expect-profile", "prod"]
+        check = self.sh([str(python), "-m", "photobooth", "db-check", *intent], cwd=backend, env=env)
+        if check.code == 3:
+            for action in ("backup", "db-upgrade"):
+                result = self.sh([str(python), "-m", "photobooth", action, *intent], cwd=backend, env=env)
+                if not result.ok:
+                    raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+        elif not check.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(check, 4))
+        self.enable_booth_screen(config, app["screenPort"])
+
+    def update_installed_booth(self, app, git, folder, env):
+        updated = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
+        if not updated.ok:
+            raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
+        self.prepare_installed_booth(app, folder, env)
+        self.build_friend_frontend(app, folder, env)
+
+    def build_friend_frontend(self, app, folder, env):
+        frontend = folder / "frontend"
+        if not (frontend / "package-lock.json").is_file():
+            raise Abort("friend_update_failed", app=app["name"], why="Missing frontend lock file")
+        npm = shutil.which("npm.cmd" if self.ctx.is_windows else "npm", path=env["PATH"])
+        if not npm:
+            raise Abort("friend_nonode", app=app["name"])
+        for args in (["ci"], ["run", "build"]):
+            result = self.sh([npm, *args], cwd=frontend, env=env, timeout=300)
+            if not result.ok:
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+
     def can_signin(self):
         """Adding a new key on GitHub needs a person at the screen: not with --no-signin, a scheduled task, a pipe or a test."""
         chooser = self.ctx.chooser
@@ -561,15 +643,72 @@ class FriendApps(Step):
             raise Abort("friend_nogit", app=app["name"])
         self.say("friend_get", app=app["name"])
         if (folder / ".git").exists():
-            self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)    # an update that fails changes nothing
+            if app.get("adapter") == "photobooth-apoe":
+                remote = self.sh([git, "-C", str(folder), "remote", "get-url", "origin"], env=env)
+                old_urls = {"https://github.com/Mannaja78520/Photobooth-APOE.git",
+                            "git@github.com:Mannaja78520/Photobooth-APOE.git"}
+                if remote.ok and remote.out.strip() in old_urls:
+                    for args in (["fetch", app["repo"], "main"], ["merge", "--ff-only", "FETCH_HEAD"],
+                                 ["remote", "set-url", "origin", app["repo"]]):
+                        result = self.sh([git, "-C", str(folder), *args], env=env, timeout=300)
+                        if not result.ok:
+                            raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+            if not app.get("revision"):
+                pulled = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
+                if not pulled.ok and app.get("adapter") == "photobooth-apoe":
+                    # Older installs used a detached, verified revision. Join main only
+                    # when Git can fast-forward and preserve the local port adjustments.
+                    branch = self.sh([git, "-C", str(folder), "branch", "--show-current"], env=env)
+                    if branch.ok and not branch.out.strip():
+                        fetch = self.sh([git, "-C", str(folder), "fetch", "origin", "main"], env=env, timeout=300)
+                        ancestor = fetch.ok and self.sh([git, "-C", str(folder), "merge-base", "--is-ancestor",
+                                                       "HEAD", "FETCH_HEAD"], env=env).ok
+                        if ancestor:
+                            self.sh([git, "-C", str(folder), "switch", "main"], env=env)
+                            branch = self.sh([git, "-C", str(folder), "branch", "--show-current"], env=env)
+                            if branch.ok and not branch.out.strip():
+                                self.sh([git, "-C", str(folder), "switch", "-c", "main", "HEAD"], env=env)
+                            pulled = self.sh([git, "-C", str(folder), "pull", "--ff-only", "--set-upstream", "origin", "main"],
+                                             env=env, timeout=300)
+                if not pulled.ok:
+                    raise Abort("friend_update_failed", app=app["name"], why=self.tail(pulled, 4))
         else:
-            self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
+            top = c.root / Path(app["folder"]).parts[0]
+            new = not top.exists()
+            try:
+                self.ssh_clone(git, app, folder, env, first) if signin else self.clone(git, app, folder, env)
+            finally:
+                if new and top.exists():
+                    c.manifest.add("folder", path=str(top))
+            if app.get("revision"):
+                checkout = self.sh([git, "-C", str(folder), "checkout", "--detach", app["revision"]], env=env)
+                if not checkout.ok:
+                    raise Abort("friend_setup", app=app["name"], why="Could not select the verified revision")
         if "node" in app.get("needs", []) and "node" not in c.facts:
             raise Abort("friend_nonode", app=app["name"])
         sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
+        if app.get("revision") and sha != app["revision"]:
+            # Existing NUC clone from before revision pinning: move to the verified commit if clean.
+            status = self.sh([git, "-C", str(folder), "status", "--porcelain"], env=env).out.strip()
+            if not status:
+                self.sh([git, "-C", str(folder), "fetch", "--quiet", "origin"], env=env, timeout=300)
+                if self.sh([git, "-C", str(folder), "checkout", "--detach", app["revision"]], env=env).ok:
+                    sha = self.sh([git, "-C", str(folder), "rev-parse", "HEAD"], env=env).out.strip()
+            if sha != app["revision"]:
+                raise Abort("friend_setup", app=app["name"], why="Existing checkout is not the verified revision")
+        if app.get("adapter") == "photobooth-apoe":
+            try:
+                configure_apoe(folder)
+            except (OSError, ValueError) as e:
+                raise Abort("friend_setup", app=app["name"], why=str(e)) from e
         stamp = c.local / ("friend_%s.stamp" % app["id"])
         # Apps like Photobooth refuse to re-run first-install into an existing Main folder
         if app.get("doneFile") and (app_folder / app["doneFile"]).exists():
+            if app_folder != folder:
+                self.update_installed_booth(app, git, app_folder, env)
+            elif app.get("adapter") == "photobooth-apoe":
+                self.prepare_apoe_screen(app, app_folder, env)
+                self.build_friend_frontend(app, app_folder, env)
             if sha and not stamp.exists():
                 stamp.write_text(sha + "\n", encoding="utf-8")
             self.say("skip_have", what=app["name"])
@@ -592,14 +731,24 @@ class FriendApps(Step):
         script = next((w for w in cmd if w.endswith(".ps1")), None)
         if script and not (folder / script.replace("\\", "/")).exists():
             raise Abort("friend_nosetup", app=app["name"], file=script)
+        outside = [p for p in (Path(os.path.expanduser(o)) for o in app.get("outside", [])) if not p.exists()]
         seen = []
         gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
         extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
         res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
                       on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
                       **extra)
+        for p in outside:                                  # what their setup keeps in the user's own folder (face models ...)
+            if p.exists():
+                c.manifest.add("folder", path=str(p))
         if not res.ok:
             raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
+        # Preserve the friend's signed first-install baseline, then reach main
+        # before the installer exposes the new app in the Hub.
+        if app_folder != folder and (app_folder / ".git").exists():
+            self.update_installed_booth(app, git, app_folder, env)
+        elif app.get("adapter") == "photobooth-apoe":
+            self.prepare_apoe_screen(app, app_folder, env)
         if sha:
             stamp.write_text(sha + "\n", encoding="utf-8")
         if app.get("machineUser"):
@@ -670,7 +819,8 @@ class FriendApps(Step):
     def ssh_clone(self, git, app, folder, env, first):
         """A private repo: this PC gets its own SSH key, the person adds it on GitHub once, then the clone goes over SSH."""
         g = self.cfg["friendGit"]
-        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows)
+        key = GithubKey(self.sh, g["ssh"], Path(os.environ.get("USERPROFILE") or Path.home()), self.ctx.is_windows,
+                        made=lambda f: self.ctx.manifest.add("file", path=str(f)))
         url = key.ssh_url(app["repo"])
         if not url:
             raise first
@@ -711,6 +861,12 @@ class FriendApps(Step):
         if not self.ctx.is_windows or probe():
             return
         self.say("friend_getpython", app=app["name"], ver=ver)
+        with self.ctx.manifest.programs("Python"):
+            self.get_python(ver, env, probe)
+        if not probe():
+            raise Abort("friend_nopython", app=app["name"], ver=ver)
+
+    def get_python(self, ver, env, probe):
         key = "python" + ver.replace(".", "")
         if shutil.which("winget"):
             self.sh(["winget", "install", "--id", "Python.Python." + ver, "-e", "--silent", "--accept-package-agreements",
@@ -722,8 +878,6 @@ class FriendApps(Step):
         local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Python" / "Launcher"    # a per-user launcher is not on this run's PATH yet
         if local.is_dir():
             env["PATH"] = str(local) + os.pathsep + env.get("PATH", "")
-        if not probe():
-            raise Abort("friend_nopython", app=app["name"], ver=ver)
 
     def ensure_machine_user(self, app, folder, env):
         """Provision a machine account (e.g. Reconize robot-hub) and write gitignored faces_login.json
@@ -777,7 +931,27 @@ class Launchers(Step):
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
-        (c.root / "Update MICE.bat").write_text(self.update_bat(), encoding="utf-8", newline="")
+        # Data-driven optional shortcuts (e.g. MICE Lab Test) from config/install_optional.json
+        opt_sc = registry.load(CODE / "config" / "install_optional.json", {}).get("shortcuts", [])
+        for entry in opt_sc:
+            if not isinstance(entry, dict) or (entry.get("windowsOnly") and not c.is_windows):
+                continue
+            name, launcher = str(entry.get("name", "")).strip(), str(entry.get("launcher", "")).strip()
+            if name and launcher:
+                target = c.ours / launcher
+                items.append((name, str(target), str(entry.get("args", "")), str(target.parent)))
+        for name, text in (("Update MICE.bat", self.update_bat()), ("Uninstall MICE.bat", self.uninstall_bat())):
+            c.manifest.add("file", path=str(c.root / name))
+            (c.root / name).write_text(text, encoding="utf-8", newline="")
+        if c.ours.parent == c.root:          # the AIs open the folder above the repo: their rules go there too
+            sys.path.insert(0, str(c.ours / "tools"))
+            import gemini_guard
+            import git_guard
+            hooks = git_guard.hooks_dir(str(c.ours))
+            if hooks:
+                git_guard.install(hooks)
+            gemini_guard.write_parent(c.ours, create=True)
+            gemini_guard.install(Path.home() / ".gemini" / "config", c.ours.as_posix())
         ps = c.local / "tmp" / "make_shortcuts.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
         ps.write_text(self.ps_script(items, str(c.ours / "main_python" / "nong.ico"), sc.get("remove", [])), encoding="utf-8-sig")
@@ -787,12 +961,30 @@ class Launchers(Step):
 
     def update_bat(self):
         c = self.ctx
+        supervisor = c.ours / "main_python" / "supervisor.py"
+        install = c.ours / "tools" / "install_mice.py"
+        ports = c.port_args()
+        stop = " ".join([f'"{c.venv_python}" "{supervisor}" --stop', *ports])
+        reopen = " ".join([f'start "" "{c.venv_pythonw}" "{supervisor}" --open-page', *ports])
+        setup = " ".join([f'"{c.venv_python}" "{install}" --root "{c.root}"', *c.repeat_args()])
         lines = ["@echo off", "title MICE update", "chcp 65001 >nul",
-                 'echo Updating MICE. Please wait...',
-                 " ".join(['"%s" "%s" --stop' % (c.venv_python, c.ours / "main_python" / "supervisor.py")] + c.port_args()),
-                 'git -C "%s" pull --ff-only' % c.ours,
-                 " ".join(['"%s" "%s" --root "%s"' % (c.venv_python, c.ours / "tools" / "install_mice.py", c.root)] + c.repeat_args()),
-                 "pause"]
+                 "echo Updating MICE. Please wait...",
+                 f'git -C "{c.ours}" pull --ff-only',
+                 "if errorlevel 1 goto pull_failed",
+                 stop, setup, "if errorlevel 1 goto setup_failed",
+                 "pause", "exit /b 0",
+                 ":pull_failed", "echo Could not download the MICE update. See the Git error above.",
+                 "pause", "exit /b 1",
+                 ":setup_failed", "echo MICE setup failed. Reopening the Hub.",
+                 reopen, "pause", "exit /b 1"]
+        return "\r\n".join(lines) + "\r\n"
+
+    def uninstall_bat(self):
+        """Runs a COPY of uninstall.ps1: the folder this .bat and the script sit in is what gets deleted."""
+        c = self.ctx
+        lines = ["@echo off", "title MICE uninstall", "chcp 65001 >nul", 'cd /d "%TEMP%"',
+                 'copy /y "%s" "%%TEMP%%\\mice_uninstall.ps1" >nul' % (c.ours / "uninstall.ps1"), 'set "MICE_ROOT=%s"' % c.root,
+                 'start "MICE uninstall" powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File "%TEMP%\\mice_uninstall.ps1" & exit']
         return "\r\n".join(lines) + "\r\n"
 
     @staticmethod
@@ -823,10 +1015,19 @@ class KeepAwake(Step):
         if not c.opt.keep_awake or not c.is_windows:
             raise Skip("skip_not_needed")
         ka = self.cfg["keepAwake"]
-        for setting, key in (("standby-timeout-ac", "standbyMinutesAc"), ("hibernate-timeout-ac", "hibernateMinutesAc"),
-                             ("monitor-timeout-ac", "monitorMinutesAc")):
+        for setting, key, sub, item in (("standby-timeout-ac", "standbyMinutesAc", "SUB_SLEEP", "STANDBYIDLE"),
+                                        ("hibernate-timeout-ac", "hibernateMinutesAc", "SUB_SLEEP", "HIBERNATEIDLE"),
+                                        ("monitor-timeout-ac", "monitorMinutesAc", "SUB_VIDEO", "VIDEOIDLE")):
+            before = self.seconds_now(sub, item)
+            if before is not None:
+                c.manifest.add("power", setting=setting, sub=sub, item=item, before=before, set=ka[key] * 60)
             self.sh(["powercfg", "/change", setting, str(ka[key])])
         self.say("awake_ok")
+
+    def seconds_now(self, sub, item):
+        """The value on mains power now: the last two 0x numbers powercfg prints are mains and battery, in any language."""
+        got = re.findall(r"0x([0-9a-fA-F]{8})\b", self.sh(["powercfg", "/query", "SCHEME_CURRENT", sub, item]).out)
+        return int(got[-2], 16) if len(got) >= 2 else None
 
 
 @step

@@ -1,0 +1,266 @@
+"""The on-demand deploy test: works in its own copy of the clean Windows, always deletes it, and never misses a leftover.
+
+User 2026-12-03: simulate the install in a VM, but only when asked. This check does NOT start a VM: it drives the real
+tools/deploy_vm code against a pretend VBoxManage that behaves like the real one (a copy appears in the list, files land
+in the result folder). What only a real VM shows is the test itself: python tools/deploy_qc.py run.
+"""
+import base64
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "the deploy test uses its own copy of Windows, deletes it, and reports every leftover"
+
+CLEAN = ["program Microsoft Edge", "folder C:\\Windows", "folder C:\\Users\\t", "path C:\\Windows", "power STANDBYIDLE 1800"]
+
+
+class FakeVBox:
+    """VBoxManage with one clean VM, somebody's other VM, and a Windows that answers the phases from `script`."""
+
+    def __init__(self, script=None, desktop=True, hang=()):
+        self.vms, self.running, self.calls = {"clean", "other"}, {"other"}, []
+        self.script, self.desktop, self.hang = script or {}, desktop, hang
+        self.files, self.states, self.boots, self.ejected = {}, 0, 1, set()
+        self.asked = self.yes = self.locked = self.busy = False
+
+    def answer(self, phase, name):
+        a = {"phase": phase, "ok": True, "problems": []}
+        if phase in ("baseline", "state"):
+            a["state"] = list(CLEAN)
+            if phase == "state":
+                self.states += 1
+                a["state"] = list(self.script.get("after%d" % self.states, self.script.get("after", CLEAN)))
+        a.update(self.script.get(phase, {}))
+        return a
+
+    def __call__(self, args, timeout):
+        self.calls.append(args)
+        verb = args[0]
+        if verb == "list":
+            names = self.vms if args[1] == "vms" else self.running
+            return 0, "\n".join('"%s" {%s}' % (n, "0a-" * 4) for n in sorted(names))
+        if verb == "showvminfo" and self.locked and args[1].startswith("mice-deploy-"):
+            return 1, "error: The machine '%s' is already locked for a session (or being unlocked)" % args[1]
+        if verb == "showvminfo":
+            disc = "" if args[1] in self.ejected else 'D:/win11.viso'
+            return 0, 'CfgFile="%s"\nSnapshotName="snap"\n"SATA-0-0"="disk.vdi"\n"SATA-1-0"="%s"\n' % (str(self.home / "clean" / "clean.vbox").replace("\\", "\\\\"), disc)
+        if verb == "storageattach" and args[-1] == "emptydrive":
+            self.ejected.add(args[1])
+        if verb == "controlvm" and args[2] == "keyboardputscancode":
+            self.yes = self.yes or (self.asked and args[3:] == ["38", "15", "95", "b8"])      # Alt+Y on the window that asks
+        if verb == "startvm" and args[1] not in self.ejected:
+            self.desktop = False                             # what the first real run met: Windows setup starts instead of Windows
+        if verb == "clonevm":
+            self.vms.add(args[args.index("--name") + 1])
+        elif verb == "startvm":
+            self.running.add(args[1])
+        elif verb == "unregistervm":
+            self.vms.discard(args[1])
+            self.running.discard(args[1])
+        elif verb == "guestcontrol":
+            text = base64.b64decode(args[-1]).decode("utf-16-le") if "-EncodedCommand" in args else args[-1]
+            if "miceqc0" in text:
+                self.asked = True
+            if "00_ready" in text:
+                return 0, "finished" if self.yes else ""
+            if "explorer" in text and not self.busy:
+                self.busy = True                             # the first one is refused while the test PC is busy
+                return 1, "VBoxManage.exe: error: Error starting guest session (current status is: starting)"
+            if "explorer" in text:
+                return (0, "desktop") if self.desktop else (1, "not signed in")
+            if "boot=" in text:
+                return 0, "boot=%d" % self.boots
+            if "shutdown.exe" in text:
+                self.boots += 1
+            m = re.search(r'"phase": "(\w+)", "name": "(\w+)"', text)
+            if m:
+                self.files[m.group(2) + ".json"] = json.dumps(self.answer(*m.groups()))
+                return 0, "started"
+            m = re.search(r"Test-Path C:\\qc\\(\w+)\.done", text)
+            if m:
+                return 0, "" if any(h in m.group(1) for h in self.hang) else "finished"
+            if args[2] == "copyfrom":
+                name = text.rsplit("\\", 1)[-1]
+                if name not in self.files:
+                    return 1, "no such file"
+                if not args[args.index("--target-directory") + 1].endswith(("/", "\\")):
+                    return 1, "Destination on the host already exists and is a directory"     # the real one wants the last slash
+                (Path(args[args.index("--target-directory") + 1]) / name).write_text(self.files[name], encoding="utf-8")
+        return 0, ""
+
+
+class FakeHost:
+    def __init__(self, mb=16000, gb=200):
+        self.mb, self.gb = mb, gb
+
+    def free_mb(self):
+        return self.mb
+
+    def free_gb(self, folder):
+        return self.gb
+
+    def branch_head(self, repo, ref):
+        return "c0ffee" * 6
+
+
+def check_shortcuts(t, guest, install, optional):
+    if os.name != "nt":
+        return
+    script = guest.decode("ascii").split("function Get-ExpectedShortcuts", 1)[1].split("function Run-Logged", 1)[0]
+    names = [install["shortcuts"]["hub"] + ".lnk"]
+    names += [row["name"].strip() + ".lnk" for row in optional["shortcuts"] if row["name"] and row["launcher"]]
+    powershell_names = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
+    python = sys.executable.replace("'", "''")
+    root = str(F.CODE).replace("'", "''")
+    driver = "function Get-ExpectedShortcuts" + script + f'''
+$ErrorActionPreference = 'Stop'
+$expected = @(Get-ExpectedShortcuts '{python}' '{root}')
+$valid = @({powershell_names})
+if (@(Compare-DesktopShortcuts $valid $expected).Count -ne 0) {{ exit 1 }}
+$changed = @($valid | Where-Object {{ $_ -ne $valid[0] }}) + 'Unexpected.lnk'
+$issues = @(Compare-DesktopShortcuts $changed $expected)
+if ($issues.Count -ne 2 -or $issues -notcontains ('missing shortcut: ' + $valid[0]) -or
+    $issues -notcontains 'unexpected shortcut: Unexpected.lnk') {{ exit 2 }}
+'SHORTCUT_SET_CHECKED'
+'''
+    encoded = base64.b64encode(driver.encode("utf-16-le")).decode("ascii")
+    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15)
+    t.ok(r.returncode == 0 and "SHORTCUT_SET_CHECKED" in r.stdout,
+         "VM accepts its configured shortcuts and reports a missing and an extra name", r.stdout + r.stderr)
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import registry
+    import deploy_qc
+    from deploy_vm import session as S
+    from deploy_vm.vbox import Problem, VBox
+    real = registry.load(F.CODE / "config" / "deploy_qc.json")
+
+    # ---- only when asked -------------------------------------------------------------------------------------
+    users = [p for pat in ("qc/*.py", "qc/lib/*.py", "qc/checks/*.py", ".github/workflows/*.yml", "main_python/*.py", "main_python/launchers/*.bat", "tools/*.py", "config/*.json")
+             for p in F.CODE.glob(pat) if p.name not in ("check_deploy_qc.py", "deploy_qc.py", "deploy_qc.json", "layout.json")]
+    called = [str(p.relative_to(F.CODE)) for p in users if re.search(r"deploy_qc\.py|import deploy_qc|deploy_vm", p.read_text(encoding="utf-8", errors="replace"))]
+    t.ok(not called, "nothing starts the deploy test by itself: not run_qc.py, not CI, not the hub", repr(called))
+    guest = (F.CODE / "tools" / "deploy_vm" / "guest.ps1").read_bytes()
+    check_shortcuts(t, guest, registry.load(F.CODE / "config/install.json"),
+                    registry.load(F.CODE / "config/install_optional.json"))
+    t.ok(all(b < 128 for b in guest), "the script for the test PC is ASCII (Windows PowerShell reads it without a BOM)")
+    t.ok(not re.search(rb"(?m)^\s*[^#\r\n]*\bStop-Service\b", guest), "guest.ps1 does not use blocking Stop-Service (can hang take_rights on busy Windows Update)")
+    t.ok(b"[Win32.MiceAwake]::SetThreadExecutionState(" in guest, "guest.ps1 keeps the headless VM awake during phases without changing powercfg")
+    handled = set(re.findall(r"^\s+'(\w+)' \{", guest.decode("ascii"), re.M)) | {"reboot", "leftovers", "repeat"}
+    steps = {s for v in real["levels"].values() for s in v["steps"]}
+    t.ok(steps <= handled, "every step in config/deploy_qc.json is something the code can do", repr(steps - handled))
+    t.ok(all(v["steps"][-2:] == ["uninstall", "leftovers"] for v in real["levels"].values()), "every level ends with the uninstall and the look for leftovers")
+
+    # ---- what counts as a leftover: the Windows noise list must not hide ours --------------------------------------
+    ours = ["folder C:\\Mice", "folder C:\\Users\\mice\\.cache", "folder C:\\Users\\mice\\.insightface", "folder C:\\Users\\mice\\.ssh", "task MICE Hub",
+            "folder C:\\Users\\mice\\AppData\\Local\\MICE", "folder C:\\Users\\mice\\AppData\\Local\\pip", "folder C:\\Users\\mice\\AppData\\Local\\npm-cache",
+            "folder C:\\Users\\mice\\AppData\\Local\\Programs\\Python", "folder C:\\Program Files\\Git", "program Git", "program Python 3.13.12 (64-bit)",
+            "program Microsoft Visual C++ 2015-2022 Redistributable (x64)", "shortcut C:\\Users\\mice\\Desktop\\MICE Hub.lnk", "power STANDBYIDLE 0",
+            "path C:\\Mice\\mice_system\\.local\\node", "firewall C:\\Mice\\mice_system\\.local\\venv\\Scripts\\python.exe", "service MiceHub", "variable MICE_ROOT",
+            "folder C:\\Users\\mice\\Documents\\MICE-backup-20261203"]
+    new, gone = S.diff_state(CLEAN, CLEAN + ours, real["windowsNoise"])
+    t.ok(set(new) == set(ours) and not gone, "every kind of thing an installer leaves is reported, none is taken for Windows' own noise", repr(set(ours) - set(new)))
+    new, gone = S.diff_state(CLEAN, CLEAN + ["folder C:\\Users\\m\\AppData\\Local\\Temp", "task OneDrive Reporting Task-S-1"], real["windowsNoise"])
+    t.ok(not new, "what Windows makes by itself is not a leftover", repr(new))
+
+    box = Path(tempfile.mkdtemp(prefix="qc_deploy_"))
+    cfg = json.loads(json.dumps(real))
+    cfg.update(vboxmanage=[], base={"vm": "clean", "snapshot": "snap"})
+    (box / "clean").mkdir()
+    (box / "code" / ".local").mkdir(parents=True)
+    secret = "pw-9f3k"
+    (box / "clean" / "Unattended-x-autounattend.xml").write_text(
+        '<?xml version="1.0"?><u xmlns="urn:x"><AutoLogon><Password><Value>%s</Value></Password><Enabled>true</Enabled><Username>tester</Username></AutoLogon></u>' % secret)
+
+    class Clock:
+        now = 0.0
+
+        def sleep(self, s):
+            self.now += s
+
+        def time(self):
+            return self.now
+
+    def go(name, fake=None, host=None, **kw):
+        fake = fake or FakeVBox()
+        fake.home = box
+        clock, said = Clock(), []
+        test = S.DeployTest(cfg, box / "code", box / name, VBox(cfg, run=fake), host or FakeHost(), said.append, clock.sleep, clock.time)
+        return test.run(**kw), fake, "\n".join(said)
+
+    def untouched(fake):
+        """Only copies are changed; the clean VM is read and cloned, somebody else's VM is not even named."""
+        wrote = [c for c in fake.calls if c[0] not in ("list", "showvminfo", "clonevm") and not c[1].startswith(cfg["clonePrefix"])]
+        return not wrote and not any("other" in c for c in fake.calls) and fake.vms == {"clean", "other"} and fake.running == {"other"}
+
+    # ---- runs --------------------------------------------------------------------------------------------------------
+    for level in real["levels"]:
+        r, fake, said = go("ok_" + level, level=level, profile="cpu", ref="b/x")
+        t.ok(r["ok"] and [s["step"] for s in r["steps"]] == real["levels"][level]["steps"], "%s: all its steps run in order and pass on a PC that comes back clean" % level, said + json.dumps(r)[:800])
+        t.ok(untouched(fake), "%s: the copy is deleted, the clean VM and other people's VMs are left alone" % level, repr((fake.vms, fake.running)))
+    clone = next(c for c in fake.calls if c[0] == "clonevm")
+    t.ok("link" in clone and clone[clone.index("--snapshot") + 1] == "snap", "the copy is a linked clone of the clean snapshot (seconds, not 20 GB)", repr(clone))
+    s = json.loads((box / "ok_full" / "settings.json").read_text())
+    t.ok("c0ffee" in s["installUrl"] and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_PROFILE"] == "cpu", "the test PC gets exactly the asked version and kind of PC", repr(s))
+    t.ok(secret not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in (box / "ok_full").rglob("*") if p.is_file()) and secret not in said,
+         "the test PC's password is in no result file")
+
+    r, fake, said = go("left", FakeVBox({"after": CLEAN + ["folder C:\\Mice", "power STANDBYIDLE 0"]}))
+    t.ok(not r["ok"] and "left on the PC: folder C:\\Mice" in json.dumps(r["steps"][-1]["problems"]).replace("\\\\", "\\") and untouched(fake), "a leftover makes the test fail and is named", repr(r["steps"][-1]))
+    r, fake, said = go("gone", FakeVBox({"after": [x for x in CLEAN if "Users" not in x]}))
+    t.ok(not r["ok"] and "missing afterwards: folder C:" in repr(r["steps"][-1]), "a folder that was there before and is gone afterwards fails the test", repr(r["steps"][-1]))
+    r, fake, said = go("slow", FakeVBox({"after1": CLEAN + ["program Git"], "after2": CLEAN}))
+    t.ok(r["ok"], "an uninstaller that finishes a minute later is not a leftover")
+    r, fake, said = go("badinstall", FakeVBox({"install": {"ok": False, "problems": ["no internet"]}}))
+    t.ok(not r["ok"] and len(r["steps"]) == 1 and "no internet" in said and untouched(fake), "a failed install stops the run, says why, and the copy is deleted", said)
+    r, fake, said = go("badcheck", FakeVBox({"check": {"ok": False, "problems": ["hub does not answer"]}}))
+    t.ok(not r["ok"] and len(r["steps"]) == 4, "a failed check still runs the uninstall, so both are known from one run", repr([s["step"] for s in r["steps"]]))
+    r, fake, said = go("hang", FakeVBox(hang=("install",)))
+    t.ok(not r["ok"] and "not finished after" in said and any(c[0] == "controlvm" and c[2] == "screenshotpng" for c in fake.calls) and untouched(fake),
+         "an install that hangs ends at the time limit with a picture of the screen", said)
+    r, fake, said = go("nologin", FakeVBox(desktop=False))
+    t.ok(not r["ok"] and "desktop" in r["problem"] and untouched(fake), "a Windows that never signs in ends the run and the copy is deleted", repr(r))
+    r, fake, said = go("keep", keep=True)
+    t.ok(len(fake.vms) == 3 and "clean" in said, "--keep leaves the copy and says how to remove it", said)
+    t.ok(VBox(cfg, run=fake).clones() == [v for v in fake.vms if v.startswith(cfg["clonePrefix"])], "clean finds it again")
+
+    # ---- no room: said before anything is made -------------------------------------------------------------------------------
+    r, fake, said = go("noram", host=FakeHost(mb=3000))
+    t.ok("memory" in r["problem"] and "other" in r["problem"] and not any(c[0] == "clonevm" for c in fake.calls), "too little memory: refused in plain words, the running VM is named, nothing is made", repr(r))
+    r, fake, said = go("lowram", host=FakeHost(mb=real["vmSettings"]["minMemoryMB"] + real["vmSettings"]["hostKeepFreeMB"] + 300))
+    got = next(c for c in fake.calls if c[0] == "modifyvm")
+    t.ok(r["ok"] and real["vmSettings"]["minMemoryMB"] <= int(got[got.index("--memory") + 1]) < real["vmSettings"]["memoryMB"], "a short PC gives the copy less memory", repr(got))
+    r, fake, said = go("nodisk", host=FakeHost(gb=5))
+    t.ok("disk" in r["problem"] and not any(c[0] == "clonevm" for c in fake.calls), "too little disk is said before anything is made", repr(r))
+
+    fake = FakeVBox()
+    fake.vms.add(cfg["clonePrefix"] + "old")
+    fake.locked = True
+    r, fake, said = go("stuck", fake)
+    t.ok("hangs" in r["problem"] and "Save the machine state" in r["problem"] and not any(c[0] == "clonevm" for c in fake.calls),
+         "a VirtualBox that hangs is said in plain words before another copy is made", repr(r))
+
+    # ---- the guards ------------------------------------------------------------------------------------------------------------
+    fake = FakeVBox()
+    fake.home = box
+    for what in ("delete", "start"):
+        try:
+            getattr(VBox(cfg, run=fake), what)("clean")
+            raised = False
+        except Problem:
+            raised = True
+        t.ok(raised and not fake.calls, "%s refuses a VM that is not one of its own copies" % what, repr(fake.calls))
+    text = deploy_qc.summary({"ok": False, "level": "quick", "profile": "cpu", "ref": "main", "minutes": 3, "steps": [{"step": "install", "ok": False, "minutes": 1.5, "problems": ["x"]}]})
+    t.ok("FAIL" in text and "install" in text and "- x" in text, "the summary names the step and the reason", text)
+    shutil.rmtree(str(box), ignore_errors=True)

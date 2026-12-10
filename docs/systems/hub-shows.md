@@ -10,7 +10,7 @@ Saved shows: sequences played in series by name.
 
 ## Files (1)
 
-- `main_python/shows.py`
+- `main_python/shows.py` - SHOWS: saved sequences played one after another.  [Shows]
 
 ## Depends on
 

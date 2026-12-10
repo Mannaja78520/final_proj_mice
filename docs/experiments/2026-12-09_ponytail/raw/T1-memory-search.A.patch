@@ -1,0 +1,42 @@
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..04f78aba 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -4,6 +4,7 @@
+     python tools/memory.py add <slug> "<one line>" <type> "<body>"   write or replace one fact
+     python tools/memory.py index                      rebuild MEMORY.md from the files
+     python tools/memory.py check                      validate (QC runs this)
++    python tools/memory.py search <text>              case-insensitive hits in name, description, body
+     python tools/memory.py stale                      paths a memory names that no longer exist
+ 
+ WHY (user 2026-11-20): each AI had its own memory (Claude's lives in the cloud,
+@@ -107,6 +108,20 @@ def stale():
+     return out
+ 
+ 
++def search(text):
++    """`name: description` lines of the memories whose name, description or body has text."""
++    needle = text.lower()
++    out = []
++    for p in files():
++        h = parse(p)
++        if not h:
++            continue
++        body = HEAD.sub("", p.read_text(encoding="utf-8"), count=1)
++        if needle in " ".join((h[0], h[1], body)).lower():
++            out.append("%s: %s" % (h[0], h[1]))
++    return sorted(out)
++
++
+ def main(argv):
+     if argv[:1] == ["list"]:
+         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
+@@ -118,6 +133,8 @@ def main(argv):
+         bad = problems()
+         print("\n".join(bad) or "memory ok")
+         sys.exit(1 if bad else 0)
++    elif argv[:1] == ["search"] and len(argv) == 2:
++        print("\n".join(search(argv[1])) or "no match")
+     elif argv[:1] == ["stale"]:
+         gone = stale()
+         print("\n".join(gone) or "no stale paths")

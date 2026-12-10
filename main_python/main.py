@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mice control hub - THE main program of the installation.
+"""MICE control hub - THE main program of the installation.
 
   python main.py        -> opens http://127.0.0.1:8642/  (hub)
 
@@ -118,14 +118,18 @@ import app_window                                          # noqa: E402
 import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+import lang_packs                                         # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
 import hub_questions                                       # noqa: E402
-import partner_launch                                      # noqa: E402
+import partner_launch
+import partner_stop                                      # noqa: E402
+import partner_enter                                       # noqa: E402
 import play_proxy                                          # noqa: E402
+import show_mode                                           # noqa: E402
 import partner_version                                     # noqa: E402
 import route_latency                                       # noqa: E402
 import shows as shows_mod                                  # noqa: E402
@@ -264,7 +268,8 @@ def read_page_access():
     return {"ok": True,
             "openPages": list(cfg.get("openPages") or []),
             "needLogin": list(cfg.get("needLogin") or []),
-            "words": dict(cfg.get("words") or {})}
+            "words": dict(cfg.get("words") or {}),
+            "guestHeader": dict(cfg.get("guestHeader") or {})}
 
 
 # The outside programs the rig follows. One entry each in config/partners.json,
@@ -281,18 +286,18 @@ def _partner_templates():
             else json.loads(path.read_text(encoding="utf-8")))
 
 
+# Online apps (config/web_apps.json, 2026-12-01): one shared page, main_python/web/webapp/.
+WEB_APPS = web_apps.WebApps(
+    lambda: os.environ.get("MICE_WEB_APPS") or asset("config", "web_apps.json"),
+    asset("main_python", "web", "webapp"),
+    load=lambda p, d: registry.load(p, d) if registry else d)
 # This PC's apps (A51-2): which are installed here and where. Written at
 # runtime beside hub_auth.json, like it never promoted and never in git.
 PLAY_GAMES = play_proxy.Games(lambda: _partner_templates())
 EXT = extensions.Extensions(
     os.environ.get("MICE_EXTENSIONS") or (HERE / "extensions.json"), DATA,
     partners=lambda: _partner_templates(),
-    apps=lambda: registry.apps() if registry else [])
-# Online apps (config/web_apps.json, 2026-12-01): one shared page, main_python/web/webapp/.
-WEB_APPS = web_apps.WebApps(
-    lambda: os.environ.get("MICE_WEB_APPS") or asset("config", "web_apps.json"),
-    asset("main_python", "web", "webapp"),
-    load=lambda p, d: registry.load(p, d) if registry else d)
+    apps=lambda: (registry.apps() if registry else []) + WEB_APPS.cards())
 
 
 def read_partners():
@@ -304,9 +309,22 @@ def read_partners():
     # This PC's folder for each ({parent}/... expanded), and whether it is
     # installed here at all; then where each one REALLY answered last time it
     # was started - their ports can change with any update of theirs.
-    cfg = {k: partner_launch.live(k, v) if isinstance(v, dict) else v
-           for k, v in EXT.partners_here(cfg).items()}
-    return {"ok": True, "partners": cfg}
+    here = EXT.partners_here(cfg)
+    with ThreadPoolExecutor(max_workers=max(1, len(here))) as pool:
+        got = pool.map(lambda kv: partner_launch.live(*kv) if isinstance(kv[1], dict) else kv[1],
+                       here.items())
+        return {"ok": True, "partners": dict(zip(here, got))}
+
+
+def read_partner(pid):
+    """(entry, error) of ONE partner, without asking where the others answer."""
+    try:
+        entry = EXT.partners_here(_partner_templates()).get(pid)
+    except Exception as e:                                  # noqa: BLE001
+        return None, "config/partners.json could not be read (%s)" % e
+    if not isinstance(entry, dict):
+        return None, "config/partners.json has no entry called %r" % pid
+    return partner_launch.live(pid, entry), ""
 
 
 def hub_apps(everything=False, *, partners=None):
@@ -316,7 +334,11 @@ def hub_apps(everything=False, *, partners=None):
     if everything:
         return apps
     if partners is None:
-        partners = read_partners().get("partners") or {}
+        # Only folder presence (installed) is needed for visibility; never run live HTTP probes here.
+        try:
+            partners = EXT.partners_here(_partner_templates())
+        except Exception:                                   # noqa: BLE001
+            partners = {}
     return [a for a in apps if EXT.visible(a, partners)]
 
 
@@ -572,7 +594,7 @@ RIG_CAD_FILE = STUDIO / "rig_cad.json"
 
 
 def probe_hub(ip, timeout=0.7):
-    """Is another mice hub at this address, and has it shared settings?"""
+    """Is another MICE hub at this address, and has it shared settings?"""
     try:
         with urllib.request.urlopen("http://%s:%d/api/settings" % (ip, PORT),
                                     timeout=timeout) as r:
@@ -1430,6 +1452,7 @@ DRAIN_LIMIT = 4 * 1048576
 # The name this hub answers to on the local network. One place, so the page,
 # the console banner and the responder cannot disagree about it.
 MDNS_NAME = "mice.local"
+MDNS_GUEST_NAME = "mice-guest.local"
 NAME_SERVER = [None]
 
 import hub_flash  # noqa: E402
@@ -1752,7 +1775,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         self.end_headers()
         self.wfile.write(data)
 
-    def send_redirect(self, where, code=302):
+    def send_redirect(self, where, code=302, headers=()):
         """Send the browser somewhere else. 302, not 301: a permanent redirect
         is cached by the browser forever, and a wrong one can only be undone by
         the user clearing their history."""
@@ -1760,6 +1783,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             self.drain()
         self.send_response(code)
         self.send_header("Location", where)
+        for k, v in headers:
+            self.send_header(k, v)
         self.send_header("Content-Length", "0")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -2077,7 +2102,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                     # This PC's own webcam, or a camera someone added by its link
                     # (cam_sources): opened once here and shared, so Voice, the
                     # face app and a watch window are not fighting over it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     # Busy a moment ago: say so, start nothing. A clear 503
@@ -2143,7 +2169,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 if cam_sources.is_hub_read(dev):
                     # One picture from a camera the hub reads itself: the next
                     # frame of its shared relay, never a second open of it.
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera())
+                    stream = (q.get("stream") or [""])[0]
+                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
                     if relay is None:
                         return self.send_err(why, 503)
                     relay.join()
@@ -2192,6 +2219,13 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         q = urllib.parse.parse_qs(url.query)
         path = url.path
 
+        # Show mode: a visitor stays on the play pages (show_mode.py).
+        if method == "GET" and not path.startswith("/api/"):
+            show = show_mode.ShowMode(EXT)
+            if show.on() and not self.logged_in() and not show.allows(
+                    path, lambda: [a for a in hub_apps() if a.get("show", True)]):
+                return self.send_redirect(show.HOME)
+
         # A friend's game behind its own server (play_proxy.py): before the hub's
         # own routes, so its /api/state/* is not taken for one of ours.
         hit = play_proxy.target(PLAY_GAMES.of(), path)
@@ -2236,13 +2270,13 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         mode = ALONE[0]
         if mode:
             # started with --alone <app>: this window is that app (alone.py)
-            if path in ("/", "/hub"):
+            if path in ("/", "/hub", "/admin", "/guest", "/guest/"):
                 return self.send_redirect(mode.app["path"])
             other = mode.other_app_page(path, registry.apps() if registry else [])
             if other:
                 page, code = mode.landing_for(other)
                 return self.send_bytes(page.encode(), MIME[".html"], code)
-        if path == "/" or path == "/hub":
+        if path in ("/", "/hub", "/admin"):     # /admin: the way in during show mode
             f = HUB_WEB / "hub.html"
             return self.send_bytes(f.read_bytes(), MIME[".html"])
         # Registered web apps. An app is a folder with an app.json (see
@@ -2257,6 +2291,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             app = app_by_id(app_id)
             if not app:
                 return self.send_err("no such app: " + app_id, 404)
+            if "/" not in rest:         # typed without the last slash: its own files would be asked one folder up
+                return self.send_redirect("/app/%s/%s" % (app_id, "?" + url.query if url.query else ""))
             base = Path(app["dir"]).resolve()
             f = (base / (rel or app["entry"])).resolve()
             if base not in f.parents and f != base:
@@ -2304,6 +2340,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             source = (SHARED_WEB / path[1:]).read_bytes()
             if path == "/mice.js":
                 source = hub_api_resources.browser_bootstrap() + source
+            if path == "/mice-ui.js" and ALONE[0]:
+                source = ALONE[0].way_back() + source
             return self.send_bytes(source, "text/javascript; charset=utf-8")
 
         # Pictures (shared/web/img/): the mascot, the app icons, the Help drawings. Small PNG/WebP
@@ -2340,6 +2378,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if name.startswith("help/"):
                 folder, name = folder / "help", name[len("help/"):]
             if re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?", name) and (folder / (name + ".json")).is_file():
+                if folder.name == "lang" and registry:
+                    # the open page's own app adds its texts (apps/<id>/lang/<code>.json)
+                    page = (urllib.parse.parse_qs(url.query).get("page") or [""])[0]
+                    body = lang_packs.merged(folder / (name + ".json"), registry.apps(), page, name)
+                    return self.send_bytes(body.encode("utf-8"), "application/json; charset=utf-8")
                 return self.send_bytes((folder / (name + ".json")).read_bytes(),
                                        "application/json; charset=utf-8")
             return self.send_err("no such language", 404)
@@ -2403,6 +2446,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_bytes(trial, MIME[".html"])
         if path in ("/tv", "/tv/", "/monitor", "/monitor/"):
             return self.send_redirect("/app/tv/")
+        if path in ("/guest", "/guest/"):
+            # Touchscreen TV / guest launcher: big cards for only the tools chosen for visitors.
+            return self.send_bytes((HUB_WEB / "guest" / "index.html").read_bytes(), MIME[".html"])
         if path == "/api":              # people type it without the slash
             return self.send_redirect("/api/")
         if path in ("/help", "/help.html"):
@@ -2493,7 +2539,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         game reaches /api/gacha/game. Their files are never written: the
         script is added to the bytes on the way out."""
         pid, _, rel = path[len("/play/"):].partition("/")
-        entry = (read_partners().get("partners") or {}).get(pid)
+        # Its folder is all this needs: asking where it answers cost a second per file.
+        try:
+            entry = EXT.partners_here(_partner_templates()).get(pid)
+        except Exception:                                   # noqa: BLE001
+            entry = None
         play = entry.get("play") if isinstance(entry, dict) else None
         if not isinstance(play, dict):
             return self.send_err("no such game folder: " + pid, 404)
@@ -2541,7 +2591,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if port != self.server.server_address[1]:
             return False
         ns = NAME_SERVER[0]
-        if host in ("localhost", MDNS_NAME) or (ns and host == str(ns.name).lower()):
+        if host in ("localhost", MDNS_NAME) or (ns and host in ns.names()):
             return True
         try:
             ip = ipaddress.ip_address(host)
@@ -2918,6 +2968,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                                    # it sends people down a hole.
                                    "name_url": ("http://%s:%d/" % (ns.name, PORT)
                                                 if ns and not ns.error else ""),
+                                   "guest_url": "http://%s:%d/guest/" % (lan_ip(), PORT),
+                                   "guest_name_url": ("http://%s:%d/guest/" % (MDNS_GUEST_NAME, PORT)
+                                                      if ns and not ns.error and MDNS_GUEST_NAME in ns.names() else ""),
                                    "name_why": (ns.error if ns else "not started"),
                                    "modules": mods})
 
@@ -3247,6 +3300,11 @@ def start_short_name(port=80):
     return srv
 
 
+def quiet_start(argv):
+    """Asked not to open any window: the supervisor, QC."""
+    return "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1"
+
+
 def open_target(argv):
     """What to show when started: the hub page, or ONE app with --open <id>.
 
@@ -3254,7 +3312,7 @@ def open_target(argv):
     than silently opening the hub: a desktop icon pointing at a renamed app
     should say so.
     """
-    if "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1":
+    if quiet_start(argv):
         # always-on starts (main_python/supervisor.py): a restart must not pop a window
         return "/", (lambda _url: None)
     want = app_window.open_arg(argv)
@@ -3280,12 +3338,20 @@ def children_stay():
     return got.get("stopWithHub", True) is False
 
 
-def stop_hub():
+def stop_hub(everything=False):
     """Stop what the hub started, then the hub. -> names of the stopped programs.
 
     Runs from /api/quit, Ctrl+C, SIGTERM, the console window closing and
-    interpreter exit; a second call finds nothing left to stop."""
+    interpreter exit; a second call finds nothing left to stop. `everything`
+    (a person's Stop) also ends the apps started some other way."""
     names = [] if children_stay() else children.CHILDREN.stop_all()
+    if everything and not children_stay():
+        try:
+            got = partner_stop.stop_all(EXT.partners_here(_partner_templates()),
+                                        ours=[HERE.parent / "apps"])
+            names = sorted(set(names) | set(got))
+        except Exception as e:              # noqa: BLE001 - the hub must still stop
+            print("could not stop every app:", e)
     srv = SERVER[0]
     if srv is not None:
         SERVER[0] = None
@@ -3328,12 +3394,12 @@ def stop_running_hub():
     try:
         req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % PORT, data=b"{}",
                                      method="POST", headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=90) as r:
             got = json.loads(r.read().decode("utf-8", "replace") or "{}")
         names = got.get("stopped") or []
-        return "Mice hub stopped" + (" (also stopped: %s)" % ", ".join(names) if names else "") + "."
+        return "MICE hub stopped" + (" (also stopped: %s)" % ", ".join(names) if names else "") + "."
     except urllib.error.URLError:
-        return "No Mice hub is running on this PC."
+        return "No MICE hub is running on this PC."
     except Exception as e:                  # noqa: BLE001
         return "Could not stop the hub (%s)." % e
 
@@ -3395,8 +3461,8 @@ def main():
         except ValueError:
             raise SystemExit("--port must be a number") from None
     path, show = open_target(sys.argv[1:])
-    if mode:
-        path, show = mode.app["path"], webbrowser.open
+    if mode:                                # its own page; a quiet start still opens nothing
+        path, show = mode.app["path"], (show if quiet_start(sys.argv[1:]) else webbrowser.open)
     # ONE HUB PER PORT. The listener sets SO_REUSEADDR (ThreadingHTTPServer
     # default), and on Windows that lets a second hub bind the SAME port -
     # connections then land on either process at random and half the pages
@@ -3425,7 +3491,7 @@ def main():
         sys.stdout.reconfigure(line_buffering=True)
     except Exception:
         pass
-    print("Mice hub running:")
+    print("MICE hub running:")
     print("  this PC       ->", local)
     print("  same WiFi     -> http://%s:%d/   (phones / other laptops)" % (lan_ip(), PORT))
     # A NAME as well as an address. It is started here, after the socket is
@@ -3442,7 +3508,7 @@ def main():
     # WiFi dropped it - and by then nothing else knows this machine's name.
     own_name = "mice-%s.local" % re.sub(r"[^a-z0-9-]", "",
                                         socket.gethostname().lower())[:24]
-    NAME_SERVER[0] = mdns.Responder(MDNS_NAME, lan_ip, fallback=own_name)
+    NAME_SERVER[0] = mdns.Responder(MDNS_NAME, lan_ip, fallback=own_name, alias=MDNS_GUEST_NAME)
     # An app running alone does not claim the hub's name: the hub may start
     # later on this PC and must find it free (alone.py).
     other = None if mode else NAME_SERVER[0].taken()
@@ -3484,7 +3550,7 @@ def main():
         mode.announce()
     elif registry:
         peers.announce("hub", PORT, sorted({c for a in registry.apps() for c in a.get("caps") or []}),
-                       name="Mice hub")
+                       name="MICE hub")
     if not mode:
         # warm the module scan so the hub page fills instantly
         threading.Thread(target=scan_modules, daemon=True).start()

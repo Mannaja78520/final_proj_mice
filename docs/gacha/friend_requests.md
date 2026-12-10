@@ -3,7 +3,7 @@
 > **ฉบับที่ส่งให้เพื่อนคือ `docs/friend/friend_requests_all_2026-11-05.md` ฉบับเดียว** (รวมทุกคำขอ ตัดที่ซ้ำ/เสร็จแล้ว + สรุปสั้นสำหรับแปะกลุ่ม) ไฟล์นี้เก็บไว้เป็นหลักฐาน/รายละเอียดเดิม ถ้าไม่ตรงกัน ยึดฉบับรวม
 
 
-ฝั่งเรา (Mice) ทำเสร็จแล้วและใช้ได้โดยไม่ต้องรอข้อไหนเลย (ทดสอบกับตู้จำลอง)
+ฝั่งเรา (MICE) ทำเสร็จแล้วและใช้ได้โดยไม่ต้องรอข้อไหนเลย (ทดสอบกับตู้จำลอง)
 ทุกข้อด้านล่างทำให้ลิงก์แน่นขึ้น ไม่มีข้อไหนบังคับ เรียงตามความสำคัญ
 อ่านจากโค้ดของเพื่อนแบบอ่านอย่างเดียว: All-Jao-Games (main) และ Face_Regonize e8d4a22
 
@@ -105,3 +105,6 @@ hub ของเราอยู่ที่ `http://<เครื่อง PC>:8
   (ตัวอย่าง `docs/gacha/items.sample.csv`, `people.sample.csv`)
 - Voice: คำตอบแบบไหนให้ของอะไร (ต่องานได้), เก็บว่าคนถามเรื่องอะไร + กราฟ + CSV
 - รายละเอียด API ทั้งหมด: `docs/gacha/README.md`
+
+## Reconize and Photobooth: turn a sideways camera (2026-12-04)
+Done 2026-12-04: `?cameraTurn=90|180|270` is built into Reconize (5fbd1ea) and Photobooth (f1b030d). A booth installed from an older release gets it from `tools/friend_camera_turn/install.py` until its next release.

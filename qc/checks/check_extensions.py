@@ -182,7 +182,8 @@ def run(t):
     t.contains(ignored, "main_python/extensions.json", "git never keeps this PC's list")
     t.contains((F.CODE / "promote.py").read_text(encoding="utf-8"), '"extensions.json"',
                "and a promote never copies one PC's list over another's")
-    for app, pid in (("faces", "reconize"), ("photobooth", "photobooth"), ("all-jao", "all-jao")):
+    for app, pid in (("faces", "reconize"), ("photobooth", "photobooth"),
+                     ("photobooth-apoe", "photobooth-apoe"), ("all-jao", "all-jao")):
         cfg = json.loads("\n".join(l for l in (F.CODE / "apps" / app / "app.json")
                                    .read_text(encoding="utf-8").splitlines()
                                    if not l.strip().startswith("//")))
@@ -203,5 +204,91 @@ def run(t):
     t.ok(code == 200 and gone and back,
          "removing through the hub hides the tile, restoring brings it back",
          "%s %s %s" % (code, gone, back))
+
+    # ---- web app hiding + touchscreen TV guest tool selection (2026-12-03) ----------
+    code_w, _ = F.post(base + "/api/extensions/remove", json.dumps({"id": "apoe"}).encode())
+    _, apps_w = F.get(base + "/api/apps")
+    apoe_gone = "apoe" not in [a["id"] for a in json.loads(apps_w).get("apps", [])]
+    F.post(base + "/api/extensions/restore", json.dumps({"id": "apoe"}).encode())
+    _, apps_w2 = F.get(base + "/api/apps")
+    apoe_back = "apoe" in [a["id"] for a in json.loads(apps_w2).get("apps", [])]
+    t.ok(code_w == 200 and apoe_gone and apoe_back,
+         "online web apps (apoe) can be hidden and restored in the Hub",
+         "%s %s %s" % (code_w, apoe_gone, apoe_back))
+
+    code_g, _ = F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    _, g_apps = F.get(base + "/api/apps?view=guest")
+    _, h_apps = F.get(base + "/api/apps")
+    g_ids = [a["id"] for a in json.loads(g_apps).get("apps", [])]
+    h_ids = [a["id"] for a in json.loads(h_apps).get("apps", [])]
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    t.ok(code_g == 200 and g_ids == ["apoe"] and len(h_ids) > 1,
+         "guest TV view shows only the selected tools while Hub keeps all visible tools",
+         "guest=%s hub=%d" % (g_ids, len(h_ids)))
+    code_page, page_body = F.get(base + "/guest/")
+    code_plain, _ = F.get(base + "/guest")
+    ui_js = (F.CODE / "shared/web/mice-ui.js").read_text(encoding="utf-8")
+    t.ok(code_page == 200 and code_plain == 200 and "/api/apps?view=guest" in page_body
+         and '"from", "guest"' in page_body and '"/guest/"' in ui_js,
+         "/guest/ serves the touchscreen TV guest launcher and keeps back navigation inside /guest/",
+         "%s %s" % (code_page, code_plain))
+
+    # ---- tech-only tools (AI work, Lab Test) gated behind tech switch & excluded from guest TV ----
+    _, all_apps = F.get(base + "/api/apps")
+    _, def_guest = F.get(base + "/api/apps?view=guest")
+    tech_ids = {a["id"] for a in json.loads(all_apps).get("apps", []) if a.get("tech")}
+    def_guest_ids = {a["id"] for a in json.loads(def_guest).get("apps", [])}
+    t.ok({"ai-status", "lab-test"} <= tech_ids and not ({"ai-status", "lab-test"} & def_guest_ids),
+         "AI work and Lab Test are marked tech-only and excluded from the default guest TV view",
+         "tech=%s guest=%s" % (sorted(tech_ids), sorted(def_guest_ids)))
+    code_lt, lt_body = F.get(base + "/api/lab-tests")
+    lt_tests = json.loads(lt_body).get("tests", []) if code_lt == 200 else []
+    code_bad, _ = F.post(base + "/api/lab-tests/run", json.dumps({"id": "not-a-test", "mode": "dry_run"}).encode())
+    t.ok(code_lt == 200 and len(lt_tests) >= 1 and code_bad == 400,
+         "GET /api/lab-tests lists config/lab_tests.d/ entries and POST /api/lab-tests/run rejects unknown ids",
+         "%s %d %s" % (code_lt, len(lt_tests), code_bad))
+
+    # ---- show mode: a visitor stays on the play pages (2026-12-03) --------------------
+    import show_mode
+    sm = show_mode.ShowMode(X.Extensions(box / "show.json", data, partners=lambda: {}, apps=lambda: []))
+    cards = [{"id": "apoe", "path": "/app/apoe/"}, {"id": "studio", "path": "/studio/"}]
+    sm.ext.set_guest(["apoe"])
+    t.ok(not sm.on() and sm.ext.set_show_mode(True) and sm.on(), "show mode is off until an admin turns it on")
+    shut = [p for p in ("/", "/hub", "/studio/", "/mod", "/module.html", "/docs/PLAN.html",
+                        "/app/studio/", "/app/apoe/../studio/", "/app/", "/play/other/") if sm.allows(p, cards)]
+    t.ok(not shut, "admin screens and unticked apps are held back", str(shut))
+    lost = [p for p in ("/guest/", "/admin", "/app/apoe/", "/play/apoe/x", "/mice.js")
+            if not sm.allows(p, cards)]
+    t.ok(not lost, "the play page, the sign-in and ticked apps stay open", str(lost))
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    import urllib.error
+    import urllib.request
+
+    def visitor(path, body=None):               # no cookie: F.get/post are signed in
+        req = urllib.request.Request(base + path, data=body, method="POST" if body else "GET")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.read().decode(errors="replace")
+        except urllib.error.HTTPError as e:
+            return e.code, ""
+
+    F.post(base + "/api/extensions/guest", json.dumps({"ids": ["apoe"]}).encode())
+    code_anon, _ = visitor("/api/extensions/show", b'{"on": true}')
+    code_on, _ = F.post(base + "/api/extensions/show", json.dumps({"on": True}).encode())
+    try:
+        _, front = visitor("/")
+        _, admin = visitor("/admin")
+        _, signed = F.get(base + "/")
+        code_chg, _ = visitor("/api/extensions/guest", b'{"ids": null}')
+    finally:
+        F.post(base + "/api/extensions/show", json.dumps({"on": False}).encode())
+        F.post(base + "/api/extensions/guest", json.dumps({"ids": None}).encode())
+    t.ok(code_anon == 401 and code_on == 200, "only a signed-in admin turns show mode on",
+         "%s %s" % (code_anon, code_on))
+    play = "/api/apps?view=guest"
+    t.ok(play in front and play not in admin and play not in signed,
+         "in show mode a visitor's front page is the play page; /admin and an admin get the hub")
+    t.eq(code_chg, 401, "in show mode a visitor cannot change the list, even on the hub PC")
+
     t.ok(str(main.EXT.store) != str(Path(main.HERE) / "extensions.json"),
          "QC never touches this PC's real list", str(main.EXT.store))

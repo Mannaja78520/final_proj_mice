@@ -23,6 +23,18 @@
     </div>
   </div>
 
+  <div class="card" data-tab="network">
+    <h2>Guest screen</h2>
+    <div class="row" style="align-items:flex-start">
+      <img id="guestQrImg" alt="QR code for the guest screen" width="144" height="144"
+           style="background:#fff;border-radius:var(--r-sm);flex:0 0 auto">
+      <div>
+        <div><a id="guestQrName" hidden></a></div>
+        <div><a id="guestQrUrl"></a></div>
+      </div>
+    </div>
+  </div>
+
   <!-- OTHER PCs. A sweep only ever covers this PC's own /24, and the case
        that matters is a DIFFERENT one - measured 2026-08-19, two laptops on one
        venue WiFi at 10.126.226.x and 10.123.98.x that could reach each other

@@ -77,13 +77,15 @@ function Get-WatchdogDecision($In) {
         if ($In.State.unhealthy) { $state.unhealthy = [int]$In.State.unhealthy }
         if ($In.State.launches) { $state.launches = @($In.State.launches | ForEach-Object { [double]$_ }) }
     }
-    $out = @{ Action = "ok"; Pid = 0; Reason = ""; State = $state }
+    $out = @{ Action = "ok"; Pid = 0; Reason = ""; State = $state; OpenApp = $false }
+    $out.OpenApp = [bool]($cfg.openClaudeApp -and -not $In.ClaudeAppRunning -and $In.LogonAgeSeconds -ge $cfg.minLogonAgeSeconds)
     # THE CHECK REMOVES ITSELF when the PC shuts down, restarts or the user logs in again (user 2026-11-27): after a
     # restart the user messages to resume, and "Start PC Assistant" installs the check again. Three signals: a shutdown
     # / restart event in the last 2 minutes, a different boot time than when it was installed, a different logon time
     # (Fast Startup keeps the boot time across a "Shut down", the logon time always changes).
-    if ($In.ShutdownRecent) { $out.Action = "self-remove"; $out.Reason = "the PC is shutting down or restarting"; return $out }
-    if ($In.Install) {
+    # an always-on PC (startAtLogon) keeps the check over a restart
+    if ($In.ShutdownRecent -and -not $cfg.startAtLogon) { $out.Action = "self-remove"; $out.Reason = "the PC is shutting down or restarting"; return $out }
+    if ($In.Install -and -not $cfg.startAtLogon) {
         $db = [math]::Abs([double]$In.BootEpochNow - [double]$In.Install.boot)
         $dl = [math]::Abs([double]$In.LogonEpochNow - [double]$In.Install.logon)
         if ($db -gt 5 -or $dl -gt 5) {
@@ -119,8 +121,11 @@ function Get-WatchdogDecision($In) {
             if ($out.Action -ne "adopt") { $out.Action = "ok"; $out.Reason = "running, $conns connection(s)" }
             # connected, but is it still WORKING? no heartbeat for stallMinutes while a task says "Doing now"
             $stallMin = [double]$cfg.stallMinutes
+            # a heartbeat written before this process started is another session's: restarting for it cut a good
+            # connection 3 times an hour (log 2026-12-01)
             $age = $null; if ($In.HeartbeatAgeMinutes -ne $null) { $age = [double]$In.HeartbeatAgeMinutes }
             $doing = 0; if ($In.DoingTasks) { $doing = [int]$In.DoingTasks }
+            if ($age -ne $null -and $target.StartEpoch -and $age -gt (($now - [double]$target.StartEpoch) / 60)) { $age = $null }
             if ($cfg.stallAction -ne "off" -and $doing -gt 0 -and $age -ne $null -and $age -gt $stallMin) {
                 if ($cfg.stallAction -eq "restart") {
                     $out.Action = "restart"; $out.Reason = "stalled: no heartbeat for $([int]$age) min while $doing task(s) say Doing now"
@@ -173,7 +178,8 @@ function Write-Log($msg) {
 function Get-Snapshot($cfg) {
     $profileDir = $env:USERPROFILE
     $procs = @(Get-CimInstance Win32_Process -Filter "Name='claude.exe'" -ErrorAction SilentlyContinue |
-               ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine } })
+               ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine
+                                  StartEpoch = [double][DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds() } })
     $conns = @{}
     foreach ($p in $procs) {
         try {
@@ -221,6 +227,7 @@ function Get-Snapshot($cfg) {
         Config = $cfg; Now = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); LogonAgeSeconds = $logon
         ProfileDir = $profileDir; Procs = $procs; Connections = $conns; ExeExists = (Test-Path $exe)
         State = $state; ExePath = $exe
+        ClaudeAppRunning = [bool](Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*\WindowsApps\Claude*" })
     }
 }
 
@@ -254,7 +261,12 @@ try {
     $snap = Get-Snapshot $cfg
     $d = Get-WatchdogDecision $snap
     $line = "$($d.Action): $($d.Reason)"
-    if ($DryRun) { "would do: $line"; exit 0 }
+    if ($DryRun) { "would do: $line"; if ($d.OpenApp) { "would open the Claude app" }; exit 0 }
+    if ($d.OpenApp) {
+        $app = Get-StartApps | Where-Object { $_.Name -eq $cfg.claudeAppName } | Select-Object -First 1
+        if ($app) { Start-Process "shell:AppsFolder\$($app.AppID)"; Write-Log "opened the Claude app" }
+        else { Write-Log "the Claude app is not in the Start menu; not opened" }
+    }
     if ($d.Action -eq "self-remove") {
         $tn = if ($TaskName) { $TaskName } else { $cfg.taskName }
         Write-Log "$line; removing the Scheduled Task '$tn'"

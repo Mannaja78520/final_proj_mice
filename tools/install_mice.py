@@ -6,7 +6,7 @@
     python tools/install_mice.py --dry-run          show the steps only
     python tools/install_mice.py --only models      run only these steps (comma list); --skip x,y leaves some out
     python tools/install_mice.py --lang en          English words (default Thai)
-    python tools/install_mice.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, cpu (or auto); same as MICE_PROFILE
+    python tools/install_mice.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu (or auto); same as MICE_PROFILE
     python tools/install_mice.py --ask-profile      show the choice again (the last choice is reused otherwise)
     python tools/install_mice.py --list-profiles    what each kind of PC installs
     --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from installer.context import Context, Messenger, Options, CODE      # noqa: E402
+from installer.manifest import Manifest, default_path                # noqa: E402
 from installer.runner import Installer                               # noqa: E402
 from installer.system import Chooser, Downloader, Hardware, Net, Runner   # noqa: E402
 import registry                                                      # noqa: E402
@@ -63,7 +64,8 @@ def build(argv=None):
     say = Messenger(a.lang)
     run = Runner()
     ctx = Context(root, config, opt, say, run, Downloader(ours / ".local" / "downloads", say.progress),
-                  Net(config["net"]["timeoutSeconds"]), Hardware(), ours=ours, chooser=Chooser())
+                  Net(config["net"]["timeoutSeconds"]), Hardware(), ours=ours, chooser=Chooser(),
+                  manifest=Manifest(default_path(), root))
     ctx.list_profiles = a.list_profiles
     return ctx
 
@@ -86,6 +88,8 @@ def main(argv=None):
     if getattr(ctx, "list_profiles", False):
         print_profiles(ctx)
         return 0
+    ctx.keep_caches_inside(os.environ)
+    ctx.stay_awake()
     return Installer(ctx).run()
 
 

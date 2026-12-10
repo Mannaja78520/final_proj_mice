@@ -340,9 +340,11 @@ class Supervisor:
         if p.poll() is None:
             asked = False
             try:                                           # ask politely first: it stops its helpers itself
-                req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % self.cfg["hubPort"], data=b"{}",
+                # a person's Stop ends every app; a restart of the hub leaves them be
+                body = json.dumps({"all": self.stop_flag.is_set()}).encode()
+                req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % self.cfg["hubPort"], data=body,
                                              method="POST", headers={"Content-Type": "application/json"})
-                urllib.request.urlopen(req, timeout=5).read()
+                urllib.request.urlopen(req, timeout=self.cfg.get("stopWaitSeconds", 90)).read()
                 asked = True
             except Exception:                              # noqa: BLE001 - not answering: no point waiting for it
                 pass
@@ -410,7 +412,7 @@ class Supervisor:
                 self.misses = 0
                 if self.open_page and not self.page_opened:
                     self.page_opened = True
-                    self.open_page("http://127.0.0.1:%d/" % cfg["hubPort"])
+                    self.open_page("http://127.0.0.1:%d/admin" % cfg["hubPort"])
             elif age >= float(cfg["startGraceSeconds"]):
                 self.misses += 1
                 if self.misses >= int(cfg["healthFailsToRestart"]):
@@ -549,7 +551,7 @@ def main(argv=None, open_page=None):
             if opener is None:
                 import webbrowser
                 opener = webbrowser.open
-            opener("http://127.0.0.1:%d/" % cfg["hubPort"])
+            opener("http://127.0.0.1:%d/admin" % cfg["hubPort"])
         return 0
     env = tool_path(dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1"))
     cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]

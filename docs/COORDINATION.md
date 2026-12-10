@@ -6,7 +6,7 @@ and handoffs live in those task files. This file is the detailed procedure for
 agents working in the same tree at the same time: claims, the mutex, exclusive
 resources. `docs/BRIDGE.md` is the claim log, not the state.
 
-This is the coordination procedure for this Mice workspace. It extends
+This is the coordination procedure for this MICE workspace. It extends
 AGENTS.md and CLAUDE.md. The current user request determines task scope.
 It does not start model calls, share chat histories, or enforce filesystem
 permissions. Each assistant must read it and follow it. Existing sessions

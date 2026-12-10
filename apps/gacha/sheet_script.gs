@@ -1,4 +1,4 @@
-// Mice hub <-> this Google Sheet (A47-15). Lets the Prize machines page READ and
+// MICE hub <-> this Google Sheet (A47-15). Lets the Prize machines page READ and
 // WRITE this sheet, private or not, with no Google key on the PC.
 // Copy it from Prize machines > Google Sheet > "Copy the script": that copy has
 // this hub's secret in place of __MICE_SECRET__ (this file in git never does).

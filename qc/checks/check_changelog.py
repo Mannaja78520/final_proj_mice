@@ -37,8 +37,14 @@ def changed_vs_main():
     base = git("merge-base", "origin/main", "HEAD")
     if not base:
         return None            # no origin/main here (zip copy, promote staging): nothing to compare
-    files = git("diff", "--name-only", base) or ""
-    return [f for f in files.splitlines() if f]
+    files = (git("diff", "--name-only", base) or "").splitlines()
+    committed = (git("diff", "--name-only", base, "HEAD") or "").splitlines()
+    return drop_rewritten([f for f in files if f], committed)
+
+
+def drop_rewritten(files, committed):
+    """A QC run itself rewrites PLAN.html's data file; only a committed edit of it counts (full QC on main failed)."""
+    return [f for f in files if f != "docs/plan_state.js" or f in committed]
 
 
 def run(t):
@@ -62,6 +68,25 @@ def run(t):
             "---\ndate: 2026-01-01\nkind: fixed\nprs: 1\narea: qc\ntitle: changed\n---\nMethod: real\n", encoding="utf-8")
         t.ok(any("stale" in p for p in M.problems()), "a page not rebuilt after an edit is refused", "page and entries disagree")
 
+        # Who did it and when (user 2026-12-03): needed from BY_FROM on, oldest first, a known name.
+        head = "---\ndate: 2026-12-05\nkind: fixed\nprs: 1\narea: qc\ntitle: t\n---\nMethod: real\n"
+        one = M.ENTRIES / "2026-12-05-x.md"
+        (M.ENTRIES / "2026-01-01-x.md").unlink()
+
+        def said(by):
+            one.write_text(head + by, encoding="utf-8")
+            M.PAGE.write_text(M.render(), encoding="utf-8")
+            return "; ".join(M.problems())
+        good = "By: 2026-12-05 09:00 gemini - first version\nBy: 2026-12-05 11:30 claude - fixed it\n"
+        t.eq(said(good), "", "two AIs in the order they worked are accepted")
+        t.ok("gemini - first version → 2026-12-05 11:30 claude" in M.PAGE.read_text(encoding="utf-8"),
+             "the page shows who did what, in order")
+        t.ok("say who" in said(""), "an entry that names nobody is refused")
+        t.ok("oldest first" in said("".join(reversed(good.splitlines(True)))), "the wrong order is refused")
+        t.ok("not one of" in said("By: 2026-12-05 09:00 somebody - x\n"), "an unknown name is refused")
+
+    t.eq(drop_rewritten(["docs/plan_state.js", "a.py"], []), ["a.py"], "a test run's own rewrite is not a code change")
+    t.eq(drop_rewritten(["docs/plan_state.js"], ["docs/plan_state.js"]), ["docs/plan_state.js"], "a committed edit still is")
     files = changed_vs_main()
     if files is None:
         return

@@ -35,7 +35,7 @@ def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
 
 
 def codex_js():
-    root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, shell=True).stdout.strip()
+    root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, shell=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
     return os.path.join(root, "@openai", "codex", "bin", "codex.js")
 
 
@@ -67,7 +67,7 @@ def flip(tid, rollout=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
-    ap.add_argument("--tier", choices=("simple", "hard"), default=None)
+    ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()
@@ -79,7 +79,7 @@ def main():
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
     out = open(a.log, "ab"); err = open(a.log + ".err", "ab")
     p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
-                          "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd)
+                          "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     mine, flipped = norm(a.cwd), set()
 
     def scan():

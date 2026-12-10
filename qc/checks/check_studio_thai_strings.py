@@ -20,7 +20,9 @@ LIT = re.compile(r"""(['"`])((?:(?!\1).)*[฀-๿](?:(?!\1).)*)\1""")
 
 def run(t):
     parts = F.CODE / "nong" / "main_python_set_nong" / "web" / "app_parts"
-    packs = {l: json.loads((F.CODE / "shared" / "web" / "lang" / (l + ".json")).read_text(encoding="utf-8"))["strings"]
+    # Studio's own texts live in apps/studio/lang (per-app packs, 2026-12-09); shared ones still count
+    packs = {l: {**json.loads((F.CODE / "shared" / "web" / "lang" / (l + ".json")).read_text(encoding="utf-8"))["strings"],
+                 **json.loads((F.CODE / "apps" / "studio" / "lang" / (l + ".json")).read_text(encoding="utf-8"))["strings"]}
              for l in ("en", "zh", "ja")}
     lits = {}
     for f in sorted(parts.glob("*.js")):

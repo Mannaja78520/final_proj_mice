@@ -10,16 +10,16 @@ Web asset and Studio builds.
 
 ## Files (10)
 
-- `tools/build_studio.py`
-- `tools/build_web.py`
+- `tools/build_studio.py` - (no header line - add one)
+- `tools/build_web.py` - Build web assets from checked, ordered sources without modifying templates.
 - `tools/client_matrix/profiles.json`
-- `tools/client_matrix/run.js`
-- `tools/downlevel.js`
-- `tools/inspect_bundle.py`
+- `tools/client_matrix/run.js` - Client matrix: every page x device profile x network, numbers per cell.
+- `tools/downlevel.js` - Lower new JavaScript syntax (?. ?? class fields ...) to what old browsers run.
+- `tools/inspect_bundle.py` - (no header line - add one)
 - `tools/package-lock.json`
 - `tools/package.json`
 - `tools/web_build.json`
-- `tools/web_compat.py`
+- `tools/web_compat.py` - Old-browser support for the built pages (user 2026-11-20).
 
 ## Depends on
 
@@ -29,10 +29,13 @@ Web asset and Studio builds.
 
 - nothing
 
-## Checks that test it (9)
+## Checks that test it (12)
 
+- `check_app_update`
 - `check_branch`
 - `check_build_web`
+- `check_cam_caps`
+- `check_cam_uvc`
 - `check_installer`
 - `check_old_browser`
 - `check_page_frame`
@@ -41,4 +44,4 @@ Web asset and Studio builds.
 - `check_voice_reconize`
 - `check_voice_user_clips`
 
-Run them: `python qc/run_qc.py --no-build check_branch check_build_web check_installer check_old_browser check_page_frame check_promote_pipeline check_voice_profiles check_voice_reconize check_voice_user_clips`
+Run them: `python qc/run_qc.py --no-build check_app_update check_branch check_build_web check_cam_caps check_cam_uvc check_installer check_old_browser check_page_frame check_promote_pipeline check_voice_profiles check_voice_reconize check_voice_user_clips`

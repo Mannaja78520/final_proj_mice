@@ -28,6 +28,7 @@ class AiWorkPage {
     const labels = {working: "In progress", done: "Finished", blocked: "Waiting", stale: "No recent update"};
     const styles = {working: "state-ok", done: "state-ok", blocked: "state-warn", stale: "state-stale"};
     const card = this.text("article", "", "card");
+    if (card.dataset) card.dataset.state = task.state;
     const heading = this.text("div", "", "task-line");
     heading.append(this.text("h2", task.name || "Untitled task"),
                    this.text("span", labels[task.state], styles[task.state]));
@@ -46,7 +47,9 @@ class AiWorkPage {
   }
 
   render() {
-    const selected = window.MiceLang ? window.MiceLang.current() : "th";
+    // mice-lang.js may load after the first list: the person's pick is already stored
+    let selected = "th";
+    try { selected = window.MiceLang ? window.MiceLang.current() : localStorage.getItem("mice.lang") || "th"; } catch (e) { /* private mode */ }
     const ageFormat = new Intl.RelativeTimeFormat(selected === "off" ? "en" : selected);
     const ages = this.tasks.map(task => this.age(task.updated, ageFormat));
     const revision = JSON.stringify([this.tasks, ages]);

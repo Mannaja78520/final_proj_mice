@@ -3,5 +3,6 @@
   "blurb": "See who is working and what they are doing.",
   "image": "/img/apps/default.svg",
   "order": 91,
-  "help": "hub"
+  "help": "ai-status",
+  "tech": true
 }

@@ -24,6 +24,25 @@
       "integrated": ["uhd graphics", "iris", "intel(r) graphics", "arc(tm) graphics", "arc graphics", "arc(tm) 130v", "arc(tm) 140v",
                      "arc(tm) 140t", "hd graphics"] }
   ],
+  // THE PROCESSOR AND THE GRAPHICS CARD ARE TWO DIFFERENT THINGS (user 2026-12-04): an AMD processor can sit
+  // beside an NVIDIA card, an Intel one beside a Radeon. main_python/resource_hardware.split_hardware reads both
+  // separately. "cpus": match = words in the processor name; aiChip = words of models that carry an NPU
+  // (Ryzen AI NPU is only detected, nothing uses it yet; AMD is NOT tested on real hardware).
+  "cpus": [
+    { "id": "intel", "match": ["intel", "genuineintel"], "aiChip": ["core ultra"] },
+    { "id": "amd", "match": ["amd", "ryzen", "authenticamd"],
+      "aiChip": ["ryzen ai", "7840", "7640", "8840", "8845", "8640", "8645"] }
+  ],
+  // Which graphics decides the kind of PC (the installer profile whose match = vendor + tier): the FIRST row that
+  // fits wins, none = the processor does it all. gpu: "discrete" (a card), "integrated" (built into the processor),
+  // "any" (either, or an Intel NPU). minVramGB only counts when the card's memory is known.
+  // A new combination is a new row here plus a profile in config/install_profiles.json; no code.
+  "kindOrder": [
+    { "gpu": "discrete",   "vendor": "nvidia", "tier": "gpu", "minVramGB": 4 },
+    { "gpu": "discrete",   "vendor": "amd",    "tier": "gpu-other" },
+    { "gpu": "any",        "vendor": "intel",  "tier": "igpu" },
+    { "gpu": "integrated", "vendor": "amd",    "tier": "apu" }
+  ],
   // Added to ollamaEnv when the chosen GPU is integrated; cpuEnv when the CPU measured faster.
   "integratedEnv": { "OLLAMA_IGPU_ENABLE": "1" },
   "cpuEnv": { "OLLAMA_LLM_LIBRARY": "cpu" },

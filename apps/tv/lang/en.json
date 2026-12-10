@@ -1,0 +1,19 @@
+{
+ "strings": {
+  "📱 รีโมทมือถือ": "📱 Phone remote",
+  "📺 จอแสดงเวที": "📺 Stage display",
+  "🛠️ มอนิเตอร์เซอร์โว (Tech Monitor)": "🛠️ Servo monitor (Tech Monitor)",
+  "🙏 สวัสดีครับ": "🙏 Hello",
+  "👋 ยินดีต้อนรับ": "👋 Welcome",
+  "✨ ขอบคุณครับ": "✨ Thank you",
+  "🎉 ขอให้มีความสุข": "🎉 Have a happy day",
+  "ส่งเสียง": "Speak",
+  "พิมพ์ข้อความให้หุ่นพูด…": "Type something for the robot to say…",
+  "คำสั่งไม่สำเร็จ": "The command failed",
+  "คำสั่งไม่สำเร็จ ตรวจสถานะแล้วลองอีกครั้ง": "The command failed. Check the state and try again.",
+  "ยังไม่ได้รับคำตอบว่าหยุดการแสดงแล้ว": "No answer yet that the show has stopped",
+  "ลำดับการแสดงไม่มีท่าทาง": "The show sequence has no moves",
+  "หุ่นยนต์ไม่ตอบรับคำสั่ง": "The robot did not answer the command",
+  "อ่านรุ่นคำสั่งไม่ได้ รีเฟรชแล้วลองใหม่": "Could not read the command version. Refresh and try again."
+ }
+}

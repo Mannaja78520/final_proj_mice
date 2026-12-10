@@ -1,0 +1,37 @@
+diff --git a/tools/memory.py b/tools/memory.py
+index a0b8dc5a..07a669c2 100644
+--- a/tools/memory.py
++++ b/tools/memory.py
+@@ -2,7 +2,8 @@
+ 
+     python tools/memory.py list                       the index (read this first)
+     python tools/memory.py add <slug> "<one line>" <type> "<body>"   write or replace one fact
+-    python tools/memory.py index                      rebuild MEMORY.md from the files
++    python tools/memory.py search <text>              name: description of memories matching text
++    python tools/memory.py index                   rebuild MEMORY.md from the files
+     python tools/memory.py check                      validate (QC runs this)
+     python tools/memory.py stale                      paths a memory names that no longer exist
+ 
+@@ -107,8 +108,21 @@ def stale():
+     return out
+ 
+ 
++def search(text):
++    """`name: description` lines of memories whose name, description or body has text."""
++    needle = text.lower()
++    hits = []
++    for p in files():
++        h = parse(p)
++        if h and needle in p.read_text(encoding="utf-8").lower():
++            hits.append("%s: %s" % (h[0], h[1]))
++    return sorted(hits)
++
++
+ def main(argv):
+-    if argv[:1] == ["list"]:
++    if argv[:1] == ["search"] and len(argv) == 2:
++        print("\n".join(search(argv[1])) or "no match")
++    elif argv[:1] == ["list"]:
+         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
+     elif argv[:1] == ["index"]:
+         cmd_index()

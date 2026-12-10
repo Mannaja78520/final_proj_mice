@@ -1,4 +1,4 @@
-# Mice Control Hub — the main program
+# MICE Control Hub — the main program
 
 The **first web page of everything**. Start it and it finds all modules by
 itself — no typing `nong.local` or IP addresses.

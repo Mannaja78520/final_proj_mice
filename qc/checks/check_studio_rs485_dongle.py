@@ -22,8 +22,22 @@ window.addEventListener('load', async function(){
   try {
     document.getElementById('connSel').value = 'usb';
     connModeChanged();
+    // two listings overlap on a real page (the mode switch starts one, a caller
+    // another). Hold the OLDER answer back so it lands after the port is picked:
+    // it must not wipe the pick (random red on GitHub, 2026-12-11)
+    const plain = window.fetch;
+    let release; const held = new Promise(r => release = r);
+    window.fetch = function (u, o) {
+      window.fetch = plain;
+      return plain(u, o).then(x => held.then(() => x));
+    };
+    const older = loadPorts();
+    window.fetch = plain;
     await loadPorts();
     document.getElementById('usbPort').value = '%s';
+    release();
+    await older;
+    await qcMark('kept-' + document.getElementById('usbPort').value);
     document.getElementById('busId').value = '';
     await connectRobot();
     await qcMark('linked-' + haveUsb());
@@ -57,6 +71,8 @@ def run(t):
     browser.page(DRIVER, query=base + '/studio/_qcdriver.html', seconds=40)
     marks = fake_serial.qc_marks
     t.contains(marks, 'done', 'the connect journey finished')
+    t.contains(marks, 'kept-' + fake_serial.DONGLE_PORT,
+               'a port list that answers late does not wipe the picked port')
     t.contains(marks, 'linked-true', 'Studio connected through the adapter')
     t.ok(any(m.startswith('busid-') and m != 'busid-' for m in marks),
          'the bus id was filled in from the hub probe', repr(marks))

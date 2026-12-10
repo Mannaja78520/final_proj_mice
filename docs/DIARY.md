@@ -1,4 +1,4 @@
-# Mice — diary
+# MICE — diary
 
 One entry per day, built from the patch logs by `python tools/make_diary.py`. Every change is snapshotted with its date when it lands, so this is the record rather than a recollection. Re-run it any time to bring the diary up to date.
 

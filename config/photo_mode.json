@@ -1,0 +1,23 @@
+{
+  // OFFLINE PHOTOGRAPHER-IMAGE MODE (2026-12-02).
+  // Max-accuracy face detection for high-resolution stills up to 24 MP.
+  // Opt-in only and never real-time: live camera paths keep their default mode.
+  // Edit tile size, overlap, scales and merge thresholds here without code edits.
+  "enabledByDefault": false,
+  "optInOnly": true,
+  "maxMegapixels": 24.0,
+  "tileSize": 1280,
+  "overlap": 0.25,
+  "scales": [1.0, 0.5, 0.25],
+  "fullFramePass": true,
+  "nmsIouThreshold": 0.45,
+  "clippedContainmentThreshold": 0.7,
+  "minFacePx": 20,
+  "minScore": 0.0,
+  "edgeMarginRatio": 0.02,
+  "jpegQuality": 92,
+  "maxTileBytes": 2097152,
+  "maxTilesPerImage": 120,
+  "busyRetries": 6,
+  "timeoutSeconds": 30.0
+}

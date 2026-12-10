@@ -1,0 +1,263 @@
+{
+  // Camera capability profiles (data only; no hardcoded modes in Python).
+  // Edit this file to add a new job, mode preset, codec order, or UVC control.
+  // Loaded by main_python/cam_caps.py (ProfileCatalog / CamCaps).
+  //
+  // Rule: for each job, preferred mode list = highest resolution whose
+  // fps >= targetFps; mjpeg preferred at high resolution; fall back to the
+  // default pcCamera command when probing fails or the camera lacks a feature.
+  // BRIO-style features (4K30/1080p60/720p90, ROI tiling, wide FOV/zoom/pan,
+  // HDR, backlight, exposure) are applied only when the camera reports them
+  // and skipped silently otherwise.
+
+  "defaultJob": "preview",
+
+  "probe": {
+    "command": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
+    "timeoutSeconds": 8,
+    "inputFlags": {
+      "size": "-video_size",
+      "fps": "-framerate",
+      "vcodec": "-vcodec",
+      "pixel_format": "-pixel_format"
+    }
+  },
+
+  "codecPreference": {
+    "highResMinWidth": 1280,
+    "highRes": ["mjpeg", "h264", "yuyv422", "nv12"],
+    "lowRes": ["yuyv422", "nv12", "mjpeg"]
+  },
+
+  "modePresets": {
+    "4k30": {"width": 3840, "height": 2160, "targetFps": 30},
+    "1080p60": {"width": 1920, "height": 1080, "targetFps": 60},
+    "720p90": {"width": 1280, "height": 720, "targetFps": 90},
+    "1080p30": {"width": 1920, "height": 1080, "targetFps": 30},
+    "720p30": {"width": 1280, "height": 720, "targetFps": 30}
+  },
+
+  // DirectShow UVC control table (read by main_python/cam_uvc.py UvcControls).
+  // Edit this table to add/remap a control without touching Python.
+  "uvcFlags": {
+    "auto": 1,
+    "manual": 2
+  },
+  "uvcControls": {
+    "pan": {"interface": "IAMCameraControl", "property": 0},
+    "tilt": {"interface": "IAMCameraControl", "property": 1},
+    "roll": {"interface": "IAMCameraControl", "property": 2},
+    "zoom": {"interface": "IAMCameraControl", "property": 3},
+    "exposure": {"interface": "IAMCameraControl", "property": 4},
+    "iris": {"interface": "IAMCameraControl", "property": 5},
+    "focus": {"interface": "IAMCameraControl", "property": 6},
+    "brightness": {"interface": "IAMVideoProcAmp", "property": 0},
+    "contrast": {"interface": "IAMVideoProcAmp", "property": 1},
+    "hue": {"interface": "IAMVideoProcAmp", "property": 2},
+    "saturation": {"interface": "IAMVideoProcAmp", "property": 3},
+    "sharpness": {"interface": "IAMVideoProcAmp", "property": 4},
+    "gamma": {"interface": "IAMVideoProcAmp", "property": 5},
+    "color_enable": {"interface": "IAMVideoProcAmp", "property": 6},
+    "wb": {"interface": "IAMVideoProcAmp", "property": 7},
+    "backlight": {"interface": "IAMVideoProcAmp", "property": 8},
+    "gain": {"interface": "IAMVideoProcAmp", "property": 9}
+  },
+
+  // Vendor Extension Unit (XU) controls, sent by main_python/cam_xu.py over Windows IKsControl with no vendor app.
+  // "match": USB id or device-name part. Each control: XU GUID (the KS property set), selector (property id),
+  // size in bytes, "values": plan value -> bytes. Measured on a real BRIO (046d:085e) 2026-12-02: selector 5 of
+  // the Logitech video-pipe XU, 1 byte, 0/1/2 = 90/78/65 deg; face width at 1080p 192/239/314 px. Source of the
+  // GUID/selector: community reverse engineering (xnixy/brio-linux), confirmed here by set + readback + picture.
+  "xuControls": {
+    "logitech_brio": {
+      "match": {"usbIds": ["046d:085e"], "names": ["Logitech BRIO"]},
+      "controls": {
+        "fov": {
+          "guid": "{49E40215-F434-47FE-B158-0E885023E51B}",
+          "selector": 5,
+          "size": 1,
+          "values": {"90": [0], "78": [1], "65": [2]}
+        }
+      }
+    }
+  },
+
+  // Lab-item stubs for vendor Extension Unit (XU) controls not exposed on
+  // standard DirectShow interfaces. Data only; never executed at runtime until
+  // verified on real bench hardware.
+  "uvcLabStubs": {
+    "logitech_brio_fov": {
+      "status": "lab_item_stub",
+      "vendor": "Logitech",
+      "usbIds": ["046d:085e"],
+      "mechanism": "uvc_extension_unit",
+      "fovDegrees": [65, 78, 90],
+      "fallbackUvcControl": "zoom",
+      "fallbackUvcValue": {"mode": "min"},
+      "note": "BRIO FOV 65/78/90 is a Logitech UVC Extension Unit (IKsControl/XU) property, not standard DirectShow zoom. Generic wide fallback uses zoom-min until verified on a real BRIO."
+    }
+  },
+
+  "jobs": {
+    "realtime_face": {
+      "description": "Real-time face recognition: highest resolution at >= 30 fps, optional 4K ROI tiling for far faces.",
+      "targetFps": 30,
+      // 3840 not null: the real BRIO also lists 4096x2160 (DCI 4K); it has more pixels but is not 16:9 and
+      // would win the "highest resolution" sort (measured on the BRIO 2026-12-02).
+      "maxWidth": 3840,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["4k30", "1080p60", "720p90"],
+      "features": {
+        "roiTiling": {
+          "enabled": true,
+          "minWidth": 2560,
+          "minHeight": 1440,
+          "grid": [2, 2],
+          "overlap": 0.15,
+          "purpose": "far faces"
+        },
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    "realtime_face_60": {
+      "description": "High-frame-rate face tracking (1080p60 on BRIO-class cameras).",
+      "targetFps": 60,
+      "maxWidth": null,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["1080p60", "720p90"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    "realtime_face_90": {
+      "description": "Ultra-low-latency motion/face capture (720p90 on BRIO-class cameras).",
+      "targetFps": 90,
+      "maxWidth": null,
+      "maxHeight": null,
+      "maxFps": null,
+      "preferMaxFps": true,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["720p90"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
+        },
+        "hdr": {"enabled": false},
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    },
+
+    // Opt-in face stream source (config/faces.json faceStream.profileJob). Real BRIO bursts 2026-12-02:
+    // 1080p30 MJPEG identified best (cosine 0.61-0.71 vs 0.63 at 720p90 and 0.41-0.54 at 4K full frame) and costs only
+    // 2.6 % CPU of all cores; yuyv 1080p costs 0.4 % CPU but raw USB 1080p is capped near 15 fps in room light
+    // on the laptop camera. So 1080p is taken only as MJPEG ("codecAtWidth"); otherwise the best mode <= 1280x720.
+    // Offline stills (PR #314) say a 1280x720 crop source is already enough: 12 px face 0.8 -> 66 %, 20 px 46 -> 94 %.
+    "face_stream": {
+      "description": "Face stream source: 1080p30 MJPEG when the camera has it, else up to 1280x720 at 30 fps.",
+      "targetFps": 30,
+      "maxWidth": 1920,
+      "maxHeight": 1080,
+      "maxFps": 30,
+      "preferMaxFps": false,
+      "codecAtWidth": {"minWidth": 1920, "codecs": ["mjpeg"]},
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["1080p30", "720p30"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {"prefer": "wide", "deg": 90, "fallbackDeg": [78, 65], "uvcControl": "zoom",
+                "uvcValue": {"mode": "min"}, "xuLabItem": "logitech_brio_fov"},
+        "hdr": {"enabled": true, "uvcControl": "backlight", "uvcValue": {"value": 1}},
+        "uvc": {"zoom": {"mode": "min"}, "pan": {"mode": "center"}, "backlight": {"value": 1}, "exposure": {"auto": true}}
+      }
+    },
+
+    "preview": {
+      "description": "Shared hub live preview stream (capped at 720p input before scale=640:-2,fps=10 output).",
+      "targetFps": 30,
+      "maxWidth": 1280,
+      "maxHeight": 720,
+      "maxFps": 30,
+      "preferMaxFps": false,
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["720p90", "720p30"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "fov": {
+          "prefer": "wide",
+          "deg": 90,
+          "fallbackDeg": [78, 65],
+          "uvcControl": "zoom",
+          "uvcValue": {"mode": "min"},
+          "xuLabItem": "logitech_brio_fov"
+        },
+        "hdr": {
+          "enabled": true,
+          "uvcControl": "backlight", // BRIO "HDR" is DirectShow backlight compensation (brio-linux: V4L2 backlight_compensation)
+          "uvcValue": {"value": 1}
+        },
+        "uvc": {
+          "zoom": {"mode": "min"},
+          "pan": {"mode": "center"},
+          "backlight": {"value": 1},
+          "exposure": {"auto": true}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+diff --git a/tools/api_index.py b/tools/api_index.py
+index a19424c7..7ca48bb3 100644
+--- a/tools/api_index.py
++++ b/tools/api_index.py
+@@ -7,6 +7,7 @@ of main.py to learn which URLs exist. This reads the route lines
+   main_python/api_index.json   served by the hub at GET /api
+   docs/HUB_API.md              the same, as a page to read
+ Run after adding an endpoint:  python tools/api_index.py   (`--check` for QC).
++Look one up without writing files:  python tools/api_index.py --find <text>
+ """
+ import json
+ import re
+@@ -69,7 +70,20 @@ def render(eps):
+     return "\n".join(out) + "\n"
+ 
+ 
++def find(text):
++    """Print endpoints whose path or description contains text; no files written."""
++    t = text.lower()
++    hits = [e for e in scan() if t in e["path"].lower() or t in e["what"].lower()]
++    for e in hits:
++        print("%s %s params=%s %s" % (e["method"], e["path"],
++                                      ",".join(e["params"]) or "-", e["what"] or "-"))
++    return 0 if hits else 1
++
++
+ def main():
++    if "--find" in sys.argv:
++        i = sys.argv.index("--find")
++        return find(sys.argv[i + 1] if i + 1 < len(sys.argv) else "")
+     eps = scan()
+     js = json.dumps({"ok": True, "about": "MICE hub API. Docs: docs/HUB_API.md. "
+                      "Errors are {ok:false, error}. Moving things needs POST /api/login first.",
