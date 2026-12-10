@@ -47,6 +47,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the task is re-installed from the main folder when broken, old heartbeats no longer restart a new session, the name moved to the shared pack, an empty answer is an error.
   - *Numbers:* docs/experiments/experiment-records.md (2026-12-10).
   - *By:* 2026-12-10 15:11 claude - PC assistant check repairs itself; TV shows 'all move' translated again
+- Stop MICE now closes every app, the friends' apps too — `hub`
+  - *Problem:* on the NUC, Stop left Photobooth and other apps running (their start script exits, so the hub lost them).
+  - *Method:* a job object per started app, the app's own stop script, and a sweep of apps found by folder and port.
+  - *Numbers:* check_hub_stop with fake apps; on the laptop Face, All-Jao and Photobooth all closed 3 s after Stop (2026-12-10).
+  - *By:* 2026-12-10 15:22 claude - Stop MICE now closes every app, the friends' apps too
+- Dance files play on the robot again — `motion`
+  - *Problem:* on the nong robot every dance file ended at once. The board answered OK but nothing moved.
+  - *Method:* the board now reads each step as one item, not as a one-item list (the YAML library dropped lists).
+  - *Numbers:* real robot 2026-12-10: wait step ran over 3 s, pose step moved the hand 90.5 to 100, both dances played (bench-check 3.8 s, LhongMarePing 95 s).
+  - *By:* 2026-12-10 16:30 claude - Dance files play on the robot again
+- The network-drop lab test follows the board to its new address — `bench`
+  - *Problem:* the test kept calling the old IP after the hotspot came back, and failed a healthy board.
+  - *Method:* ask the hub for the board's address again.
+  - *Numbers:* real nong: back in 21.4 s, 192.168.137.215 to .164, no reboot.
+  - *By:* 2026-12-10 15:22 claude - The network-drop lab test follows the board to its new address
 - PC assistant check is installed from the repo folder on a real task start — `tools`
   - *Problem:* on a real task start the repair looked for its install script in the Gemini config folder.
   - *Method:* the run folder has its own variable; a QC case runs a real start with the guards mocked.
