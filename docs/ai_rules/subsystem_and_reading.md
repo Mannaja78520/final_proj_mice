@@ -2,6 +2,10 @@
 
 Before reading code: `python tools/systems.py which <file>` (or open `docs/systems/README.md`) and read that ONE header in `docs/systems/`. Stay in that system's files; its header lists the checks to run. New file or system: add it to `docs/systems.json`, then `python tools/systems.py build` (`check_systems` fails on unowned files or stale headers).
 
+## Code map: look up, do not browse (user 2026-12-10)
+
+Each header in `docs/systems/` lists every file with a one-line purpose and its classes (generated, so `check_systems` fails when it is stale). To find where something lives: `python tools/systems.py find <words>` (path + purpose lines, tiny output), then read ONLY the one header or file section you need; never open `docs/systems/qc.md`-size headers whole (use `rg`/`find`). Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `python tools/systems.py build`.
+
 ## How to read (tokens are paid; user 2026-09-22, A26-93)
 
 - `python tools/systems.py which <file>` -> read that ONE header first.

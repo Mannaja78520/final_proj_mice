@@ -13,12 +13,12 @@ The hub's USB serial manager (one owner of every cable) and the port probe that 
 ## Files (7)
 
 - `docs/architecture/scaling-ids.md`
-- `main_python/bus_ids.py`
-- `main_python/bus_net.py`
-- `main_python/hub_busmap.py`
-- `main_python/hub_probe.py`
-- `main_python/hub_usb.py`
-- `qc/lib/bus_sim.py`
+- `main_python/bus_ids.py` - Find, check and repair board ids on ONE RS485 bus - however many boards.  [BusIds]
+- `main_python/bus_net.py` - Every board reachable through chained buses, loops and clones included.  [SubBus, Topology]
+- `main_python/hub_busmap.py` - The hub's "Check board addresses" job: find duplicate ids and map chained buses.  [BusMapJob, BusMapRoutes]
+- `main_python/hub_probe.py` - Which module is on which cable: list the ports, then ask each one.
+- `main_python/hub_usb.py` - The USB serial manager: the hub's one owner of every cable.
+- `qc/lib/bus_sim.py` - A half-duplex RS485 bus with real collisions, in virtual time.  [Board, Gateway, Bus]
 
 ## Depends on
 

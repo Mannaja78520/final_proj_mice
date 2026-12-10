@@ -28,59 +28,59 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `docs/experiments/2026-11-26_f1_batch_embedding/data/res_p1.json`
 - `docs/experiments/2026-11-26_f1_batch_embedding/data/res_p2.json`
 - `docs/experiments/2026-11-26_f1_batch_embedding/f1_modes_engine.patch`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/acc.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/bench2.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/bench_rec.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/cold.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/e2e.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/locked.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/make_figs.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/master.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/master2.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/res_an.py`
-- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/sampler.py`
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/acc.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/bench2.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/bench_rec.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/cold.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/e2e.py` - End-to-end /api/look on the F1 copy server, interleaved modes. Needs: server on PORT, mode file.
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/locked.py` - Hold the PC-wide QC lock, run a script, release. usage: locked.py script.py [args]
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/make_figs.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/master.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/master2.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/res_an.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_batch_embedding/scripts/sampler.py` - (no header line - add one)
 - `docs/experiments/2026-11-26_f1_round2/data/e2e_load.json`
 - `docs/experiments/2026-11-26_f1_round2/data/rec3.json`
 - `docs/experiments/2026-11-26_f1_round2/data/rec4.json`
 - `docs/experiments/2026-11-26_f1_round2/data/res_p3.json`
 - `docs/experiments/2026-11-26_f1_round2/f1_modes_engine_round2.patch`
-- `docs/experiments/2026-11-26_f1_round2/scripts/bench3.py`
-- `docs/experiments/2026-11-26_f1_round2/scripts/bench4.py`
-- `docs/experiments/2026-11-26_f1_round2/scripts/e2e2.py`
-- `docs/experiments/2026-11-26_f1_round2/scripts/make_figs2.py`
-- `docs/experiments/2026-11-26_f1_round2/scripts/make_figs3.py`
-- `docs/experiments/2026-11-26_f1_round2/scripts/master3.py`
+- `docs/experiments/2026-11-26_f1_round2/scripts/bench3.py` - Round 1: is there anything better than the hybrid? recognition model only, per-frame embedding cost.  [Plain, IOB]
+- `docs/experiments/2026-11-26_f1_round2/scripts/bench4.py` - Round 1: is there anything better than the hybrid? recognition model only, per-frame embedding cost.  [Plain, IOB]
+- `docs/experiments/2026-11-26_f1_round2/scripts/e2e2.py` - End-to-end /api/look on the F1 copy server, interleaved modes. Needs: server on PORT, mode file.
+- `docs/experiments/2026-11-26_f1_round2/scripts/make_figs2.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_round2/scripts/make_figs3.py` - (no header line - add one)
+- `docs/experiments/2026-11-26_f1_round2/scripts/master3.py` - (no header line - add one)
 - `docs/experiments/2026-12-02_camera_caps.md`
 - `docs/experiments/2026-12-03_nuc/RUN.md`
-- `docs/experiments/2026-12-03_nuc/bench_all.py`
+- `docs/experiments/2026-12-03_nuc/bench_all.py` - Every model on every chip of this PC: average / min / p50 / p95 / max. Same script on every PC.
 - `docs/experiments/2026-12-03_nuc/bench_laptop.json`
 - `docs/experiments/2026-12-03_nuc/bench_nuc.json`
 - `docs/experiments/2026-12-03_nuc/bench_nuc_run1.json`
-- `docs/experiments/2026-12-03_nuc/bench_res.py`
+- `docs/experiments/2026-12-03_nuc/bench_res.py` - What each face chip pair costs (RAM, CPU, GPU, NPU at one work rate, alone and while speech uses the GPU)
 - `docs/experiments/2026-12-03_nuc/drive_nuc.json`
 - `docs/experiments/2026-12-03_nuc/face_laptop.json`
 - `docs/experiments/2026-12-03_nuc/face_models.json`
-- `docs/experiments/2026-12-03_nuc/face_models.py`
+- `docs/experiments/2026-12-03_nuc/face_models.py` - per-model p50/p95 ms, same table as the laptop record: det_10g 320/640, w600k_r50 112
 - `docs/experiments/2026-12-03_nuc/face_nuc.json`
 - `docs/experiments/2026-12-03_nuc/latency_laptop.json`
 - `docs/experiments/2026-12-03_nuc/latency_nuc.json`
-- `docs/experiments/2026-12-03_nuc/llm.py`
+- `docs/experiments/2026-12-03_nuc/llm.py` - (no header line - add one)
 - `docs/experiments/2026-12-03_nuc/load_laptop.json`
 - `docs/experiments/2026-12-03_nuc/load_nuc.json`
 - `docs/experiments/2026-12-03_nuc/nuc_explain_th.md`
 - `docs/experiments/2026-12-03_nuc/nuc_summary.md`
-- `docs/experiments/2026-12-03_nuc/plot_all.py`
+- `docs/experiments/2026-12-03_nuc/plot_all.py` - bench_nuc.json -> nuc_summary.png (bar = average, line = lowest to highest) and nuc_summary.md.
 - `docs/experiments/2026-12-03_nuc/report.md`
-- `docs/experiments/2026-12-03_nuc/report.py`
+- `docs/experiments/2026-12-03_nuc/report.py` - Every PC's JSON in this folder -> report.md (+ report_*.png when matplotlib is there).
 - `docs/experiments/2026-12-03_nuc/res_laptop.json`
 - `docs/experiments/2026-12-03_nuc/res_nuc.json`
-- `docs/experiments/2026-12-03_nuc/run_all.py`
+- `docs/experiments/2026-12-03_nuc/run_all.py` - Every test of this folder, one after another, then the report. Safe to start again: finished parts are skipped
 - `docs/experiments/2026-12-05_hub-cold-font.json`
-- `docs/experiments/2026-12-09_ponytail/combine.py`
+- `docs/experiments/2026-12-09_ponytail/combine.py` - Combine round 1 (raw/) and round 2 (raw_r2/): totals, paired per-run cost/token deltas, median, no-outlier vie
 - `docs/experiments/2026-12-09_ponytail/combine_output.txt`
-- `docs/experiments/2026-12-09_ponytail/metrics.py`
+- `docs/experiments/2026-12-09_ponytail/metrics.py` - Table of tokens/cost/turns/time/diff size per task and arm from raw/*.json (+meta, qc).
 - `docs/experiments/2026-12-09_ponytail/ponytail_full_instructions.txt`
-- `docs/experiments/2026-12-09_ponytail/probe.py`
+- `docs/experiments/2026-12-09_ponytail/probe.py` - Behaviour probes for the six Ponytail-trial tasks. Run in a checkout that has ONE arm's patch applied:
 - `docs/experiments/2026-12-09_ponytail/raw/T1-memory-search.A.json`
 - `docs/experiments/2026-12-09_ponytail/raw/T1-memory-search.A.meta.json`
 - `docs/experiments/2026-12-09_ponytail/raw/T1-memory-search.A.patch`
@@ -225,7 +225,7 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `docs/experiments/2026-12-09_ponytail/raw_r3/T6-branch-list-mine.B.meta.json`
 - `docs/experiments/2026-12-09_ponytail/raw_r3/T6-branch-list-mine.B.patch`
 - `docs/experiments/2026-12-09_ponytail/raw_r3/T6-branch-list-mine.B.qc.txt`
-- `docs/experiments/2026-12-09_ponytail/run_trial.py`
+- `docs/experiments/2026-12-09_ponytail/run_trial.py` - Ponytail A/B driver (docs/experiments/2026-12-09_ponytail). Arm A = plain, arm B = + Ponytail 'full' text.
 - `docs/experiments/2026-12-09_ponytail/scores_round1.json`
 - `docs/experiments/2026-12-09_ponytail/scores_round2.json`
 - `docs/experiments/2026-12-09_ponytail/table_runs.md`
@@ -236,24 +236,24 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `docs/experiments/rl_compare_references.bib`
 - `docs/experiments/rl_compare_results.md`
 - `tools/rl_compare/README_TH.md`
-- `tools/rl_compare/__init__.py`
-- `tools/rl_compare/env.py`
-- `tools/rl_compare/kin.py`
-- `tools/rl_compare/metrics.py`
+- `tools/rl_compare/__init__.py` - (no header line - add one)
+- `tools/rl_compare/env.py` - Contender 2's world: many Nongs on the GPU, each dancing a slice of the song.  [DanceEnv]
+- `tools/rl_compare/kin.py` - Batched (torch) forward kinematics and an approximate clearance for Nong.  [TorchRig]
+- `tools/rl_compare/metrics.py` - One scorecard for every contender, from the motion the servos really make.  [Scorer]
 - `tools/rl_compare/planner.cjs`
-- `tools/rl_compare/planner.py`
-- `tools/rl_compare/ppo.py`
-- `tools/rl_compare/reach.py`
-- `tools/rl_compare/reference.py`
-- `tools/rl_compare/render.py`
-- `tools/rl_compare/report.py`
-- `tools/rl_compare/rl.py`
-- `tools/rl_compare/run.py`
+- `tools/rl_compare/planner.py` - Contender 1: the planner Nong uses now, run as Studio runs it.  [PlannerRun]
+- `tools/rl_compare/ppo.py` - A small PPO (clipped policy gradient + GAE), written here so the experiment  [RunningNorm, ActorCritic, PPO]
+- `tools/rl_compare/reach.py` - Fit the dancer's arm height into what the robot's arm can reach.  [ArmReach]
+- `tools/rl_compare/reference.py` - The human dance every contender is scored against: one cheer v2 analysis.  [Dance, DenseReference]
+- `tools/rl_compare/render.py` - Side-by-side videos with the song: the dancer, then every contender from  [RobotPainter, SourceVideo, VideoWriter, ComparisonVideo]
+- `tools/rl_compare/report.py` - The index the user opens: every result table, video and training round.  [Report]
+- `tools/rl_compare/rl.py` - Contender 2: an imitation policy trained by PPO on the dancer's bones.  [RLRun]
+- `tools/rl_compare/run.py` - RL vs planner on the cheer v2 dances: one command does it all (A50-1).  [Case, Experiment]
 - `tools/rl_compare/run_compare.bat`
-- `tools/rl_compare/servo.py`
-- `tools/rl_compare/smooth.py`
+- `tools/rl_compare/servo.py` - How a hobby servo follows the board's 50 Hz targets - the same for every contender.  [ServoModel]
+- `tools/rl_compare/smooth.py` - One smoothing stage for every contender's board commands (user 2026-10-29:  [CommandSmoother]
 - `tools/rl_compare/studio_eval.cjs`
-- `tools/rl_compare/to_sequence.py`
+- `tools/rl_compare/to_sequence.py` - Turn a contender's sim motion (RL, hybrid) into a sequence the board plays.  [SequenceExport]
 
 ## Depends on
 

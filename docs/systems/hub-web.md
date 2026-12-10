@@ -20,8 +20,8 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 ## Files (147)
 
 - `docs/help_map.json`
-- `main_python/hub_api_help.py`
-- `main_python/save_hub_patch.py`
+- `main_python/hub_api_help.py` - Read-only help for the apps currently shown in the Hub's Tools list.  [AppHelp, HelpRoutes]
+- `main_python/save_hub_patch.py` - Save the HUB's pages as a numbered PATCH — a preserved snapshot.
 - `main_python/web/help.html`
 - `main_python/web/help/img/en-dark-hub-ai-status.webp`
 - `main_python/web/help/img/en-dark-hub-firmware-card.webp`
@@ -89,7 +89,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `main_python/web/help/img/zh-light-hub-tools-card.webp`
 - `main_python/web/help/index.template.html`
 - `main_python/web/help/parts/accounts.html`
-- `main_python/web/help/parts/apps.js`
+- `main_python/web/help/parts/apps.js` - Extension Help is documentation. Rebuild a safe fragment from the allowed  [HelpApps]
 - `main_python/web/help/parts/bytask.html`
 - `main_python/web/help/parts/commands.html`
 - `main_python/web/help/parts/files.html`
@@ -100,72 +100,72 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `main_python/web/help/parts/modsite.html`
 - `main_python/web/help/parts/nong.html`
 - `main_python/web/help/parts/qc.html`
-- `main_python/web/help/parts/search.js`
-- `main_python/web/help/parts/topics.js`
+- `main_python/web/help/parts/search.js` - (no header line - add one)
+- `main_python/web/help/parts/topics.js` - THE SIDEBAR, from data (A47-18, user 2026-10-23: "ทำ group ให้หน่อย ... โชว์ได้
 - `main_python/web/help/parts/transports.html`
 - `main_python/web/help/shots.json`
 - `main_python/web/help/style.css`
 - `main_python/web/home/index.template.html`
-- `main_python/web/home/parts/accounts.js`
-- `main_python/web/home/parts/boot_scans.js`
+- `main_python/web/home/parts/accounts.js` - ---- accounts --------------------------------------------------------
+- `main_python/web/home/parts/boot_scans.js` - A write in progress must not be interrupted by the page's own rescans: the
 - `main_python/web/home/parts/busmap.html`
-- `main_python/web/home/parts/busmap.js`
+- `main_python/web/home/parts/busmap.js` - Board numbers card (Modules tab). ES5 on purpose: Android TV Chrome 75 runs it.
 - `main_python/web/home/parts/complaints.html`
-- `main_python/web/home/parts/complaints.js`
+- `main_python/web/home/parts/complaints.js` - An automatic freeze report is "STUDIO FREEZE {json}" - numbers, not words
 - `main_python/web/home/parts/dialogs.html`
 - `main_python/web/home/parts/firmware.html`
-- `main_python/web/home/parts/firmware.js`
-- `main_python/web/home/parts/flash_confirm.js`
+- `main_python/web/home/parts/firmware.js` - ---- the Firmware section -------------------------------------------
+- `main_python/web/home/parts/flash_confirm.js` - ---- flashing: say what is about to be overwritten, and where -------
 - `main_python/web/home/parts/home.html`
-- `main_python/web/home/parts/home.js`
-- `main_python/web/home/parts/hub_upkeep.js`
-- `main_python/web/home/parts/login.js`
+- `main_python/web/home/parts/home.js` - ---- Home, Firmware, Settings ---------------------------------------
+- `main_python/web/home/parts/hub_upkeep.js` - ---- handing the app to the PC reading this page ----------------------
+- `main_python/web/home/parts/login.js` - ---- logging in -------------------------------------------------------
 - `main_python/web/home/parts/modules.html`
-- `main_python/web/home/parts/modules.js`
+- `main_python/web/home/parts/modules.js` - When the module list was last actually confirmed, so a stale list can say so
 - `main_python/web/home/parts/network.html`
-- `main_python/web/home/parts/network.js`
-- `main_python/web/home/parts/page_version.js`
-- `main_python/web/home/parts/pairing.js`
-- `main_python/web/home/parts/pinned.js`
-- `main_python/web/home/parts/report_images.js`
+- `main_python/web/home/parts/network.js` - ---- network & linking -------------------------------------------------
+- `main_python/web/home/parts/page_version.js` - ---- is this page still the one the hub is serving? ------------------
+- `main_python/web/home/parts/pairing.js` - ---- pairing: one login on every PC (A14-1) --------------------------
+- `main_python/web/home/parts/pinned.js` - ---- pinned modules --------------------------------------------------
+- `main_python/web/home/parts/report_images.js` - Pictures on a problem report: pick, paste, take a photo, or grab the screen.
 - `main_python/web/home/parts/settings.html`
-- `main_python/web/home/parts/settings.js`
-- `main_python/web/home/parts/shared_pcs.js`
-- `main_python/web/home/parts/shortcuts.js`
-- `main_python/web/home/parts/start.js`
-- `main_python/web/home/parts/stop_report.js`
-- `main_python/web/home/parts/tabs.js`
+- `main_python/web/home/parts/settings.js` - The picker fills itself from the stylesheet - see shared/web/mice.js. The  [ResourceSettingsView]
+- `main_python/web/home/parts/shared_pcs.js` - ---- modules held on OTHER PCs --------------------------------------------
+- `main_python/web/home/parts/shortcuts.js` - ---- keyboard shortcuts ----------------------------------------------
+- `main_python/web/home/parts/start.js` - ---- last: what runs once every part is in --------------------------
+- `main_python/web/home/parts/stop_report.js` - One press stops the show clock and every board the hub can reach. The clock
+- `main_python/web/home/parts/tabs.js` - ---- tabs -------------------------------------------------------------
 - `main_python/web/home/parts/tools.html`
-- `main_python/web/home/parts/tools.js`
+- `main_python/web/home/parts/tools.js` - (no header line - add one)  [MiceToolsManager]
 - `main_python/web/home/parts/top.html`
-- `main_python/web/home/parts/usb.js`
+- `main_python/web/home/parts/usb.js` - (no header line - add one)
 - `main_python/web/home/style.css`
 - `main_python/web/hub.html`
 - `main_python/web/pinout.svg`
 - `main_python/web/previews/previews.json`
 - `main_python/web/previews/trial_bar.css`
-- `main_python/web/previews/trial_bar.js`
+- `main_python/web/previews/trial_bar.js` - Says plainly that this is a trial look and links the real page (A47-17).
 - `main_python/web/rgb.html`
 - `main_python/web_gemini/g.css`
-- `main_python/web_gemini/g.js`
+- `main_python/web_gemini/g.js` - g.js — the /g/ four-tab version's logic (Show · Rig · Maintenance · Config).
 - `main_python/web_gemini/help.html`
 - `main_python/web_gemini/hub.html`
 - `main_python/web_gemini/rgb.html`
-- `main_python/web_gemini/studio/app.js`
+- `main_python/web_gemini/studio/app.js` - Nong Studio — pose & keyframe editor for the nong humanoid.
 - `main_python/web_gemini/studio/index.html`
 - `main_python/web_gemini/studio/style.css`
 - `main_python/web_ox/help.html`
 - `main_python/web_ox/hub.html`
 - `main_python/web_ox/ox.css`
-- `main_python/web_ox/ox.js`
+- `main_python/web_ox/ox.js` - ox.js — the /o/ workbench version's logic.
 - `main_python/web_ox/rgb.html`
-- `main_python/web_ox/studio/app.js`
+- `main_python/web_ox/studio/app.js` - Nong Studio — pose & keyframe editor for the nong humanoid.
 - `main_python/web_ox/studio/index.html`
 - `main_python/web_ox/studio/style.css`
 - `qc/data/help_drift_baseline.json`
-- `tools/build_page_font.py`
-- `tools/help_drift.py`
-- `tools/help_shots.py`
+- `tools/build_page_font.py` - The hub's own signs: a page never asks Windows for a font that is not already there.
+- `tools/help_drift.py` - Which labels on a page does its Help part never mention?  (user 2026-11-22: Help must match the app)
+- `tools/help_shots.py` - Capture Help screenshots from a local, isolated Hub running demo data.  [ShotCatalog, HelpShooter]
 
 ## Depends on
 

@@ -37,6 +37,19 @@ def run(t):
     bad = s.verify(code)
     t.ok(not bad, "the system map is sound", "; ".join(bad[:8]))
 
+    # ---- the code map: a file's one-line purpose and classes reach the header
+    scratch = Path(tempfile.mkdtemp(prefix="mice_map_qc_"))
+    try:
+        (scratch / "a.py").write_text('"""Does the thing.\n\nMore."""\nclass Foo:\n    pass\n', encoding="utf-8")
+        (scratch / "b.js").write_text("// Draws the board\nvar x = 1;\n", encoding="utf-8")
+        (scratch / "c.py").write_text("x = 1\n", encoding="utf-8")
+        t.eq(s._purpose("a.py", scratch), " - Does the thing.  [Foo]", "py docstring line + classes")
+        t.eq(s._purpose("b.js", scratch), " - Draws the board", "js header comment")
+        t.contains(s._purpose("c.py", scratch), "no header line", "a file without a header is flagged")
+        t.eq(s._purpose("a.txt", scratch), "", "non-code files get no purpose")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
     # ---- and a scoped gate always runs this check ------------------------
     import scope                                   # qc/lib, on the path in QC
     got = scope.decide(code, ["main_python/" + "q" + "r.py"])

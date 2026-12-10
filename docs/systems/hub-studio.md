@@ -24,9 +24,9 @@ The hub's routes for Nong Studio's files, shared settings and the list of other 
 - `config/gesture_makers.json`
 - `config/gestures.json`
 - `config/video_links.json`
-- `main_python/gestures.py`
-- `main_python/hub_api_studio.py`
-- `main_python/hub_video.py`
+- `main_python/gestures.py` - Arm gestures while the robot talks (A46-1, user 2026-10-22).
+- `main_python/hub_api_studio.py` - The hub's routes for Nong Studio's files, shared settings and the list of hubs.  [StudioRoutes]
+- `main_python/hub_video.py` - Videos from a link for Studio's Moves from a video page (A44-8).  [Links]
 
 ## Depends on
 

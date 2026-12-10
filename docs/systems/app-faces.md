@@ -34,9 +34,9 @@ Face recognition app.
 ## Files (64)
 
 - `apps/faces/app.json`
-- `apps/faces/face_history.py`
-- `apps/faces/friend_api.py`
-- `apps/faces/friend_ov_lane.py`
+- `apps/faces/face_history.py` - Shared history cursor and local-time parsing for the watcher and Voice.  [HistoryCursor]
+- `apps/faces/friend_api.py` - What we asked Face_Regonize to build, spoken in ONE place (system A13).
+- `apps/faces/friend_ov_lane.py` - Opt-in OpenVINO live pool and StagedPipeline bridge for Face_Regonize's engine.py.  [OVFaceApp, _PoolSlot, LiveAppPool, PipelineBridge, FriendLaneController]
 - `apps/faces/help/en.html`
 - `apps/faces/help/help.json`
 - `apps/faces/help/img/en-dark-faces-open.webp`
@@ -72,31 +72,31 @@ Face recognition app.
 - `apps/faces/lang/ja.json`
 - `apps/faces/lang/th.json`
 - `apps/faces/lang/zh.json`
-- `apps/faces/look.py`
-- `apps/faces/ov_pipeline.py`
-- `apps/faces/ov_session.py`
+- `apps/faces/look.py` - The rig's own cameras, asked who is standing there (system A13-2).  [Looker]
+- `apps/faces/ov_pipeline.py` - Staged multi-camera face pipeline: detect -> align -> embed -> match across devices.  [FrameJob, CameraSlot, CameraBank, StageQueue, DeviceLane, WorkerPool]
+- `apps/faces/ov_session.py` - An onnxruntime.InferenceSession look-alike that runs on OpenVINO (Intel iGPU / NPU / CPU).  [_Meta, OVSession]
 - `apps/faces/rules.json`
-- `apps/faces/rules.py`
-- `apps/faces/service.py`
-- `apps/faces/wsclient.py`
+- `apps/faces/rules.py` - Who the rig greets, with which words, and when it keeps quiet (system A5).  [Greeter, Milestones]
+- `apps/faces/service.py` - The watcher: reads who an outside app recognised, and says what it can see.  [State, Handler]
+- `apps/faces/wsclient.py` - A WebSocket client small enough to read, because it cannot be a dependency.  [FeedClosed, Feed]
 - `config/cam_lab.json`
 - `config/cam_range_sim.json`
 - `config/face_openvino.json`
 - `config/faces.json`
 - `config/liveness.json`
 - `config/photo_mode.json`
-- `main_python/cam_liveness.py`
+- `main_python/cam_liveness.py` - IR plus colour real-person check (liveness / anti-spoof).  [LivenessResult, LivenessConfig, BoxGeometry, IrFrameDecoder, FaceDetectorAdapter, AffineCalibration]
 - `main_python/faces_login.default.json`
-- `main_python/hub_api_faces.py`
-- `main_python/photo_mode.py`
-- `tools/cam_lab.py`
-- `tools/cam_range_sim.py`
-- `tools/face_hires_test.py`
-- `tools/face_ov_autotest.py`
-- `tools/face_ov_bench.py`
-- `tools/face_ov_cams.py`
-- `tools/face_ov_pipeline_bench.py`
-- `tools/face_photo_test.py`
+- `main_python/hub_api_faces.py` - The hub's door to the face watcher's rules (system A8-1).  [FacesRoutes]
+- `main_python/photo_mode.py` - Offline tiled + multi-scale face detection for photographer images up to 24 MP.  [PhotoModeConfig, TileSpec, TilePlanner, ImageSlicer, FriendApiFaceDetector, CallableFaceDetector]
+- `tools/cam_lab.py` - Guided camera lab test runner for non-engineers (Thai / English).  [PreflightItem, PreflightReport, LabConfig, ReadOnlyGallery, FrameSource, ReplayFrameSource]
+- `tools/cam_range_sim.py` - Simulated camera face detection & identification range sweep.  [RangeFormula, CameraSpec, TilingSpec, DetectedFace, EnrolledPhoto, SimConfig]
+- `tools/face_hires_test.py` - Measure whether cropping the aligned 112x112 face from a 1280/1920 frame helps small/far faces.  [BenchLock, JpegCodec, SceneBuilder, PathEvaluator, HiresExperiment]
+- `tools/face_ov_autotest.py` - Auto-install OpenVINO into Face_Regonize and benchmark Intel NPU / iGPU vs baseline.  [FaceOvAutoTest]
+- `tools/face_ov_bench.py` - Measure once per PC: may face recognition run on the Intel NPU / iGPU instead of CUDA / CPU?  [BenchLock, Sampler]
+- `tools/face_ov_cams.py` - How many CCTV cameras can this PC's face recognition follow, per device mix?
+- `tools/face_ov_pipeline_bench.py` - Benchmark the staged multi-camera face pipeline (detect -> align -> embed -> match) on this PC.  [PipelineBenchLock]
+- `tools/face_photo_test.py` - Still photos through our face path, instead of the live webcam (A43-1).
 
 ## Depends on
 

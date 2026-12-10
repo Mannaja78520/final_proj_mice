@@ -10,16 +10,16 @@ Web asset and Studio builds.
 
 ## Files (10)
 
-- `tools/build_studio.py`
-- `tools/build_web.py`
+- `tools/build_studio.py` - (no header line - add one)
+- `tools/build_web.py` - Build web assets from checked, ordered sources without modifying templates.
 - `tools/client_matrix/profiles.json`
-- `tools/client_matrix/run.js`
-- `tools/downlevel.js`
-- `tools/inspect_bundle.py`
+- `tools/client_matrix/run.js` - Client matrix: every page x device profile x network, numbers per cell.
+- `tools/downlevel.js` - Lower new JavaScript syntax (?. ?? class fields ...) to what old browsers run.
+- `tools/inspect_bundle.py` - (no header line - add one)
 - `tools/package-lock.json`
 - `tools/package.json`
 - `tools/web_build.json`
-- `tools/web_compat.py`
+- `tools/web_compat.py` - Old-browser support for the built pages (user 2026-11-20).
 
 ## Depends on
 

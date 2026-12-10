@@ -69,15 +69,15 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 - `config/children.json`
 - `config/partners.json`
 - `main_python/README.md`
-- `main_python/app_window.py`
-- `main_python/build_stamp.py`
-- `main_python/children.py`
-- `main_python/hub_compress.py`
-- `main_python/hub_legacy.py`
-- `main_python/main.py`
-- `main_python/partner_enter.py`
-- `main_python/partner_launch.py`
-- `main_python/partner_version.py`
+- `main_python/app_window.py` - One app in its own window: `MiceHub.exe --open voice` (A26-6).
+- `main_python/build_stamp.py` - What this build was made from, so a running exe can say it is out of date.
+- `main_python/children.py` - Every program the hub starts, and the one place that stops them all.  [Children]
+- `main_python/hub_compress.py` - Smaller pages for slow devices: gzip + "unchanged" answers, server-side.  [Squeezer]
+- `main_python/hub_legacy.py` - Old browsers get the lowered copy of a page's script (user 2026-11-20).
+- `main_python/main.py` - MICE control hub - THE main program of the installation.  [Handler]
+- `main_python/partner_enter.py` - Walk this PC's browser into a partner that only lets PAIRED browsers in.  [EnterError, _Stay, Door, Tickets]
+- `main_python/partner_launch.py` - Start an outside program (a partner) on this PC, hidden, and find where it is.
+- `main_python/partner_version.py` - Which version of an outside program is installed, and does it still look
 - `main_python/run_hub.bat`
 - `main_python/run_hub.sh`
 - `main_python/stop_hub.bat`

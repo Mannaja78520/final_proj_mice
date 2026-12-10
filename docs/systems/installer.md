@@ -20,25 +20,25 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `docs/install/choose-your-pc.md`
 - `docs/install/troubleshooting.md`
 - `install.ps1`
-- `tools/deploy_qc.py`
-- `tools/deploy_vm/__init__.py`
+- `tools/deploy_qc.py` - The deploy test: install MICE on a brand-new Windows in a VirtualBox PC, check it, remove it, look for leftove
+- `tools/deploy_vm/__init__.py` - The deploy test: MICE installed for real on a new Windows in a throw-away VirtualBox PC (tools/deploy_qc.py).
 - `tools/deploy_vm/guest.ps1`
-- `tools/deploy_vm/guest.py`
-- `tools/deploy_vm/session.py`
-- `tools/deploy_vm/vbox.py`
-- `tools/install_mice.py`
-- `tools/installer/__init__.py`
-- `tools/installer/addons.py`
-- `tools/installer/apoe.py`
-- `tools/installer/context.py`
-- `tools/installer/fetch_speech.py`
-- `tools/installer/gitkey.py`
-- `tools/installer/manifest.py`
-- `tools/installer/profiles.py`
-- `tools/installer/runner.py`
-- `tools/installer/steps.py`
-- `tools/installer/system.py`
-- `tools/installer/verify.py`
+- `tools/deploy_vm/guest.py` - Talks to the Windows inside the test VM: copy a file in or out, start one phase of guest.ps1, wait for its ans  [Guest]
+- `tools/deploy_vm/session.py` - One deploy test from start to end: room on the PC, a copy of the clean Windows, the steps of the chosen level,  [Host, DeployTest]
+- `tools/deploy_vm/vbox.py` - VirtualBox for the deploy test: find the clean Windows, make a throw-away copy of it, delete the copy.  [Problem, VBox]
+- `tools/install_mice.py` - Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
+- `tools/installer/__init__.py` - The one-command installer (install.ps1 -> tools/install_mice.py). See docs/INSTALL.md.
+- `tools/installer/addons.py` - Which optional add-ons (config/install_optional.json) get installed (user 2026-12-02: the step should ASK).  [AddonPicker]
+- `tools/installer/apoe.py` - Adapt the verified APOE checkout for a separate MICE installation.  [ApoeAdapter]
+- `tools/installer/context.py` - What every step shares: the folder, the options, the words, and the way it talks to the PC.  [Abort, Skip, Messenger, Options, Context]
+- `tools/installer/fetch_speech.py` - Download the voice app's hearing models ahead of time (run by the installer with the venv's Python).
+- `tools/installer/gitkey.py` - The SSH key a private friend repo is cloned with (user 2026-12-02).  [GithubKey]
+- `tools/installer/manifest.py` - The list of everything the installer put on this PC, so uninstall.ps1 can take exactly that away again.  [Manifest, _NewPrograms]
+- `tools/installer/profiles.py` - The kinds of PC the installer knows (config/install_profiles.json) and the choice of one.  [Profiles]
+- `tools/installer/runner.py` - Runs the steps in the order config/install.json says, keeps the log, prints the summary.  [Installer]
+- `tools/installer/steps.py` - One class per install step. config/install.json lists the steps and their order.  [Step, Preflight, HardwareStep, NodeStep, FfmpegStep, PythonEnv]
+- `tools/installer/system.py` - Everything that touches the PC or the internet, so a test can swap each one for a fake.  [Result, Runner, Downloader, Net, Hardware, Chooser]
+- `tools/installer/verify.py` - Post-install end-to-end verification (tools/installer/steps.py: VerifyStep).  [PostInstallVerifier]
 - `uninstall.ps1`
 
 ## Depends on

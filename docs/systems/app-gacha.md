@@ -19,7 +19,7 @@ Prize machines (gachapon): several gacha boards, kinds, hand-over when one is em
 
 ## Files (38)
 
-- `apps/all-jao/link.js`
+- `apps/all-jao/link.js` - A WIN IN A FRIEND'S GAME GIVES A PRIZE (A47-6).
 - `apps/gacha/app.json`
 - `apps/gacha/help/en.html`
 - `apps/gacha/help/help.json`
@@ -40,8 +40,8 @@ Prize machines (gachapon): several gacha boards, kinds, hand-over when one is em
 - `apps/gacha/lang/ja.json`
 - `apps/gacha/lang/th.json`
 - `apps/gacha/lang/zh.json`
-- `apps/gacha/motion.js`
-- `apps/gacha/presets.js`
+- `apps/gacha/motion.js` - Board motion completes through fresh status, not the command's acceptance.  [GachaMotion]
+- `apps/gacha/presets.js` - (no header line - add one)  [GachaPreset]
 - `apps/gacha/sheet_script.gs`
 - `config/gacha.json`
 - `config/voice_prizes.json`
@@ -51,12 +51,12 @@ Prize machines (gachapon): several gacha boards, kinds, hand-over when one is em
 - `docs/gacha/friend_requests.md`
 - `docs/gacha/items.sample.csv`
 - `docs/gacha/people.sample.csv`
-- `main_python/gacha.py`
-- `main_python/gacha_sheet.py`
-- `main_python/gacha_stock.py`
-- `main_python/hub_api_gacha.py`
-- `main_python/play_proxy.py`
-- `main_python/voice_prizes.py`
+- `main_python/gacha.py` - Prize dispensers (gachapon) on the hub: several machines, one brain (A47-2).  [Gacha]
+- `main_python/gacha_sheet.py` - A Google Sheet the Prize machines page reads AND writes (A47-15).  [SheetError, Way, LinkWay, ScriptWay, ServiceWay]
+- `main_python/gacha_stock.py` - Stock both ways, play only, other sources and the random box (Gacha mixin).  [GachaStock]
+- `main_python/hub_api_gacha.py` - The hub's routes for the prize dispensers (A47-2). The brain is gacha.py.  [GachaRoutes]
+- `main_python/play_proxy.py` - A friend's game that needs its OWN server, shown through the hub (A47-6).  [Games]
+- `main_python/voice_prizes.py` - What the voice app's questions are about, and which answers give a prize (A47-3).  [Questions]
 
 ## Depends on
 

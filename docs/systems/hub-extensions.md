@@ -14,16 +14,16 @@ This PC's apps as extensions (A51-2): which apps are installed here and where, a
 - `docs/INSTALL.md`
 - `docs/extensions.md`
 - `main_python/api_index.json`
-- `main_python/app_update.py`
-- `main_python/extensions.py`
-- `main_python/hub_api_extensions.py`
-- `main_python/show_mode.py`
+- `main_python/app_update.py` - Fast-forward an opted-in app and run setup for changed dependency files.  [AppUpdate]
+- `main_python/extensions.py` - This PC's apps as extensions: what is installed here, where, how to update (A51-2).  [Extensions]
+- `main_python/hub_api_extensions.py` - The hub's routes for this PC's apps: list, add, remove, restore, update (A51-2).  [ExtensionRoutes]
+- `main_python/show_mode.py` - Customer "show mode": a visitor sees only the play pages an admin ticked.  [ShowMode]
 - `main_python/web/home/parts/apps_manage.html`
-- `main_python/web/home/parts/apps_manage.js`
-- `qc/checks/check_app_update.py`
-- `tools/add_app.py`
-- `tools/api_index.py`
-- `tools/entry_check.py`
+- `main_python/web/home/parts/apps_manage.js` - This PC's apps as extensions (A51-2, user 2026-10-27): add by folder,  [MiceAppsManager]
+- `qc/checks/check_app_update.py` - Use local Git repos to exercise dependency setup and rollback.
+- `tools/add_app.py` - Tell the hub on this PC about an app folder (A51-2): what an app's installer calls.
+- `tools/api_index.py` - Build the hub's API list for people who write code against it.
+- `tools/entry_check.py` - Open every app by every way in, in a real browser, and say which ones work.  [Visit, EntryCheck]
 
 ## Depends on
 

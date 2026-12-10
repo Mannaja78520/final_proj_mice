@@ -10,7 +10,7 @@ Camera viewer app.
 
 ## Files (34)
 
-- `apps/camera/app.js`
+- `apps/camera/app.js` - (no header line - add one)  [CameraApp]
 - `apps/camera/app.json`
 - `apps/camera/help/en.html`
 - `apps/camera/help/help.json`
@@ -41,9 +41,9 @@ Camera viewer app.
 - `apps/camera/lang/zh.json`
 - `apps/camera/style.css`
 - `apps/camera/watch.html`
-- `tools/cam_day.py`
-- `tools/friend_camera_turn/install.py`
-- `tools/friend_camera_turn/mice-camera-turn.js`
+- `tools/cam_day.py` - Check every camera the Hub can see: one picture each, saved with its time.
+- `tools/friend_camera_turn/install.py` - Add (or --remove) the opt-in camera turn to a friend app's web page.
+- `tools/friend_camera_turn/mice-camera-turn.js` - MICE add-on: turn the browser camera of a page by 90 / 180 / 270 degrees (a camera mounted sideways).
 
 ## Depends on
 

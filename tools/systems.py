@@ -1,6 +1,7 @@
 """The subsystem map: which system owns a file, and each system's header page.
 
     python tools/systems.py which main_python/mdns.py   owner, header, checks
+    python tools/systems.py find <words>                 files whose path or purpose line match (cheap lookup)
     python tools/systems.py checks hub-net               checks that test it
     python tools/systems.py build                        rewrite docs/systems/
     python tools/systems.py verify                       what check_systems runs
@@ -189,6 +190,41 @@ def verify(code=CODE):
     return bad
 
 
+def _purpose(rel, code):
+    """One line on what a .py/.js file does (its docstring or first comment) + its classes.
+
+    WHY (user 2026-12-10): an AI reads this header instead of opening files to
+    find where a thing lives. Classes only, no def lines and no line numbers:
+    those change on every edit and would put the header out of date (and make
+    parallel PRs conflict) all day; `rg` finds a def in one call.
+    """
+    ext = rel.rsplit(".", 1)[-1] if "." in rel else ""
+    if ext not in ("py", "js"):
+        return ""
+    try:
+        with open(Path(code) / rel, encoding="utf-8", errors="replace") as fh:
+            text = fh.read(6000) if ext == "js" else fh.read()
+    except OSError:
+        return ""
+    line = ""
+    if ext == "py":
+        m = re.match(r'\s*(?:#[^\n]*\n\s*)*[rRuU]?("""|\'\'\')\s*(.*)', text)
+        if m:
+            line = m.group(2).split(m.group(1))[0].strip()
+        if not line:
+            for ln in text.splitlines()[:6]:
+                if ln.startswith("#") and not ln.startswith("#!") and "coding" not in ln:
+                    line = ln.lstrip("# ").strip()
+                    break
+        classes = re.findall(r"^class (\w+)", text, re.M)[:6]
+    else:
+        m = re.match(r"\s*(?://+|/\*+)\s*([^\n]*)", text)
+        line = (m.group(1) if m else "").rstrip("*/ ").strip()
+        classes = re.findall(r"^class (\w+)", text, re.M)[:6]
+    line = line[:110] or "(no header line - add one)"
+    return " - " + line + ("  [" + ", ".join(classes) + "]" if classes else "")
+
+
 def _generated(s, code, reg, mine):
     users = [o["id"] for o in reg["systems"] if s["id"] in (o.get("depends") or [])]
     checks = [] if s.get("listFiles") is False else checks_for(s["id"], code, reg, mine)
@@ -199,7 +235,7 @@ def _generated(s, code, reg, mine):
         lines += ["- `%s`" % p for p in s["files"]]
     else:
         lines = ["", "", "## Files (%d)" % len(mine), ""]
-        lines += ["- `%s`" % f for f in mine] or ["- (none yet)"]
+        lines += ["- `%s`%s" % (f, _purpose(f, code)) for f in mine] or ["- (none yet)"]
     lines += ["", "## Depends on", ""]
     lines += ["- [%s](%s.md)" % (d, d) for d in s.get("depends") or []] or ["- nothing"]
     lines += ["", "## Used by", ""]
@@ -236,7 +272,7 @@ def build(code=CODE):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("which", "checks", "build", "verify"):
+    if not argv or argv[0] not in ("which", "find", "checks", "build", "verify"):
         print(__doc__)
         return 2
     if argv[0] == "build":
@@ -248,6 +284,18 @@ def main(argv):
         print("\n".join(bad) or "the system map is sound")
         return 1 if bad else 0
     reg = load()
+    if argv[0] == "find":
+        words = [w.lower() for w in argv[1:]]
+        mine, _bad = owned(CODE, reg)
+        n = 0
+        for sid, fl in mine.items():
+            for f in fl:
+                row = "%s%s" % (f, _purpose(f, CODE))
+                if words and all(w in row.lower() for w in words):
+                    print("%s  (%s)" % (row, sid))
+                    n += 1
+        print("%d match(es); header: docs/systems/<system>.md" % n)
+        return 0 if n else 1
     if argv[0] == "which":
         rel = Path(argv[1]).resolve().relative_to(CODE).as_posix() \
             if Path(argv[1]).exists() else argv[1].replace("\\", "/")
@@ -256,6 +304,8 @@ def main(argv):
             print("nobody owns %s" % rel)
             return 1
         print("%s -> %s\nheader: docs/systems/%s.md" % (rel, sid, sid))
+        if (CODE / rel).is_file():
+            print(_purpose(rel, CODE).lstrip(" -"))
         return 0
     print(" ".join(checks_for(argv[1], reg=reg)))
     return 0
