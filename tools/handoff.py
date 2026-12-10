@@ -94,7 +94,7 @@ def cmd_list():
         print("no open task files in handoff/tasks/")
     # Branches carry their own task files until they merge; show them so nobody doubles up.
     out = subprocess.run(["git", "branch", "-r", "--no-merged", "origin/main"], cwd=ROOT,
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     branches = [b.strip() for b in out.stdout.splitlines() if "->" not in b]
     if branches:
         print("\nunmerged branches (open PRs may own work too):")
@@ -210,7 +210,7 @@ def board_cmd(argv):
 
 
 def _git(*args):
-    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _branch_head(branch):

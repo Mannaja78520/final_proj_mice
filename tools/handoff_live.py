@@ -38,7 +38,7 @@ OLDEST = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
 def run(cmd, cwd, stdin=None):
     """(return code, stdout, stderr); a missing program or a hang is a failure, never a crash."""
     try:
-        p = subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, timeout=90)
+        p = subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, "", str(e)
     return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
@@ -178,7 +178,7 @@ def _blobs(root, specs):
         return {}
     try:
         p = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input="\n".join(specs).encode() + b"\n",
-                           capture_output=True, timeout=90)
+                           capture_output=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):
         return {}
     out, raw, i = {}, p.stdout, 0
