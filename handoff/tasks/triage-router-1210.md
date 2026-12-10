@@ -1,0 +1,28 @@
+# Per-category rules, triage before work, burn-rate handoff, dynamic parallel
+
+Owner:
+Status: doing
+Updated: 2026-12-10 23:25 +0700
+Branch: claude/triage-router-1210
+
+## Goal
+User 2026-12-10: save tokens by reading only the rules a job needs; classify a request cheaply first and send it to
+the right tier; hand work over by how fast quota burns, not a fixed percent; run more jobs together when they are
+light and one when heavy; every AI may argue back when an instruction is weak or risky.
+Starts after handoff/tasks/ai-failover-1210.md is merged.
+
+## Work
+1. Split the shared rules: a small always-on core (board first, safety, guard never bypassed, no needless questions)
+   plus one part per category from docs/ai_rules and docs/systems. Safety rules are never category-gated.
+2. Classify with words and file paths first (tools/systems.py already maps files); ask the cheapest tier only when
+   unsure or when dispatching; escalate to a stronger tier when the cheap one is not sure.
+3. Handoff trigger: time-to-empty = quota left / burn rate against the task size, 5 h and weekly windows separately
+   (5 h: wait for reset or hand over short jobs; weekly: move the work), keep a 3-5% reserve to save work.
+4. Parallel jobs: start low, raise while jobs burn little, drop to one when heavy; still one heavy QC at a time and
+   never two writers on the same files.
+5. Add the rule "argue once with the reason and a better way, then follow the user's decision" (user ordered it).
+6. Measure tokens before and after on past tasks (max 3 rounds, stop if the gain is under 2%), record in
+   docs/experiments/experiment-records.md.
+
+## Next
+1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
