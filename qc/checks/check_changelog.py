@@ -18,6 +18,7 @@ TITLE = "every change has a change-log entry and the page is current"
 SLOW = False
 # Paths whose change needs no entry (records, generated pages, task notes). Data: add a prefix.
 EXEMPT = ("docs/changelog/", "docs/CHANGELOG.md", "docs/systems/", "docs/PLAN.html", "docs/BRIDGE.md",
+          "docs/plan_state.js",   # PLAN.html's generated data; a QC run rewrites it, which failed full QC on main
           "handoff/", "qc/last_run.log", "promt.md", "PATCHES.md")
 
 
@@ -79,6 +80,7 @@ def run(t):
         t.ok("oldest first" in said("".join(reversed(good.splitlines(True)))), "the wrong order is refused")
         t.ok("not one of" in said("By: 2026-12-05 09:00 somebody - x\n"), "an unknown name is refused")
 
+    t.ok("docs/plan_state.js" in EXEMPT, "the generated plan data is not counted as a code change")
     files = changed_vs_main()
     if files is None:
         return
