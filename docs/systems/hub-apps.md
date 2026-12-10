@@ -30,17 +30,17 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - `apps/ai-status/lang/ja.json`
 - `apps/ai-status/lang/th.json`
 - `apps/ai-status/lang/zh.json`
-- `apps/ai-status/status.js`
+- `apps/ai-status/status.js` - (no header line - add one)  [AiWorkPage]
 - `config/ai_status.json`
 - `config/app_modes.json`
 - `config/web_apps.json`
-- `main_python/ai_status.py`
-- `main_python/app_modes.py`
-- `main_python/hub_api_apps.py`
-- `main_python/lab_test_api.py`
+- `main_python/ai_status.py` - Read only the published progress fields of local MICE handoff files.  [AiStatus]
+- `main_python/app_modes.py` - Per-app mode registry: realtime vs offline-quality (2026-12-02).  [ModeSpec, AppModeEntry, AppModesRegistry]
+- `main_python/hub_api_apps.py` - The hub's routes for the app launcher, page access, partners and the voice helper.  [AppRoutes]
+- `main_python/lab_test_api.py` - Config-driven Lab Test catalog and runner for the Hub (apps/lab-test/).  [LabTestCatalog]
 - `main_python/web/guest/index.html`
 - `main_python/web/webapp/index.html`
-- `main_python/web_apps.py`
+- `main_python/web_apps.py` - Web apps that live on the internet, not in a folder here (user 2026-12-01).  [WebApps]
 
 ## Depends on
 

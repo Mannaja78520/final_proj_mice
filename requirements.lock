@@ -1,0 +1,11 @@
+# Exact versions tested together (tools/installer/lockfile.py). Upgrade: freeze on a PC where QC passes.
+# Source: laptop PC WIN-RO2UQQ0R3FN, Python 3.12.10, 2026-12-10 (the Python MICE Hub really runs with).
+pyserial==3.5
+pygame==2.6.1
+requests==2.34.2
+faster-whisper==1.2.1
+av==18.1.0
+edge-tts==7.3.1
+sounddevice==0.5.5
+numpy==2.5.3
+scipy==1.18.1
