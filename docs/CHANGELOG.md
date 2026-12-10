@@ -118,6 +118,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Code names use MICE in capitals (old names kept as aliases) — `hub`
+  - *Problem:* code names still said mice/Mice (window.Mice, miceTheme, MiceToolsManager ...).
+  - *Method:* renamed to MICE; shared scripts keep one alias line per old name so cached, board and friend pages keep working (check_mice_ids).
+  - *By:* 2026-12-10 22:31 claude - Code names use MICE in capitals (old names kept as aliases)
 - Record per-app language browser sweep — `hub`
   - *By:* 2026-12-10 23:12 claude - Record per-app language browser sweep
 - Photobooth APOE and Features & help have their own Help — `help`
