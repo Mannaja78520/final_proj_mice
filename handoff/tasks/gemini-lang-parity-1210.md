@@ -4,7 +4,7 @@ Owner: claude-dispatch (dispatches Gemini, light tier)
 Queue: manual. Tier: simple.
 
 ## Doing now
-Gemini job: fill missing language texts for each app, then open one draft PR.
+Step 7: Running `python qc/run_qc.py --changed --quiet`.
 
 ## Task
 1. Run `python tools/lang.py list`. Find every app (not shared, not Photobooth) with missing texts in th/en/zh/ja.
@@ -20,8 +20,8 @@ Gemini job: fill missing language texts for each app, then open one draft PR.
 Read `AI_RULES.md` first. Update `## Doing now` before each step and push a WIP commit each step.
 
 ## Done
-- [ ] Gaps filled (drafts listed)
-- [ ] Changelog entry
+- [x] Gaps filled (drafts listed: `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/zh.json`)
+- [x] Changelog entry
 - [ ] Scoped QC green
 - [ ] PR opened
 
