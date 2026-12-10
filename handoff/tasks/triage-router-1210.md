@@ -47,6 +47,10 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Quota snapshots (user 2026-12-11): dispatch wrappers and session hooks (not the AI's memory) write time, percent and
+  reset time at the start and end of each job. The reset time is the window id; never subtract across windows, split at
+  the reset. Long gaps give totals only. Other PCs record the same way after a pull.
+
 - External usage (user 2026-12-11): the watcher logs time and percent; compare with local tokens in credits. Percent
   moving with no local use = outside use for sure; with local use, count it only above 3% and above the error range.
   Show it per AI on the board, take it out of the remaining quota, calibrate only on windows without it. Add to the
