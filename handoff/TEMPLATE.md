@@ -1,5 +1,6 @@
 # <task title>
 
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: <agent id, e.g. claude:handoff-mkf9 or codex:10201312; empty = free>
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
 Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
@@ -16,6 +17,7 @@ Plan: <plan ids, e.g. A45-11>
 <written and pushed BEFORE each step: what you are about to do, the files, the approach>
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
 
 | File | Change | State | Verification | Commit |
