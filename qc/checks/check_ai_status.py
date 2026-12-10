@@ -158,7 +158,7 @@ const box = {document: {getElementById: node, createElement: node}, Intl, Date, 
   Mice: {Status: function () { this.show = this.warn = this.stale = () => {}; },
          Api: {get: async () => ({ok: true, data: {available: true, tasks: [{updated: 0, state: "done"}]}})}}};
 vm.runInNewContext(fs.readFileSync(process.argv[1], "utf8"), box);
-setTimeout(() => console.log(JSON.stringify(words)), 50);
+setImmediate(() => console.log(JSON.stringify(words)));
 """
 
 
