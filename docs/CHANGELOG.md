@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Rules: friend repos may be fixed and pushed — `tooling`
+  - *Problem:* the rule files still said never to edit friend repos or touch APOE.
+  - *Method:* the user's standing approval (2026-12-04, 2026-12-10) is now written in the rules.
+  - *By:* 2026-12-10 08:53 claude - Rules: friend repos may be fixed and pushed
 - Same package versions on every PC; tests never touch real data — `installer`
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
