@@ -50,7 +50,7 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 | `promt.md` | the user's prompt log, written by the .claude hook |
 | `requirements-openvino-export.txt` | Python packages for the one-time Thai hearing export to OpenVINO (own throw-away venv) |
 | `requirements-torch-cuda.txt` | Python packages for the GPU (CUDA) build of torch |
-| `requirements.lock` | Pinned Python package versions (package lock, PR 384) |
+| `requirements.lock` | The tested package versions the installer installs exactly |
 | `requirements.txt` | Python packages |
 | `test.ps1` | the one-command full test of a PC (irm ... | iex); docs/FULL_TEST.md |
 | `uninstall.ps1` | removes everything the installer made (irm ... | iex); docs/INSTALL.md |

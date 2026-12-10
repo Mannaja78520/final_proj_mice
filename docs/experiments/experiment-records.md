@@ -2866,6 +2866,7 @@ Question: do the system-header file purposes + `tools/systems.py find` + the "lo
 - Results (A, no map -> B, map): avg tokens 228,670 -> 164,957 (-28%); avg cost $0.0049 -> $0.0042 (-14%); avg turns 5.5 -> 4.0; correct by the script 17/24 -> 22/24; correct by hand 19/24 -> 23/24 (3 answers used `\` instead of `/`, the script counted them wrong).
 - Wrong answers: A: greeting question answered `apps/faces/rules.json` twice (right: `rules.py`); Face_Regonize question answered a PDF once and `qc/checks/check_friend_api.py` twice (right: `apps/faces/friend_api.py`). B: USB question answered `hub_usb.py` once (right: `hub_probe.py`).
 - Verdict: keep. Meets the token-tool rule (saving >= 8-10%, quality not worse). Limits: find-the-file only, not edit tasks; one machine, small n (48); Haiku only. Paper comparison: none.
+
 ## 2026-12-10 language split, real advisors, PC assistant watchdog (claude, laptop MSI)
 Setup: new = main 0b4f24dd (has #381), old = a2e66170 (before). Visible texts of every page, th/en/zh/ja, Chrome headless 1440x900, QC hub with fake serial and each app `--alone`. Photobooth left out.
 Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
@@ -2878,3 +2879,7 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 - This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
 - After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.

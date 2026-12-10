@@ -95,13 +95,19 @@ datas = [
     (str(build_stamp.write(ROOT, Path(tempfile.gettempdir()) / "mice_build")), "."),
 ]
 
+# The model runtimes belong to Voice / Faces and their own Python environments. On a PC that has them in the user
+# site, PyInstaller followed the lazy imports and packed 5 GB, which filled the drive (2026-12-10).
+HEAVY = ["torch", "torchvision", "torchaudio", "transformers", "accelerate", "bitsandbytes", "llvmlite", "numba",
+         "openvino", "openvino_tokenizers", "onnxruntime", "scipy", "av", "matplotlib", "sympy", "pandas",
+         "tensorflow", "jax"]
+
 a = Analysis(                                            # noqa: F821
     [str(ROOT / "main_python" / "main.py")],
     pathex=[str(ROOT / "main_python")],
     binaries=[],
     datas=datas,
     hiddenimports=["hub_auth", "discovery", "mdns", "qr"],
-    excludes=["tkinter", "unittest", "pydoc_data"],
+    excludes=["tkinter", "unittest", "pydoc_data", *HEAVY],
     noarchive=False,
 )
 # Local installs and spoken audio live inside apps/ but are made on this PC

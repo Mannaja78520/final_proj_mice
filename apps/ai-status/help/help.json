@@ -1,6 +1,16 @@
 {
-  "title": {"th": "งาน AI", "en": "AI work", "zh": "AI 工作", "ja": "AI の作業"},
-  "summary": {"th": "ดูว่าใครกำลังทำอะไรอยู่", "en": "See who is working and what they are doing", "zh": "查看谁在做什么", "ja": "誰が何をしているか見る"},
+  "title": {
+    "th": "งานของ AI",
+    "en": "AI work",
+    "zh": "AI 工作",
+    "ja": "AI の作業"
+  },
+  "summary": {
+    "th": "ดูว่า AI ตัวไหนกำลังทำอะไร",
+    "en": "See which AI is doing what",
+    "zh": "查看哪个 AI 在做什么",
+    "ja": "どの AI が何をしているかを見る"
+  },
   "group": "use",
-  "order": 90
+  "order": 91
 }

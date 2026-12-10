@@ -2,7 +2,7 @@
 
 A control panel that goes blank the moment the network hiccups is a broken
 panel however good it looks — and one that keeps showing modules as if they
-were still there is worse, because it is confidently wrong. This is the mice
+were still there is worse, because it is confidently wrong. This is the MICE
 hub: the page you use to find robots.
 
 So the failing case is driven for real. The hub page is loaded in an iframe,

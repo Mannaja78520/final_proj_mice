@@ -75,7 +75,7 @@ One stylesheet and theme set for every page (mice.css, themes).
 - `shared/web/mice-lang.js` - Language switch for every hub page (user 2026-11-21: Thai first, any language
 - `shared/web/mice-ui.js` - mice-ui.js - the parts every hub page is built from.
 - `shared/web/mice.css`
-- `shared/web/mice.js` - The one behaviour every mice page shares: which theme it is wearing.  [MiceThemeManager]
+- `shared/web/mice.js` - The one behaviour every MICE page shares: which theme it is wearing.  [MiceThemeManager]
 - `shared/web/resources.js` - Browser-local display choices. Hub CPU/GPU capacity never classifies a phone.
 - `shared/web/themes.css`
 - `shared/web/themes/aurora/stars.svg`

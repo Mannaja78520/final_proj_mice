@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Each app kept its own language pick, so an app run alone did not follow the hub.
   - *Method:* The picker sends its pick to /api/lang (one file in the peers folder); a page that loads adopts a newer pick. Each app keeps its own picker.
   - *By:* 2026-12-10 09:14 claude - Pick the language once and every app follows
+- AI work and Lab Test have their own Help; AI work dates use your language at once — `help`
+  - *Problem:* two apps used the Hub's Help, and the first AI work list showed Thai dates in every language.
+  - *Method:* a help folder per app with four languages and pictures; the page reads the stored language.
+  - *By:* 2026-12-10 15:44 claude - AI work and Lab Test have their own Help; AI work dates use your language at once
 - Code map tool for other repos — `tooling`
   - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
   - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.
@@ -30,18 +34,23 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
-- Lab Test, Photobooth APOE and Features & help have their own Help — `help`
-  - *Problem:* Three apps had no Help of their own and could not be used apart from the hub.
+- Photobooth APOE and Features & help have their own Help — `help`
+  - *Problem:* Two apps had no Help of their own and could not be used apart from the hub.
   - *Method:* help/ folders in 4 languages with light and dark screenshots.
-  - *By:* 2026-12-10 09:14 claude - Lab Test, Photobooth APOE and Features & help have their own Help
+  - *By:* 2026-12-10 09:14 claude - Photobooth APOE and Features & help have their own Help
+- Smaller one-file app; optional start-at-logon for an always-on PC — `tools`
+  - *Problem:* the one-file build packed 5 GB of model runtimes; the keep-running check cannot stay on over a restart.
+  - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
+  - *Numbers:* exe 2.9 GB package -> 37 MB; docs/experiments/experiment-records.md (2026-12-10).
+  - *By:* 2026-12-10 16:41 claude - Smaller one-file app; optional start-at-logon for an always-on PC
 - Each system page lists what every file does — `tooling`
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
   - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
-- AI work has its own Help page — `help`
-  - *Problem:* AI work had no Help of its own (it pointed at the hub's section), so it could not travel as its own app.
-  - *Method:* help/ in 4 languages with screenshots in light and dark; its Help button opens it.
-  - *By:* 2026-12-10 09:07 claude - AI work has its own Help page
+- MICE is written in capitals in docs, config text and voice hints, and a check keeps it so — `docs`
+  - *Problem:* a few docs, voice hints and comments still wrote the brand as Mice.
+  - *Method:* fixed them and added a docs/config sweep to check_rebrand.
+  - *By:* 2026-12-10 09:39 claude - MICE is written in capitals in docs, config text and voice hints, and a check keeps it so
 
 **Fixed**
 

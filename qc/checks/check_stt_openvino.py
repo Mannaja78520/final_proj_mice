@@ -169,7 +169,7 @@ def _pipeline(t, ovw, cfg):
     fw = SimpleNamespace(decode_audio=lambda p: np.zeros(16000, dtype=np.float32))
     with patch.dict(sys.modules, {"faster_whisper": fw}):
         m = ovw.OvWhisper(MID, "GPU.0", 5, cfg=cfg, pipeline=Pipe())
-        segs, info = m.transcribe("clip.webm", language="th", initial_prompt="ตู้มหัศจรรย์ Mice", beam_size=1)
+        segs, info = m.transcribe("clip.webm", language="th", initial_prompt="ตู้มหัศจรรย์ MICE", beam_size=1)
         t.ok(segs[0].text == "ห้องน้ำอยู่ไหน" and info.language == "th", "text and language come back", repr(segs[0].text))
         t.ok(got.get("num_beams") == 5 and got.get("language") == "<|th|>" and got.get("no_repeat_ngram_size") == 4
              and got.get("return_timestamps") is False and got.get("n") == 16000,

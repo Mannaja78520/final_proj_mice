@@ -1,13 +1,27 @@
 {
   "ai-status-list": {
     "url": "/app/ai-status/",
-    "ready": "#task-list > *",
+    "clip": "main",
+    "ready": "#task-list .card",
     "responses": {
       "/api/ai-status": {
+        "ok": true,
         "available": true,
         "tasks": [
-          {"name": "Demo task A", "state": "working", "agent": "Demo helper", "model": "demo", "activity": "Checking a page", "branch": "demo/a", "commit": "0000000", "updated": 4102444800},
-          {"name": "Demo task B", "state": "done", "agent": "Demo helper 2", "model": "demo", "activity": "Finished", "branch": "demo/b", "commit": "1111111", "updated": 4102444800}
+          {
+            "name": "Update the Help pages",
+            "state": "working",
+            "agent": "Claude",
+            "activity": "Writing the Japanese page",
+            "updated": 1796800000
+          },
+          {
+            "name": "Check the language switch",
+            "state": "done",
+            "agent": "Codex",
+            "activity": "All pages checked",
+            "updated": 1796790000
+          }
         ]
       }
     }

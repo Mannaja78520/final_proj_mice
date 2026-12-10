@@ -1,12 +1,10 @@
 <section id="ai-status">
-  <div class="shead">
-    <span class="where tech">apps/ai-status · /app/ai-status/</span>
-    <h2>🤖 งาน AI</h2>
-  </div>
-  <p>หน้านี้แสดงว่าผู้ช่วยแต่ละตัวกำลังทำอะไรอยู่ และอัปเดตล่าสุดเมื่อไร</p>
-  <figure class="info-visual-wrapper"><img data-shot="ai-status-list" alt="หน้างาน AI พร้อมรายการงาน" class="info-img"></figure>
+  <div class="shead"><h2>🤖 งานของ AI</h2><p>หน้านี้บอกว่า AI ตัวไหนกำลังทำงานอะไรอยู่ ดูได้อย่างเดียว ไม่สั่งงาน</p></div>
+  <img loading="lazy" decoding="async" data-shot="ai-status-list" alt="ai-status" class="info-img">
   <ul>
-    <li>เปิดจากรายการเครื่องมือ หรือเปิดแยกเฉพาะแอปนี้ก็ได้</li>
-    <li>ถ้าไม่มีอะไรแสดง แปลว่ายังไม่มีงานที่บันทึกไว้ หน้านี้จะลองโหลดใหม่เอง</li>
+    <li>เปิดหน้าแล้วรายการงานจะขึ้นเอง แต่ละการ์ดบอกชื่องาน คนทำ เวลาล่าสุด และสิ่งที่กำลังทำ</li>
+    <li>สถานะมี 4 แบบ: กำลังทำ เสร็จแล้ว รออยู่ และไม่มีความคืบหน้าล่าสุด</li>
+    <li>ถ้าหน้าขอให้เข้าสู่ระบบ ให้กดปุ่มไปเข้าสู่ระบบที่ Hub แล้วกลับมาที่หน้านี้</li>
+    <li>เปิดแอปนี้อย่างเดียวได้ด้วย <code>MiceHub.exe --alone ai-status</code></li>
   </ul>
 </section>
