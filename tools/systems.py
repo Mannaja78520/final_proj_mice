@@ -285,17 +285,24 @@ def main(argv):
         return 1 if bad else 0
     reg = load()
     if argv[0] == "find":
+        # Best match first: a word counts if it (or its first 5 letters) is in the path or
+        # the purpose line, so "usb probe" still finds hub_probe.py (purpose says "cable").
+        # Source before tests/docs, files with a purpose line first; at most 15 rows, to keep the answer tiny.
         words = [w.lower() for w in argv[1:]]
         mine, _bad = owned(CODE, reg)
-        n = 0
+        rows = []
         for sid, fl in mine.items():
             for f in fl:
                 row = "%s%s" % (f, _purpose(f, CODE))
-                if words and all(w in row.lower() for w in words):
-                    print("%s  (%s)" % (row, sid))
-                    n += 1
-        print("%d match(es); header: docs/systems/<system>.md" % n)
-        return 0 if n else 1
+                low = row.lower()
+                hit = sum(1 for w in words if w in low or (len(w) > 5 and w[:5] in low))
+                if words and hit:
+                    rows.append((-hit, f.startswith(("qc/", "docs/", "scient_test/")), " - " not in row, f, row, sid))
+        rows.sort()
+        for _h, _q, _n, _f, row, sid in rows[:15]:
+            print("%s  (%s)" % (row, sid))
+        print("%d match(es), best 15 shown; header: docs/systems/<system>.md" % len(rows))
+        return 0 if rows else 1
     if argv[0] == "which":
         rel = Path(argv[1]).resolve().relative_to(CODE).as_posix() \
             if Path(argv[1]).exists() else argv[1].replace("\\", "/")

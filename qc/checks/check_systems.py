@@ -50,6 +50,13 @@ def run(t):
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
+    # ---- find ranks by words matched: "usb probe" must reach hub_probe.py (purpose says "cable")
+    import contextlib, io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        s.main(["find", "usb", "probe"])
+    t.contains(buf.getvalue().splitlines()[0], "hub_probe.py", "find ranks the best match first")
+
     # ---- and a scoped gate always runs this check ------------------------
     import scope                                   # qc/lib, on the path in QC
     got = scope.decide(code, ["main_python/" + "q" + "r.py"])
