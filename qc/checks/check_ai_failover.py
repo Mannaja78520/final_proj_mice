@@ -68,6 +68,7 @@ def run(t):
 
     _check_quota_readers(t, reg, QuotaReader, now)
     _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPolicy, LeaseDispatcher, ResetClock, AgentQuota, QuotaBucket, now)
+    _check_old_tasks_stay_asleep(t, LeaseDispatcher, AgentRegistry, L, cfg, now)
     _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, AgentQuota, QuotaBucket, now)
     _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now)
 
@@ -217,6 +218,18 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
             r = fo2.record_outcome("gemini", "t-norm", 1, "crash", now + dt.timedelta(minutes=3 + i), tier="normal")
         t.ok(fo2.is_paused("gemini", now + dt.timedelta(minutes=6)) and r["paused"],
              "after N consecutive failures, AI is paused for cooldown", str(r))
+
+
+def _check_old_tasks_stay_asleep(t, LeaseDispatcher, AgentRegistry, L, cfg, now):
+    """The watcher starts by itself: an old unfinished task must not be handed on, queued or just-lapsed work may."""
+    disp = LeaseDispatcher(AgentRegistry(cfg), None, Path("."), {}, now=lambda: now)
+    def task(lease, queue=""):
+        text = "# t\n\nOwner: codex:x\nLease-until: %s\nQueue: %s\nStatus: doing\n" % (lease, queue)
+        return L.Task("t", text)
+    lapsed = L.stamp(now - dt.timedelta(hours=1))
+    stale = L.stamp(now - dt.timedelta(days=5))
+    got = [disp._in_flight(task(*a), now) for a in ((lapsed,), (stale,), ("",), (stale, "auto"))]
+    t.eq(got, [True, False, False, True], "only just-lapsed or queued tasks may move to another AI")
 
 
 def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, AgentQuota, QuotaBucket, now):

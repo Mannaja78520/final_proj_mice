@@ -103,6 +103,8 @@ class LeaseDispatcher:
             if self._try_return(path, task, now):
                 actions.append(("return", task.name))
                 continue
+            if not self._in_flight(task, now):
+                continue
             owner_agent = self.registry.resolve(task.owner)
             if not owner_agent:
                 continue
@@ -113,6 +115,15 @@ class LeaseDispatcher:
                 actions.append(("unclear", task.name))
         self.refresh_board(now)
         return actions
+
+    def _in_flight(self, task, now):
+        """Only queued work, or work whose lease ended recently, may be handed on. The watcher now starts by
+        itself, and old unfinished task files must not all wake up (and spend quota) the first time it runs."""
+        if task.f.get("Queue", "").strip().lower() == "auto":
+            return True
+        end = task.lease_end()
+        hours = self.registry.reassign_max_age_hours
+        return end is not None and now - end.astimezone() <= dt.timedelta(hours=hours)
 
     def refresh_board(self, now=None):
         now = now or self.now()

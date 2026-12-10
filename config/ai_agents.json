@@ -6,6 +6,8 @@
   "gemini"
  ],
  "min_left_percent": 3,
+ "_reassign_why": "A task with no Queue: auto is handed to another AI only this long after its lease ended; older ones wait for a person.",
+ "reassign_max_age_hours": 6,
  "tier_prefer": {
   "simple": [
    "gemini",

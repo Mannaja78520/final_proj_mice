@@ -71,6 +71,10 @@ class AgentRegistry:
         return float(self.cfg.get("min_left_percent", 3))
 
     @property
+    def reassign_max_age_hours(self):
+        return float(self.cfg.get("reassign_max_age_hours", 6))
+
+    @property
     def failover_cfg(self):
         return dict(self.cfg.get("failover") or {})
 
