@@ -65,6 +65,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
   - *Numbers:* exe 2.9 GB package -> 37 MB; docs/experiments/experiment-records.md (2026-12-10).
   - *By:* 2026-12-10 16:41 claude - Smaller one-file app; optional start-at-logon for an always-on PC
+- AI work page: clearer task states — `hub`
+  - *Problem:* task state was only the colour of one word.
+  - *Method:* left state bar plus a soft pill, page CSS on theme tokens only.
+  - *Numbers:* load within noise, see docs/experiments/experiment-records.md (2026-12-10 design-skills trial).
+  - *By:* 2026-12-10 09:14 claude - AI work page: clearer task states
 - Each system page lists what every file does — `tooling`
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
