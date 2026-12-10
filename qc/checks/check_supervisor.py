@@ -33,6 +33,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"mice")
     def do_POST(self):                               # /api/quit: answer, then end like the real hub does
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        open(__file__ + ".quit", "wb").write(body)
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
         import os, threading; threading.Timer(0.1, lambda: os._exit(0)).start()
     def log_message(self, *a): pass
@@ -108,6 +110,8 @@ def run(t):
          "restarts=%d opened=%r" % (sup.restarts, opened))
     stop(sup, th)
     t.ok(sup.proc is None, "stopping the supervisor stops the hub too")
+    asked = Path(str(child) + ".quit")
+    t.eq(asked.read_bytes(), b'{"all": true}', "a person's Stop tells the hub to end every app")
     t.ok((root / ".local/logs/hub.log").exists() and b"child up ok" in (root / ".local/logs/hub.log").read_bytes(),
          "the hub's own output is kept in .local/logs/hub.log")
 
@@ -163,6 +167,7 @@ def run(t):
     sup.started_at -= 3600
     t.ok(sup.check() != "daily", "before the daily time nothing happens")
     sup.stop_child("test end")
+    t.eq(asked.read_bytes(), b'{"all": false}', "a restart leaves the other apps running")
 
     # ---- the log never grows past its cap ----------------------------------------------------------------
     log = S.RotatingLog(box / "logs" / "x.log", 1000, 3)
