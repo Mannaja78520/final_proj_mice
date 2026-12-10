@@ -52,6 +52,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
   - *Method:* run the full test on main once a day.
   - *By:* 2026-12-11 01:32 claude - Full QC runs on main every day
+- Full QC runs on a fixed Linux image — `qc`
+  - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
+  - *Method:* run the tests on the previous image, pinned.
+  - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
 
 ## 2026-12-10
 
