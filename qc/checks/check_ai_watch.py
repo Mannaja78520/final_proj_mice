@@ -84,6 +84,16 @@ def _settle(w, clock, t, pred, label):
     return False
 
 
+def _hidden_console(t, ai_watch):
+    """A watcher with no console made each child (git, gh, agy) open its own terminal window (user 2026-12-11)."""
+    import argparse
+    argv, flags = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False))
+    t.ok(Path(argv[0]).name.lower() != "pythonw.exe", "the watcher runs a console python, not pythonw", argv[0])
+    if os.name == "nt":
+        t.ok(bool(flags & 0x08000000) and not flags & 0x00000008,
+             "its console is hidden, not detached, so child programs open no window", hex(flags))
+
+
 def _on_off(t, ai_watch):
     from limitwatch.watcher import Watcher
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
@@ -178,6 +188,7 @@ def run(t):
     t.eq(ai_watch.roots(lay), [str(pc / "mice_system"), str(pc / "code"),
                                str(pc / "mice_system" / ".staging" / "ai-watch"), str(lay.work)],
          "the desktop launcher tries the renamed repo, the old name, then the copy (survives rename/merge)")
+    _hidden_console(t, ai_watch)
     _on_off(t, ai_watch)
     codex = real["providers"]["codex"]["resume"]["argv"]
     t.ok("resume" in codex and "{session}" in codex and "{cwd}" in codex,
