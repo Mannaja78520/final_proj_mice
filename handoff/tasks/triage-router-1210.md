@@ -47,6 +47,11 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- External usage (user 2026-12-11): the watcher logs time and percent; compare with local tokens in credits. Percent
+  moving with no local use = outside use for sure; with local use, count it only above 3% and above the error range.
+  Show it per AI on the board, take it out of the remaining quota, calibrate only on windows without it. Add to the
+  ai-calibration task when its first step is done.
+
 - Calibrate tokens per 1% per AI and window from usage pairs (Codex done, see experiment records 2026-12-11); store
   in config with the error range; scheduler plans in tokens with a safety margin.
 
