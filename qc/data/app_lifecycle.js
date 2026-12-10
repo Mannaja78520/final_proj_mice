@@ -92,7 +92,7 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     ok(c.el("stat").textContent === "DOM ready", "head-loaded Voice creates its status only after the DOM is available");
   });
   await test("Voice standalone fallback", () => {
-    const c = context(); delete c.Mice.App; const app = voice(c);
+    const c = context(); delete c.MICE.App; const app = voice(c);
     app.say("First"); const first = app._status; app.say("Second");
     ok(app._status === first && c.el("stat").textContent === "Second", "Voice status also works when the base App is absent");
   });
@@ -245,13 +245,13 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     const m = vm.runInContext("new MICEAppsManager()", c);
     const list = c.el("apps-list"), found = c.el("apps-found");
     list.textContent = "กำลังโหลด…";
-    c.Mice.Api.get = async () => ({ok: false, status: 500, says: "boom", tech: "boom"});
+    c.MICE.Api.get = async () => ({ok: false, status: 500, says: "boom", tech: "boom"});
     await m.load();
     const text = n => (n.children.length ? n.children.map(text).join(" ") : n.textContent);
     ok(!text(list).includes("กำลังโหลด") && text(list).includes("ยังโหลดรายการแอปไม่ได้"),
       "a failed answer replaces Loading with a message");
     ok(list.children[0].children.some(n => n.tag === "button"), "and offers a retry");
-    c.Mice.Api.get = async () => ({ok: false, status: 401, says: "log in", tech: "401"});
+    c.MICE.Api.get = async () => ({ok: false, status: 401, says: "log in", tech: "401"});
     await m.load();
     ok(text(list).includes("ล็อกอิน"), "no login: it says to log in");
   });

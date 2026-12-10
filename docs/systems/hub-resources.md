@@ -27,12 +27,13 @@ Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, nex
 
 - nothing
 
-## Checks that test it (10)
+## Checks that test it (11)
 
 - `check_ai_jobs`
 - `check_health_fast`
 - `check_installer`
 - `check_job_scheduler`
+- `check_mice_ids`
 - `check_ollama_igpu_choice`
 - `check_resource_policy`
 - `check_resource_policy_browser`
@@ -40,4 +41,4 @@ Machine-local configurable CPU/GPU/RAM policy, bounded capability discovery, nex
 - `check_voice_fast`
 - `check_voice_gpu_and_ask_speed`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_health_fast check_installer check_job_scheduler check_ollama_igpu_choice check_resource_policy check_resource_policy_browser check_stt_openvino check_voice_fast check_voice_gpu_and_ask_speed`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_health_fast check_installer check_job_scheduler check_mice_ids check_ollama_igpu_choice check_resource_policy check_resource_policy_browser check_stt_openvino check_voice_fast check_voice_gpu_and_ask_speed`

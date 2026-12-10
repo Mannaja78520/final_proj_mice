@@ -21,7 +21,7 @@ SLOW = False
 
 NAMES = ("ThemeManager|Theme|Link|Adv|Login|Gate|Password|Lang|ToolsManager|Tools|"
          "AppsManager|Apps|HelpNavigator|Help|Resources|ResourceClient|ResourceRegistry")
-OLD = re.compile(r"\b[Mm]ice(?:%s)\b|window\.Mice\b|typeof Mice\b|(?<![\w.$-])Mice\.(?:App|Api|Words|Tabs)\b" % NAMES)
+OLD = re.compile(r"\b[Mm]ice(?:%s)\b|window\.Mice\b|typeof Mice\b|(?<![\w$-])Mice\.(?:App|Api|Words|Tabs|Status)\b|globalThis\.Mice\b" % NAMES)
 ALIAS = re.compile(r"^if \(window\.MICE\w* && !window\.(\w+)\) window\.\1 = window\.MICE\w*;$")
 SKIP = ("firmware/", "handoff/", "reports/", "docs/changelog/", "docs/bridge_archive/",
         "docs/CHANGELOG.md", "qc/checks/check_mice_ids.py")
@@ -36,7 +36,7 @@ ALIASES = {
 
 def run(t):
     root = Path(F.CODE)
-    files = subprocess.run(["git", "ls-files", "*.js", "*.html", "*.py", "*.json", "*.css"],
+    files = subprocess.run(["git", "ls-files", "*.js", "*.mjs", "*.html", "*.py", "*.json", "*.css"],
                            cwd=root, capture_output=True, text=True).stdout.split("\n")
     stale = []
     for name in files:
