@@ -1,0 +1,15 @@
+{
+  "ai-status-list": {
+    "url": "/app/ai-status/",
+    "ready": "#task-list > *",
+    "responses": {
+      "/api/ai-status": {
+        "available": true,
+        "tasks": [
+          {"name": "Demo task A", "state": "working", "agent": "Demo helper", "model": "demo", "activity": "Checking a page", "branch": "demo/a", "commit": "0000000", "updated": 4102444800},
+          {"name": "Demo task B", "state": "done", "agent": "Demo helper 2", "model": "demo", "activity": "Finished", "branch": "demo/b", "commit": "1111111", "updated": 4102444800}
+        ]
+      }
+    }
+  }
+}

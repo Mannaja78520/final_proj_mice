@@ -37,7 +37,7 @@ def load_json(path):
 
 
 def tracked(prefix):
-    out = subprocess.run(["git", "-C", str(CODE), "ls-files", prefix], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", str(CODE), "ls-files", "-co", "--exclude-standard", prefix], capture_output=True, text=True, check=True).stdout
     return out.splitlines()
 
 
@@ -86,6 +86,8 @@ def build(app_id, out):
     out.mkdir(parents=True, exist_ok=True)
     copy_sources(entry, out)
     meta = manifest(app_id, out)
+    if entry["from"][0].startswith("apps/") and not all((out / "help" / (l + ".html")).exists() for l in ("th", "en", "zh", "ja")):
+        raise SystemExit("%s has no own Help in 4 languages (apps/%s/help): write it first - every repo carries its own Help" % (app_id, app_id))
     core = {"repo": cfg["core"]["repo"], "ref": core_ref(), "paths": cfg["core"]["paths"]}
     write(out / "mice-core.lock.json", json.dumps(core, indent=2) + "\n")
     rules = (TEMPLATE / "RULES.md").read_text(encoding="utf-8").format(

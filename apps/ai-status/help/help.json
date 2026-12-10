@@ -1,0 +1,6 @@
+{
+  "title": {"th": "งาน AI", "en": "AI work", "zh": "AI 工作", "ja": "AI の作業"},
+  "summary": {"th": "ดูว่าใครกำลังทำอะไรอยู่", "en": "See who is working and what they are doing", "zh": "查看谁在做什么", "ja": "誰が何をしているか見る"},
+  "group": "use",
+  "order": 90
+}

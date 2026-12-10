@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
   - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
+- AI work has its own Help page — `help`
+  - *Problem:* AI work had no Help of its own (it pointed at the hub's section), so it could not travel as its own app.
+  - *Method:* help/ in 4 languages with screenshots in light and dark; its Help button opens it.
+  - *By:* 2026-12-10 09:07 claude - AI work has its own Help page
 
 **Fixed**
 

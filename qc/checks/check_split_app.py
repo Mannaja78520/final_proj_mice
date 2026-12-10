@@ -27,7 +27,7 @@ def run(t):
             t.ok(bool(split_app.tracked(src)), "split list: %s source %s exists" % (app_id, src))
     out = Path(tempfile.mkdtemp(prefix="qc_split_")) / "ai-status"
     split_app.build("ai-status", out)
-    for name in ("mice-app.json", "mice-core.lock.json", "run_alone.py", "CODE_MAP.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "qc/run_qc.py", "lang/th.json"):
+    for name in ("mice-app.json", "mice-core.lock.json", "run_alone.py", "CODE_MAP.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "qc/run_qc.py", "lang/th.json", "help/th.html", "help/ja.html", "help/img"):
         t.ok((out / name).exists(), "new repo has " + name)
     r = subprocess.run([sys.executable, str(out / "qc" / "run_qc.py")], capture_output=True, text=True)
     t.ok(r.returncode == 0, "the new repo's own QC passes", (r.stdout + r.stderr)[-300:])
