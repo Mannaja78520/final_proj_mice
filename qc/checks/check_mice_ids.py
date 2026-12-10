@@ -1,4 +1,4 @@
-"""Code names use MICE in capitals; old mice names live only in the alias lines.
+"""Code names use MICE in capitals; the old lowercase names live only in alias lines.
 
 User 2026-12-10: every identifier is renamed to MICE (window.MICE, MICETheme,
 MICEToolsManager ...). Pages cached in a browser, board pages (firmware WebUI.h
