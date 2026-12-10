@@ -31,6 +31,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
   - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.
   - *By:* 2026-12-10 08:45 claude - Code map tool for other repos
+- AI quota on board, auto failover, yield, and watcher auto start/stop — `tools`
+  - *Problem:* The live board did not show remaining AI quota/resets, dispatch did not skip low-quota or repeatedly failing AIs, and ai_watch required manual start/stop.
+  - *Method:* Added config-driven read-only quota readers (`tools/limitwatch/quota.py`), failover/cooldown policy (`tools/limitwatch/failover.py`), `handoff.py yield` + queued board section, tier preference order, and watcher auto start/stop (`ai_watch.ensure_running` + idle auto-stop).
+  - *By:* 2026-12-10 23:16 gemini - AI quota on board, auto failover, yield, and watcher auto start/stop
 
 **Improved**
 
@@ -73,6 +77,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Auto-merge workflow only accepted the auto-merge label from the repo owner and claude[bot], blocking team collaborators ChocolateOwO and Kittifirst.
   - *Method:* Added ChocolateOwO and Kittifirst to ALLOWED actors in .github/workflows/auto-merge.yml.
   - *By:* 2026-12-10 18:02 gemini - Allow ChocolateOwO and Kittifirst to trigger auto-merge
+- One AI watcher per repo across all branches and worktrees — `tools`
+  - *Problem:* The watcher only read its own checkout's handoff/tasks and ran jobs there, and every worktree could start its own watcher.
+  - *Method:* Added tools/limitwatch/worktrees.py to keep watcher pid/state/log in the main worktree, discover queued and just-lapsed tasks across all branches/worktrees via handoff_live.task_copies, and run each job in its branch's worktree (creating one if missing, refusing main).
+  - *By:* 2026-12-10 23:53 gemini - One AI watcher per repo across all branches and worktrees
 
 **Fixed**
 

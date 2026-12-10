@@ -60,6 +60,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/memory/token-saving-rules.md`
 - `handoff/memory/user-working-style.md`
 - `handoff/memory/virtualbox-on-pc.md`
+- `handoff/tasks/ai-failover-1210.md`
 - `handoff/tasks/ai-model-tiers-1202.md`
 - `handoff/tasks/ai-rules-gen-1202.md`
 - `handoff/tasks/ai-status-page-1124.md`
@@ -122,7 +123,6 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/lang-leftovers-1123.md`
 - `handoff/tasks/lang-split-test-1210.md`
 - `handoff/tasks/latest-results-studio-1105.md`
-- `handoff/tasks/live-board-1210.md`
 - `handoff/tasks/llm-runtimes-intel-1202.md`
 - `handoff/tasks/llm-runtimes-nvidia-1202.md`
 - `handoff/tasks/mice-rebrand-1123.md`
@@ -224,8 +224,9 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (63)
+## Checks that test it (64)
 
+- `check_ai_failover`
 - `check_ai_model_tiers`
 - `check_ai_status`
 - `check_ai_watch`
@@ -290,4 +291,4 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_uninstall`
 - `check_vram_plan`
 
-Run them: `python qc/run_qc.py --no-build check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_sweep check_branch check_cam_range_sim check_changelog check_ci_shards check_deploy_qc check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_flaky_retry check_fresh_resume check_friend_ov_lane check_full_test check_gate_order check_gemini_guard check_git_guard check_handoff_first check_handoff_lease check_handoff_live check_hard_timeout check_history check_installer check_light_lane check_livedoc check_local_panel check_memory check_no_orphans check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas check_plan_live`
+Run them: `python qc/run_qc.py --no-build check_ai_failover check_ai_model_tiers check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_sweep check_branch check_cam_range_sim check_changelog check_ci_shards check_deploy_qc check_designer_first check_dev_tools check_face_ov_pipeline check_faces_count check_flaky_retry check_fresh_resume check_friend_ov_lane check_full_test check_gate_order check_gemini_guard check_git_guard check_handoff_first check_handoff_lease check_handoff_live check_hard_timeout check_history check_installer check_light_lane check_livedoc check_local_panel check_memory check_no_orphans check_onefile check_packing_list check_panel check_parallel_runs check_pc_assistant_ensure check_plan_areas`

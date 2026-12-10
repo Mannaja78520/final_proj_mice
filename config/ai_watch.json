@@ -4,6 +4,8 @@
  "control": {
   "_why": "User 2026-10-29: no logon start, it costs RAM and heat while gaming or when no AI runs. install only puts these shortcuts on the desktop and removes the old logon entry; the user turns the watcher on and off. poll_seconds was 30: 180 cuts the log scans 6x, and a due resume still fires on time because the loop wakes at the next due job. stop_check_seconds = how often the sleeping loop looks for the OFF flag (one file stat).",
   "priority": "idle",
+  "auto_start": true,
+  "auto_stop_when_idle": true,
   "stop_check_seconds": 2,
   "stop_wait_seconds": 20,
   "desktop_dir": "",

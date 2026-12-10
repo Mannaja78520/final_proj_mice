@@ -19,9 +19,11 @@ from pathlib import Path
 
 from . import brief
 from .agents import AgentRegistry
+from .failover import FailoverPolicy
 from .jobs import Launcher, session_running
 from .lease_dispatch import LeaseDispatcher
 from .pinger import AgentPinger
+from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
 
@@ -52,7 +54,7 @@ class Matcher:
 
 class Watcher:
     def __init__(self, cfg, out_dir, repo_root, now=None, home=None,
-                 agents_cfg=None, pinger=None, dispatcher=None):
+                 agents_cfg=None, pinger=None, dispatcher=None, quota_reader=None):
         self.cfg = cfg
         self.out = Path(out_dir)
         self.repo_root = str(repo_root)
@@ -67,12 +69,17 @@ class Watcher:
         self.sources = [KINDS[s["kind"]](name, s, self.matcher, self._expand)
                         for name, p in self.providers.items() for s in p.get("sources", [])]
         self.registry = AgentRegistry(agents_cfg) if agents_cfg else None
+        self.quota_reader = quota_reader or (
+            QuotaReader(self.registry, home=self.home, now=self.now) if self.registry else None
+        )
+        self.failover = FailoverPolicy(self.registry, self.state, clock=self.clock) if self.registry else None
         self.pinger = pinger or (
             AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event)
             if self.registry else None
         )
         self.dispatcher = dispatcher or (
-            LeaseDispatcher(self.registry, self.pinger, self.repo_root, self.state, now=self.now, event_fn=self.event)
+            LeaseDispatcher(self.registry, self.pinger, self.repo_root, self.state, now=self.now,
+                            event_fn=self.event, quota_reader=self.quota_reader, failover=self.failover)
             if self.registry and self.pinger else None
         )
 
@@ -84,7 +91,7 @@ class Watcher:
             st = {}
         for k, v in (("offsets", {}), ("meta", {}), ("seen", {}), ("jobs", []), ("limited", {}),
                      ("goals", {}), ("events", []), ("availability", {}), ("reassigned", {}),
-                     ("status_asked", {})):
+                     ("status_asked", {}), ("failover", {})):
             st.setdefault(k, v)
         return st
 
@@ -106,6 +113,51 @@ class Watcher:
         if s.startswith("~"):
             s = self.home + s[1:]
         return s
+
+    def has_active_work(self, now=None):
+        """True when there is a live lease, a queued task, or a pending/running job on any branch/worktree."""
+        now = now or self.now()
+        if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
+            return True
+        if self.dispatcher and self.dispatcher.running_jobs():
+            return True
+        if self.dispatcher:
+            entries = self.dispatcher.discover_tasks(now)
+        else:
+            entries = self._discover_local_tasks(now)
+        for _, task, _ in entries:
+            if self.dispatcher and self.dispatcher.is_done(task):
+                continue
+            if task.status == "done" and not self.dispatcher:
+                continue
+            if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
+                return True
+        return False
+
+    def _discover_local_tasks(self, now):
+        import handoff_lease as L
+        from .worktrees import is_git_repo
+        root = Path(self.repo_root)
+        if is_git_repo(root):
+            import handoff_live as HL
+            out = []
+            for name, copies in sorted(HL.task_copies(root, now, HL.refs(root, now)).items()):
+                live = HL.live_copies(name, copies, now)
+                copy = list(live.values())[-1] if live else HL.newest(copies)
+                out.append((name, L.Task(name, copy["text"]), copy))
+            return out
+        tasks_dir = root / "handoff" / "tasks"
+        if not tasks_dir.is_dir():
+            return []
+        out = []
+        for path in sorted(tasks_dir.glob("*.md")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            task = L.Task(path.stem, text)
+            out.append((path.stem, task, {"text": text, "source": "local", "branch": task.branch}))
+        return out
 
     # ---- one pass --------------------------------------------------------------
     def tick(self):
