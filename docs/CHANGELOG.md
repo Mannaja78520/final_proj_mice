@@ -21,6 +21,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
   - *Numbers:* not measured yet.
   - *By:* 2026-12-11 00:22 claude - Easy GPT jobs now use the cheaper luna model
+- Recorded the test time after the CI change — `qc`
+  - *By:* 2026-12-11 01:30 claude - Recorded the test time after the CI change
 - The program writes task-file headers and the file table; short board — `tools`
   - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
   - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
@@ -50,6 +52,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
   - *Method:* run the full test on main once a day.
   - *By:* 2026-12-11 01:32 claude - Full QC runs on main every day
+- AI tools start programs without a window — `tools`
+  - *Problem:* AI tools could still open a terminal window when started from a program with no console.
+  - *Method:* every captured program start asks Windows for no window; a check scans for it.
+  - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
 
 ## 2026-12-10
 

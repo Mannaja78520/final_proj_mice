@@ -51,7 +51,7 @@ def main():
     out, err = open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")
     cmd = ["agy", "--dangerously-skip-permissions", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort, "-p",
            RULES + a.prompt.replace('"', "'")]
-    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True).returncode)
+    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)
 
 
 if __name__ == "__main__":

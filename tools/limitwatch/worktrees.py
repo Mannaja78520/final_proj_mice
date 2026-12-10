@@ -26,7 +26,7 @@ def is_protected_branch(branch):
 
 def _default_run(cmd, cwd):
     try:
-        p = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=60)
+        p = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, "", str(e)
     return p.returncode, p.stdout, p.stderr
