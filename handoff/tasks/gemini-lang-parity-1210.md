@@ -1,18 +1,18 @@
 # Gemini: language parity per app (th/en/zh/ja)
 
-Owner:
-Last commit: 477b0b86
+Owner: gemini:gemini-lang-parity-1210
+Last commit: 5fe69ac8
 Branch: claude/gemini-lang-parity-1210
-Updated: 2026-12-11 03:33 +0700
-Status: done
-Lease-until:
+Updated: 2026-12-11 04:23 +0700
+Status: doing
+Lease-until: 2026-12-11 05:08 +0700
 Conversation: gemini-lang-parity-1210
 Plan: -
-Queue: manual
+Queue:
 Tier: simple
 
 ## Doing now
-Done: scoped QC green (87 passed, 0 failed); pushing branch, marking PR #391 ready with auto-merge, and releasing lease.
+Done: fixed `Queue: manual` -> `Queue:` (`check_handoff_fields` 34/0), merged `origin/main`, rebuilt `docs/systems/agents.md`, and verified `--changed` QC (87/0); pushing, confirming PR #391 ready + `auto-merge`, and releasing lease.
 
 ## Task
 1. Run `python tools/lang.py list`. Find every app (not shared, not Photobooth) with missing texts in th/en/zh/ja.
@@ -29,15 +29,15 @@ Read `AI_RULES.md` first. Update `## Doing now` before each step and push a WIP 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 4548dc25
+Baseline: c97d1ee4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/all-jao/lang/ja.json` | Fill missing ja translations (draft) | modified | quick QC 87/0 | 80598b7f |
 | `apps/all-jao/lang/zh.json` | Fill missing zh translations (draft) | modified | quick QC 87/0 | 80598b7f |
-| `docs/CHANGELOG.md` | Rebuilt changelog | modified | check_changelog + quick QC 87/0 | uncommitted |
+| `docs/CHANGELOG.md` | Rebuilt changelog | modified | check_changelog + quick QC 87/0 | ae1fdf7b |
 | `docs/changelog/entries/2026-12-10-lang-parity-gaps.md` | Changelog entry | added | check_changelog + quick QC 87/0 | 80598b7f |
-| `docs/systems/agents.md` | Rebuilt systems map | modified | check_systems + quick QC 87/0 | uncommitted |
+| `docs/systems/agents.md` | Rebuilt systems map | modified | check_systems + quick QC 87/0 | ae1fdf7b |
 
 ## Done
 - [x] Gaps filled (drafts listed: `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/zh.json`)
