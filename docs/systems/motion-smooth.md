@@ -24,12 +24,13 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (238)
+## Checks that test it (242)
 
 - `check_accounts`
 - `check_accounts_firmware`
 - `check_adapter_fast_fail`
 - `check_advanced`
+- `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_jobs`
 - `check_ai_watch_lease`
@@ -103,6 +104,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_groups`
 - `check_guards_armed`
 - `check_handler_scope`
+- `check_handoff_fields`
 - `check_hub_auth`
 - `check_hub_clock`
 - `check_hub_login`
@@ -110,6 +112,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_hub_nav`
 - `check_hub_pair`
 - `check_hub_reach`
+- `check_hub_stop`
 - `check_hub_users`
 - `check_id3_skip`
 - `check_identity`
@@ -212,6 +215,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_shows`
 - `check_silent_diag`
 - `check_speak`
+- `check_split_app`
 - `check_stale_build`
 - `check_stale_pose`
 - `check_stream_audio`
@@ -265,4 +269,4 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_wifi_ssid`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_fallback check_ai_jobs check_ai_watch_lease check_app_lifecycle check_app_window check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches check_crash_gate check_data_isolation check_deploy_qc check_design_system check_designer_first`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_failover check_ai_fallback check_ai_jobs check_ai_watch_lease check_app_lifecycle check_app_window check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches check_crash_gate check_data_isolation check_deploy_qc check_design_system`

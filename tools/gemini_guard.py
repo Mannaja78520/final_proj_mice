@@ -199,7 +199,7 @@ def state(home, root):
 
 def main_rules(root):
     """AI_RULES.md as it stands on main, whatever branch the folder is on; else the file itself."""
-    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True)
+    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     data = r.stdout if r.returncode == 0 and r.stdout.strip() else None
     if data is None and (Path(root) / "AI_RULES.md").is_file():
         data = (Path(root) / "AI_RULES.md").read_bytes()

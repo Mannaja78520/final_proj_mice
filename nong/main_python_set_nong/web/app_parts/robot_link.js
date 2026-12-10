@@ -46,11 +46,18 @@ function connModeChanged() {
 // ------- shared USB: the hub owns the port, we send commands through it
 // The hub serialises every command per port, so this page and the module
 // website can hold the same cable at once.
-async function loadPorts(keepSel) {
+// Two listings can overlap, and answers return in any order. Only the newest one
+// draws: a late older one wiped the port already picked, and Connect then failed.
+let portsTurn = 0, portsLatest = Promise.resolve();
+function loadPorts(keepSel) {
+  return portsLatest = listPorts(keepSel, ++portsTurn);
+}
+async function listPorts(keepSel, turn) {
   const sel = $("usbPort"), want = keepSel || sel.value;
   sel.innerHTML = "<option value=''>looking for USB ports…</option>";
   try {
     const r = await fetch("/api/ports").then(r => r.json());
+    if (turn !== portsTurn) return portsLatest;   // superseded: wait for the newer list
     const ps = (r.ports || []).filter(p => !p.bt);
     sel.innerHTML = "<option value=''>pick the USB port…</option>";
     ps.forEach(p => {
@@ -65,6 +72,7 @@ async function loadPorts(keepSel) {
     if (want && ps.some(p => p.port === want)) sel.value = want;
     else if (ps.length === 1) sel.value = ps[0].port;
   } catch (e) {
+    if (turn !== portsTurn) return portsLatest;
     sel.innerHTML = "<option value=''>the port list needs the hub (python main.py)</option>";
   }
 }

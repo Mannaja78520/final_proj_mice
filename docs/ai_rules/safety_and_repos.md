@@ -1,5 +1,6 @@
 ## Safety, friend repos, and public-repo hygiene
 
+- Protected data (user 2026-12-11, all AIs and scripts): experiment records and results, RL data and checkpoints, per-machine measurements (benchmarks) and thesis material are never deleted, cut down or overwritten with a summary. To free space, only MOVE them to D: or E: (copy, check the checksums, then remove the source) and record where they went. The "delete" step of the five steps never applies to them. Thesis files and models stay out of the public repo.
 - Work only in your worktree (`<root>` = `E:\final_proj\mice\mice_system`) and your own temp folders. Never edit anything else under `E:\final_proj\mice`.
 - Friend repos (`Face_Regonize`, `All-Jao-Games`, `Photobooth`, `APOE`, `Photobooth-APOE`; user 2026-12-04 and 2026-12-10): fixes and docs may be pushed to their `main` (standing approval): back up first (a branch), test in the browser first, `git pull --ff-only`, add files by name (never `git add -A`), keep their own rules first, never commit secrets or open their `.env` files. Photobooth code stays untouched while it is in use (docs only). Problems you do not fix go on the friend list (`.md`).
 - Never delete outside your own files; never delete `E:\final_proj\mice\_to_delete_2026-10-10` unless the user writes "ลบ". Leave PC git stashes and friend backup branches/stashes alone.

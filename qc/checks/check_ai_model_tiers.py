@@ -1,7 +1,7 @@
 """Tiered AI model routing stays in config/ai_model_tiers.json, dispatchers, and rules.
 
 User order (2026-12-02, ai-model-tiers-1202):
-- Codex: simple -> gpt-6.1-terra (low/medium), hard -> gpt-6.2-sol (medium)
+- Codex: simple -> gpt-6-luna (low/medium), normal -> gpt-6.1-terra, hard -> gpt-6.2-sol (medium)
 - Gemini: simple -> gemini-4-hydrogen-low (low), hard -> gemini-4-neon-medium (medium)
 - Neither dispatcher defaults to high or xhigh.
 - CLAUDE.md, AGENTS.md, and GEMINI.md all carry the tiered model & limit-takeover rule.
@@ -47,13 +47,13 @@ def run(t):
     gemini = _load_mod("mice_gemini_dispatch", "tools/gemini_dispatch.py")
 
     t.eq(codex.resolve_model_effort(tier="simple", config_path=cfg_path),
-         ("gpt-6.1-terra", "low"), "codex simple tier resolves to gpt-6.1-terra low")
+         ("gpt-6-luna", "low"), "codex simple tier resolves to gpt-6-luna low")
     t.eq(codex.resolve_model_effort(tier="hard", config_path=cfg_path),
          ("gpt-6.2-sol", "medium"), "codex hard tier resolves to gpt-6.2-sol medium")
     t.eq(codex.resolve_model_effort(config_path=cfg_path),
-         ("gpt-6.1-terra", "low"), "codex default resolves to the simple tier (user 2026-12-02: default light)")
+         ("gpt-6-luna", "low"), "codex default resolves to the simple tier (user 2026-12-02: default light)")
     t.eq(codex.resolve_model_effort(tier="simple", effort="medium", config_path=cfg_path),
-         ("gpt-6.1-terra", "medium"), "codex explicit effort override works")
+         ("gpt-6-luna", "medium"), "codex explicit effort override works")
 
     t.eq(gemini.resolve_model_effort(tier="simple", config_path=cfg_path),
          ("gemini-4-hydrogen-low", "low"), "gemini simple tier resolves to gemini-4-hydrogen-low low")
@@ -97,5 +97,5 @@ def run(t):
 
     for name in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
         text = (F.CODE / name).read_text(encoding="utf-8", errors="replace")
-        for needle in ("config/ai_model_tiers.json", "gpt-6.1-terra", "gpt-6.2-sol", "gemini-4-hydrogen-low", "gemini-4-neon-medium"):
+        for needle in ("config/ai_model_tiers.json", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gemini-4-hydrogen-low", "gemini-4-neon-medium"):
             t.ok(needle in text, "%s mentions %s" % (name, needle), "missing from %s" % name)

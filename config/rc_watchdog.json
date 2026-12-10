@@ -3,6 +3,13 @@
   // folder running so nobody types the command by hand. Read by the watchdog and the install script.
   "taskName": "MICE PC Assistant Watchdog",
   "everyMinutes": 3,
+  // Always-on PC only (set per PC in .local/rc_watchdog.local.json, then run "Start PC Assistant"): startAtLogon keeps the
+  // check across restarts and starts it at every logon; openClaudeApp opens the Claude desktop app when it is closed.
+  // Off by default (user 2026-11-27: a restart removes the check). "Stop PC Assistant" removes it either way.
+  "startAtLogon": false,
+  "openClaudeApp": false,
+  // the Start-menu name of that app
+  "claudeAppName": "Claude",
   // the command the watchdog relaunches (the exe path is relative to the user's profile folder)
   "exe": ".local\\bin\\claude.exe",
   "args": ["remote-control", "--permission-mode", "bypassPermissions", "--spawn", "same-dir"],

@@ -2879,3 +2879,186 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 - This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
 - After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 one-file build size (claude, laptop MSI)
+- Before: PyInstaller followed lazy imports into the user site; package 2941 MB, torch 4277 MB uncompressed, E: ran out of space (errno 28).
+- After excluding torch/transformers/bitsandbytes/llvmlite/openvino/onnxruntime/scipy/av and others: dist/MiceHub.exe 36820170 bytes, built to D:. The new exe was not started or tested on screen.
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.103)
+- hardware run through the hub, 163 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | never (limit 120 s) | - |
+| back within 120 s without touching it | 125.0 s | FAIL |
+| board did not reboot | boots 1 -> None | FAIL |
+
+Verdict: FAIL (2)
+
+## 2026-12-10 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.215)
+- hardware run through the hub, 53 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 1.0 | - |
+| shown missing within 60 s | 1.0 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 21.4 | - |
+| back within 120 s without touching it | 21.4 s | PASS |
+| address before / after | wifi:192.168.137.215 / wifi:192.168.137.164 | - |
+| board did not reboot | boots 1 -> 1 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.164)
+- type: nong
+- hardware run through the hub, 25 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.164", "type": "nong", "percent": 0, "stage": "starting", "ok" | PASS |
+| image written | 20 s  | PASS |
+| write seconds | 20.3 | - |
+| board came back after reboot | 3 s | PASS |
+| reboot seconds | 3.1 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 1 -> 2 | PASS |
+| after: loop_max_us / heap_min | 484195 / 146756 | - |
+
+Verdict: all checks passed
+
+## 2026-12-10 lab: notes on the runs above (laptop MSI, nong #67, firmware built from 0b4f24dd)
+
+- Setup: Windows hotspot "manny" was off at start; turned on by script; the board joined by itself (rssi -31).
+- The first net-drop run above (2 FAIL) is a bug in the test, not in the board: the restarted hotspot gave a new IP. The second run, after the fix, passed.
+- RS485: COM9 (CH340) opens, but no board answers `#* PING` at 115200. Not tested further (wiring to be checked by hand).
+- `PERF?` shows `lock_max_us=469156 lock_by=OTA@async_tcp`: the `OTA` status command holds the lock for 0.47 s. Do not send it during motion.
+- Not run: ESP-NOW (needs 2 boards), gachapon (no board), Android TV (needs the TV), dance (waiting for the person at the robot).
+
+## 2026-12-10 lab: dance files on the real nong (#67), found broken, fixed, played
+
+- Found: every `MOVE <file>` answered `OK playing` and ended at once, even a file with only `- wait: 4000`.
+- Cause: the step parser gave a one-item list; the YAML library kept only a mapping, so no step ran.
+- Fix flashed over WiFi (22 s, size 1671296, slot app0, boots 2).
+
+| What (after the fix, `PACE MUSIC 60`) | Value | Verdict |
+| --- | --- | --- |
+| `wait` probe file still running after 3 s | yes | PASS |
+| `pose` probe file, last joint | 90.5 -> 100 | PASS |
+| `bench-check.yaml` wall time | 3.8 s | PASS |
+| `LhongMarePing.show.yaml` wall time (sound file on) | 95.1 s | PASS |
+| reboots during the two dances | 0 | PASS |
+| loop_max_us / heap_min during LhongMarePing | 34001 / 44456 | - |
+| joints knocking or shaking | not reported yet by the person at the robot | open |
+
+Not run: the dances at normal speed (190 deg/s).
+
+## 2026-12-10 lab: ESP-NOW ping between nong #67 and a spare ESP32, both ways
+
+- Setup: boards about a desk apart, both on the laptop hotspot "manny" (mesh channel 1), same group, `SET MESH ON`.
+- Spare board: ESP32 on USB with the `mice_blank` build, id 99. Its own program was saved first and written back after (MD5 checked, booted).
+- A = nong over WiFi through the hub, B = spare board over USB.
+
+| Direction | Result | Verdict |
+| --- | --- | --- |
+| A to B, `MESH 99 PING` x50 (counted on B) | 50 sent, B counted 50 commands | PASS |
+| B to A, `MESH 67 PING` x50 (PONG read on B) | 50/50, p50 17 ms, p95 22 ms | PASS |
+
+- A first run counted 30/50 for B to A: the test read the "sent" line instead of the answer. Fixed in the test script.
+- Not run: any distance beyond the desk.
+- Seen: the hub's USB scan can take an ESP32 serial port and keep it until the cable is replugged.
+
+## 2026-12-10 lab: hub Stop against the real friend apps (laptop)
+
+- Setup: laptop; Face_Regonize (ports 8000, 5173), All-Jao (4173), Photobooth (8121, 8125). Face was left over from an earlier hub.
+- Press Stop (`POST /api/lifecycle/stop`) and watch the listening ports.
+
+| Hub code | Still listening after Stop | Verdict |
+| --- | --- | --- |
+| before (main) | 8000, 5173, 4173 | FAIL (the bug) |
+| PR 389 | none, after 3 s; no python or node process of the apps left | PASS |
+
+- Not run: the NUC (in real use), Photobooth with a booking in progress.
+
+## 2026-12-09 per-app language packs, browser sweep (claude, cloud Chromium, fakes only)
+Setup: new branch vs main c3a7444 side by side; hub + 5 apps standalone (studio, gacha, voice, camera, tv; others have no alonePort); 16 pages x th/en/zh/ja = 64 page loads, same reference texts (merged new packs) counted in the visible page text. Result: 64/64 equal or better than old, 0 console errors; one early 22-vs-24 on voice@hub th was timing (rerun 24 = 24). Edit test: changed one apps/gacha/lang/ja.json value, reload showed it via hub and standalone with no rebuild; CSV export/import round trip works (zh cell changed, reverted). Not run: the real laptop PC and real hardware. Verdict: pass.
+
+## 2026-12-11 Quota percent to tokens (Codex, passive)
+Setup: `~/.codex/sessions/**/*.jsonl`, last 45 days; all events merged in time order per quota window; tokens between two
+rises of `used_percent` divided by the rise. No quota spent.
+Result, total tokens per 1% (p25 / median / p75): 5h window 0.45M / 0.69M / 0.85M (850 steps); weekly 2.97M / 4.23M /
+5.08M (151 steps). Cached input is almost all of it. Per model, 5h: terra 6.1 0.71M cached (p10..p90 0.18..1.08M, 255
+steps), sol 6.2 0.56M (0.36..1.02M, 552); weekly: terra 2.83M (38 steps), sol 3.50M (96).
+Verdict: usable as an estimate with a wide margin (over 2x between steps); not enough to rank terra against sol; work
+done per token was not compared. Gemini and Claude logs hold no percent beside the tokens: record pairs from now on.
+
+## 2026-12-11 Official credit rates against measured quota (Codex)
+Setup: same logs as above. Official rates read 2026-12-11, credits per 1M (fresh / cached / output), Standard:
+gpt-6.2-sol 50/2.5/250, gpt-6.1-terra 25/1.25/125, gpt-6-luna 2.5/0.25/12.5
+(https://help.openai.com/en/articles/20001106-codex-rate-card-2). Google and Anthropic publish no token or credit
+figure for subscription limits.
+Result, credits per 1% (median, p25..p75): 5h sol 1.93 (1.42..2.35, 551 steps), terra 1.19 (0.90..1.37, 255); weekly
+sol 12.26 (10.94..14.00, 96), terra 8.09 (7.12..8.43, 38). So terra gives about 1.2-1.3x the tokens of sol per
+percent, not the 2x of the rate card. Percent moving with under 50k local tokens: 1% (5h), 0% (weekly).
+Verdict: count in credits, not raw tokens (long sessions are cache heavy). Terra is cheaper than sol. Confounders not
+removed: different dates and tasks per model; use from other machines at the same time is invisible, so figures are
+lower bounds.
+## 2026-12-10 design-skills trial on the AI work page (claude, cloud container)
+Question: does a design pass (frontend-design principles) make `apps/ai-status` clearly better without making it slower? Setup: shared mice.css/themes.css/mice.js served by a stub server with 4 sample tasks, headless Chromium (Playwright), 1280x800 and 390x844, default (light) and midnight theme.
+- Plugins: the `frontend-design` skill, Design plugin and Playwright plugin were NOT available in this session (only Canva is enabled); the design was done by hand to the same principles, Playwright came from the container.
+- Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
+- Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
+- Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
+
+## 2026-12-11 raw data backup
+- Setup: copy (never move) of mice_system .local/rl_*, .local/perf, results, worktree .local folders and E:\work\*\.local to D:\mice_backup\2026-12-11.
+- Numbers: 58372 files, 10.38 GB, SHA-256 of source and copy compared, 0 failed. Not followed: the rl_playlist_1030 junction (it lives under D:\mice_media, copied separately to E:).
+- Verdict: backup verified; both disks are inside this one PC, so theft or a dead machine still loses everything.
+## 2026-12-11 CI and QC time, per job and per check (claude, GitHub runs; read with gh)
+
+Setup: Full QC runs 48607783278, 48606811610, 48601439592 (job steps from the jobs API, check times from the `qc-*` artifacts' `last_timing.json`); `gh run list --limit 60` for totals (2026-12-10 08:13 to 17:56 UTC).
+
+Totals, seconds:
+
+| Workflow | Runs | Median | Min | Max |
+| --- | --- | --- | --- | --- |
+| Main repo `Full QC`, green | 23 | 213 | 141 | 256 |
+| Main repo `Full QC`, red | 27 | 220 | 179 | 635 |
+| Main repo `CI` (quick-qc), green | 43 | 38 | 26 | 427 |
+| App repo `qc` (ai-status, tv, camera, lab-test, gacha; 4 runs each) | 20 | 8-30 per run | | |
+
+`mice-app-faces`, `mice-app-voice`, `mice-app-nong-studio`: not found or no access (not split yet).
+
+One run (48607783278), job seconds as total = setup + QC step: shard1 229 = 53 + 176; shard2 125 = 56 + 69 (apt 31); shard3 161 = 32 + 129; shard4 146 = 32 + 114; shard5 130 = 28 + 102; shard6 147 = 38 + 109; shard7 128 = 29 + 99; shard8 151 = 24 + 127; windows 115 = 51 + 64. Machine time 1332 s, wall 235 s. 486 checks, 2456 s summed (median of 3 runs).
+
+Slowest checks (median s): visual_language 108, theme_contrast 100, robot_pose 84, deploy_qc 80, network_tab 71, firmware_build 63, build_split 63, flash_type 54. Shard 1 runs build_split alone (45-84 s) before its other checks; firmware_build then compiled `mice_nong` again (58-67 s).
+
+Shard balance, model only (solo + max(plain/4, browser/2, longest check), measured times): current times give shard maxima 126 84 121 106 87 103 90 100; new times as seed 126; new times + lane weight 126. Gain under 2%: not changed.
+
+Random red Studio checks: runs 48608862970, 48596896610, 48594175454, 48593274863, 48585451579 (adapter check) and 48599393908, 48596896610, 48596740503, 48588829991 and others (monitor check). Cause: two overlapping `loadPorts()`; the older answer drew last and wiped the picked port. Held-back older answer reproduces the GitHub marks every time: red before the fix, green after, sabotage caught. Verdict: fixed.
+
+OTA size check: red in runs 48585451579, 48593274863, 48596480173, 48599393908 (15:52-16:58 UTC), all before PR #397 merged (17:23 UTC). It was a real size overflow (1.59 of 1.88 MB), not a random failure.
+
+Firmware checks after the change, on this PC (`check_fw_cache check_firmware_build check_build_split`): 86 passed in 343 s with a cold object cache. GitHub time after the change: see the PR's own run.
+
+## 2026-12-11 board --brief cost and task-header audit (claude, PC)
+Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 s, about 100 lines. `board --brief`: 6.2 s, 4 lines (5 with a warning). Slow parts: GitHub query 3.8 s, AI quota readers 3.3 s (run side by side), fetch 1.0 s, task copies 1.6 s.
+Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.
+
+After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.

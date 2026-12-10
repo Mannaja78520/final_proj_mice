@@ -421,6 +421,13 @@
    "file": "hub_api_apps.py"
   },
   {
+   "path": "/api/lang",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_peers.py"
+  },
+  {
    "path": "/api/lifecycle",
    "method": "GET",
    "what": "",
@@ -692,6 +699,13 @@
   },
   {
    "path": "/api/recovery/code",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "main.py"
+  },
+  {
+   "path": "/api/recovery/questions",
    "method": "GET",
    "what": "",
    "params": [],

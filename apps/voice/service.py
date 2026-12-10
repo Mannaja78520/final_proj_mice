@@ -140,7 +140,7 @@ from face_link import (FaceLink, FACE_APP_OFF, FACE_APP_KEEPS, FACE_APP_SAYS,   
 
 
 # หนู is a first-person word too, and also means mouse - this robot is called
-# Mice, so it is left OUT on purpose. One entry in politePronouns brings it back.
+# MICE, so it is left OUT on purpose. One entry in politePronouns brings it back.
 
 
 class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):

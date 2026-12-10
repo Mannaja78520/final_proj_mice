@@ -340,9 +340,11 @@ class Supervisor:
         if p.poll() is None:
             asked = False
             try:                                           # ask politely first: it stops its helpers itself
-                req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % self.cfg["hubPort"], data=b"{}",
+                # a person's Stop ends every app; a restart of the hub leaves them be
+                body = json.dumps({"all": self.stop_flag.is_set()}).encode()
+                req = urllib.request.Request("http://127.0.0.1:%d/api/quit" % self.cfg["hubPort"], data=body,
                                              method="POST", headers={"Content-Type": "application/json"})
-                urllib.request.urlopen(req, timeout=5).read()
+                urllib.request.urlopen(req, timeout=self.cfg.get("stopWaitSeconds", 90)).read()
                 asked = True
             except Exception:                              # noqa: BLE001 - not answering: no point waiting for it
                 pass

@@ -44,6 +44,7 @@ import threading
 import time
 from pathlib import Path
 
+import hub_questions
 import hub_recovery
 
 # Every route that CHANGES something: the robot moves, a file is written or
@@ -313,6 +314,8 @@ OPEN = {
     "/api/extensions/guest", "/api/extensions/show",
     # Theme packs (2026-11-23): the list is open; install/remove go through start_refused.
     "/api/themes", "/api/themes/install", "/api/themes/remove",
+    # The language pick (2026-12-10): any visitor may choose; the last pick is kept for every app.
+    "/api/lang",
     # Reconize and our face watcher together, by the same rule (A11-1).
     "/api/faces/start",
     # A report is a complaint, not a command: it changes nothing on any
@@ -408,6 +411,7 @@ class Auth:
         self._out = out
         self.first_run_password = None
         self._recovery_throttle = hub_recovery.Throttle()
+        self._answered = {}          # token -> until: may set a password without the old one
         self._load()
 
     # ---------------------------------------------------------- the secret
@@ -721,6 +725,53 @@ class Auth:
         self._fails.clear()
         self._recovery_throttle.right(who)
         return True, None, fresh, 0
+
+    # ------------------------------------------------- security questions
+    # Optional (hub_questions.py). Shares the lockout of the recovery code.
+    ANSWERED_SECONDS = 600
+
+    def has_questions(self, name: str) -> bool:
+        return bool((self._data.get("users", {}).get(name) or {}).get("questions"))
+
+    def set_questions(self, name: str, items):
+        rec = self._data.get("users", {}).get(name)
+        if rec is None:
+            return False, "there is no account called %s" % name
+        made, why = hub_questions.make(items)
+        if made is None:
+            return False, why
+        rec["questions"] = made
+        self._save()
+        return True, None
+
+    def questions_for(self, name: str):
+        self._resync()
+        rec = self._data.get("users", {}).get(name or "") or {}
+        return hub_questions.asked(rec.get("questions"), name or "")
+
+    def answer_questions(self, name: str, answers, who: str):
+        """-> (token, why, wait). Right answers log in; the password is NOT touched."""
+        wait = self._recovery_throttle.wait_for(who)
+        if wait:
+            return None, "too many tries - wait before trying again", wait
+        self._resync()
+        rec = self._data.get("users", {}).get(name or "")
+        if not hub_questions.check((rec or {}).get("questions"), answers):
+            self._recovery_throttle.wrong(who)
+            return (None, "those answers did not work",
+                    self._recovery_throttle.wait_for(who))
+        self._recovery_throttle.right(who)
+        self._fails.clear()
+        token = secrets.token_urlsafe(24)
+        self._sessions[token] = (time.monotonic(), name)
+        self._answered[token] = time.monotonic() + self.ANSWERED_SECONDS
+        return token, None, 0
+
+    def just_answered(self, token: str) -> bool:
+        return token in self._sessions and self._answered.get(token, 0) > time.monotonic()
+
+    def used_answer(self, token: str):
+        self._answered.pop(token, None)
 
     def reset_to_factory(self):
         """Put the shipped accounts back on the shipped password -> their names.

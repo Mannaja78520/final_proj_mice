@@ -117,6 +117,13 @@ def _usb_get(port):
                 else:
                     time.sleep(0.03)
         except Exception as e:  # noqa: BLE001
+            try:
+                ser.close()
+            except Exception:
+                pass
+            with _usb_mgr_lock:
+                if _usb_open.get(port) is ent and ent["ser"] is None:
+                    _usb_open.pop(port, None)
             raise OSError(usb_busy_hint(port, e))
         ent["ser"] = ser
         ent["last"] = time.time()
