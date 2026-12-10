@@ -47,6 +47,12 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Run work like a project (user 2026-12-11): estimate time and tokens at task start from actuals of similar tasks; the
+  watcher (plain program) tracks burn rate against the estimate; a light-tier supervisor reads only board and task file,
+  at step ends or when off plan, and picks continue / new session / more budget / stronger AI / ask the user. Log
+  estimate against actual on the board. No history yet = do not switch. Claude on MICE work: new thread, close the old
+  one only when idle with a handoff file; other topics get a new session.
+
 - GPT tiers decided (user 2026-12-11): light = gpt-6-luna, mid = gpt-6.1-terra, hard = gpt-6.2-sol medium; a failed or
   unsure luna task goes up to terra. Change config and rule text after PR 404 merges.
 - Session switch is a cost-benefit call, never a fixed token number (user 2026-12-11): finish if nearly done; switch only
