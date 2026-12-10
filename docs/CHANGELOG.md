@@ -7,6 +7,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Publish split apps as private repos — `tools`
+  - *Problem:* split app trees had no way to become real repos from a PC.
+  - *Method:* `tools/publish_split.py [--apply]` builds each tree, creates the private repo with `gh` and pushes; dry run by default. The generated repo QC no longer demands equal lang keys (keys differ per pack by design).
+  - *By:* 2026-12-10 12:51 claude - Publish split apps as private repos
+- Apps can be split into their own repos — `tools`
+  - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
+  - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
+  - *By:* 2026-12-10 09:00 claude - Apps can be split into their own repos
+- Pick the language once and every app follows — `hub`
+  - *Problem:* Each app kept its own language pick, so an app run alone did not follow the hub.
+  - *Method:* The picker sends its pick to /api/lang (one file in the peers folder); a page that loads adopts a newer pick. Each app keeps its own picker.
+  - *By:* 2026-12-10 09:14 claude - Pick the language once and every app follows
 - AI work and Lab Test have their own Help; AI work dates use your language at once — `help`
   - *Problem:* two apps used the Hub's Help, and the first AI work list showed Thai dates in every language.
   - *Method:* a help folder per app with four languages and pictures; the page reads the stored language.
@@ -18,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Split app repos get CI and can be updated from the template — `tools`
+  - *Problem:* the new app repos had no CI and no way to take later template changes.
+  - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
+  - *By:* 2026-12-10 15:34 claude - Split app repos get CI and can be updated from the template
 - Bundle shared AI skills (frontend-design, webapp-design, caveman, plain-speak, token-thrift) in git — `tools`
   - *Problem:* Shared UI design, communication, and token-thrift skills lived only in per-PC user folders, so different PCs and AIs had different skill sets.
   - *Method:* Bundled frontend-design, webapp-design, caveman, plain-speak, and token-thrift under .agents/skills/ and listed them in docs/ai_rules/workflow_plan_qc.md.
@@ -30,6 +46,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Photobooth APOE and Features & help have their own Help — `help`
+  - *Problem:* Two apps had no Help of their own and could not be used apart from the hub.
+  - *Method:* help/ folders in 4 languages with light and dark screenshots.
+  - *By:* 2026-12-10 09:14 claude - Photobooth APOE and Features & help have their own Help
 - Smaller one-file app; optional start-at-logon for an always-on PC — `tools`
   - *Problem:* the one-file build packed 5 GB of model runtimes; the keep-running check cannot stay on over a restart.
   - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
@@ -43,6 +63,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a few docs, voice hints and comments still wrote the brand as Mice.
   - *Method:* fixed them and added a docs/config sweep to check_rebrand.
   - *By:* 2026-12-10 09:39 claude - MICE is written in capitals in docs, config text and voice hints, and a check keeps it so
+- Allow ChocolateOwO and Kittifirst to trigger auto-merge — `tools`
+  - *Problem:* Auto-merge workflow only accepted the auto-merge label from the repo owner and claude[bot], blocking team collaborators ChocolateOwO and Kittifirst.
+  - *Method:* Added ChocolateOwO and Kittifirst to ALLOWED actors in .github/workflows/auto-merge.yml.
+  - *By:* 2026-12-10 18:02 gemini - Allow ChocolateOwO and Kittifirst to trigger auto-merge
 
 **Fixed**
 
