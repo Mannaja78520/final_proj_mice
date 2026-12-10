@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Bundle shared AI skills (frontend-design, webapp-design, caveman, plain-speak, token-thrift) in git — `tools`
+  - *Problem:* Shared UI design, communication, and token-thrift skills lived only in per-PC user folders, so different PCs and AIs had different skill sets.
+  - *Method:* Bundled frontend-design, webapp-design, caveman, plain-speak, and token-thrift under .agents/skills/ and listed them in docs/ai_rules/workflow_plan_qc.md.
+  - *By:* 2026-12-10 17:07 gemini - Bundle shared AI skills (frontend-design, webapp-design, caveman, plain-speak, token-thrift) in git
 - Rules: friend repos may be fixed and pushed — `tooling`
   - *Problem:* the rule files still said never to edit friend repos or touch APOE.
   - *Method:* the user's standing approval (2026-12-04, 2026-12-10) is now written in the rules.
