@@ -132,6 +132,38 @@ def run(t):
                        capture_output=True, text=True, timeout=60)
     t.ok(r.stdout.strip().startswith(("would stop pid", "nothing to stop")), "-StopSession -DryRun only says what it would do", r.stdout[:100] + r.stderr[:100])
 
+    # an always-on PC (per-PC opt-in): survives a restart and opens the Claude app; off unless asked
+    on = {"startAtLogon": True, "openClaudeApp": True}
+    d = decide(box, cfg=on, Install=inst, ShutdownRecent=True, BootEpochNow=NOW - 100, ClaudeAppRunning=False)
+    t.ok(d["Action"] == "launch" and d["OpenApp"], "startAtLogon: a restart keeps the check, and a closed app is opened", repr(d))
+    d = decide(box, cfg=on, ClaudeAppRunning=True)
+    t.ok(not d["OpenApp"], "an app that is already open is left alone", repr(d))
+    d = decide(box, ClaudeAppRunning=False)
+    t.ok(not d["OpenApp"], "by default it never opens the app", repr(d))
+
+    # the logon trigger comes from this PC's own file only
+    import shutil
+    always = box / "always"
+    (always / "tools").mkdir(parents=True)
+    (always / "config").mkdir()
+    (always / ".local").mkdir()
+    for rel in ("tools/rc_watchdog_install.ps1", "config/rc_watchdog.json"):
+        shutil.copy2(F.CODE / rel, always / rel)
+    (always / ".local" / "rc_watchdog.local.json").write_text('{"startAtLogon": true}', encoding="utf-8")
+    qname = "MiceRcLogonQC%d" % os.getpid()
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                            str(always / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", qname,
+                            "-Script", str(always / "none.ps1")], capture_output=True, text=True, timeout=90)
+        kinds = subprocess.run(["powershell", "-NoProfile", "-Command",
+                                "(Get-ScheduledTask -TaskName '%s').Triggers | ForEach-Object { $_.CimClass.CimClassName }" % qname],
+                               capture_output=True, text=True, timeout=60).stdout
+        t.ok("MSFT_TaskLogonTrigger" in kinds, "an opted-in PC gets a logon trigger", (kinds + r.stdout + r.stderr)[-300:])
+    finally:
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "Unregister-ScheduledTask -TaskName '%s' -Confirm:$false -ErrorAction SilentlyContinue" % qname],
+                       capture_output=True, timeout=60)
+
     # the Scheduled Task, under a throwaway name and a harmless script
     name = "MiceRcWatchdogQC%d" % os.getpid()
     marker = box / "ran.txt"

@@ -26,10 +26,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Smaller one-file app; optional start-at-logon for an always-on PC — `tools`
+  - *Problem:* the one-file build packed 5 GB of model runtimes; the keep-running check cannot stay on over a restart.
+  - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
+  - *Numbers:* exe 2.9 GB package -> 37 MB; docs/experiments/experiment-records.md (2026-12-10).
+  - *By:* 2026-12-10 16:41 claude - Smaller one-file app; optional start-at-logon for an always-on PC
 - Each system page lists what every file does — `tooling`
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
   - *By:* 2026-12-10 07:55 claude - Each system page lists what every file does
+- MICE is written in capitals in docs, config text and voice hints, and a check keeps it so — `docs`
+  - *Problem:* a few docs, voice hints and comments still wrote the brand as Mice.
+  - *Method:* fixed them and added a docs/config sweep to check_rebrand.
+  - *By:* 2026-12-10 09:39 claude - MICE is written in capitals in docs, config text and voice hints, and a check keeps it so
 
 **Fixed**
 
