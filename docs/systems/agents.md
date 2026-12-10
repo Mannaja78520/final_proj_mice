@@ -130,6 +130,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/moe-round2-1202.md`
 - `handoff/tasks/native-axis-1023.md`
 - `handoff/tasks/nong-gemini-audit-1024.md`
+- `handoff/tasks/nong-ota-margin-1210.md`
 - `handoff/tasks/npu-face-moe-1202.md`
 - `handoff/tasks/nuc-no-gpu-1201.md`
 - `handoff/tasks/partner-update-1205.md`
