@@ -16,6 +16,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* on the nong robot every dance file ended at once. The board answered OK but nothing moved.
   - *Method:* the board now reads each step as one item, not as a one-item list (the YAML library dropped lists).
   - *Numbers:* real robot 2026-12-10: wait step ran over 3 s, pose step moved the hand 90.5 to 100, both dances played (bench-check 3.8 s, LhongMarePing 95 s).
+  - *By:* 2026-12-10 16:30 claude - Dance files play on the robot again
 - The network-drop lab test follows the board to its new address — `bench`
   - *Problem:* the test kept calling the old IP after the hotspot came back, and failed a healthy board.
   - *Method:* ask the hub for the board's address again.
