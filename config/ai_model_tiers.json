@@ -34,7 +34,7 @@
       "hard": {
         "model": "gemini-4-neon-medium",
         "effort": "medium",
-        "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
+        "use_for": "design, performance, concurrency, safety"
       },
       "normal": {
         "model": "gemini-4-hydrogen-medium",
@@ -42,6 +42,11 @@
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       }
     },
-    "advisor_tier": "hard"
+    "advisor_tier": "hard",
+    "advisor": {
+      "model": "gemini-4-neon-high",
+      "effort": "high",
+      "use_for": "read-only advisor consulted by simple/normal/hard workers via tools/ai_advisor.py"
+    }
   }
 }

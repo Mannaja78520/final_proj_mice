@@ -45,6 +45,12 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
   align-items:center;justify-content:center;padding:var(--sp-3);
   background:color-mix(in srgb,var(--bg) 80%,transparent)}
 .flash-panel{width:100%;max-width:400px;display:flex;flex-direction:column;gap:var(--sp-3)}
+/* The Stop window: one ticked row per thing that can stop; long lists scroll inside the panel. */
+.stop-list{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:var(--sp-1)}
+.stop-list h3{margin:var(--sp-2) 0 0;font-size:13px;color:var(--mut)}
+.stop-list .checkbox-row{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-1) 0}
+.stop-list .checkbox-row input{width:18px;height:18px;flex:none}
+@media (pointer:coarse){.stop-list .checkbox-row{min-height:44px}}
 /* The shortcut list. A row is a real button so it can be tapped on a phone,
    but it must not look like a form of six primary actions - so it is flat
    until pointed at, and the KEY carries the emphasis, not the row. */
