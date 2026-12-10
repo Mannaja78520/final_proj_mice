@@ -2879,3 +2879,10 @@ Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
 - This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
 Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.
 - After the merge, real PC: ensure failed (install script looked up in ~/.gemini/config); fixed in a second PR. Task reinstalled 15:2x; first run 15:25:41 launched remote-control pid 32104 with 5 established connections.
+
+## 2026-12-10 design-skills trial on the AI work page (claude, cloud container)
+Question: does a design pass (frontend-design principles) make `apps/ai-status` clearly better without making it slower? Setup: shared mice.css/themes.css/mice.js served by a stub server with 4 sample tasks, headless Chromium (Playwright), 1280x800 and 390x844, default (light) and midnight theme.
+- Plugins: the `frontend-design` skill, Design plugin and Playwright plugin were NOT available in this session (only Canva is enabled); the design was done by hand to the same principles, Playwright came from the container.
+- Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
+- Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
+- Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.

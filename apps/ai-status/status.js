@@ -28,6 +28,7 @@ class AiWorkPage {
     const labels = {working: "In progress", done: "Finished", blocked: "Waiting", stale: "No recent update"};
     const styles = {working: "state-ok", done: "state-ok", blocked: "state-warn", stale: "state-stale"};
     const card = this.text("article", "", "card");
+    card.dataset.state = task.state;
     const heading = this.text("div", "", "task-line");
     heading.append(this.text("h2", task.name || "Untitled task"),
                    this.text("span", labels[task.state], styles[task.state]));
