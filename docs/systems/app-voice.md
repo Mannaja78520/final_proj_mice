@@ -214,7 +214,7 @@ model), speech out.
 - `llm/qa_data.json`
 - `llm/test.py` - (no header line - add one)
 - `main_python/voice_helper.py` - The voice helper's process, started by the hub when something needs a voice.  [VoiceHelper]
-- `qc/data/voice_conversation.mjs`
+- `qc/data/voice_conversation.mjs` - (no header line - add one)  [Track, Recorder, Context]
 - `requirements-openvino-export.txt`
 - `requirements-torch-cuda.txt`
 - `tools/ai_latency.py` - How long the local AI takes, in numbers (asked 2026-11-21: "make AI faster").

@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-10
 
+**New**
+
+- Code map tool for other repos — `tooling`
+  - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
+  - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.
+  - *By:* 2026-12-10 08:45 claude - Code map tool for other repos
+
 **Improved**
 
 - Same package versions on every PC; tests never touch real data — `installer`

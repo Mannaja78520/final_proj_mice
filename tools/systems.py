@@ -199,11 +199,11 @@ def _purpose(rel, code):
     parallel PRs conflict) all day; `rg` finds a def in one call.
     """
     ext = rel.rsplit(".", 1)[-1] if "." in rel else ""
-    if ext not in ("py", "js"):
+    if ext not in ("py", "js", "mjs", "jsx", "ts", "tsx"):
         return ""
     try:
         with open(Path(code) / rel, encoding="utf-8", errors="replace") as fh:
-            text = fh.read(6000) if ext == "js" else fh.read()
+            text = fh.read() if ext == "py" else fh.read(6000)
     except OSError:
         return ""
     line = ""
