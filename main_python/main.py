@@ -2659,7 +2659,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                                    "accounts": mine, "me": me,
                                    "max": hub_auth.MAX_USERS})
 
-        if method != "POST":
+        if method != "POST" and not (method == "GET" and path == "/api/recovery/questions"):
             return self.send_err("POST only", 405)
 
         if path in ("/api/users/add", "/api/users/remove"):
