@@ -1,6 +1,6 @@
 # Firmware test cases: ESP32 QEMU sim and fakes
 
-Brainstormed 2026-11-22. SIM = runnable now in QEMU (`*_sim` envs, `qc/lib/qemu_board.py`, `~PIN/~ADC/~PWM?` hooks in `firmware/src/sim/MiceSim.h`) or fake serial / native tests. LAB = needs real hardware or a radio (goes to the lab list). QEMU has no WiFi radio, ESP-NOW, SD, audio, servos or real hall pulses. Code citations were grepped, not exhaustively read. Note: RS485 lines carry no CRC (grep of RS485Bus.cpp found none): integrity is md5 on firmware, base64 validity, and an 8-byte tag on mesh frames.
+Brainstormed 2026-11-22. SIM = runnable now in QEMU (`*_sim` envs, `qc/lib/qemu_board.py`, `~PIN/~ADC/~PWM?` hooks in `firmware/src/sim/MICESim.h`) or fake serial / native tests. LAB = needs real hardware or a radio (goes to the lab list). QEMU has no WiFi radio, ESP-NOW, SD, audio, servos or real hall pulses. Code citations were grepped, not exhaustively read. Note: RS485 lines carry no CRC (grep of RS485Bus.cpp found none): integrity is md5 on firmware, base64 validity, and an 8-byte tag on mesh frames.
 
 | ID | Area | Steps | Expected | SIM/LAB | How to automate |
 |---|---|---|---|---|---|
