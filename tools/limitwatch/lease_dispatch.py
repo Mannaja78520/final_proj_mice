@@ -22,6 +22,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -57,7 +58,8 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
-                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None, pid_alive_fn=None):
+                 popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None, pid_alive_fn=None,
+                 quota_reader=None, failover=None):
         self.registry = registry
         self.pinger = pinger
         self.repo_root = Path(repo_root)
@@ -69,6 +71,9 @@ class LeaseDispatcher:
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
         self.pid_alive_fn = pid_alive_fn or pid_alive
+        self.quota_reader = quota_reader
+        self.failover = failover or FailoverPolicy(registry, state, clock=getattr(pinger, "clock", None))
+        self._procs = {}
         self.state.setdefault("auto_jobs", {})
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
@@ -296,54 +301,134 @@ class LeaseDispatcher:
         tier = (task.f.get("Tier") or "").strip().lower()
         return tier if tier in self.registry.tiers else self.registry.default_tier
 
+    def _is_ready(self, agent_id, now, quotas=None):
+        if not self.pinger.is_available(agent_id, now):
+            return False
+        if self.failover.is_paused(agent_id, now):
+            return False
+        if quotas is not None:
+            q = quotas.get(agent_id)
+            if q and q.is_low(self.registry.min_left_percent, now):
+                return False
+        return True
+
+    def _read_log_tail(self, log_path):
+        if not log_path:
+            return ""
+        try:
+            return Path(log_path).read_text(encoding="utf-8", errors="replace")[-8000:]
+        except OSError:
+            return ""
+
+    def _requeue_task(self, path, agent_id, reason, now):
+        if not path.is_file():
+            return
+        text = path.read_text(encoding="utf-8")
+        task = L.Task(path.stem, text)
+        if self.registry.resolve(task.owner) == agent_id:
+            text = L.release(text, now, done=False)
+        text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", reason)
+        path.write_bytes(text.encode("utf-8"))
+
+    def _dispatch_task(self, path, task, target, tier, now, jobs, counts):
+        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now)
+        if not ok:
+            self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
+            return None
+        prompt = self.registry.prompt(
+            "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+            board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
+            agent=target, head=task.last_commit or "HEAD",
+        )
+        spec = self.registry.get(target) or {}
+        section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
+        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
+        proc = self._launch(target, task.name, prompt, section=section, tier=tier,
+                            tier_model=self.registry.tier_model(target, tier))
+        self._procs[task.name] = proc
+        jobs[task.name] = {"agent": target, "tier": tier, "at": _iso(now),
+                           "pid": getattr(proc, "pid", None), "log": log}
+        counts[target] = counts.get(target, 0) + 1
+        return proc
+
     def running_jobs(self):
         """{agent: count} of auto-dispatched jobs whose process is still alive."""
         jobs = self.state.setdefault("auto_jobs", {})
-        for name, job in list(jobs.items()):
-            if not self.pid_alive_fn(job.get("pid")):
-                jobs.pop(name)
-                self.event("AUTO_DONE %s (%s)" % (name, job.get("agent")))
         counts = {}
-        for job in jobs.values():
-            counts[job["agent"]] = counts.get(job["agent"], 0) + 1
+        for name, job in list(jobs.items()):
+            proc = self._procs.get(name)
+            alive = (proc.poll() is None) if (proc is not None and hasattr(proc, "poll")) else self.pid_alive_fn(job.get("pid"))
+            if alive:
+                counts[job["agent"]] = counts.get(job["agent"], 0) + 1
         return counts
+
+    def check_auto_jobs(self, now=None, quotas=None):
+        """Inspect finished auto jobs: retry transient errors, failover on limit, pause after N failures."""
+        now = now or self.now()
+        jobs = self.state.setdefault("auto_jobs", {})
+        counts = self.running_jobs()
+        actions = []
+        for name, job in list(jobs.items()):
+            proc = self._procs.get(name)
+            rc = None
+            if proc is not None and hasattr(proc, "poll"):
+                rc = proc.poll()
+                alive = rc is None
+            else:
+                alive = self.pid_alive_fn(job.get("pid"))
+            if alive:
+                continue
+            jobs.pop(name, None)
+            self._procs.pop(name, None)
+            agent = job.get("agent", "")
+            tier = job.get("tier") or self.registry.default_tier
+            log_text = self._read_log_tail(job.get("log"))
+            if rc is None:
+                rc = job.get("rc")
+            res = self.failover.record_outcome(
+                agent, name, rc, log_text, now, tier=tier,
+                is_available_fn=lambda a, t: self._is_ready(a, t, quotas) and counts.get(a, 0) < self.registry.max_parallel(a),
+            )
+            if res["action"] == "done":
+                self.event("AUTO_DONE %s (%s)" % (name, agent))
+                continue
+            path = self.tasks_dir / (name + ".md")
+            self._requeue_task(path, agent, res.get("reason") or res["kind"], now)
+            nxt = res.get("next_agent")
+            if res["action"] in ("retry", "failover") and nxt and path.is_file():
+                task = L.Task(name, path.read_text(encoding="utf-8"))
+                if not self.is_done(task) and self._dispatch_task(path, task, nxt, tier, now, jobs, counts):
+                    tag = "AUTO_RETRY" if res["action"] == "retry" else "AUTO_FAILOVER"
+                    self.event("%s %s: %s -> %s (%s)" % (tag, name, agent, nxt, res.get("reason", "")))
+                    actions.append((res["action"], name, nxt, tier))
+                    continue
+            self.event("AUTO_REQUEUE %s: %s (%s)" % (name, agent, res.get("reason", res["kind"])))
+            actions.append(("requeue", name, agent, tier))
+        return actions
 
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch or not self.tasks_dir.exists():
             return []
         now = now or self.now()
+        quotas = self.quota_reader.read_all(now) if self.quota_reader else None
+        actions = self.check_auto_jobs(now, quotas=quotas)
         counts = self.running_jobs()
         jobs = self.state["auto_jobs"]
-        actions = []
         for path in sorted(self.tasks_dir.glob("*.md")):
             task = L.Task(path.stem, path.read_text(encoding="utf-8"))
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if task.name in jobs or task.live(now) or self.is_done(task):
                 continue
+            tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)
-            order = ([owner] if owner else []) + self.registry.fallback_candidates(exclude=[owner] if owner else ())
-            free = [a for a in order if self.pinger.is_available(a, now)
+            order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
+            free = [a for a in order if self._is_ready(a, now, quotas)
                     and counts.get(a, 0) < self.registry.max_parallel(a)]
             if not free:
                 continue
             target = free[0]
-            ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now)
-            if not ok:
-                self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
-                continue
-            tier = self.task_tier(task)
-            prompt = self.registry.prompt(
-                "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
-                board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
-                agent=target, head=task.last_commit or "HEAD",
-            )
-            spec = self.registry.get(target) or {}
-            section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
-            proc = self._launch(target, task.name, prompt, section=section, tier=tier,
-                                tier_model=self.registry.tier_model(target, tier))
-            jobs[task.name] = {"agent": target, "tier": tier, "at": _iso(now), "pid": getattr(proc, "pid", None)}
-            counts[target] = counts.get(target, 0) + 1
-            actions.append(("auto_dispatch", task.name, target, tier))
-            self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
+            if self._dispatch_task(path, task, target, tier, now, jobs, counts):
+                actions.append(("auto_dispatch", task.name, target, tier))
+                self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
         return actions

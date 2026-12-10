@@ -155,6 +155,10 @@ def cmd_run(args):
                 w.event("ERROR %r" % e)
                 w.save()
             pidf.touch()
+            if control(w.cfg).get("auto_stop_when_idle", True) and w.providers and not w.has_active_work():
+                w.event("WATCHER AUTO-STOP: no live lease, no queued task, no running job")
+                w.save()
+                break
             nap(w, stop)
     finally:
         pidf.unlink(missing_ok=True)
@@ -193,6 +197,25 @@ def cmd_start(args):
         time.sleep(0.1)
     say(args, w.cfg, "stuck")
     return 1
+
+
+def ensure_running(root=None, cfg_path=None, out_dir=None, start_fn=None):
+    """Ensure the watcher is running (idempotent, config switch `control.auto_start`)."""
+    root_p = Path(root) if root else LAYOUT.work
+    cpath = Path(cfg_path) if cfg_path else (root_p / "config" / "ai_watch.json")
+    if not cpath.is_file():
+        return False
+    cfg = load_cfg(cpath)
+    if not control(cfg).get("auto_start", True):
+        return False
+    out = Path(out_dir) if out_dir else (root_p / "_out" / "ai_watch")
+    w = Watcher(cfg, out, root_p, agents_cfg=load_agents_cfg(cfg))
+    if watcher_pid(w):
+        return True
+    args = argparse.Namespace(config=str(cpath), out=str(out), popup=False)
+    if start_fn is not None:
+        return bool(start_fn(args))
+    return cmd_start(args) == 0
 
 
 def cmd_stop(args):

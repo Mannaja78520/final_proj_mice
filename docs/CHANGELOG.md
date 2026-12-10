@@ -31,6 +31,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* friends' apps have no file index, so an AI reads the whole tree.
   - *Method:* tools/code_map_for.py writes one CODE_MAP.md per repo with a one-line purpose per file.
   - *By:* 2026-12-10 08:45 claude - Code map tool for other repos
+- AI quota on board, auto failover, yield, and watcher auto start/stop — `tools`
+  - *Problem:* The live board did not show remaining AI quota/resets, dispatch did not skip low-quota or repeatedly failing AIs, and ai_watch required manual start/stop.
+  - *Method:* Added config-driven read-only quota readers (`tools/limitwatch/quota.py`), failover/cooldown policy (`tools/limitwatch/failover.py`), `handoff.py yield` + queued board section, tier preference order, and watcher auto start/stop (`ai_watch.ensure_running` + idle auto-stop).
+  - *By:* 2026-12-10 23:16 gemini - AI quota on board, auto failover, yield, and watcher auto start/stop
 
 **Improved**
 

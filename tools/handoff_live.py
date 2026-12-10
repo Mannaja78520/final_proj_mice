@@ -21,7 +21,9 @@ import sys
 import handoff_lease as L
 import registry
 from limitwatch.agents import AgentRegistry
+from limitwatch.failover import FailoverPolicy
 from limitwatch.pinger import AgentPinger
+from limitwatch.quota import QuotaReader
 
 CONFIG = "config/board_repos.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
@@ -323,8 +325,22 @@ def ai_limit_reason(state, agent_id, now):
     return "unavailable"
 
 
-def ai_statuses(root, now):
-    """One line per configured AI from the watcher's saved state (read-only, no ping, no network)."""
+def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
+    """Empty string when `agent_id` can take work now, else a plain reason why it is skipped."""
+    if failover and failover.is_paused(agent_id, now):
+        until = failover.pause_until(agent_id, now)
+        why = failover.pause_reason(agent_id)
+        return "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
+    if pinger and not pinger.is_available(agent_id, now):
+        return ai_limit_reason(state, agent_id, now)
+    if quota and quota.is_low(reg.min_left_percent, now):
+        left = quota.min_left_percent(now)
+        return "quota low (%d%% < %d%%)" % (round(left), int(reg.min_left_percent))
+    return ""
+
+
+def ai_statuses(root, now, quota_reader=None):
+    """One line per configured AI: state + read-only quota (percent left, local reset, age)."""
     cfg_path = agents_config_path(root)
     if not cfg_path.is_file():
         return []
@@ -333,15 +349,26 @@ def ai_statuses(root, now):
     avail = state.get("availability") or {}
     limited = state.get("limited") or {}
     pinger = AgentPinger(reg, None, root, state, now=lambda: now)
-    lines = []
+    failover = FailoverPolicy(reg, state)
+    qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
+    lines, extras = [], []
     for aid in reg.ids():
-        if aid not in avail and aid not in limited:
-            lines.append("%s | unknown" % aid)
+        if failover.is_paused(aid, now):
+            until = failover.pause_until(aid, now)
+            why = failover.pause_reason(aid)
+            base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
+        elif aid not in avail and aid not in limited:
+            base = "unknown"
         elif pinger.is_available(aid, now):
-            lines.append("%s | free" % aid)
+            base = "free"
         else:
-            lines.append("%s | %s" % (aid, ai_limit_reason(state, aid, now)))
-    return lines
+            base = ai_limit_reason(state, aid, now)
+        q = qreader.read(aid, now) if qreader else None
+        qtext = q.format_summary(now, reg.min_left_percent) if q else "quota unknown"
+        lines.append("%s | %s | %s" % (aid, base, qtext))
+        if q:
+            extras.extend(q.format_extra_pools(now))
+    return lines + extras
 
 
 def collect(root, now):
@@ -379,7 +406,7 @@ def _ci_text(state, names):
 
 def render(data, show_all=False):
     now, repos = data["now"], data["repos"]
-    problems, working, prs, summary, idle = [], [], [], [], []
+    problems, working, queued, prs, summary, idle = [], [], [], [], [], []
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
     for name, copies in sorted(data["copies"].items()):
@@ -395,6 +422,11 @@ def render(data, show_all=False):
         end = task.lease_end()
         if live:
             working.append(row)
+        elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
+            tier = task.f.get("Tier", "").strip() or "simple"
+            reason = task.f.get("Queue-reason", "").strip() or "queued"
+            queued.append("%s | tier %s | reason: %s | %s | on %s" % (
+                name, tier, reason, L.next_step(task.text), copy["source"]))
         elif task.lost(now) and (now - end.astimezone()).days < RECENT_DAYS:
             problems.append("STALE lease, task %s: %s stopped, lease ended %s" % (name, task.owner, task.f.get("Lease-until")))
         else:
@@ -449,6 +481,7 @@ def render(data, show_all=False):
     if data["github_error"]:
         out.append("WARNING GitHub not read (%s): do NOT report any PR or CI status" % data["github_error"])
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
+                        ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):
         out.append("\n== %s (%d)" % (title, len(rows)))
         out += rows or ["none"]
