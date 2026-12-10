@@ -4,7 +4,7 @@ Owner: claude-dispatch (dispatches Gemini, light tier)
 Queue: manual. Tier: simple.
 
 ## Doing now
-Step 7: Running `python qc/run_qc.py --changed --quiet`.
+Step 8: Pushing branch `claude/gemini-lang-parity-1210` and opening draft PR.
 
 ## Task
 1. Run `python tools/lang.py list`. Find every app (not shared, not Photobooth) with missing texts in th/en/zh/ja.
@@ -22,7 +22,7 @@ Read `AI_RULES.md` first. Update `## Doing now` before each step and push a WIP 
 ## Done
 - [x] Gaps filled (drafts listed: `apps/all-jao/lang/ja.json`, `apps/all-jao/lang/zh.json`)
 - [x] Changelog entry
-- [ ] Scoped QC green
+- [x] Scoped QC green
 - [ ] PR opened
 
 ## Next
