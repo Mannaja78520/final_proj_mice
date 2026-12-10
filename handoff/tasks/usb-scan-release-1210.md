@@ -1,10 +1,10 @@
 # Release non-MICE and errored serial ports after USB scan
 
-Owner: codex:prclean1210
+Owner:
 Conversation: prclean1210
-Lease-until: 2026-12-10 23:47 +0700
+Lease-until:
 Status: doing
-Updated: 2026-12-10 23:02 +0700
+Updated: 2026-12-10 23:04 +0700
 Branch: gemini/usb-scan-release-1210
 Last commit: this checkpoint
 Plan: -
