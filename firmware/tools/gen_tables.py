@@ -746,6 +746,12 @@ def gen_webui(out, types):
 WEB_ASSET = '#ifndef WEB_ASSET\n#define WEB_ASSET __attribute__((weak))\n#endif\n'
 
 
+def _minify_css(text):
+    """Strip CSS comments and blank/leading whitespace so PROGMEM fits OTA margin."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
 def gen_micecss(out):
     """The shared stylesheet, as a PROGMEM string the board can serve.
 
@@ -762,6 +768,7 @@ def gen_micecss(out):
         if f.is_file():
             css += ("/* ---- %s ---- */" + chr(10) + "%s" + chr(10)) % (
                 f.name, f.read_text(encoding="utf-8"))
+    css = _minify_css(css)
     if ")rawliteral" in css:            # would close the C++ raw string early
         raise SystemExit("the stylesheet contains )rawliteral, which cannot be embedded")
     text = (BANNER % ("../" + MICE_CSS.name)
