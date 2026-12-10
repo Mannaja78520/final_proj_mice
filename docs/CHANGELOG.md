@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-11
 
+**New**
+
+- Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
+  - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
+  - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
+  - *By:* 2026-12-11 00:38 gemini - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary
+
 **Fixed**
 
 - Watcher skips merged or held tasks and records baseline on first start — `tooling`
