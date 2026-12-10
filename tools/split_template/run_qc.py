@@ -1,7 +1,6 @@
 """This repo's own QC (small on purpose): `python qc/run_qc.py`. Exit 1 = something failed.
 
-Checks: mice-app.json is valid; the core lock names a commit; every lang pack parses with the same
-keys as th; Help has the 4 languages; no secrets/emails; generated rule files match RULES source;
+Checks: mice-app.json is valid; the core lock names a commit; every lang pack parses with a strings table; Help has the 4 languages; no secrets/emails; generated rule files match RULES source;
 CODE_MAP.md lists every code file. App-specific checks go in qc/checks/check_*.py (run() -> list of errors).
 """
 import importlib.util
@@ -32,15 +31,13 @@ def lock():
 
 
 def lang():
-    errs, base = [], None
+    """Every pack parses and has a strings table. Keys differ per pack on purpose (th keys are the
+    English page texts, en keys the Thai ones: docs/LANGUAGES.md), so only the shape is held."""
+    errs = []
     for code in LANGS:
         f = ROOT / "lang" / (code + ".json")
-        if not f.exists():
-            continue
-        s = json.loads(f.read_text(encoding="utf-8")).get("strings", {})
-        base = set(s) if base is None else base
-        if set(s) != base:
-            errs.append("lang/%s.json keys differ from the first pack" % code)
+        if f.exists() and not isinstance(json.loads(f.read_text(encoding="utf-8")).get("strings"), dict):
+            errs.append("lang/%s.json needs a strings table" % code)
     return errs
 
 

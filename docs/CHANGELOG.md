@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Publish split apps as private repos — `tools`
+  - *Problem:* split app trees had no way to become real repos from a PC.
+  - *Method:* `tools/publish_split.py [--apply]` builds each tree, creates the private repo with `gh` and pushes; dry run by default. The generated repo QC no longer demands equal lang keys (keys differ per pack by design).
+  - *By:* 2026-12-10 12:51 claude - Publish split apps as private repos
 - Apps can be split into their own repos — `tools`
   - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
   - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
