@@ -5,6 +5,7 @@ restart the user's first message means "continue" and the AI runs it again; noth
 "Stop PC Assistant" must hold. Everything here uses a throwaway task name, a throwaway root and a harmless script.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,7 +28,7 @@ def run(t):
     dummy.write_text("Set-Content -Path '%s' -Value ok" % str(box / "ran.txt").replace("'", "''"), encoding="utf-8")
     name = "MiceEnsureQC%d" % os.getpid()
     py = [sys.executable, str(F.CODE / "tools" / "pc_assistant_ensure.py"), "--root", str(root),
-          "--task-name", name, "--script", str(dummy)]
+          "--task-name", name, "--script", str(dummy), "--home", str(F.CODE)]
 
     def ensure(*extra):
         r = subprocess.run(py + list(extra), capture_output=True, text=True, timeout=120)
@@ -53,6 +54,23 @@ def run(t):
         t.ok(rc == 0 and "already on" in out, "the second run changes nothing: idempotent", out)
         rc, out = ensure("--status")
         t.ok("on" in out and "off" not in out, "status says on", out)
+
+        # installed from a worktree that was later removed: the task fails every run, so "already on" was a lie
+        gone = box / "worktree"
+        (gone / "tools").mkdir(parents=True)
+        (gone / "config").mkdir()
+        for rel in ("tools/rc_watchdog_install.ps1", "tools/rc_watchdog.ps1", "config/rc_watchdog.json"):
+            shutil.copy2(F.CODE / rel, gone / rel)
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                        str(gone / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name,
+                        "-Script", str(dummy)], capture_output=True, text=True, timeout=90)
+        shutil.rmtree(gone)
+        rc, out = ensure("--status")
+        t.ok("broken" in out, "status says broken when the task's folder is gone", out)
+        rc, out = ensure()
+        t.ok(rc == 0 and "Repaired" in out, "the next run installs it again from the main folder", out)
+        rc, out = ensure()
+        t.ok("already on" in out, "and after the repair it is simply on", out)
 
         # the user pressed Stop: no AI may turn it on again
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(uninst),

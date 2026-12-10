@@ -249,7 +249,6 @@
   "fastest speed between sequences, degrees per second": "ความเร็วสูงสุดระหว่างลำดับ องศาต่อวินาที",
   "Pick a saved YAML: its moves open in the timeline, ready to edit.": "เลือก YAML ที่บันทึกไว้: ท่าของมันจะเปิดในไทม์ไลน์พร้อมแก้ไข",
   "which CAD model file": "ไฟล์โมเดล CAD ไหน",
-  "all move": "ขยับทั้งหมด",
   "move the selected keyframe one place later": "เลื่อนคีย์เฟรมที่เลือกไปหลังหนึ่งตำแหน่ง",
   "The arm moves as you press, and the robot remembers this by itself. It only shifts where that joint sits — every pose and sequence you have saved keeps working.": "แขนขยับตามที่กด และหุ่นจำค่านี้เอง เป็นแค่การเลื่อนตำแหน่งที่ข้อต่อนั้นอยู่ ทุกท่าและลำดับที่คุณบันทึกไว้ยังใช้ได้",
   "(instead of placing every STL by hand)": "(แทนการวาง STL ทีละชิ้นด้วยมือ)",
