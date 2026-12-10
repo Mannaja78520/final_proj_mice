@@ -285,7 +285,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         class FakeQR:
             def read(self, aid, when=None):
                 left = 2 if aid == "codex" else 80
-                return AgentQuota(aid, "ok", [QuotaBucket("5h", left, now + dt.timedelta(hours=1))], observed_at=now)
+                real = when or dt.datetime.now().astimezone()   # send reads the real clock: a fixed reset time expired the day after it was written
+                return AgentQuota(aid, "ok", [QuotaBucket("5h", left, real + dt.timedelta(hours=1))], observed_at=real)
 
         ais = HL.ai_statuses(repo, now, quota_reader=FakeQR())
         t.ok(any("gemini | paused until" in line and "3 failures in a row" in line for line in ais),
