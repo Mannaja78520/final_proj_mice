@@ -1,10 +1,10 @@
 # Live status board: one truth for all AIs (git + leases + GitHub CI)
 
-Owner: claude:livebd-1210
-Conversation: project thread: finish my final project
-Lease-until: 2026-12-10 23:40 +0700
+Owner: gemini:ai-watch
+Conversation: agy dispatch
+Lease-until: 2026-12-11 01:45 +0700
 Status: doing
-Updated: 2026-12-10 23:05 +0700
+Updated: 2026-12-11 01:00 +0700
 Branch: claude/live-board-1210
 Last commit: this checkpoint
 Plan: -
