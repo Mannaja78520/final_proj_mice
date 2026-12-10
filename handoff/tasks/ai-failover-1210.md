@@ -34,7 +34,7 @@ when everything is done; with no AI work it stays off.
 Do not edit rule files (CLAUDE.md, AGENTS.md, GEMINI.md, docs/ai_rules, tools/ai_brief.txt). Commit on this branch; do not push.
 
 ## Doing now
-Committed on `claude/ai-failover-1210` (not pushed, per task instruction). Ready for review/push.
+Round 2 complete and committed on `claude/ai-failover-1210` (not pushed, per task instruction).
 
 ## Done
 - `tools/limitwatch/quota.py`: config-driven read-only quota readers (`agy_usage` JSON/TSV + Antigravity 3p pool, `codex_rollout` skipping null `premium` records, `statusline_json` optional/unknown).
@@ -43,6 +43,7 @@ Committed on `claude/ai-failover-1210` (not pushed, per task instruction). Ready
 - `tools/handoff_live.py` & `tools/handoff.py`: board AI lines show percent left, local reset time, source age, paused cooldown, and Antigravity 3p pool; `handoff.py yield` + `== QUEUED` section with reason; `send` skips limited/paused/low-quota AIs and uses `tier_prefer`; `claim|send|queue|yield` ensure watcher running.
 - `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/watcher.py`, `tools/ai_watch.py`, `config/ai_watch.json`: failover & quota gating in `auto_dispatch`, idempotent `ensure_running` (`control.auto_start`), idle auto-stop (`Watcher.has_active_work`, `control.auto_stop_when_idle`).
 - `qc/checks/check_ai_failover.py` + sabotage proof (`3 of 3 sabotages were caught`) + `qc/checks/check_handoff_live.py` (isolated `send_cmd` from host `~/.codex` quota) + `docs/systems.json` / `docs/systems/` + changelog (`docs/changelog/entries/2026-12-10-ai-failover-1210.md`).
+- Round 2: `tools/limitwatch/worktrees.py` (one-watcher-per-repo main worktree anchor, `list_worktrees`, `ensure_worktree`, `is_protected_branch`), updated `tools/ai_watch.py`, `tools/handoff_live.py`, `tools/limitwatch/lease_dispatch.py`, `tools/limitwatch/watcher.py`, `qc/checks/check_ai_failover.py` (fake-only end-to-end worktree tests + `3 of 3 sabotages were caught`), `docs/systems/`, and changelog (`docs/changelog/entries/2026-12-10-ai-failover-worktree-1210.md`).
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -62,7 +63,15 @@ Committed on `claude/ai-failover-1210` (not pushed, per task instruction). Ready
 | `docs/systems.json` | register `check_ai_failover` under `ai-watch` and `agents` | committed | `check_systems` PASS (237/237) | pending |
 | `docs/systems/agents.md`, `ai-watch.md`, `qc.md`, `studio.md` | rebuilt via `tools/systems.py build` | committed | `check_systems` PASS (237/237) | pending |
 | `docs/changelog/entries/2026-12-10-ai-failover-1210.md`, `docs/CHANGELOG.md` | changelog entry + build | committed | `check_changelog` PASS (237/237) | pending |
-| `handoff/tasks/ai-failover-1210.md` | task progress and file status | committed | - | pending |
+| `handoff/tasks/ai-failover-1210.md` | task progress and file status (Rounds 1-2) | committed | - | pending |
+| `tools/limitwatch/worktrees.py` | git worktree helpers (`main_worktree`, `list_worktrees`, `ensure_worktree`, `is_protected_branch`) | committed | `check_ai_failover` + sabotage (3/3) PASS | pending |
+| `tools/ai_watch.py` | Round 2: anchor `make`, `ensure_running`, `cmd_start`, `refresh_board` at main worktree | committed | `check_ai_failover` + `check_ai_watch` PASS | pending |
+| `tools/handoff_live.py` | Round 2: reuse `list_worktrees`/`main_worktree`; include queued & recently-lapsed checkout copies with branch/worktree | committed | `check_ai_failover` + `check_handoff_live` PASS | pending |
+| `tools/limitwatch/lease_dispatch.py` | Round 2: discover tasks across all branches/worktrees via `task_copies`; run jobs in branch worktree (create if missing), refuse `main` | committed | `check_ai_failover` + `check_ai_watch_lease` + `check_auto_dispatch` + `check_fresh_resume` + sabotage PASS | pending |
+| `tools/limitwatch/watcher.py` | Round 2: `has_active_work` discovers tasks across all branches/worktrees | committed | `check_ai_failover` + `check_ai_watch` PASS | pending |
+| `qc/checks/check_ai_failover.py` | Round 2: fake-only end-to-end worktree test (`_check_worktree_end_to_end`) | committed | PASS (170/170 scoped, 3/3 sabotage) | pending |
+| `docs/systems/ai-watch.md`, `docs/systems/motion-smooth.md` | rebuilt via `tools/systems.py build` | committed | `check_systems` PASS (68/68) | pending |
+| `docs/changelog/entries/2026-12-10-ai-failover-worktree-1210.md`, `docs/CHANGELOG.md` | Round 2 changelog entry + build | committed | `check_changelog` PASS (68/68) | pending |
 
 ## Next
 1. Push `claude/ai-failover-1210` and open PR when ready (task asked not to push).

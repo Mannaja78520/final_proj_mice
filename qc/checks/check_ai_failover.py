@@ -26,7 +26,7 @@ UTC = dt.timezone.utc
 
 BASE_TASK = (
     "# demo\n\nOwner: {owner}\nConversation: \nLease-until: {lease}\nStatus: {status}\n"
-    "Queue: {queue}\nTier: {tier}\nUpdated: {updated}\nBranch: main\nLast commit: aaaa1111\n\n"
+    "Queue: {queue}\nTier: {tier}\nUpdated: {updated}\nBranch: claude/demo\nLast commit: aaaa1111\n\n"
     "## Next\n1. finish work\n"
 )
 
@@ -71,6 +71,7 @@ def run(t):
     _check_old_tasks_stay_asleep(t, LeaseDispatcher, AgentRegistry, L, cfg, now)
     _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, AgentQuota, QuotaBucket, now)
     _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now)
+    _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now)
 
 
 def _check_quota_readers(t, reg, QuotaReader, now):
@@ -386,3 +387,161 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
             ai_watch.make = old_make
             ai_watch.refresh_board = old_refresh
             ai_watch.nap = old_nap
+
+
+def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now):
+    """Round 2: one watcher per repo in main worktree, cross-branch/worktree discovery, per-branch worktree exec, never main."""
+    from limitwatch.worktrees import main_worktree, worktree_for_branch
+
+    tmp = Path(tempfile.mkdtemp(prefix="qc_wt_e2e_"))
+    origin = tmp / "origin.git"
+    main_repo = tmp / "main_repo"
+    wt_a = tmp / "wt_task_a"
+    try:
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
+        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True)
+        _git(main_repo, "config", "user.email", "qc@example.com")
+        _git(main_repo, "config", "user.name", "QC")
+        _git(main_repo, "checkout", "-b", "main")
+        (main_repo / "handoff" / "tasks").mkdir(parents=True)
+        (main_repo / "config").mkdir(parents=True)
+        shutil.copyfile(F.CODE / "config" / "ai_agents.json", main_repo / "config" / "ai_agents.json")
+        shutil.copyfile(F.CODE / "config" / "ai_watch.json", main_repo / "config" / "ai_watch.json")
+        # Task with Branch: main — watcher must refuse to run any job on main
+        (main_repo / "handoff" / "tasks" / "task-main.md").write_text(
+            BASE_TASK.replace("Branch: claude/demo", "Branch: main").format(
+                owner="", lease="", status="doing", queue="auto", tier="simple", updated=L.stamp(now)),
+            encoding="utf-8",
+        )
+        _git(main_repo, "add", ".")
+        _git(main_repo, "commit", "-m", "init main")
+        _git(main_repo, "push", "-u", "origin", "main")
+        main_head_before = _git(main_repo, "rev-parse", "HEAD")
+
+        # Branch claude/task-b (queued, pushed to origin, NO worktree exists)
+        _git(main_repo, "checkout", "-b", "claude/task-b")
+        (main_repo / "handoff" / "tasks" / "task-b.md").write_text(
+            BASE_TASK.replace("Branch: claude/demo", "Branch: claude/task-b").format(
+                owner="", lease="", status="doing", queue="auto", tier="normal", updated=L.stamp(now)),
+            encoding="utf-8",
+        )
+        _git(main_repo, "add", "handoff/tasks/task-b.md")
+        _git(main_repo, "commit", "-m", "queue task-b")
+        _git(main_repo, "push", "-u", "origin", "claude/task-b")
+
+        # Branch claude/task-lapsed (just-lapsed codex lease, pushed to origin, NO worktree exists)
+        _git(main_repo, "checkout", "main")
+        _git(main_repo, "checkout", "-b", "claude/task-lapsed")
+        (main_repo / "handoff" / "tasks" / "task-lapsed.md").write_text(
+            BASE_TASK.replace("Branch: claude/demo", "Branch: claude/task-lapsed").format(
+                owner="codex:1", lease=L.stamp(now - dt.timedelta(hours=1)), status="doing",
+                queue="", tier="normal", updated=L.stamp(now - dt.timedelta(hours=2))),
+            encoding="utf-8",
+        )
+        _git(main_repo, "add", "handoff/tasks/task-lapsed.md")
+        _git(main_repo, "commit", "-m", "lapsed task")
+        _git(main_repo, "push", "-u", "origin", "claude/task-lapsed")
+
+        # Branch claude/task-a with an existing linked worktree wt_a (uncommitted queued task)
+        _git(main_repo, "checkout", "main")
+        _git(main_repo, "branch", "claude/task-a")
+        _git(main_repo, "push", "-u", "origin", "claude/task-a")
+        _git(main_repo, "worktree", "add", str(wt_a), "claude/task-a")
+        (wt_a / "handoff" / "tasks" / "task-a.md").write_text(
+            BASE_TASK.replace("Branch: claude/demo", "Branch: claude/task-a").format(
+                owner="", lease="", status="doing", queue="auto", tier="simple", updated=L.stamp(now)),
+            encoding="utf-8",
+        )
+
+        # 1. One watcher per repo: ensure_running from wt_a targets main_repo/_out/ai_watch
+        t.eq(main_worktree(wt_a), main_repo.resolve(), "main_worktree resolves linked worktree to main repo")
+        starts = []
+        t.eq(ai_watch.ensure_running(root=wt_a, start_fn=lambda a: starts.append(a) or True),
+             True, "ensure_running from linked worktree starts watcher")
+        expected_out = (main_repo / "_out" / "ai_watch").resolve()
+        t.eq(Path(starts[0].out).resolve(), expected_out,
+             "watcher out/pid/state live under main worktree even when started from linked worktree")
+        expected_out.mkdir(parents=True, exist_ok=True)
+        (expected_out / "watcher.pid").write_text(str(os.getpid()), encoding="utf-8")
+        (expected_out / "state.json").write_text(json.dumps({"marker": "main-watcher"}), encoding="utf-8")
+        t.eq(ai_watch.ensure_running(root=main_repo, start_fn=lambda a: starts.append(a) or True),
+             True, "ensure_running from main sees watcher started by linked worktree")
+        t.eq(len(starts), 1, "only one watcher per repository across all worktrees")
+        t.eq(HL.load_watch_state(wt_a).get("marker"), "main-watcher",
+             "linked worktree reads watcher state from main worktree")
+
+        # 2 & 3. Watcher/dispatcher sees tasks across all branches & worktrees, runs each in its branch worktree, never main
+        state = {
+            "availability": {
+                "codex": {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=3)).astimezone(UTC).isoformat()},
+                "claude": {"status": "available", "unavailable_until": None},
+                "gemini": {"status": "available", "unavailable_until": None},
+            },
+            "limited": {},
+            "auto_jobs": {},
+            "reassigned": {},
+            "status_asked": {},
+            "failover": {},
+        }
+        reg = AgentRegistry(dict(cfg, agents={
+            k: dict(v, max_parallel=3) for k, v in cfg["agents"].items()
+        }))
+        pinger = AgentPinger(reg, ResetClock({}), main_repo, state, now=lambda: now)
+        launched = []
+        events = []
+
+        def fake_popen(argv, **kw):
+            p = FakeProc(alive=True)
+            launched.append({"argv": list(argv), "cwd": kw.get("cwd", ""), "proc": p})
+            return p
+
+        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now,
+                               popen_fn=fake_popen, event_fn=events.append,
+                               pid_alive_fn=lambda pid: any(x["proc"].pid == pid and x["proc"]._alive for x in launched))
+        t.eq(disp.repo_root.resolve(), main_repo.resolve(),
+             "LeaseDispatcher anchors repo_root at main worktree even when constructed from linked worktree")
+
+        wcfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+        wcfg["providers"] = {"codex": {"auto_resume": False, "sources": [], "limit_patterns": [], "long_patterns": []}}
+        w = Watcher(wcfg, expected_out, main_repo, now=lambda: now, home=str(tmp), dispatcher=disp)
+        t.eq(w.has_active_work(now), True, "watcher sees queued work on other branches/worktrees")
+
+        # tick() catches just-lapsed task-lapsed on claude/task-lapsed and creates a worktree for it
+        tick_acts = disp.tick(now)
+        t.ok(("reassign", "task-lapsed") in tick_acts,
+             "watcher sees and reassigns just-lapsed task from branch without existing worktree", str(tick_acts))
+        wt_lapsed = worktree_for_branch(main_repo, "claude/task-lapsed")
+        t.ok(wt_lapsed is not None and wt_lapsed.resolve() != main_repo.resolve(),
+             "created dedicated worktree for just-lapsed task branch", str(wt_lapsed))
+        t.eq(Path(launched[-1]["cwd"]).resolve(), wt_lapsed.resolve(),
+             "reassigned job runs inside its branch worktree")
+
+        # auto_dispatch() runs task-a in existing wt_a, creates worktree for task-b, and refuses task-main
+        auto_acts = disp.auto_dispatch(now)
+        names = [a[1] for a in auto_acts]
+        t.ok("task-a" in names and "task-b" in names and "task-main" not in names,
+             "auto_dispatch runs queued tasks from worktree and branch, refuses main", str(auto_acts))
+        t.ok(any("SKIP_MAIN task-main" in e for e in events),
+             "refusal to run on main is logged as SKIP_MAIN", str(events))
+
+        wt_b = worktree_for_branch(main_repo, "claude/task-b")
+        t.ok(wt_b is not None and wt_b.resolve() != main_repo.resolve(),
+             "created dedicated worktree for queued branch task-b", str(wt_b))
+        t.eq(Path(state["auto_jobs"]["task-a"]["cwd"]).resolve(), wt_a.resolve(),
+             "task-a runs in its existing worktree")
+        t.eq(Path(state["auto_jobs"]["task-b"]["cwd"]).resolve(), wt_b.resolve(),
+             "task-b runs in its newly created worktree")
+        t.ok(all(Path(j["cwd"]).resolve() != main_repo.resolve() for j in launched),
+             "no job ever ran in the main worktree", str([j["cwd"] for j in launched]))
+        t.eq(_git(main_repo, "rev-parse", "HEAD"), main_head_before,
+             "main branch received zero commits from watcher claims")
+        t.ok(all(Path(j["log"]).resolve().parent == (main_repo / ".local" / "ai_watch").resolve()
+                 for j in state["auto_jobs"].values()),
+             "job logs stay under the main worktree")
+    finally:
+        # Remove linked worktrees before rmtree so Windows git handles release cleanly
+        try:
+            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True)
+        except Exception:
+            pass
+        shutil.rmtree(tmp, ignore_errors=True)

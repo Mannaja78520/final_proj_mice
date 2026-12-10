@@ -115,27 +115,49 @@ class Watcher:
         return s
 
     def has_active_work(self, now=None):
-        """True when there is a live lease, a queued task, or a pending/running job."""
+        """True when there is a live lease, a queued task, or a pending/running job on any branch/worktree."""
         now = now or self.now()
         if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
             return True
         if self.dispatcher and self.dispatcher.running_jobs():
             return True
-        tasks_dir = Path(self.repo_root) / "handoff" / "tasks"
-        if tasks_dir.is_dir():
-            import handoff_lease as L
-            for path in sorted(tasks_dir.glob("*.md")):
-                try:
-                    task = L.Task(path.stem, path.read_text(encoding="utf-8"))
-                except OSError:
-                    continue
-                if self.dispatcher and self.dispatcher.is_done(task):
-                    continue
-                if task.status == "done" and not self.dispatcher:
-                    continue
-                if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
-                    return True
+        if self.dispatcher:
+            entries = self.dispatcher.discover_tasks(now)
+        else:
+            entries = self._discover_local_tasks(now)
+        for _, task, _ in entries:
+            if self.dispatcher and self.dispatcher.is_done(task):
+                continue
+            if task.status == "done" and not self.dispatcher:
+                continue
+            if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
+                return True
         return False
+
+    def _discover_local_tasks(self, now):
+        import handoff_lease as L
+        from .worktrees import is_git_repo
+        root = Path(self.repo_root)
+        if is_git_repo(root):
+            import handoff_live as HL
+            out = []
+            for name, copies in sorted(HL.task_copies(root, now, HL.refs(root, now)).items()):
+                live = HL.live_copies(name, copies, now)
+                copy = list(live.values())[-1] if live else HL.newest(copies)
+                out.append((name, L.Task(name, copy["text"]), copy))
+            return out
+        tasks_dir = root / "handoff" / "tasks"
+        if not tasks_dir.is_dir():
+            return []
+        out = []
+        for path in sorted(tasks_dir.glob("*.md")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            task = L.Task(path.stem, text)
+            out.append((path.stem, task, {"text": text, "source": "local", "branch": task.branch}))
+        return out
 
     # ---- one pass --------------------------------------------------------------
     def tick(self):

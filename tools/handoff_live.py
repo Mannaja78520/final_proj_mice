@@ -24,6 +24,7 @@ from limitwatch.agents import AgentRegistry
 from limitwatch.failover import FailoverPolicy
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
+from limitwatch.worktrees import list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
@@ -222,10 +223,10 @@ def task_copies(root, now, branches):
     for spec, task, source, branch, when in wanted:
         if spec in texts and not (task in gone and gone[task] >= when):
             copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
-    # Checkouts: a lease claimed but not committed or pushed yet is only visible here.
-    _, out, _ = run(["git", "worktree", "list", "--porcelain"], root)
-    trees = [pathlib.Path(l[len("worktree "):]) for l in out.splitlines() if l.startswith("worktree ")] or [root]
-    for tree in trees:
+    # Checkouts: a lease claimed, yielded, queued, or just lapsed but not committed yet is only visible here.
+    wts = list_worktrees(root) or [{"path": root, "branch": ""}]
+    for wt in wts:
+        tree, wt_branch = wt["path"], wt.get("branch", "")
         for f in (tree / "handoff" / "tasks").glob("*.md"):
             try:
                 if now.timestamp() - f.stat().st_mtime > 86400:
@@ -234,8 +235,18 @@ def task_copies(root, now, branches):
             except OSError:
                 continue
             mine = tree.resolve() == root.resolve()
-            if mine or L.Task(f.stem, text).live(now):
-                copies.setdefault(f.stem, []).append({"text": text, "source": "checkout " + tree.name, "branch": ""})
+            task = L.Task(f.stem, text)
+            queued = task.f.get("Queue", "").strip().lower() == "auto"
+            end = task.lease_end()
+            recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
+            if mine or task.live(now) or queued or recent_lease:
+                copies.setdefault(f.stem, []).append({
+                    "text": text,
+                    "source": "checkout " + tree.name,
+                    "branch": wt_branch,
+                    "worktree": str(tree),
+                    "path": str(f),
+                })
     return copies
 
 
@@ -282,18 +293,11 @@ def agents_config_path(root):
 
 def _watch_state_path(root):
     root = pathlib.Path(root)
-    local = root / "_out" / "ai_watch" / "state.json"
-    if local.is_file():
-        return local
-    if (root / ".git").exists():
-        rc, out, _ = run(["git", "worktree", "list", "--porcelain"], root)
-        if rc == 0:
-            for line in out.splitlines():
-                if line.startswith("worktree "):
-                    cand = pathlib.Path(line[len("worktree "):]) / "_out" / "ai_watch" / "state.json"
-                    if cand.is_file():
-                        return cand
-                    break
+    main = main_worktree(root)
+    for base in (main, root):
+        cand = base / "_out" / "ai_watch" / "state.json"
+        if cand.is_file():
+            return cand
     return None
 
 

@@ -24,6 +24,7 @@ if str(TOOLS_DIR) not in sys.path:
 import handoff_lease as L  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
+from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
 
@@ -59,10 +60,13 @@ def _append_status_note(text, stamp_str, agent_id, answer):
 class LeaseDispatcher:
     def __init__(self, registry, pinger, repo_root, state, now=None,
                  popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None, pid_alive_fn=None,
-                 quota_reader=None, failover=None):
+                 quota_reader=None, failover=None, worktree_fn=None, fetch_fn=None):
         self.registry = registry
         self.pinger = pinger
-        self.repo_root = Path(repo_root)
+        self._custom_git = git_fn is not None
+        self.repo_root = (
+            main_worktree(repo_root) if (not self._custom_git and is_git_repo(repo_root)) else Path(repo_root)
+        )
         self.tasks_dir = self.repo_root / "handoff" / "tasks"
         self.state = state
         self.now = now or (lambda: dt.datetime.now(UTC))
@@ -73,34 +77,84 @@ class LeaseDispatcher:
         self.pid_alive_fn = pid_alive_fn or pid_alive
         self.quota_reader = quota_reader
         self.failover = failover or FailoverPolicy(registry, state, clock=getattr(pinger, "clock", None))
+        self.worktree_fn = worktree_fn
+        self.fetch_fn = fetch_fn
         self._procs = {}
         self.state.setdefault("auto_jobs", {})
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
 
-    def _default_git(self, *args):
-        p = subprocess.run(["git"] + list(args), cwd=str(self.repo_root), capture_output=True, text=True)
+    def _default_git(self, *args, cwd=None):
+        p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True)
         return p.returncode, p.stdout, p.stderr
 
-    def _git_rc(self, *args):
-        res = self.git_fn(*args)
+    def _git_rc(self, *args, cwd=None):
+        res = self.git_fn(*args) if self._custom_git else self._default_git(*args, cwd=cwd)
         return res[0] if isinstance(res, tuple) else int(res)
 
     def is_done(self, task):
         """Rule 5: DONE only when Status is done AND Last commit is on origin."""
         return task.status == "done" and L.on_origin(task.last_commit, task.branch, git=self._git_rc)
 
-    def tick(self, now=None):
+    def discover_tasks(self, now=None, do_fetch=False):
+        """Return [(name, Task, copy)] across all branches and worktrees (or local tasks_dir in non-git tests)."""
         now = now or self.now()
+        if not self._custom_git and is_git_repo(self.repo_root):
+            import handoff_live as HL
+            if do_fetch:
+                (self.fetch_fn or HL.fetch)(self.repo_root)
+            branches = HL.refs(self.repo_root, now)
+            all_copies = HL.task_copies(self.repo_root, now, branches)
+            found = []
+            for name, copies in sorted(all_copies.items()):
+                live = HL.live_copies(name, copies, now)
+                copy = list(live.values())[-1] if live else HL.newest(copies)
+                found.append((name, L.Task(name, copy["text"]), copy))
+            return found
         if not self.tasks_dir.exists():
             return []
-        actions = []
+        found = []
         for path in sorted(self.tasks_dir.glob("*.md")):
-            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            task = L.Task(path.stem, text)
+            copy = {"text": text, "source": "local", "branch": task.branch,
+                    "path": str(path), "worktree": str(self.repo_root)}
+            found.append((path.stem, task, copy))
+        return found
+
+    def _resolve_task_target(self, task, copy):
+        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main."""
+        branch = (task.branch or "").strip() or (copy.get("branch") or "").strip()
+        if is_protected_branch(branch):
+            self.event("SKIP_MAIN %s: refusing to run job on %s" % (task.name, branch or "main"))
+            return None, None, branch
+        if not self._custom_git and is_git_repo(self.repo_root):
+            wt_fn = self.worktree_fn or ensure_worktree
+            wt_path, err = wt_fn(self.repo_root, branch)
+            if err or not wt_path:
+                self.event("WORKTREE_ERROR %s (%s): %s" % (task.name, branch, err or "unknown"))
+                return None, None, branch
+            wt_path = Path(wt_path)
+            task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
+            if not task_path.is_file():
+                self.event("WORKTREE_ERROR %s (%s): task file missing in %s" % (task.name, branch, wt_path))
+                return None, None, branch
+            return wt_path, task_path, branch
+        task_path = Path(copy["path"]) if copy.get("path") else (self.tasks_dir / (task.name + ".md"))
+        wt_path = Path(copy["worktree"]) if copy.get("worktree") else self.repo_root
+        return wt_path, task_path, branch
+
+    def tick(self, now=None):
+        now = now or self.now()
+        entries = self.discover_tasks(now, do_fetch=True)
+        if not entries:
+            return []
+        actions = []
+        for _, task, copy in entries:
             if self.is_done(task):
                 self.state["reassigned"].pop(task.name, None)
                 continue
-            if self._try_return(path, task, now):
+            if self._try_return(task, copy, now):
                 actions.append(("return", task.name))
                 continue
             if not self._in_flight(task, now):
@@ -108,10 +162,10 @@ class LeaseDispatcher:
             owner_agent = self.registry.resolve(task.owner)
             if not owner_agent:
                 continue
-            if self._try_reassign(path, task, owner_agent, now):
+            if self._try_reassign(task, copy, owner_agent, now):
                 actions.append(("reassign", task.name))
                 continue
-            if self._check_unclear(path, task, owner_agent, now):
+            if self._check_unclear(task, copy, owner_agent, now):
                 actions.append(("unclear", task.name))
         self.refresh_board(now)
         return actions
@@ -127,15 +181,16 @@ class LeaseDispatcher:
 
     def refresh_board(self, now=None):
         now = now or self.now()
-        if not self.tasks_dir.exists():
+        entries = self.discover_tasks(now)
+        if not entries and not self.tasks_dir.exists():
             return
-        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted(self.tasks_dir.glob("*.md"))]
+        tasks = [task for _, task, _ in entries]
         out = self.repo_root / ".local" / "handoff_board.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         block = L.board(tasks, now, verify=self.is_done)
         out.write_bytes((block + "\n").encode("utf-8"))
 
-    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False):
+    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         task = L.Task(path.stem, path.read_text(encoding="utf-8"))
         done = self.is_done(task) if task.status == "done" else None
@@ -155,10 +210,10 @@ class LeaseDispatcher:
             old = path.read_text(encoding="utf-8")
             updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
             path.write_bytes(updated.encode("utf-8"))
-            self._git_rc("add", str(path))
-            self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner))
-            if self._git_rc("push") != 0:
-                self._git_rc("reset", "--soft", "HEAD~1")
+            self._git_rc("add", str(path), cwd=cwd)
+            self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), cwd=cwd)
+            if self._git_rc("push", cwd=cwd) != 0:
+                self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
                 return False, "push refused"
             return True, "claimed"
@@ -166,15 +221,16 @@ class LeaseDispatcher:
             os.close(fd)
             lock.unlink(missing_ok=True)
 
-    def _launch(self, agent_id, task_name, prompt, section="dispatch", **extra):
+    def _launch(self, agent_id, task_name, prompt, section="dispatch", cwd=None, **extra):
+        job_cwd = str(cwd or self.repo_root)
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
         Path(log).parent.mkdir(parents=True, exist_ok=True)
         argv = self.registry.format_argv(
             agent_id, section,
-            cwd=str(self.repo_root), log=log, prompt=prompt, **extra,
+            cwd=job_cwd, log=log, prompt=prompt, **extra,
         )
         kwargs = {
-            "cwd": str(self.repo_root),
+            "cwd": job_cwd,
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.DEVNULL,
             "stderr": subprocess.DEVNULL,
@@ -183,7 +239,7 @@ class LeaseDispatcher:
             kwargs["creationflags"] = NO_WINDOW
         return self.popen_fn(argv, **kwargs)
 
-    def _try_reassign(self, path, task, owner_agent, now):
+    def _try_reassign(self, task, copy, owner_agent, now):
         if self.pinger.is_available(owner_agent, now):
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
@@ -191,10 +247,13 @@ class LeaseDispatcher:
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
+        wt_path, path, _ = self._resolve_task_target(task, copy)
+        if not path:
+            return False
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
         conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
-        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True)
+        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
             return False
@@ -208,11 +267,11 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(target, task.name, prompt)
+        self._launch(target, task.name, prompt, cwd=wt_path)
         self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
         return True
 
-    def _try_return(self, path, task, now):
+    def _try_return(self, task, copy, now):
         rec = self.state["reassigned"].get(task.name)
         if not rec:
             return False
@@ -221,9 +280,12 @@ class LeaseDispatcher:
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
+        wt_path, path, _ = self._resolve_task_target(task, copy)
+        if not path:
+            return False
         new_owner = rec.get("original_owner") or ("%s:ai-watch" % orig)
         conv = "%s %s" % (self.registry.get(orig).get("cli", orig), "dispatch")
-        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=False)
+        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=False, cwd=wt_path)
         if not ok:
             self.event("BACKOFF RETURN %s -> %s (%s)" % (task.name, orig, why))
             return False
@@ -232,11 +294,11 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(orig, task.name, prompt)
+        self._launch(orig, task.name, prompt, cwd=wt_path)
         self.event("RETURN %s: back to %s" % (task.name, orig))
         return True
 
-    def _check_unclear(self, path, task, owner_agent, now):
+    def _check_unclear(self, task, copy, owner_agent, now):
         if not self.pinger.is_available(owner_agent, now):
             return False
         updated = L.parse_stamp(task.f.get("Updated", ""))
@@ -248,10 +310,13 @@ class LeaseDispatcher:
         cid = _conv_id(task.f.get("Conversation", ""))
         if not cid or not self.session_alive_fn(cid):
             return False
+        wt_path, path, _ = self._resolve_task_target(task, copy)
+        if not path:
+            return False
         prompt = self.registry.prompt("status_check", task=task.name)
         argv = self.registry.format_argv(owner_agent, "ask_same", conversation=cid, prompt=prompt)
         kwargs = {
-            "cwd": str(self.repo_root),
+            "cwd": str(wt_path),
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.PIPE,
             "stderr": subprocess.PIPE,
@@ -272,13 +337,18 @@ class LeaseDispatcher:
 
     def fresh_resume_board(self, now=None):
         """After a reset, start a fresh lean session for every unfinished/lost task."""
-        if not self.registry.fresh_resume or not self.tasks_dir.exists():
+        if not self.registry.fresh_resume:
             return []
         now = now or self.now()
+        entries = self.discover_tasks(now)
+        if not entries:
+            return []
         actions = []
-        for path in sorted(self.tasks_dir.glob("*.md")):
-            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        for _, task, copy in entries:
             if self.is_done(task) or task.live(now):
+                continue
+            wt_path, path, _ = self._resolve_task_target(task, copy)
+            if not path:
                 continue
             owner_agent = self.registry.resolve(task.owner)
             if owner_agent and self.pinger.is_available(owner_agent, now):
@@ -297,7 +367,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            self._launch(target, task.name, prompt, section=section)
+            self._launch(target, task.name, prompt, section=section, cwd=wt_path)
             actions.append(("fresh_resume", task.name, target))
             self.event("FRESH_RESUME %s -> %s" % (task.name, target))
         return actions
@@ -341,8 +411,9 @@ class LeaseDispatcher:
         text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", reason)
         path.write_bytes(text.encode("utf-8"))
 
-    def _dispatch_task(self, path, task, target, tier, now, jobs, counts):
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now)
+    def _dispatch_task(self, path, task, target, tier, now, jobs, counts, cwd=None, branch=""):
+        job_cwd = Path(cwd) if cwd else self.repo_root
+        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=job_cwd)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
             return None
@@ -354,11 +425,12 @@ class LeaseDispatcher:
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
-        proc = self._launch(target, task.name, prompt, section=section, tier=tier,
+        proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
                             tier_model=self.registry.tier_model(target, tier))
         self._procs[task.name] = proc
         jobs[task.name] = {"agent": target, "tier": tier, "at": _iso(now),
-                           "pid": getattr(proc, "pid", None), "log": log}
+                           "pid": getattr(proc, "pid", None), "log": log,
+                           "cwd": str(job_cwd), "branch": branch or task.branch}
         counts[target] = counts.get(target, 0) + 1
         return proc
 
@@ -403,12 +475,16 @@ class LeaseDispatcher:
             if res["action"] == "done":
                 self.event("AUTO_DONE %s (%s)" % (name, agent))
                 continue
-            path = self.tasks_dir / (name + ".md")
+            wt_path = Path(job["cwd"]) if job.get("cwd") else self.repo_root
+            path = wt_path / "handoff" / "tasks" / (name + ".md")
             self._requeue_task(path, agent, res.get("reason") or res["kind"], now)
             nxt = res.get("next_agent")
             if res["action"] in ("retry", "failover") and nxt and path.is_file():
                 task = L.Task(name, path.read_text(encoding="utf-8"))
-                if not self.is_done(task) and self._dispatch_task(path, task, nxt, tier, now, jobs, counts):
+                branch = job.get("branch") or task.branch
+                if not is_protected_branch(branch) and not self.is_done(task) and self._dispatch_task(
+                    path, task, nxt, tier, now, jobs, counts, cwd=wt_path, branch=branch
+                ):
                     tag = "AUTO_RETRY" if res["action"] == "retry" else "AUTO_FAILOVER"
                     self.event("%s %s: %s -> %s (%s)" % (tag, name, agent, nxt, res.get("reason", "")))
                     actions.append((res["action"], name, nxt, tier))
@@ -418,15 +494,17 @@ class LeaseDispatcher:
         return actions
 
     def auto_dispatch(self, now=None):
-        if not self.registry.auto_dispatch or not self.tasks_dir.exists():
+        if not self.registry.auto_dispatch:
             return []
         now = now or self.now()
+        entries = self.discover_tasks(now)
+        if not entries and not self.tasks_dir.exists():
+            return []
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         actions = self.check_auto_jobs(now, quotas=quotas)
         counts = self.running_jobs()
         jobs = self.state["auto_jobs"]
-        for path in sorted(self.tasks_dir.glob("*.md")):
-            task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        for _, task, copy in entries:
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if task.name in jobs or task.live(now) or self.is_done(task):
@@ -438,8 +516,11 @@ class LeaseDispatcher:
                     and counts.get(a, 0) < self.registry.max_parallel(a)]
             if not free:
                 continue
+            wt_path, path, branch = self._resolve_task_target(task, copy)
+            if not path:
+                continue
             target = free[0]
-            if self._dispatch_task(path, task, target, tier, now, jobs, counts):
+            if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
         return actions
