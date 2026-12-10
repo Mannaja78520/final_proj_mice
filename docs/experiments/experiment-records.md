@@ -2858,3 +2858,15 @@ Rounds separately, cost B vs A: R1 -7.7%, R2 -8.9%, R3 -15.2%.
 
 ## 2026-12-09 per-app language packs (claude)
 Setup: split shared/web/lang/*.json into shared + apps/<id>/lang/<code>.json by where each text occurs in source (ambiguous stays shared). Scoped QC: check_language, check_ux_audit_round2, check_dialog_language, check_ai_status, check_studio_thai_strings, check_systems, check_changelog, check_app_help, check_i18n = pass; sabotage of the merge caught by check_language. Moved texts: studio 353, gacha 175, voice 150, camera 32, tv 29, faces 24, lab-test 20, ai-status 13, all-jao 7; shared 1058 left. Verdict: tested against fakes only; full QC on GitHub.
+
+## 2026-12-10 language split, real advisors, PC assistant watchdog (claude, laptop MSI)
+Setup: new = main 0b4f24dd (has #381), old = a2e66170 (before). Visible texts of every page, th/en/zh/ja, Chrome headless 1440x900, QC hub with fake serial and each app `--alone`. Photobooth left out.
+Raw: [hub](lang-sweep-1210/hub.txt), [alone](lang-sweep-1210/alone.txt).
+- Through the hub, 11 pages x 4 languages, all HTTP 200. One regression: "all move" (a shipped move name) untranslated on TV Remote in th/zh/ja; fixed (moved to the shared pack). Other differences come from the old tree having no friend folders beside it.
+- Alone, 9 apps x 4 languages: 0 texts lost. All-Jao and Reconize refuse `--alone` with a plain message (friend programs, by design).
+- Page errors, same before and after: Voice 503 (no helper/camera in test), AI work 401, Reconize page 503.
+- Translator edit: changed one gacha ja value on disk, served at once with no restart; export/import of an unchanged sheet changes nothing (174 texts); a changed cell is imported.
+- ai_advisor codex: answered, 45 s. gemini: first call 19 s, exit 0, EMPTY (agy print mode refused its shell command). Second bug: UnicodeEncodeError on a cp1252 pipe. After the fix: 56 s, 1859 bytes.
+- Watchdog: the task pointed to the removed worktree moe-cpu-1202, last result 0x8007010B; no log line since 2026-12-01 22:06. Log 2026-12-01 also shows it restarting a connected session 3 times an hour for a heartbeat older than that session.
+- This laptop today: shut down 13:43, resumed 13:59 (event log); Claude desktop app not running until 14:42:58 (app log).
+Verdict: tested against fakes (no boards). Fixed items each have a QC check proven by sabotage.

@@ -74,6 +74,27 @@ def run(t):
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
     t.ok("gemini-4-neon-medium" in adv.build_cmd("gemini", "q", "."), "gemini advisor uses the hard model", "wrong model")
 
+    t.ok("do not run shell commands" in adv.build_cmd("gemini", "q", ".")[-1],
+         "the advisor is told not to run commands (print mode refuses them and prints nothing)")
+    t.ok(adv.exit_code(0, " \n") == 1 and adv.exit_code(0, "ok") == 0 and adv.exit_code(3, "x") == 3,
+         "an empty advisor answer is reported as a failure")
+    import contextlib, io, subprocess
+    from unittest import mock
+    raw = io.BytesIO()
+    pipe = io.TextIOWrapper(raw, encoding="cp1252")
+    done = subprocess.CompletedProcess([], 0, "go \u2192 \u0e44\u0e1b", "")
+    with mock.patch.object(adv.subprocess, "run", return_value=done), mock.patch.object(adv.sys, "argv",
+                           ["x", "--provider", "codex", "--ask", "q"]), contextlib.redirect_stdout(pipe):
+        try:
+            adv.main()
+            code = None
+        except SystemExit as e:
+            code = e.code
+        except UnicodeError as e:
+            code = str(e)
+        pipe.flush()
+    t.ok(code == 0 and "\u2192".encode() in raw.getvalue(), "an answer with an arrow or Thai survives a cp1252 pipe", str(code))
+
     for name in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
         text = (F.CODE / name).read_text(encoding="utf-8", errors="replace")
         for needle in ("config/ai_model_tiers.json", "gpt-6.1-terra", "gpt-6.2-sol", "gemini-4-hydrogen-low", "gemini-4-neon-medium"):
