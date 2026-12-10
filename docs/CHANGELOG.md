@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-11
 
+**New**
+
+- Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
+  - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
+  - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
+  - *By:* 2026-12-11 00:38 gemini - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary
+
 **Improved**
 
 - Easy GPT jobs now use the cheaper luna model — `tools`
@@ -75,6 +82,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
   - *Numbers:* exe 2.9 GB package -> 37 MB; docs/experiments/experiment-records.md (2026-12-10).
   - *By:* 2026-12-10 16:41 claude - Smaller one-file app; optional start-at-logon for an always-on PC
+- AI work page: clearer task states — `hub`
+  - *Problem:* task state was only the colour of one word.
+  - *Method:* left state bar plus a soft pill, page CSS on theme tokens only.
+  - *Numbers:* load within noise, see docs/experiments/experiment-records.md (2026-12-10 design-skills trial).
+  - *By:* 2026-12-10 09:14 claude - AI work page: clearer task states
 - Each system page lists what every file does — `tooling`
   - *Problem:* an AI had to open files to learn where things live.
   - *Method:* every system page lists each file with a one-line purpose; `tools/systems.py find <words>` searches them; rule added for all AIs.
@@ -108,6 +120,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a job object per started app, the app's own stop script, and a sweep of apps found by folder and port.
   - *Numbers:* check_hub_stop with fake apps; on the laptop Face, All-Jao and Photobooth all closed 3 s after Stop (2026-12-10).
   - *By:* 2026-12-10 15:22 claude - Stop MICE now closes every app, the friends' apps too
+- Trim embedded CSS comments and whitespace so mice_nong fits 85% OTA margin — `firmware`
+  - *Problem:* mice_nong firmware.bin reached 1,671,296 bytes, 128 bytes over the 85% OTA-slot margin (1,671,168 bytes) in check_ota.
+  - *Method:* Added _minify_css() in firmware/tools/gen_tables.py to strip CSS comments and extra whitespace before embedding MiceCss.h in PROGMEM.
+  - *Numbers:* mice_nong firmware.bin shrank from 1,671,296 bytes to 1,652,720 bytes (18,576 bytes saved; 18,448 bytes below 85% limit).
+  - *By:* 2026-12-10 18:18 gemini - Trim embedded CSS comments and whitespace so mice_nong fits 85% OTA margin
 - Dance files play on the robot again — `motion`
   - *Problem:* on the nong robot every dance file ended at once. The board answered OK but nothing moved.
   - *Method:* the board now reads each step as one item, not as a one-item list (the YAML library dropped lists).

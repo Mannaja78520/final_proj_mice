@@ -21,6 +21,7 @@ import sys
 import handoff_lease as L
 import registry
 from limitwatch.agents import AgentRegistry
+from limitwatch.calibration import QuotaCalibrator
 from limitwatch.failover import FailoverPolicy
 from limitwatch.pinger import AgentPinger
 from limitwatch.quota import QuotaReader
@@ -375,6 +376,17 @@ def ai_statuses(root, now, quota_reader=None):
     return lines + extras
 
 
+def ai_calibration_lines(root):
+    """One line per configured AI: calibrated tokens-per-1% (with p25..p75) or collecting status."""
+    cfg_path = agents_config_path(root)
+    if not cfg_path.is_file():
+        return []
+    reg = AgentRegistry.load(cfg_path)
+    cal = QuotaCalibrator(root)
+    st = cal.load_state()
+    return [cal.format_line(aid, st) for aid in reg.ids()]
+
+
 def collect(root, now):
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
@@ -390,6 +402,7 @@ def collect(root, now):
             if out.strip() not in ("", "0"):
                 data["unpushed"].append((name, int(out)))
     data["ais"] = ai_statuses(root, now)
+    data["calibration"] = ai_calibration_lines(root)
     return data
 
 
@@ -496,4 +509,8 @@ def render(data, show_all=False):
     if ais:
         out.append("\n== AIS (%d)" % len(ais))
         out += ais
+    calib = data.get("calibration") or []
+    if calib:
+        out.append("\n== CALIBRATION (%d)" % len(calib))
+        out += calib
     return "\n".join(out)

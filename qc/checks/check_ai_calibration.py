@@ -1,0 +1,170 @@
+"""AI quota-to-tokens calibration collector, watcher update, and board lines (user 2026-12-11).
+
+Fakes only (temp dirs, fake clock, fake QuotaReader). Never starts a real watcher or AI,
+and never reads real user ~/.codex, ~/.claude, or ~/.gemini logs.
+"""
+import datetime as dt
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "AI quota percent to tokens calibration collector, watcher, and board"
+SLOW = False
+
+sys.path.insert(0, str(F.CODE / "tools"))
+UTC = dt.timezone.utc
+
+
+def _write_codex_rollout(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for tok, p5, pw, r5, rw, lid in rows:
+        lines.append(json.dumps({
+            "type": "event_msg",
+            "payload": {
+                "type": "token_count",
+                "info": {"total_token_usage": {"total_tokens": tok}},
+                "rate_limits": {
+                    "limit_id": lid,
+                    "primary": {"used_percent": p5, "resets_at": r5},
+                    "secondary": {"used_percent": pw, "resets_at": rw},
+                },
+            },
+        }))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_claude_jsonl(path, usages):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        json.dumps({"type": "assistant", "message": {"model": "claude-sonnet", "usage": u}})
+        for u in usages
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_gemini_transcript(path, steps):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [json.dumps(s) for s in steps]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run(t):
+    import handoff_live as HL
+    from limitwatch.calibration import QuotaCalibrator
+    from limitwatch.quota import AgentQuota, QuotaBucket
+    from limitwatch.watcher import Watcher
+
+    cfg_src = F.CODE / "config" / "ai_calibration.default.json"
+    t.ok(cfg_src.is_file(), "default calibration config exists")
+    cfg = json.loads(cfg_src.read_text(encoding="utf-8"))
+    t.ok(cfg.get("state_path", "").startswith(".local/"), "state_path is under gitignored .local/")
+    t.ok("5h" in (cfg.get("defaults") or {}).get("codex", {}), "codex 5h default present")
+
+    clock = [dt.datetime(2026, 12, 11, 1, 0, tzinfo=UTC)]
+
+    with tempfile.TemporaryDirectory(prefix="qc_calib_") as d:
+        root = Path(d) / "repo"
+        home = Path(d) / "home"
+        (root / "config").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(cfg_src, root / "config" / "ai_calibration.default.json")
+        shutil.copy2(F.CODE / "config" / "ai_agents.json", root / "config" / "ai_agents.json")
+
+        # 1. Defaults fallback before any logs exist
+        cal = QuotaCalibrator(root, home=str(home), now=lambda: clock[0])
+        t.eq(cal.estimate("codex", "5h")["tokens_per_percent"], 690000, "codex 5h default fallback")
+        t.ok("collecting" in cal.format_line("claude"), "claude collecting before snapshots")
+
+        # 2. Codex log fitting (ignores non-codex limit_id and reset boundary jumps)
+        codex_file = home / ".codex" / "sessions" / "2026" / "12" / "11" / "rollout-a.jsonl"
+        _write_codex_rollout(codex_file, [
+            (100_000, 1.0, 10.0, 1000, 2000, "codex"),
+            (700_000, 2.0, 10.0, 1000, 2000, "codex"),     # 5h: +600k / 1% = 600k
+            (1_500_000, 3.0, 10.2, 1000, 2000, "codex"),   # 5h: +800k / 1% = 800k; week dp<0.5 ignored
+            (9_999_999, 99.0, 99.0, 1000, 2000, "codex_premium"),  # ignored limit_id
+            (4_500_000, 3.0, 11.0, 1000, 2000, "codex"),   # week: +4.4M / 1% = 4.4M
+        ])
+
+        # 3. Claude & Gemini token logs + 2 snapshot ticks
+        claude_file = home / ".claude" / "projects" / "p1" / "s1.jsonl"
+        _write_claude_jsonl(claude_file, [
+            {"input_tokens": 100_000, "cache_creation_input_tokens": 50_000,
+             "cache_read_input_tokens": 50_000, "output_tokens": 50_000},
+        ])
+        gemini_file = home / ".gemini" / "antigravity-cli" / "brain" / "c1" / ".system_generated" / "logs" / "transcript.jsonl"
+        _write_gemini_transcript(gemini_file, [
+            {"step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
+        ])
+
+        reset_5h = clock[0] + dt.timedelta(hours=5)
+        qmap1 = {
+            "claude": AgentQuota("claude", status="ok", buckets=[QuotaBucket("5h", 90.0, reset_5h)], observed_at=clock[0]),
+            "gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", 80.0, reset_5h)], observed_at=clock[0]),
+        }
+        st1 = cal.collect(qmap1)
+        t.eq(st1["fits"]["codex"]["5h"]["tokens_per_percent"], 700000, "codex 5h median fit (600k, 800k)")
+        t.eq(st1["fits"]["codex"]["5h"]["p25"], 650000, "codex 5h p25")
+        t.eq(st1["fits"]["codex"]["5h"]["p75"], 750000, "codex 5h p75")
+        t.eq(st1["fits"]["codex"]["5h"]["n"], 2, "codex 5h sample count")
+        t.eq(st1["fits"]["codex"]["week"]["tokens_per_percent"], 4400000, "codex week fit")
+        t.eq(st1["tokens"]["claude"], 250000, "claude token sum")
+        t.eq(st1["tokens"]["gemini"], 320000, "gemini token sum")
+        t.eq(len(st1["snapshots"]["gemini"]), 1, "gemini snapshot 1 recorded")
+
+        # Tick 2: append tokens and drop remaining percent
+        clock[0] += dt.timedelta(minutes=10)
+        _write_claude_jsonl(claude_file, [
+            {"input_tokens": 100_000, "cache_creation_input_tokens": 50_000,
+             "cache_read_input_tokens": 50_000, "output_tokens": 50_000},
+            {"input_tokens": 200_000, "cache_creation_input_tokens": 0,
+             "cache_read_input_tokens": 0, "output_tokens": 50_000},
+        ])
+        _write_gemini_transcript(gemini_file, [
+            {"step_index": 1, "input_tokens": 200_000, "cache_read_tokens": 100_000, "output_tokens": 20_000},
+            {"step_index": 2, "input_tokens": 400_000, "cache_read_tokens": 0, "output_tokens": 100_000},
+        ])
+        qmap2 = {
+            "claude": AgentQuota("claude", status="ok", buckets=[QuotaBucket("5h", 89.0, reset_5h)], observed_at=clock[0]),
+            "gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", 78.0, reset_5h)], observed_at=clock[0]),
+        }
+        st2 = cal.collect(qmap2)
+        t.eq(st2["fits"]["claude"]["5h"]["tokens_per_percent"], 250000, "claude 5h snapshot fit (250k / 1%)")
+        t.eq(st2["fits"]["gemini"]["5h"]["tokens_per_percent"], 250000, "gemini 5h snapshot fit (500k / 2%)")
+        t.ok((root / ".local" / "ai_watch" / "calibration.json").is_file(), "gitignored calibration state written")
+
+        # 4. Watcher.tick() updates calibration without starting real watcher
+        cal.state_path.unlink()
+        t.ok(not cal.state_path.exists(), "calibration state removed before watcher tick")
+        wcfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+        wcfg["providers"]["claude"]["sources"] = []
+        wcfg["providers"]["codex"]["sources"] = []
+        wcfg["providers"]["gemini"]["sources"] = []
+        class FakeQR:
+            def read_all(self, now=None):
+                return qmap2
+        w = Watcher(wcfg, root / "_out" / "ai_watch", root, now=lambda: clock[0],
+                    home=str(home), quota_reader=FakeQR())
+        w.tick()
+        t.ok(cal.state_path.is_file(), "watcher tick creates/updates calibration state")
+
+        # 5. Board collect() + render() shows one line per AI under CALIBRATION
+        orig = (HL.repo_list, HL.fetch, HL.github, HL.refs, HL.task_copies)
+        try:
+            HL.repo_list = lambda _r: []
+            HL.fetch = lambda _r: ""
+            HL.github = lambda _r, _repos: ({}, "")
+            HL.refs = lambda _r, _now, _m: []
+            HL.task_copies = lambda _r, _now, _b: {}
+            board_data = HL.collect(root, clock[0])
+        finally:
+            HL.repo_list, HL.fetch, HL.github, HL.refs, HL.task_copies = orig
+        t.eq(len(board_data["calibration"]), 3, "one calibration line per AI")
+        rendered = HL.render(board_data)
+        t.contains(rendered, "== CALIBRATION (3)", "board renders CALIBRATION section")
+        t.contains(rendered, "codex | 5h 0.70M/1%", "board shows codex fitted line")
+        t.contains(rendered, "gemini | collecting", "board shows gemini line")
