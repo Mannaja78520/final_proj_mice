@@ -47,6 +47,9 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Tier picking rule (user 2026-12-11): in each tier take the model with better measured quality at the same or lower
+  quota cost; keep the picks of one tier close in quality across providers; same task set in the daily model check.
+
 - GPT tiers stay as they are (mid = gpt-6.1-terra). Compare on a small fixed task set by measured quota use and
   quality before any switch: terra vs gpt-6.2-sol low (mid), terra vs gpt-6-luna (light). Blog prices are not evidence.
 
