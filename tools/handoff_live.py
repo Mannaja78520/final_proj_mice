@@ -387,10 +387,15 @@ def ai_calibration_lines(root):
     return [cal.format_line(aid, st) for aid in reg.ids()]
 
 
-def collect(root, now):
+def collect(root, now, brief=False):
+    """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
-    data["github"], data["github_error"] = github(root, repos)
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
+        hub = pool.submit(github, root, repos)
+        ais = pool.submit(ai_statuses, root, now)
+        data["github"], data["github_error"] = hub.result()
+        data["ais"] = ais.result()
     main = data["github"].get(repos[0]) if repos else None
     merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
     branches = refs(root, now, merged)
@@ -401,8 +406,7 @@ def collect(root, now):
             _, out, _ = run(["git", "rev-list", "--count", ref, "--not", "--remotes=origin"], root)
             if out.strip() not in ("", "0"):
                 data["unpushed"].append((name, int(out)))
-    data["ais"] = ai_statuses(root, now)
-    data["calibration"] = ai_calibration_lines(root)
+    data["calibration"] = [] if brief else ai_calibration_lines(root)
     return data
 
 
@@ -421,9 +425,11 @@ def _ci_text(state, names):
     return "CI %s%s" % (state, " (%s)" % ", ".join(names[:3]) if names else "")
 
 
-def render(data, show_all=False):
+def digest(data):
+    """The board sorted into lists; render() prints them all, brief() only counts and names."""
     now, repos = data["now"], data["repos"]
     problems, working, queued, prs, summary, idle = [], [], [], [], [], []
+    running, red = [], []
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
     for name, copies in sorted(data["copies"].items()):
@@ -439,6 +445,7 @@ def render(data, show_all=False):
         end = task.lease_end()
         if live:
             working.append(row)
+            running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
             tier = task.f.get("Tier", "").strip() or "simple"
             reason = task.f.get("Queue-reason", "").strip() or "queued"
@@ -457,6 +464,8 @@ def render(data, show_all=False):
         head = (info.get("defaultBranchRef") or {})
         commit = head.get("target") or {}
         state, names = ci_state(commit)
+        if state == "RED":
+            red.append("%s main" % short)
         open_prs = (info.get("open") or {}).get("nodes", [])
         heads = {p["headRefName"] for p in open_prs} | {head.get("name")}
         loose = [r["name"] for r in (info.get("refs") or {}).get("nodes", [])
@@ -470,6 +479,8 @@ def render(data, show_all=False):
             state, names = ci_state(commits[-1].get("commit"), REQUIRED if i == 0 else ())
             labels = [l["name"] for l in (p.get("labels") or {}).get("nodes", [])]
             ref = "%s PR %d" % (short, p["number"])
+            if state == "RED":
+                red.append("PR %d" % p["number"] if i == 0 else ref)
             flags = [state] if state != "GREEN" else []
             if p.get("isDraft"):
                 flags.append("draft")
@@ -492,6 +503,43 @@ def render(data, show_all=False):
                 problems.append("RULE %s (%s): no task file in handoff/tasks/" % (ref, p["headRefName"]))
     for name, count in data["unpushed"]:
         problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
+    return {"problems": problems, "working": working, "queued": queued, "prs": prs, "summary": summary,
+            "idle": idle, "running": running, "red": red}
+
+
+def _short(items, keep=4):
+    return ", ".join(items[:keep]) + (" +%d more" % (len(items) - keep) if len(items) > keep else "") or "nothing"
+
+
+def brief(data):
+    """At most 5 short lines: cheap enough to print at every session start."""
+    d = digest(data)
+    quota = []
+    for line in data.get("ais") or []:
+        aid, state, text = (line.split(" | ", 2) + ["", ""])[:3]
+        if state == "pool":                                      # extra model pools stay on the full board
+            continue
+        left = ["%s %s" % w for w in re.findall(r"(\w+) (\d+%)", text.split(" [LOW")[0])]
+        word = state.split(" until")[0]
+        quota.append("%s %s%s%s" % (aid, " ".join(left) or "quota ?", " LOW" if "[LOW" in text else "",
+                                    "" if word in ("free", "unknown") else " " + word))
+    warn = [w for w, bad in (("git fetch failed, branches may be old", data["fetch_error"]),
+                             ("GitHub NOT read, say nothing about PR or CI", data["github_error"])) if bad]
+    unread = "unknown" if data["github_error"] else None
+    out = ["BOARD %s | running %d: %s | queued %d" % (L.stamp(data["now"]), len(d["running"]), _short(d["running"], 3),
+                                                       len(d["queued"])),
+           "red: %s | %d problem(s)" % (unread or _short(d["red"], 5), len(d["problems"])),
+           "quota left: %s" % (" | ".join(quota) or "unknown")]
+    if warn:
+        out.append("WARNING " + "; ".join(warn))
+    out.append("details: python tools/handoff.py board")
+    return "\n".join(l[:200] for l in out)
+
+
+def render(data, show_all=False):
+    now = data["now"]
+    d = digest(data)
+    problems, working, queued, prs, summary, idle = (d[k] for k in ("problems", "working", "queued", "prs", "summary", "idle"))
     out = ["LIVE BOARD %s (read now, saved nowhere)" % L.stamp(now)]
     if data["fetch_error"]:
         out.append("WARNING git fetch failed (%s): branch data may be OLD" % data["fetch_error"])
