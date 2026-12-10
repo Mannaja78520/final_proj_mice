@@ -1,0 +1,43 @@
+{
+ "_why": "Default quota-percent-to-tokens calibration and log sources per AI (user 2026-12-11). Live fits and snapshots stay gitignored in state_path.",
+ "state_path": ".local/ai_watch/calibration.json",
+ "min_delta_percent": 0.5,
+ "snapshot_max_points": 200,
+ "sources": {
+  "codex": {
+   "kind": "codex_rollout",
+   "glob": "~/.codex/sessions/**/*.jsonl",
+   "max_files": 50
+  },
+  "claude": {
+   "kind": "claude_transcript",
+   "glob": "~/.claude/projects/**/*.jsonl",
+   "max_files": 50
+  },
+  "gemini": {
+   "kind": "gemini_transcript",
+   "glob": "~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl",
+   "max_files": 100
+  }
+ },
+ "defaults": {
+  "codex": {
+   "5h": {
+    "tokens_per_percent": 690000,
+    "p25": 450000,
+    "p75": 850000,
+    "n": 0,
+    "source": "default"
+   },
+   "week": {
+    "tokens_per_percent": 4200000,
+    "p25": 3000000,
+    "p75": 5100000,
+    "n": 0,
+    "source": "default"
+   }
+  },
+  "claude": {},
+  "gemini": {}
+ }
+}
