@@ -91,6 +91,8 @@
     "health": "/api/health",
     "folder": "C:/Photobooth/Main/app",
     "detect": ["scripts/run-main.ps1"],
+    // their own stop: run-main leaves the booth running after it returns
+    "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\stop-main.ps1"],
     "refuseFolders": ["dummy"],
     "launch": [
       { "name": "booth", "cwd": "",
