@@ -14,6 +14,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Recorded the test time after the CI change — `qc`
+  - *By:* 2026-12-11 01:30 claude - Recorded the test time after the CI change
 - The program writes task-file headers and the file table; short board — `tools`
   - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
   - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
