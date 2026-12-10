@@ -47,6 +47,11 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- Scheduler (user 2026-12-11), plain code, no AI calls: rank AIs by quota that would expire at reset, give queued work
+  of the right tier that is expected to finish in time, charge a switch cost (re-reading, conflict risk). Never invent
+  work to burn quota. Log success and cost per job; add a small learning layer later; compare with an MDP only after
+  about 50 logged jobs, adopt it only if clearly better.
+
 - Run work like a project (user 2026-12-11): estimate time and tokens at task start from actuals of similar tasks; the
   watcher (plain program) tracks burn rate against the estimate; a light-tier supervisor reads only board and task file,
   at step ends or when off plan, and picks continue / new session / more budget / stronger AI / ask the user. Log
