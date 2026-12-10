@@ -3,10 +3,10 @@
 Owner: claude:split-1210
 Conversation: claude project thread "Split Nong Studio and apps into own repos"
 Lease-until:
-Status: doing (tool + pilot done)
+Status: doing
 Updated: 2026-12-10 09:05 +0000
 Branch: claude/project-thread-vms1kp
-Last commit: this checkpoint
+Last commit: 3dcd6e4
 Plan: split-1210
 
 ## Goal
