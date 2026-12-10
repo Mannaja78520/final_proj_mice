@@ -47,6 +47,9 @@ User 2026-12-11, do these first (right after ai-failover merges):
 - Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
 
 ## Next
+- GPT tiers stay as they are (mid = gpt-6.1-terra). Compare on a small fixed task set by measured quota use and
+  quality before any switch: terra vs gpt-6.2-sol low (mid), terra vs gpt-6-luna (light). Blog prices are not evidence.
+
 - Model freshness (user 2026-12-11): once a day the watcher lists what each CLI offers, compares with the tier config,
   runs one small fixed check for a newer model, then proposes the change to the user. Never change a tier silently.
 
