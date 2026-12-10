@@ -4915,7 +4915,8 @@ const motionSmooth = {
   sig(K) {
     let s = K.length;
     for (const k of K) { s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7; for (const v of k.pose) s = (s * 1.000001 + v) % 1e12; }
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + JSON.stringify(SMOOTH);
+    const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -4924,10 +4925,13 @@ const motionSmooth = {
     if (got && got.sig === sig) return got.V;
     const world = safeRevision() + "|" + CLEAR + "|" + planPace();
     if (world !== this.memoSig) { this.memo = new Map(); this.memoSig = world; }
+    const acc = typeof overAccel !== "undefined"
+      ? Array.from({ length: NJ }, (_, j) => overAccel.smoothAccel(j))
+      : RIG.servoAccel;
     const sm = new MotionSmooth({
       cfg: { ...SMOOTH, checkDeg: SAFE.checkDeg },
       maxDps: Array.from({ length: NJ }, (_, j) => jointMaxDps(j)),
-      acc: RIG.servoAccel, cap: planPace(K) === "music" ? musicPace.cap(K) : SAFE_DPS,
+      acc, cap: planPace(K) === "music" ? musicPace.cap(K) : SAFE_DPS,
       touches: p => !!collisionAt(p), memo: this.memo,
       // planner detours (safe_path.js marks them k.via) are corners the RRT
       // chose; with "planner" off the arm rests on them exactly as before
@@ -4938,6 +4942,185 @@ const motionSmooth = {
     return V;
   },
 };
+// --- per-motion over-acceleration policy (soft rig limit vs hard servo spec) ---
+// User 2026-12-11: motions that follow a video may exceed the configured/assumed
+// soft rig acceleration limit (RIG.servoAccel) when this per-motion tick is ON.
+// Hard limits come from the servo's real spec: speed (RIG.servoMaxDps / servos.json)
+// is known; servo acceleration is not measured and stays unknown (null) unless set.
+// When ticked, a real robot asks for confirmation ONLY when speed exceeds the servo
+// spec; speed within spec needs no confirm, even though servo acceleration is not
+// measured. Without the tick, nothing changes (soft limit rejects, hard limits confirm).
+class OverAccelPolicy {
+  constructor() { this.enabled = false; }
+  allowed() { return !!this.enabled; }
+  set(on, opts = {}) {
+    const next = !!on;
+    const changed = next !== this.enabled;
+    this.enabled = next;
+    if (typeof motionSmooth !== "undefined" && changed) motionSmooth.forget();
+    this.render();
+    if (!opts.silent && changed && typeof saveDraft === "function") saveDraft();
+  }
+  // Soft limit: configured/assumed rig acceleration (deg/s^2).
+  softAccel(j) { return (+(RIG.servoAccel && RIG.servoAccel[j]) || 3000); }
+  // Hard speed limit: servo real speed spec (deg/s, from servos.json / RIG.servoMaxDps).
+  hardSpeed(j) {
+    if (typeof jointMaxDps === "function") return jointMaxDps(j);
+    return (+(RIG.servoMaxDps && RIG.servoMaxDps[j]) || 400);
+  }
+  // Hard acceleration limit: real servo spec (deg/s^2), or null if unknown.
+  // Never invent a spec value when none is measured or published.
+  hardAccel(j) {
+    const a = RIG.servoHardAccel && +RIG.servoHardAccel[j];
+    return Number.isFinite(a) && a > 0 ? a : null;
+  }
+  // Limit used by MotionSmooth / VideoMotionSmoother for this motion.
+  smoothAccel(j) {
+    if (!this.allowed()) return this.softAccel(j);
+    const hard = this.hardAccel(j);
+    return hard != null ? hard : Infinity;
+  }
+  // Exact analytic peak |speed| (deg/s) and |accel| (deg/s^2) on one move.
+  static movePeak(a, b, va, vb, T) {
+    if (!(T > 0)) return { speed: 0, accel: 0 };
+    if (va === 0 && vb === 0) {
+      const d = Math.abs(b - a);
+      return { speed: d * Math.PI / (2 * T), accel: d * Math.PI * Math.PI / (2 * T * T) };
+    }
+    const h = 2 * (a - b) + T * (va + vb);
+    const k = 3 * (b - a) - T * (2 * va + vb);
+    const l = T * va;
+    let speed = Math.max(Math.abs(va), Math.abs(vb));
+    if (Math.abs(h) > 1e-12) {
+      const u = -k / (3 * h);
+      if (u > 0 && u < 1) speed = Math.max(speed, Math.abs((3 * h * u * u + 2 * k * u + l) / T));
+    }
+    const accel = Math.max(Math.abs(2 * k), Math.abs(6 * h + 2 * k)) / (T * T);
+    return { speed, accel };
+  }
+  analyze(K, V, allowOverride) {
+    const list = K || (typeof playKeys === "function" ? playKeys() : []);
+    const allowed = allowOverride == null ? this.allowed() : !!allowOverride;
+    const vias = V !== undefined ? V : (typeof motionSmooth !== "undefined" ? motionSmooth.of(list) : null);
+    let maxSpeedRatio = 0, maxSoftAccelRatio = 0, maxHardAccelRatio = null;
+    const hardSpeedOver = [], softAccelOver = [], hardAccelOver = [];
+    let hardAccelUnknown = false;
+    for (let i = 1; i < list.length; i++) {
+      const T = (+list[i].t || 0) / 1000;
+      if (!(T > 0)) continue;
+      const prev = list[i - 1].pose, cur = list[i].pose;
+      for (let j = 0; j < cur.length; j++) {
+        const va = vias && vias[i - 1] ? (+vias[i - 1][j] || 0) : 0;
+        const vb = vias && vias[i] ? (+vias[i][j] || 0) : 0;
+        const { speed, accel } = OverAccelPolicy.movePeak(prev[j], cur[j], va, vb, T);
+        const hs = this.hardSpeed(j), sa = this.softAccel(j), ha = this.hardAccel(j);
+        const sr = hs > 0 ? speed / hs : 0;
+        const sar = sa > 0 ? accel / sa : 0;
+        if (sr > maxSpeedRatio) maxSpeedRatio = sr;
+        if (sar > maxSoftAccelRatio) maxSoftAccelRatio = sar;
+        if (sr > 1 + 1e-6) hardSpeedOver.push({ move: i, joint: j, speed, limit: hs, ratio: sr });
+        if (sar > 1 + 1e-6) {
+          softAccelOver.push({ move: i, joint: j, accel, limit: sa, ratio: sar });
+          if (ha == null) hardAccelUnknown = true;
+        }
+        if (ha != null) {
+          const har = accel / ha;
+          if (maxHardAccelRatio == null || har > maxHardAccelRatio) maxHardAccelRatio = har;
+          if (har > 1 + 1e-6) hardAccelOver.push({ move: i, joint: j, accel, limit: ha, ratio: har });
+        }
+      }
+    }
+    return {
+      allowed, maxSpeedRatio, maxSoftAccelRatio, maxHardAccelRatio,
+      hardSpeedOver, softAccelOver, hardAccelOver, hardAccelUnknown,
+    };
+  }
+  checkSimulation(K, V, allowOverride) {
+    const report = this.analyze(K, V, allowOverride);
+    if (report.hardSpeedOver.length) return { ok: false, reason: "hard_speed", report };
+    if (report.hardAccelOver.length) return { ok: false, reason: "hard_accel", report };
+    if (report.softAccelOver.length && !report.allowed) return { ok: false, reason: "soft_accel", report };
+    return { ok: true, reason: report.softAccelOver.length ? "allowed_soft_over" : "within_limits", report };
+  }
+  confirmForRobot(action, K, V, allowOverride) {
+    const r = this.analyze(K, V, allowOverride);
+    const pct = x => Math.round(x * 100) + "%";
+    const say = msg => {
+      if (typeof $ === "function" && $("tlStat")) $("tlStat").textContent = msg;
+      if (typeof notice === "function") notice(msg);
+    };
+    if (r.softAccelOver.length && !r.allowed) {
+      say("Not sent: speed-up reaches " + pct(r.maxSoftAccelRatio) + " of the rig limit ("
+        + r.softAccelOver.length + " move(s)). Tick \"Allow faster speed-up than rig limit\" if this motion should follow the video.");
+      return false;
+    }
+    if (r.allowed) {
+      if (r.hardSpeedOver.length) {
+        const ok = typeof confirm === "function" && confirm(
+          "This motion exceeds the servo speed spec (" + pct(r.maxSpeedRatio) + ").\n"
+          + "Note: servo acceleration is not measured.\n\n"
+          + "Are you physically present with the robot and sure you want to " + action + "?\n"
+          + "OK — I am present, continue\nCancel — keep the robot still");
+        if (!ok) say("Cancelled: servo speed spec exceeded (" + pct(r.maxSpeedRatio) + ").");
+        return !!ok;
+      }
+      return true;
+    }
+    if (r.hardSpeedOver.length || r.hardAccelOver.length) {
+      const parts = [];
+      if (r.hardSpeedOver.length) parts.push("servo speed spec (" + pct(r.maxSpeedRatio) + ")");
+      if (r.hardAccelOver.length) parts.push("servo speed-up spec (" + pct(r.maxHardAccelRatio) + ")");
+      const ok = typeof confirm === "function" && confirm(
+        "This motion exceeds the servo's hard limit: " + parts.join(" and ") + ".\n\n"
+        + "Are you physically present with the robot and sure you want to " + action + "?\n"
+        + "OK — I am present, continue\nCancel — keep the robot still");
+      if (!ok) say("Cancelled: servo hard limit exceeded (" + parts.join(", ") + ").");
+      return !!ok;
+    }
+    return true;
+  }
+  confirmRawYaml(action, text) {
+    if (typeof parseSeqYaml !== "function") return true;
+    const p = parseSeqYaml(text);
+    if (!p.keys || p.keys.length < 2) return true;
+    const prev = this.enabled;
+    this.enabled = !!p.allowOverAccel;
+    try {
+      const V = typeof motionSmooth !== "undefined" ? motionSmooth.of(p.keys) : null;
+      return this.confirmForRobot(action, p.keys, V, !!p.allowOverAccel);
+    } finally {
+      this.enabled = prev;
+    }
+  }
+  render() {
+    if (typeof $ !== "function") return;
+    if ($("allowOverAccel")) $("allowOverAccel").checked = this.enabled;
+    if ($("vidAllowOverAccel")) $("vidAllowOverAccel").checked = this.enabled;
+    const st = $("overAccelStat");
+    if (!st) return;
+    const K = typeof playKeys === "function" ? playKeys() : [];
+    if (K.length < 2) {
+      st.textContent = this.enabled
+        ? "Faster speed-up allowed for this motion (above the rig's soft limit). Servo acceleration is not measured; a real robot asks to confirm only when speed exceeds the servo spec."
+        : "Using the rig's soft speed-up limit (servo acceleration is not measured).";
+      return;
+    }
+    const r = this.analyze(K);
+    const pct = Math.round(r.maxSoftAccelRatio * 100);
+    if (r.hardSpeedOver.length) {
+      st.textContent = `Peak speed reaches ${Math.round(r.maxSpeedRatio * 100)}% of the servo speed spec — real robot play requires confirmation (servo acceleration is not measured).`;
+    } else if (r.softAccelOver.length) {
+      st.textContent = this.enabled
+        ? `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — allowed (speed within servo spec; servo acceleration is not measured).`
+        : `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — tick to allow following the video (servo acceleration is not measured).`;
+    } else {
+      st.textContent = this.enabled
+        ? `Allowed for this motion (peak speed-up ${pct}% of rig soft limit; servo acceleration is not measured).`
+        : "";
+    }
+  }
+}
+const overAccel = new OverAccelPolicy();
 // --- timeline ---
 function addKey() {
   clearBadMarks(); // poses changed: collision marks are stale until re-checked
@@ -5405,6 +5588,7 @@ function renderTimeline() {
   });
   $("tlTime").textContent = (playT / 1000).toFixed(1) + "s / " + (totalMs() / 1000).toFixed(1) + "s";
   musicPace.render();
+  if (typeof overAccel !== "undefined") overAccel.render();
   if ($("servoStat")) $("servoStat").textContent = servoLag.summary();
   renderTimeBar();
 }
@@ -5860,6 +6044,10 @@ async function togglePlay(opts = {}) {
           + "being driven, because this movement crashes";
       }
     }
+    if (!previewOnly && (liveLinked() || hubDriven()) && typeof overAccel !== "undefined"
+        && !overAccel.confirmForRobot("PLAY it on the robot")) {
+      previewOnly = true;
+    }
   }
   playing = !playing;
   $("playBtn").textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -6096,6 +6284,7 @@ function buildYaml(fromMs) {
     "# pose order: " + JOINT_NAMES.join(" ") + "  (joint deg, T = ms)",
     "name: " + name,
     "loop: " + ($("loopChk").checked ? "true" : "false"),
+    ...(typeof overAccel !== "undefined" && overAccel.allowed() ? ["allow_over_accel: true"] : []),
     "steps:",
   ];
   // The show speed belongs to the SEQUENCE, not to the editor: it is written
@@ -7587,7 +7776,7 @@ function musicRow(k, i) {
 }
 
 function parseSeqYaml(text) {
-  const out = { name: "", loop: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
+  const out = { name: "", loop: false, allowOverAccel: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
   let curSpeed = 0;             // the speed in force at this point in the file
   // Non-pose steps (`play:`, `vol:`, `rgb:`) are CUES: kept in the editor's
   // own words and handed back to the file and to the hub, so a show edited
@@ -7605,6 +7794,7 @@ function parseSeqYaml(text) {
     if ((m = line.match(/^name:\s*(.+)$/))) out.name = m[1].trim();
     else if ((m = line.match(/^next:\s*(.+)$/))) out.next = m[1].trim();
     else if ((m = line.match(/^loop:\s*(true|false)/))) out.loop = m[1] === "true";
+    else if ((m = line.match(/^allow_over_accel:\s*(true|false)/))) out.allowOverAccel = m[1] === "true";
     else if ((m = line.match(/^\s*-\s*pose:\s*"?([\d.\s]+?)(?:\s+T\s+(\d+))?"?\s*$/))) {
       const nums = m[1].trim().split(/\s+/).map(Number);
       // 8 = an OLD arms-only pose (before WAIST/SHRUG) — pad the two body
@@ -7665,6 +7855,7 @@ function loadParsedSeq(p, sourceLabel) {
     if (!keys[i].t) keys[i].t = i ? autoTime(keys[i - 1].pose, keys[i].pose, keyDps(i)) : 1000;
   clampKeyTimes();
   $("loopChk").checked = p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("seqNext").value = p.next || "";   // keep the chain when re-editing
   if (p.name) $("projName").value = p.name;
   selKey = 0;
@@ -7755,8 +7946,10 @@ async function putLocalSeqOnRobot() {
   try {
     const r = await fetch("/api/loadseq?name=" + encodeURIComponent(f));
     if (!r.ok) throw new Error("cannot read sequences/" + f + " (the hub answered " + r.status + ")");
+    const yamlText = await r.text();
+    if (typeof overAccel !== "undefined" && !overAccel.confirmRawYaml("UPLOAD it", yamlText)) return;
     $("tlStat").textContent = "saving " + f + " on the robot…";
-    await sdUpload(f, await r.text());
+    await sdUpload(f, yamlText);
     $("tlStat").textContent = f + " is saved on the robot. It can play it by itself now, "
       + "from the robot's list here or on its own page.";
     refreshSd();
@@ -8059,6 +8252,7 @@ function projectSnapshot() {
     // and the show quietly got slower (A31-4).
     safeDps: SAFE_DPS,
     musicDps: SEQ_MUSIC_DPS,   // speed limit with music, this sequence only (A48-23)
+    allowOverAccel: typeof overAccel !== "undefined" ? overAccel.allowed() : false,
     meshes: meshCfg, addons,
     robotIp: $("robotIp").value, seqName: $("projName").value,   // kept: older Studios read it
     // The chain is part of the show: a project saved with one and reopened
@@ -8187,6 +8381,7 @@ async function applyProjectData(p, file, opts = {}) {
   }
   clampKeyTimes();
   $("loopChk").checked = !!p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("robotIp").value = p.robotIp || "";
   // ONE name for both files (A31-18): the project and its YAML now save
   // together, under the project's name.
@@ -8242,6 +8437,7 @@ let savedName = "";        // the file the timeline came from or last went to
 let loadedSkipped = 0;     // steps that file holds which this editor cannot read
 function workSig() {
   return keysSignature() + "|" + (($("loopChk") && $("loopChk").checked) ? 1 : 0)
+    + "|" + (typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0)
     + "|" + (($("seqNext") && $("seqNext").value) || "").trim()
     + "|" + (typeof sequenceAudio !== "undefined" ? sequenceAudio.signature() : "");
 }
@@ -9905,6 +10101,7 @@ async function uploadYaml() {
   if (nothingToWrite("sdStat")) return;
   if (!(await ensureSafeTimeline())) return;
   if (!crashGate("UPLOAD it")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("UPLOAD it")) return;
   const { name, yaml } = buildYaml();
   try {
     await sdUpload(name + ".yaml", yaml);
@@ -10039,6 +10236,7 @@ async function robotRun() {
   if (nothingToWrite("sdStat")) return;     // a file with no moves does nothing
   if (!(await ensureSafeTimeline())) return;
   if (!crashGate("RUN it on the robot")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("RUN it on the robot")) return;
   // Run from where the clock is parked. Clicking a keyframe parks it there, so
   // Run continues the show from the pose on screen instead of sweeping back to
   // the first one — which is what the robot's arm would have to travel through.
@@ -10422,7 +10620,8 @@ class VideoMotionSmoother {
         // turns it into a series of small stops and jumps.
         if (Math.abs(distance) < cfg.deadbandDegrees) distance *= Math.abs(distance) / cfg.deadbandDegrees;
         const top = jointMaxDps(j) * (+cfg.speedScale || 1);
-        const accel = (+RIG.servoAccel[j] || 3000) * (+cfg.accelScale || 1);
+        const baseAcc = typeof overAccel !== "undefined" ? overAccel.smoothAccel(j) : (+RIG.servoAccel[j] || 3000);
+        const accel = Number.isFinite(baseAcc) ? baseAcc * (+cfg.accelScale || 1) : Infinity;
         let speed = Math.max(-top, Math.min(top, distance / dt));
         speed = Math.max(velocity[j] - accel * dt, Math.min(velocity[j] + accel * dt, speed));
         const delta = Math.sign(speed) === Math.sign(distance) ? Math.sign(distance) * Math.min(Math.abs(distance), Math.abs(speed * dt)) : 0;

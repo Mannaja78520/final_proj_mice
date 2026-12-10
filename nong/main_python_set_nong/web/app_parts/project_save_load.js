@@ -7,6 +7,7 @@ function projectSnapshot() {
     // and the show quietly got slower (A31-4).
     safeDps: SAFE_DPS,
     musicDps: SEQ_MUSIC_DPS,   // speed limit with music, this sequence only (A48-23)
+    allowOverAccel: typeof overAccel !== "undefined" ? overAccel.allowed() : false,
     meshes: meshCfg, addons,
     robotIp: $("robotIp").value, seqName: $("projName").value,   // kept: older Studios read it
     // The chain is part of the show: a project saved with one and reopened
@@ -135,6 +136,7 @@ async function applyProjectData(p, file, opts = {}) {
   }
   clampKeyTimes();
   $("loopChk").checked = !!p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("robotIp").value = p.robotIp || "";
   // ONE name for both files (A31-18): the project and its YAML now save
   // together, under the project's name.
@@ -190,6 +192,7 @@ let savedName = "";        // the file the timeline came from or last went to
 let loadedSkipped = 0;     // steps that file holds which this editor cannot read
 function workSig() {
   return keysSignature() + "|" + (($("loopChk") && $("loopChk").checked) ? 1 : 0)
+    + "|" + (typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0)
     + "|" + (($("seqNext") && $("seqNext").value) || "").trim()
     + "|" + (typeof sequenceAudio !== "undefined" ? sequenceAudio.signature() : "");
 }
