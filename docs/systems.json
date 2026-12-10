@@ -98,6 +98,7 @@
      "files": ["main_python/hub_auth.py", "main_python/hub_pair.py", "config/page_access.json",
                "config/board_logins.json", "main_python/hub_recovery.py", "main_python/hub_login.default.json",
                "tools/hub_reset_password.py", "shared/web/mice-password.js",
+               "main_python/hub_questions.py", "config/security_questions.json",
                "main_python/launchers/Reset Hub Password.bat", "qc/checks/check_hub_login.py",
                "qc/checks/check_hub_login_page.py"],
      "depends": []},

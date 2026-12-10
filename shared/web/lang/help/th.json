@@ -1,6 +1,9 @@
 {
  "name": "th",
  "strings": {
+  "Security questions (optional)": "คำถามกันลืม (ไม่บังคับ)",
+  "After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security questions instead. When all answers are right you are logged in: set a new password, or keep the old one if you remember it. Then write it down. The hub keeps only scrambled answers on this PC, so it works without internet. Capital letters and spaces do not matter. After several wrong tries the hub makes you wait.": "หลังตั้งรหัสผ่าน Hub จะเสนอให้เลือกคำถาม 3 ข้อจากรายการ กดข้ามได้ ตั้งหรือเปลี่ยนภายหลังได้ที่ปุ่มคำถามกันลืมในบัญชีของฉัน ถ้าลืมรหัสผ่าน กดลืมรหัสผ่าน แล้วกดตอบคำถามกันลืมแทน เมื่อตอบถูกทุกข้อจะเข้าสู่ระบบให้ แล้วตั้งรหัสใหม่ หรือใช้รหัสเดิมต่อถ้านึกออก จากนั้นจดไว้ Hub เก็บคำตอบแบบเข้ารหัสไว้ในเครื่องนี้เท่านั้น จึงใช้ได้โดยไม่ต้องมีอินเทอร์เน็ต ตัวพิมพ์เล็กใหญ่และการเว้นวรรคไม่มีผล ถ้าตอบผิดหลายครั้งต้องรอ",
+  "Anyone who knows your answers can get in, so choose answers that others cannot guess.": "ใครที่รู้คำตอบของคุณก็เข้าได้ จึงควรเลือกคำตอบที่คนอื่นเดาไม่ได้",
   "Open Network in the Hub. Connect your phone to the same WiFi and scan the QR code shown on your own Hub.": "เปิดแท็บเครือข่ายใน Hub ให้มือถืออยู่บน WiFi เดียวกัน แล้วสแกน QR ที่แสดงใน Hub ของคุณ",
   "Manage sign-ins": "จัดการการเข้าสู่ระบบ",
   "Set up user accounts and passwords for the Hub.": "ตั้งค่าบัญชีผู้ใช้และรหัสผ่านสำหรับ Hub",

@@ -1,6 +1,9 @@
 {
  "name": "ja",
  "strings": {
+  "Security questions (optional)": "秘密の質問（任意）",
+  "After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security questions instead. When all answers are right you are logged in: set a new password, or keep the old one if you remember it. Then write it down. The hub keeps only scrambled answers on this PC, so it works without internet. Capital letters and spaces do not matter. After several wrong tries the hub makes you wait.": "パスワードを設定すると、Hub は一覧から3つの質問を選ぶよう案内します。スキップもできます。マイアカウントの秘密の質問からいつでも設定・変更できます。パスワードを忘れたら、パスワードを忘れた場合を押し、代わりに秘密の質問に答えるを選びます。すべて正解するとログインします。新しいパスワードを設定するか、思い出せたら今のものを使い続けてください。その後、書き留めてください。Hub は暗号化した答えをこのPCにだけ保存するので、インターネットがなくても使えます。大文字小文字と空白は区別しません。何度も間違えると待つ必要があります。",
+  "Anyone who knows your answers can get in, so choose answers that others cannot guess.": "答えを知っている人は誰でも入れます。他人に推測されない答えを選んでください。",
   "ดูความคืบหน้างาน AI": "AI の作業の進み具合を見る",
   "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "ハブの管理者としてログインし、ツールから「AI の作業」を新しいタブで開きます。",
   "แต่ละงานแสดง AI ที่รับผิดชอบ สิ่งที่กำลังทำ และเวลาที่อัปเดตล่าสุด หน้านี้อ่านจากไฟล์ติดตามงานและโหลดข้อมูลใหม่ทุก 15 วินาที": "各作業には担当 AI、現在の作業内容、最終更新からの経過時間が表示されます。引き継ぎファイルを読み取り、15 秒ごとに表示を更新します。",

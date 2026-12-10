@@ -1,0 +1,38 @@
+{
+  "_about": "Security questions a person can pick for Forgot password. Add a line to offer one more (and its words in shared/web/lang/*.json). Never reuse or rename an id.",
+  "pick": 3,
+  "questions": [
+    {
+      "id": "best_friend",
+      "text": "What is your best friend's name?"
+    },
+    {
+      "id": "first_school",
+      "text": "What was your first school?"
+    },
+    {
+      "id": "first_pet",
+      "text": "What was the name of your first pet?"
+    },
+    {
+      "id": "birth_town",
+      "text": "In which town were you born?"
+    },
+    {
+      "id": "childhood_nickname",
+      "text": "What was your childhood nickname?"
+    },
+    {
+      "id": "favourite_teacher",
+      "text": "What is the name of your favourite teacher?"
+    },
+    {
+      "id": "favourite_food",
+      "text": "What was your favourite food as a child?"
+    },
+    {
+      "id": "first_job",
+      "text": "Where was your first job?"
+    }
+  ]
+}

@@ -305,10 +305,53 @@ def over_http(t):
          "and while locked the right code is refused, with the wait in the answer", "%s %s" % (c, str(j)[:100]))
 
 
+def questions(t):
+    """Security questions: stored scrambled, forgiving on case and spaces, all
+    must be right, same password allowed again, wrong tries get locked."""
+    base, main = F.start_hub()
+    a = main.auth()
+    a._recovery_throttle = main.hub_auth.hub_recovery.Throttle()
+    a.add_user("newbie", "Quest-pass-1")
+    mine = [{"q": "best_friend", "a": "Som Chai"}, {"q": "first_school", "a": "วัดใหม่"},
+            {"q": "first_pet", "a": "Mochi"}]
+    right = ["  SOMCHAI ", "วัด ใหม่", "mochi!"]
+    _, ck = _login(base, "newbie", "Quest-pass-1")
+    t.eq(_call(base, "/api/recovery/questions", {"password": "Quest-pass-1", "answers": mine})[0], 401,
+         "questions: saving needs a login")
+    t.eq(_call(base, "/api/recovery/questions", {"password": "nope-nope", "answers": mine}, ck)[0], 400,
+         "questions: saving needs the password")
+    t.eq(_call(base, "/api/recovery/questions", {"password": "Quest-pass-1", "answers": mine}, ck)[0], 200,
+         "questions: saved")
+    raw = main.AUTH_STORE.read_text(encoding="utf-8")
+    t.ok("Som Chai" not in raw and "somchai" not in raw and "Mochi" not in raw,
+         "questions: no answer is stored in the clear")
+    j = _call(base, "/api/recovery/ask", {"user": "newbie"})[1]
+    ghost = _call(base, "/api/recovery/ask", {"user": "nobody"})[1]
+    t.ok(len(j.get("questions", [])) == 3 and len(ghost.get("questions", [])) == 3,
+         "questions: a real and an unknown name both get three", "%s %s" % (j, ghost))
+    c, j, _ = _call(base, "/api/recovery/answer", {"user": "newbie", "answers": right[:2] + ["wrong"]})
+    t.ok(c == 400 and not j.get("ok"), "questions: one wrong answer is refused", str(j))
+    r = urllib.request.urlopen(urllib.request.Request(
+        base + "/api/recovery/answer",
+        json.dumps({"user": "newbie", "answers": right}).encode()), timeout=10)
+    got = r.headers.get("Set-Cookie", "").split(";")[0]
+    t.ok(r.status == 200 and got, "questions: right answers in any case and spacing log in")
+    t.eq(_login(base, "newbie", "Quest-pass-1")[0], 200, "questions: the old password is kept")
+    c, j, _ = _call(base, "/api/users/password", {"user": "newbie", "password": "Quest-pass-1"}, got)
+    t.ok(c == 200 and j.get("ok"), "questions: then a password (even the same one) with no old one asked", str(j))
+    t.eq(_call(base, "/api/users/password", {"user": "newbie", "password": "Other-pass-2"}, got)[0], 400,
+         "questions: that free change works only once")
+    codes = [_call(base, "/api/recovery/answer", {"user": "newbie", "answers": ["x", "y", "z"]})[0]
+             for _ in range(7)]
+    t.eq(codes[-1], 429, "questions: wrong answers get locked out")
+    a._recovery_throttle = main.hub_auth.hub_recovery.Throttle()
+
+
 def run(t):
     unit(t)
     try:
         over_http(t)
+        questions(t)
     finally:
         # the accounts must not outlive this check: Home lists them, and another
         # check's page would show a stray English name (a flake seen 2026-11-27)
