@@ -3247,6 +3247,11 @@ def start_short_name(port=80):
     return srv
 
 
+def quiet_start(argv):
+    """Asked not to open any window: the supervisor, QC."""
+    return "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1"
+
+
 def open_target(argv):
     """What to show when started: the hub page, or ONE app with --open <id>.
 
@@ -3254,7 +3259,7 @@ def open_target(argv):
     than silently opening the hub: a desktop icon pointing at a renamed app
     should say so.
     """
-    if "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1":
+    if quiet_start(argv):
         # always-on starts (main_python/supervisor.py): a restart must not pop a window
         return "/", (lambda _url: None)
     want = app_window.open_arg(argv)
@@ -3403,8 +3408,8 @@ def main():
         except ValueError:
             raise SystemExit("--port must be a number") from None
     path, show = open_target(sys.argv[1:])
-    if mode:
-        path, show = mode.app["path"], webbrowser.open
+    if mode:                                # its own page; a quiet start still opens nothing
+        path, show = mode.app["path"], (show if quiet_start(sys.argv[1:]) else webbrowser.open)
     # ONE HUB PER PORT. The listener sets SO_REUSEADDR (ThreadingHTTPServer
     # default), and on Windows that lets a second hub bind the SAME port -
     # connections then land on either process at random and half the pages

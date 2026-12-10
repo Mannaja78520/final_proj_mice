@@ -16,6 +16,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- Easy GPT jobs now use the cheaper luna model — `tools`
+  - *Problem:* easy jobs used the same model as normal jobs.
+  - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
+  - *Numbers:* not measured yet.
+  - *By:* 2026-12-11 00:22 claude - Easy GPT jobs now use the cheaper luna model
 - The program writes task-file headers and the file table; short board — `tools`
   - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
   - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
@@ -27,6 +32,24 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* On first start the AI watcher could try to reassign tasks whose PR/branch was already merged, deleted on main (resurrected by stale worktrees), or freshly claimed by another process.
   - *Method:* Treat merged branches/PRs and on-main done files as done, filter deleted-on-main tasks from stale worktrees, resolve the newest copy across branches with unsure-skip guards, protect active live leases, and make the first watcher tick observe-only.
   - *By:* 2026-12-11 00:34 gemini - Watcher skips merged or held tasks and records baseline on first start
+- The AI watcher no longer opens terminal windows — `tools`
+  - *Problem:* the background watcher had no console, so each program it ran opened a window.
+  - *Method:* start it with one hidden console that its programs share.
+  - *By:* 2026-12-11 01:08 claude - The AI watcher no longer opens terminal windows
+- Studio no longer loses the picked USB port when a slow port list answers late — `studio`
+  - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
+  - *Method:* Only the newest port list may draw the choice box.
+  - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
+  - *By:* 2026-12-11 01:03 claude - Studio no longer loses the picked USB port when a slow port list answers late
+- Test runs open no browser tabs and skip a second firmware compile — `qc`
+  - *Problem:* Test runs left browser tabs open; the firmware was compiled twice in one run.
+  - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
+  - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
+  - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- Full QC runs on main every day — `qc`
+  - *Problem:* automatic merges start no test run on main, so main was last tested on 2026-12-04.
+  - *Method:* run the full test on main once a day.
+  - *By:* 2026-12-11 01:32 claude - Full QC runs on main every day
 
 ## 2026-12-10
 

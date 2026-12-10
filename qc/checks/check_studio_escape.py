@@ -59,7 +59,7 @@ def run(t):
 
     # ---- every other network-fed picker keeps the pattern -------------
     for fn in ("async function scanModules()",
-               "async function loadPorts(",
+               "async function listPorts(",    # loadPorts only picks the newest listing
                "async function refreshProjects()"):
         b = _block(js, fn)
         t.ok(bool(b) and "textContent" in b,

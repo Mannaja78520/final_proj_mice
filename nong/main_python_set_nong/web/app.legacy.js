@@ -8865,11 +8865,16 @@ function connModeChanged() {
     notice($("robotStat").textContent);
   }
 }
-async function loadPorts(keepSel) {
+let portsTurn = 0, portsLatest = Promise.resolve();
+function loadPorts(keepSel) {
+  return portsLatest = listPorts(keepSel, ++portsTurn);
+}
+async function listPorts(keepSel, turn) {
   const sel = $("usbPort"), want = keepSel || sel.value;
   sel.innerHTML = "<option value=''>looking for USB ports…</option>";
   try {
     const r = await fetch("/api/ports").then((r2) => r2.json());
+    if (turn !== portsTurn) return portsLatest;
     const ps = (r.ports || []).filter((p) => !p.bt);
     sel.innerHTML = "<option value=''>pick the USB port…</option>";
     ps.forEach((p) => {
@@ -8883,6 +8888,7 @@ async function loadPorts(keepSel) {
     if (want && ps.some((p) => p.port === want)) sel.value = want;
     else if (ps.length === 1) sel.value = ps[0].port;
   } catch (e) {
+    if (turn !== portsTurn) return portsLatest;
     sel.innerHTML = "<option value=''>the port list needs the hub (python main.py)</option>";
   }
 }
