@@ -3025,3 +3025,8 @@ Question: does a design pass (frontend-design principles) make `apps/ai-status` 
 - Change: page-only CSS (left state bar + soft state pill, dot separators, muted stale card) and one line in status.js (`data-state`). No new text, library, font or request.
 - Load (DOMContentLoaded / load ms, one run each, noisy): before desktop 62/65, phone 20/21; after desktop 30/31, phone 20/34. Paint 28-64 ms both. Page errors: 0 before and after. Difference is within noise: not slower.
 - Look: state readable at a glance by bar + pill in both themes; 4 cards fit without scroll on desktop. Verdict: keep. Limit: one small page, one run, not a real hub.
+
+## 2026-12-11 raw data backup
+- Setup: copy (never move) of mice_system .local/rl_*, .local/perf, results, worktree .local folders and E:\work\*\.local to D:\mice_backup\2026-12-11.
+- Numbers: 58372 files, 10.38 GB, SHA-256 of source and copy compared, 0 failed. Not followed: the rl_playlist_1030 junction (it lives under D:\mice_media, copied separately to E:).
+- Verdict: backup verified; both disks are inside this one PC, so theft or a dead machine still loses everything.

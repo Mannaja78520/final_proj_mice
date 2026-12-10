@@ -1,6 +1,11 @@
 # Per-category rules, triage before work, burn-rate handoff, dynamic parallel
 
 Owner:
+Conversation: 
+Lease-until: 
+Last commit: 
+Plan: 
+Baseline: 
 Status: doing
 Updated: 2026-12-10 23:25 +0700
 Branch: claude/triage-router-1210
@@ -91,3 +96,24 @@ User 2026-12-11, do these first (right after ai-failover merges):
   runs one small fixed check for a newer model, then proposes the change to the user. Never change a tier silently.
 
 1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
+
+## Doing now
+none
+
+## File status
+Baseline: origin/main
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `docs/experiments/experiment-records.md` | quota measurements, raw-data backup note | done | quick QC | this checkpoint |
+
+## Facts found
+none
+
+## Done
+none
+
+## Blocked
+none
+
+- Raw data backup (2026-12-11 01:17): `D:\mice_backup\2026-12-11`, 58372 files, 10.38 GB, SHA-256 in SHA256SUMS.txt, 0 failed. Copy only; do not delete the originals.
