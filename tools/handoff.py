@@ -33,7 +33,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TASKS = ROOT / "handoff" / "tasks"
 TEMPLATE = ROOT / "handoff" / "TEMPLATE.md"
-FIELD = re.compile(r"^([A-Z][A-Za-z ]*):[ \t]*(.*)$", re.M)
+FIELD = re.compile(r"^([A-Z][A-Za-z -]*):[ \t]*(.*)$", re.M)
 _ensure_watcher = None  # test hook; None -> tools/ai_watch.ensure_running(root=ROOT)
 
 
