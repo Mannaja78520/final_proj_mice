@@ -37,5 +37,14 @@ Later, plan and cost first (user 2026-12-10 asked what is possible):
   the vendor's own CLI login. No own chat app, no driving a vendor's web chat with the user's subscription;
 - test a machine move: pushed git holds code, rules, tasks and shared memory; logins and local settings do not move.
 
+User 2026-12-11, do these first (right after ai-failover merges):
+- Session start prints the short core rules and the brief board by itself (hooks and dispatch prompts of every AI),
+  plus a 3-line check before answering: rules read, running work checked, disagree if wrong. Add `board --brief`.
+- Session hygiene (watcher and rules): a long session or an off-topic question gets a NEW session with only the task
+  file and Facts found; never close a session with a live process or lease (unsure = still running); the new
+  side session is read-only while the job runs. Thresholds in config.
+- Live quota on the board and the chat page: first measure whether each usage read costs quota, then pick the interval.
+- Chat page: CLI chats do not show in Antigravity's app (proven), so history stays in our own private folder.
+
 ## Next
 1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
