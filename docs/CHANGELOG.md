@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- Firmware C++ names and the camera stream boundary use MICE — `firmware`
+  - *Problem:* firmware used namespace mice/micesim and the camera stream said boundary=mice.
+  - *Method:* renamed to MICE/MICEsim/MICESim.*; every stream reader (ours and Reconize) cuts frames by Content-Length or JPEG markers, so the boundary text is free (check_mice_ids). OTA upload boundaries kept as they are, so flashed boards never meet a new form.
+  - *By:* 2026-12-11 05:48 claude - Firmware C++ names and the camera stream boundary use MICE
 - Easy GPT jobs now use the cheaper luna model — `tools`
   - *Problem:* easy jobs used the same model as normal jobs.
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.

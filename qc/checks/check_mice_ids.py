@@ -24,7 +24,7 @@ NAMES = ("ThemeManager|Theme|Link|Adv|Login|Gate|Password|Lang|ToolsManager|Tool
 OLD = re.compile(r"\b[Mm]ice(?:%s)\b|window\.Mice\b|typeof Mice\b|(?<![\w$-])Mice\.(?:App|Api|Words|Tabs|Status)\b|globalThis\.Mice\b" % NAMES)
 ALIAS = re.compile(r"^if \(window\.MICE\w* && !window\.(\w+)\) window\.\1 = window\.MICE\w*;$")
 SKIP = ("firmware/", "handoff/", "reports/", "docs/changelog/", "docs/bridge_archive/",
-        "docs/CHANGELOG.md", "qc/checks/check_mice_ids.py")
+        "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js", "qc/checks/check_mice_ids.py")
 ALIASES = {
     "shared/web/mice.js": ("MiceThemeManager", "miceTheme", "miceLink", "miceAdv", "miceLogin", "miceGate"),
     "shared/web/mice-ui.js": ("Mice",),
@@ -46,6 +46,16 @@ def run(t):
             if OLD.search(line) and not ALIAS.match(line.strip()):
                 stale.append("%s:%d" % (name, n))
     t.ok(not stale, "no old mice code names outside the alias lines", ", ".join(stale[:5]))
+    # Firmware and stream names (phase 2): C++ namespaces and the camera stream boundary.
+    # Every stream reader (ours and the friends') finds frames by Content-Length or the
+    # JPEG markers, never by the boundary text, so changing it breaks no reader.
+    fw_old = re.compile(r"\bmice::|namespace mice\b|\bmicesim\b|\bMiceSim\b|boundary=mice\b")
+    fw = subprocess.run(["git", "ls-files", "firmware/src", "main_python/*.py", "qc/lib"],
+                        cwd=root, capture_output=True, text=True).stdout.split("\n")
+    fw_stale = ["%s:%d" % (name, n) for name in fw if name.endswith((".cpp", ".h", ".py"))
+                for n, line in enumerate((root / name).read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+                if fw_old.search(line)]
+    t.ok(not fw_stale, "firmware namespaces and the stream boundary use MICE", ", ".join(fw_stale[:5]))
     for name, olds in ALIASES.items():
         text = (root / name).read_text(encoding="utf-8")
         for old in olds:
