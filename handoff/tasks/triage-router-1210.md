@@ -31,5 +31,11 @@ User 2026-12-10, agreed additions:
 - Item 2 works like HR in a company: triage picks the category; the worker may send the task back with a reason
   (a re-route command), once; a second miss goes to a stronger AI. The board logs each re-route.
 
+Later, plan and cost first (user 2026-12-10 asked what is possible):
+- every repo gets a short entry file with the read order: board, core rules, department rules;
+- one page in the ai-status app: who is free, quota and reset, send a task, read the reply, a connect button that runs
+  the vendor's own CLI login. No own chat app, no driving a vendor's web chat with the user's subscription;
+- test a machine move: pushed git holds code, rules, tasks and shared memory; logins and local settings do not move.
+
 ## Next
 1. Wait for ai-failover-1210, then work item 6 baseline and item 1.
