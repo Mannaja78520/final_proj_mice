@@ -9,7 +9,7 @@ this file, then only the page you change. Do not open other pages to copy from.
 | file | what | who loads it |
 |---|---|---|
 | `themes.css` + `mice.css` | colours (one block per theme), then shape, type and components. Served together as `/mice.css`. | every page, the board's site too (compiled into flash) |
-| `mice.js` | theme picker, login (`miceLogin`), technical switch (`miceAdv`), link state (`miceLink`) | every page, the board's site too |
+| `mice.js` | theme picker, login (`MICELogin`), technical switch (`MICEAdv`), link state (`MICELink`) | every page, the board's site too |
 | `mice-ui.js` | the page parts as classes: `Mice.Api`, `Mice.Status`, `Mice.TopBar`, `Mice.Partner` | hub pages only (not in flash: mice_nong is near its OTA slot) |
 
 A new colour is a token in `themes.css`. A component used on three or more

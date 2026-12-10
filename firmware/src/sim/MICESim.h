@@ -18,7 +18,7 @@
 #pragma once
 #ifdef MICE_SIM
 #include <Arduino.h>
-namespace micesim {
+namespace MICEsim {
 // True when `line` was a sim command (reply filled in); false = not ours.
 bool handle(const String& line, String& reply);
 void rgbShown();   // called where the LED strip would have been refreshed

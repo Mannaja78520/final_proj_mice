@@ -3548,12 +3548,12 @@ function linkBadge() { // shown in robotStat so you see every open channel
   if (parts.length) return parts.join(" + ");
   // NOT CONNECTED IS NOT AN ANSWER. It says what the operator already knows and
   // nothing about what to do, and the same two words were used by three
-  // different screens for three different situations. window.miceLink is the
+  // different screens for three different situations. window.MICELink is the
   // one list, shared with the hub page and the board's own website - see
   // shared/web/mice.js. It is optional here only because Studio can be opened
   // from a file with no hub serving that script.
-  if (window.miceLink) {
-    const s = window.miceLink.read({ cable: false, wifi: false, viaHub: false,
+  if (window.MICELink) {
+    const s = window.MICELink.read({ cable: false, wifi: false, viaHub: false,
                                      everHeard: false });
     return s.says + (s.next ? "  " + s.next : "");
   }

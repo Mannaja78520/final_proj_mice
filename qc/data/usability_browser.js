@@ -45,9 +45,9 @@ window.addEventListener('load',async()=>{
   {
    const {w,d}=await frame('/app/gacha/',w=>w.gachaApp);
    const body=d.getElementById('logT').tBodies[0];body.innerHTML='<tr><td>cached</td></tr>';
-   w.Mice.Api.get=async()=>({ok:false,data:{},says:'offline'});await w.gachaApp.loadLog();
+   w.MICE.Api.get=async()=>({ok:false,data:{},says:'offline'});await w.gachaApp.loadLog();
    await mark('log_cache_marked_stale',body.textContent==='cached'&&d.getElementById('logStat').textContent.length>0);
-   w.Mice.Api.get=async url=>({ok:true,data:url.includes('/stats')?{stats:{}}:{rows:[]}});await w.gachaApp.loadLog();
+   w.MICE.Api.get=async url=>({ok:true,data:url.includes('/stats')?{stats:{}}:{rows:[]}});await w.gachaApp.loadLog();
    await mark('log_empty_after_success',body.textContent.includes('ยังไม่มี'));
   }
   {

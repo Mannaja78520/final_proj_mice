@@ -35,7 +35,7 @@ def run(t):
             tabs = source[source.index("const TABS ="):source.index("const TAB_LOAD")]
             labels = re.findall(r'\["[a-z]+", "([^"]+)"', tabs)
         else:
-            labels = re.findall(r'label: "([^"]+)"', source[source.index('new Mice.Tabs("tabs"'):])
+            labels = re.findall(r'label: "([^"]+)"', source[source.index('new MICE.Tabs("tabs"'):])
         for label in labels:
             t.contains(help_text, label, app + " Help names actual tab: " + label)
     if not t.ok(browser.available(), "browser available for Help search regression", "Edge required"):

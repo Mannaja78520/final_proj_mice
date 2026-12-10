@@ -1,7 +1,7 @@
 // The picker fills itself from the stylesheet - see shared/web/mice.js. The
 // page does not know which themes exist, and must not: that is the whole point
 // of keeping them in one file. The technical switch is the shared one in the
-// head (miceAdv + Mice.TopBar), the same on every page.
+// head (MICEAdv + MICE.TopBar), the same on every page.
 // The theme gallery is themes.js; the shared picker on other pages still reads the stylesheet.
 function paintSettings(){
   loadUsers();
@@ -19,7 +19,7 @@ class ResourceSettingsView {
     this.revision = null; this.loading = false;
     window.addEventListener('mice-resource-change', () => {
       const select = document.getElementById('resourceDisplay');
-      if (select && window.MiceResources) select.value = window.MiceResources.mode;
+      if (select && window.MICEResources) select.value = window.MICEResources.mode;
     });
   }
   async request(options) {
@@ -60,7 +60,7 @@ class ResourceSettingsView {
         .forEach(txt => { const sp = document.createElement('span'); sp.textContent = txt; sum.appendChild(sp); sum.appendChild(document.createTextNode(' ')); });
       document.getElementById('resourceNotice').textContent = data.notice;
       document.getElementById('resourceStatus').textContent = data.effective.warning || 'พร้อมใช้กับการโหลดงานครั้งถัดไป';
-      const client = window.MiceResources;
+      const client = window.MICEResources;
       if (client) {
         this.select('resourceDisplay', [{id:'auto',label:'อัตโนมัติ'}].concat(client.registry.profiles || []), client.mode);
         document.getElementById('resourceDisplay').onchange = event => client.setMode(event.target.value);

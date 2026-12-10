@@ -194,7 +194,7 @@ def run(t):
     # surface and not the others.
     stj, js = F.get(base + "/mice.js")
     t.eq(stj, 200, "the hub serves /mice.js")
-    t.contains(js, "miceTheme", "carrying the shared theme handling")
+    t.contains(js, "MICETheme", "carrying the shared theme handling")
     flashjs = F.generated("web/MiceJs.h")
     t.ok(flashjs.is_file(), "and the board has it in flash too",
          "a board reached over WiFi would have no theme at all")

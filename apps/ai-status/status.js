@@ -3,7 +3,7 @@
 class AiWorkPage {
   constructor() {
     this.list = document.getElementById("task-list");
-    this.status = new Mice.Status("task-status");
+    this.status = new MICE.Status("task-status");
     this.signIn = document.getElementById("task-login");
     this.tasks = [];
     this.revision = "";
@@ -49,7 +49,7 @@ class AiWorkPage {
   render() {
     // mice-lang.js may load after the first list: the person's pick is already stored
     let selected = "th";
-    try { selected = window.MiceLang ? window.MiceLang.current() : localStorage.getItem("mice.lang") || "th"; } catch (e) { /* private mode */ }
+    try { selected = window.MICELang ? window.MICELang.current() : (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th"; } catch (e) { /* private mode */ }
     const ageFormat = new Intl.RelativeTimeFormat(selected === "off" ? "en" : selected);
     const ages = this.tasks.map(task => this.age(task.updated, ageFormat));
     const revision = JSON.stringify([this.tasks, ages]);
@@ -59,7 +59,7 @@ class AiWorkPage {
   }
 
   async refresh() {
-    const result = await Mice.Api.get("/api/ai-status", {timeout: 12000});
+    const result = await MICE.Api.get("/api/ai-status", {timeout: 12000});
     const signedOut = result.status === 401;
     const forbidden = result.status === 403;
     this.signIn.hidden = !signedOut && !forbidden;
