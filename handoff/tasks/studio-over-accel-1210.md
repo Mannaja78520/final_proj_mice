@@ -1,10 +1,10 @@
 # Port Nong Studio per-motion over-acceleration tick
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:studio-over-accel-1210
+Owner:
 Conversation: studio-over-accel-1210
-Lease-until: 2026-12-11 05:15 +0700
-Status: doing
+Lease-until:
+Status: done
 Updated: 2026-12-11 04:36 +0700
 Branch: claude/studio-over-accel-1210
 Last commit: 1a018569
