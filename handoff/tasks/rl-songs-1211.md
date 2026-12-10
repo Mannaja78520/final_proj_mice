@@ -14,7 +14,7 @@ Plan: -
 User 2026-12-11 "RL, is it all done? do all the remaining work": train + evaluate RL dance imitation (tools/rl_compare) for entaneer_the_first, la_phu_phing, mor_chor_ramluek from the 2026-11-23 lab videos (E:/final_proj/mice/video). Budget: one camera/take per song (best pose coverage on a short probe), servo_5mm only, rl + hybrid + rl_smooth, max 3 rounds per song, stop when gain < 2 %, GPU cap 8 h, order entaneer -> la_phu_phing -> mor_chor_ramluek. Do not retrain come_and_cheer / witsawa.
 
 ## Doing now
-Probe pose coverage per camera (private .local/rl_songs_1211/lab_extract.py probe <song>).
+Round 1 running detached: `.local/rl_songs_1211/run_all.sh` (extract 30 FPS -> retarget -> RL under BENCH_LOCK -> board files -> compare). Resume = run it again.
 
 ## Resume (if the PC or the session dies)
 All private work is in E:/final_proj/mice/mice_system/.local/rl_songs_1211 (README there lists the run order).
@@ -34,7 +34,7 @@ Baseline: 4548dc25
 - 3 s probe (rl-video-1203 pose pilot): both arms visible best on glass_wall for Entaneer (30/30) and la_phu (20/30), sotus_wall for mor_chor 2118 (26/31).
 
 ## Done
-- nothing yet
+- Probe (3 windows x 4 s at 5 FPS per camera, probe_<song>.json): picked entaneer glass_wall (arm cover 1.0, 0 multi-person), la_phu_phing glass_wall (0.97, 0), mor_chor_ramluek 2118 sotus_wall (1.0, 7/64 multi). Stairs/garden views show 2+ people most frames.
 
 ## Next
 1. Probe all cameras, pick one per song; extract 30 FPS; retarget; RL (final_all.sh settings); board files; records.
