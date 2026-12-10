@@ -159,6 +159,6 @@ class HelpApps {
 (async function(){
   var groups = await new HelpApps().load();
   initHelpTopics(groups);
-  window.miceHelp = new window.MiceHelpNavigator();
-  window.miceHelp.init();
+  window.MICEHelp = new window.MICEHelpNavigator();
+  window.MICEHelp.init();
 })();

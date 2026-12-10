@@ -68,7 +68,7 @@ var WORDS = {
     "Check that the hub is still running and this screen is on the same network, then press Check again."]
 };
 
-class WebAppPage extends Mice.App {
+class WebAppPage extends MICE.App {
   constructor() {
     super("webapp", {statusId: "stat"});
     var m = location.pathname.match(/^\/app\/([a-z0-9-]+)\//);
@@ -151,7 +151,7 @@ class WebAppPage extends Mice.App {
   }
   async check(fresh) {
     if (!this.loaded) this.status.loading("checking…");
-    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(this.id) + (fresh ? "&fresh=1" : ""),
+    var ans = await MICE.Api.get("/api/web-apps/check?id=" + encodeURIComponent(this.id) + (fresh ? "&fresh=1" : ""),
                                  {timeout: 15000});
     var a = ans.data || {};
     if (a.name) {

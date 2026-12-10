@@ -87,12 +87,12 @@
   }
   // The picker goes where the "Show technical details" switch is: every page has it.
   function picker(langs) {
-    if (!langs || langs.length < 2 || document.getElementById("miceLang")) return;
+    if (!langs || langs.length < 2 || document.getElementById("MICELang")) return;
     var corner = document.querySelector("header.topbar .topbar-end");
     var host = corner || document.querySelector(".topbar-adv, header.topbar");
     if (!host) return;
     var sel = document.createElement("select");
-    sel.id = "miceLang";
+    sel.id = "MICELang";
     sel.className = "mini";
     // Natural width: inside a flex or grid header a bare select stretched across
     // the screen (Chrome 75 on the TV VM, 2026-11-21).
@@ -254,7 +254,10 @@
       return orig.apply(window, args);
     };
   });
-  window.MiceLang = {current: current, source: SOURCE, say: say};
+  window.MICELang = {current: current, source: SOURCE, say: say};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICELang && !window.MiceLang) window.MiceLang = window.MICELang;

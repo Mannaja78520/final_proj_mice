@@ -113,9 +113,9 @@ setTimeout(async function(){
   try{
     var w = document.getElementById('f').contentWindow;
     var d = document.getElementById('f').contentDocument;
-    if (!w.miceTheme) return done("missing=miceTheme");
+    if (!w.MICETheme) return done("missing=MICETheme");
 
-    var found = w.miceTheme.list().map(function(t){ return t.id; }).join(",");
+    var found = w.MICETheme.list().map(function(t){ return t.id; }).join(",");
     // The hub's Themes gallery: one card per theme, found by reading the stylesheet.
     await new Promise(function(r){ setTimeout(r, 1500); });
     var cards = [].slice.call(d.querySelectorAll('#themeGrid .themeCard'));
@@ -126,12 +126,12 @@ setTimeout(async function(){
 
     // Actually wear one, and see whether the paint changed.
     var before = getComputedStyle(d.body).backgroundColor;
-    w.miceTheme.set('daylight');
+    w.MICETheme.set('daylight');
     await new Promise(function(r){ setTimeout(r, 300); });
     var after = getComputedStyle(d.body).backgroundColor;
     var attr = d.documentElement.getAttribute('data-theme') || 'none';
     var saved = w.localStorage.getItem('mice_theme') || 'none';
-    w.miceTheme.set('');
+    w.MICETheme.set('');
 
     done(["found=" + found, "opts=" + opts, "names=" + names,
           "changed=" + (before !== after ? "yes" : "no"),

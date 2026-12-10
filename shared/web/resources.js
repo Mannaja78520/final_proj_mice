@@ -1,7 +1,7 @@
 /* Browser-local display choices. Hub CPU/GPU capacity never classifies a phone. */
 (function (root) {
   "use strict";
-  class MiceResourceClient {
+  class MICEResourceClient {
     constructor(registry, hints, storage) {
       this.registry = registry || {};
       this.hints = {};
@@ -56,10 +56,14 @@
       this.lastFrame = null;
     }
   }
-  root.MiceResourceClient = MiceResourceClient;
+  root.MICEResourceClient = MICEResourceClient;
   try {
     let storage;
     try { storage = root.localStorage; } catch (_) {}
-    root.MiceResources = new MiceResourceClient(root.MiceResourceRegistry, root.navigator, storage);
+    root.MICEResources = new MICEResourceClient(root.MICEResourceRegistry, root.navigator, storage);
   } catch (_) { /* Keep the existing page usable if bootstrap data is missing. */ }
 })(window);
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEResources && !window.MiceResources) window.MiceResources = window.MICEResources;
+if (window.MICEResourceClient && !window.MiceResourceClient) window.MiceResourceClient = window.MICEResourceClient;

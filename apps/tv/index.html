@@ -334,7 +334,7 @@ const JOINTS = [
   "WAIST", "SHRUG"
 ];
 
-class TVRemoteApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Object) {
   constructor() {
     super("tv");
     this.$ = id => document.getElementById(id);
@@ -354,8 +354,8 @@ class TVRemoteApp extends (window.Mice && window.Mice.App ? window.Mice.App : Ob
     this.currentMode = ["mobile", "stage", "tech"].includes(savedMode) ? savedMode : defaultMode;
     this.applyMode(this.currentMode);
     this.buildJointRows();
-    if (window.miceLogin) {
-      window.miceLogin.mount(this.$("loginHere"));
+    if (window.MICELogin) {
+      window.MICELogin.mount(this.$("loginHere"));
     }
     this.loadSequences();
     this.poll();
@@ -483,7 +483,7 @@ class TVRemoteApp extends (window.Mice && window.Mice.App ? window.Mice.App : Ob
     } catch (e) {
       this.activeDev = "";
       this.setMotionEnabled(false);
-      Mice.fail(this.$("statBadge"), "", e);
+      MICE.fail(this.$("statBadge"), "", e);
     } finally { this.pollBusy = false; }
   }
 
@@ -563,13 +563,13 @@ class TVRemoteApp extends (window.Mice && window.Mice.App ? window.Mice.App : Ob
   }
 
   async checked(path, opts) {
-    const result = await Mice.Api.call(path, opts);
+    const result = await MICE.Api.call(path, opts);
     if (!result.ok) throw new Error(result.says || 'คำสั่งไม่สำเร็จ');
     return result.data;
   }
 
   async boardCommand(dev, command) {
-    const result = await Mice.Api.get("/api/dev/cmd?dev=" + encodeURIComponent(dev) + "&c=" + encodeURIComponent(command), {text:true});
+    const result = await MICE.Api.get("/api/dev/cmd?dev=" + encodeURIComponent(dev) + "&c=" + encodeURIComponent(command), {text:true});
     const reply = String(result.data.reply || '').trim();
     if (!result.ok || !/^OK(?:\s|$)/.test(reply)) throw Error(reply || result.says || 'หุ่นยนต์ไม่ตอบรับคำสั่ง');
     return reply;

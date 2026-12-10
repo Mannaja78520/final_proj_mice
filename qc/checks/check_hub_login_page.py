@@ -33,7 +33,7 @@ async function frame(lang, width){
   f.style.cssText = "width:" + width + "px;height:760px;border:0";
   document.body.appendChild(f);
   f.src = "/";
-  await until(function(){ var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.micePassword && d.getElementById("loginForm"); });
+  await until(function(){ var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICEPassword && d.getElementById("loginForm"); });
   await sleep(800);
   return f;
 }
@@ -100,7 +100,7 @@ async function run(){
   Array.prototype.filter.call(box.querySelectorAll("button"), function(b){ return b.textContent === "Set the new password"; })[0].click();
   await until(function(){ var s = box.querySelector(".statline"); return s && s.textContent && s.textContent !== "Checking…"; });
   mark("forgotRefused", box.querySelector(".statline").textContent);
-  w.micePassword.close();
+  w.MICEPassword.close();
   // ---- Chinese: the dialog text follows the chosen language
   var g = await frame("zh", 360), gw = g.contentWindow;
   await gw.fetch("/api/login", {method: "POST", body: JSON.stringify({user: "zhuser", password: "admin123"})});

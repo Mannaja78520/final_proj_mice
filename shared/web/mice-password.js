@@ -3,7 +3,7 @@
  *
  * Served at /mice-password.js by the hub (the shared scripts route). NOT compiled
  * into a board's flash: a board has its own login, and this talks to the hub's
- * /api/recovery/* routes. mice-ui.js and miceLogin load it beside the login.
+ * /api/recovery/* routes. mice-ui.js and MICELogin load it beside the login.
  *
  * Three things a person can meet (user 2026-11-27: plain words, skippable):
  *
@@ -19,7 +19,7 @@
  * hub checks everything again (hub_auth.Auth, hub_recovery.Throttle).
  */
 (function () {
-  if (window.micePassword) return;
+  if (window.MICEPassword) return;
   var SNOOZE_MS = 24 * 3600 * 1000;
   var open = null;                     // the dialog on screen, if any
 
@@ -391,6 +391,9 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
-  window.micePassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
+  window.MICEPassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
                           questions: setupQuestions, choose: choose, close: close };
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEPassword && !window.micePassword) window.micePassword = window.MICEPassword;

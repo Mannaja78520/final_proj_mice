@@ -228,7 +228,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_mdns.py` - `mice.local` answers, so nobody has to read an IP address across a room.
 - `qc/checks/check_memory.py` - One shared memory for Claude, GPT and Gemini lives in handoff/memory/.
 - `qc/checks/check_mesh.py` - The router-less mesh (ESP-NOW) is off by default and its rules sit in tested source.
-- `qc/checks/check_mice_tabs.py` - Mice.Tabs: a page in sections, one on screen at a time (A47-14, user 2026-10-23).
+- `qc/checks/check_mice_tabs.py` - MICE.Tabs: a page in sections, one on screen at a time (A47-14, user 2026-10-23).
 - `qc/checks/check_modsite_answers.py` - A control that acts says what happened, where the person is standing.
 - `qc/checks/check_modsite_back.py` - A board's own page can get back to the hub - when it knows where the hub is.
 - `qc/checks/check_modsite_errors.py` - When something fails on the board's page, the page says so.

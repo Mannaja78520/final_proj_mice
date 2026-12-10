@@ -77,9 +77,9 @@ class HelpShooter:
                 raise RuntimeError(f"Could not open {shot['url']}")
             if not shot.get("native"):
                 page.wait_for_function("(m) => document.documentElement.dataset.mode === m", arg=mode)
-                page.locator("#miceLang").wait_for(state="attached")
+                page.locator("#MICELang").wait_for(state="attached")
                 if lang != "en":
-                    page.wait_for_function("window.MiceLang && MiceLang.say('Log in') !== 'Log in'")
+                    page.wait_for_function("window.MICELang && MICELang.say('Log in') !== 'Log in'")
             for step in shot.get("steps", []):
                 if "click" in step:
                     page.locator(step["click"]).click()

@@ -1,5 +1,5 @@
 {
-  "_why": "Hub app pages built in sections on Mice.Tabs (user 2026-10-23: tabs like the friend's Reconize app on every app page except Nong Studio). A page moved to Mice.Tabs is one entry here; check_mice_tabs holds each to the shared markup.",
+  "_why": "Hub app pages built in sections on MICE.Tabs (user 2026-10-23: tabs like the friend's Reconize app on every app page except Nong Studio). A page moved to MICE.Tabs is one entry here; check_mice_tabs holds each to the shared markup.",
   "pages": [
     {
       "file": "apps/gacha/index.html",

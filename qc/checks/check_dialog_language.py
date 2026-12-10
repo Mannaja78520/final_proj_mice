@@ -14,7 +14,7 @@ TITLE = "confirm() dialogs are translated, with file names and line breaks kept"
 SLOW = False
 
 DRIVER = """
-function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MiceLang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
+function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICELang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function one(lang){
   localStorage.setItem("mice.lang", lang);
@@ -23,7 +23,7 @@ async function one(lang){
   document.body.appendChild(f);
   f.src = "/studio/";      // these are Studio's own texts: its page gets apps/studio/lang (2026-12-09)
   await ready(f); await sleep(1500);
-  var w = f.contentWindow, say = w.MiceLang.say;
+  var w = f.contentWindow, say = w.MICELang.say;
   qcMark("D~" + lang + "~wrapped~" + (String(w.confirm).indexOf("say(") >= 0 ? 1 : 0));
   qcMark("D~" + lang + "~document~" + f.contentDocument.documentElement.lang);
   qcMark("D~" + lang + "~file~" + JSON.stringify(say("my_move.yaml is already saved. Replace it?\\n\\nCancel, then type a new name to keep both.")));

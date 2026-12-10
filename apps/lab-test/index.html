@@ -37,7 +37,7 @@
 
 <script>
 // Plain ES2017 OOP LabTestApp - reads allowlisted tests from /api/lab-tests.
-class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Object) {
   constructor() {
     super("lab-test", {statusId: "stat"});
     this.running = false;
@@ -99,7 +99,7 @@ class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obj
   }
   async load() {
     this.status.loading("กำลังโหลดรายการทดสอบ…");
-    var ans = await Mice.Api.get("/api/lab-tests");
+    var ans = await MICE.Api.get("/api/lab-tests");
     if (!ans.ok || !ans.data || !ans.data.ok) {
       this.status.error("โหลดรายการทดสอบไม่ได้", ans.tech || ans.says);
       return;
@@ -115,7 +115,7 @@ class LabTestApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obj
     this.status.loading("กำลังรัน " + label + " (" + mode + ")…");
     this.$("labMeta").textContent = "กำลังรัน: " + label + " · โหมด " + mode;
     this.$("labOut").textContent = "กรุณารอสักครู่…";
-    var ans = await Mice.Api.post("/api/lab-tests/run", {id: item.id, mode: mode}, {timeout: 185000});
+    var ans = await MICE.Api.post("/api/lab-tests/run", {id: item.id, mode: mode}, {timeout: 185000});
     this.running = false;
     if (ans.needLogin) {
       this.status.error("เข้าสู่ระบบก่อนรันการทดสอบ", ans.tech);

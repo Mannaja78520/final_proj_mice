@@ -19,7 +19,7 @@ SLOW = False
 SOLO = False   # its reports go to its own folder (qc.isolate_data), so check_visual_language never sees them
 
 DRIVER = """
-function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MiceLang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
+function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICELang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function blob(w){ return new Promise(function(res){ var c = document.createElement("canvas"); c.width = w; c.height = 300; var g = c.getContext("2d"); g.fillStyle = "#c33"; g.fillRect(0, 0, w, 300); g.fillStyle = "#fff"; g.fillRect(20, 20, 80, 80); c.toBlob(res, "image/png"); }); }
 var TEXT = {th: "ปุ่มไม่ตอบสนอง qc pics", en: "Button does nothing qc pics", zh: "按钮没有反应 qc pics", ja: "ボタンが反応しません qc pics 🙂"};
