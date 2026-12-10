@@ -75,7 +75,7 @@ class Task:
     owner = property(lambda s: s.f.get("Owner", ""))
     status = property(lambda s: s.f.get("Status", "").lower() or "doing")
     last_commit = property(lambda s: s.f.get("Last commit", ""))
-    branch = property(lambda s: s.f.get("Branch", "") or "main")
+    branch = property(lambda s: "main" if s.f.get("Branch", "")[:1] in ("", "<") else s.f["Branch"])   # "<...>" = unfilled template
 
     def lease_end(self):
         return parse_stamp(self.f.get("Lease-until", ""))

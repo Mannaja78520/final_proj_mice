@@ -50,6 +50,8 @@ def _scenario(t, L, t0, mins):
     code, why = freed.verdict(a, mins(101), seen="aaaa1111", head="bbbb2222")
     t.ok(code == "NEWER_HEAD" and "never reset" in why, "B let go, A still remembers the old head: NEWER_HEAD, never CLAIM / CONTINUE", repr((code, why)))
     t.ok(freed.verdict(a, mins(101), seen="bbbb2222", head="bbbb2222")[0] == "CLAIM", "A re-read the new head: it may claim", "")
+    blank = L.Task("t", BASE.replace("Branch: claude/t", "Branch: <branch, or main>"))
+    t.eq(blank.branch, "main", "a task still holding the template placeholder has no branch of its own")
     done = L.Task("t", L.release(taken, mins(100), done=True))
     t.ok(done.verdict(a, mins(101), seen="aaaa1111", head="bbbb2222", done_on_origin=True)[0] == "STOP", "Status done and on origin: STOP", "")
     t.ok(done.verdict(a, mins(101), done_on_origin=False)[0] != "STOP", "a self-reported done whose commit is not on origin is NOT trusted", "")

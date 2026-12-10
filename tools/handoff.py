@@ -167,7 +167,8 @@ def _git(*args):
 
 
 def _branch_head(branch):
-    return _git("rev-parse", "origin/" + branch).stdout.strip() or None
+    # --verify: a branch that is not on origin prints nothing; plain rev-parse echoes its input, which read as a "newer head"
+    return _git("rev-parse", "--verify", "--quiet", "origin/" + branch).stdout.strip() or None
 
 
 def task_lease(path):
