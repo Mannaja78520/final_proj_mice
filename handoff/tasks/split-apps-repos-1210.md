@@ -54,5 +54,6 @@ Baseline: a2f2c81
 4. Repeat per app in the order above. Laptop test only; never NUC.
 
 ## Blocked
+- 2026-12-10: the cloud session cannot create GitHub repos (gh api user/repos refused). Run `python tools/publish_split.py --apply` on the laptop (gh signed in): creates 5 PRIVATE repos (ai-status, tv, camera, lab-test, gacha). Then add installer clone entries.
 - PR 384 (code map) not merged yet.
 - Creating repos needs the repo attached to this session (add_repo) after creation.
