@@ -1,7 +1,7 @@
 # RL from four multi-view dance videos and old baseline
 Owner: gemini
-Updated: 2026-12-11 00:18 +0700
-Lease-until: 2026-12-11 01:03 +0700
+Updated: 2026-12-11 00:29 +0700
+Lease-until: 2026-12-11 01:14 +0700
 Conversation: 035bce1b-ad62-44a8-a7d5-b790b6fb569f
 Status: doing
 Branch: task/rl-video-1203
@@ -13,7 +13,7 @@ Last commit: this checkpoint
 Simulate MICE Voice end to end using recorded speech: transcribe with the existing MICE recognizer, compare synchronized four-camera inputs, derive a clearly simulated FAQ from verifiable speech, test question-to-answer behavior, and record timestamps, uncertainty and failures; train and evaluate RL from the four songs in E:/final_proj/mice/video, compare old results and previously missed moves; deliver validated improvements. Continue after usage limits via existing handoff rules.
 
 ## Doing now
-Implementing the per-motion Nong Studio over-acceleration tick (soft rig limit vs hard servo spec limit, unknown hard acceleration spec stated explicitly, user-present confirm on real module), 4-language Help, changelog, sabotage-proven QC check, then rebuilding and validating the Entaneer video-following candidate (move 91 included) with the tick set to YES. No hardware, training, or watcher.
+Completed the two 2026-12-11 items (Nong Studio per-motion over-acceleration tick with soft/hard limits + 4-lang Help + sabotage-proven QC, and Entaneer video-following candidate rebuild/validation); running final scoped QC and pushing WIP checkpoint.
 
 ## File status
 | File | Change | State | Verification | Commit |
@@ -22,7 +22,14 @@ Implementing the per-motion Nong Studio over-acceleration tick (soft rig limit v
 | docs/systems/motion-smooth.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
 | docs/systems/agents.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
 | docs/systems/hub-always-on.md | refresh generated subsystem index | doing | generated registry check and docs QC passed | this checkpoint |
-| docs/experiments/experiment-records.md | localized Entaneer diagnostic | doing | private MuJoCo receipts and docs QC 326/0; full-sequence check pending | this checkpoint |
+| docs/experiments/experiment-records.md | 2026-12-11 Studio over-accel & Entaneer candidate receipts | done | private MuJoCo + Studio validation receipts | this checkpoint |
+| nong/main_python_set_nong/web/app_parts/over_accel.js | per-motion soft/hard over-accel policy and real-module confirm | done | check_over_accel 25/25 + 3/3 sabotage | 1a173599 |
+| nong/main_python_set_nong/web/html_parts/sequence.html | per-motion over-accel tick in Timing card | done | build_web + check_over_accel | 1a173599 |
+| nong/main_python_set_nong/web/html_parts/video.html | per-motion over-accel tick on Video page | done | build_web + check_over_accel | 1a173599 |
+| apps/studio/help/{en,th,zh,ja}.html | 4-language Help for over-accel soft/hard limits | done | check_over_accel | 1a173599 |
+| main_python/web/help/parts/nong.html | Hub Help for over-accel soft/hard limits | done | build_web + check_over_accel | 1a173599 |
+| qc/checks/check_over_accel.py | regression + soft/hard + real-module confirm QC | done | 25/25 + 3/3 sabotage caught | 1a173599 |
+| docs/changelog/entries/2026-12-11-studio-over-accel-tick.md | changelog entry for Studio over-accel tick | done | changelog build | 1a173599 |
 | handoff/tasks/rl-video-1203.md | task and continuation | doing | handoff QC 226/0 | this checkpoint |
 | tools/limitwatch/lease_dispatch.py | protect live leases, IDs, status and refused pushes | doing | fake probes only; real status/reservation and QC pending | 1843f2c1 |
 | tools/limitwatch/watcher.py | stale-limit and queued-resume guards | doing | fake claim refusal prevents launch; all real resumes and long-handoff deliberately wait until activity verifier is implemented; QC not run | 1843f2c1 |
@@ -132,8 +139,11 @@ Implementing the per-motion Nong Studio over-acceleration tick (soft rig limit v
 - 11:26 guarded watcher QC: check_ai_watch, check_ai_watch_lease, check_ai_fallback and check_handoff_lease passed 124 assertions, 0 failed (6.3 seconds) in worktree using native QC lock and BRIDGE. The private focused-watcher-qc-20261204-1126-detail.log records the check set. This is simulated coverage, real provider activity/reservation and dispatch are pending. Watcher remains off. No model or worker chat launched. An earlier help probe unexpectedly started an owned broad QC run; stopped it and verified the worktree clean before focused QC.
 - 11:42 defect alignment follow-up: archived board-clock geometry verified at music 106.139 s for Come and 100.867 s for Entaneer. Extracted four additional aligned Entaneer views (121 frames) and visually selected the lead dancer at each midpoint. Two views with visible right arm gave 130.7/163.4 deg upper-arm elevation estimates around the prior defect; the old commanded robot geometry gave 95.3 deg. Camera estimate and source clock remain diagnostic. At the mapped Come time the new take shows a near-horizontal reach rather than the original overhead pose; do not use this mismatch as a scored comparison. Private overlay and measurement receipts are in the local report. No new full-motion comparison.
 
+- 2026-12-11 Studio over-accel tick & Entaneer rebuild: added `over_accel.js` + Sequence/Video checkboxes + YAML `allow_over_accel: true` + project persistence + 4-lang Help + changelog + `check_over_accel` (25/25, 3/3 sabotages caught). Real servo angular acceleration spec is unknown (not in PDI-1181MG/MG90S/TianKongRC datasheets or bench-measured; shoulder gears fatigue SF ~1.19), so Studio allows soft over-accel in preview/export without extra confirm when ticked, but requires explicit user-present confirm on a real module whenever hard accel is unknown/exceeded or hard speed is exceeded. Rebuilt Entaneer `candidate_91` (104.48% soft accel, 55.68% hard speed, 0 hard violations, 0/111 Studio collisions, event 122.39/151.46 deg, MuJoCo 0 hits / 0 near / 0.00 s behind / 15.27 deg worst follow) and `candidate_full` (107.56% soft accel, 57.31% hard speed, 0 hard violations, 0/111 collisions, event 124.52/152.98 deg, MuJoCo 0 hits / 0 near / 0.00 s behind / 15.83 deg worst follow). Private receipts in `_out/rl-video-1203/voice-isolated/entaneer-over-accel-20261211/`.
+
 ## Done
 - Read rules, shared memory, source README, prior handoff; isolated branch created.
+- 2026-12-11: Implemented Nong Studio per-motion over-acceleration tick (soft rig limit vs hard servo spec, unknown hard accel stated explicitly, real-module user-present confirm, 4-lang Help, changelog, sabotage-proven `check_over_accel`) and rebuilt/validated Entaneer video-following candidates (`candidate_91` and `candidate_full`) with full-song MuJoCo replay.
 
 ## Next
 Refined (user 2026-12-11): the tick is a real control in Nong Studio, per motion, where motions follow a video.
