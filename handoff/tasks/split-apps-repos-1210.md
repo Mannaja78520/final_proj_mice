@@ -1,0 +1,58 @@
+# Split apps into own repos
+
+Owner: claude:split-1210
+Conversation: claude project thread "Split Nong Studio and apps into own repos"
+Lease-until:
+Status: doing (tool + pilot done)
+Updated: 2026-12-10 09:05 +0000
+Branch: claude/project-thread-vms1kp
+Last commit: this checkpoint
+Plan: split-1210
+
+## Goal
+User 2026-12-10: Nong Studio and every other app (voice, gacha, hub, ...) standalone, separate from the main hub page; separate repos OK. Every repo gets everything: AI rules, per-app code map (PR 384, tools/systems.py), lang, help, lock file, tests/QC. Each app works alone AND through the hub (cameras opened once, shared). Keep the main repo working; hub installs/updates all apps (installer clones the new repos). New repos public unless secrets. Merge to main when QC green. Do NOT deploy to the NUC. Laptop test only. Do not touch Photobooth code. Build on PR 384 after it merges (still open 2026-12-10).
+
+## Doing now
+Design written (below), advisor (Opus) consulted. Next: wait for PR 384, then step 1.
+
+## File status
+Baseline: a2f2c81
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `handoff/tasks/split-apps-repos-1210.md` | design + plan | written | not run | this checkpoint |
+
+## Facts found
+- Hub already loads external apps: `main_python/extensions.py` (`mice-app.json`, update = `git pull --ff-only`), `main_python/alone.py` (`--alone <id>`, `alonePort`, `caps`), `peers.py` (find neighbours by caps). So the split reuses these; no new loader.
+- `apps/studio` is only app.json + help + lang. Nong Studio's UI is inside `main_python/web` hub.html (built from parts/) + `hub_api_studio.py`; it is the hub's UI, not an app folder.
+- `apps/voice` and `apps/faces` use `sys.path.insert` into `main_python/` and `tools/` (voice/service.py:98-106, faces/look.py:31, rules.py:35, ov_session.py:39, service.py:112,184). Must be removed before they can leave.
+- ai-status, gacha, tv, camera, lab-test, all-jao, photobooth-apoe have no such imports. photobooth/all-jao/faces partners are friend code: not ours to move.
+- Camera sharing today: `main_python/cam_relay.py` (one board connection, many viewers).
+- New GitHub repos can only be created PRIVATE from the cloud box (tool rule); the public flip is a one-click owner step.
+
+## Design (advisor-reviewed, Opus 2026-12-10)
+1. `mice-core` (small repo, pip-installable, pinned by tag in each app's `requirements.lock`): app.json/mice-app.json schema+loader, peers.py + caps protocol, cam-client, lang loader, shared/web assets as data. Rule: 2+ apps must use a thing before it enters core. Not a submodule, not a synced copy.
+2. `mice-devkit` (separate repo, dev dependency, pinned): one CLI for qc, systems (code map), lang, changelog, rules build, help build + ONE reusable GitHub workflow every repo calls. Each app repo keeps only its data: `docs/systems.json`, `qc/checks/` app-specific, `docs/ai_rules/parts/local.md`. `check_rules_fresh` fails on stale generated rules. Secret/email/public-repo check comes from devkit.
+3. Order: pilot ai-status (or gacha), then tv, camera, lab-test, then faces, voice last. Before each split remove sys.path hacks in the monorepo first. Split with `git filter-repo --path apps/<id>` (keeps history). Nong Studio stays in the hub for now (it is the hub UI); apps/studio stub becomes a launcher entry. Hub repo = remainder (main_python, firmware, installer).
+4. Cameras: one `cam-client` interface in core. Under hub: ask peers for cap `camera`, read the hub relay stream. Standalone: open the device itself with an in-process relay, register cap `camera`; whoever holds the cap owns the device; alone apps hand off when the hub starts. QC check: no cv2/UVC open outside cam-client.
+5. Risks: version skew (add `core`/`api_version` range in mice-app.json, extensions.py warns); installer cloning ~10 repos (pin tags in a hub manifest, rollback on fail); PyInstaller cannot import app code not in tree (apps stay separate processes); core growing into a monolith; cross-repo protocol changes need N PRs (version peers protocol, one-release compatibility).
+
+## Design additions (user 2026-12-10, coordinator relay)
+- Language: one choice. Done in PR 388: /api/lang + peers.py lang.json; every picker POSTs, a loading page adopts a newer pick (shared/web/mice-lang.js). Alone apps keep their own picker (same file).
+- Camera: a separate small CAMERA SERVICE app (apps/camera, cap `camera`) owns the device/relay; hub and every app read from it directly. If it is not running, an app alone opens the camera itself and becomes the owner. Already half there: peers.py claim_camera / camera_owner / release_camera (one owner per device) and cam_relay.py. Advisor (Opus) said the same (whoever holds the cap owns the device); no real problem found. Work left: cam-client in core + QC check that nobody opens a device outside it.
+- Help: every app has its own Help (4 langs + screenshots); split_app.py refuses an app without it. Done: ai-status, lab-test, photobooth-apoe, help. Present: camera, faces, gacha, tv, voice.
+
+## Done
+- tools/split_app.py + tools/split_template/ + config/split_apps.json + qc/checks/check_split_app.py. Pilot ai-status: tree passes its own qc/run_qc.py and `python run_alone.py` serves it from the pinned core (cloud box only, not real laptop). Sabotage 1/1 caught; check_split_app green.
+- Gap: ai-status has no Help of its own (it uses the hub section 'hub').
+
+## Next
+0. Create private repo mice-app-ai-status (re-run tools/split_app.py), add installer clone entry; then waves 2-4 per config/split_apps.json.
+1. Build `mice-devkit` out of tools/ (systems, lang, changelog, rules, qc harness) inside the monorepo as `tools/devkit/` first, no behaviour change.
+2. Build `mice-core` package folder in monorepo (`core/`), move peers/cam-client/schema there with tests.
+3. Pilot: export ai-status via `tools/split_app.py` into a temp tree, run its QC alone, then create private repo, push, add installer clone entry in config/install.json + hub manifest.
+4. Repeat per app in the order above. Laptop test only; never NUC.
+
+## Blocked
+- PR 384 (code map) not merged yet.
+- Creating repos needs the repo attached to this session (add_repo) after creation.

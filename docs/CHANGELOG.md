@@ -7,6 +7,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Apps can be split into their own repos — `tools`
+  - *Problem:* every app lived inside one repo, so none could be installed, updated or worked on by itself.
+  - *Method:* `tools/split_app.py <id> <dir>` writes an app as its own repo (rules, code map, lang, Help, pinned runtime lock, own QC, `run_alone.py`); list and order in `config/split_apps.json`. Pilot `ai-status` passes its own QC and runs alone from the new tree.
+  - *By:* 2026-12-10 09:00 claude - Apps can be split into their own repos
+- Pick the language once and every app follows — `hub`
+  - *Problem:* Each app kept its own language pick, so an app run alone did not follow the hub.
+  - *Method:* The picker sends its pick to /api/lang (one file in the peers folder); a page that loads adopts a newer pick. Each app keeps its own picker.
+  - *By:* 2026-12-10 09:14 claude - Pick the language once and every app follows
 - AI work and Lab Test have their own Help; AI work dates use your language at once — `help`
   - *Problem:* two apps used the Hub's Help, and the first AI work list showed Thai dates in every language.
   - *Method:* a help folder per app with four languages and pictures; the page reads the stored language.
@@ -30,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Photobooth APOE and Features & help have their own Help — `help`
+  - *Problem:* Two apps had no Help of their own and could not be used apart from the hub.
+  - *Method:* help/ folders in 4 languages with light and dark screenshots.
+  - *By:* 2026-12-10 09:14 claude - Photobooth APOE and Features & help have their own Help
 - Smaller one-file app; optional start-at-logon for an always-on PC — `tools`
   - *Problem:* the one-file build packed 5 GB of model runtimes; the keep-running check cannot stay on over a restart.
   - *Method:* the spec excludes the runtimes; a per-PC switch (off by default) adds a logon start and opens the Claude app.
