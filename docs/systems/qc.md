@@ -598,10 +598,11 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 
 - nothing
 
-## Checks that test it (247)
+## Checks that test it (248)
 
 - `check_advanced`
 - `check_ai_status`
+- `check_ai_watch`
 - `check_amp_wiring`
 - `check_app_browser`
 - `check_app_handout`
@@ -848,4 +849,4 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_yaml_save_load`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_advanced check_ai_status check_amp_wiring check_app_browser check_app_handout check_app_lifecycle check_arm_mirror check_batch_land check_bench_nongpins check_board_auth check_board_frame check_boot_noise check_branch check_browser_budget check_build_split check_bus_dongle check_bus_group check_cam_caps check_cam_lab check_cam_viewers check_camera_hub check_cast_mix check_chatty_board check_checked_dispatch check_ci_shards check_code_patches check_connection check_crash_gate check_data_isolation check_deploy_qc check_design_system check_designer_first check_dev_tools check_diagnostics check_dialog_escape check_dialog_language check_docs check_driver_waits check_dummy check_edge_cases`
+Run them: `python qc/run_qc.py --no-build check_advanced check_ai_status check_ai_watch check_amp_wiring check_app_browser check_app_handout check_app_lifecycle check_arm_mirror check_batch_land check_bench_nongpins check_board_auth check_board_frame check_boot_noise check_branch check_browser_budget check_build_split check_bus_dongle check_bus_group check_cam_caps check_cam_lab check_cam_viewers check_camera_hub check_cast_mix check_chatty_board check_checked_dispatch check_ci_shards check_code_patches check_connection check_crash_gate check_data_isolation check_deploy_qc check_design_system check_designer_first check_dev_tools check_diagnostics check_dialog_escape check_dialog_language check_docs check_driver_waits check_dummy`
