@@ -194,8 +194,7 @@ def cmd_start(args):
         return 0
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
-    argv = [_pythonw(), str(Path(__file__).resolve())] + _common(args) + ["run"]
-    flags = 0x00000008 | 0x00000200 | 0x08000000 if os.name == "nt" else 0  # detached, no window
+    argv, flags = launch_spec(args)
     subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=os.name != "nt",
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
@@ -307,6 +306,16 @@ def cmd_parse(args):
                        else "resume at %s" % (reset + dt.timedelta(seconds=w.cfg["resume_delay_seconds"])
                                               ).isoformat() if reset else "retry later")}, indent=1))
     return 0
+
+
+def launch_spec(args):
+    """How the background watcher starts. A console python with a HIDDEN console (CREATE_NO_WINDOW), never pythonw or
+    DETACHED: with no console, every git / gh / agy it runs opens its own terminal window on the user's screen."""
+    py = Path(sys.executable)
+    if py.name.lower() == "pythonw.exe":
+        py = py.with_name("python.exe")
+    flags = 0x00000200 | 0x08000000 if os.name == "nt" else 0       # new process group, hidden console
+    return [str(py), str(Path(__file__).resolve())] + _common(args) + ["run"], flags
 
 
 def _pythonw():
