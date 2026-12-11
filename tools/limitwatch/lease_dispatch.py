@@ -494,7 +494,7 @@ class LeaseDispatcher:
             return False
         if quotas is not None:
             q = quotas.get(agent_id)
-            if q and q.is_low(max(self.registry.min_left_percent, self.completion.left_percent), now):
+            if q and (q.is_low(self.registry.min_left_percent, now) or self.completion.near_limit(agent_id, quotas, now)):
                 return False
         return True
 
@@ -573,6 +573,23 @@ class LeaseDispatcher:
         """Follow every dispatched job until its task is done (limitwatch/completion.py)."""
         return self.completion.check(now or self.now(), quotas)
 
+    def deps_met(self, task, entries):
+        """Every `After:` part is merged (or its task file is gone), so this part can build on it."""
+        names = [n.strip() for n in task.f.get("After", "").split(",") if n.strip()]
+        by_name = {n: (t, c) for n, t, c in entries}
+        for name in names:
+            if name not in by_name:
+                continue
+            dep, copy = by_name[name]
+            if not self.is_done(dep, copy):
+                return False
+            if self.has_git and not (copy.get("source") == "main" or copy.get("on_main")
+                                     or dep.branch in self._merged_branches):
+                import handoff_live as HL
+                if not HL.branch_merged_in_git(self.repo_root, dep.branch):
+                    return False
+        return True
+
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
             return []
@@ -590,7 +607,9 @@ class LeaseDispatcher:
         for _, task, copy in entries:
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
-            if copy.get("unsure") or task.name in jobs or task.live(now) or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or self.is_done(task, copy):
+                continue
+            if not self.deps_met(task, entries):
                 continue
             tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)
@@ -603,6 +622,9 @@ class LeaseDispatcher:
             if not path:
                 continue
             target = free[0]
+            if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
+                if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:
+                    self._default_git("merge", "--abort", cwd=wt_path)
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))

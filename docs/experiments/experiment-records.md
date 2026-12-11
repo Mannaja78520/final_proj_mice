@@ -3185,6 +3185,16 @@ Raw files (private, not in git): `E:/final_proj/mice/mice_system/.local/rl_songs
 - After the fix: Claude 22 s, Codex 32 s, Gemini 33 s; result on origin and Status done for all three (n = 1 each).
 - Verdict: parallel start and follow-to-done work for a trivial task. Not measured: a long task, a real usage limit, a real stall.
 
+## 2026-12-11 AI Watch split, burn-rate hand-off, free Claude quota (task ai-watch-split-1211)
+
+- Free quota read: `claude -p /usage --output-format json` (Claude Code 2.1.329) reported turns 0, API time 0 ms, cost 0, about 5 s. First read: session 44% used, week 73% used. Run through Git Bash it is rewritten to a path and becomes a paid model call (cost 0.072 USD once).
+- All three readers at 14:55: Claude 5h 46% / week 26% left, Codex 5h 98% / week 0%, Gemini week 51% / 5h 97%.
+- Real split trial 1 failed twice: Claude's JSON list had a missing comma; Gemini (agy plan mode) could not read a task file outside its folder. Codex was at its weekly limit. Fixed: objects are read one by one, and planning runs beside the task file.
+- Real split trial 2, this repo, dry run: Claude Opus planned 4 parts in 30 s. Two parts were only tests or only a change log, so the prompt now forbids that.
+- Real split trial 3, throwaway repo: plan by Claude in 14 s (2 parts, second after first); Gemini (simple) did part 1, merged at 46 s; part 2 started only after the merge and was merged at 133 s; main held greet.py and main.py (n = 1).
+- Real failure 2026-12-11 14:24 (rl-songs-1211): the Gemini send ran the wrapper from the task branch (old copy), which passed `--model gemini-4-neon-medium --effort low`; agy refused to start in the first second and the lease stayed until 15:08. Fixed: wrappers run from the watcher's code, and a job that never moved is stopped after 8 minutes.
+- Not measured: a real usage limit, a long task, a real looping AI. The burn-rate margin (8 min), checkpoint (20 min, 2 flat) and token budget (200000 output) are first choices, not tuned.
+
 ## 2026-12-11 Rule-file trim and auto-compact trial (claude sonnet, PC, Claude Code 2.1.329)
 Rule-file bytes before -> after: CLAUDE.md 22433 -> 20398, AGENTS.md 33708 -> 22249, GEMINI.md 24514 -> 21062, AI_RULES.md 20817 -> 19315. Old parts kept in `docs/ai_rules/archive/2026-12-11/`.
 Load cost (one `claude -p` request, input tokens, empty folder = 5413 subtracted): CLAUDE.md 8757 -> 7946 (-9.3%), AGENTS.md 12643 -> 8507 (-33%; Claude as a stand-in reader for Codex). A first AGENTS run printed 27836 (two iterations summed) and was redone.

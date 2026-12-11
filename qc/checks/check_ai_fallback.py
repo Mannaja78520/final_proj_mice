@@ -80,9 +80,9 @@ def run(t):
         t.ok(cfg["handoff_order"] == ["codex", "gemini_argon", "gemini"],
              "the order after Claude is data: Codex, Gemini 4 Argon, regular Gemini", repr(cfg["handoff_order"]))
         argon = cfg["providers"]["gemini_argon"]
-        t.ok(argon["scope"] == "full" and "gemini-4-argon" in " ".join(argon["start"]["argv"])
+        t.ok(argon["scope"] == "full" and "hard" in argon["start"]["argv"]
              and cfg["providers"]["gemini"]["scope"] == "small",
-             "Argon is the full fallback model, the regular Gemini is marked small-only")
+             "the full-scope Gemini runs the hard tier, the regular Gemini is marked small-only")
 
         w, hit, repo, job = case("a", [])
         t.ok(job and job["provider"] == "codex", "Claude limited: the work goes to GPT Codex", repr(job and job["provider"]))
