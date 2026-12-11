@@ -100,17 +100,23 @@ def run(t):
         claimed = (tasks / "a-hard.md").read_text(encoding="utf-8")
         t.ok("Owner: codex" in claimed, "the lease is claimed before the start", claimed[:120])
 
+        def finish(name):                                # the AI did the work: done, on origin
+            f = tasks / (name + ".md")
+            body = f.read_text(encoding="utf-8").replace("Status: doing", "Status: done")
+            f.write_text(body.replace("Last commit: aaaa1111", "Last commit: dddd1111"), encoding="utf-8")
+            alive.clear()
+
         t.ok(disp.auto_dispatch(later) == [], "cap 1: Codex gets no second job while one runs", repr(launched))
 
-        alive.clear()                                    # Codex finished: it is idle now
+        finish("a-hard")                                 # Codex finished: it is idle now
         got = disp.auto_dispatch(later + dt.timedelta(minutes=1))
         t.ok(got == [("auto_dispatch", "b-simple", "codex", "simple")], "idle: Codex takes the next task", repr(got))
         t.ok(launched[-1][launched[-1].index("--tier") + 1] == "simple", "Tier: simple reaches --tier", repr(launched[-1:]))
 
-        alive.clear()
+        finish("b-simple")
         got = disp.auto_dispatch(later + dt.timedelta(minutes=2))
         t.ok(got == [("auto_dispatch", "e-default", "codex", "simple")], "no Tier line: default tier", repr(got))
-        alive.clear()
+        finish("e-default")
         rest = disp.auto_dispatch(later + dt.timedelta(minutes=3))
         t.ok(rest == [], "nothing queued is left: nothing starts", repr(rest))
         names = {a[-1] for a in launched}

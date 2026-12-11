@@ -343,20 +343,28 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)
-    if not path.is_file():
-        sys.exit("task not found: %s" % _shown(path))
     registry = AgentRegistry.load(live.agents_config_path(ROOT))
     if a.tier and a.tier not in registry.tiers:
         sys.exit("tier must be one of: %s" % ", ".join(registry.tiers))
 
+    work = ROOT
+    state = live.load_watch_state(ROOT)
+    finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state,
+                             now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
+    if finder.has_git:                       # the task file may live only on its own branch
+        for name, found, copy in finder.discover_tasks(now):
+            if name == a.name and found.branch:
+                wt, wt_path, _ = finder._resolve_task_target(found, copy)
+                if wt_path:
+                    work, path = wt, wt_path
+    if not path.is_file():
+        sys.exit("task not found: %s" % _shown(path))
     task = _truth(path, a.agent, now)
     done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
     if task.status == "done" and done is not False:
         sys.exit("refused: STOP - %s is already done" % path.stem)
-    if task.owner and task.live(now) and task.owner != a.agent:
-        sys.exit("refused: HANDS_OFF - %s holds a live lease until %s" % (task.owner, task.f.get("Lease-until")))
+    held = task.owner and task.live(now) and task.owner != a.agent
 
-    state = live.load_watch_state(ROOT)
     pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
     failover = FailoverPolicy(registry, state)
     qreader = quota_reader if quota_reader is not None else QuotaReader(registry, now=lambda: now)
@@ -364,13 +372,14 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
     tier = a.tier or dispatcher.task_tier(task)
+    owner_id = registry.resolve(task.owner)
     if a.agent:
         aid = registry.resolve(a.agent)
         if not aid:
             sys.exit("unknown agent: %s" % a.agent)
         candidates = [aid]
     else:
-        candidates = registry.prefer_order(tier)
+        candidates = registry.prefer_order(tier, exclude=[owner_id] if held and owner_id else ())
 
     chosen = None
     for aid in candidates:
@@ -383,6 +392,17 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     if not chosen:
         sys.exit("no free AI available")
 
+    if held:             # keep the order; the watcher hands it over on release or when the owner hits its limit
+        if a.dry_run:
+            sys.exit("refused: HANDS_OFF - %s holds a live lease until %s (without --dry-run the order waits, then goes to %s)"
+                     % (task.owner, task.f.get("Lease-until"), chosen))
+        dispatcher.completion.request({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
+                                       "cwd": str(work), "branch": task.branch, "log": ""})
+        _maybe_start_watcher()
+        print("waiting: %s holds %s until %s; ai_watch sends it to %s when it is released or that AI hits its limit"
+              % (task.owner, path.stem, task.f.get("Lease-until"), chosen))
+        return
+
     spec = registry.get(chosen) or {}
     section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
     board_line = L.board_line(task, now, verified=dispatcher.is_done(task) if task.status == "done" else None)
@@ -392,7 +412,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     )
     log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
     argv_out = registry.format_argv(
-        chosen, section, cwd=str(ROOT), log=log, prompt=prompt,
+        chosen, section, cwd=str(work), log=log, prompt=prompt,
         tier=tier, tier_model=registry.tier_model(chosen, tier),
     )
     if a.dry_run:
@@ -400,13 +420,16 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
         print("argv:", " ".join(shlex.quote(x) for x in argv_out))
         return
 
-    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now)
+    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=work)
     if not ok:
         sys.exit("not sent: %s" % why)
     proc = dispatcher._launch(
-        chosen, task.name, prompt, section=section,
+        chosen, task.name, prompt, section=section, cwd=work,
         tier=tier, tier_model=registry.tier_model(chosen, tier),
     )
+    dispatcher.completion.hand_in({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
+                                   "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
+                                   "branch": task.branch})
     _maybe_start_watcher()
     print("sent %s -> %s (tier %s, pid %s)" % (path.stem, chosen, tier, getattr(proc, "pid", "-")))
 
