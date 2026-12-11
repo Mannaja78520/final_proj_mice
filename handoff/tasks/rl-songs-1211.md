@@ -1,11 +1,11 @@
 # RL for the three untrained songs
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:rl-songs
+Owner:
 Conversation: rl-songs
-Lease-until: 2026-12-11 18:18 +0700
-Status: doing
-Updated: 2026-12-11 15:18 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 15:19 +0700
 Branch: claude/rl-songs-1211
 Last commit: 57624618
 Plan: -
@@ -14,7 +14,7 @@ Plan: -
 User 2026-12-11 "RL, is it all done? do all the remaining work": train + evaluate RL dance imitation (tools/rl_compare) for entaneer_the_first, la_phu_phing, mor_chor_ramluek from the 2026-11-23 lab videos (E:/final_proj/mice/video). Budget: one camera/take per song (best pose coverage on a short probe), servo_5mm only, rl + hybrid + rl_smooth, max 3 rounds per song, stop when gain < 2 %, GPU cap 8 h, order entaneer -> la_phu_phing -> mor_chor_ramluek. Do not retrain come_and_cheer / witsawa.
 
 ## Doing now
-Records, results page and PR. Training is finished (no more GPU work).
+Done. PR #431 (auto-merge) https://github.com/Mannaja78520/final_proj_mice/pull/431 . Training finished.
 
 ## Resume (if the PC or the session dies)
 All private work is in E:/final_proj/mice/mice_system/.local/rl_songs_1211 (README there lists the run order).
