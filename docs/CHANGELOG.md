@@ -14,6 +14,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 03:28 gemini - ported per-motion over-accel tick from task/rl-video-1203
 - AI rules: experiment and thesis data is never deleted — `docs`
   - *By:* 2026-12-11 02:21 claude - AI rules: experiment and thesis data is never deleted
+- RL in simulation for three untrained cheer clips (9xOEOfDo7NA, hgB_vo7PEdw, YJwyYWiMWHI) — `tools`
+  - *Problem:* Three cheer clips (`9xOEOfDo7NA`, `hgB_vo7PEdw`, `YJwyYWiMWHI`) had no RL simulation runs yet.
+  - *Method:* Reused existing 30 fps pose references in `MAIN/.local/rl_playlist_1030/references/` with `tools.rl_compare.run` (`servo_5mm`, 10 PPO rounds/clip), `to_sequence`, `check_pass.py`, and `compare_reach.py` under `BENCH_LOCK`.
+  - *Numbers:* Music-clock bone error dropped 68-73% vs `planner_music` (`hybrid` 11.90/14.49/14.65 deg vs 43.41/47.54/45.49 deg), lift follow 94-98%, 0 frames < 5 mm on all caps (`docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-11 20:51 gemini - RL in simulation for three untrained cheer clips (9xOEOfDo7NA, hgB_vo7PEdw, YJwyYWiMWHI)
 - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek) — `rl`
   - *Problem:* three songs from the lab videos had no robot dance yet.
   - *Method:* one camera per song, 30 FPS pose, RL on servo_5mm, board files checked for collisions at 5 mm.

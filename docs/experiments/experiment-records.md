@@ -3338,3 +3338,33 @@ Setup: HTTP upload/download over the hotspot; no arm motion in this block. Scrip
 Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending with a 3.0 s move to neutral (collision steps to neutral: 0 of 401 for all five); `/data/D4_00.yaml` now cues `come_and_cheer.mp3` on the robot.
 
 `LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
+
+## 2026-12-11 RL in simulation for three untrained cheer clips (`9xOEOfDo7NA`, `hgB_vo7PEdw`, `YJwyYWiMWHI`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs3-1211`.
+- Clips: `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์ / `blood_entaneer_center_candidate_30fps`, 83.25 s, 2496 frames, `arm_ok` 0.800), `hgB_vo7PEdw` (เชียร์เรามาเชียร์ / `cheer_rao_ma_cheer_center_candidate_30fps`, 90.42 s, 2711 frames, `arm_ok` 0.799), `YJwyYWiMWHI` (Entaneer the Great / `entaneer_great_center_candidate_30fps`, 90.26 s, 2706 frames, `arm_ok` 0.765).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/*_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/*.mp4` (no download needed; reused existing 30 fps retargets with 0 retarget hits).
+- Settings (same as `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds per clip, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs3_1211/r1/` (`summary.json`, `experiments.jsonl`, `*_compare.txt`, `*_check_pass.txt`, `*_board_hybrid.log`, `index.html`). Total training wall time: 6273.2 s (~1.74 h of 8 h cap).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์) | 1735.1 | 43.41 / 45.65 (22%) | 13.24 / 18.45 | 11.90 / 17.11 | 13.91 / 19.09 | 12.58 / 17.75 | 0.973 / 94% | 26914 / 15.7 | 0 / 0 |
+| `hgB_vo7PEdw` (เชียร์เรามาเชียร์) | 2542.0 | 47.54 / 49.85 (18%) | 14.52 / 21.33 | 14.49 / 21.30 | 14.90 / 21.74 | 14.87 / 21.71 | 0.979 / 96% | 26307 / 12.1 | 0 / 0 |
+| `YJwyYWiMWHI` (Entaneer the Great) | 1996.1 | 45.49 / 46.52 (8%) | 15.72 / 21.12 | 14.65 / 20.04 | 16.38 / 21.73 | 15.31 / 20.66 | 0.983 / 98% | 30991 / 19.3 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` | `be` / 407 / 14 | 177.6 / 14.2 mm / 0 / 0 | 107.6 / 15.7 mm / 0 / 0 | 83.2 / 17.6 mm / 0 / 0 / 13.2 / 33405 | 4359 |
+| `hgB_vo7PEdw` | `cr` / 436 / 15 | 184.0 / 8.9 mm / 0 / 4 (forearm close) | 114.3 / 11.5 mm / 0 / 0 | 90.4 / 15.1 mm / 0 / 0 / 15.1 / 30210 | 4773 |
+| `YJwyYWiMWHI` | `eg` / 445 / 15 | 208.4 / 12.8 mm / 0 / 0 | 124.3 / 13.2 mm / 0 / 0 | 90.3 / 15.3 mm / 0 / 0 / 16.5 / 38605 | 4750 |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. All three clips cut music-clock bone error by 68-73% vs `planner_music` (43.4-47.5 deg down to 11.9-14.7 deg `hybrid`), lift follow rises from 8-22% to 94-98%, and all `cap 0` and `cap 240` board sets pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags; largest YAML is 4.8 KB (well under the 8 KB old-firmware caution threshold).
+- Stop rule: last-round PPO gains were <= 2.0% on all three clips (`9xOEOfDo7NA` r9->r10 13.48->13.24 = -1.8%; `hgB_vo7PEdw` r9->r10 14.81->14.52 = -2.0%; `YJwyYWiMWHI` r6->r10 15.84->15.72 = -0.8%), so training stopped at r1 (no r2).
+- Caveats: (1) `rl_playlist_1030` references are `center_candidate` (`anchorX=0.5`, multi-person `max_people` 6-10) with unaudited dancer identity; (2) `cr120_` had 4 Studio `left forearm is too close to the opposite arm` flags at 8.9 mm approx gap (0 frames < 5 mm; `cr240_` and `cr000_` have 0 flags); (3) simulation only — never played on the real robot, not human-visual certified.
