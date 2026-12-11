@@ -2,13 +2,12 @@
 
 Owner:
 Queue-reason: Session .git read-only: task branch, WIP commit and push unavailable; no source changes.
-Queue: auto
 Conversation: codex dispatch
 Lease-until:
 Status: blocked
 Updated: 2026-12-12 04:12 +0700
 Branch: claude/mice-ids-1210
-Last commit: 9fdb6a12
+Last commit: 59d0bc5b
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
