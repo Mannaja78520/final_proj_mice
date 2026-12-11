@@ -1,9 +1,10 @@
 {
  "_why": "AI agent registry for lease-aware dispatch and cheap periodic pings (user 2026-12-02). Add a new AI = add one entry under agents and list its id in fallback_order; no code edit.",
+ "_order_why": "User 2026-12-11: save Claude quota. Others take the work, even if it has to wait for their reset; Claude is last and only takes tasks with a Role: in its auto_roles (decide, final review). Remove auto_roles to give Claude all work again.",
  "fallback_order": [
-  "claude",
   "codex",
-  "gemini"
+  "gemini",
+  "claude"
  ],
  "min_left_percent": 3,
  "_reassign_why": "A task with no Queue: auto is handed to another AI only this long after its lease ended; older ones wait for a person.",
@@ -16,13 +17,13 @@
   ],
   "normal": [
    "codex",
-   "claude",
-   "gemini"
+   "gemini",
+   "claude"
   ],
   "hard": [
-   "claude",
    "codex",
-   "gemini"
+   "gemini",
+   "claude"
   ]
  },
  "failover": {
@@ -70,6 +71,10 @@
  "agents": {
   "claude": {
    "id": "claude",
+   "auto_roles": [
+    "planner",
+    "reviewer"
+   ],
    "vendor": "claude",
    "cli": "claude",
    "models": {

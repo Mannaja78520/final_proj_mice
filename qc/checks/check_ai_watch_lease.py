@@ -80,7 +80,7 @@ def _task_text(owner="", conv="", lease="", status="doing", updated="2026-12-02 
 
 
 def _load_agents_cfg():
-    return json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    return F.agents_any_work()
 
 
 def _make_git(origin_shas, push_ok_box):

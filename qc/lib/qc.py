@@ -79,6 +79,19 @@ if not PIO.is_file():
 _generated_done = [False]
 
 
+def agents_any_work():
+    """config/ai_agents.json with claude first and no agent kept back: checks of the hand-over mechanics must not
+    move with today's quota policy (that policy is asserted on the real file, check_ai_failover)."""
+    import json
+    cfg = json.loads((CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    cfg["fallback_order"] = ["claude", "codex", "gemini"]
+    cfg["tier_prefer"] = {"simple": ["gemini", "codex", "claude"], "normal": ["codex", "claude", "gemini"],
+                          "hard": ["claude", "codex", "gemini"]}
+    for spec in cfg["agents"].values():
+        spec.pop("auto_roles", None)
+    return cfg
+
+
 def hub_src():
     """The hub program's source as ONE text: main.py, then every hub_*.py.
 

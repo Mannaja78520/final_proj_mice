@@ -433,19 +433,21 @@ class CompletionTracker:
                    if j is not job and j.get("agent") == agent and not j.get("waiting"))
         return self.d._is_ready(agent, now, quotas) and mine < self.d.registry.max_parallel(agent)
 
-    def _other(self, job, now, quotas):
+    def _other(self, job, now, quotas, role=""):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
-            if self._free(a, job, now, quotas):
+            if self.d.registry.takes(a, role) and self._free(a, job, now, quotas):
                 return a
         return job["agent"]
 
     def _start_next(self, name, job, agent, now, quotas, tag):
         d = self.d
         jobs = d.state["auto_jobs"]
-        if not self._free(agent, job, now, quotas):
-            agent = self._other(job, now, quotas)
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
+        role = L.Task(name, path.read_text(encoding="utf-8")).f.get("Role") if path.is_file() else ""
+        # the agent already on the job may go on; a different one must be allowed the task's role
+        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role)):
+            agent = self._other(job, now, quotas, role)
         if not path.is_file():
             jobs.pop(name, None)
             return []
