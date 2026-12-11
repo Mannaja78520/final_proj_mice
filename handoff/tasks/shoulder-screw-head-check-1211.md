@@ -2,10 +2,10 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Conversation: auto-202612111416
-Lease-until: 2026-12-11 22:01 +0700
+Conversation: 286dbb8c-e0f1-4423-ac38-ab2af56ca641
+Lease-until: 2026-12-11 22:04 +0700
 Status: doing
-Updated: 2026-12-11 21:16 +0700
+Updated: 2026-12-11 21:19 +0700
 Branch: claude/handoff-shoulder-screw-head-1211
 Last commit: -
 Plan: -
