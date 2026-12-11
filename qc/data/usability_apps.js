@@ -88,10 +88,10 @@ const {read,vm,context,loadClass,response,check,test,finish}=require('./usabilit
   }
  });
  await test('Gacha logs',async()=>{
-  const c=context(),a=loadClass(c,'apps/gacha/index.html','GachaApp','window.GachaApp =');c.Mice.Api.get=async()=>({ok:false,says:'offline'});
+  const c=context(),a=loadClass(c,'apps/gacha/index.html','GachaApp','window.GachaApp =');c.MICE.Api.get=async()=>({ok:false,says:'offline'});
   c.el('logT').tBodies[0].innerHTML='cached record';await a.loadLog();
   check(c.el('logT').tBodies[0].innerHTML==='cached record'&&c.el('logStat').textContent.length>0,'Gacha failed log refresh keeps records and marks stale');
-  c.Mice.Api.get=async u=>({ok:true,data:u.includes('/stats')?{stats:{}}:{rows:[]}});await a.loadLog();
+  c.MICE.Api.get=async u=>({ok:true,data:u.includes('/stats')?{stats:{}}:{rows:[]}});await a.loadLog();
   check(c.el('logT').tBodies[0].innerHTML.includes("\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35"),'Gacha successful empty log says no records');
  });
  await test('AllJao popup activation',async()=>{
@@ -100,7 +100,7 @@ const {read,vm,context,loadClass,response,check,test,finish}=require('./usabilit
   const pending=a.openGames();check(opened===1,'AllJao reserves tab before awaiting network');while(!resolve)await null;resolve(true);await pending;
  });
  await test('Studio project-list failure',async()=>{
-  const c=context();c.syncAskUnsavedBox=()=>{};c.askUnsavedOn=()=>false;c.Mice.Api.get=async()=>({ok:false,says:'offline'});
+  const c=context();c.syncAskUnsavedBox=()=>{};c.askUnsavedOn=()=>false;c.MICE.Api.get=async()=>({ok:false,says:'offline'});
   const s=read('nong/main_python_set_nong/web/app_parts/project_save_load.js');vm.runInContext(s.slice(s.indexOf('async function refreshProjects')),c);
   const notices=[];c.notice=text=>notices.push(text);
   c.el('projList').innerHTML='cached project';await c.refreshProjects();

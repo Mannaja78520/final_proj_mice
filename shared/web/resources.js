@@ -1,7 +1,7 @@
 /* Browser-local display choices. Hub CPU/GPU capacity never classifies a phone. */
 (function (root) {
   "use strict";
-  class MiceResourceClient {
+  class MICEResourceClient {
     constructor(registry, hints, storage) {
       this.registry = registry || {};
       this.hints = {};
@@ -13,10 +13,10 @@
       this.storage = storage;
       this.mode = "auto";
       this.lastFrame = null;
-      try { this.mode = storage.getItem("mice_display_mode") || "auto"; } catch (_) {}
+      try { this.mode = (storage.getItem("MICE_display_mode") || storage.getItem("mice_display_mode")) || "auto"; } catch (_) {}
       if (!this.modes().includes(this.mode)) this.mode = "auto";
       if (root.addEventListener) root.addEventListener("storage", event => {
-        if (event.key !== "mice_display_mode" && event.key !== null) return;
+        if (event.key !== "MICE_display_mode" && event.key !== null) return;
         this.mode = this.modes().includes(event.newValue) ? event.newValue : "auto";
         this.lastFrame = null;
         if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent("mice-resource-change"));
@@ -38,7 +38,7 @@
     setMode(mode) {
       if (!this.modes().includes(mode)) throw Error("ไม่มีโหมดภาพนี้");
       this.mode = mode;
-      try { this.storage.setItem("mice_display_mode", mode); } catch (_) {}
+      try { this.storage.setItem("MICE_display_mode", mode); } catch (_) {}
       this.lastFrame = null;
       if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent("mice-resource-change"));
     }
@@ -56,10 +56,14 @@
       this.lastFrame = null;
     }
   }
-  root.MiceResourceClient = MiceResourceClient;
+  root.MICEResourceClient = MICEResourceClient;
   try {
     let storage;
     try { storage = root.localStorage; } catch (_) {}
-    root.MiceResources = new MiceResourceClient(root.MiceResourceRegistry, root.navigator, storage);
+    root.MICEResources = new MICEResourceClient(root.MICEResourceRegistry, root.navigator, storage);
   } catch (_) { /* Keep the existing page usable if bootstrap data is missing. */ }
 })(window);
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEResources && !window.MiceResources) window.MiceResources = window.MICEResources;
+if (window.MICEResourceClient && !window.MiceResourceClient) window.MiceResourceClient = window.MICEResourceClient;

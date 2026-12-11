@@ -56,7 +56,7 @@ window.addEventListener('load',()=>qcStudioReady().then(async()=>{
   mark('cancel='+String(!(await pending)&&workSig()===signature));
   localStorage.setItem('nong_ask_unsaved','0');
   const saved=await saveAll();mark('saved='+saved+'~clean='+!isDirty());
-  const got=await Mice.Api.get('/api/load?name=qc_library_audio.json');
+  const got=await MICE.Api.get('/api/load?name=qc_library_audio.json');
   mark('embedded='+String(got.ok&&got.data.sourceAudioAsset.dataUrl===track.dataUrl));
   sequenceAudio.commit(null);await loadProject('qc_library_audio.json');
   mark('reopen='+String(keys.length===3&&sequenceAudio.asset.sha256===track.sha256&&!isDirty()));
@@ -64,11 +64,11 @@ window.addEventListener('load',()=>qcStudioReady().then(async()=>{
   oldModels=refreshModels;refreshModels=()=>Promise.reject(new Error('model list unavailable'));
   try{await applyProjectData({...project,sourceAudioAsset:null},'models-fail.json');mark('models-missed');}catch(e){mark('models='+String(workSig()===oldSig));}
   refreshModels=oldModels;oldModels=null;
-  oldGet=Mice.Api.get;let release;
-  Mice.Api.get=path=>path.includes('slow.json')?new Promise(r=>release=r):oldGet.call(Mice.Api,path);
+  oldGet=MICE.Api.get;let release;
+  MICE.Api.get=path=>path.includes('slow.json')?new Promise(r=>release=r):oldGet.call(MICE.Api,path);
   const slow=loadProject('slow.json');
   await applyProjectData({...project,sourceAudioAsset:{...track,name:'newest.wav'}},'newest.json',{imported:true});
-  release({ok:true,data:{...project,sourceAudioAsset:null}});await slow;Mice.Api.get=oldGet;oldGet=null;
+  release({ok:true,data:{...project,sourceAudioAsset:null}});await slow;MICE.Api.get=oldGet;oldGet=null;
   mark('stale='+String(sequenceAudio.asset.name==='newest.wav'));
   await sequenceAudio.cache(sequenceAudio.asset);const ref=sequenceAudio.draftRef();
   sequenceAudio.commit(null);
@@ -111,7 +111,7 @@ window.addEventListener('load',()=>qcStudioReady().then(async()=>{
   mark('modalfit='+String(box.left>=0&&box.right<=innerWidth+1));$('projectLibrary').close();
  }catch(e){mark('ERR-'+(e.stack||e));}
  finally{
-  if(oldGet)Mice.Api.get=oldGet;
+  if(oldGet)MICE.Api.get=oldGet;
   if(oldModels)refreshModels=oldModels;
   ({sendPoseLive,liveSend,hubStop,safeDeviceCmd}=motionFunctions);
   sequenceAudio.pausePreview();window.confirm=nativeConfirm;window.fetch=originalFetch;

@@ -20,7 +20,7 @@ async function pairPaint(){
   // that variable hid the card from someone who was logged in — and only from
   // them, since a stranger sees the same nothing. Asking the gated route
   // answers both questions at once: may I pair, and is a code already live.
-  const a = await Mice.Api.get('/api/pair/status');
+  const a = await MICE.Api.get('/api/pair/status');
   const may = a.ok && !a.needLogin;
   $('pairBox').hidden = !may;
   if (!may) return;
@@ -42,13 +42,13 @@ function pairCountdown(code, secs){
 }
 
 async function pairShow(){
-  const a = await Mice.Api.post('/api/pair/start');
+  const a = await MICE.Api.post('/api/pair/start');
   if (!a.ok) return pairFailed(a.says);
   pairCountdown(a.data.code, a.data.seconds);
 }
 
 async function pairStop(){
-  await Mice.Api.post('/api/pair/stop');
+  await MICE.Api.post('/api/pair/stop');
   pairReset();
 }
 
@@ -68,7 +68,7 @@ async function pairLink(replace){
   const addr = $('pairAddr').value.trim(), code = $('pairInput').value.trim();
   $('pairStat').textContent = 'pairing…';
   // The hub asks the OTHER PC, which can be slow on a venue WiFi.
-  const a = await Mice.Api.post('/api/pair/link',
+  const a = await MICE.Api.post('/api/pair/link',
                                 {ip: addr, code: code, replace: !!replace}, {timeout: 30000});
   $('pairStat').textContent = '';
   if (!a.ok) return pairFailed(a.says);

@@ -37,6 +37,7 @@ sys.path.insert(0, str(QC))
 import qc as F  # noqa: E402
 import check_pool  # noqa: E402
 import jobguard  # noqa: E402
+import nopop_guard  # noqa: E402
 sys.path.insert(0, str(CODE / "tools"))
 import polite  # noqa: E402
 
@@ -459,6 +460,9 @@ def main(argv):
         jobs = min(jobs, int(SPEED["lightLane"].get("jobs") or 3))
     pats = _patterns(argv)
 
+    # No browser tab or file may open on the user's screen, from any child (check_no_visible_browser)
+    opened_log = None if listing else nopop_guard.arm()
+
     # --changed: only the checks for what differs from the tree this one lands
     # in; the full suite when a core file or more than one system changed
     # (rules in qc/data/scope.json). Asked 2026-09-16.
@@ -793,6 +797,13 @@ def main(argv):
             failures.append("QC left %d browser process(es) behind (killed now): owners %s"
                             % (len(left), sorted({o for _p, o, _a in left})))
             print("%sFAIL%s QC left %d browser process(es) behind" % (R, D, len(left)))
+    popped = nopop_guard.opened(opened_log) if opened_log else []
+    if popped:
+        total_fail += 1
+        failures.append("a check tried to open on the screen (blocked): %s" % popped[:5])
+        print("%sFAIL%s QC tried to open %d browser tab(s) or file(s)" % (R, D, len(popped)))
+    if opened_log:
+        Path(opened_log).unlink(missing_ok=True)
     ok = total_fail == 0 and not broken
     after_tree = None
     if ok and full_run:

@@ -30,7 +30,7 @@ const context = {console, Blob, AbortController, Uint8Array, performance: requir
  document:{readyState:'loading', body:node(), getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},
  createElement:node, createTextNode:node, querySelector(){return null;},
  addEventListener(name,fn){events[name]=fn;}},
- miceLogin:{mount(){mounts++;},required(s){return s;}},
+ MICELogin:{mount(){mounts++;},required(s){return s;}},
  fetch:async (url, options={}) => {calls.push([url, options]);
  // Finding every robot took 10 s (2026-10-15) and the settings stayed empty
  // until it came back: here it never comes back, and the settings must fill.

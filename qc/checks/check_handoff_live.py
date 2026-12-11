@@ -220,7 +220,7 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
 
         out_buf = io.StringIO()
         with redirect_stdout(out_buf):
-            handoff.send_cmd(["t", "--tier", "hard", "--dry-run"], popen_fn=fake_popen)
+            handoff.send_cmd(["t", "--tier", "hard", "--dry-run"], popen_fn=fake_popen, quota_reader=False)
         send_out = out_buf.getvalue()
         t.ok("skipped claude" in send_out and "chosen codex (tier hard)" in send_out and "argv:" in send_out,
              "send --dry-run skips limited AI and prints chosen AI + argv", send_out)

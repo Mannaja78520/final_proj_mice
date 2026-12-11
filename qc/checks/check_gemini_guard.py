@@ -115,6 +115,11 @@ def run(t):
         git("init", "-q"), git("add", "AI_RULES.md"), git("commit", "-qm", "x"), git("update-ref", "refs/remotes/origin/main", "HEAD")
         (repo / "AI_RULES.md").write_text("# an unmerged branch")
         t.eq(G.write_parent(repo), [], "the copy follows main, not the branch the folder happens to be on")
+        side = Path(tmp) / "wt_task"
+        git("worktree", "add", "-q", "-b", "task", str(side))
+        G.write_parent(side)
+        agents = (repo.parent / "AGENTS.md").read_text()
+        t.ok(repo.name + "/AI_RULES.md" in agents and "wt_task" not in agents, "a task worktree never becomes the repo path", agents[:300])
     size = len((F.CODE / "AI_RULES.md").read_bytes())
     t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
 

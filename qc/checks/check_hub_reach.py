@@ -66,22 +66,22 @@ def run(t):
     # cut at the NEXT section, not N chars into the answer line: the reply
     # grew ("slow") and the old slice ended before its own tail
     route = route[:route.find("# ---- studio")]
-    t.contains(route, "show.stop",
+    # the board stopper is shared with the Stop window (stop_chooser.py)
+    shared = (F.HUB / "stop_chooser.py").read_text(encoding="utf-8")
+    t.contains(shared, "show.stop",
                "the show clock is stopped as well as the boards")
-    i_show = route.find("show.stop")
-    i_mod = route.find("modules_here()")
-    t.ok(0 < i_show < i_mod,
+    t.ok(0 < route.find("quiet_show") < route.find("stop_boards"),
          "and the clock goes first",
          "stopping the boards while the clock runs means the next tick starts "
          "them moving again")
-    t.contains(route, "MOVE STOP", "each board is told to stop")
+    t.contains(shared, 'PLAIN = ["MOVE STOP"]', "each board is told to stop")
     # in a row, each stop queues behind whatever that cable was already
     # doing - a flash holds its port lock for up to 30s (FWEND)
-    t.ok("threading.Thread(" in route,
+    t.ok("threading.Thread(" in shared,
          "boards are stopped at the same time, not one after another")
     # a board still being reached when the answer goes out must be named,
     # not silently dropped - silence would read as stopped
-    t.contains(route, '"slow": slow',
+    t.contains(shared, '"slow": [',
                "a board still being reached when the answer goes out is named")
 
     auth = (F.HUB / "hub_auth.py").read_text(encoding="utf-8")

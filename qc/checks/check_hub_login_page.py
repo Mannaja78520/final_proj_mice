@@ -28,12 +28,12 @@ async function until(f, win, ms){
   return null;
 }
 async function frame(lang, width){
-  localStorage.setItem("mice.lang", lang);
+  localStorage.setItem("MICE.lang", lang);
   var f = document.createElement("iframe");
   f.style.cssText = "width:" + width + "px;height:760px;border:0";
   document.body.appendChild(f);
   f.src = "/";
-  await until(function(){ var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.micePassword && d.getElementById("loginForm"); });
+  await until(function(){ var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICEPassword && d.getElementById("loginForm"); });
   await sleep(800);
   return f;
 }
@@ -67,7 +67,15 @@ async function run(){
     var q = d.querySelector("[data-recovery-code]").getBoundingClientRect();
     var cb = d.querySelector("[data-recovery-code]");
     mark("code360", (q.right <= 360 && cb.scrollWidth <= cb.clientWidth + 1) ? 1 : 0);
-    done.click(); await sleep(300);
+    done.click();
+    var qs = await until(function(){ var x = dlg(w); return x && x.querySelector("select") && x; });
+    mark("questionsOffered", qs ? qs.querySelectorAll("select").length : 0);
+    if (qs){
+      var r2 = qs.querySelector(".report-panel").getBoundingClientRect();
+      mark("questions360", (r2.right <= 360 && d.documentElement.scrollWidth <= 360) ? 1 : 0);
+      Array.prototype.filter.call(qs.querySelectorAll("button"), function(b){ return b.textContent === "Skip"; })[0].click();
+    }
+    await sleep(300);
     mark("closedAfterDone", dlg(w) ? 0 : 1);
   }
   // ---- remind me later: the second account says "later" and is not asked again today
@@ -92,7 +100,7 @@ async function run(){
   Array.prototype.filter.call(box.querySelectorAll("button"), function(b){ return b.textContent === "Set the new password"; })[0].click();
   await until(function(){ var s = box.querySelector(".statline"); return s && s.textContent && s.textContent !== "Checking…"; });
   mark("forgotRefused", box.querySelector(".statline").textContent);
-  w.micePassword.close();
+  w.MICEPassword.close();
   // ---- Chinese: the dialog text follows the chosen language
   var g = await frame("zh", 360), gw = g.contentWindow;
   await gw.fetch("/api/login", {method: "POST", body: JSON.stringify({user: "zhuser", password: "admin123"})});
@@ -100,7 +108,7 @@ async function run(){
   var zb = await until(function(){ return dlg(gw); });
   await sleep(600);
   mark("zhTitle", zb ? zb.querySelector("h2").textContent : "");
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   qcMark("done");
 }
 window.addEventListener("load", function(){ run(); });
@@ -133,6 +141,8 @@ def run(t):
     t.eq(got.get("code360"), "1", "and fits the phone screen")
     t.eq(got.get("doneLockedFirst"), "1", "Done stays locked until 'I have saved this code' is ticked")
     t.eq(got.get("doneOpensAfterTick"), "1", "and opens when it is")
+    t.eq(got.get("questionsOffered"), "3", "then three security questions are offered, with a Skip")
+    t.eq(got.get("questions360"), "1", "and that box fits a 360 px screen")
     t.eq(got.get("closedAfterDone"), "1", "and Done closes the box")
     t.eq(got.get("laterCloses"), "1", "Remind me later closes the box")
     t.eq(got.get("laterNotAskedAgain"), "1", "and the same account is not asked again straight away")

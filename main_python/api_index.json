@@ -705,6 +705,13 @@
    "file": "main.py"
   },
   {
+   "path": "/api/recovery/questions",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "main.py"
+  },
+  {
    "path": "/api/recovery/use",
    "method": "GET",
    "what": "",

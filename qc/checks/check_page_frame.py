@@ -11,8 +11,8 @@ phone can open it - and on a phone 127.0.0.1 is the phone, so Photobooth,
 All-Jao and Reconize always read "not running" there, even while running on the
 PC. The Reconize page polled localhost:8769 the same way for the watcher.
 
-Now shared/web/mice-ui.js holds the parts (Mice.Api, Mice.Status, Mice.TopBar,
-Mice.Partner) and the hub answers /api/partners/health and /api/faces/state.
+Now shared/web/mice-ui.js holds the parts (MICE.Api, MICE.Status, MICE.TopBar,
+MICE.Partner) and the hub answers /api/partners/health and /api/faces/state.
 This holds:
 
   * every app page loads mice-ui.js and has <header class="topbar">, and none
@@ -101,7 +101,7 @@ def run(t):
          "hub.html is built from main_python/web/home/, every part placed",
          "edit the parts, then python tools/build_web.py")
     t.ok("function setAdvanced" not in hub,
-         "Home keeps no technical switch of its own (miceAdv is the one)")
+         "Home keeps no technical switch of its own (MICEAdv is the one)")
 
     # ---- Help: the same head, built from parts (A41-6) ------------------
     hlp = (F.HUB / "web" / "help.html").read_text(encoding="utf-8", errors="replace")

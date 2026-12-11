@@ -488,7 +488,7 @@ async function shipRigDefault() {
       notice($("limStat").textContent);
     }
   } catch (e) {
-    notice(Mice.fail($("limStat"), "could not save", e));
+    notice(MICE.fail($("limStat"), "could not save", e));
   }
 }
 function loadRigDefault() {
@@ -561,7 +561,7 @@ function importSettingsFile(input) {
     try {
       applySettings(JSON.parse(rd.result), f.name);
     } catch (e) {
-      setSettingsStat("could not import: " + Mice.Words.plain(e).says);
+      setSettingsStat("could not import: " + MICE.Words.plain(e).says);
     }
     input.value = "";
   };
@@ -575,7 +575,7 @@ async function shareSettings() {
     }).then((r2) => r2.json());
     setSettingsStat(r.ok ? "shared from this PC ✓ — on the other PC open Studio, press Find PCs, and Get" : "could not share: " + (r.error || "unknown"));
   } catch (e) {
-    setSettingsStat("could not share: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not share: " + MICE.Words.plain(e).says);
   }
 }
 async function findHubs() {
@@ -597,7 +597,7 @@ async function findHubs() {
     setSettingsStat(hubs.length ? hubs.length + " PC(s) have shared settings — pick one and press Get" : "no other PC on this network has shared settings yet. On that PC, open Studio and press Share.");
   } catch (e) {
     sel.innerHTML = "<option value=''>search failed</option>";
-    setSettingsStat("could not search: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not search: " + MICE.Words.plain(e).says);
   }
 }
 async function getSettingsFrom() {
@@ -614,7 +614,7 @@ async function getSettingsFrom() {
     }
     applySettings(b, host);
   } catch (e) {
-    setSettingsStat("could not get it: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not get it: " + MICE.Words.plain(e).says);
   }
 }
 function jdir(i) {
@@ -683,7 +683,7 @@ let boardSafeDpsMax = 0;
 let boardSafePeer = 0;
 let boardSafeIdentity = "";
 const viewport = $("viewport");
-const displayPolicy = window.MiceResources;
+const displayPolicy = window.MICEResources;
 function makeRenderer() {
   try {
     return new THREE.WebGLRenderer({ antialias: displayPolicy ? displayPolicy.display().antialias : true });
@@ -2410,7 +2410,7 @@ async function rigCadShare(cad) {
     if (!r.ok) throw new Error(r.error || "no answer");
     return true;
   } catch (e) {
-    rigCadLast += " Kept on this browser only: the hub did not take it (" + Mice.Words.plain(e).says + ").";
+    rigCadLast += " Kept on this browser only: the hub did not take it (" + MICE.Words.plain(e).says + ").";
     renderRigCadUI();
     return false;
   }
@@ -3625,7 +3625,7 @@ async function checkedPose(goal, ms, epoch, goalRevision, target) {
         await safeDeviceCmd(device, "STOP");
       } catch (_) {
       }
-      safeMotionNote("Movement stopped: " + Mice.Words.plain(e).says, true);
+      safeMotionNote("Movement stopped: " + MICE.Words.plain(e).says, true);
       return false;
     }
   });
@@ -3952,7 +3952,7 @@ async function homeFromPose() {
     const r = await rawCmd("NEUTRAL " + RIG.home.map(fmtA).join(" "));
     $("robotStat").textContent = /^ERR/i.test(r || "") ? "the robot did not take the home pose: " + r : "robot home = " + shown + " — the robot will start here from now on. Press Home to move there.";
   } catch (e) {
-    $("robotStat").textContent = "home saved here, but it did not reach the robot: " + Mice.Words.plain(e).says;
+    $("robotStat").textContent = "home saved here, but it did not reach the robot: " + MICE.Words.plain(e).says;
   }
 }
 function mirrorFB() {
@@ -5668,7 +5668,7 @@ async function hubPlay(fromMs) {
       $("robotStat").textContent = "the HUB is playing this — it keeps going with this page closed or hidden. Pause or Stop here ends it.";
       return true;
     } catch (e) {
-      $("robotStat").textContent = "The hub could not start the show, so the robot did not move. Check the hub is still running, then press Play again. " + Mice.Words.plain(e).says;
+      $("robotStat").textContent = "The hub could not start the show, so the robot did not move. Check the hub is still running, then press Play again. " + MICE.Words.plain(e).says;
       notice($("robotStat").textContent);
       playing = false;
       $("playBtn").textContent = "▶ Play";
@@ -5829,7 +5829,7 @@ async function exportYaml(opts) {
     ok = true;
     if (!opts.keepDraft) markSaved(sig, name, 0);
   } catch (e) {
-    $("tlStat").textContent = "export failed — the hub is not answering, or refused the name. Nothing was written. " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "export failed — the hub is not answering, or refused the name. Nothing was written. " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
   await refreshSeqs();
@@ -6382,7 +6382,7 @@ async function sendOffset(i, deg) {
     const r = await rawCmd("OFFSET " + (i + 1) + " " + clamped);
     if (st) st.textContent = /^ERR/i.test(r || "") ? "the robot refused it: " + r : JOINT_LABELS[i] + " is now corrected by " + clamped + "°";
   } catch (e) {
-    if (st) st.textContent = "saved here, but it did not reach the robot: " + Mice.Words.plain(e).says;
+    if (st) st.textContent = "saved here, but it did not reach the robot: " + MICE.Words.plain(e).says;
   }
 }
 async function pullOffsets() {
@@ -6400,7 +6400,7 @@ async function pullOffsets() {
     renderOffsets();
     if (st) st.textContent = "read the offsets the robot is using ✓";
   } catch (e) {
-    if (st) Mice.fail(st, "read failed", e);
+    if (st) MICE.fail(st, "read failed", e);
     notice($("trimStat").textContent);
   }
 }
@@ -6417,7 +6417,7 @@ async function clearOffsets() {
     await rawCmd("OFFSET ALL 0");
     if (st) st.textContent = "every joint's offset cleared, here and on the robot ✓";
   } catch (e) {
-    if (st) Mice.fail(st, "cleared here, but the robot was not told", e);
+    if (st) MICE.fail(st, "cleared here, but the robot was not told", e);
   }
 }
 function resetRig() {
@@ -6507,7 +6507,7 @@ async function pushLimits() {
     }
     $("limStat").textContent = `sent ${sent} command${sent > 1 ? "s" : ""} for ${jobs.length} joint${jobs.length > 1 ? "s" : ""} (limits, gear, pulse, travel, frame rate, start angle, offset)` + (useBatch ? "" : " — this board is older than JCFG, so each setting went separately") + (have ? "" : " — could not read the robot first, so everything was sent") + " ✓";
   } catch (e) {
-    notice(Mice.fail($("limStat"), "send failed", e));
+    notice(MICE.fail($("limStat"), "send failed", e));
   }
 }
 async function pullLimits() {
@@ -6540,7 +6540,7 @@ async function pullLimits() {
     renderSliders();
     $("limStat").textContent = "read limits, gear, start angles and offsets from the robot ✓";
   } catch (e) {
-    notice(Mice.fail($("limStat"), "read failed", e));
+    notice(MICE.fail($("limStat"), "read failed", e));
   }
 }
 function blankShow() {
@@ -6894,7 +6894,7 @@ async function showOnTimeline(quiet, onlyIfSafe) {
     $("showStat").textContent = `${showOnBar} is on the time bar: ${marks.length} sequence pass(es), ${keys.length} keyframes, ${secs}s. Saving a SEQUENCE from here would save the whole show as one file.`;
     return true;
   } catch (e) {
-    Mice.fail($("showStat"), "could not draw the show", e);
+    MICE.fail($("showStat"), "could not draw the show", e);
     notice($("showStat").textContent);
     return false;
   }
@@ -6916,7 +6916,7 @@ async function saveShow() {
     $("showStat").textContent = (j.replaced ? "saved over " : "saved ") + s.name + ".";
     refreshShows();
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not saved", e));
+    notice(MICE.fail($("showStat"), "not saved", e));
   }
 }
 async function deleteShow() {
@@ -6932,7 +6932,7 @@ async function deleteShow() {
     refreshShows();
     $("showStat").textContent = n + " deleted (kept in shows/.deleted).";
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not deleted", e));
+    notice(MICE.fail($("showStat"), "not deleted", e));
   }
 }
 async function playShow() {
@@ -6954,7 +6954,7 @@ async function playShow() {
       const j = await showPost("/api/show/yaml", { show: s, limits: showLimits() });
       kept = await keepLastRun(j.yaml, j.file);
     } catch (e) {
-      kept = "the copy as " + LAST_RUN_FILE + " was not kept: " + Mice.Words.plain(e).says;
+      kept = "the copy as " + LAST_RUN_FILE + " was not kept: " + MICE.Words.plain(e).says;
     }
   }
   try {
@@ -6962,7 +6962,7 @@ async function playShow() {
     $("showStat").textContent = "the hub is running " + (s.name || "this show") + " — it keeps going with this page closed. ⏹ Stop ends it." + (kept ? " Note: " + kept : keepRunOn() && haveRobot() ? " A copy is on the robot as " + LAST_RUN_FILE + ", to play from its own page." : "");
     if (kept) notice(kept);
   } catch (e) {
-    notice(Mice.fail($("showStat"), "did not start", e));
+    notice(MICE.fail($("showStat"), "did not start", e));
   }
 }
 async function sendShowToRobot() {
@@ -6983,7 +6983,7 @@ async function sendShowToRobot() {
     $("showStat").textContent = j.file + " is saved on the robot. The robot can play it by itself now: pick it in the robot's list (Sequence tab, or the robot's own page).";
     refreshSd();
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not sent", e));
+    notice(MICE.fail($("showStat"), "not sent", e));
   }
 }
 async function stopShow() {
@@ -7101,7 +7101,7 @@ async function uploadMusicFile(k, f, pick) {
     else setKeyCue(k, "play", name);
     musicNote = name + " is on the robot's card — press ▶ to hear it" + renamed;
   } catch (e) {
-    musicNote = "the track did not reach the robot: " + Mice.Words.plain(e).says;
+    musicNote = "the track did not reach the robot: " + MICE.Words.plain(e).says;
     if (pick) pick("", musicNote);
   }
   renderTimeline();
@@ -7218,7 +7218,7 @@ function musicRow(k, i) {
       if (v !== "") await rawCmd("VOL " + v);
       musicNote = await rawCmd("PLAY " + cur);
     } catch (e) {
-      musicNote = "the robot did not take it: " + Mice.Words.plain(e).says;
+      musicNote = "the robot did not take it: " + MICE.Words.plain(e).says;
     }
     renderTimeline();
   };
@@ -7232,7 +7232,7 @@ function musicRow(k, i) {
     try {
       musicNote = await rawCmd("PLAY STOP");
     } catch (e) {
-      musicNote = Mice.Words.plain(e).says;
+      musicNote = MICE.Words.plain(e).says;
     }
     renderTimeline();
   };
@@ -7341,7 +7341,7 @@ async function editSdSeq(fname) {
     const text = await sdDownload(fname);
     loadParsedSeq(parseSeqYaml(text), "robot SD " + fname);
   } catch (e) {
-    $("tlStat").textContent = "cannot read " + fname + ": " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "cannot read " + fname + ": " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7352,7 +7352,7 @@ async function playSavedSeq(sourceLabel, getText) {
   try {
     text = await getText();
   } catch (e) {
-    stat.textContent = "cannot read " + sourceLabel + ": " + Mice.Words.plain(e).says;
+    stat.textContent = "cannot read " + sourceLabel + ": " + MICE.Words.plain(e).says;
     notice(stat.textContent);
     return;
   }
@@ -7402,7 +7402,7 @@ async function putLocalSeqOnRobot() {
     $("tlStat").textContent = f + " is saved on the robot. It can play it by itself now, from the robot's list here or on its own page.";
     refreshSd();
   } catch (e) {
-    $("tlStat").textContent = f + " was not saved on the robot: " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = f + " was not saved on the robot: " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7425,7 +7425,7 @@ async function deleteLocalSeq() {
     await refreshSeqs();
     seqsChanged();
   } catch (e) {
-    $("tlStat").textContent = "could not delete " + f + ": " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "could not delete " + f + ": " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7878,7 +7878,7 @@ async function saveProject(opts) {
   const name = ($("projName").value || "project").trim();
   const sig = workSig();
   const project = projectSnapshot();
-  const a = await Mice.Api.post("/api/save", { name, project });
+  const a = await MICE.Api.post("/api/save", { name, project });
   if (!a.ok) {
     $("tlStat").textContent = a.status ? "could not save: " + String(a.says).replace(/[.\s]+$/, "") + ". Your work is still here." : "could not save — the hub is not answering. Your work is still here, and is kept in this browser.";
     notice($("tlStat").textContent);
@@ -7894,7 +7894,7 @@ let projectLoadGeneration = 0;
 async function loadProject(file) {
   if (!file) return;
   const generation = ++projectLoadGeneration;
-  const a = await Mice.Api.get("/api/load?name=" + encodeURIComponent(file));
+  const a = await MICE.Api.get("/api/load?name=" + encodeURIComponent(file));
   if (generation !== projectLoadGeneration) return;
   if (!a.ok) {
     $("tlStat").textContent = "could not load " + file + " — " + String(a.says).replace(/[.\s]+$/, "") + ". Nothing on screen was changed.";
@@ -8066,7 +8066,7 @@ function setWorkName(v) {
   if ($("projName")) $("projName").value = n;
 }
 async function savedNamesNow(kind) {
-  const a = await Mice.Api.get("/api/list?kind=" + kind);
+  const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
 async function saveAll() {
@@ -8141,7 +8141,7 @@ function syncAskUnsavedBox() {
 }
 syncAskUnsavedBox();
 async function refreshProjects() {
-  const a = await Mice.Api.get("/api/list?kind=projects");
+  const a = await MICE.Api.get("/api/list?kind=projects");
   const retry = $("projRetry");
   if (retry) retry.hidden = a.ok;
   if (!a.ok) {
@@ -8158,7 +8158,7 @@ async function refreshProjects() {
     sel.appendChild(o);
   });
 }
-const headStat = new Mice.Status("stat");
+const headStat = new MICE.Status("stat");
 let headSaid = "";
 function showSaveState() {
   let kind, says, tech = "";
@@ -8279,8 +8279,8 @@ window.addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
-if (window.miceTheme) miceTheme.picker($("themePick"));
-if (window.miceTheme) miceTheme.onChange(() => {
+if (window.MICETheme) MICETheme.picker($("themePick"));
+if (window.MICETheme) MICETheme.onChange(() => {
   scene.background = new THREE.Color(getComputedStyle(document.body).getPropertyValue("--bg").trim());
   markDirty3d();
 });
@@ -8738,7 +8738,7 @@ async function importUrdf() {
     const matched = Object.values(urdfMap).filter(Boolean).length;
     $("urdfStat").textContent = `${f.name}: ${parsed.links.length} links, ${parsed.joints.length} joints. ${matched} matched to a body part by name — check them below, then press Use this URDF.`;
   } catch (e) {
-    Mice.fail($("urdfStat"), "could not read it", e);
+    MICE.fail($("urdfStat"), "could not read it", e);
     notice($("urdfStat").textContent);
   }
 }
@@ -8865,11 +8865,16 @@ function connModeChanged() {
     notice($("robotStat").textContent);
   }
 }
-async function loadPorts(keepSel) {
+let portsTurn = 0, portsLatest = Promise.resolve();
+function loadPorts(keepSel) {
+  return portsLatest = listPorts(keepSel, ++portsTurn);
+}
+async function listPorts(keepSel, turn) {
   const sel = $("usbPort"), want = keepSel || sel.value;
   sel.innerHTML = "<option value=''>looking for USB ports…</option>";
   try {
     const r = await fetch("/api/ports").then((r2) => r2.json());
+    if (turn !== portsTurn) return portsLatest;
     const ps = (r.ports || []).filter((p) => !p.bt);
     sel.innerHTML = "<option value=''>pick the USB port…</option>";
     ps.forEach((p) => {
@@ -8883,6 +8888,7 @@ async function loadPorts(keepSel) {
     if (want && ps.some((p) => p.port === want)) sel.value = want;
     else if (ps.length === 1) sel.value = ps[0].port;
   } catch (e) {
+    if (turn !== portsTurn) return portsLatest;
     sel.innerHTML = "<option value=''>the port list needs the hub (python main.py)</option>";
   }
 }
@@ -9146,7 +9152,7 @@ async function robotCmd(c) {
     $("robotStat").textContent = "> " + c.slice(0, 60) + "  →  " + t.slice(0, 120);
     return t;
   } catch (e) {
-    Mice.fail($("robotStat"), "", e);
+    MICE.fail($("robotStat"), "", e);
     return "";
   }
 }
@@ -9195,7 +9201,7 @@ async function saveSafetySpeed() {
     if (!/^OK safe_dps=/.test(reply)) throw new Error(reply || "board did not confirm the setting");
     stat.textContent = `Saved ${want} °/s for next boot. Active limit is still ${SAFE_DPS} °/s. Restart the board, then reconnect Studio to confirm.` + (boardSafePeer ? ` Set linked board #${boardSafePeer} to the same limit.` : "");
   } catch (e) {
-    Mice.fail(stat, "Safety speed not saved", e);
+    MICE.fail(stat, "Safety speed not saved", e);
     notice(stat.textContent);
   }
 }
@@ -9206,8 +9212,8 @@ function linkBadge() {
   else if (hubPort) parts.push("USB " + hubPort + bus + " (shared) ✓");
   if (haveWifi()) parts.push("WiFi " + robotIp());
   if (parts.length) return parts.join(" + ");
-  if (window.miceLink) {
-    const s = window.miceLink.read({
+  if (window.MICELink) {
+    const s = window.MICELink.read({
       cable: false,
       wifi: false,
       viaHub: false,
@@ -9302,7 +9308,7 @@ async function connectLink() {
     $("safeDpsInput").disabled = $("saveSafeDps").disabled = true;
     $("safeSpeedStat").textContent = "Disconnected. Reconnect to read the active safety limit.";
     notice($("safeSpeedStat").textContent);
-    $("robotStat").textContent = "Could not reach the robot. Check it is powered and on the same network or cable, then try again. " + Mice.Words.plain(e).says;
+    $("robotStat").textContent = "Could not reach the robot. Check it is powered and on the same network or cable, then try again. " + MICE.Words.plain(e).says;
     notice($("robotStat").textContent);
   }
 }
@@ -9387,7 +9393,7 @@ function livePump() {
         } catch (e) {
           work.resolve(false);
           liveAbort();
-          Mice.fail($("robotStat"), "", e);
+          MICE.fail($("robotStat"), "", e);
         }
       }
     } finally {
@@ -9553,7 +9559,7 @@ async function refreshSd() {
     msg.textContent = "Could not read the robot's card. It may have gone off the network, or it has no card fitted. ";
     const why = document.createElement("span");
     why.className = "hint";
-    why.textContent = Mice.Words.plain(e).says;
+    why.textContent = MICE.Words.plain(e).says;
     const again = document.createElement("button");
     again.textContent = "Try again";
     again.onclick = () => refreshSd();
@@ -9570,7 +9576,7 @@ async function uploadYaml() {
     $("sdStat").textContent = `saved ${name}.yaml on the robot — press its ▶ Run button here, or pick it on the robot's own page`;
     refreshSd();
   } catch (e) {
-    notice(Mice.fail($("sdStat"), "upload failed", e));
+    notice(MICE.fail($("sdStat"), "upload failed", e));
   }
 }
 function stopRobotSequence() {
@@ -9605,7 +9611,7 @@ async function handOffToRobot() {
     if (st) st.textContent = "the module is running this sequence on its own — it keeps going with this page closed. Press Stop to end it.";
   } catch (e) {
     handedOff = false;
-    safeMotionNote("Could not hand over: " + Mice.Words.plain(e).says, true);
+    safeMotionNote("Could not hand over: " + MICE.Words.plain(e).says, true);
   } finally {
     entryHold = false;
   }
@@ -9653,7 +9659,7 @@ async function keepLastRun(yaml, file) {
     await sdUpload(LAST_RUN_FILE, yaml);
     return "";
   } catch (e) {
-    return "the copy as " + LAST_RUN_FILE + " was not kept: " + Mice.Words.plain(e).says;
+    return "the copy as " + LAST_RUN_FILE + " was not kept: " + MICE.Words.plain(e).says;
   }
 }
 async function robotRun() {
@@ -9667,7 +9673,7 @@ async function robotRun() {
     started = await startCheckedSequence(playT);
   } catch (e) {
     cancelSafeMotion("sequence start failed");
-    if (st) st.textContent = "could not start the sequence — " + Mice.Words.plain(e).says;
+    if (st) st.textContent = "could not start the sequence — " + MICE.Words.plain(e).says;
     return;
   }
   if (!started) {
@@ -9761,7 +9767,7 @@ async function monitorTick() {
     const seq = s.seq || {};
     $("robotStat").textContent = `MONITOR ${s.name}: ` + (seq.running ? `playing ${seq.file}` : "no sequence running") + (m.moving ? ` | moving (${m.move_left || 0} ms left)` : " | idle") + (m.attached === false ? " | relaxed" : "");
   } catch (e) {
-    $("robotStat").textContent = "monitor: no reply (" + Mice.Words.plain(e).says + ")";
+    $("robotStat").textContent = "monitor: no reply (" + MICE.Words.plain(e).says + ")";
     notice($("robotStat").textContent);
   } finally {
     monBusy = false;
@@ -9862,7 +9868,7 @@ async function saveRobotSetting(def) {
     }
     stat.textContent = def.label + " is " + v + (def.unit ? " " + def.unit : "") + " on the robot now, and it keeps it after a restart.";
   } catch (e) {
-    stat.textContent = def.label + " was not saved on the robot: " + Mice.Words.plain(e).says;
+    stat.textContent = def.label + " was not saved on the robot: " + MICE.Words.plain(e).says;
     notice(stat.textContent);
   }
 }
@@ -11768,7 +11774,7 @@ function vidSetSrc(url, src) {
 }
 async function vidFetch() {
   if (vidLinkBusy) {
-    if (vidFetchId) await Mice.Api.post("/api/video/fetch", { cancel: vidFetchId });
+    if (vidFetchId) await MICE.Api.post("/api/video/fetch", { cancel: vidFetchId });
     return;
   }
   const url = $("vidLink").value.trim();
@@ -11782,7 +11788,7 @@ async function vidFetch() {
   $("vidTech").textContent = "";
   try {
     vidSay("Asking this PC to fetch the video…");
-    let a = await Mice.Api.post("/api/video/fetch", { url });
+    let a = await MICE.Api.post("/api/video/fetch", { url });
     if (!a.ok) {
       vidLanOffer(a.data && a.data.lanHost);
       vidSay(a.needLogin ? VID_LOGIN : "The link could not be fetched: " + a.says, true);
@@ -11794,7 +11800,7 @@ async function vidFetch() {
     while (st.state === "working") {
       vidSay("Fetching the video onto this PC" + (st.how ? " (" + st.how + ")" : "") + ": " + (st.pct || 0) + "%" + (st.title ? " · " + st.title : ""));
       await new Promise((r) => setTimeout(r, 700));
-      a = await Mice.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
+      a = await MICE.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
       if (!a.ok) {
         vidSay(a.says, true);
         return;
@@ -11837,7 +11843,7 @@ function vidPlayBoth() {
     }
     v.playbackRate = Math.min(4, mapped.rate);
   }
-  v.play().catch((e) => vidSay("The video would not play: " + Mice.Words.plain(e).says, true));
+  v.play().catch((e) => vidSay("The video would not play: " + MICE.Words.plain(e).says, true));
 }
 function vidTick() {
   if (!vidOn) return;
@@ -11902,7 +11908,7 @@ async function vidSound() {
     }
     vidSay("Taking the sound out of the video…");
     const from = (+$("vidFrom").value || 0) + (vidMade ? vidMade.start / 1e3 : 0);
-    const a = await Mice.Api.post(
+    const a = await MICE.Api.post(
       "/api/video/sound",
       { id: vidSrc.id, from, to: +$("vidTo").value || 0 }
     );
@@ -11999,7 +12005,7 @@ function vidLanOffer(host) {
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
 async function vidLanChange(body) {
-  const a = await Mice.Api.post("/api/video/lan", body);
+  const a = await MICE.Api.post("/api/video/lan", body);
   if (!a.ok) {
     vidSay(a.needLogin ? VID_LOGIN : a.says, true);
     return false;
@@ -12024,7 +12030,7 @@ async function vidLanAddNow() {
   }
 }
 async function vidLanLoad() {
-  const a = await Mice.Api.get("/api/video/lan");
+  const a = await MICE.Api.get("/api/video/lan");
   if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
@@ -12140,7 +12146,7 @@ async function dummyConnect() {
     const n = v.filter((x) => x !== null).length;
     $("dummyStat").textContent = "dummy answers ✓ — " + n + " of " + NJ + " joints have a pot";
   } catch (e) {
-    Mice.fail($("dummyStat"), "no answer from the dummy", e);
+    MICE.fail($("dummyStat"), "no answer from the dummy", e);
     notice($("dummyStat").textContent);
   }
 }
@@ -12246,7 +12252,7 @@ async function dummyFollowTick() {
     }
     $("dummyStat").textContent = mode === "robot" && dummyHeld ? dummyHeld : (mode === "robot" ? "robot + Studio follow" : "Studio follows") + " the dummy" + (dummyRec ? " (recording)" : "");
   } catch (e) {
-    $("dummyStat").textContent = "dummy: no answer (" + Mice.Words.plain(e).says + ") — still trying";
+    $("dummyStat").textContent = "dummy: no answer (" + MICE.Words.plain(e).says + ") — still trying";
   }
   if (dummyFollowOn) setTimeout(dummyFollowTick, 80);
 }
@@ -12256,7 +12262,7 @@ async function dummyToNewKey() {
     addKey();
     $("dummyStat").textContent = "dummy pose saved as move " + selKey;
   } catch (e) {
-    Mice.fail($("dummyStat"), "", e);
+    MICE.fail($("dummyStat"), "", e);
   }
 }
 async function dummyToSelectedKey() {
@@ -12269,7 +12275,7 @@ async function dummyToSelectedKey() {
     updateKey();
     $("dummyStat").textContent = "move " + selKey + " now holds the dummy pose";
   } catch (e) {
-    Mice.fail($("dummyStat"), "", e);
+    MICE.fail($("dummyStat"), "", e);
   }
 }
 function robotToSelectedKey() {
@@ -12664,7 +12670,7 @@ async function talkFit() {
     talkRender();
     return true;
   } catch (e) {
-    talkSay("The gestures could not be fitted: " + Mice.Words.plain(e).says);
+    talkSay("The gestures could not be fitted: " + MICE.Words.plain(e).says);
     return false;
   } finally {
     pose = saved;
@@ -12758,7 +12764,7 @@ async function talkSave(change) {
     talkRender();
     talkCheckFit();
   } catch (e) {
-    talkSay("Not saved: " + Mice.Words.plain(e).says);
+    talkSay("Not saved: " + MICE.Words.plain(e).says);
     notice($("talkStat").textContent);
   }
 }
@@ -13095,10 +13101,10 @@ function tick(now) {
   distDraw();
   const inMotion = controls ? controls.update() : false;
   const needRender = playing || inMotion || typeof distShown === "function" && distShown() || _dirty3d > 0;
-  if (needRender && (!window.MiceResources || window.MiceResources.frameDue(now))) {
+  if (needRender && (!window.MICEResources || window.MICEResources.frameDue(now))) {
     if (!playing && !inMotion && (!distShown || !distShown()) && _dirty3d > 0) _dirty3d--;
     renderer.render(scene, activeCam());
-    if (window.MiceResources) window.MiceResources.rendered(now);
+    if (window.MICEResources) window.MICEResources.rendered(now);
   }
 }
 function runServoSelfTest() {

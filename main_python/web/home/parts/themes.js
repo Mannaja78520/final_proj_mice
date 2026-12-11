@@ -6,10 +6,10 @@ class ThemeGallery {
     installBtn.onclick = () => this.file.click();
     this.file.onchange = () => this.install();
     this.list = [];
-    if (window.miceTheme) miceTheme.onChange(() => this.paint());
+    if (window.MICETheme) MICETheme.onChange(() => this.paint());
     this.load();
   }
-  lang() { try { return localStorage.getItem('mice.lang') || 'en'; } catch (e) { return 'en'; } }
+  lang() { try { return (localStorage.getItem('MICE.lang') || localStorage.getItem('mice.lang')) || 'en'; } catch (e) { return 'en'; } }
   noteOf(t) { const n = t.note; return (n && typeof n === 'object') ? (n[this.lang()] || n.en || '') : (n || ''); }
   label(t) { const n = t.name || {}; return n[this.lang()] || n.en || t.id; }
   // Colours of a theme read from its own stylesheet block: the picture on the card is the
@@ -32,14 +32,14 @@ class ThemeGallery {
     let packs = [];
     try { packs = (await (await fetch('/api/themes')).json()).themes || []; } catch (e) { /* no packs */ }
     const meta = {}; packs.forEach(t => { meta[t.id] = t; });
-    this.list = (window.miceTheme ? miceTheme.list() : []).map(t => {
+    this.list = (window.MICETheme ? MICETheme.list() : []).map(t => {
       const c = this.sheetColors(t.id), m = meta[t.id];
       return {id: t.id, name: m ? m.name : {en: t.name}, note: m ? m.note : t.note, mode: c.mode || 'light',
               source: m ? m.source : 'css', colors: c};
     });
     this.paint();
   }
-  current() { return (window.miceTheme && miceTheme.get()) || document.documentElement.getAttribute('data-theme') || 'indigo'; }
+  current() { return (window.MICETheme && MICETheme.get()) || document.documentElement.getAttribute('data-theme') || 'indigo'; }
   card(t) {
     const c = t.colors, on = t.id === this.current();
     const d = document.createElement('div');
@@ -71,7 +71,7 @@ class ThemeGallery {
     use.className = on ? 'secondary' : 'primary';
     use.disabled = on;
     use.textContent = on ? 'In use' : 'Use';
-    use.onclick = () => { miceTheme.set(t.id); this.paint(); };
+    use.onclick = () => { MICETheme.set(t.id); this.paint(); };
     row.appendChild(use);
     if (t.source === 'installed') {
       const rm = document.createElement('button');
@@ -112,7 +112,7 @@ class ThemeGallery {
   async remove(t) {
     try {
       const d = await this.post('/api/themes/remove', JSON.stringify({id: t.id}), 'application/json');
-      if (this.current() === t.id) miceTheme.set('indigo');
+      if (this.current() === t.id) MICETheme.set('indigo');
       this.refreshCss(); setTimeout(() => this.load(), 400);
       this.say.textContent = 'Removed.';
     } catch (e) { this.say.textContent = e.message; }

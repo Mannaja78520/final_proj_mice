@@ -1,8 +1,8 @@
-"""Mice.Tabs: a page in sections, one on screen at a time (A47-14, user 2026-10-23).
+"""MICE.Tabs: a page in sections, one on screen at a time (A47-14, user 2026-10-23).
 
 User: "ทำ tab ของแอพต่างๆเอาให้ใช้งานง่ายแบบตัวของ facereg" - the friend's
 Reconize app lists its sections down the side and shows one. Every hub page
-that has sections builds on shared/web/mice-ui.js Mice.Tabs + the `.tabbed`
+that has sections builds on shared/web/mice-ui.js MICE.Tabs + the `.tabbed`
 rule in mice.css, so this opens a real page that uses it (Prize machines) in
 a real browser, wide and phone-narrow, and measures what the browser did:
 
@@ -52,14 +52,14 @@ window.addEventListener("load", async function(){
 
 def run(t):
     # Every page listed in qc/data/tabbed_pages.json is built the shared way:
-    # the .tabbed frame with its list, and Mice.Tabs (not a page's own copy).
+    # the .tabbed frame with its list, and MICE.Tabs (not a page's own copy).
     pages = json.loads((F.CODE / "qc" / "data" / "tabbed_pages.json").read_text(encoding="utf-8"))["pages"]
     for p in pages:
         html = (F.CODE / p["file"]).read_text(encoding="utf-8")
         js = (F.CODE / p["script"]).read_text(encoding="utf-8")
-        t.ok(re.search(r'<div class="tabbed[^"]*"><nav id=', html) is not None and "new Mice.Tabs(" in js
+        t.ok(re.search(r'<div class="tabbed[^"]*"><nav id=', html) is not None and "new MICE.Tabs(" in js
              and "/mice-ui.js" in html,
-             "%s is built on the shared Mice.Tabs" % p["file"], p)
+             "%s is built on the shared MICE.Tabs" % p["file"], p)
     if not browser.available():
         t.give_up("headless Edge not found - install Edge or run --quick")
     fake_serial.reset()
