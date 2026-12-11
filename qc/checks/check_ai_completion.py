@@ -337,7 +337,7 @@ def run(t):
             state = {"jobs": [], "auto_jobs": {"demo": {"pid": proc.pid}}}
             now = staticmethod(lambda: NOW)
 
-        threading.Timer(1.0, proc.kill).start()
+        threading.Timer(1.0, lambda: (proc.kill(), proc.wait())).start()      # unreaped = still alive on Linux
         began = time.time()
         ai_watch.nap(Sleeper(), Path(tmp) / "no-stop-flag")
         took = time.time() - began
