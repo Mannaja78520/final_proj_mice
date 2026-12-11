@@ -3,41 +3,11 @@
 - Read `AGENTS.md`, `CLAUDE.md`, `docs/COORDINATION.md`, and the latest relevant `docs/BRIDGE.md` entries before editing. Codex helps first; Gemini takes over when Codex is limited or unavailable.
 - Explicit requests for Codex advice are mandatory: when the user says to ask Codex, actually request Codex advice before another fix or QC restart. Do not substitute your own diagnosis, promise to ask after one more attempt, or make the user relay a prompt you can send yourself.
 - Follow `docs/COORDINATION.md`'s consultation procedure: record the invocation, requested model/effort, result or exact failure, and the resulting decision. Never say Codex reviewed something unless a completed response exists. If Codex is unavailable, report the actual error and use the authorized fallback.
-
-<!-- restored verbatim from the pre-generator GEMINI.md so no rule is lost -->
-
-Read `HANDOFF.md` first, then your one task file in `handoff/tasks/`.
-Mandatory Handoff-First & Force-Queue Reconciliation (user 2026-10-25, all AIs):
-never write code without an active task in `handoff/tasks/` (`tools/handoff.py take/new`).
-Update `## Doing now` before each step, `## Done`/`## Next` after each step, and
-commit WIP around EVERY step. If interrupted or force-queued, check the task file,
-compare and pair old work with the new demand — never blindly abandon in-flight tasks.
-Per-file handoff (all AIs, user 2026-10-25): maintain `## File status` in your
-task with one latest row per owned changed file: File | Change | State |
-Verification | Commit. Include generated/tests/config/docs; mark uncommitted
-and not run explicitly. Reconcile owned Git changes before each checkpoint;
-keep it short and link evidence. Read HANDOFF.md for the full contract.
-Tokens: run QC as `python qc/run_qc.py --quiet <check names>` for the files
-you touched (full log in qc/last_run.log), full QC once before merge; grep or
-tail big files (BRIDGE, PLAN.html, app.js, reports/), never read them whole.
-Token rules (all AIs, same text): HANDOFF.md section "Save tokens" (short heartbeat, no polling,
-experiment budget + stop rule, --done-file).
-Change log (all AIs, user 2026-11-25): every change adds one entry file: `python tools/changelog.py new <slug> "<title>" --kind new|improved|fixed --area <area>`; one plain line (title), Problem/Method/Numbers only if notable, then `python tools/changelog.py build`. Short; group trivial fixes. QC `check_changelog` fails a branch that changes code without one. Internal-only changes need no Help update.
-Shared memory (all AIs, user 2026-11-20): `python tools/memory.py list`; add durable facts with `tools/memory.py add`. Hard or stuck work goes to GPT Codex (`handoff/memory/gpt-overflow-rule.md`).
-Leases (user 2026-12-02): on every resume or "continue" FIRST run `python tools/handoff.py check <task> --agent <you> --seen <sha>` and read only the board in HANDOFF.md: STOP = done, HANDS_OFF = another AI holds a live lease, NEWER_HEAD = `git fetch` and continue from the new head (never reset, force or overwrite), CLAIM = `handoff.py claim ... --push` first. Rules: HANDOFF.md.
-Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`; every fix needs a QC check proven by `python tools/sabotage.py --check <name> --spec -`.
-
-Read AGENTS.md, CLAUDE.md, docs/COORDINATION.md and the latest relevant
-docs/BRIDGE.md entries before editing. Use the named robot/system plan task.
-Follow shared claims, mutex, staging, QC and provider-limit takeover rules.
-Codex helps first; use Gemini when Codex is limited or unavailable. Preserve
-existing work. Before stopping, record evidence, next action and claim releases.
-Use Caveman full, plain-speak and token-thrift.
-
-## Plan ownership, every agent and session (user 2026-09-16)
-
-Every task goes into the plan the moment it is asked, owned by
-provider:session (`python tools/plan.py session <provider>`, then
-`--agent` or MICE_AGENT). Never a provider alone. Before a limit or stop,
-`python tools/plan.py handoff <id> "<next step>"` so any agent can continue.
-Full rule: docs/COORDINATION.md, *Every task is in the plan*.
+- Read the task's named robot/system plan entry; follow shared claims, mutex, staging, QC and provider-limit takeover rules; before stopping record evidence, next action and claim releases.
+- Read the newest `docs/BRIDGE.md` entries before editing. Shared claims and QC claims apply across all working copies; existing sessions reload these rules.
+- The current request sets the scope: old unfinished tasks do not authorize unrelated work. Read the relevant `docs/PLAN.html` entries, not the whole STATE block.
+- A thrift rule against re-reading yields to final-diff inspection, changed files, failed checks or new evidence; record why and the new proof. Required safety and final checks still apply.
+- Before ending a work round update your task file: task ids, owner, branch and HEAD, done and evidence, next action, blockers; unfinished work also gets `python tools/plan.py handoff <id> "<next step>"`. Never a provider alone as owner; never transfer another active agent's task.
+- Delivered work: keep editable files, audio/motion pairs, previews and reports reachable from `results/index.html`; `.nong.json` projects carry their source song; register a checked version with its status and limits (never judge best by filename or time); keep earlier versions and private media/models outside public Git; a `.local` or staging-only fix is not delivery.
+- Continue authorized work through verification; report what changed, evidence and remaining limits.
+- Hard or stuck work goes to GPT Codex (`handoff/memory/gpt-overflow-rule.md`).

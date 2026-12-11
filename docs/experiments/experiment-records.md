@@ -3077,3 +3077,12 @@ After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.
 - Before the fix: Claude did not start (`FileNotFoundError`: `claude.exe` is in `~/.local/bin`, not on PATH); Codex and Gemini ran. The old `gemini` CLI used by limit hand-over exited 41 (no login).
 - After the fix: Claude 22 s, Codex 32 s, Gemini 33 s; result on origin and Status done for all three (n = 1 each).
 - Verdict: parallel start and follow-to-done work for a trivial task. Not measured: a long task, a real usage limit, a real stall.
+
+## 2026-12-11 Rule-file trim and auto-compact trial (claude sonnet, PC, Claude Code 2.1.329)
+Rule-file bytes before -> after: CLAUDE.md 22433 -> 20398, AGENTS.md 33708 -> 22249, GEMINI.md 24514 -> 21062, AI_RULES.md 20817 -> 19315. Old parts kept in `docs/ai_rules/archive/2026-12-11/`.
+Load cost (one `claude -p` request, input tokens, empty folder = 5413 subtracted): CLAUDE.md 8757 -> 7946 (-9.3%), AGENTS.md 12643 -> 8507 (-33%; Claude as a stand-in reader for Codex). A first AGENTS run printed 27836 (two iterations summed) and was redone.
+Quality: 25 rule questions, old vs new file, read by hand: 24/24 old rules answered the same for both files (question 19 is the new compact rule). Not run on Codex or Gemini themselves.
+Compaction trial (one headless session, 10 planted constants in 10 files, 11 requests; `before` no setting, `after` project settings.json env window 200000 + pct 50 = 100k trigger): peak context 156837 -> 83330, input tokens incl. the compaction call 895847 -> 611358 (-31.8%), recall 10/10 -> 10/10, 1 compaction, list-price cost USD 0.709 -> 0.744 (+5%, short run: the cache is rewritten once and few requests follow).
+Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not measurement): trigger 200k: raw input tokens -31%, price-weighted (cache read 0.1, write 2, output 5) -6%, 30 compactions; trigger 150k: raw -39%, weighted +17% (worse), 95 compactions; trigger 100k: raw -6% (thrash).
+Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
+Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.

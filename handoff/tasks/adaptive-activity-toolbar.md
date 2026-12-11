@@ -1,13 +1,13 @@
 # Match the activity toolbar to the embedded app
 
 Owner: codex
-Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
-Updated: 2026-12-05 11:08 +0700
-Branch: <branch, or main>
-Last commit: <sha>
-Plan: <plan ids, e.g. A45-11>
+Conversation:
+Lease-until:
+Status: done
+Updated: 2026-12-11 15:40 +0700
+Branch: codex/adaptive-activity-toolbar
+Last commit: 6b93927b
+Plan:
 
 ## Goal
 <the user's ask, in their words if possible>

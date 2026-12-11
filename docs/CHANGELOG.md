@@ -21,6 +21,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens — `agents`
+  - *Problem:* long chats re-read up to 365k tokens on every request, and each AI loaded 20-34 KB of rules with repeats.
+  - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
+  - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
 - Firmware C++ names and the camera stream boundary use MICE — `firmware`
