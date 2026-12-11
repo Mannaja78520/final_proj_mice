@@ -3338,3 +3338,16 @@ Setup: HTTP upload/download over the hotspot; no arm motion in this block. Scrip
 Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending with a 3.0 s move to neutral (collision steps to neutral: 0 of 401 for all five); `/data/D4_00.yaml` now cues `come_and_cheer.mp3` on the robot.
 
 `LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
+
+### 2026-12-11 playing from the robot SD with the robot speaker (nong #67, real robot, firmware 1.0.0)
+
+Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.txt`. Song `wc.mp3` 86.05 s.
+
+| run | wall s | files (folder) | loop_max_us | boots | note |
+|---|---|---|---|---|---|
+| wc120 (RL, cap 120) | 212.1 | 14 (`/moves`, about 200 files) | 1263554 | 4 to 4 | ends long after the song; user heard the speaker stutter and saw motion after the song |
+| wc_fit (same motion resampled to the song clock, 400 ms steps, cap 190) | 90.3 | 9 (`/data`) | 162431 | 4 to 4 | 215 moves, Studio check at 5 mm gap: 0 collisions |
+
+No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
+Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
+Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
