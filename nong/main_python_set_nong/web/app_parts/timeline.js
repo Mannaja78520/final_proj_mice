@@ -465,6 +465,7 @@ function renderTimeline() {
   });
   $("tlTime").textContent = (playT / 1000).toFixed(1) + "s / " + (totalMs() / 1000).toFixed(1) + "s";
   musicPace.render();
+  if (typeof overAccel !== "undefined") overAccel.render();
   if ($("servoStat")) $("servoStat").textContent = servoLag.summary();
   renderTimeBar();
 }
@@ -919,6 +920,10 @@ async function togglePlay(opts = {}) {
         if (st) st.textContent = "playing the PREVIEW only — the robot is not "
           + "being driven, because this movement crashes";
       }
+    }
+    if (!previewOnly && (liveLinked() || hubDriven()) && typeof overAccel !== "undefined"
+        && !overAccel.confirmForRobot("PLAY it on the robot")) {
+      previewOnly = true;
     }
   }
   playing = !playing;

@@ -23,7 +23,7 @@ Baseline: 4548dc25
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/ai_watch.json` | Widen Claude, Codex, Gemini limit_patterns to match `5-hour` wording | ready | `check_ai_watch` + `sabotage.py` (1/1 caught) | pending |
-| `config/ai_agents.json` | Widen Claude, Codex, Gemini limit_patterns; set Gemini work model to `gemini-4-neon-medium` | ready | `check_ai_watch`, `check_ai_model_tiers` | pending |
+| `config/ai_agents.json` | Widen Claude, Codex, Gemini limit_patterns; set Claude work model to `sonnet` and Gemini work model to `gemini-4-neon-medium` | ready | `check_ai_watch`, `check_ai_model_tiers` | pending |
 | `tools/ai_watch.py` | Break away from Windows Job Object (`CREATE_BREAKAWAY_FROM_JOB`) in `cmd_start` | ready | `check_ai_watch` | pending |
 | `tools/rc_watchdog.ps1` | Ensure `ai_watch.py start` when `DoingTasks > 0` and not stopped | ready | `check_ai_watch` | pending |
 | `tools/gemini_dispatch.py` | Infer effort from explicit `-low/-medium/-high` model suffix when effort omitted | ready | `check_ai_model_tiers` | pending |
