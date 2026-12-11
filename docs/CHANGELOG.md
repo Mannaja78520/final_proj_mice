@@ -83,7 +83,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 14:27 claude - AI Watch keeps a sent task until it is done and takes over from an AI that hit its limit
 - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff — `tools`
   - *Problem:* AI Watch missed Claude's "5-hour limit" wording, pinger failed with WinError 2 on ~/.local/bin and .cmd shims, and Gemini dispatch conflicted with effort=low when given an explicit work model.
-  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
+  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Claude work model to sonnet and Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
   - *By:* 2026-12-11 03:34 gemini - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff
 
 ## 2026-12-10
@@ -323,6 +323,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Update stopped the Hub before checking if Git could download the update, and friend app pull failures were skipped.
   - *Method:* Check the download before stopping the Hub, reopen on setup failure, and report apps that could not update.
   - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
+- Keep the booth home for staff and open capture for guests — `hub`
+  - *By:* 2026-12-04 15:50 codex - Keep the booth home for staff and open capture for guests
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
 - Open both photo booths from the guest TV screen on the local network — `hub`
