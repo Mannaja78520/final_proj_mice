@@ -3351,3 +3351,39 @@ Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.tx
 No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+### 2026-12-11 audio-buffer firmware flashed over WiFi (nong #67, real robot)
+
+Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c736) sent with `POST /api/ota` on hotspot manny; MAX98357A I2S amp; DMA buffers 48 (about 140 ms). Raw (local): `.local/lab_1211/flash.py`, `backup_pre_flash/`, `stutter.txt`, `play_wc_fit_newfw.txt`.
+
+| step | result |
+|---|---|
+| upload and reboot | accepted, 19.1 s; running app1; answered 6 s after the reply; `nong_cal.yaml`, `module.yaml`, neutral and amp unchanged; boots 4 to 5 |
+| no motion, song only | loop_max 33 ms |
+| no motion, song + file reads | loop_max 31 to 42 ms |
+| `wc_fit` (215 moves, song 86.05 s) | wall 92.0 s, 9 files, ended neutral, boots 5 to 5, loop_max 216,660 us, lock_max 214,741 us, heap_min 67,692 |
+
+Verdict: stalls with no motion are far below the 140 ms buffer. During the dance the worst single stall (217 ms) is above it, cause not yet located; whether the speaker still stutters is not yet confirmed by a person. Automatic rollback and the QEMU boot test were not run.
+
+### 2026-12-11 where the loop stalls during a dance file (nong #67, new audio-buffer firmware, arm still)
+
+Method: sequences of neutral poses only (the arm does not move; joints checked every sample) playing `wc.mp3`, `PERF?` read every 0.5 s. Raw (local): `.local/lab_1211/nomo.txt`, `nomo_one.txt`.
+
+| layout | MOVE (before the song) | worst stall while the song plays | other stalls |
+|---|---|---|---|
+| 6 chained files of 25 moves in `/data` (about 110 files) | 489 ms | 372 ms at each file change | 110 to 150 ms every 3 to 4 s (next 512-byte block of the file) |
+| one file of 215 moves in the SD root | 278 ms | 64 ms | one more sample at 61 ms |
+
+Cause (from code and the numbers): each 512-byte block opens the file by path again (`SDStore::readChunk`), and a file change indexes the new file the same way, so a folder with many files makes every open slow.
+Fix without firmware: one file per song in the SD root (`/show_wc|fc|en|lp|mc.yaml`, same moves as the checked chains, 14.7 to 37.8 KB, read back byte for byte). Verdict: 64 ms is below the 140 ms buffer; not yet repeated with the arm moving.
+
+### 2026-12-11 one file per song, arm moving (nong #67, real robot)
+
+Raw (local): `.local/lab_1211/play_show_wc.txt`, `play_show_fc.txt`.
+
+| file | wall s (song s) | worst stall while the song plays | samples over 60 ms | MOVE (before the song) | boots | heap_min | end |
+|---|---|---|---|---|---|---|---|
+| `/show_wc.yaml` | 92 (86.05) | 78 ms | 8 | 371 ms | 5 to 5 | 67672 | neutral |
+| `/show_fc.yaml` | 164 (159.49) | 66 ms | 9 | 654 ms | 5 to 5 | 60496 | neutral |
+
+Verdict: every stall during the song is below the 140 ms buffer. Whether the speaker now sounds smooth is waiting for the user's report.

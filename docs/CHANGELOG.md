@@ -115,6 +115,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- The robot speaker keeps more sound in reserve so moves and web requests do not cut it — `nong`
+  - *Problem:* the speaker had only about 23 ms of sound buffered, so a busy loop cut the song.
+  - *Method:* 48 I2S DMA buffers instead of 8 (about 140 ms, 24 KB more RAM).
+  - *Numbers:* build only so far; not yet heard on a robot.
+  - *By:* 2026-12-11 19:10 claude - The robot speaker keeps more sound in reserve so moves and web requests do not cut it
 - Full QC on main no longer fails on generated plan data — `qc`
   - *Problem:* a test run rewrote a generated file, which then counted as a code change with no log entry.
   - *Method:* the generated plan data is not counted as code.

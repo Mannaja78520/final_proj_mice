@@ -13,6 +13,17 @@
 #include <AudioOutputI2S.h>
 #include <AudioOutputI2SNoDAC.h>
 #include <driver/i2s.h>   // applyPins() below talks to the driver directly
+
+namespace {
+// The decoder runs in loop(), so the speaker only has the I2S DMA buffers while
+// loop() is busy (an SD read, a web request). The library's 8 x 128 frames is
+// 23 ms at 44.1 kHz and stutters; 48 gives about 140 ms. The count is read when
+// the driver is installed, so it is set in the constructor.
+constexpr int DMA_BUFFERS = 48;
+template <class Out> struct Buffered : Out {
+    template <class... A> explicit Buffered(A... a) : Out(a...) { this->dma_buf_count = DMA_BUFFERS; }
+};
+}
 #include "core/Id3.h"
 
 void AudioPlayer::begin(SDStore* sd) {
@@ -34,15 +45,15 @@ void AudioPlayer::begin(SDStore* sd) {
         // are bclk 26 / lrc 25 / dout 22, which on a nong are servos 4, 3
         // and 6. Naming them is what keeps a 44 kHz wave off servo lines.
         // BCLK/LRC are still driven; the amp simply has nothing on them.
-        i2s = new AudioOutputI2SNoDAC(0);  // port 0
+        i2s = new Buffered<AudioOutputI2SNoDAC>(0);  // port 0
         i2s->SetPinout(hw.pins.i2sBclk, hw.pins.i2sLrc, hw.pins.i2sDout);
     } else if (strcmp(ak->mode, "dac") == 0) {
         // ESP32 built-in 8-bit DAC on GPIO25/26 (stereo)
-        i2s = new AudioOutputI2S(0, AudioOutputI2S::INTERNAL_DAC);
+        i2s = new Buffered<AudioOutputI2S>(0, AudioOutputI2S::INTERNAL_DAC);
         // SetPinout returns false for INTERNAL_DAC — pins are fixed in silicon
     } else {
         // "i2s" mode: MAX98357A, PCM5102A — 3-wire digital I2S
-        i2s = new AudioOutputI2S();
+        i2s = new Buffered<AudioOutputI2S>();
         i2s->SetPinout(hw.pins.i2sBclk, hw.pins.i2sLrc, hw.pins.i2sDout);
     }
     dacMode_ = strcmp(ak->mode, "dac") == 0;
