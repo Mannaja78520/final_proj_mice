@@ -212,11 +212,7 @@ class AppRoutes:
             # may come in is decided here; the address it answers works once.
             pid, which = (q.get("id") or [""])[0], (q.get("to") or ["open"])[0]
             public = which in ("open", "guest")
-<<<<<<< HEAD
             refused = self.start_refused(method, pid if public else "", guest=which == "guest")
-=======
-            refused = self.start_refused(method, pid if public else "")
->>>>>>> origin/main
             if refused is not None:
                 return refused
             entry, error = _hub.read_partner(pid)
