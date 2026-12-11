@@ -49,6 +49,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
   - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
   - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
+- Record shoulder screw CAD clearance and check head/hand direction — `docs`
+  - *Problem:* Shoulder hex screw clearance and head/hand orientation in the SolidWorks assembly were unrecorded.
+  - *Method:* Inspected SolidWorks assembly read-only via COM (face tessellation + mate entities) and logged CAD measurements to docs/experiments/experiment-records.md.
+  - *Numbers:* M3x25 clear >= 180 mm (shim 3x4x0.5 suggested); 4 of 6 tilted M3x16 fail straight insertion (12.5-17.8 mm vs ~16 mm needed); see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-11 21:25 gemini - Record shoulder screw CAD clearance and check head/hand direction
 - Playing dances from the robot SD: measured stalls and a set that ends with its song — `nong`
   - *Problem:* playing from the robot SD stalled up to 1.3 s and the 120 deg/s set ran 212 s for an 86 s song.
   - *Method:* resample the motion on the song clock (cap 190) and keep the files in a small folder.
