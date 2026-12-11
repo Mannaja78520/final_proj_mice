@@ -2,11 +2,11 @@
 
 Owner: claude:batch-qc-1202
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
+Lease-until:
+Status: done
 Updated: 2026-12-02 14:57 +0000
 Branch: <branch, or main>
-Last commit: <sha>
+Last commit: 9355d03d
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
@@ -41,3 +41,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Done
 - tools/batch_land.py + config/batch_qc.json, check_batch_land (9 asserts, 3/3 sabotages), rules + generated files, auto-merge.yml comment, experiment-records, changelog.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #332 (9355d03d).

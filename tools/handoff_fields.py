@@ -24,7 +24,12 @@ CELL = re.compile(r"(?<!\\)\|")
 
 
 def load():
-    return json.loads(CONFIG.read_text(encoding="utf-8"))
+    schema = json.loads(CONFIG.read_text(encoding="utf-8"))
+    for rule in schema["header"].values():            # a list kept in another config file: read, not copied
+        if "values_from" in rule:
+            file, key = rule["values_from"].split(":")
+            rule["values"] = list(json.loads((CODE / file).read_text(encoding="utf-8"))[key])
+    return schema
 
 
 def _good(value, rule):

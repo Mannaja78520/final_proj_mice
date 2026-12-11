@@ -2,9 +2,13 @@
 Owner: codex:11231744-055a
 Updated: 2026-11-23 18:38 +07:00
 Branch: claude/project-thread-181856
-Tree: .staging/help-per-app-1123 (detached at published branch checkpoints)
-Last commit: this checkpoint
+Last commit: b1c35dc0
 Plan: A1123-1 (system)
+Status: done
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Tree: .staging/help-per-app-1123 (detached at published branch checkpoints)
+Old Last commit: this checkpoint
 
 ## Goal (user's words, 2026-11-23)
 Help pictures do not match the real apps. Each app ships its OWN Help (own folder + manifest,
@@ -123,3 +127,6 @@ Paused at the shared full-QC gate. Source, image serving and focused tests are v
 <tr><td>main_python/web/help/parts/hub.html</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6e80786</td></tr><tr><td>main_python/web/help/parts/search.js</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>ff0a002</td></tr><tr><td>main_python/web/help/parts/studio.html</td><td>earlier checkpoint</td><td>removed</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6699560</td></tr><tr><td>main_python/web/help/parts/topics.js</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6699560</td></tr><tr><td>main_python/web/help/parts/tv.html</td><td>earlier checkpoint</td><td>removed</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6699560</td></tr><tr><td>main_python/web/help/parts/voice.html</td><td>earlier checkpoint</td><td>removed</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>ff0a002</td></tr><tr><td>main_python/web/help/shots.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>68fc085</td></tr><tr><td>main_python/web/help/style.css</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>68fc085</td></tr>
 <tr><td>qc/checks/check_app_help.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>cecc566</td></tr><tr><td>qc/checks/check_help_groups.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>f71fd5d</td></tr><tr><td>qc/checks/check_help_links.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>f71fd5d</td></tr><tr><td>qc/checks/check_help_topics.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>f71fd5d</td></tr><tr><td>shared/web/lang/help/en.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>68fc085</td></tr><tr><td>shared/web/lang/help/ja.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6e80786</td></tr><tr><td>shared/web/lang/help/th.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6e80786</td></tr><tr><td>shared/web/lang/help/zh.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6e80786</td></tr>
 <tr><td>tools/help_drift.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>6699560</td></tr><tr><td>tools/help_shots.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>68fc085</td></tr><tr><td>tools/registry.py</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>ff0a002</td></tr><tr><td>tools/web_build.json</td><td>earlier checkpoint</td><td>written</td><td>verified on source commit 6e80786; full QC waiting for release</td><td>ff0a002</td></tr></tbody></table>
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #233 (b1c35dc0), PR #245 (f827c769), PR #246 (c0fc036a), PR #247 (fc39932a).

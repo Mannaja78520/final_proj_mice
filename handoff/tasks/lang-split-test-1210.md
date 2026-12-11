@@ -2,11 +2,11 @@
 
 Owner: claude:WIN-RO2UQQ0R3FN
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
+Lease-until:
+Status: done
 Updated: 2026-12-10 14:45 +0700
 Branch: <branch, or main>
-Last commit: <sha>
+Last commit: 0bfb3ea6
 Plan: <plan ids, e.g. A45-11>
 
 ## Goal
@@ -42,3 +42,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 ## Facts found
 - docs/experiments/experiment-records.md 2026-12-10 holds the results.
 - Next after merge: fast-forward main checkout, python tools/pc_assistant_ensure.py, start MICE Hub.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #385 (0bfb3ea6).
