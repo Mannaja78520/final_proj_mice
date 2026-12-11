@@ -30,6 +30,11 @@
   "USB camera on this PC": "กล้อง USB ของเครื่องนี้",
   "Looking for cameras… this takes a few seconds.": "กำลังค้นหากล้อง… ใช้เวลาไม่กี่วินาที",
   "Front door": "ประตูหน้า",
-  "Cameras — MICE": "กล้อง — MICE"
+  "Cameras — MICE": "กล้อง — MICE",
+  "How is it mounted?": "ติดตั้งกล้องแบบไหน?",
+  "Straight": "ตั้งตรง",
+  "On its side (turn the picture right)": "ตะแคงข้าง (หมุนภาพไปขวา)",
+  "On its side (turn the picture left)": "ตะแคงข้าง (หมุนภาพไปซ้าย)",
+  "Upside down": "กลับหัว"
  }
 }

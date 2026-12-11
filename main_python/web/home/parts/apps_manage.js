@@ -9,9 +9,17 @@ class MICEAppsManager {
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
     const guestAll = document.getElementById('guest-all');
-    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนหน้ากิจกรรม แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) guestTheme.onchange = async () => {
+      const theme = guestTheme.value;
+      guestTheme.disabled = true;
+      const answer = await this.ask('/api/extensions/guest-theme', {theme}, 'บันทึกธีมหน้า Guest แล้ว');
+      if (!answer.ok) guestTheme.value = (this.lastList || {}).guestTheme || 'night';
+      guestTheme.disabled = false;
+    };
     const guestUrl = document.getElementById('guest-url');
     if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
@@ -88,7 +96,7 @@ class MICEAppsManager {
     if (!ans.ok) document.getElementById('show-mode').checked = !on;
   }
   saveGuest(ids, msg) {
-    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว');
+    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้ากิจกรรม แล้ว');
   }
   toggleGuest(appId, on) {
     const d = this.lastList || {};
@@ -100,6 +108,11 @@ class MICEAppsManager {
   draw(d) {
     if (!d) return;
     this.lastList = d;
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) {
+      guestTheme.value = d.guestTheme || 'night';
+      guestTheme.disabled = false;
+    }
     const show = document.getElementById('show-mode');
     if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');
@@ -114,7 +127,7 @@ class MICEAppsManager {
       const hidden = (d.hidden || []).includes(a.id);
       let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
       if (a.tech) sub += ' · แสดงเมื่อเปิดรายละเอียดทางเทคนิค';
-      else if (a.shown && a.guest) sub += ' · จอ TV';
+      else if (a.shown && a.guest) sub += ' · หน้ากิจกรรม';
       const btns = [];
       if (a.shown && !a.tech) {
         const lbl = document.createElement('label');
@@ -123,9 +136,9 @@ class MICEAppsManager {
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = !!a.guest;
-        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนจอ TV ผู้ร่วมงาน');
+        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนหน้ากิจกรรม');
         cb.onchange = () => this.toggleGuest(a.id, cb.checked);
-        lbl.append(cb, document.createTextNode('จอ TV'));
+        lbl.append(cb, document.createTextNode('หน้ากิจกรรม'));
         btns.push(lbl);
       }
       if (hidden) btns.push(this.button('ใส่กลับ', () => this.ask('/api/extensions/restore', {id: a.id}, 'ใส่กลับแล้ว')));

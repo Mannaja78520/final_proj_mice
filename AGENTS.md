@@ -6,24 +6,25 @@
 
 Read `HANDOFF.md` first, then your one task file in `handoff/tasks/`.
 Mandatory Handoff-First & Force-Queue Reconciliation (user 2026-10-25, all AIs): never write code without an active task in `handoff/tasks/` (`tools/handoff.py take/new`). Update `## Doing now` before each step, `## Done`/`## Next`/`## Facts found` after each step, and push a WIP commit around EVERY step. If interrupted or force-queued, reconcile old work with the new demand — never blindly abandon in-flight tasks.
-Per-file handoff (all AIs, user 2026-10-25): maintain `## File status` in your task (`File | Change | State | Verification | Commit`, one latest row per owned changed file including generated/tests/config/docs; mark `uncommitted` and `not run` explicitly; reconcile owned Git changes before each checkpoint).
+Per-file handoff (all AIs, user 2026-10-25): keep `## File status` in your task (`File | Change | State | Verification | Commit`, one row per owned changed file, generated/tests/config/docs included; mark `uncommitted` and `not run`; reconcile Git changes before each checkpoint).
 Disagree honestly (user 2026-12-10, all AIs): when the user or another AI is wrong, unclear, risky or sloppy, say so BEFORE doing it, with the reason and a better option, then follow the user's decision. No flattery and no empty agreement; if unsure, say you are unsure; never follow a wrong instruction silently.
 Five steps, in this order (user 2026-12-10, all AIs): (1) question every requirement and name who set it; (2) delete what is not needed; (3) simplify what stays; (4) speed up; (5) automate. Before a task and after its result check it in 5 lines or fewer (requirement and owner, what can go, cost, risk, better way); skip this for a plain question or status lookup. Never delete a user's rule or a safety guard (guard bypass, secrets, friend repos, real robot) yourself: name the owner and ask. Search callers before deleting anything.
 Live status first (user 2026-12-10, all AIs): BEFORE reporting status or taking work run `python tools/handoff.py board` (reads every repo, PR, CI, lease and AI live; nothing is stored). Report only what it printed in this turn, never from memory; if it warns that GitHub or git was not read, say that. Add a repo: `board add owner/name`. Give work to a free AI: `python tools/handoff.py send <task>`; when one AI hits its limit, send it to the next.
 Leases & board (PR #309, user 2026-12-02): on every resume or "continue" FIRST run `python tools/handoff.py check <task> --agent <you> --seen <sha>` : `STOP` = done on origin, `HANDS_OFF` = another AI holds a live lease, `NEWER_HEAD` = `git fetch` and continue from the new head (never reset, force or overwrite), `CLAIM` = `python tools/handoff.py claim <task> --agent <you> --conversation <id> --push` first; `renew` at every step, `release [--done]` at end, `board` shows live status.
 Shared memory (all AIs, user 2026-11-20): `python tools/memory.py list`; add durable facts with `tools/memory.py add`. Index: `handoff/memory/MEMORY.md` (`user-working-style.md`, `browser-floor-chrome93.md`, `codex-dispatch-visible.md`, `gpt-overflow-rule.md`, `pc-assistant-ensure.md`, `public-repo-rules.md`, `robot-lab-rules.md`, `rule-files-need-user-order.md`, `token-saving-rules.md`).
 Change log (all AIs, user 2026-11-25): every code change adds one entry: `python tools/changelog.py new <slug> "<title>" --kind new|improved|fixed --area <area>` then `python tools/changelog.py build` (`check_changelog`). Internal-only changes need no Help update.
-Merging (user 2026-11-26, faster 2026-12-04): when your own `--changed` checks are green, mark the PR ready and add label `auto-merge`. GitHub runs the full QC for every push (check `full-qc`, about 4 min, `.github/workflows/full-qc.yml`) and `.github/workflows/auto-merge.yml` squash-merges once `quick-qc` and `full-qc` are green on the latest commit (remove the label to stop). Do not run the full suite on the PC for this.
-Tokens (`HANDOFF.md` "Save tokens"): run QC as `python qc/run_qc.py --quiet <check names>` for touched files (full log `qc/last_run.log`), full QC once before merge; short 1-line heartbeat, no polling (`--done-file`), numeric budget + stop rule (default 3 rounds, stop if gain < 2%), grep/tail big files (`BRIDGE.md`, `PLAN.html`, `app.js`, `reports/`).
-Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`; every fix needs a QC check proven by `python tools/sabotage.py --check <name> --spec -`.
+Merging (user 2026-11-26/12-04): own `--changed` checks green -> mark the PR ready and add label `auto-merge`; GitHub runs `full-qc` (`.github/workflows/full-qc.yml`, ~4 min) and `auto-merge.yml` squash-merges when `quick-qc` and `full-qc` are green on the latest commit (remove the label to stop). No full suite on the PC unless GitHub is down.
+Tokens (`HANDOFF.md` "Save tokens"): 1-line heartbeat, no polling (`--done-file`), numeric budget + stop rule (default 3 rounds, stop if gain < 2%), grep/tail big files (`BRIDGE.md`, `PLAN.html`, `app.js`, `reports/`).
+Compact (user 2026-12-11, all AIs): compact at the end of a work stage (after research, a milestone, debugging), never in the middle of a code edit. Write paths, names and the next step in the task file first.
+Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`.
 
 ## Find the subsystem first (A26-76, user 2026-09-21)
 
-Before reading code: `python tools/systems.py which <file>` (or open `docs/systems/README.md`) and read that ONE header in `docs/systems/`. Stay in that system's files; its header lists the checks to run. New file or system: add it to `docs/systems.json`, then `python tools/systems.py build` (`check_systems` fails on unowned files or stale headers).
+Before reading code: `python tools/systems.py which <file>` (or `docs/systems/README.md`), read that ONE header in `docs/systems/`, stay in its files and run the checks it lists. New file or system: add it to `docs/systems.json`, then `python tools/systems.py build` (`check_systems` fails on unowned files or stale headers).
 
 ## Code map: look up, do not browse (user 2026-12-10)
 
-Each header in `docs/systems/` lists every file with a one-line purpose and its classes (generated, so `check_systems` fails when it is stale). To find where something lives: `python tools/systems.py find <words>` (path + purpose lines, tiny output), then read ONLY the one header or file section you need; never open `docs/systems/qc.md`-size headers whole (use `rg`/`find`). Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `python tools/systems.py build`.
+To find where something lives: `python tools/systems.py find <words>` (headers list every file's purpose and classes), then read ONLY the header or section you need; never open `qc.md`-size headers whole. Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `systems.py build`.
 
 ## Tests, locks and packages (user 2026-12-10)
 
@@ -33,13 +34,12 @@ Each header in `docs/systems/` lists every file with a one-line purpose and its 
 
 ## How to read (tokens are paid; user 2026-09-22, A26-93)
 
-- `python tools/systems.py which <file>` -> read that ONE header first.
 - `rg` the name, then read 40-100 lines around the hit. Never a whole file over 300 lines (`main.py` is ~38k tokens; one function is ~1k).
 - Never re-read a file already read or just edited. Start from `## Facts found` / evidence pointers; reopen only the needed class or method when inputs, settings, or dependencies changed, a check failed, final-diff inspection requires it, or new evidence conflicts.
 - Logs: print the failing line only (tail / grep), never the full run.
 - Moving code: write a script that moves exact lines; do not retype it.
 - Before a trial: state hypothesis, fixed inputs, evaluation/time budget, and stop rule. Reuse cached evidence; retain failures and regressions; negligible gains (< 2%) end that approach rather than starting another sweep.
-- Recurring prompts, when authorized, point to the current task and next action; latest human scope overrides stale automation text and does not authorize creating or restarting automations.
+- Recurring prompts (only when authorized) point to the current task and next action; the latest human scope wins over stale automation text and does not authorize creating or restarting automations.
 
 ## Safety, friend repos, and public-repo hygiene
 
@@ -75,15 +75,15 @@ Design pass (user 2026-12-10, trial on `apps/ai-status`): for any new or restyle
 - Plan ownership (`docs/PLAN.html`, user 2026-09-16): every task goes into the STATE block the moment it is asked, owned by `provider:session` (`python tools/plan.py session <provider>`, then `--agent` or `MICE_AGENT`; pass `--page robot` or `--page system` when ids could overlap; `add/doing/qc/done/running/handoff`). Timestamps come from `plan.py`; decisions log and verified facts are settled.
 - Coordination (`docs/COORDINATION.md`, `docs/BRIDGE.md`): claim exact files before writing; serialize bridge/plan updates with the shared mutex. `docs/BRIDGE.md` is for live claims only — release at handoff and never infer release from inactivity. Preserve unpromoted `.staging` work and other-owned edits; never run `promote.py --init` while staging holds unpromoted work. Only ONE QC/fake-module driver may run at a time; do not edit its tree while a gate runs.
 - Verification & QC: iterate with `python qc/run_qc.py --changed --quiet` (or `--quiet <checks>`); firmware `pio run -e mice_nong -e mice_cam -e mice_lift -e mice_blank`; the full suite runs on GitHub (`full-qc`), on the PC only when GitHub is down; promote via `python <root>/promote.py` or `python tools/land.py --done <ids>`. Every fix needs a QC check proven by breaking the fix (`python tools/sabotage.py --check <name> --spec -`). Assert on what reached the module (`fake_serial.wire`), not UI text. Never skip or disable tests; never `git add -A` after QC (QC rewrites `reports/*.json`).
-- Fast AND by the rules (user 2026-12-03, all AIs): (1) one branch + one worktree per task, so tasks run side by side; never push to `main`, for any size of change: `tools/git_guard.py` refuses it (also code without a change-log entry), never `--no-verify`. (2) While working run `python qc/run_qc.py --changed --quiet`: it picks the checks of the files you changed. A set of only small checks does not wait for another tree's full QC (`qc/lib/light_lane.py`). Never use `--no-lock`: it breaks the other AI's run. (3) Push, open the PR, label `auto-merge`, take the next task; do not wait: GitHub runs the full QC of every PR side by side and merges the green ones. A red `full-qc` goes back to the PR's owner. (4) Send independent tool calls together; simple jobs go to `--tier simple`. (5) "Done" means on GitHub with green checks; say what was not run.
-- Model tiers & limit takeover (user 2026-12-02, `config/ai_model_tiers.json`; no `--tier` = `simple`, hard only for design / performance / concurrency / algorithm work): split simple vs hard work across every provider. Simple (reading logs, status checks, docs, small edits, scoped QC) uses `--tier simple` (Codex `gpt-6-luna` low/medium, if it fails or is unsure, go up to `--tier normal` = `gpt-6.1-terra` (user 2026-12-11); Gemini `gemini-4-hydrogen-low`/`medium`); hard (architecture, multi-file debugging, complex fixes) uses `--tier hard` (Codex `gpt-6.2-sol` medium; Gemini `gemini-4-neon-medium`, never default to high/xhigh). Give workers one small task file at a time with scoped QC; run full QC once before merge. When Codex hits its usage limit, move paused/queued Codex tasks to Gemini immediately instead of waiting for Codex to reset.
-- Claude 3 tiers + Opus advisor (user 2026-12-09, `config/ai_model_tiers.json`): hard design / performance / research = Opus; normal code, UI, docs = Sonnet; easy no-code-change jobs (read, summarize, run tests and report, status checks) = Haiku. Sonnet and Haiku execute and consult Opus only for hard decisions or review (Opus = advisor, not the default worker). If Haiku errs or skips rules, switch to Sonnet at once. Effort high, never max. Cheaper and not worse than Opus-only. Codex and Gemini use the same 3 tiers: `--tier simple` = easy (Haiku-like), `--tier normal` = normal code, `--tier hard` = hard work and the advisor. A simple/normal worker asks the advisor for a hard decision or review with `python tools/ai_advisor.py --provider codex|gemini --ask "<one narrow question>"` (read-only, runs the `advisor_tier` model from `config/ai_model_tiers.json`).
-- Batch full QC (user 2026-12-02, `tools/batch_land.py`, `config/batch_qc.json`): for PRs that touch the same files and would conflict one after another. Each PR runs its own scoped QC + `tools/sabotage.py`, then gets label `batch-ready` (not `auto-merge`). Run `python tools/batch_land.py --apply` once for all `batch-ready` PRs: it merges them in a temp worktree, runs full QC once on GitHub (`tools/ci_qc.py`; on this PC when GitHub does not answer); green = every PR gets `auto-merge`; red = it bisects (about log2 N extra runs) to the PR that breaks it, which gets `batch-failed` + a comment and goes back to its owner while the good ones merge. Do not run a separate full QC per PR.
+- Fast AND by the rules (user 2026-12-03, all AIs): (1) one branch + one worktree per task, so tasks run side by side; never push to `main`, any size (`tools/git_guard.py` refuses it, also code without a change-log entry), never `--no-verify`. (2) `--changed` picks your files' checks; small sets do not wait for another tree's full QC (`qc/lib/light_lane.py`); never `--no-lock`: it breaks the other AI's run. (3) Push, open the PR, label `auto-merge`, take the next task without waiting; a red `full-qc` goes back to the PR's owner. (4) Send independent tool calls together; simple jobs go to `--tier simple`. (5) "Done" means on GitHub with green checks; say what was not run.
+- Model tiers & limit takeover (user 2026-12-02/11, `config/ai_model_tiers.json`; no `--tier` = `simple`), every provider. `simple` (logs, status, docs, small edits, scoped QC): Codex `gpt-6-luna` low/medium (fails or unsure: `--tier normal` = `gpt-6.1-terra`), Gemini `gemini-4-hydrogen-low`/`medium`. `hard` (only design, performance, concurrency, algorithms, architecture, multi-file debugging, complex fixes): Codex `gpt-6.2-sol` medium, Gemini `gemini-4-neon-medium`; never default to high/xhigh. One small task file per worker with scoped QC; full QC once before merge. Codex at its limit: move its paused/queued tasks to Gemini at once.
+- Claude 3 tiers + Opus advisor (user 2026-12-09): hard design/performance/research = Opus; normal code, UI, docs = Sonnet; easy no-code-change jobs (read, summarize, run tests and report, status) = Haiku. Sonnet/Haiku execute and consult Opus only for hard decisions or review (advisor, not default worker). Haiku errs or skips rules: switch to Sonnet at once. Effort high, never max. Codex/Gemini use the same tiers (`simple`/`normal`/`hard`); their simple/normal workers ask with `python tools/ai_advisor.py --provider codex|gemini --ask "<one narrow question>"` (read-only, `advisor_tier` model).
+- Batch full QC (user 2026-12-02, `tools/batch_land.py`, `config/batch_qc.json`), for PRs that would conflict one after another: each runs scoped QC + `tools/sabotage.py` and gets label `batch-ready` (not `auto-merge`), then `python tools/batch_land.py --apply` once runs one full QC for all (GitHub via `tools/ci_qc.py`, this PC if GitHub does not answer). Green: all get `auto-merge`. Red: it bisects; the breaking PR gets `batch-failed` + a comment and returns to its owner. No separate full QC per PR.
 - Packaging: `MiceHub.exe`, `promt.md`, `docs/PLAN.html` stay in `promote.py` `SKIP_FILES`. Rebuild exe when `main_python/` or `config/` changes: `python -m PyInstaller --clean MiceHub.spec` (always the spec).
 - Hardware & lab (`handoff/memory/robot-lab-rules.md`): robot tests happen only in a lab session (until 21:00 Thai time). Never wait for or ask for a robot test mid-task — collect board tests into `handoff/tasks/lab-day.md`. Almost nothing is tested on real hardware (only A1-1/A1-2, nong id 85, 2026-08-19): say "tested against fakes" plainly. A failed model call is not an approving review, and a simulated check is not a hardware measurement.
 - Delivered work (user 2026-11-05): update the normal user-facing entry and selected current version; Hub Home "ผลงานล่าสุด" (`E:/final_proj/mice/mice_system/results/index.html`) for saved results, portable `.nong.json` for Nong Studio, one `results/` folder, no Desktop shortcuts, root tidy (`check_root_tidy`).
 - Communication (`handoff/memory/user-working-style.md`): Caveman **full**, plain-speak, token-thrift; clarity, exact detail, and verified results outrank compression. Reply in Thai when user writes Thai; short replies except warnings, destructive steps, and "why". No questions for reversible choices; ask only for hardware, user accounts, or irreversible steps.
-- Project skills (`.agents/skills/`, shared across all PCs and AIs): `mice-debugging/SKILL.md` (bugs/builds/transport), `mice-contract-check/SKILL.md` (commands/motion/registries/calibration), `mice-web-check/SKILL.md` (Hub/Studio/app UI), `mice-verification/SKILL.md` (before completing/promoting); UI design: `frontend-design/SKILL.md` (visual direction/typography), `webapp-design/SKILL.md` (real web app UX/UI tokens/states); style & thrift: `caveman/SKILL.md`, `plain-speak/SKILL.md`, `token-thrift/SKILL.md`. Skills complement staging/QC/review and do not authorize subagents, hardware actions, or publication by themselves.
+- Project skills (`.agents/skills/<name>/SKILL.md`): `mice-debugging` (bugs/builds/transport), `mice-contract-check` (commands/motion/registries/calibration), `mice-web-check` (Hub/Studio/app UI), `mice-verification` (before done/promote), `frontend-design`, `webapp-design`, `caveman`, `plain-speak`, `token-thrift`. They do not replace staging/QC/review or authorize subagents, hardware actions or publication.
 - Extra docs: `docs/architecture/` (file:line evidence), `firmware/CLAUDE.md`, `nong/main_python_set_nong/CLAUDE.md`.
 
 ## Codex-specific rules & automatic model routing (user 2026-11-06)
@@ -96,157 +96,13 @@ Design pass (user 2026-12-10, trial on `apps/ai-status`): for any new or restyle
   - Take small scoped tasks one task file at a time and run only scoped QC for touched checks; leave full QC for the single pre-merge pass.
   - Run tiny deterministic checks and blocking job waits with scripts directly — never spawn a worker just to wait, poll, or validate these rules.
   - Escalate an ambiguous failure to `gpt-6.2-sol` (`medium`) once; never have a light worker guess a safety waiver, weaken tests, or repeat experiments. All ownership, mutex, QC-driver, review, and safety rules still apply.
-
-<!-- restored verbatim from the pre-generator AGENTS.md so no rule is lost -->
-
-# MICE coding instructions
-
-Read `HANDOFF.md` first, then your one task file in `handoff/tasks/`.
-Merging (user 2026-11-26): when full QC is green, mark the PR ready and add the label `auto-merge`;
-`.github/workflows/auto-merge.yml` squash-merges it once CI `quick-qc` passes. Details: HANDOFF.md rule 5.
-Mandatory Handoff-First & Force-Queue Reconciliation (user 2026-10-25, all AIs):
-never write code without an active task in `handoff/tasks/` (`tools/handoff.py take/new`).
-Update `## Doing now` before each step, `## Done`/`## Next` after each step, and
-commit WIP around EVERY step. If interrupted or force-queued, check the task file,
-compare and pair old work with the new demand — never blindly abandon in-flight tasks.
-Per-file handoff (all AIs, user 2026-10-25): maintain `## File status` in your
-task with one latest row per owned changed file: File | Change | State |
-Verification | Commit. Include generated/tests/config/docs; mark uncommitted
-and not run explicitly. Reconcile owned Git changes before each checkpoint;
-keep it short and link evidence. Read HANDOFF.md for the full contract.
-Tokens: run QC as `python qc/run_qc.py --quiet <check names>` for the files
-you touched (full log in qc/last_run.log), full QC once before merge; grep or
-tail big files (BRIDGE, PLAN.html, app.js, reports/), never read them whole.
-Token rules (all AIs, same text): HANDOFF.md section "Save tokens" (short heartbeat, no polling,
-experiment budget + stop rule, --done-file).
-Change log (all AIs, user 2026-11-25): every change adds one entry file: `python tools/changelog.py new <slug> "<title>" --kind new|improved|fixed --area <area>`; one plain line (title), Problem/Method/Numbers only if notable, then `python tools/changelog.py build`. Short; group trivial fixes. QC `check_changelog` fails a branch that changes code without one. Internal-only changes need no Help update.
-Shared memory (all AIs, user 2026-11-20): `python tools/memory.py list`; add durable facts with `tools/memory.py add`. Hard or stuck work goes to GPT Codex (`handoff/memory/gpt-overflow-rule.md`).
-Leases (user 2026-12-02): on every resume or "continue" FIRST run `python tools/handoff.py check <task> --agent <you> --seen <sha>` and read only the board in HANDOFF.md: STOP = done, HANDS_OFF = another AI holds a live lease, NEWER_HEAD = `git fetch` and continue from the new head (never reset, force or overwrite), CLAIM = `handoff.py claim ... --push` first. Rules: HANDOFF.md.
-Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`; every fix needs a QC check proven by `python tools/sabotage.py --check <name> --spec -`.
-
-- `python tools/systems.py which <file>` -> read that ONE header first.
-- `rg` the name, then read 40-100 lines around the hit. Never a whole file
-  over 300 lines (main.py is ~38k tokens; one function is ~1k).
-- Never re-read a file already read or just edited.
-  Start with the active task Facts found / evidence pointers. Reopen only the relevant
-  class or method when its inputs, source fingerprint, settings or dependencies changed,
-  a check failed, or new evidence conflicts. Record that invalidation reason and the new proof.
-- Keep reusable logic in focused OOP modules; reuse existing evaluators and interfaces.
-  Do not refactor unrelated code or repeat whole-pipeline runs merely to recover context.
-- Recurring prompts, when already authorized, point to the current task and next action;
-  do not repeat experiment history. Latest human scope overrides stale automation text.
-  This rule does not authorize creating or restarting an automation.
-- Before a trial, state its hypothesis, fixed inputs, evaluation/time budget and stop rule.
-  Reuse cached evidence; retain failures and regressions. Negligible gains end that approach
-  rather than starting another parameter sweep. Required safety and final checks still apply.
-- Logs: print the failing line only (tail / grep), never the full run.
-- Moving code: write a script that moves exact lines; do not retype it.
-- Strict OOP & modularity (user 2026-10-24, all AIs): code MUST follow OOP and modularity. Never dump features into monolithic main files (e.g. main.py) — create small, focused classes and modules (token-friendly). Never edit built web files (hub.html, help.html, app.js) directly; edit their sources in parts/ and run `tools/build_web.py`.
-- Rule 11 Mandatory Help Parity & Sync (user 2026-10-25, all AIs): whenever any feature, UI, or setting is modified, `help.html` and its sources in `main_python/web/help/parts/` MUST be updated in the exact same step.
-
-For simultaneous Codex, Antigravity and Claude sessions, read
-`docs/COORDINATION.md` and the newest `docs/BRIDGE.md` entries before editing.
-Claim files before writing; serialize bridge/plan updates with the shared
-mutex. Existing sessions must reload these rules. Ownership and QC claims
-apply across all working copies. Do not infer release from inactivity.
-For limits or a new prompt, follow the provider-limit and resume procedure in
-`docs/COORDINATION.md`: Codex help first; fallback only when unavailable.
-The task file in handoff/tasks/ identifies the task, tree and next step.
-
-User preference: Caveman **full**, plain-speak, and token-thrift. Replies stay
-short; clarity, exact technical detail, and verified results outrank compression.
-These preferences do not reduce implementation scope or required checks.
-Any thrift rule against re-reading yields to final-diff inspection, changed
-files, failed checks, or new evidence. Do not treat older context as immutable.
-
-Read `CLAUDE.md` once per session for the existing project workflow. Use the
-current request to determine scope; old unfinished tasks do not authorize
-unrelated work. Read relevant entries and decisions in `docs/PLAN.html`, not
-the entire historical STATE block. Update the real plan with `tools/plan.py`.
-Use `--page robot` or `--page system` explicitly when task ids could overlap.
-
-Load only relevant skills. The reusable communication skills live in the
-host's user skill directory (`~/.codex/skills` or `~/.claude/skills`). Their names
-are `caveman`, `plain-speak`, and `token-thrift`; preserve the user's full mode.
-If unavailable, the first paragraph supplies the essential communication rule.
-
-Project skills, shared by any agent that can read Markdown:
-
-| When | Read |
-| --- | --- |
-| Bug, regression, build failure, timing or transport fault | `.agents/skills/mice-debugging/SKILL.md` |
-| Commands, motion, configuration registries, transports, or calibration change | `.agents/skills/mice-contract-check/SKILL.md` |
-| Hub, Studio, module page, or app UI change | `.agents/skills/mice-web-check/SKILL.md` |
-| Before declaring a coding task complete or promoting changes | `.agents/skills/mice-verification/SKILL.md` |
-
-These skills complement the existing staging, QC, and review workflow; they
-do not introduce a second planning system or replace required model reviews.
-Use the existing review workflow once for the applicable change. Do not add
-extra panels or paid model comparisons just to select skills. Skills do not
-authorize subagents, hardware actions, or external publication by themselves.
-
-For source changes, preserve unpromoted `.staging` work and unrelated user edits.
-Never initialize staging blindly. Only one QC/fake-module driver may run at a
-time; do not edit its tree while its gate runs. Preserve line endings on Windows.
-Agent instruction and skill setup may be edited directly in this tree; verify
-those files and update the real plan without promoting unrelated source work.
-
-Continue authorized work through verification. Report what changed, evidence,
-and any remaining limits. A failed model call is not an approving review, and
-a simulated module check is not a hardware measurement.
-
-## Automatic model routing in Codex (user 2026-11-06)
-
-The user requests automatic task-based delegation; do not ask them to pick a
-model for each step. The primary chat's model is not changed by this policy.
-
-- Keep complex diagnosis, algorithm design, cross-system fixes, conflicting
-  evidence and safety decisions with GPT-6.1 Sol. If the primary is already Sol,
-  do that work directly rather than spawning another Sol to repeat it.
-- Delegate a bounded batch of clear checks, specified QC commands, file/link/SHA
-  verification, or report extraction to one GPT-6 Luna worker when the batch
-  justifies worker startup cost. Use low effort for mechanical extraction and
-  medium for checks with explicit criteria; provide exact paths and stop rules.
-- For model overrides use a fresh worker context (`fork_turns="none"`) with a
-  compact brief, current task/evidence pointers and applicable repository rules;
-  do not copy the whole chat or launch a worker per command. Reuse that worker
-  for the same bounded batch. Report only failures, evidence paths and a summary.
-- Run tiny deterministic checks and blocking job waits with scripts directly;
-  do not create a model worker merely to wait, poll, or validate these rules.
-- Escalate an ambiguous failure to Sol once; do not have Luna guess a safety
-  waiver, weaken tests, or repeat experiments. All ownership, mutex, QC-driver,
-  review and safety rules still apply. Other AI providers use their own models.
-- This does not authorize new user-owned chats, scheduled automations, global
-  model/config edits, hardware motion or extra experiment budgets.
-
-## Plan ownership, every agent and session (user 2026-09-16)
-
-Every task goes into the plan the moment it is asked, owned by
-provider:session (`python tools/plan.py session <provider>`, then
-`--agent` or MICE_AGENT). Never a provider alone. Before a limit or stop,
-`python tools/plan.py handoff <id> "<next step>"` so any agent can continue.
-Full rule: docs/COORDINATION.md, *Every task is in the plan*.
-
-## Handoff at every work stop (user 2026-10-21)
-
-Before ending every work round, update your task file in `handoff/tasks/`
-(see HANDOFF.md): task ids, owner, branch and HEAD, done and evidence, next
-concrete action, blockers. For unfinished owned work, also use
-tools/plan.py handoff; completed tasks stay done. `docs/BRIDGE.md` is only
-for live file/QC claims between agents running at the same time on the PC.
-Never transfer another active agent's task or infer its resource release.
-
-## Put delivered work where the user can find it (user 2026-11-05)
-
-After a verified fix or deliverable, update its normal user-facing entry and the
-selected current version. On this PC use the Hub Home app “ผลงานล่าสุด”
-(`E:/final_proj/mice/mice_system/results/index.html`) for saved results;
-keep editable files, audio/motion pairs, previews and reports reachable there.
-For Nong Studio use portable `.nong.json` projects containing their source song.
-Register a checked version explicitly with its status/limitations; do not infer
-best quality from filename or modification time. Preserve earlier versions and
-private media/models outside public Git. Complete the existing promotion/build
-workflow so the app the user opens contains the fix, and verify that entry.
-A deep `.local` path or a staging-only fix is not the sole delivery destination.
-
-User clarification 2026-11-05: keep one organized results/ folder inside mice_system. Do not create Desktop shortcuts unless explicitly requested. Keep the root free of loose delivery files; results/index.html is the common entry.
+  - Delegate only a bounded batch that justifies worker startup: fresh context (`fork_turns="none"`), compact brief with task/evidence pointers and rules, reuse that worker for the batch, report failures, evidence paths and a summary.
+  - This routing does not authorize new user-owned chats, automations, global model/config edits, hardware motion or extra experiment budgets.
+- Do not add review panels or paid model comparisons just to select skills.
+- Read the newest `docs/BRIDGE.md` entries before editing. Shared claims and QC claims apply across all working copies; existing sessions reload these rules.
+- The current request sets the scope: old unfinished tasks do not authorize unrelated work. Read the relevant `docs/PLAN.html` entries, not the whole STATE block.
+- A thrift rule against re-reading yields to final-diff inspection, changed files, failed checks or new evidence; record why and the new proof. Required safety and final checks still apply.
+- Before ending a work round update your task file: task ids, owner, branch and HEAD, done and evidence, next action, blockers; unfinished work also gets `python tools/plan.py handoff <id> "<next step>"`. Never a provider alone as owner; never transfer another active agent's task.
+- Delivered work: keep editable files, audio/motion pairs, previews and reports reachable from `results/index.html`; `.nong.json` projects carry their source song; register a checked version with its status and limits (never judge best by filename or time); keep earlier versions and private media/models outside public Git; a `.local` or staging-only fix is not delivery.
+- Continue authorized work through verification; report what changed, evidence and remaining limits.
+- Hard or stuck work goes to GPT Codex (`handoff/memory/gpt-overflow-rule.md`).
