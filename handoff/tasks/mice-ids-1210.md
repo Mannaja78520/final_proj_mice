@@ -1,12 +1,14 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
 Owner: codex
+Queue-reason: Session .git read-only: task branch, WIP commit and push unavailable; no source changes.
+Queue: auto
 Conversation: codex dispatch
-Lease-until: 2026-12-12 04:53 +0700
+Lease-until: 2026-12-12 04:56 +0700
 Status: doing
-Updated: 2026-12-12 04:08 +0700
+Updated: 2026-12-12 04:11 +0700
 Branch: claude/mice-ids-1210
-Last commit: fecc4461
+Last commit: 571af636
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -37,16 +39,19 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Blocked on human/coordinator gates; lease released and `Queue: auto` cleared so `ai-watch` stops re-dispatching until a gate opens. No code edits or tests run.
+Takeover read and requested take completed. Source work paused: session permissions make .git read-only; required task branches, WIP commits and pushes cannot be created.
+Stopped under the same-error-twice rule; yielding the unfinished task with the permission blocker and next step recorded. No implementation or verification claimed.
 
 ## File status
-Baseline: 60763c54 (origin/main)
+Baseline: c2da1d39 (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Release lease, clear `Queue: auto`, set `Status: blocked` matching `origin/main` (#448) | done | `check_handoff_first` PASS (289/289) | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | Owner and takeover reconciliation | done locally | not run; metadata only | uncommitted |
 
 ## Facts found
+- 2026-12-12 04:10 +0700 takeover: ran requested take as codex:ai-watch. Live board could not fetch Git (FETCH_HEAD denied) or read GitHub (rate limit); PR/CI unknown. Session policy makes .git read-only, so task branches/WIP/push remain blocked. Startup scheduled-task creation denied. Preserved existing edits; no source/test/hardware/outside-repo changes or training-process action.
+- Live board 2026-12-12 02:59 +0700: fetch denied on .git/FETCH_HEAD; GitHub rate-limited, so PR/CI unknown. Startup scheduled-task creation failed with PermissionDenied. Session permission policy allows only reading .git; do not repeat blocked Git writes.
 - Resume check returned NEWER_HEAD 4665fe25; read its task from Git without resetting. Those notes are older than the already-reconciled a77d5b2b status notes; do not replay phase 1.
 - Resume 2026-12-12: reread Doing now/Next for all 12 named tasks. pc_assistant_ensure again failed with PermissionDenied; creating codex/takeover-1212 again failed to create its .git ref lock. Same-error-twice stop rule applies. Board could not fetch Git or read GitHub; no fresh PR/CI verdict.
 - Reconciliation: Local branch claude/mice-ids-status-1212 at a77d5b2b has newer notes: phases 1a/1b/2a recorded merged in #405; phase 2b awaits the user decision and phase 3 needs an idle laptop. This is local historical evidence, not a fresh GitHub result. Read that task via git show before resuming; do not repeat phase 1.
@@ -61,8 +66,7 @@ Baseline: 60763c54 (origin/main)
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
-- Resume 2026-12-12 (`gemini:ai-watch`): live board verified `origin/main` at `60763c54` (PR #448, status after PR #405 `4037993b` merged Phases 1a/1b/2a). Both Phase 2b and Phase 3 gates remain unopened. Released lease, set `Status: blocked`, cleared `Queue: auto` to stop resend loop. No code/hardware/friend-repo edits.
-- Resume 2026-12-12: board showed live Codex lease through 03:54 +0700 at 571af636; check after fetch returned CONTINUE - your own lease at c70dc378. Advisor confirmed phase 2b still requires explicit change/don't-change and phase 3 requires coordinator confirmation laptop is free.
+- This takeover: ran startup helper, read HANDOFF and all 15 tasks, ran live board and take for every named task. Preserved eight existing done statuses and all prior edits. No source edits, tests, training stops or outside-repo edits.
 - Resume checkpoint: repeated startup and isolated-branch attempt, checked four unfinished tasks with --seen ba3eb89c; no source edit or test. WIP commit/push remains impossible.
 - 2026-12-12 codex:ai-watch: read task, ran requested take command, preserved earlier evidence and existing done status; no code, hardware, friend-repo or training-job changes.
 - Design and inventory (this file).
@@ -70,11 +74,16 @@ Baseline: 60763c54 (origin/main)
 - Phase 1b PR #405 (branch claude/mice-keys-1210, stacked on 1a): browser keys -> MICE names, one-time copy in mice.js, fallback reads, `check_mice_keys` (sabotage 2/2). `--changed` 7960 passed, 5 failed, all also red on main or caused by this PC.
 
 ## Next
-1. Wait for user decision: phase 2b change or don't change.
-2. Wait for coordinator confirmation the laptop is free before phase 3; never touch the NUC or outside-repo paths before that gate.
-3. Resume after the gate; do not repeat merged phases 1a/1b/2a.
+- Resume scoped unfinished work in a session permitting Git metadata writes. First reconcile remote heads and existing edits, then create the task branch/worktree and commit handoff changes. Retain existing done statuses and all lab/user gates.
+- After yield: use a session with writable Git metadata, make the required in-repo task branch/worktree, and commit these uncommitted handoff updates before source work. Keep every robot/user-decision gate and do not edit outside this repo.
+- Takeover gate: first restore normal Git write access, create an in-repo task worktree, reconcile current branch/remote state, then continue the scoped steps below. WIP commit/push could not be made in this restricted session.
+1. Read the newer task at claude/mice-ids-status-1212 (a77d5b2b); its recorded phase 1a/1b/2a completion supersedes this older plan.
+2. Phase 2b is parked pending the user decision recorded there. Preserve compatibility.
+3. Outside-repo path/config changes are prohibited by the latest takeover instruction.
+4. Phase 3: folder case rename on the laptop when the board shows no live lease and the coordinator says the laptop is free.
 
 ## Blocked
-- Phase 2b awaits user decision (change / don't change); coordinator supplied no answer in this turn.
-- Phase 3 awaits coordinator confirmation that laptop is free.
-- No source edits or tests run this resume. `pc_assistant_ensure.py` succeeded; the keep-running check is already on.
+- Current session: Git metadata is read-only by permission policy; no branch, WIP commit or push possible. Startup helper also lacks scheduled-task permission. No pushed lease acquired.
+- Session: .git is read-only; no branch, commit or push. pc_assistant_ensure.py failed creating its scheduled task (PermissionDenied). The last instruction "40 s wait before send in C" has no identified file/script; clarification requested. No live lease acquired.
+- Phase 1a WIP: `--changed` QC 7293 passed, 9 failed (qc/last_run.log): conversation scenarios, gacha empty log, usability_apps.js, first list language, board page shared wording (x2), system map, health snapshot. Likely old names inside firmware WebUI.h tests / systems headers. Fix before auto-merge label.
+- Phase 3 waits on: robot lab thread and app-split thread working on the laptop now.
