@@ -18,9 +18,9 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 - `main_python/launchers/MICE Lab Test.bat`
 - `main_python/launchers/Nong Studio.bat`
 - `main_python/launchers/Prize machines.bat`
+- `main_python/launchers/Remote & Monitor.bat`
 - `main_python/launchers/Start PC Assistant.bat`
 - `main_python/launchers/Stop PC Assistant.bat`
-- `main_python/launchers/TV Remote.bat`
 - `main_python/launchers/Voice.bat`
 - `main_python/peers.py` - Who else is running on this PC - so every app works alone AND together.
 - `tools/make_launchers.py` - Double-click starters for every app that runs alone (user 2026-11-23).

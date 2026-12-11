@@ -93,6 +93,8 @@ class AgentRegistry:
             "work_model": models.get("work", ""),
             "cheap_model": models.get("cheap", ""),
             "cli": spec.get("cli", ""),
+            # the wrappers run from this code, not from the task branch: an old branch's copy broke every send
+            "tools": Path(__file__).resolve().parent.parent.as_posix(),
         }
         fill.update(values)
         raw = spec.get(section, {}).get("argv", [])

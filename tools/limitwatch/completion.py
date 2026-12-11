@@ -3,8 +3,14 @@
 A job in state["auto_jobs"] stays there until its task file says done (or blocked), or the
 watcher gives up. A process ending is NOT done: a headless AI often answers once and exits.
 - running, but no commit / file / log / CPU change for stall_minutes -> stop it, start a fresh one
-- running, quota under handoff_left_percent -> stop it, keep its WIP, hand to the next AI
-- ended without done -> start again; after max_no_progress empty rounds, give up and say so
+  (start_stall_minutes for a job that never moved at all since it was sent)
+- running and talking, but no commit or file change over 2 checkpoints, or over the token budget
+  -> stop it, hand to another AI with the strongest model (a loop, not work)
+- ended with the same error twice -> do not give it to the same AI again
+- running, quota runs out before the WIP could be saved (left / speed, burn.py) -> stop it,
+  keep its WIP, hand to the next AI
+- ended without done -> start again at once (a second empty round on the same AI waits, doubling);
+  after max_no_progress empty rounds, give up and say so
 - no AI free -> the job waits (pid empty) and starts by itself after a limit reset
 Settings: config/ai_agents.json `completion`; `stall_minutes` per agent overrides.
 """
@@ -15,6 +21,7 @@ from pathlib import Path
 
 import handoff_lease as L
 
+from .burn import BurnRate
 from .worktrees import is_protected_branch
 
 UTC = dt.timezone.utc
@@ -26,6 +33,18 @@ def _iso(t):
 
 def _t(s):
     return dt.datetime.fromisoformat(s) if s else None
+
+
+def _tokens(path):
+    """Output tokens the job has used, from a stream-json log (Claude); 0 when the log does not say."""
+    seen = {}
+    for line in _tail(path, 2_000_000).splitlines():
+        try:
+            msg = json.loads(line)["message"]
+            seen[msg["id"]] = int(msg["usage"]["output_tokens"])
+        except (ValueError, KeyError, TypeError):
+            continue
+    return sum(seen.values())
 
 
 def _tail(path, size=8000):
@@ -108,9 +127,17 @@ class CompletionTracker:
         cfg = dispatcher.registry.cfg.get("completion") or {}
         self.stall_minutes = float(cfg.get("stall_minutes", 10))
         self.cpu_seconds = float(cfg.get("progress_cpu_seconds", 20))
+        self.start_stall = float(cfg.get("start_stall_minutes", 0))
         self.max_no_progress = int(cfg.get("max_no_progress", 3))
         self.max_rounds = int(cfg.get("max_rounds", 20))
-        self.left_percent = float(cfg.get("handoff_left_percent", dispatcher.registry.min_left_percent))
+        self.margin_minutes = float(cfg.get("handoff_margin_minutes", 8))
+        self.floor_percent = float(cfg.get("handoff_floor_percent", 1))
+        self.window_minutes = float(cfg.get("burn_window_minutes", 20))
+        self.backoff_seconds = float(cfg.get("backoff_seconds", 15))
+        self.checkpoint_minutes = float(cfg.get("checkpoint_minutes", 20))
+        self.max_flat = int(cfg.get("max_flat_checkpoints", 2))
+        self.max_same_error = int(cfg.get("max_same_error", 2))
+        self.token_budget = int(cfg.get("output_token_budget", 0))
         self.procs = Processes(lambda pid: dispatcher.pid_alive_fn(pid))
 
     # ---- what counts as progress -------------------------------------------------
@@ -155,10 +182,11 @@ class CompletionTracker:
         job.setdefault("rounds", 0)
         job.setdefault("strikes", 0)
         job.pop("waiting", None)
-        job["progress_at"] = _iso(now)
+        job["progress_at"] = job["started_at"] = _iso(now)
         job["start_work"] = job["work"] = self.work_signature(job)
         job["log_size"] = self.log_size(job)
         job["cpu"] = 0.0
+        job.update(flat=0, check_at=job["progress_at"], check_work=job["work"], check_size=job["log_size"])
 
     def progressed(self, job, now):
         work, size, cpu = self.work_signature(job), self.log_size(job), self.procs.cpu_seconds(job.get("pid"))
@@ -171,17 +199,41 @@ class CompletionTracker:
     def stalled(self, job, now):
         spec = self.d.registry.get(job["agent"]) or {}
         limit = float(spec.get("stall_minutes", self.stall_minutes))
+        if self.start_stall and job.get("progress_at") == job.get("started_at"):
+            limit = min(limit, self.start_stall)    # taken and never moved: do not wait out a quiet AI's limit
         since = _t(job.get("progress_at") or job.get("at"))
         return bool(since and now - since >= dt.timedelta(minutes=limit))
 
-    # ---- quota --------------------------------------------------------------------
-    def near_limit(self, agent, quotas, now):
-        """The reset time when this AI is about to hit its limit, else None."""
-        q = (quotas or {}).get(agent)
-        if not q or not q.is_low(self.left_percent, now):
+    def looping(self, job, now):
+        """Why a busy-looking job is going nowhere, else None. Only output counts here, not CPU: a job
+        waiting on a long test or training run writes little and is left alone."""
+        if self.token_budget and _tokens(job.get("log")) > self.token_budget:
+            return "over the budget of %d output tokens" % self.token_budget
+        since = _t(job.get("check_at"))
+        if not since or now - since < dt.timedelta(minutes=self.checkpoint_minutes):
             return None
-        low = [b for b in q.active_buckets(now) if b.left_percent < self.left_percent]
-        resets = [b.reset_at for b in low if b.reset_at]
+        work, size = self.work_signature(job), self.log_size(job)
+        flat = work == job.get("check_work") and size > int(job.get("check_size") or 0)
+        job.update(flat=int(job.get("flat") or 0) + 1 if flat else 0,
+                   check_at=_iso(now), check_work=work, check_size=size)
+        if job["flat"] >= self.max_flat:
+            return "%d checkpoints of talk with no commit or file change" % job["flat"]
+        return None
+
+    # ---- quota --------------------------------------------------------------------
+    @property
+    def burn(self):
+        return BurnRate(self.d.state.setdefault("burn", {}), self.window_minutes)
+
+    def near_limit(self, agent, quotas, now):
+        """The reset time when this AI is about to run out, else None."""
+        q = (quotas or {}).get(agent)
+        if not q:
+            return None
+        waits = self.burn.runs_out(agent, q, now, self.margin_minutes, self.floor_percent)
+        if not waits:
+            return None
+        resets = [r for r in waits if r]
         return max(resets) if resets else now + dt.timedelta(minutes=self.d.registry.unknown_retry_minutes)
 
     def pushed_done(self, task, job):
@@ -257,6 +309,7 @@ class CompletionTracker:
         d = self.d
         jobs = d.state.setdefault("auto_jobs", {})
         self.adopt(jobs, now)
+        self.burn.note(quotas, now)
         actions = []
         for name, job in list(jobs.items()):
             job.setdefault("task", name)
@@ -264,6 +317,8 @@ class CompletionTracker:
                 actions += self._take_when_free(name, job, now, quotas)
                 continue
             if job.get("waiting"):
+                if job.get("not_before") and now < _t(job["not_before"]):
+                    continue
                 actions += self._start_next(name, job, job.get("next") or job["agent"], now, quotas, "WAKE")
                 continue
             popen = d._procs.get(name)
@@ -284,10 +339,16 @@ class CompletionTracker:
             d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")
-        if self.progressed(job, now) or not self.stalled(job, now):
+        why = self.looping(job, now)
+        if not why and (self.progressed(job, now) or not self.stalled(job, now)):
             return []
         if not self.procs.stop(job, popen):
             return []
+        if why:
+            d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
+            self.save_wip(job)
+            job["tier"] = "hard"
+            return self._again(name, job, now, quotas, False)
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
 
@@ -324,6 +385,13 @@ class CompletionTracker:
             d.event("LIMIT_HIT %s: %s" % (name, agent))
             self.save_wip(job)
             return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
+        lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
+        error = lines[-1][-300:] if rc not in (0, None) and lines else ""
+        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
+        job["error"] = error
+        if error and job["same_error"] >= self.max_same_error:
+            d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
+            job["tier"], res, worked = "hard", None, False
         return self._again(name, job, now, quotas, worked, res)
 
     def _again(self, name, job, now, quotas, worked, res=None):
@@ -333,11 +401,18 @@ class CompletionTracker:
         if job["strikes"] >= self.max_no_progress or job["rounds"] > self.max_rounds:
             return self._give_up(name, job, now)
         agent = job["agent"]
-        if res and res.get("action") == "retry":
-            return self._start_next(name, job, agent, now, quotas, "RETRY")
-        if worked and not (res and res.get("paused")):
+        if job["strikes"] and job["strikes"] >= self.max_no_progress - 1:
+            job["tier"] = "hard"         # last try before giving up: the strongest model of the next AI
+        retry = bool(res and res.get("action") == "retry")
+        if worked and not retry and not (res and res.get("paused")):
             return self._start_next(name, job, agent, now, quotas, "RESEND")
-        return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "FAILOVER")
+        target = agent if retry else self._other(job, now, quotas)
+        if target == agent and job["strikes"] > 1:   # the first retry is at once; do not spin after that
+            wait = self.backoff_seconds * 2 ** (job["strikes"] - 2)
+            job.update(waiting=True, pid=None, next=agent, not_before=_iso(now + dt.timedelta(seconds=wait)))
+            self.d.event("BACKOFF %s: %s again in %ds" % (name, agent, wait))
+            return []
+        return self._start_next(name, job, target, now, quotas, "RETRY" if retry else "FAILOVER")
 
     def _give_up(self, name, job, now):
         self.d.state["auto_jobs"].pop(name, None)
@@ -348,7 +423,7 @@ class CompletionTracker:
             task = L.Task(name, text)
             if self.d.registry.resolve(task.owner) == job["agent"]:
                 text = L.release(text, now, done=False)
-            text = L.set_field(L.set_field(text, "Queue", "manual"), "Queue-reason", why)
+            text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
             path.write_bytes(text.encode("utf-8"))
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
@@ -379,13 +454,14 @@ class CompletionTracker:
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
             job.update(waiting=True, pid=None, next=agent)
             return []
+        job.pop("not_before", None)
         d._requeue_task(path, job["agent"], tag.lower(), now)
         task = L.Task(name, path.read_text(encoding="utf-8"))
         if d.is_done(task):
             jobs.pop(name, None)
             return []
         old = job["agent"]
-        keep = {k: job[k] for k in ("rounds", "strikes") if k in job}
+        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error") if k in job}
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch)
         if not proc:

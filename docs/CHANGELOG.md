@@ -14,6 +14,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 03:28 gemini - ported per-motion over-accel tick from task/rl-video-1203
 - AI rules: experiment and thesis data is never deleted — `docs`
   - *By:* 2026-12-11 02:21 claude - AI rules: experiment and thesis data is never deleted
+- RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek) — `rl`
+  - *Problem:* three songs from the lab videos had no robot dance yet.
+  - *Method:* one camera per song, 30 FPS pose, RL on servo_5mm, board files checked for collisions at 5 mm.
+  - *Numbers:* RL vs dancer 18.4-19.4 deg, 0 collision frames on all 9 board sets (simulation only); docs/experiments/experiment-records.md 2026-12-11.
+  - *By:* 2026-12-11 15:17 claude - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek)
 - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
   - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
@@ -48,6 +53,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AIs rewrote generated lines in task files or added fields by hand, and other AIs misread them.
   - *Method:* `handoff.py sync` (also run by renew) writes header fields and file rows from git; a QC check refuses a bad header on changed task files; `board --brief` prints at most 5 lines.
   - *By:* 2026-12-11 00:58 claude - The program writes task-file headers and the file table; short board
+- AI Watch splits long work and hands off by how fast quota burns — `tools`
+  - *Problem:* long work stayed in one long session, and the hand-off used a fixed percent that ignored how fast quota burns.
+  - *Method:* `handoff.py split` plans once and runs each part alone; hand-off when time left at the measured rate is short; free `claude -p /usage`; dead jobs restart in seconds; a job that never moves is stopped after 8 minutes; send wrappers no longer come from the task branch.
+  - *By:* 2026-12-11 14:51 claude - AI Watch splits long work and hands off by how fast quota burns
 
 **Fixed**
 
@@ -256,6 +265,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-09 13:13 claude - Each app keeps its own language files → 2026-12-09 13:35 claude - added a translator CSV export/import → 2026-12-09 13:50 claude - kept app tile names in the shared pack after full QC
 
 ## 2026-12-05
+
+**Improved**
+
+- Name activities and controls for any device — `hub`
+  - *By:* 2026-12-05 04:15 codex - Name activities and controls for any device
+- Match the activity toolbar to the open app — `hub`
+  - *By:* 2026-12-05 11:08 codex - Match the activity toolbar to the open app
 
 **Fixed**
 
