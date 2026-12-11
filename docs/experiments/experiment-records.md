@@ -3391,3 +3391,30 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 | M3x25 `socket head cap screw_am-9` (shoulder upright) | straight axis clear >= 180; 2.5 mm L-key (long arm 56-80, short 18-20, assumed) turns 360 deg, height needed up to ~80 (long arm down) or ~20 (short arm down); thread engagement ~4, no heatfit insert modelled; mirror hole at head-frame x=+39 has no screw | fits L-key from above; add M3 shim washer 3x4x0.5 (head dia 5.5 touches 673ZZ outer ring OD 6, inner ring ~3.8 approx) |
 | 6x tilted M3x16 (`am-1`..`am-6` into head part) | head clearance above seated head 12.5-17.8; straight insertion needs ~16 back-off; tool path blocked by `nong_body_middle_bar_v2` (~31-36) and `body_bearing_holder` (~43) | 4 of 6 do not fit straight (use M3x12 or cavity >= 17 mm); tighten before attaching middle bar and bearing holder |
 
+## 2026-12-12 RL in simulation for Entaneer the First (`ctfNcvYev_U`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs4-1212`.
+- Clip: `ctfNcvYev_U` (Entaneer the First / `entaneer_first_center_candidate_30fps`, 179.75 s, 5388 frames, `arm_ok` 0.830, 1314 keys, 0 retarget hits).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/entaneer_first_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/ctfNcvYev_U.mp4`.
+- Settings (same as `rl-songs3-1211` / `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs4_1212/r1/` (`entaneer_first_center_candidate_30fps/servo_5mm/summary.json`, `experiments.jsonl`, `entaneer_first_center_candidate_30fps_compare.txt`, `entaneer_first_center_candidate_30fps_check_pass.txt`, `entaneer_first_center_candidate_30fps_board_hybrid.log`, `index.html`). Wall time: `1613.4 s` (`summary.json` `record.wallS`, PPO train `1302.6 s`, full RL+video `1894 s`).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` (Entaneer the First) | 1613.4 | 50.46 / 52.23 (37%) | 9.29 / 16.18 | 9.22 / 16.11 | 9.44 / 16.34 | 9.38 / 16.27 | 0.988 / 99% | 20984 / 21.4 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` | `ef` / 989 / 15 | 321.7 / 22.4 mm / 0 / 0 | 213.1 / 18.6 mm / 0 / 0 | 179.8 / 18.7 mm / 0 / 0 / 10.6 / 22619 | 6806 (`ef120_`) / 8812 (`ef240_`) / 10670 (`ef000_`) |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. Cuts music-clock bone error by 81.7% vs `planner_music` (50.46 deg down to 9.22 deg `hybrid`), lift follow rises from 37% to 99% (`liftCorr` 0.254 -> 0.988), and all three board sets (`ef120_`, `ef240_`, `ef000_`) pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags (min approx gap 18.6-22.4 mm).
+- Stop rule: last-round PPO gain was -0.43% (`r9->r10` 9.33->9.29 deg, < 2%), so training stopped at r1 (no r2).
+- Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
+
+

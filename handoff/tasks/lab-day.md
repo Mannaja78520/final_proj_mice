@@ -31,11 +31,12 @@ Login after a board or laptop restart: `.local/lab_1211/robot_login.py` (the per
 - Connectivity and health log: ping, RSSI, heap_min, boots, loop_max over a long idle run.
 - File scan and download timing by size and folder position (done for MOVE, 2026-12-11).
 - Read-only checks of board settings (PACE?, PERF?, safe_dps 190 against the documented 60: find the cause).
-- RL songs in simulation (round 2, results page, board files). Simulation only.
+- RL songs in simulation: every clip now has a run (2026-12-12 audit: come_and_cheer, witsawa, 9xOEOfDo7NA, hgB_vo7PEdw, YJwyYWiMWHI, ctfNcvYev_U, entaneer_the_first, la_phu_phing, mor_chor_ramluek). Nothing left to run in simulation; only optional extra rounds (gain was under 2 % each time) and other cameras/takes of the lab videos.
 - Firmware fix for the long MOVE scan: write, build, test in QEMU. Flashing waits for the person.
 
 ### B. Arm motion, servo power or flashing: only with the person at the robot who says go
 - Four-view dance again with the song; the RL songs on the real robot (start at cap 60; files over 8 KB must be split first).
+  RL real-robot list (all simulation-only so far, never played): en/lp/mc at 120 deg/s first (rl-songs-1211), be/cr/eg board sets cap 240 then 0 (rl-songs3-1211; cr120 has 4 Studio forearm flags), ef (rl-songs4-1212); audit dancer identity on the `center_candidate` references before any robot test.
 - A45-11 palm flip, A46-2 saved motions and gestures, A26-99 LhongMarePing, A48-6 rig poses,
   A26-71 shrug, A26-92 RELAX (arms drop), A48-23 speed with music, A48-24 servo delay filming.
 - Any flash or OTA.
