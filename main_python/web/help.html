@@ -311,7 +311,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
 </style>
 </head><body>
 
-<!-- The head every page has (A41-6): Mice.TopBar puts "← Hub" first and the
+<!-- The head every page has (A41-6): MICE.TopBar puts "← Hub" first and the
      technical switch last. Help used to keep both inside its sidebar, where a
      phone scrolled them away with the rest of the list. -->
 <header class="topbar">
@@ -1978,8 +1978,8 @@ function initHelpTopics(groups){
 }
 
 (function(){
-  // OOP MiceHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
-  class MiceHelpNavigator {
+  // OOP MICEHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
+  class MICEHelpNavigator {
     constructor() {
       this.q = document.getElementById("q");
       this.none = document.getElementById("none");
@@ -2093,7 +2093,7 @@ function initHelpTopics(groups){
     }
   }
 
-  window.MiceHelpNavigator = MiceHelpNavigator;
+  window.MICEHelpNavigator = MICEHelpNavigator;
 })();
 
 // Extension Help is documentation. Rebuild a safe fragment from the allowed
@@ -2193,7 +2193,7 @@ class HelpApps {
 
   async language() {
     var saved;
-    try { saved = localStorage.getItem("mice.lang"); } catch (e) {}
+    try { saved = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); } catch (e) {}
     if (!saved) {
       try {
         var response = await fetch("/lang/index.json");
@@ -2257,8 +2257,8 @@ class HelpApps {
 (async function(){
   var groups = await new HelpApps().load();
   initHelpTopics(groups);
-  window.miceHelp = new window.MiceHelpNavigator();
-  window.miceHelp.init();
+  window.MICEHelp = new window.MICEHelpNavigator();
+  window.MICEHelp.init();
 })();
 </script>
 </body></html>

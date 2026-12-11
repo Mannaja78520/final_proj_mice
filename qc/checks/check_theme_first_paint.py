@@ -43,10 +43,10 @@ async function one(url){
   f.remove();
 }
 async function run(){
-  localStorage.setItem("mice_theme", "daylight");
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE_theme", "daylight");
+  localStorage.setItem("MICE.lang", "en");
   for (var i = 0; i < PAGES.length; i++) await one(PAGES[i]);
-  localStorage.removeItem("mice_theme");
+  localStorage.removeItem("MICE_theme");
   qcMark("done");
 }
 window.addEventListener("load", function(){ run(); });

@@ -1,4 +1,4 @@
-#include "sim/MiceSim.h"
+#include "sim/MICESim.h"
 #ifdef MICE_SIM
 #include <stdlib.h>
 
@@ -21,7 +21,7 @@ void simInit() {
 }
 }
 
-namespace micesim {
+namespace MICEsim {
 void rgbShown() { rgbCount++; }
 
 bool handle(const String& line, String& reply) {

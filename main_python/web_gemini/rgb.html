@@ -49,7 +49,7 @@ button.on{background:var(--ok);border-color:var(--ok);color:var(--on-acc);font-w
   <h1>💡 RGB — <span id="who">module</span><span id="whoTech" class="tech mini"></span></h1>
   <span style="flex:1"></span>
   <label class="row mini" style="margin:0"><input type="checkbox" id="advOn"
-    onchange="miceAdv.set(this.checked)"> technical detail</label>
+    onchange="MICEAdv.set(this.checked)"> technical detail</label>
 </div>
 
 <div class="page">
@@ -284,7 +284,7 @@ function musicTick(){
   cmd(`RGB ${r} ${g} ${b}`).finally(()=>{musBusy=false;});
 }
 loadSeqs();
-if(window.miceAdv)$('advOn').checked=miceAdv.on();
+if(window.MICEAdv)$('advOn').checked=MICEAdv.on();
 </script>
 </body>
 </html>

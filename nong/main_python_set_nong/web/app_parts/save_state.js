@@ -1,10 +1,10 @@
 // --- the head's status line (A41-4) ---
 // Whether the moves on screen are on disk, in the one status line every hub
-// page has (Mice.Status, docs/web_style.md). Save and load still write their
+// page has (MICE.Status, docs/web_style.md). Save and load still write their
 // detail to the timeline's own line; this says only saved / not saved.
 // Read once a second: isDirty() is one string compare, and the line is only
 // rewritten when its words change, so a screen reader is not told every tick.
-const headStat = new Mice.Status("stat");
+const headStat = new MICE.Status("stat");
 let headSaid = "";
 function showSaveState() {
   let kind, says, tech = "";

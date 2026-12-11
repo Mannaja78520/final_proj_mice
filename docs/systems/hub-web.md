@@ -136,7 +136,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `main_python/web/home/parts/stop_report.js` - One press stops the show clock and every board the hub can reach. The clock
 - `main_python/web/home/parts/tabs.js` - ---- tabs -------------------------------------------------------------
 - `main_python/web/home/parts/tools.html`
-- `main_python/web/home/parts/tools.js` - (no header line - add one)  [MiceToolsManager]
+- `main_python/web/home/parts/tools.js` - (no header line - add one)  [MICEToolsManager]
 - `main_python/web/home/parts/top.html`
 - `main_python/web/home/parts/usb.js` - (no header line - add one)
 - `main_python/web/home/style.css`

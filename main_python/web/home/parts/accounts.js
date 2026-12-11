@@ -4,14 +4,14 @@ async function loadUsers(){
   const box = $('userBox');
   if (!authed) { box.hidden = true; return; }
   box.hidden = false;
-  const a = await Mice.Api.get('/api/users');
+  const a = await MICE.Api.get('/api/users');
   const list = $('userList');
   if (!a.ok) { list.textContent = 'could not read the accounts: ' + a.says; return; }
   const r = a.data;
   list.innerHTML = '';
   const byName = {};
   (r.accounts || []).forEach(function(x){ byName[x.name] = x; });
-  const boss = window.miceLogin && miceLogin.role() === 'super_admin';
+  const boss = window.MICELogin && MICELogin.role() === 'super_admin';
   (r.users || []).forEach(function(u){
     const chip = document.createElement('span');
     chip.className = 'port';
@@ -49,14 +49,14 @@ async function loadUsers(){
 }
 
 // One status line for every account action: the hub's reason on the surface,
-// the technical part behind the switch (Mice.Status).
+// the technical part behind the switch (MICE.Status).
 let _uStat = null;
-function uSay(){ return _uStat || (_uStat = new Mice.Status('uStat')); }
+function uSay(){ return _uStat || (_uStat = new MICE.Status('uStat')); }
 
 async function addUser(){
   const name = $('uName').value.trim(), pass = $('uPass').value;
   uSay().loading('adding…');
-  const a = await Mice.Api.post('/api/users/add',
+  const a = await MICE.Api.post('/api/users/add',
                                 {user: name, password: pass, role: $('uRole').value});
   // The hub's reason says what to fix, so show it rather than a generic no.
   if (!a.ok) return uSay().error(a.says, a.tech);
@@ -67,7 +67,7 @@ async function addUser(){
 // super_admin edits someone's name or password; the hub says why if not
 async function userAction(path, name, body){
   if (body['new'] === '') return;
-  const r = await Mice.Api.post(path, Object.assign({user: name}, body));
+  const r = await MICE.Api.post(path, Object.assign({user: name}, body));
   uSay().from(r, 'saved');
   // your own new password comes with a recovery code, shown once (mice-password.js)
   if (r.ok && r.data && r.data.recoveryCode) {
@@ -78,7 +78,7 @@ async function userAction(path, name, body){
 
 async function removeUser(name){
   if (!confirm('Remove ' + name + '? They are logged out straight away.')) return;
-  uSay().from(await Mice.Api.post('/api/users/remove', {user: name}), '');
+  uSay().from(await MICE.Api.post('/api/users/remove', {user: name}), '');
   loadUsers();
 }
 

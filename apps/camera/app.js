@@ -4,7 +4,7 @@
 // (GET /api/cameras: boards, this PC's webcams, cameras people added); a camera
 // is watched through /api/dev/cam.stream?dev=<dev>, the same URL for all of
 // them, so the face app and the watch window read exactly what this page reads.
-class CameraApp extends (window.Mice && window.Mice.App ? window.Mice.App : Object) {
+class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Object) {
   constructor() {
     super("camera");
     this.$ = id => document.getElementById(id);
@@ -22,8 +22,8 @@ class CameraApp extends (window.Mice && window.Mice.App ? window.Mice.App : Obje
   init() {
     this.load(false);
     this.loadKinds();
-    if (window.miceLogin) {
-      window.miceLogin.mount(this.$('loginHere'));
+    if (window.MICELogin) {
+      window.MICELogin.mount(this.$('loginHere'));
     }
     this.$('addKind').onchange = () => this.showKind();
   }

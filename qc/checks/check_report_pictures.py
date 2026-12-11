@@ -19,12 +19,12 @@ SLOW = False
 SOLO = False   # its reports go to its own folder (qc.isolate_data), so check_visual_language never sees them
 
 DRIVER = """
-function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MiceLang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
+function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICELang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function blob(w){ return new Promise(function(res){ var c = document.createElement("canvas"); c.width = w; c.height = 300; var g = c.getContext("2d"); g.fillStyle = "#c33"; g.fillRect(0, 0, w, 300); g.fillStyle = "#fff"; g.fillRect(20, 20, 80, 80); c.toBlob(res, "image/png"); }); }
 var TEXT = {th: "ปุ่มไม่ตอบสนอง qc pics", en: "Button does nothing qc pics", zh: "按钮没有反应 qc pics", ja: "ボタンが反応しません qc pics 🙂"};
 async function one(lang){
-  localStorage.setItem("mice.lang", lang);
+  localStorage.setItem("MICE.lang", lang);
   var f = document.createElement("iframe");
   f.style.cssText = "width:800px;height:900px";
   document.body.appendChild(f);
@@ -60,7 +60,7 @@ async function one(lang){
 }
 async function run(){
   for (var l of ["th", "en", "zh", "ja"]) await one(l);
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   var png = await blob(50); var url = await new Promise(function(r){ var fr = new FileReader(); fr.onload = function(){ r(fr.result); }; fr.readAsDataURL(png); });
   var fake = "data:image/png;base64," + btoa("this is just text, not a picture");
   var r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" },

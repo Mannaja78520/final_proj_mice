@@ -92,7 +92,7 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     ok(c.el("stat").textContent === "DOM ready", "head-loaded Voice creates its status only after the DOM is available");
   });
   await test("Voice standalone fallback", () => {
-    const c = context(); delete c.Mice.App; const app = voice(c);
+    const c = context(); delete c.MICE.App; const app = voice(c);
     app.say("First"); const first = app._status; app.say("Second");
     ok(app._status === first && c.el("stat").textContent === "Second", "Voice status also works when the base App is absent");
   });
@@ -197,24 +197,24 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     app.init(); ok(app.currentMode === "tech" && polls === 1, "TV initializes controls and polling when storage access is denied");
   });
   await test("Theme selectors stay synchronized", () => {
-    const c = context(); c.storage.set("mice_theme", "first");
+    const c = context(); c.storage.set("MICE_theme", "first");
     c.document.styleSheets = [{cssRules: ["first", "second"].map(id => ({selectorText: ':root[data-theme="' + id + '"]',
       style: {getPropertyValue: key => key === "--theme-name" ? id : key === "--theme-note" ? id + " note" : ""}}))}];
     const src = read("shared/web/mice.js"); vm.runInContext(src.slice(0, src.indexOf("/* ONE ANSWER")), c);
     const left = new Element(), right = new Element();
-    const a = c.miceTheme.picker(left), b = c.miceTheme.picker(right);
-    c.miceTheme.set("second");
+    const a = c.MICETheme.picker(left), b = c.MICETheme.picker(right);
+    c.MICETheme.set("second");
     ok(a.value === "second" && b.value === "second", "same-page theme selectors follow manager changes");
     ok(left.children[1].textContent === "second note", "theme explanatory note follows its selection");
-    c.fire("storage", {key: "mice_theme", newValue: "first"});
+    c.fire("storage", {key: "MICE_theme", newValue: "first"});
     ok(a.value === "first" && b.value === "first", "cross-tab theme changes update both selectors");
-    c.miceTheme.set("second"); c.fire("storage", {key: "mice_theme", newValue: null});
+    c.MICETheme.set("second"); c.fire("storage", {key: "MICE_theme", newValue: null});
     ok(!c.document.documentElement["data-theme"] && a.value === "first", "removing a stored theme restores default and picker together");
   });
   await test("Tools registry order, fallback and single global help", () => {
     const c = context(), src = read("main_python/web/home/parts/tools.js");
-    vm.runInContext(src.slice(0, src.indexOf("window.MiceToolsManager")), c);
-    const manager = vm.runInContext("new MiceToolsManager()", c), box = new Element();
+    vm.runInContext(src.slice(0, src.indexOf("window.MICEToolsManager")), c);
+    const manager = vm.runInContext("new MICEToolsManager()", c), box = new Element();
     const apps = [{id: "cctv-camera", name: "Camera", path: "/app/cctv-camera/", help: "camera"},
       {id: "new-addon", name: "New add-on", path: "/app/new-addon/"}];
     const rows = node => (node.className.split(" ").includes("tool-tile") ? [node] : []).concat(...node.children.map(rows));
@@ -241,17 +241,17 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
   await test("Apps on this PC: a failed list leaves a message, never 'Loading' for ever", async () => {
     const c = context(), src = read("main_python/web/home/parts/apps_manage.js");
     c.onTab = () => {};
-    vm.runInContext(src.slice(0, src.indexOf("window.miceApps = new")), c);
-    const m = vm.runInContext("new MiceAppsManager()", c);
+    vm.runInContext(src.slice(0, src.indexOf("window.MICEApps = new")), c);
+    const m = vm.runInContext("new MICEAppsManager()", c);
     const list = c.el("apps-list"), found = c.el("apps-found");
     list.textContent = "กำลังโหลด…";
-    c.Mice.Api.get = async () => ({ok: false, status: 500, says: "boom", tech: "boom"});
+    c.MICE.Api.get = async () => ({ok: false, status: 500, says: "boom", tech: "boom"});
     await m.load();
     const text = n => (n.children.length ? n.children.map(text).join(" ") : n.textContent);
     ok(!text(list).includes("กำลังโหลด") && text(list).includes("ยังโหลดรายการแอปไม่ได้"),
       "a failed answer replaces Loading with a message");
     ok(list.children[0].children.some(n => n.tag === "button"), "and offers a retry");
-    c.Mice.Api.get = async () => ({ok: false, status: 401, says: "log in", tech: "401"});
+    c.MICE.Api.get = async () => ({ok: false, status: 401, says: "log in", tech: "401"});
     await m.load();
     ok(text(list).includes("ล็อกอิน"), "no login: it says to log in");
   });

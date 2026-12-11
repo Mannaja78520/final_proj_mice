@@ -263,7 +263,7 @@ globalThis.fetch = async (u, o) => {
                                         faqs: [], parts: {}, modules: [], sequences: []})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 eval(js);
 const app = globalThis.voiceApp;
 app.$("sound").checked = true;

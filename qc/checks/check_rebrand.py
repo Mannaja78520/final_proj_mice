@@ -92,7 +92,7 @@ def run(t):
     # Fresh sweep (user 2026-12-10): documents people read and the config text spoken or shown to
     # them never say "Mice"/"mice" as the brand either. History (changelog, archive, experiments,
     # handoff) and identifiers that must keep their spelling are left out.
-    ident = re.compile(r'boundary=mice|project "mice"|`mice`|mice::')
+    ident = re.compile(r'boundary=MICE|project "mice"|`mice`|MICE::')
     skip = ("docs/archive/", "docs/bridge_archive/", "docs/experiments/", "docs/changelog/", "docs/CHANGELOG.md", "docs/PLAN", "docs/plan_state")
     for path in sorted(root.glob("docs/**/*.md")) + sorted(root.glob("apps/*/lang/*")) + \
             sorted(root.glob("config/*.json")):

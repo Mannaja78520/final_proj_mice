@@ -14,8 +14,10 @@
     "camera":    { "repo": "mice-app-camera",    "from": ["apps/camera/"], "wave": 2 },
     "lab-test":  { "repo": "mice-app-lab-test",  "from": ["apps/lab-test/"], "wave": 2 },
     "gacha":     { "repo": "mice-app-gacha",     "from": ["apps/gacha/"], "wave": 2 },
-    "faces":     { "repo": "mice-app-faces",     "from": ["apps/faces/"], "wave": 3, "todo": "remove sys.path imports of main_python/tools first" },
-    "voice":     { "repo": "mice-app-voice",     "from": ["apps/voice/"], "wave": 3, "todo": "remove sys.path imports of main_python/tools first" },
+    "faces":     { "repo": "mice-app-faces",     "from": ["apps/faces/"], "wave": 3,
+                   "note": "runs on the pinned core (run_alone lays it at <core>/apps/<id>), so its relative imports of main_python/ and tools/ keep working; cutting them is a later cleanup" },
+    "voice":     { "repo": "mice-app-voice",     "from": ["apps/voice/"], "wave": 3,
+                   "note": "runs on the pinned core (run_alone lays it at <core>/apps/<id>), so its relative imports of main_python/ and tools/ keep working; cutting them is a later cleanup" },
     "studio":    { "repo": "mice-app-nong-studio", "from": ["nong/", "apps/studio/", "config/rig_presets.json"], "wave": 4,
                    "todo": "Nong Studio is its own program in nong/ (web/, main_python_set_nong/main.py); hub_api_studio.py stays as the hub's door to it" }
   }

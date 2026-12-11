@@ -7,7 +7,7 @@ browser's own "Failed to fetch" on screen in 40+ places.
 
 Proven on the real hub: gzip only when asked for, a smaller body, an ETag that
 earns a body-less 304, and live /api data that stays no-store. The wording
-table (Mice.Words in mice-ui.js) is run in node when node exists.
+table (MICE.Words in mice-ui.js) is run in node when node exists.
 """
 import gzip
 import shutil
@@ -66,7 +66,7 @@ def run(t):
     prog = ("global.window={};global.document={readyState:'complete',addEventListener(){},"
             "querySelectorAll(){return[]},getElementById(){return null}};"
             "global.localStorage={};window.addEventListener=function(){};global.location={href:'http://x/',hostname:'x'};"
-            "require(%r);const W=window.Mice.Words;"
+            "require(%r);const W=window.MICE.Words;"
             "const o=[W.plain('Failed to fetch').says,W.plain('x is undefined').says,"
             "W.plain('the arm is not powered').says,W.plain(new Error('timed out: /a')).says];"
             "console.log(JSON.stringify(o))" % js)

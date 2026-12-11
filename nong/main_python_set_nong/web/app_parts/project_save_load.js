@@ -28,8 +28,8 @@ async function saveProject(opts) {
   const sig = workSig();                  // what THIS save writes, before any await
   const project = projectSnapshot();
   // The draft is NOT cleared on a failure: the work is still only in this
-  // browser. Mice.Api never throws, and words both "no answer" and "said no".
-  const a = await Mice.Api.post("/api/save", { name, project });
+  // browser. MICE.Api never throws, and words both "no answer" and "said no".
+  const a = await MICE.Api.post("/api/save", { name, project });
   if (!a.ok) {
     $("tlStat").textContent = (a.status
       ? "could not save: " + String(a.says).replace(/[.\s]+$/, "") + ". Your work is still here."
@@ -52,7 +52,7 @@ let projectLoadGeneration = 0;
 async function loadProject(file) {
   if (!file) return;
   const generation = ++projectLoadGeneration;
-  const a = await Mice.Api.get("/api/load?name=" + encodeURIComponent(file));
+  const a = await MICE.Api.get("/api/load?name=" + encodeURIComponent(file));
   if (generation !== projectLoadGeneration) return;
   if (!a.ok) { $("tlStat").textContent = "could not load " + file + " — " + String(a.says).replace(/[.\s]+$/, "") + ". Nothing on screen was changed."; notice($("tlStat").textContent); return; }
   try { return await applyProjectData(a.data, file, { generation }); }
@@ -244,7 +244,7 @@ function setWorkName(v) {
 // The names the hub holds right now ([] when it does not answer: the save then
 // goes on as before and reports its own failure).
 async function savedNamesNow(kind) {
-  const a = await Mice.Api.get("/api/list?kind=" + kind);
+  const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
 async function saveAll() {
@@ -335,7 +335,7 @@ function syncAskUnsavedBox() {
 }
 syncAskUnsavedBox();
 async function refreshProjects() {
-  const a = await Mice.Api.get("/api/list?kind=projects");
+  const a = await MICE.Api.get("/api/list?kind=projects");
   const retry = $("projRetry");
   if (retry) retry.hidden = a.ok;
   if (!a.ok) {
