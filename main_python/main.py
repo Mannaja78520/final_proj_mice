@@ -2448,7 +2448,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_redirect("/app/tv/")
         if path in ("/guest", "/guest/"):
             # Touchscreen TV / guest launcher: big cards for only the tools chosen for visitors.
-            return self.send_bytes((HUB_WEB / "guest" / "index.html").read_bytes(), MIME[".html"])
+            page = (HUB_WEB / "guest" / "index.html").read_bytes()
+            theme = EXT.state()["guestTheme"].encode("ascii")
+            return self.send_bytes(page.replace(b"__GUEST_THEME__", theme), MIME[".html"])
         if path == "/api":              # people type it without the slash
             return self.send_redirect("/api/")
         if path in ("/help", "/help.html"):

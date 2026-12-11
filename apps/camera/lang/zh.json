@@ -30,6 +30,11 @@
   "USB camera on this PC": "这台电脑的 USB 摄像头",
   "Looking for cameras… this takes a few seconds.": "正在查找摄像头…需要几秒钟。",
   "Front door": "前门",
-  "Cameras — MICE": "摄像头 — MICE"
+  "Cameras — MICE": "摄像头 — MICE",
+  "How is it mounted?": "安装方向？",
+  "Straight": "正放",
+  "On its side (turn the picture right)": "侧放（向右旋转画面）",
+  "On its side (turn the picture left)": "侧放（向左旋转画面）",
+  "Upside down": "倒置"
  }
 }

@@ -12,6 +12,14 @@ class MICEAppsManager {
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) guestTheme.onchange = async () => {
+      const theme = guestTheme.value;
+      guestTheme.disabled = true;
+      const answer = await this.ask('/api/extensions/guest-theme', {theme}, 'บันทึกธีมหน้า Guest แล้ว');
+      if (!answer.ok) guestTheme.value = (this.lastList || {}).guestTheme || 'night';
+      guestTheme.disabled = false;
+    };
     const guestUrl = document.getElementById('guest-url');
     if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
@@ -100,6 +108,11 @@ class MICEAppsManager {
   draw(d) {
     if (!d) return;
     this.lastList = d;
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) {
+      guestTheme.value = d.guestTheme || 'night';
+      guestTheme.disabled = false;
+    }
     const show = document.getElementById('show-mode');
     if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');

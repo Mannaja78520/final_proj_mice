@@ -90,7 +90,7 @@
     "admin": "http://127.0.0.1:8121/admin",
     "api": "http://127.0.0.1:8121",
     "health": "/api/health",
-    "folder": "C:/Photobooth/Main/app",
+    "folder": "{parent}/Photobooth/Main/app",
     "detect": ["scripts/run-main.ps1"],
     // their own stop: run-main leaves the booth running after it returns
     "stop": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\\stop-main.ps1"],
@@ -133,7 +133,7 @@
                 "-File", "scripts\\start-studio.ps1", "-NoBrowser"],
         "check": "http://127.0.0.1:8131/api/health" }
     ],
-    "pair": { "cookie": "pb_device_main", "runtime": ".local/Main/config/runtime" },
+    "pair": { "cookie": "pb_apoe_device_main", "runtime": ".local/Main/config/runtime" },
     "screen": "http://127.0.0.1:8135/tv",
     "events": [
       { "kind": "status", "path": "/api/health", "reports": ["booth_state"],
