@@ -106,6 +106,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* on observable frames the heading stays within headingAnchorDegrees (10) of the way the hips face.
   - *Numbers:* replayed clip, median heading error 123-136 deg before, 7-8 deg after (docs/experiments/experiment-records.md).
   - *By:* 2026-12-11 16:25 claude - Dance from video no longer drifts the waist to one side
+- New task files no longer turn the automatic check red — `agents`
+  - *Problem:* every new handoff task file made docs/systems/agents.md out of date, so the check failed.
+  - *Method:* the page now names the handoff/tasks folder once instead of listing each file.
+  - *By:* 2026-12-11 21:22 claude - New task files no longer turn the automatic check red
 - Studio no longer loses the picked USB port when a slow port list answers late — `studio`
   - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
   - *Method:* Only the newest port list may draw the choice box.
