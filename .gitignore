@@ -66,6 +66,7 @@ dist/hub_password.txt
 main_python/voice_keys.json
 main_python/voice_keys.part
 main_python/faces_login.json
+main_python/password_reset_audit.log
 # This PC's installed apps and where they are (A51-2): one per machine
 main_python/extensions.json
 main_python/extensions.json.tmp

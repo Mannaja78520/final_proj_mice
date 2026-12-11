@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one camera per song, 30 FPS pose, RL on servo_5mm, board files checked for collisions at 5 mm.
   - *Numbers:* RL vs dancer 18.4-19.4 deg, 0 collision frames on all 9 board sets (simulation only); docs/experiments/experiment-records.md 2026-12-11.
   - *By:* 2026-12-11 15:17 claude - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek)
+- Reset every password to factory default on the PC itself — `hub`
+  - *Problem:* a customer who forgot a password had no one-step way to get back in.
+  - *Method:* Reset All Passwords on the PC (administrator rights, audit line) and a cable-only FACTORY LOGIN on the module.
+  - *By:* 2026-12-11 16:25 claude - Reset every password to factory default on the PC itself
 - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
   - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
