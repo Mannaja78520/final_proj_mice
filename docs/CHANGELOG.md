@@ -24,6 +24,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* read `claude -p /usage` (no model call) and append every changed reading to `.local/ai_watch/quota_history.jsonl`.
   - *Numbers:* see docs/experiments/experiment-records.md (2026-12-11 Claude usage reader).
   - *By:* 2026-12-11 14:49 claude - AI Watch records how much of the Claude 5-hour and weekly limit is used over time
+- AI tasks can name one of five roles — `tools`
+  - *Problem:* no way to give one task a narrow job without loading many agent descriptions into every turn.
+  - *Method:* five roles in config/ai_roles.json; a Role: line in the task file adds one short prompt and a default tier to that hand-over only.
+  - *By:* 2026-12-11 16:56 claude - AI tasks can name one of five roles
 - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
   - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.

@@ -410,8 +410,8 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     spec = registry.get(chosen) or {}
     section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
     board_line = L.board_line(task, now, verified=dispatcher.is_done(task) if task.status == "done" else None)
-    prompt = registry.prompt(
-        "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+    prompt = dispatcher.task_prompt(
+        "fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
     log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
