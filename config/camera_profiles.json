@@ -227,6 +227,22 @@
       }
     },
 
+    "shared_capture": {
+      "description": "Shared full-resolution webcam feed. Prefer 4K MJPEG, then the best supported lower mode.",
+      "targetFps": 15,
+      "maxWidth": 3840,
+      "maxHeight": 2160,
+      "maxFps": 30,
+      "preferMaxFps": false,
+      "codecAtWidth": {"minWidth": 1920, "codecs": ["mjpeg"]},
+      "fallbackOnMiss": "default_command",
+      "modeChoices": ["4k30", "1080p30", "720p30"],
+      "features": {
+        "roiTiling": {"enabled": false},
+        "uvc": {"zoom": {"mode": "min"}, "pan": {"mode": "center"}, "exposure": {"auto": true}}
+      }
+    },
+
     "preview": {
       "description": "Shared hub live preview stream (capped at 720p input before scale=640:-2,fps=10 output).",
       "targetFps": 30,

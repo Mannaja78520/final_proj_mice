@@ -30,6 +30,11 @@
   "USB camera on this PC": "このPCのUSBカメラ",
   "Looking for cameras… this takes a few seconds.": "カメラを探しています…数秒かかります。",
   "Front door": "正面玄関",
-  "Cameras — MICE": "カメラ — MICE"
+  "Cameras — MICE": "カメラ — MICE",
+  "How is it mounted?": "取り付け向き？",
+  "Straight": "正位置",
+  "On its side (turn the picture right)": "横向き（画像を右に回転）",
+  "On its side (turn the picture left)": "横向き（画像を左に回転）",
+  "Upside down": "逆さま"
  }
 }

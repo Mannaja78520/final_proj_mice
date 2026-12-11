@@ -21,6 +21,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens — `agents`
+  - *Problem:* long chats re-read up to 365k tokens on every request, and each AI loaded 20-34 KB of rules with repeats.
+  - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
+  - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
 - Firmware C++ names and the camera stream boundary use MICE — `firmware`
@@ -251,6 +256,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-05
 
+**Improved**
+
+- Name activities and controls for any device — `hub`
+  - *By:* 2026-12-05 04:15 codex - Name activities and controls for any device
+- Match the activity toolbar to the open app — `hub`
+  - *By:* 2026-12-05 11:08 codex - Match the activity toolbar to the open app
+
 **Fixed**
 
 - Run Winget directly when removing an installed tool — `installer`
@@ -278,6 +290,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Forgot password: optional security questions — `hub`
   - *Problem:* a customer who lost both the password and the recovery code had to use the reset file on the hub PC.
   - *Method:* optional security questions (config/security_questions.json); answers kept as salted hashes on the PC; shared lockout.
+- Choose a separate Christmas, Night, or Light theme for Guest screens (#371) — `hub`
+  - *Problem:* The visitor screen could inherit a browser-local Hub theme or load in white on a new device.
+  - *Method:* The NUC stores a separate Guest theme and sends it with the page and activity list.
+  - *Numbers:* Edge displayed Christmas on loopback, the mDNS name, and the LAN IP.
+  - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens → 2026-12-04 16:19 codex - Keep the Guest language picker legible in all themes → 2026-12-04 16:22 codex - Carry the Guest palette into each app's navigation bar
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
@@ -313,6 +330,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
   - *Numbers:* 210 s wall with the firmware build cached, 555 s when the firmware changed (docs/experiments/experiment-records.md, 2026-12-04).
+- Keep camera frames sharp and open LAN booths without a TV code (#371) — `hub`
+  - *By:* 2026-12-04 18:17 codex - Keep camera frames sharp and open LAN booths without a TV code → 2026-12-04 18:21 codex - Prefer a native 4K shared camera mode, falling back to a supported mode → 2026-12-04 20:02 codex - Refresh local Guest camera access through the TV listener and fit the app below the changing header
 - The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime — `install`
   - *Problem:* the installer treated "AMD" or "Intel" as one thing, so an AMD processor with an NVIDIA card, or an Intel processor with a Radeon card, could get the wrong runtime.
   - *Method:* the processor and the graphics are detected apart (config/gpu_vendors.json cpus + kindOrder); the graphics pick the kind, an Intel processor with built-in graphics or an NPU adds OpenVINO on top; new kind `amd-apu` for a Ryzen with Radeon built-in graphics only; old names still work.
@@ -329,6 +348,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
 - Keep the booth home for staff and open capture for guests — `hub`
   - *By:* 2026-12-04 15:50 codex - Keep the booth home for staff and open capture for guests
+- Use the Hub camera and its mount setting in installed photo booths (#371) — `hub`
+  - *Problem:* A booth opening its own camera bypassed the mount setting in Hub Camera.
+  - *Method:* Install and update configure the loopback Hub camera relay for both photo booths.
+  - *Numbers:* Both booths returned preview and capture JPEGs from the NUC's Logitech BRIO.
+  - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths → 2026-12-04 16:22 codex - Build the installed booth frontend for its Main backend
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
 - Open both photo booths from the guest TV screen on the local network — `hub`
@@ -339,6 +363,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
   - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
   - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
+- Keep Guest navigation scoped to the visitor screen — `hub`
+  - *By:* 2026-12-04 15:57 codex - Keep Guest navigation scoped to the visitor screen
+- Open bookmarked Photo Booth Admin pages through Hub pairing (#371) — `hub`
+  - *By:* 2026-12-04 16:32 codex - Open bookmarked Photo Booth Admin pages through Hub pairing
 - Every AI gets the same rules in the folder above the repo too, and Gemini cannot push to main or skip QC (#355) — `tools`
   - *Problem:* Gemini and Codex open the folder above mice_system, where no working rules file was loaded, so Gemini pushed to main and jumped the QC queue.
   - *Method:* the installer, git hooks and the start-of-task command write the rule set from main into that folder; a changed rule rebuilds every rule file in the same commit and a hand edit is refused; Antigravity hooks deny a push to main, --no-verify and --no-lock.

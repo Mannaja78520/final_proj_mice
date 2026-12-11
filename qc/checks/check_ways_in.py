@@ -184,6 +184,11 @@ def run(t):
         main.is_self = lambda ip: False
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth", b"{}", page)
         t.ok(not json.loads(body).get("open"), "a phone outside show mode gets no loopback pairing ticket", body[:200])
+        _code, _head, guest = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", page)
+        t.eq(json.loads(guest).get("screen"), booth + "/tv",
+             "an explicit Guest visit on LAN still opens the TV pairing screen with show mode off")
+        denied, _head, _body = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", {"Origin": "http://evil.example"})
+        t.eq(denied, 401, "guest entry from another site is refused")
         main.is_self = self_was
 
         # ---- show mode: the visitor's screen is this PC ---------------------------------
