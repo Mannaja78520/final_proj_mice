@@ -3394,3 +3394,24 @@ Jerky motion, cause: the board eases every `pose` from rest to rest (cosine), an
 | show_mc | 525 → 11 | 6908 → 4694 (-32%) | 9326 → 6869 | 1247 → 1373 | 1.19 / 6.4 deg |
 
 Key poses and their times are unchanged. Found on the way: `Smoother` checks collisions before its jerk guard rescales the speeds, so the guard's curves are not rechecked; the script rechecks them. Studio's async safe-path load also resets the gap from 5 to 10 mm in a long-lived node process.
+
+Replay of `show_lp` with the studio song and no file listing during playback: done in 207 s, worst loop 169.9 ms (35 samples over 60 ms), no 3.4 s stall, boots 5 unchanged, heap_min 60488, ended neutral.
+
+Louder songs (user asked for louder files before raising the speaker). Chain: high-pass 120 Hz, compressor 3:1 at -18 dB, gain, limiter 0.82. Sources are kept unchanged on the PC (`.local/robot_1211/music`, `music_real`); new files in `music_max`. Not yet judged by ear on the robot speaker.
+
+| song | before LUFS / dBTP | after LUFS / dBTP |
+|---|---|---|
+| en | -14.9 / -0.5 | -11.1 / -1.4 |
+| fc | -14.0 / -0.3 | -11.1 / -1.4 |
+| lp | -13.9 / -1.9 | -11.1 / -1.7 |
+| mc | -14.1 / -1.6 | -10.9 / -1.3 |
+
+## 2026-12-11 end of session: state to continue from (nong #67, http://192.168.137.75)
+
+SD music state is UNVERIFIED. `/music/{en,fc,lp,mc}.mp3` hold the -11 LUFS files (read back byte-exact). The -9 LUFS upload (`.local/lab_1211/up_loud.py`, files in `.local/robot_1211/music_max9`) was cut off, so any of the four may be short: compare each with `/api/download?path=` and re-upload with retries (short copies are common). The robot was last told `PLAY STOP` then `STOP` but the command died (connection lost, the user was moving the robot): check it stands neutral `[90,140,90,90,90,40,90,90,90,90.5]`, volume 100.
+
+Files (all in `.local/`, PC only): sources `robot_1211/music/{en,fc}.mp3` (fc = copy of the original SD file), `music_real/{lp,mc}.mp3`; louder `music_max` (-11) and `music_max9` (-9, peaks -0.6 to -1.1 dBTP, over the -1 limit: lower the limiter to 0.80 before use); `lab_1211/louder.py` makes them, `up_loud.py <name>...` uploads with read-back.
+
+Smooth shows (`show_{fcw,en,lp,mc}_s.yaml`, pass lines) are on the SD root, read back identical, and NOT yet played. Next: play `/show_lp_s.yaml` with `python measure.py /show_lp_s.yaml` (use `MSYS_NO_PATHCONV=1` in Git Bash), compare with `/show_lp.yaml` (207 s, worst loop 170 ms, 35 samples over 60 ms, no stall). Stop on reboot, collision, stall over 250 ms. Never list `/moves` or `/music` while a show plays. If clean, use the `_s` files as default for all four.
+
+Open items: user must listen for distortion at -11 and -9; lp has 9.45 s of silence at the start (offer to cut); LhongMarePing still collides in Studio (do not play); PR 442 (audio buffer, draft) waits for the user's audio confirmation; PR 443 (records, draft). Login helper: user runs `robot_login.py`; AI never types the password.
