@@ -1,11 +1,11 @@
 # Lab 2026-12-11: real nong checks, low risk first
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation: agy dispatch
-Lease-until:
-Status: blocked
-Updated: 2026-12-11 18:20 +0700
+Owner: claude:lab-1211
+Conversation: dc5495ab-21f4-43f1-8d93-df2614ae43c6
+Lease-until: 2026-12-11 19:21 +0700
+Status: doing
+Updated: 2026-12-11 18:36 +0700
 Branch: claude/lab-day-1211
 Last commit: 38f1bfd4
 Plan: -
