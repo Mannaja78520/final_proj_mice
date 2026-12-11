@@ -1,11 +1,11 @@
 # Video dance waist drifts to one side
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-11 17:58 +0700
-Status: doing
-Updated: 2026-12-11 17:13 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 17:19 +0700
 Branch: claude/video-waist-drift
 Last commit: -
 Plan: -
