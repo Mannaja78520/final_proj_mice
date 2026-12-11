@@ -1,11 +1,11 @@
 # Lab 2026-12-11: real nong checks, low risk first
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:lab-1211
-Conversation:
-Lease-until: 2026-12-11 18:12 +0700
+Owner: gemini:ai-watch
+Conversation: agy dispatch
+Lease-until: 2026-12-11 19:02 +0700
 Status: doing
-Updated: 2026-12-11 17:27 +0700
+Updated: 2026-12-11 18:17 +0700
 Branch: claude/lab-day-1211
 Last commit: d4d42b1f
 Plan: -
