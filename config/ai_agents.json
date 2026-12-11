@@ -71,7 +71,7 @@
    "vendor": "claude",
    "cli": "claude",
    "models": {
-    "work": "opus",
+    "work": "sonnet",
     "cheap": "haiku"
    },
    "ping": {
