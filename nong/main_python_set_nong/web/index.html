@@ -280,6 +280,8 @@
       <!-- A48-24: the real servos answer late; show where (servo_follow.js) -->
       <div class="row"><label><input type="checkbox" id="servoView"> Play like the real servos</label></div>
       <p id="servoStat" class="mini" role="status"></p>
+      <div class="row" id="overAccelRow"><label><input type="checkbox" id="allowOverAccel" onchange="overAccel.set(this.checked)"> Allow faster speed-up than rig limit (follow video)</label></div>
+      <p id="overAccelStat" class="mini" role="status"></p>
       <div class="mini">time between keyframes = biggest joint change ÷ show speed.
         Three things can make a move longer than that, and the move's own line
         says which one did it:
@@ -406,6 +408,9 @@
       <div class="row"><label><input type="checkbox" id="vidMusic" onchange="vidRemake()">
         Stay with the music</label>
         <span class="mini">every move ends on its moment in the video; one the robot is too slow for goes as far as it can</span></div>
+      <div class="row"><label><input type="checkbox" id="vidAllowOverAccel" onchange="overAccel.set(this.checked); vidRemake()">
+        Allow faster speed-up than rig limit</label>
+        <span class="mini">follow quick video moves past the configured speed-up limit; servo acceleration is not measured — a real robot asks to confirm only when speed exceeds the servo spec</span></div>
       <details class="disclosure">
         <summary>More choices</summary>
         <div class="row"><label class="lbl" id="vidHandLbl0" for="vidHand0">Left hand</label>

@@ -132,6 +132,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/split-apps-repos-1210.md`
 - `handoff/tasks/stop-and-voice-1122.md`
 - `handoff/tasks/stop-chooser-1210.md`
+- `handoff/tasks/studio-over-accel-1210.md`
 - `handoff/tasks/task-files-cleanup-1210.md`
 - `handoff/tasks/tidy-layout-1027.md`
 - `handoff/tasks/triage-router-1210.md`

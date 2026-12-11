@@ -71,6 +71,8 @@ def run(t):
     gem_work = agents_data["agents"]["gemini"]["models"]["work"]
     t.ok(not gem_work.endswith("-high"),
          "ai_agents.json gemini work model does not default to -high", gem_work)
+    t.eq(agents_data["agents"]["claude"]["models"]["work"], "sonnet",
+         "ai_agents.json claude work model defaults to sonnet, not opus")
 
     for provider in ("codex", "gemini"):
         t.ok("normal" in data[provider]["tiers"], "%s defines a normal tier (3 tiers)" % provider, "missing normal")
