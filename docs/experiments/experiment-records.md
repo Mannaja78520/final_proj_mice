@@ -3368,3 +3368,16 @@ Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending wi
 - Verdict: PASS in simulation. All three clips cut music-clock bone error by 68-73% vs `planner_music` (43.4-47.5 deg down to 11.9-14.7 deg `hybrid`), lift follow rises from 8-22% to 94-98%, and all `cap 0` and `cap 240` board sets pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags; largest YAML is 4.8 KB (well under the 8 KB old-firmware caution threshold).
 - Stop rule: last-round PPO gains were <= 2.0% on all three clips (`9xOEOfDo7NA` r9->r10 13.48->13.24 = -1.8%; `hgB_vo7PEdw` r9->r10 14.81->14.52 = -2.0%; `YJwyYWiMWHI` r6->r10 15.84->15.72 = -0.8%), so training stopped at r1 (no r2).
 - Caveats: (1) `rl_playlist_1030` references are `center_candidate` (`anchorX=0.5`, multi-person `max_people` 6-10) with unaudited dancer identity; (2) `cr120_` had 4 Studio `left forearm is too close to the opposite arm` flags at 8.9 mm approx gap (0 frames < 5 mm; `cr240_` and `cr000_` have 0 flags); (3) simulation only — never played on the real robot, not human-visual certified.
+
+### 2026-12-11 playing from the robot SD with the robot speaker (nong #67, real robot, firmware 1.0.0)
+
+Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.txt`. Song `wc.mp3` 86.05 s.
+
+| run | wall s | files (folder) | loop_max_us | boots | note |
+|---|---|---|---|---|---|
+| wc120 (RL, cap 120) | 212.1 | 14 (`/moves`, about 200 files) | 1263554 | 4 to 4 | ends long after the song; user heard the speaker stutter and saw motion after the song |
+| wc_fit (same motion resampled to the song clock, 400 ms steps, cap 190) | 90.3 | 9 (`/data`) | 162431 | 4 to 4 | 215 moves, Studio check at 5 mm gap: 0 collisions |
+
+No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
+Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
+Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.

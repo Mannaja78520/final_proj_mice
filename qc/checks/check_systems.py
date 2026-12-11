@@ -50,6 +50,14 @@ def run(t):
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
+    # ---- a new file in an "unlisted" folder leaves its header unchanged ---
+    one = {"id": "u", "files": ["h/"], "unlisted": ["h/tasks/"], "depends": []}
+    two = {"systems": [one]}
+    before = s._generated(one, code, two, ["h/a.md", "h/tasks/old.md"])
+    after = s._generated(one, code, two, ["h/a.md", "h/tasks/old.md", "h/tasks/new.md"])
+    t.eq(after, before, "a new task file does not stale the header")
+    t.contains(before, "`h/tasks/`", "the unlisted folder is still named")
+
     # ---- find ranks by words matched: "usb probe" must reach hub_probe.py (purpose says "cable")
     import contextlib, io
     buf = io.StringIO()

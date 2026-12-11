@@ -49,6 +49,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
   - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
   - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
+- Playing dances from the robot SD: measured stalls and a set that ends with its song — `nong`
+  - *Problem:* playing from the robot SD stalled up to 1.3 s and the 120 deg/s set ran 212 s for an 86 s song.
+  - *Method:* resample the motion on the song clock (cap 190) and keep the files in a small folder.
+  - *Numbers:* 90 s, longest stall 0.16 s; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-11 18:55 claude - Playing dances from the robot SD: measured stalls and a set that ends with its song
 - AI sessions read one copy of the rules, review only what they are sure of, and do not end with unpushed work — `agents`
   - *Problem:* sessions loaded the rules twice or three times, and seven branches had commits only on this PC.
   - *Method:* parent folder CLAUDE.md imports the repo CLAUDE.md, worktree copies are excluded per user, a Stop hook asks to push once.
@@ -101,6 +106,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* on observable frames the heading stays within headingAnchorDegrees (10) of the way the hips face.
   - *Numbers:* replayed clip, median heading error 123-136 deg before, 7-8 deg after (docs/experiments/experiment-records.md).
   - *By:* 2026-12-11 16:25 claude - Dance from video no longer drifts the waist to one side
+- New task files no longer turn the automatic check red — `agents`
+  - *Problem:* every new handoff task file made docs/systems/agents.md out of date, so the check failed.
+  - *Method:* the page now names the handoff/tasks folder once instead of listing each file.
+  - *By:* 2026-12-11 21:22 claude - New task files no longer turn the automatic check red
 - Studio no longer loses the picked USB port when a slow port list answers late — `studio`
   - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
   - *Method:* Only the newest port list may draw the choice box.
