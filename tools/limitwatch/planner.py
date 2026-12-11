@@ -24,10 +24,15 @@ SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
 
 def parse_plan(answer, tiers, max_parts):
     """The JSON list inside the answer, checked; raises ValueError with the reason."""
-    found = re.search(r"\[\s*\{.*\}\s*\]", answer or "", re.S)
-    if not found:
-        raise ValueError("no JSON list in the answer")
-    parts = json.loads(found.group(0))
+    parts, at, decoder = [], 0, json.JSONDecoder()      # object by object: AIs often drop the commas
+    while (at := (answer or "").find("{", at)) >= 0:
+        try:
+            obj, at = decoder.raw_decode(answer, at)
+        except ValueError:
+            at += 1
+            continue
+        if "slug" in obj:
+            parts.append(obj)
     if not 1 <= len(parts) <= max_parts:
         raise ValueError("%d parts; allowed 1 to %d" % (len(parts), max_parts))
     seen = []
@@ -54,12 +59,12 @@ class Planner:
         self.max_parts = int(cfg.get("max_parts", 8))
         self.timeout = int(cfg.get("timeout_seconds", 600))
 
-    def _run(self, argv):
+    def _run(self, argv, cwd):
         exe = _resolve_exe(argv[0])
         if not exe:
             return 127, "%s not found" % argv[0]
         try:
-            p = subprocess.run([exe] + argv[1:], cwd=str(self.repo_root), stdin=subprocess.DEVNULL,
+            p = subprocess.run([exe] + argv[1:], cwd=str(cwd), stdin=subprocess.DEVNULL,
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=self.timeout, creationflags=NO_WINDOW)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -73,7 +78,9 @@ class Planner:
             if "plan" not in (self.registry.get(aid) or {}):
                 continue
             prompt = self.registry.prompt("split", task_file=task_file, max_parts=self.max_parts)
-            rc, answer = self.run_fn(self.registry.format_argv(aid, "plan", prompt=prompt))
+            # run where the task file is, so a sandboxed AI may read it and the code beside it
+            rc, answer = self.run_fn(self.registry.format_argv(aid, "plan", prompt=prompt),
+                                     Path(task_file).resolve().parents[2])
             try:
                 if rc != 0:
                     raise ValueError("exit %s: %s" % (rc, (answer or "")[-200:]))

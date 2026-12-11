@@ -106,14 +106,20 @@ def wake_in(w):
         if j["status"] == "pending":
             due = (dt.datetime.fromisoformat(j["due"]) - now).total_seconds() + 1
             wait = min(wait, max(10, due))  # 10 s floor: a job that will not fire is no busy loop
+    for j in w.state.get("auto_jobs", {}).values():
+        wait = min(wait, w.cfg.get("job_poll_seconds", 60))    # quota speed needs fresh readings
+        if j.get("not_before"):
+            wait = min(wait, max(2, (dt.datetime.fromisoformat(j["not_before"]) - now).total_seconds()))
     return wait
 
 
 def nap(w, stop):
-    """Sleep wake_in(), waking every stop_check_seconds only to look for the OFF flag."""
+    """Sleep wake_in(), waking every stop_check_seconds to look for the OFF flag and for a job of ours
+    that died: that one is handled now, not at the next poll (user 2026-12-11)."""
     end = time.time() + wake_in(w)
     step = control(w.cfg).get("stop_check_seconds", 2)
-    while time.time() < end and not stop.exists():
+    running = [j["pid"] for j in w.state.get("auto_jobs", {}).values() if j.get("pid") and pid_alive(j["pid"])]
+    while time.time() < end and not stop.exists() and all(pid_alive(p) for p in running):
         time.sleep(max(0.05, min(step, end - time.time())))
 
 

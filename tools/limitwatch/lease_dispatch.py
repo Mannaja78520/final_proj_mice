@@ -494,7 +494,7 @@ class LeaseDispatcher:
             return False
         if quotas is not None:
             q = quotas.get(agent_id)
-            if q and q.is_low(max(self.registry.min_left_percent, self.completion.left_percent), now):
+            if q and (q.is_low(self.registry.min_left_percent, now) or self.completion.near_limit(agent_id, quotas, now)):
                 return False
         return True
 
