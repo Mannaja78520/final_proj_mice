@@ -3210,6 +3210,11 @@ Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not me
 Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
 Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
 
+## 2026-12-11 One copy of the rules per session (claude sonnet, PC, replica tree)
+Setup: temp folder with parent/, parent/mice_system/, a worktree under it; one `claude -p` run each that reads one file (2 turns), input tokens as reported. old = parent CLAUDE.md imports AGENTS.md, no exclude. new = parent CLAUDE.md has the 6 hard rules + imports mice_system/CLAUDE.md, `claudeMdExcludes` drops worktree copies.
+Parent-folder session: 36994 -> 29561 (-20%). Worktree session: 45146 -> 29526 (-35%). Both new runs answered the CHECKLIST rule and the experiment-data rule; the old worktree run did not know the CHECKLIST rule.
+One run each, sonnet only. The per-user `~/.claude/settings.json` change (compaction + exclude) was made; backup `settings.json.bak-2026-12-11`. The review, stall, one-file handoff and end-of-session rules are not measured (they add about 800 bytes per load).
+
 ## 2026-12-11 Video-to-dance waist drift (come_and_cheer) and four-view waist
 
 Setup: single-view source = YouTube I0lCxX8373M fit (come_and_cheer_left_v5 / center_v5); four-view source = come_and_cheer/20261107_4view (front, rear, side_a, side_b; a different performance by the user's team), song 5.5-163 s at 6 fps, MediaPipe pose_landmarker_full, 945 frames. Scripts and raw files (local, not in git): .local/lab_1211/yaw4_capture.py, yaw4_fuse.py, yaw4_obs.npz, yaw4_fused.npz, yaw4_report.json, yaw4_before_after.png.

@@ -246,7 +246,7 @@
      "depends": []},
 
     {"id": "agents", "summary": "Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files.",
-     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/git_guard.py", "tools/gemini_guard.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py", "tools/ai_advisor.py",
+     "files": ["tools/plan.py", "tools/handoff_lease.py", "tools/git_guard.py", "tools/gemini_guard.py", "tools/end_guard.py", "tools/codex_dispatch.py", "tools/gemini_dispatch.py", "tools/bridge.py", "tools/handover.py", "tools/ai_panel.py", "tools/ai_advisor.py",
                "tools/local_panel.py", "tools/ai_brief.txt", "tools/next_batch.py",
                "tools/branch.py", "tools/make_app_branch.py", "tools/livedoc.py", "tools/changelog.py", ".github/pull_request_template.md", ".github/workflows/", ".github/qc-requirements.txt", ".github/qc-requirements-vision.txt",
                "tools/reports.py", "tools/make_diary.py", "tools/systems.py", "tools/code_map_for.py", "tools/split_app.py", "tools/publish_split.py", "tools/split_template/", "config/split_apps.json",
@@ -254,7 +254,7 @@
                "tools/build_ai_rules.py", "docs/ai_rules/", "config/ai_model_tiers.json",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/handoff_live.py", "tools/handoff_fields.py", "config/handoff_fields.json", "config/board_repos.json", "tools/memory.py", "tools/codex_dispatch.py", "HANDOFF.md", "handoff/"],
-     "checks": ["check_auto_merge_sweep", "check_handoff_live", "check_handoff_fields", "check_ai_failover"],
+     "checks": ["check_auto_merge_sweep", "check_handoff_live", "check_handoff_fields", "check_ai_failover", "check_end_guard"],
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
