@@ -3,8 +3,12 @@
 Owner: claude
 Updated: 2026-11-20 15:19 +0000
 Branch: claude/project-thread-n1bunv
-Last commit: see git log
+Last commit: dc6d05c5
 Plan: none (user ask 2026-11-20)
+Status: done
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Old Last commit: see git log
 
 ## Goal
 เอาให้ Claude, GPT, Gemini แชร์เมมทั้งหมดและเขียนเมมเอง (Facebook post: turn off auto memory, write + maintain memory yourself). Hard/stuck or overflow work goes to GPT Codex to save Claude tokens.
@@ -40,3 +44,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - nothing
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #143 (dc6d05c5).

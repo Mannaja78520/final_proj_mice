@@ -3,8 +3,9 @@
 Owner:
 Updated: 2026-12-02 09:20 +0700
 Branch: <branch, or main>
-Last commit: <sha>
+Last commit: 1943d08d
 Plan: <plan ids, e.g. A45-11>
+Status: done
 
 ## Goal
 <the user's ask, in their words if possible>
@@ -35,3 +36,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #308 (1943d08d), PR #305 (02fffbf5).

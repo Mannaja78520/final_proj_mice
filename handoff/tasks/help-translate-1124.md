@@ -3,8 +3,12 @@
 Owner: codex:11240136-969d
 Updated: 2026-11-24 02:23 +0700
 Branch: claude/help-translate-1124
-Last commit: this checkpoint
+Last commit: f1f7bc63
 Plan: A58-1124 (system)
+Status: done
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Old Last commit: this checkpoint
 
 ## Goal
 Zero English UI fragments on localized Help. Keep the browser check strict. Build web assets, run targeted and full QC, and push this branch.
@@ -79,3 +83,6 @@ Baseline: 37cffd9bae0c7d03c943c7e5442ef63e843adcb6
 ## Blocked
 - Linked worktree Git metadata is read-only for this session. Commits use private metadata inside the worktree.
 - CLI push could not access a credential. GitHub connector writes require approval, which is unavailable in this session.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #243 (f1f7bc63).

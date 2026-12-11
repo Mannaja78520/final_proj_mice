@@ -1,10 +1,15 @@
 # Stop with the hub, Voice sound fixes (claude, 2026-11-22)
 
 Owner: claude:esrcx0
-Updated: 2026-11-22
+Updated: 2026-12-11 17:28 +0700
 Branch: claude/project-thread-esrcx0
 Plan: none (user request)
-Last commit: this checkpoint
+Last commit: a1cf99b9
+Status: done
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Old Updated: 2026-11-22
+Old Last commit: this checkpoint
 
 ## Goal
 Hub start/stop must work on another PC (no orphans); hunt freeze and sound bugs in page JS.
@@ -30,3 +35,7 @@ Hub start/stop must work on another PC (no orphans); hunt freeze and sound bugs 
 
 ## Next
 Full QC, PR, merge. Untested: real Windows taskkill path, real console-close handler, exe rebuild.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #188 (a1cf99b9).
+- Still not proven on a real PC: Windows taskkill path, console-close handler, exe rebuild.
