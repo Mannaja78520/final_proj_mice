@@ -3,7 +3,7 @@
 Owner: gemini
 Queue-reason: resend
 Queue: auto
-Conversation: e7cc558d-fe2d-4afb-a6fb-5eeeed72bf25
+Conversation: auto-202612112003
 Lease-until: 2026-12-12 03:48 +0700
 Status: doing
 Updated: 2026-12-12 03:03 +0700
