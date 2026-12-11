@@ -5,6 +5,7 @@ sources named in config/ai_agents.json (`usage` per agent):
 - agy_usage: `agy usage --output-format json` (Gemini + Antigravity 3p pool)
 - codex_rollout: newest non-null `rate_limits` record in ~/.codex/sessions/**/*.jsonl
 - statusline_json: optional official Claude Code statusline JSON (unknown if absent)
+- claude_usage: `claude -p /usage` (official CLI, no model call), else the statusline JSON
 
 Never reads, prints, or stores tokens, cookies, or credential files. Never calls
 any private web API.
@@ -13,8 +14,12 @@ import datetime as dt
 import glob as globmod
 import json
 import os
+import re
+import shutil
 import subprocess
 from pathlib import Path
+
+from .reset_time import ResetClock
 
 UTC = dt.timezone.utc
 
@@ -168,6 +173,8 @@ class QuotaReader:
             return self._read_codex(agent_id, spec, now)
         if kind == "statusline_json":
             return self._read_statusline(agent_id, spec, now)
+        if kind == "claude_usage":
+            return self._read_claude_usage(agent_id, spec, now)
         return AgentQuota(agent_id, status="unknown")
 
     def _read_agy(self, agent_id, spec, now):
@@ -271,6 +278,35 @@ class QuotaReader:
                 continue
             left = 100.0 - float(part["used_percent"])
             buckets.append(QuotaBucket(label, left, _parse_epoch(part.get("resets_at"))))
+        return buckets
+
+    def _read_claude_usage(self, agent_id, spec, now):
+        argv = [self._expand(a) for a in spec.get("argv") or []]
+        if argv:
+            # The watcher can start without ~/.local/bin on PATH, so a fallback path is configured.
+            argv[0] = shutil.which(argv[0]) or self._expand(spec.get("fallback_exe", argv[0]))
+            rc, out, _err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
+            buckets = self._parse_claude_usage(out, now) if rc == 0 else []
+            if buckets:
+                return AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=now, source="claude /usage")
+        return self._read_statusline(agent_id, spec, now)
+
+    def _parse_claude_usage(self, text, now):
+        try:
+            text = json.loads(text)["result"]
+        except (ValueError, KeyError, TypeError):
+            return []
+        cfg = Path(__file__).resolve().parents[2] / "config" / "ai_watch.json"
+        try:
+            clock = ResetClock(json.loads(cfg.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            clock = None
+        buckets = []
+        for head, label in (("Current session", "5h"), (r"Current week \(all models\)", "week")):
+            m = re.search(head + r":\s*(\d+(?:\.\d+)?)% used([^\n]*)", str(text))
+            if m:
+                reset = clock.parse(m.group(2), now) if clock else None
+                buckets.append(QuotaBucket(label, 100.0 - float(m.group(1)), reset))
         return buckets
 
     def _read_statusline(self, agent_id, spec, now):

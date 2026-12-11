@@ -124,7 +124,18 @@
     "hard": "opus"
    },
    "usage": {
-    "kind": "statusline_json",
+    "kind": "claude_usage",
+    "argv": [
+     "claude",
+     "-p",
+     "/usage",
+     "--output-format",
+     "json",
+     "--no-session-persistence",
+     "--strict-mcp-config"
+    ],
+    "fallback_exe": "~/.local/bin/claude.exe",
+    "timeout_seconds": 30,
     "path": "~/.claude/statusline.json"
    },
    "tier_dispatch": {
