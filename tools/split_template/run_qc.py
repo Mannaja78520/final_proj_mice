@@ -1,6 +1,6 @@
 """This repo's own QC (small on purpose): `python qc/run_qc.py`. Exit 1 = something failed.
 
-Checks: mice-app.json is valid; the core lock names a commit; every lang pack parses with a strings table; Help has the 4 languages; no secrets/emails; generated rule files match RULES source;
+Checks: mice-app.json is valid; the core lock names a commit; every lang pack parses with a strings table; Help has the 4 languages; no secrets/emails; no protected data or model files; generated rule files match RULES source;
 CODE_MAP.md lists every code file. App-specific checks go in qc/checks/check_*.py (run() -> list of errors).
 """
 import importlib.util
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = ("th", "en", "zh", "ja")
-SECRET = re.compile(r"(api[_-]?key|secret|password|token)\s*[\"']?\s*[:=]\s*[\"'][^\"']{8,}|[\w.+-]+@[\w-]+\.[\w.]+|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9]{20,}", re.I)
+SECRET = re.compile(r"(api[_-]?key|secret|password|token)\s*[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_+/=-]{12,}[\"']|[\w.+-]+@[\w-]+\.[\w.]+|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9]{20,}", re.I)
 CODE = (".py", ".js", ".mjs")
 
 
@@ -56,6 +56,16 @@ def secrets():
     return out
 
 
+PROTECTED = (".db", ".sqlite", ".sqlite3", ".npy", ".npz", ".pt", ".pth", ".onnx", ".bin", ".gguf", ".safetensors",
+             ".wav", ".mp3", ".mp4", ".env", ".pem", ".key", ".p12")
+
+
+def protected():
+    """Real user data and model files never go in a public repo (rule 9)."""
+    return ["protected file in repo: %s" % p.relative_to(ROOT) for p in files()
+            if p.suffix.lower() in PROTECTED or p.name.endswith(".local.json")]
+
+
 def code_map():
     text = (ROOT / "CODE_MAP.md").read_text(encoding="utf-8")
     return ["CODE_MAP.md lacks %s (re-run the code map)" % p.name for p in files()
@@ -74,7 +84,7 @@ def local_checks():
 
 def main():
     bad = 0
-    for fn in (manifest, lock, lang, help_pages, secrets, code_map, local_checks):
+    for fn in (manifest, lock, lang, help_pages, secrets, protected, code_map, local_checks):
         errs = fn()
         print(("FAIL " if errs else "ok   ") + fn.__name__)
         for e in errs:

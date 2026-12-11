@@ -11,6 +11,8 @@ is tools/visual/probe.js, the same function the screenshot tool uses.
 """
 import json
 import os
+import re
+import socket
 from pathlib import Path
 
 import browser
@@ -34,7 +36,7 @@ function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument;
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function run(){
   for (var li = 0; li < LANGS.length; li++) {
-    localStorage.setItem("mice.lang", LANGS[li]);
+    localStorage.setItem("MICE.lang", LANGS[li]);
     for (var pi = 0; pi < PAGES.length; pi++) {
       var pg = PAGES[pi], f = document.createElement("iframe");
       f.style.cssText = "width:1200px;height:800px";
@@ -62,7 +64,7 @@ async function run(){
     }
   }
   // phone width: no page may scroll sideways (a hand cannot reach what sits past the edge)
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   for (var qi = 0; qi < PAGES.length; qi++) {
     var f2 = document.createElement("iframe");
     f2.style.cssText = "width:390px;height:800px";
@@ -104,7 +106,9 @@ def _run(t):
     langs = list(cfg["langs"])       # en too: its Thai is checked; th/zh/ja: their English is
     drv = (DRIVER.replace("__PROBE__", (HERE / "probe.js").read_text(encoding="utf-8"))
            .replace("__PAGES__", json.dumps(pages)).replace("__LANGS__", json.dumps(langs))
-           .replace("__ALLOW__", json.dumps(allow)).replace("__LALLOW__", json.dumps(cfg.get("latinAllowed", []))))
+           .replace("__ALLOW__", json.dumps(allow))
+           # home shows this machine's name, which is not UI text (a GitHub runner name failed every PR 2026-12-11)
+           .replace("__LALLOW__", json.dumps(cfg.get("latinAllowed", []) + [re.escape(socket.gethostname())])))
     browser.raw_page("<h1>wrapper</h1><script>" + drv + "</script>", base, seconds=240)
     marks = list(fake_serial.qc_marks)
     t.ok(any(m == "done" for m in marks), "the scan finished", marks[-3:])

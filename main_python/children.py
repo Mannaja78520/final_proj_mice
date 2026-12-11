@@ -137,10 +137,11 @@ class Children:
         with self._lock:
             return sorted({n for n, p, j in self._items if alive(p, j)})
 
-    def stop_all(self, grace=3.0):
-        """Stop every live child in parallel. -> names that were stopped."""
+    def stop_all(self, grace=3.0, wanted=lambda name: True):
+        """Stop every live child (or those `wanted`) in parallel. -> names that were stopped."""
         with self._lock:
-            items, self._items = self._items, []
+            items = [i for i in self._items if wanted(i[0])]
+            self._items = [i for i in self._items if not wanted(i[0])]
         live = [i for i in items if alive(i[1], i[2])]
         done, threads = [], []
 

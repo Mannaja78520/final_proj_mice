@@ -199,7 +199,7 @@ def state(home, root):
 
 def main_rules(root):
     """AI_RULES.md as it stands on main, whatever branch the folder is on; else the file itself."""
-    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True)
+    r = subprocess.run(["git", "-C", str(root), "show", "origin/main:AI_RULES.md"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     data = r.stdout if r.returncode == 0 and r.stdout.strip() else None
     if data is None and (Path(root) / "AI_RULES.md").is_file():
         data = (Path(root) / "AI_RULES.md").read_bytes()
@@ -216,10 +216,20 @@ def parent_rules(root):
             "CLAUDE.md": HEAD + "\n@AGENTS.md\n"}
 
 
+def main_checkout(root):
+    """A linked worktree (.git is a file) answers with the checkout it came from: a task folder is temporary."""
+    if not (Path(root) / ".git").is_file():
+        return Path(root)
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    common = Path(r.stdout.decode("utf-8", "replace").strip())
+    return common.parent if r.returncode == 0 and common.name == ".git" else Path(root)
+
+
 def write_parent(root, create=False):
     """Only replaces files that are ours (they start with HEAD's first line); the old ones are kept once.
     create: also write missing ones (the installer, whose root folder is ours)."""
-    root = Path(root)
+    root = main_checkout(root)
     changed = []
     for name, text in parent_rules(root).items():
         f = root.parent / name

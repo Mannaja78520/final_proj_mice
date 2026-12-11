@@ -3,7 +3,7 @@
  *
  * Served at /mice-password.js by the hub (the shared scripts route). NOT compiled
  * into a board's flash: a board has its own login, and this talks to the hub's
- * /api/recovery/* routes. mice-ui.js and miceLogin load it beside the login.
+ * /api/recovery/* routes. mice-ui.js and MICELogin load it beside the login.
  *
  * Three things a person can meet (user 2026-11-27: plain words, skippable):
  *
@@ -19,7 +19,7 @@
  * hub checks everything again (hub_auth.Auth, hub_recovery.Throttle).
  */
 (function () {
-  if (window.micePassword) return;
+  if (window.MICEPassword) return;
   var SNOOZE_MS = 24 * 3600 * 1000;
   var open = null;                     // the dialog on screen, if any
 
@@ -118,7 +118,7 @@
       panel.appendChild(row);
       var tick = h("input", { type: "checkbox", id: "mpSaved" });
       var done = h("button", { type: "button", class: "primary", disabled: "disabled", text: "Done",
-                               onclick: function () { close(); if (then) then(); } });
+                               onclick: function () { close(); if (then) then(); else offerQuestions(); } });
       tick.onchange = function () { done.disabled = !tick.checked; };
       panel.appendChild(h("label", { class: "checkbox-row", for: "mpSaved" },
                           [tick, h("span", { text: "I have saved this code" })]));
@@ -136,7 +136,7 @@
       var b = field("Type it again", "password", { autocomplete: "new-password", maxlength: "32" });
       var save = h("button", { type: "button", class: "primary", text: "Save my password" });
       var later = h("button", { type: "button", text: "Remind me later", onclick: function () {
-        store("set", "mice.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
+        store("set", "MICE.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
         close();
       } });
       save.onclick = function () {
@@ -199,6 +199,8 @@
       panel.appendChild(h("p", { class: "mini", text: "No code? On the hub PC, open \u201cReset Hub Password\u201d " +
         "from the launchers folder. It only works on that PC." }));
       panel.appendChild(h("div", { class: "report-actions" }, [go,
+        h("button", { type: "button", "data-mice-byq": "1", text: "Answer my security questions instead",
+                      onclick: function () { clearInterval(timer); byQuestions(); } }),
         h("button", { type: "button", text: "Close", onclick: function () { clearInterval(timer); close(); } })]));
     });
   }
@@ -223,11 +225,130 @@
     });
   }
 
+  // ---- security questions (optional) ---------------------------------------
+  function getList() {
+    return fetch("/api/recovery/questions").then(function (r) { return r.json(); });
+  }
+
+  function offerQuestions() {                      // only if none are saved yet
+    getList().then(function (j) { if (j.ok && !j.set && !open) setupQuestions(j); })
+      .catch(function () {});
+  }
+
+  function setupQuestions(list) {
+    if (!list || !list.questions) { getList().then(setupQuestions).catch(function () {}); return; }
+    dialog("Security questions (you may skip)", function (panel, say) {
+      panel.appendChild(h("p", { text: "If you forget your password, answering these lets you back in. " +
+        "Pick answers only you know and will remember. Capital letters and spaces do not matter." }));
+      var rows = [];
+      for (var i = 0; i < list.pick; i++) {
+        var sel = h("select", { "aria-label": "Question " + (i + 1) }, list.questions.map(function (q) {
+          return h("option", { value: q.id, text: q.text });
+        }));
+        sel.selectedIndex = i;
+        var ans = field("Your answer", "text");
+        rows.push([sel, ans]);
+        panel.appendChild(sel); panel.appendChild(ans);
+      }
+      var pw = field("Your password", "password", { autocomplete: "current-password" });
+      var save = h("button", { type: "button", class: "primary", text: "Save my answers" });
+      save.onclick = function () {
+        say("Saving…");
+        save.disabled = true;
+        post("/api/recovery/questions", { password: pw.value, answers: rows.map(function (r) {
+          return { q: r[0].value, a: r[1].value };
+        }) }).then(function (j) {
+          save.disabled = false;
+          if (!j.ok) { say(j.error || "That did not work.", true); return; }
+          pw.value = "";
+          note("Saved. Write your password down and keep it somewhere safe.");
+        });
+      };
+      panel.appendChild(pw);
+      panel.appendChild(h("div", { class: "report-actions" }, [save,
+        h("button", { type: "button", text: "Skip", onclick: close })]));
+    });
+  }
+
+  function note(text) {
+    dialog("Done", function (panel) {
+      panel.appendChild(h("p", { text: text }));
+      panel.appendChild(h("div", { class: "report-actions" },
+        [h("button", { type: "button", class: "primary", text: "Close", onclick: close })]));
+    });
+  }
+
+  function byQuestions() {
+    dialog("Answer your security questions", function (panel, say) {
+      var who = field("User name", "text", { autocomplete: "username" });
+      var area = h("div"), answers = [];
+      var go = h("button", { type: "button", class: "primary", text: "Show my questions" });
+      function refused(j) {
+        go.disabled = false;
+        say(j.wait > 0 ? "Too many tries. Please wait, then try again." : (j.error || "That did not work."), true);
+      }
+      go.onclick = function () {
+        go.disabled = true;
+        say("Checking…");
+        if (!answers.length) {
+          post("/api/recovery/ask", { user: who.value.trim() }).then(function (j) {
+            if (!j.ok) { refused(j); return; }
+            go.disabled = false; say("");
+            who.readOnly = true;
+            j.questions.forEach(function (q) {
+              var a = field("Your answer", "text");
+              answers.push(a);
+              area.appendChild(h("p", { text: q })); area.appendChild(a);
+            });
+            go.textContent = "Check my answers";
+            answers[0].focus();
+          });
+          return;
+        }
+        post("/api/recovery/answer", { user: who.value.trim(),
+                                       answers: answers.map(function (a) { return a.value; }) })
+          .then(function (j) {
+            if (!j.ok) { refused(j); return; }
+            afterAnswers(j.user);
+          });
+      };
+      panel.appendChild(who); panel.appendChild(area);
+      panel.appendChild(h("div", { class: "report-actions" }, [go,
+        h("button", { type: "button", text: "Close", onclick: close })]));
+    });
+  }
+
+  // Right answers: logged in. A new password (the same as before is fine), or keep it.
+  function afterAnswers(user) {
+    dialog("Your answers are right", function (panel, say) {
+      panel.appendChild(h("p", { text: "You are logged in. Set a new password, or keep the old one " +
+        "if you remember it now. Then write it down and keep it somewhere safe." }));
+      var a = field("New password (8 to 32 characters, no spaces)", "password",
+                    { autocomplete: "new-password", maxlength: "32" });
+      var b = field("Type it again", "password", { autocomplete: "new-password", maxlength: "32" });
+      var save = h("button", { type: "button", class: "primary", text: "Save my password" });
+      save.onclick = function () {
+        if (a.value !== b.value) { say("The two passwords are not the same.", true); return; }
+        say("Saving…");
+        save.disabled = true;
+        post("/api/users/password", { user: user, password: a.value }).then(function (j) {
+          save.disabled = false;
+          if (!j.ok) { say(j.error || "That password was not saved.", true); return; }
+          if (j.recoveryCode) showCode(j.recoveryCode); else close();
+        });
+      };
+      panel.appendChild(a); panel.appendChild(b);
+      panel.appendChild(h("div", { class: "report-actions" }, [save,
+        h("button", { type: "button", text: "Keep my old password", onclick: close })]));
+    }, { sticky: true });
+    document.dispatchEvent(new CustomEvent("mice-login", { detail: { user: user } }));
+  }
+
   // ---- when to offer -----------------------------------------------------------
   function check() {
     return fetch("/api/whoami").then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.authed || !j.mustChange || open) return false;
-      var until = parseInt(store("get", "mice.pw.snooze." + (j.user || "")) || "0", 10);
+      var until = parseInt(store("get", "MICE.pw.snooze." + (j.user || "")) || "0", 10);
       if (until && Date.now() < until) return false;
       choose(j.user);
       return true;
@@ -252,6 +373,8 @@
       if (p.querySelector("[data-mice-newcode]")) continue;
       p.appendChild(h("button", { type: "button", "data-mice-newcode": "1",
                                   text: "Make a new recovery code", onclick: newCode }));
+      p.appendChild(h("button", { type: "button", "data-mice-questions": "1",
+                                  text: "Security questions", onclick: function () { setupQuestions(); } }));
     }
   }
 
@@ -268,6 +391,9 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
-  window.micePassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
-                          choose: choose, close: close };
+  window.MICEPassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
+                          questions: setupQuestions, choose: choose, close: close };
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEPassword && !window.micePassword) window.micePassword = window.MICEPassword;

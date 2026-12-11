@@ -13,14 +13,14 @@
 <link rel="stylesheet" href="style.css">
 <!-- The saved theme is set HERE, before the page body is drawn: mice.js sits at the end of this page,
      so Studio painted one frame in the default colours first (found 2026-11-23, frame recording). -->
-<script>try { var _t = localStorage.getItem("mice_theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
+<script>try { var _t = (localStorage.getItem("MICE_theme") || localStorage.getItem("mice_theme")); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
 </head>
 <!-- app: a viewport-and-panel layout, not a centred column. The shared
      big-screen rule in mice.css scales columns on a wall screen and
      deliberately leaves this alone - scaling a 3D canvas and its drag
      maths is a different question, and Studio is used at a desk. -->
 <body class="app">
-<!-- The shared head (A41-4): Mice.TopBar puts "← Hub" first and the technical
+<!-- The shared head (A41-4): MICE.TopBar puts "← Hub" first and the technical
      switch last. ONE name box and ONE Save for the whole page: the timeline
      used to carry a second name box and a second Save (audit 2026-10-14). -->
 <header class="topbar">

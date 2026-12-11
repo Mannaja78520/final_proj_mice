@@ -311,7 +311,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
 </style>
 </head><body>
 
-<!-- The head every page has (A41-6): Mice.TopBar puts "← Hub" first and the
+<!-- The head every page has (A41-6): MICE.TopBar puts "← Hub" first and the
      technical switch last. Help used to keep both inside its sidebar, where a
      phone scrolled them away with the rest of the list. -->
 <header class="topbar">
@@ -747,6 +747,13 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
        once, and a new code is shown right away. After several wrong tries the hub makes you wait, and the wait grows each time.</p>
     <p>No code? On the hub PC open Reset Hub Password in the launchers folder. It puts admin and super_admin back on admin123,
        and it only works on that PC, never over the network. Then log in and choose a new password.</p></div>
+  <div class="f"><h3>Security questions (optional)<span class="tag t-new">new</span></h3>
+    <p>After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them
+       any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security
+       questions instead. When all answers are right you are logged in: set a new password, or keep the old one if you remember it.
+       Then write it down. The hub keeps only scrambled answers on this PC, so it works without internet. Capital letters and
+       spaces do not matter. After several wrong tries the hub makes you wait.</p>
+    <p>Anyone who knows your answers can get in, so choose answers that others cannot guess.</p></div>
   <div class="f"><h3>One login for the hub, Nong Studio and the robots<span class="tag t-new">new</span></h3>
     <p>Log in once, on the hub page or in Nong Studio, and both are logged in. When a robot on WiFi
        asks for its own login, the hub first tries the account you logged in with, then the
@@ -859,7 +866,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f"><h3>Left running for days<span class="tag t-new">new</span></h3>
     <p>MICE starts by itself when Windows starts. If it stops, hangs or uses too much memory, it is brought back within a minute or two, and it restarts once a night. Its log never grows without limit, and old logs are removed when the disk is nearly full. Your own files are never removed.</p>
     <p>For a PC that must come back after a power cut, also set Windows to sign in by itself and set the PC to switch on when the power returns.</p>
-    <p>There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings: it also closes the friends' apps (Photobooth, Reconize, All-Jao), however they were started; icons that older installs made are removed when you run the line again.</p></div>
+    <p>There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings: a list shows what is running and connected; tick what should stop, or press Stop everything. Robots go safe (servos let go, motors off) and the friends' apps close, however they were started; icons that older installs made are removed when you run the line again.</p></div>
   <div class="f"><h3>The friend apps<span class="tag t-new">new</span></h3>
     <p>Reconize and All-Jao are downloaded and set up with their own installers. If one is private on GitHub (All-Jao is), the installer first finishes everything else. Then it looks for a key in this order: an SSH key already in the PC's .ssh folder; a key on a plugged-in USB stick in a folder called mice_keys (your own key, ideally protected with a passphrase, or a read-only key made only for that game; the passphrase is typed once and never logged); one browser window where you sign in to GitHub; and last a new key made for this PC that you paste on GitHub once. No key is ever inside the installer or the download. When nobody is at the screen, or nothing works, that app is skipped with the steps to do it by hand, and its tile stays hidden in the hub until you run the line again. Reconize shows its first admin password only once, so the installer saves it in a file and tells you where.</p>
     <p>Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.</p></div>
@@ -1965,8 +1972,8 @@ function initHelpTopics(groups){
 }
 
 (function(){
-  // OOP MiceHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
-  class MiceHelpNavigator {
+  // OOP MICEHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
+  class MICEHelpNavigator {
     constructor() {
       this.q = document.getElementById("q");
       this.none = document.getElementById("none");
@@ -2080,7 +2087,7 @@ function initHelpTopics(groups){
     }
   }
 
-  window.MiceHelpNavigator = MiceHelpNavigator;
+  window.MICEHelpNavigator = MICEHelpNavigator;
 })();
 
 // Extension Help is documentation. Rebuild a safe fragment from the allowed
@@ -2180,7 +2187,7 @@ class HelpApps {
 
   async language() {
     var saved;
-    try { saved = localStorage.getItem("mice.lang"); } catch (e) {}
+    try { saved = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); } catch (e) {}
     if (!saved) {
       try {
         var response = await fetch("/lang/index.json");
@@ -2244,8 +2251,8 @@ class HelpApps {
 (async function(){
   var groups = await new HelpApps().load();
   initHelpTopics(groups);
-  window.miceHelp = new window.MiceHelpNavigator();
-  window.miceHelp.init();
+  window.MICEHelp = new window.MICEHelpNavigator();
+  window.MICEHelp.init();
 })();
 </script>
 </body></html>

@@ -7,10 +7,10 @@
    Nothing else: the hub lists the folder (/lang/index.json) and this file builds
    the picker from it. A text with no entry stays English, so a half-done
    language never breaks a page. Plain ES2015 on purpose: Chrome 75 (Android TV).
-   The pick is kept in this browser (localStorage "mice.lang"); Thai is the
+   The pick is kept in this browser (localStorage "MICE.lang"); Thai is the
    default; changing it reloads the page, which keeps this file simple. */
 (function () {
-  var KEY = "mice.lang", DEFAULT = "th", SOURCE = "en";
+  var KEY = "MICE.lang", DEFAULT = "th", SOURCE = "en";
   var ATTRS = ["placeholder", "title", "aria-label", "alt"];   // alt: drawn icons and QR codes (2026-11-23)
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var dict = null;
@@ -18,7 +18,7 @@
 
   var fallback = DEFAULT;   // the hub's own default (index.json), until a person picks
   function current() {
-    try { return localStorage.getItem(KEY) || fallback; } catch (e) { return fallback; }
+    try { return (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || fallback; } catch (e) { return fallback; }
   }
   function lookup(text) {
     var t = text.replace(/\s+/g, " ").trim();
@@ -87,12 +87,12 @@
   }
   // The picker goes where the "Show technical details" switch is: every page has it.
   function picker(langs) {
-    if (!langs || langs.length < 2 || document.getElementById("miceLang")) return;
+    if (!langs || langs.length < 2 || document.getElementById("MICELang")) return;
     var corner = document.querySelector("header.topbar .topbar-end");
     var host = corner || document.querySelector(".topbar-adv, header.topbar");
     if (!host) return;
     var sel = document.createElement("select");
-    sel.id = "miceLang";
+    sel.id = "MICELang";
     sel.className = "mini";
     // Natural width: inside a flex or grid header a bare select stretched across
     // the screen (Chrome 75 on the TV VM, 2026-11-21).
@@ -254,7 +254,10 @@
       return orig.apply(window, args);
     };
   });
-  window.MiceLang = {current: current, source: SOURCE, say: say};
+  window.MICELang = {current: current, source: SOURCE, say: say};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICELang && !window.MiceLang) window.MiceLang = window.MICELang;

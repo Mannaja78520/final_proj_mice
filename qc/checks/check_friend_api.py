@@ -333,7 +333,7 @@ class _Mjpeg(BaseHTTPRequestHandler):
     def do_GET(self):                                        # noqa: N802
         _Mjpeg.asked.append(self.path)
         self.send_response(200)
-        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=mice")
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=MICE")
         self.end_headers()
         try:
             for _ in range(40):

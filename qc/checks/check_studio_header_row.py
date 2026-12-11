@@ -15,7 +15,7 @@ SLOW = False
 DRIVER = """
 function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && d.querySelector("header.topbar .topbar-end") && d.getElementById("themePick") && d.getElementById("themePick").children.length > 0; } catch (e) { return false; } }, 25000); }
 async function run(){
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   var f = document.createElement("iframe");
   f.style.cssText = "width:1440px;height:900px";
   document.body.appendChild(f);

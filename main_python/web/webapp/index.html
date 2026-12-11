@@ -68,7 +68,7 @@ var WORDS = {
     "Check that the hub is still running and this screen is on the same network, then press Check again."]
 };
 
-class WebAppPage extends Mice.App {
+class WebAppPage extends MICE.App {
   constructor() {
     super("webapp", {statusId: "stat"});
     var m = location.pathname.match(/^\/app\/([a-z0-9-]+)\//);
@@ -79,7 +79,7 @@ class WebAppPage extends Mice.App {
     var self = this;
     this.$("again").onclick = function () { self.check(true); };
     this.$("anyway").onclick = function () {
-      try { sessionStorage.setItem("mice.webapp.anyway." + self.id, "1"); } catch (e) { /* private mode */ }
+      try { sessionStorage.setItem("MICE.webapp.anyway." + self.id, "1"); } catch (e) { /* private mode */ }
       self.check(false);
     };
     this.$("openBtn").onclick = function () { if (self.url) location.assign(self.url); };
@@ -90,8 +90,8 @@ class WebAppPage extends Mice.App {
   // The address with the hub's language/theme, only where the site reads them.
   withQuery(url, query) {
     var u = new URL(url);
-    var pick = {lang: localStorage.getItem("mice.lang") || "th",
-                theme: localStorage.getItem("mice_theme") || ""};
+    var pick = {lang: (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th",
+                theme: (localStorage.getItem("MICE_theme") || localStorage.getItem("mice_theme")) || ""};
     Object.keys(query || {}).forEach(function (k) {
       if (query[k] && pick[k]) u.searchParams.set(String(query[k]), pick[k]);
     });
@@ -115,7 +115,7 @@ class WebAppPage extends Mice.App {
   }
   tooOld(a) {
     var v = this.chrome(), skip = "";
-    try { skip = sessionStorage.getItem("mice.webapp.anyway." + this.id) || ""; } catch (e) { /* private mode */ }
+    try { skip = sessionStorage.getItem("MICE.webapp.anyway." + this.id) || ""; } catch (e) { /* private mode */ }
     return !skip && v > 0 && a.min_chrome > 0 && v < a.min_chrome;
   }
   say(kind, tech) {
@@ -151,7 +151,7 @@ class WebAppPage extends Mice.App {
   }
   async check(fresh) {
     if (!this.loaded) this.status.loading("checking…");
-    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(this.id) + (fresh ? "&fresh=1" : ""),
+    var ans = await MICE.Api.get("/api/web-apps/check?id=" + encodeURIComponent(this.id) + (fresh ? "&fresh=1" : ""),
                                  {timeout: 15000});
     var a = ans.data || {};
     if (a.name) {

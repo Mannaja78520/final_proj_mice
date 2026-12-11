@@ -10,7 +10,7 @@ globalThis.document = {hidden:false,body:el('body'),querySelector:()=>null,query
   getElementById:id=>els[id]??(els[id]=el(id)),createElement:el,createTextNode:el,addEventListener(){}};
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{enumerateDevices:async()=>[]}}});
 globalThis.window=globalThis;
-globalThis.miceLogin={mount(){}};
+globalThis.MICELogin={mount(){}};
 globalThis.fetch=async()=>({ok:true,json:async()=>({ok:true,config:{tts:{},stt:{},llm:{}},faqs:[],parts:{},modules:[],sequences:[]})});
 eval(js);
 const app=globalThis.voiceApp;

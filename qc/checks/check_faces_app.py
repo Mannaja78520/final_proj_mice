@@ -77,7 +77,7 @@ def run(t):
     # The same head as every other app page (user 2026-09-17: *why UI it not
     # the same as other? make it like other*).
     # Since A41-2 that head is ONE shared part, not a copy per page:
-    # <header class="topbar"> filled by Mice.TopBar (check_page_frame).
+    # <header class="topbar"> filled by MICE.TopBar (check_page_frame).
     t.ok('<header class="topbar">' in body and 'src="/mice-ui.js"' in body,
          "and the same head as the other app pages: Hub button, title, switch",
          "the page had its own h1 and a text link back to the hub")
@@ -89,9 +89,9 @@ def run(t):
     # The FETCH, not the words. Asserting on "/api/partners" alone passed with
     # the fetch replaced by a hardcoded object, because the phrase still sat in
     # this page's own comment - caught by sabotage, 2026-09-10.
-    # Since A41-2 the asking is Mice.Partner's (shared/web/mice-ui.js), so
+    # Since A41-2 the asking is MICE.Partner's (shared/web/mice-ui.js), so
     # the page must build one for Reconize and the class must really fetch.
-    t.contains(body, 'new Mice.Partner(PARTNER',
+    t.contains(body, 'new MICE.Partner(PARTNER',
                "the page asks the hub where Reconize lives")
     ui = (F.CODE / "shared/web/mice-ui.js").read_text(encoding="utf-8")
     t.contains(ui, 'Api.get("/api/partners")',

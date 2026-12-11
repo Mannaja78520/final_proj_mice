@@ -1110,7 +1110,7 @@ void WebPortal::setupRoutes() {
         Stream* st = new Stream();
         st->cam = cam;
         AsyncWebServerResponse* res = req->beginChunkedResponse(
-            "multipart/x-mixed-replace; boundary=mice",
+            "multipart/x-mixed-replace; boundary=MICE",
             [this, st](uint8_t* buf, size_t maxLen, size_t) -> size_t {
                 if (!st->fb) {                       // start the next part
                     st->fb = st->cam->take();

@@ -88,7 +88,7 @@ function vidSetSrc(url, src) {
 // A link: the hub fetches it onto this PC and says how far it has got.
 async function vidFetch() {
   if (vidLinkBusy) {                      // the button is Stop while it fetches
-    if (vidFetchId) await Mice.Api.post("/api/video/fetch", { cancel: vidFetchId });
+    if (vidFetchId) await MICE.Api.post("/api/video/fetch", { cancel: vidFetchId });
     return;
   }
   const url = $("vidLink").value.trim();
@@ -102,7 +102,7 @@ async function vidFetch() {
   $("vidTech").textContent = "";
   try {
     vidSay("Asking this PC to fetch the video…");
-    let a = await Mice.Api.post("/api/video/fetch", { url });
+    let a = await MICE.Api.post("/api/video/fetch", { url });
     if (!a.ok) {
       vidLanOffer(a.data && a.data.lanHost);
       vidSay(a.needLogin ? VID_LOGIN : "The link could not be fetched: " + a.says, true);
@@ -115,7 +115,7 @@ async function vidFetch() {
       vidSay("Fetching the video onto this PC" + (st.how ? " (" + st.how + ")" : "")
              + ": " + (st.pct || 0) + "%" + (st.title ? " · " + st.title : ""));
       await new Promise(r => setTimeout(r, 700));
-      a = await Mice.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
+      a = await MICE.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
       if (!a.ok) { vidSay(a.says, true); return; }
       st = a.data;
     }
@@ -146,7 +146,7 @@ function vidPlayBoth() {
     if (mapped.rate < 0.0625) { vidCheckedPlayback.start(v, mapped.ms); return; }
     v.playbackRate = Math.min(4, mapped.rate);
   }
-  v.play().catch(e => vidSay("The video would not play: " + Mice.Words.plain(e).says, true));
+  v.play().catch(e => vidSay("The video would not play: " + MICE.Words.plain(e).says, true));
 }
 // Every frame while the page is open: the robot takes the made moves' pose at
 // the video's moment and the skeleton its frame, whether the video plays or
@@ -219,7 +219,7 @@ async function vidSound() {
     }
     vidSay("Taking the sound out of the video…");
     const from = (+$("vidFrom").value || 0) + (vidMade ? vidMade.start / 1000 : 0);
-    const a = await Mice.Api.post("/api/video/sound",
+    const a = await MICE.Api.post("/api/video/sound",
                                   { id: vidSrc.id, from, to: +$("vidTo").value || 0 });
     if (!a.ok) { vidSay(a.needLogin ? VID_LOGIN : a.says, true); return; }
     const r = await fetch("/api/video/file?kind=sound&id=" + encodeURIComponent(vidSrc.id));
@@ -296,7 +296,7 @@ function vidLanOffer(host) {
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
 async function vidLanChange(body) {
-  const a = await Mice.Api.post("/api/video/lan", body);
+  const a = await MICE.Api.post("/api/video/lan", body);
   if (!a.ok) { vidSay(a.needLogin ? VID_LOGIN : a.says, true); return false; }
   vidLanDraw(a.data.hosts || [], a.data.fixed || []);
   return true;
@@ -315,7 +315,7 @@ async function vidLanAddNow() {
   if (await vidLanChange({ add: box.value.trim() })) { box.value = ""; vidSay("Allowed. Videos from that device can now be fetched."); }
 }
 async function vidLanLoad() {
-  const a = await Mice.Api.get("/api/video/lan");
+  const a = await MICE.Api.get("/api/video/lan");
   if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
