@@ -5,11 +5,11 @@ Owner: gemini
 Tier: hard
 Queue: auto
 Conversation: auto-202612111144
-Lease-until: 2026-12-11 19:29 +0700
+Lease-until: 2026-12-11 20:04 +0700
 Status: doing
-Updated: 2026-12-11 18:44 +0700
+Updated: 2026-12-11 19:19 +0700
 Branch: claude/rl-songs3-1211
-Last commit: -
+Last commit: 0cd895f5
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-11: "ส่งงานให้ gpt ทำด้วยสิ". Tra
 - Private outputs: MAIN/.local/rl_songs3_1211/ only
 
 ## Doing now
-Running RL round 1 (10 PPO rounds, servo_5mm, reach 95%/2deg, lift 0.3, smooth 0.5) for clip 1 (`9xOEOfDo7NA` / `blood_entaneer_center_candidate_30fps`) using existing 30fps pose references in `MAIN/.local/rl_playlist_1030/references/`, under `MAIN/.local/perf/BENCH_LOCK`.
+Running RL round 1 (10 PPO rounds, servo_5mm, reach 95%/2deg, lift 0.3, smooth 0.5) for clip 2 (`hgB_vo7PEdw` / `cheer_rao_ma_cheer_center_candidate_30fps`) under `MAIN/.local/perf/BENCH_LOCK`.
 
 ## File status
 Baseline: origin/main
@@ -41,6 +41,7 @@ Baseline: origin/main
 
 ## Done
 - Step 1: Verified pose data and `load_dance()` for all 3 clips; checked `BENCH_LOCK` and GPU.
+- Clip 1 r1 (`9xOEOfDo7NA` / `blood_entaneer_center_candidate_30fps`, 10 PPO rounds, 1735.1 s wall): `planner_music` 43.41 deg (raw 45.65, lift follow 22%) -> `rl` 13.24 deg (raw 18.45, liftCorr 0.973, lift follow 94%, jerk 26914, gap 15.7 mm, Studio 0), `hybrid` 11.90 deg (raw 17.11, lift follow 94%, jerk 27368, gap 15.7 mm, Studio 0), `rl_smooth` 13.91 deg, `hybrid_smooth` 12.58 deg. Board `be*` from `hybrid` (407 keys, 14 files/cap, largest 4359 B): `check_pass.py` 0 frames < 5 mm and 0 Studio flags on `be120_`/`be240_`/`be000_`.
 
 ## Next
 1. Check each clip has pose data usable by tools/rl_compare. If it needs downloading source video, do not download: set Status blocked and say why.
