@@ -3076,3 +3076,10 @@ After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.
 - Setup: laptop, `claude -p /usage --output-format json --no-session-persistence`, one run.
 - Raw: 0 input / 0 output / 0 cache tokens, total_cost_usd 0, 660 ms; 5h 39% used, week 72% used (same minute the desktop app showed 71%).
 - Verdict: usable as the quota source. Fakes cover parsing; the live read was run by hand once for the new reader (5h 39% used, week 72%).
+
+## 2026-12-11 AI Watch dispatch to three real AIs (task ai-watch-completion-1211)
+
+- Setup: laptop, throwaway git repos with a bare origin, one task each, all three started at once through `LeaseDispatcher._dispatch_task`, tier simple. Task: write one file, mark Status: done, commit, push.
+- Before the fix: Claude did not start (`FileNotFoundError`: `claude.exe` is in `~/.local/bin`, not on PATH); Codex and Gemini ran. The old `gemini` CLI used by limit hand-over exited 41 (no login).
+- After the fix: Claude 22 s, Codex 32 s, Gemini 33 s; result on origin and Status done for all three (n = 1 each).
+- Verdict: parallel start and follow-to-done work for a trivial task. Not measured: a long task, a real usage limit, a real stall.

@@ -82,6 +82,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
   - *Method:* run the tests on the previous image, pinned.
   - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
+- AI Watch keeps a sent task until it is done and takes over from an AI that hit its limit — `tools`
+  - *Problem:* Claude jobs never started (CLI not on PATH), a job that only answered and exited was never sent again, no AI was stopped before its limit.
+  - *Method:* the watcher follows every sent task until Status: done, resends or hands over, and waits for a limit reset by itself.
+  - *By:* 2026-12-11 14:27 claude - AI Watch keeps a sent task until it is done and takes over from an AI that hit its limit
 - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff — `tools`
   - *Problem:* AI Watch missed Claude's "5-hour limit" wording, pinger failed with WinError 2 on ~/.local/bin and .cmd shims, and Gemini dispatch conflicted with effort=low when given an explicit work model.
   - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Claude work model to sonnet and Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
