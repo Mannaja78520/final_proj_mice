@@ -1,11 +1,11 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner:
+Owner: gemini
 Queue-reason: Session .git read-only: task branch, WIP commit and push unavailable; no source changes.
-Conversation: codex dispatch
-Lease-until:
-Status: blocked
-Updated: 2026-12-12 04:12 +0700
+Conversation: auto-202612112132
+Lease-until: 2026-12-12 05:17 +0700
+Status: doing
+Updated: 2026-12-12 04:32 +0700
 Branch: claude/mice-ids-1210
 Last commit: 59d0bc5b
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
