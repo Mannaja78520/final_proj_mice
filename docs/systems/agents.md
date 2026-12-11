@@ -80,6 +80,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/arch-ai-speed-1121.md`
 - `handoff/tasks/batch-qc-1202.md`
 - `handoff/tasks/cheer-rig-1026.md`
+- `handoff/tasks/claude-reserve-1211.md`
 - `handoff/tasks/code-map-1210.md`
 - `handoff/tasks/come-4view-1119.md`
 - `handoff/tasks/come-dual-arm-1119.md`

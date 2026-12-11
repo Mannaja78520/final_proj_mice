@@ -65,6 +65,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
   - *Numbers:* not measured yet.
   - *By:* 2026-12-11 00:22 claude - Easy GPT jobs now use the cheaper luna model
+- Claude is kept for decision and review work; other AIs take the rest — `agents`
+  - *Problem:* Claude weekly quota was at 86% while Codex and Gemini could take the work.
+  - *By:* 2026-12-11 18:33 claude - Claude is kept for decision and review work; other AIs take the rest
 - Recorded the test time after the CI change — `qc`
   - *By:* 2026-12-11 01:30 claude - Recorded the test time after the CI change
 - The program writes task-file headers and the file table; short board — `tools`
