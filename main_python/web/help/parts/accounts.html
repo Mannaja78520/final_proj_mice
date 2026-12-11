@@ -23,8 +23,7 @@
   <div class="f"><h3>Reset every password<span class="tag t-new">new</span></h3>
     <p>Reset All Passwords in the launchers folder does the same for the hub and for the partner apps installed on that PC. Stop the photo booth first. Accounts you added keep their own passwords. Reconize gets a new random password that is shown once, so write it down. Every reset is noted on that PC: who, which computer and when, never the password.</p>
     <p>A robot forgot its password? Plug its USB cable into the PC, close the hub, and run the command below with the robot's port. Its two main accounts and its own WiFi go back to the factory passwords. This cannot be done over WiFi. Change the password right after.</p>
-    <pre>python tools/reset_passwords.py --board COM5</pre>
-    <p>The robot takes the order <code>FACTORY LOGIN</code> on its USB cable only.</p></div>
+    <pre>python tools/reset_passwords.py --board COM5   # sends FACTORY LOGIN over USB</pre></div>
   <div class="f"><h3>Security questions (optional)<span class="tag t-new">new</span></h3>
     <p>After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them
        any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security
