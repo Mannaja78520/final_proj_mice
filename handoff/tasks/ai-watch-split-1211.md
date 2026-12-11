@@ -1,9 +1,9 @@
 # AI Watch: split long work, burn-rate hand-off, fast restart
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: claude
+Conversation: projthread
+Lease-until: 2026-12-11 15:36 +0700
 Status: doing
 Updated: 2026-12-11 14:51 +0700
 Branch: claude/ai-watch-split-1211
