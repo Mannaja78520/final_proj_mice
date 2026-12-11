@@ -109,6 +109,18 @@ def claim(text, agent, now, conversation="", minutes=LEASE_MIN):
     return text
 
 
+def idle_renews(state, head):
+    """How many renewals in a row saw the same branch head; `state` is a small local file (never committed)."""
+    try:
+        last, count = state.read_text(encoding="utf-8").split()
+    except (OSError, ValueError):
+        last, count = "", "0"
+    count = int(count) + 1 if head == last else 0
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text("%s %d" % (head, count), encoding="utf-8")
+    return count
+
+
 def release(text, now, done=False):
     text = set_field(text, "Owner", "")
     text = set_field(text, "Lease-until", "")
