@@ -1,11 +1,11 @@
 # ai_watch owns completion: progress check, resend, near-limit handoff, resume
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude:ai-watch-completion
+Owner:
 Conversation: claude-thread-completion
-Lease-until: 2026-12-11 15:04 +0700
-Status: doing
-Updated: 2026-12-11 14:36 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 14:42 +0700
 Branch: claude/ai-watch-completion-1211
 Last commit: 1c980b2d
 Plan: -
