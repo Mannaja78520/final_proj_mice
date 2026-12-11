@@ -1,9 +1,9 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
 Owner: gemini
-Queue-reason: Session .git read-only: required task branch, WIP commit and push unavailable; no source changes.
+Queue-reason: resend
 Queue: auto
-Conversation: 900ed01c-11c6-4ee0-a606-1dc5ccc1ca1f
+Conversation: auto-202612112135
 Lease-until: 2026-12-12 05:20 +0700
 Status: doing
 Updated: 2026-12-12 04:35 +0700
