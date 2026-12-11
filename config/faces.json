@@ -37,14 +37,14 @@
   // HOW THE HUB READS THIS PC'S WEBCAM (main_python/cam_relay.py PcCamRelay).
   // ffmpeg, because the hub is plain Python and ffmpeg is on the PC (winget,
   // 9.0.2, checked 2026-10-15). dshow is Windows; another OS swaps these two
-  // lines. 640 wide at 10 a second: enough to know a face, light on the CPU.
+  // lines. Keep full camera resolution; consumers can resize their own preview.
   "pcCamera": {
     "run": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
             "{mode_args}",
-            "-i", "video={device}", "-vf", "scale=640:-2,fps=10",
-            "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-"],
+            "-i", "video={device}", "-vf", "fps=10",
+            "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"],
     "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
-    "profileJob": "preview",
+    "profileJob": "shared_capture",
     // Opt-in high-res / ROI face stream from the SAME single ffmpeg process
     // (default false = behaviour unchanged). Set enabled=true to capture at
     // profileJob (realtime_face) and emit preview on stdout + face stream on
