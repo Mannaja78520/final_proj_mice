@@ -350,7 +350,7 @@ class LeaseDispatcher:
         if task.live(now) and not empty and not self._can_reassign_live(task, owner_agent, now):
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
-                      if self._is_ready(c, now, self._quotas)]
+                      if self._is_ready(c, now, self._quotas) and self.registry.takes(c, task.f.get("Role"))]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -456,11 +456,12 @@ class LeaseDispatcher:
             if not path:
                 continue
             owner_agent = self.registry.resolve(task.owner)
-            if owner_agent and self.pinger.is_available(owner_agent, now):
+            role = task.f.get("Role")
+            if owner_agent and self.registry.takes(owner_agent, role) and self.pinger.is_available(owner_agent, now):
                 target = owner_agent
             else:
                 cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self.pinger.is_available(c, now)]
+                         if self.pinger.is_available(c, now) and self.registry.takes(c, role)]
                 if not cands:
                     continue
                 target = cands[0]
@@ -616,7 +617,7 @@ class LeaseDispatcher:
             tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
-            free = [a for a in order if self._is_ready(a, now, quotas)
+            free = [a for a in order if self.registry.takes(a, task.f.get("Role")) and self._is_ready(a, now, quotas)
                     and counts.get(a, 0) < self.registry.max_parallel(a)]
             if not free:
                 continue

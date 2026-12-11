@@ -3210,6 +3210,13 @@ Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not me
 Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
 Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
 
+## 2026-12-11 Lab: real nong #67 read-only check before motion (task lab-day-1211)
+
+- Setup: laptop hotspot `manny`, nong 192.168.137.75, fw 1.0.0, 15:10 +0700, no motion command sent. Raw (local): `.local/lab_1211/readonly_start.txt`.
+- Numbers: ping 20/20, 6-173 ms (average 35); RSSI -35 to -38 dBm; heap 151216 / min 140104; loop avg 2003 us, max 31176 us (23 s window right after power-on); speed_dps 120, music_dps 0.
+- Discrepancy: board reports `PACE NORMAL cap=190 deg/s` (safe_dps 190). The firmware default `NONG_SAFE_DPS` and the lab-day text say 60. Cause not confirmed (a saved `CFG safe_dps` on the board is likely). Setting not changed.
+- Verdict: board reachable and idle at neutral pose. Tests set their own move time and start far below 190 deg/s.
+
 ## 2026-12-11 One copy of the rules per session (claude sonnet, PC, replica tree)
 Setup: temp folder with parent/, parent/mice_system/, a worktree under it; one `claude -p` run each that reads one file (2 turns), input tokens as reported. old = parent CLAUDE.md imports AGENTS.md, no exclude. new = parent CLAUDE.md has the 6 hard rules + imports mice_system/CLAUDE.md, `claudeMdExcludes` drops worktree copies.
 Parent-folder session: 36994 -> 29561 (-20%). Worktree session: 45146 -> 29526 (-35%). Both new runs answered the CHECKLIST rule and the experiment-data rule; the old worktree run did not know the CHECKLIST rule.
@@ -3278,3 +3285,56 @@ Rate-limited retime at the firmware cosine cap (`NongMath.safeDuration`). Song a
 - Without shrinking, the same file takes (model) 383.8 s at 60, 285.3 at 90, 238.5 at 120, 189.9 at 190.
 - Proposed: ramp 60, 90, 120 deg/s, section by section, stop at any anomaly; 120 the highest for now (waist speed at higher caps was never tested: on 2026-10-28 the waist sat on its limit).
 - Caveat: waist follows the team's 07/11 performance, which turns mirrored against the YouTube clip (user accepts). Arms are still from the front camera only.
+
+### 2026-12-11 first motion checks (nong #67, real robot)
+
+Each of the 10 joints moved +10 and -10 deg from neutral and back: all replied OK and returned (commanded angles, heap_min 72496). Sequence `bench-check` ran OK in about 4 s.
+
+### 2026-12-11 watchdog cause confirmed by a no-motion scan test (nong #67)
+
+Setup: a new file (only `- wait: 10` plus comment padding) at position 126 of `/moves`, sent with MOVE; no servo motion; board not rebooted (boots stayed 2).
+
+| file size | MOVE reply s | loop lock_max s |
+| --- | --- | --- |
+| 2 KB | 0.50 | 0.41 |
+| 8 KB | 1.54-2.26 | 1.45-1.48 |
+| 16 KB | 2.93-5.06 | 2.86 |
+
+Verdict: CONFIRMED. About 180 ms per KB at that position, so a 30 KB file needs about 5.4 s and passes the 5 s task watchdog. Workaround used: 15 chained files of about 2 KB in `/data`. Permanent firmware fix not made.
+
+### 2026-12-11 four-view dance played at six pace caps (nong #67, real robot)
+
+Setup: 447 poses, 15 chained files in `/data`, `pace: music N` and `speed: 38` in every file; waist from the four-view fusion, arms from the single front view; no audio played with the robot. Planned 159.4 s, song 168.3 s. Raw (local, not git): `.local/lab_1211/play_d4_<cap>.txt`, `small_moves.jsonl`.
+
+| cap deg/s | wall s | files seen | lock_max us | loop_max us | heap_min | boots | travel kept (model) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 162.3 | 15 | 138310 | 140039 | 68508 | 2 | 57.8% |
+| 90 | 162.8 | 15 | 138681 | 141079 | 68472 | 2 | 70.1% |
+| 120 | 162.2 | 15 | 139946 | 142073 | 68472 | 2 | 78.1% |
+| 150 | 162.4 | 15 | 138415 | 140039 | 54880 | 2 | 84.4% |
+| 190 | 161.8 | 15 | 140232 | 143069 | 54880 | 2 | 90.9% |
+| 270 | 176.2 | 15 | 140056 | 142039 | 54880 | 2 | 96.9% (mean diff 0.8, p95 4.6, max 48 deg) |
+
+Verdict: all six runs ended with no reboot. Collision, noise and look were not observed by the AI; waiting for the person's report. 190 is the highest tested cap that ends inside the song; 270 ends 7.9 s after it (cause of the longer time not measured). Chaining adds about 3 s over the planned time.
+
+### 2026-12-11 four-view dance at 190 deg/s with music, gap taken out (nong #67, real robot)
+
+Setup: 15 chained files, 150 ms taken from the longest move of each later file (2.1 s total); music `come_and_cheer.mp3` (158.42 s) from the laptop, started 0.75 s after MOVE. Planned 159.4 s. Raw (local): `.local/lab_1211/play_d4_190_song.txt`.
+
+Result: wall 160.3 s (161.8 s without the correction), 15/15 files, boots 2 to 2, lock_max_us 138859, loop_max_us 141039, heap_min 54880. Verdict: no reboot; about 1 s over plan. Sound/motion match was not measured and not yet confirmed by a person.
+
+End pose (user order): every later set ends with a 3.0 s move to standing neutral. Studio collision check of the straight path from the end pose [75.1,127.8,85.2,70.7,80.5,53.6,99.8,67.7,94,91.5]: 0 hits in 401 steps at 10 mm clearance (stricter than the 5 mm rule). Model only; not yet played on the robot.
+
+### 2026-12-11 songs and dances on the robot SD (nong #67, old firmware 1.0.0)
+
+Setup: HTTP upload/download over the hotspot; no arm motion in this block. Scripts and log (local): `.local/lab_1211/upload_sd.py`, `trim_sd.py`, `end_sets.py`, `upload_sd.txt`.
+
+| test | raw result | verdict |
+|---|---|---|
+| `/api/files?dir=/moves` with about 435 files | board rebooted twice (boots 2 to 4, reset=WATCHDOG) | never list a folder this big; 235 just-uploaded copies deleted (originals on PC), about 200 files remain |
+| upload `en.mp3` (3035783 bytes) | replied OK, SD held 2294784 bytes; second upload matched | always compare the size after upload |
+| `PLAY test_tone.wav`, `PLAY come_and_cheer.mp3` for 12 s | OK, status `playing:true` | robot speaker path works; hearing it not confirmed by a person |
+
+Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending with a 3.0 s move to neutral (collision steps to neutral: 0 of 401 for all five); `/data/D4_00.yaml` now cues `come_and_cheer.mp3` on the robot.
+
+`LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
