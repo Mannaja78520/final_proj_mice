@@ -3063,6 +3063,11 @@ Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a he
 
 After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.
 
+## 2026-12-11 Full access mark reaches the commands of all three AIs
+
+Setup: Prasan app `Chat.send`, real CLIs (Claude haiku, Codex default, agy default), cwd a MICE worktree; each AI ran `git_guard.full_access()` once with Full access and once without.
+Raw: claude True / False, codex True / False, gemini True / False.
+Verdict: the named Windows job is inherited by the tools' shell commands; sessions without Full access are not marked. Not tested: the installed Gemini hook itself with the new code (it updates only after merge). No paper comparison.
 ## 2026-12-11 RL for three untrained songs (lab videos; claude, PC)
 Task `rl-songs-1211`, branch `claude/rl-songs-1211`. Simulation only: nothing was run on the real robot. Songs: Entaneer the First, La Phu Phing, Mor Chor Ramluek (never trained before). come_and_cheer and witsawa were not retrained.
 

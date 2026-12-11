@@ -6,7 +6,8 @@ Played on a real throwaway repo and its bare remote with real `git push`:
  * a push to main is refused, also as HEAD:main from a detached worktree (how it happened);
  * a branch with code and no entry is refused, the same branch with an entry goes through;
  * a WIP checkpoint and a records-only branch go through; deleting a branch goes through;
- * installing twice is fine, and somebody else's hook is never replaced.
+ * installing twice is fine, and somebody else's hook is never replaced;
+ * a push to main from a Full access turn of the desk app goes through (user order 2026-12-11).
 """
 import json
 import re
@@ -39,6 +40,29 @@ def _commit(repo, title, **files):
     _git(repo, "commit", "-qm", title)
 
 
+def _in_full_job(job_name, argv, cwd=None, data=b""):
+    """Run argv the way the desk app runs a Full access turn: a child waits, is put in the named job, then starts it."""
+    import ctypes
+    k = ctypes.WinDLL("kernel32")
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    k.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    k.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    wait = ("import subprocess,sys; d=sys.stdin.buffer.read(); "
+            "r=subprocess.run(sys.argv[1:], input=d, capture_output=True); "
+            "sys.stdout.buffer.write(r.stdout); sys.stderr.buffer.write(r.stderr); sys.exit(r.returncode)")
+    job = k.CreateJobObjectW(None, job_name)
+    try:
+        child = subprocess.Popen([sys.executable, "-c", wait, *argv], cwd=cwd, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if not k.AssignProcessToJobObject(job, int(child._handle)):
+            raise AssertionError("could not put the child in the job")
+        out, err = child.communicate(data, timeout=60)
+        return child.returncode, out, err.decode("utf-8", "replace")
+    finally:
+        k.CloseHandle(job)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import git_guard as G
@@ -68,6 +92,11 @@ def run(t):
         t.ok(not good and "pull request" in err, "HEAD:main from a detached worktree is refused, with what to do", err)
         t.eq(_git(repo, "ls-remote", "origin", "main").stdout.split()[0], _git(repo, "rev-parse", "main").stdout.strip(),
              "main on the remote did not move")
+        if sys.platform == "win32":
+            before = _git(repo, "ls-remote", "origin", "main").stdout.split()[0]
+            code, _out, err = _in_full_job(G.FULL_JOB, ["git", "push", "-q", "origin", "HEAD:main"], cwd=wt)
+            t.ok(code == 0 and "Full access" in err, "a Full access turn of the desk app may push main", err)
+            _git(wt, "push", "-q", "--no-verify", "-f", "origin", before + ":refs/heads/main")   # put the test remote back
         good, err = push(wt, "HEAD:refs/heads/ai/with-entry")
         t.ok(good, "the same commit goes to a branch: it has its entry", err)
 

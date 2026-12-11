@@ -76,6 +76,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 15:13 claude - AI sessions read one copy of the rules, review only what they are sure of, and do not end with unpushed work
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- A Full access turn of the owner's desk app is not stopped by the AI guards — `tooling`
+  - *Problem:* the user wants a Full access turn of their own desk app to be full, also in MICE; the Gemini guard and the git push guard stopped it.
+  - *Method:* the app runs such a turn in a named Windows job; both guards check for that job and stand aside there only. Friends' repos, the QC lock and removing guards stay refused.
+  - *Numbers:* real turns of Claude, Codex and Gemini: marked in Full access 3 of 3, not marked otherwise 3 of 3.
+  - *By:* 2026-12-11 03:20 claude - guards stand aside for a Full access turn of the desk app
 - Firmware C++ names and the camera stream boundary use MICE — `firmware`
   - *Problem:* firmware used namespace mice/micesim and the camera stream said boundary=mice.
   - *Method:* renamed to MICE/MICEsim/MICESim.*; every stream reader (ours and Reconize) cuts frames by Content-Length or JPEG markers, so the boundary text is free (check_mice_ids). OTA upload boundaries kept as they are, so flashed boards never meet a new form.
