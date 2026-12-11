@@ -58,7 +58,8 @@ def run(t):
 
     for pid in ("photobooth", "photobooth-apoe"):
         booth = partners[pid]
-        t.eq(urlsplit(booth["open"]).path, "/booth", f"{pid} opens at the start of the photo flow")
+        t.eq(urlsplit(booth["open"]).path, "/", f"{pid} opens the home page from the Hub")
+        t.eq(booth["guestPath"], "/booth", f"{pid} skips the home page for guests")
         t.eq(urlsplit(booth["screen"]).path, "/tv", f"{pid} keeps LAN pairing on the TV listener")
 
     for pid, p in sorted(partners.items()):

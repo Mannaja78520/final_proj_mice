@@ -122,8 +122,8 @@ class Watcher:
         now = now or self.now()
         if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
             return True
-        if self.dispatcher and self.dispatcher.running_jobs():
-            return True
+        if self.dispatcher and (self.state.get("auto_jobs") or any(self.dispatcher.completion.inbox().glob("*.json"))):
+            return True              # a job stays ours until its task is done, even while every AI is limited
         if self.dispatcher:
             entries = self.dispatcher.discover_tasks(now)
         else:
@@ -273,8 +273,9 @@ class Watcher:
         return t.astimezone().strftime("%Y-%m-%d %H:%M") if t else "unknown"
 
     def _job(self, kind, provider, cmd, cwd, session, prompt, due):
-        fill = {"cwd": cwd or self.repo_root, "session": session, "prompt": prompt}
-        fmt = lambda s: re.sub(r"\{(cwd|session|prompt)\}", lambda m: fill[m.group(1)], s)
+        fill = {"cwd": cwd or self.repo_root, "session": session, "prompt": prompt,
+                "tools": str(Path(__file__).resolve().parent.parent)}
+        fmt = lambda s: re.sub(r"\{(cwd|session|prompt|tools)\}", lambda m: fill[m.group(1)], s)
         return {"id": "%s-%s" % (self.now().astimezone().strftime("%m%d%H%M"), uuid.uuid4().hex[:4]),
                 "kind": kind, "provider": provider, "status": "pending",
                 "due": _iso(due), "due_local": self._local(due), "session": session,

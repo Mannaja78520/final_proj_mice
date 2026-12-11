@@ -66,7 +66,10 @@ class Door:
         self._opener = urllib.request.build_opener(_Stay)
 
     def target(self, which):
-        url = self.entry.get(which) if which in ("open", "admin") else ""
+        url = self.entry.get("open" if which == "guest" else which) if which in ("open", "guest", "admin") else ""
+        guest_path = self.entry.get("guestPath") if which == "guest" else None
+        if url and guest_path:
+            url = urllib.parse.urljoin(url, guest_path)
         if not url:
             raise EnterError("This app has no such page.", str(which))
         return url

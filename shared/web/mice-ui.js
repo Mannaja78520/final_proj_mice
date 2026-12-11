@@ -562,7 +562,7 @@
                                "&to=" + encodeURIComponent(which || "open"));
       const got = a.data || {};
       if (a.ok && got.open) { this.home = got.home || ""; return got.open; }
-      if (got.only_here && got.screen && (!which || which === "open")) return here(got.screen);
+      if (got.only_here && got.screen && (!which || which === "open" || which === "guest")) return here(got.screen);
       if (got.only_here)
         throw [this.name + " opens on the PC that has its camera. Use that PC's screen."];
       throw [a.says || this.name + " could not be opened.", a.tech];
@@ -618,7 +618,7 @@
       const p = this.partner;
       Stage.say("Getting it ready. This can take a minute the first time.");
       try {
-        const url = await p.door("open", await p.ensure());
+        const url = await p.door("guest", await p.ensure());
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
