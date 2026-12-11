@@ -3351,3 +3351,13 @@ Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.tx
 No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+### 2026-12-11 shoulder hex screw clearance and bearing fit (CAD only, SolidWorks)
+
+Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Shoulder_Robot\nong_assembly_one_piece_M4_shoulder_A1201.SLDASM` (`nong_shoulder_assembly_head_A1201`), read-only via `win32com` (`SldWorks.Application`), face tessellation + `Transform2` ray checks in current pose (CAD only, never tried on real parts).
+
+| fastener | raw measurement (mm) | verdict |
+|---|---|---|
+| M3x25 `socket head cap screw_am-9` (shoulder upright) | straight axis clear >= 180; 2.5 mm L-key (long arm 56-80, short 18-20, assumed) turns 360 deg, height needed up to ~80 (long arm down) or ~20 (short arm down); thread engagement ~4, no heatfit insert modelled; mirror hole at head-frame x=+39 has no screw | fits L-key from above; add M3 shim washer 3x4x0.5 (head dia 5.5 touches 673ZZ outer ring OD 6, inner ring ~3.8 approx) |
+| 6x tilted M3x16 (`am-1`..`am-6` into head part) | head clearance above seated head 12.5-17.8; straight insertion needs ~16 back-off; tool path blocked by `nong_body_middle_bar_v2` (~31-36) and `body_bearing_holder` (~43) | 4 of 6 do not fit straight (use M3x12 or cavity >= 17 mm); tighten before attaching middle bar and bearing holder |
+
