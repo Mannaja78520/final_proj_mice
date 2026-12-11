@@ -34,7 +34,14 @@ def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     if chosen_tier not in tiers:
         raise ValueError(f"Unknown gemini tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
-    return (model or spec["model"]), (effort or spec["effort"])
+    resolved_model = model or spec["model"]
+    resolved_effort = effort
+    if not resolved_effort and model:
+        for suffix in ("low", "medium", "high"):
+            if model.endswith("-" + suffix):
+                resolved_effort = suffix
+                break
+    return resolved_model, (resolved_effort or spec["effort"])
 
 
 def main():
@@ -51,7 +58,7 @@ def main():
     out, err = open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")
     cmd = ["agy", "--dangerously-skip-permissions", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort, "-p",
            RULES + a.prompt.replace('"', "'")]
-    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True).returncode)
+    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)
 
 
 if __name__ == "__main__":

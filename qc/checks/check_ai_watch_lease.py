@@ -21,6 +21,8 @@ reached Popen:
 """
 import datetime as dt
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -350,6 +352,187 @@ def _check_unclear_and_done(t, reg, ResetClock):
         t.ok("DONE | fakedone" in board_after, "board shows DONE once commit is on origin", board_after)
 
 
+def _git(cwd, *args):
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    return p.stdout.strip()
+
+
+def _check_safe_start(t, reg, ResetClock):
+    """Merged branch/PR is done, newest copy across branches wins, unsure skips, first watcher start only records."""
+    import handoff_lease as L
+    import handoff_live as HL
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.watcher import Watcher
+
+    tmp = Path(tempfile.mkdtemp(prefix="qc_watch_safe_start_"))
+    origin = tmp / "origin.git"
+    repo = tmp / "repo"
+    wt_stale = tmp / "wt_stale"
+    try:
+        now = dt.datetime.now(BKK).replace(second=0, microsecond=0)
+        lapsed = L.stamp(now - dt.timedelta(hours=1))
+        upd_old = L.stamp(now - dt.timedelta(minutes=30))
+        upd_new = L.stamp(now - dt.timedelta(minutes=2))
+        live_lease = L.stamp(now + dt.timedelta(minutes=40))
+
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        _git(repo, "config", "user.email", "qc@example.com")
+        _git(repo, "config", "user.name", "QC")
+        _git(repo, "checkout", "-b", "main")
+        (repo / "handoff" / "tasks").mkdir(parents=True)
+        (repo / "handoff" / "tasks" / "deleted-on-main.md").write_text(
+            _task_text(owner="codex:1", lease=lapsed, updated=upd_old, branch="claude/deleted-on-main"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-m", "init")
+        _git(repo, "push", "-u", "origin", "main")
+
+        # Stale linked worktree still holds deleted-on-main.md before it is deleted on main
+        _git(repo, "checkout", "-b", "claude/stale-wt")
+        _git(repo, "checkout", "main")
+        _git(repo, "worktree", "add", str(wt_stale), "claude/stale-wt")
+        _git(repo, "rm", "handoff/tasks/deleted-on-main.md")
+        _git(repo, "commit", "-m", "delete finished task")
+        _git(repo, "push", "origin", "main")
+
+        # Branch merged via git merge --no-ff (still says Status: doing)
+        _git(repo, "checkout", "-b", "claude/git-merged")
+        (repo / "handoff" / "tasks").mkdir(parents=True, exist_ok=True)
+        (repo / "handoff" / "tasks" / "git-merged.md").write_text(
+            _task_text(owner="codex:1", lease=lapsed, updated=upd_old, branch="claude/git-merged"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", "handoff/tasks/git-merged.md")
+        _git(repo, "commit", "-m", "git merged task")
+        _git(repo, "push", "-u", "origin", "claude/git-merged")
+        _git(repo, "checkout", "main")
+        _git(repo, "merge", "--no-ff", "claude/git-merged", "-m", "merge git-merged")
+        _git(repo, "push", "origin", "main")
+
+        # Branch whose PR was squash-merged on GitHub (still unmerged in git, Status: doing)
+        _git(repo, "checkout", "-b", "claude/pr-merged")
+        (repo / "handoff" / "tasks" / "pr-merged.md").write_text(
+            _task_text(owner="codex:1", lease=lapsed, updated=upd_old, branch="claude/pr-merged"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", "handoff/tasks/pr-merged.md")
+        _git(repo, "commit", "-m", "pr merged task")
+        _git(repo, "push", "-u", "origin", "claude/pr-merged")
+        _git(repo, "checkout", "main")
+
+        # Held task: older lapsed copy on one branch, newer live copy claimed by gemini on its branch
+        _git(repo, "checkout", "-b", "claude/held-old")
+        (repo / "handoff" / "tasks" / "held-task.md").write_text(
+            _task_text(owner="codex:old", lease=lapsed, updated=upd_old, branch="task/held-task"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", "handoff/tasks/held-task.md")
+        _git(repo, "commit", "-m", "old lapsed copy")
+        _git(repo, "push", "-u", "origin", "claude/held-old")
+        _git(repo, "checkout", "main")
+
+        _git(repo, "checkout", "-b", "task/held-task")
+        (repo / "handoff" / "tasks" / "held-task.md").write_text(
+            _task_text(owner="gemini:live", lease=live_lease, updated=upd_new, branch="task/held-task"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", "handoff/tasks/held-task.md")
+        _git(repo, "commit", "-m", "newer live claim")
+        _git(repo, "push", "-u", "origin", "task/held-task")
+        _git(repo, "checkout", "main")
+
+        # Genuinely lapsed task (should only reassign AFTER first watcher start)
+        _git(repo, "checkout", "-b", "claude/real-lapsed")
+        (repo / "handoff" / "tasks" / "real-lapsed.md").write_text(
+            _task_text(owner="codex:1", lease=lapsed, updated=upd_old, branch="claude/real-lapsed"),
+            encoding="utf-8",
+        )
+        _git(repo, "add", "handoff/tasks/real-lapsed.md")
+        _git(repo, "commit", "-m", "real lapsed task")
+        _git(repo, "push", "-u", "origin", "claude/real-lapsed")
+        _git(repo, "checkout", "main")
+
+        # 1. Ambiguous tie in resolve_copy flags unsure
+        c_a = {"text": _task_text(owner="codex:a", updated=upd_new), "source": "b1", "branch": "b1"}
+        c_b = {"text": _task_text(owner="gemini:b", updated=upd_new), "source": "b2", "branch": "b2"}
+        _, unsure = HL.resolve_copy("tie", [c_a, c_b])
+        t.ok(bool(unsure), "conflicting copies with same newest Updated are flagged unsure", repr(unsure))
+
+        # 2. Dispatcher checks: fetch/gh error = unsure -> do not start
+        state = {
+            "availability": {
+                "codex": {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=2)).isoformat(),
+                          "last_ping": (now - dt.timedelta(minutes=10)).isoformat()},
+                "gemini": {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=2)).isoformat(),
+                           "last_ping": (now - dt.timedelta(minutes=10)).isoformat()},
+                "claude": {"status": "available", "unavailable_until": None},
+            },
+            "limited": {
+                "codex": (now + dt.timedelta(hours=2)).isoformat(),
+                "gemini": (now + dt.timedelta(hours=2)).isoformat(),
+            },
+        }
+        pinger = AgentPinger(reg, ResetClock({}), repo, state, now=lambda: now)
+        launched = []
+        events = []
+
+        def fake_popen(argv, **kw):
+            launched.append(list(argv))
+            return FakeProc(rc=0, out="started")
+
+        disp_fetch_err = LeaseDispatcher(
+            reg, pinger, repo, dict(state), now=lambda: now, popen_fn=fake_popen,
+            event_fn=events.append, fetch_fn=lambda r: "network down",
+            merged_prs_fn=lambda r: ({"claude/pr-merged"}, set(), ""),
+        )
+        t.eq(disp_fetch_err.tick(now), [], "git fetch failure is unsure: tick does not reassign")
+        t.eq(launched, [], "git fetch failure launches nothing")
+
+        disp_gh_err = LeaseDispatcher(
+            reg, pinger, repo, dict(state), now=lambda: now, popen_fn=fake_popen,
+            event_fn=events.append, fetch_fn=lambda r: "",
+            merged_prs_fn=lambda r: (set(), set(), "gh offline"),
+        )
+        t.eq(disp_gh_err.tick(now), [], "GitHub PR failure is unsure: tick does not reassign")
+        t.eq(disp_gh_err.auto_dispatch(now), [], "GitHub PR failure is unsure: auto_dispatch does not start")
+
+        # 3. First start of Watcher only records; second tick reassigns ONLY real-lapsed
+        wcfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+        wcfg["providers"] = {"codex": {"auto_resume": False, "sources": [], "limit_patterns": [], "long_patterns": []}}
+        w_out = tmp / "watch_out"
+        w_disp = LeaseDispatcher(
+            reg, pinger, repo, state, now=lambda: now, popen_fn=fake_popen,
+            event_fn=events.append, fetch_fn=lambda r: "",
+            merged_prs_fn=lambda r: ({"claude/pr-merged"}, set(), ""),
+        )
+        w = Watcher(wcfg, w_out, repo, now=lambda: now, home=str(tmp), dispatcher=w_disp)
+        w.state.update(state)
+        w.dispatcher.state = w.state
+        w.tick()
+        t.ok(bool(w.state.get("baseline_at")) and launched == [],
+             "first start of watcher only records baseline and does not reassign",
+             repr((w.state.get("baseline_at"), launched, events[-3:])))
+        t.ok("deleted-on-main" not in (w.state.get("seen_tasks") or {}),
+             "stale worktree checkout does not resurrect task deleted on main",
+             repr(w.state.get("seen_tasks")))
+
+        # Second tick: only real-lapsed is reassigned; git-merged, pr-merged, deleted-on-main, held-task stay untouched
+        w.tick()
+        reassigned = [e for e in events if e.startswith("REASSIGN ")]
+        t.ok(len(reassigned) == 1 and "REASSIGN real-lapsed:" in reassigned[0],
+             "second tick reassigns only real-lapsed; merged and newly-held tasks stay untouched",
+             repr(reassigned))
+    finally:
+        try:
+            subprocess.run(["git", "worktree", "prune"], cwd=str(repo), capture_output=True)
+        except Exception:
+            pass
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def run(t):
     from limitwatch.agents import AgentRegistry
     from limitwatch.reset_time import ResetClock
@@ -358,3 +541,4 @@ def run(t):
     _check_ping(t, reg, ResetClock)
     _check_reassign_and_return(t, reg, ResetClock)
     _check_unclear_and_done(t, reg, ResetClock)
+    _check_safe_start(t, reg, ResetClock)

@@ -29,16 +29,16 @@ window.addEventListener('load',async()=>{
   await mark('saved',saved.settings.mode==='light'&&d.getElementById('resourceStatus').textContent.includes('บันทึกแล้ว'));
   await mark('bounded',saved.effective.cpuThreads<saved.hardware.logicalCpus);
   const revision=saved.revision;
-  const client=new w.MiceResourceClient(w.MiceResourceRegistry,{hardwareConcurrency:2,deviceMemory:2},null);
+  const client=new w.MICEResourceClient(w.MICEResourceRegistry,{hardwareConcurrency:2,deviceMemory:2},null);
   await mark('independent',client.display().id==='light');
   d.getElementById('resourceDisplay').value='fast';d.getElementById('resourceDisplay').dispatchEvent(new Event('change'));
   const unchanged=await fetch('/api/resources').then(r=>r.json());
-  await mark('display_local',w.MiceResources.mode==='fast'&&unchanged.revision===revision);
+  await mark('display_local',w.MICEResources.mode==='fast'&&unchanged.revision===revision);
   await mark('next_load',d.getElementById('resourceNotice').textContent.includes('ครั้งถัดไป'));
   d.getElementById('resourceMode').value='fast';
-  w.dispatchEvent(new w.StorageEvent('storage',{key:'mice_display_mode',newValue:'light'}));
+  w.dispatchEvent(new w.StorageEvent('storage',{key:'MICE_display_mode',newValue:'light'}));
   await mark('display_sync',d.getElementById('resourceDisplay').value==='light');
-  w.dispatchEvent(new w.StorageEvent('storage',{key:'mice_display_mode',newValue:null}));
+  w.dispatchEvent(new w.StorageEvent('storage',{key:'MICE_display_mode',newValue:null}));
   await mark('display_reset',d.getElementById('resourceDisplay').value==='auto');
   await mark('unsaved_kept',d.getElementById('resourceMode').value==='fast');
  }catch(error){await qcMark('RESOURCE~error='+String(error));}

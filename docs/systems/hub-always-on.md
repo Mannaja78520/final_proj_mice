@@ -23,11 +23,12 @@ Supervisor that keeps the hub running for days: restarts a crash or hang, memory
 
 - nothing
 
-## Checks that test it (4)
+## Checks that test it (5)
 
 - `check_app_lifecycle`
 - `check_hub_lifecycle`
 - `check_installer`
+- `check_no_visible_browser`
 - `check_supervisor`
 
-Run them: `python qc/run_qc.py --no-build check_app_lifecycle check_hub_lifecycle check_installer check_supervisor`
+Run them: `python qc/run_qc.py --no-build check_app_lifecycle check_hub_lifecycle check_installer check_no_visible_browser check_supervisor`

@@ -41,7 +41,7 @@ def run(t):
     js = (F.CODE / SHARED).read_text(encoding="utf-8")
 
     # ---- the list exists, and is reachable from every page ----------
-    t.contains(js, "window.miceLink",
+    t.contains(js, "window.MICELink",
                "the shared script publishes the connection states")
     # The message may be built (the stale one counts seconds), so match the
     # state name and take the rest of its call for the next-step text.
@@ -85,10 +85,10 @@ def run(t):
                "Studio loads the shared script")
     badge = app[app.find("function linkBadge"):]
     badge = badge[:badge.find("\n}") + 2]
-    t.contains(badge, "miceLink",
+    t.contains(badge, "MICELink",
                "and asks it rather than inventing an answer")
     code = re.sub(r"//[^\n]*", "", badge)
-    t.ok('"not connected"' not in code or "window.miceLink" in code,
+    t.ok('"not connected"' not in code or "window.MICELink" in code,
          "the bare phrase is only a fallback for a page opened with no hub",
          "Studio can be opened straight from a file, where /mice.js is not "
          "served - but that is the only case it may be used for")
@@ -97,9 +97,9 @@ def run(t):
     page = (F.FIRMWARE / "src" / "web" / "WebUI.h").read_text(encoding="utf-8")
     tick = page[page.find("function staleTick"):]
     tick = tick[:tick.find("setInterval(staleTick")]
-    t.contains(tick, "window.miceLink",
+    t.contains(tick, "window.MICELink",
                "the board's own page takes its wording from the shared list")
-    t.ok(":" in tick and "window.miceLink" in tick and "Math.round" in tick,
+    t.ok(":" in tick and "window.MICELink" in tick and "Math.round" in tick,
          "and still works if the shared script is ever missing",
          "this page is served from flash; a hard dependency on a file the hub "
          "serves would break it exactly when the hub is not there")
@@ -123,13 +123,13 @@ def run(t):
 
     # And the board really carries the shared script, not just the master.
     mjs = F.generated("web/MiceJs.h").read_text(encoding="utf-8")
-    t.contains(mjs, "miceLink",
+    t.contains(mjs, "MICELink",
                "the copy compiled into flash has the states too",
                )
 
 
 def _ask_browser(base):
-    """Load a tiny page that asks miceLink one question, and read its title."""
+    """Load a tiny page that asks MICELink one question, and read its title."""
     from pathlib import Path as _P
     import browser
     web = F.CODE / STUDIO
@@ -137,8 +137,8 @@ def _ask_browser(base):
     probe.write_text(
         "<!doctype html><meta charset=utf-8><title>t</title>"
         "<script src='/mice.js'></script>"
-        "<script>document.title = window.miceLink ? "
-        "('OK ' + window.miceLink.read({}).state) : 'BROKEN';</script>",
+        "<script>document.title = window.MICELink ? "
+        "('OK ' + window.MICELink.read({}).state) : 'BROKEN';</script>",
         encoding="utf-8")
     out = str(browser.SCRATCH / ("linkprobe_%s.html" % browser._tag()))
     prof = str(browser.SCRATCH / ("profile_link_%s" % browser._tag()))

@@ -438,7 +438,7 @@ globalThis.fetch = async (u) => {
                               parts: {}, modules: [], sequences: []})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 eval(js);
 const app = globalThis.voiceApp;
 await app.loadCamera();                       // the face app's default arrives here

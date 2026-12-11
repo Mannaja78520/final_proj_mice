@@ -84,6 +84,35 @@ def _settle(w, clock, t, pred, label):
     return False
 
 
+def _hidden_children(t):
+    """Each captured program start in the AI tools hides its console (user 2026-12-11: terminal windows popped up)."""
+    import ast
+    names = ["ai_watch.py", "ai_advisor.py", "ai_panel.py", "codex_dispatch.py", "gemini_dispatch.py", "gemini_guard.py"]
+    files = [F.CODE / "tools" / n for n in names] + sorted((F.CODE / "tools").glob("handoff*.py")) \
+        + sorted((F.CODE / "tools" / "limitwatch").glob("*.py"))
+    bad = []
+    for f in (f for f in files if f.is_file()):
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
+                    and getattr(n.func.value, "id", "") == "subprocess" \
+                    and n.func.attr in ("run", "Popen", "check_output", "call", "check_call"):
+                kw = {k.arg for k in n.keywords}
+                captured = n.func.attr == "check_output" or kw & {"capture_output", "stdout"}
+                if captured and not kw & {"creationflags", None}:
+                    bad.append("%s:%d" % (f.name, n.lineno))
+    t.ok(not bad, "AI tools start programs without a window", ", ".join(bad[:6]))
+
+
+def _hidden_console(t, ai_watch):
+    """A watcher with no console made each child (git, gh, agy) open its own terminal window (user 2026-12-11)."""
+    import argparse
+    argv, flags = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False))
+    t.ok(Path(argv[0]).name.lower() != "pythonw.exe", "the watcher runs a console python, not pythonw", argv[0])
+    if os.name == "nt":
+        t.ok(bool(flags & 0x08000000) and not flags & 0x00000008,
+             "its console is hidden, not detached, so child programs open no window", hex(flags))
+
+
 def _on_off(t, ai_watch):
     from limitwatch.watcher import Watcher
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
@@ -178,6 +207,8 @@ def run(t):
     t.eq(ai_watch.roots(lay), [str(pc / "mice_system"), str(pc / "code"),
                                str(pc / "mice_system" / ".staging" / "ai-watch"), str(lay.work)],
          "the desktop launcher tries the renamed repo, the old name, then the copy (survives rename/merge)")
+    _hidden_console(t, ai_watch)
+    _hidden_children(t)
     _on_off(t, ai_watch)
     codex = real["providers"]["codex"]["resume"]["argv"]
     t.ok("resume" in codex and "{session}" in codex and "{cwd}" in codex,
@@ -295,6 +326,34 @@ def run(t):
         n = len(w.state["goals"])
         w.tick()
         t.eq(len(w.state["goals"]), n, "a limit older than the history window is ignored")
+
+        # --- 5-hour Claude limit wording & pinger _resolve_exe ------------------
+        from limitwatch.agents import AgentRegistry
+        from limitwatch.pinger import _resolve_exe
+        sample_5h = "You've hit your 5-hour limit · resets 5:40am (Asia/Bangkok) · out of usage credits"
+        t.ok(w.matcher.is_limit("claude", sample_5h),
+             "Claude 5-hour limit wording matches ai_watch.json", sample_5h)
+        reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+        t.ok(reg.is_limit("claude", sample_5h),
+             "Claude 5-hour limit wording matches ai_agents.json", sample_5h)
+        t.ok(w.matcher.is_limit("codex", sample_5h) and reg.is_limit("codex", sample_5h),
+             "Codex 5-hour limit wording matches ai_watch.json and ai_agents.json", sample_5h)
+        gem_5h = "You have exhausted your 5-hour quota"
+        t.ok(w.matcher.is_limit("gemini", gem_5h) and w.matcher.is_limit("gemini_argon", gem_5h) and reg.is_limit("gemini", gem_5h),
+             "Gemini 5-hour quota wording matches ai_watch.json and ai_agents.json", gem_5h)
+        ps1 = (F.CODE / "tools" / "rc_watchdog.ps1").read_text(encoding="utf-8", errors="replace")
+        t.ok("ai_watch.py" in ps1 and r"_out\ai_watch\stop" in ps1,
+             "Prasan rc_watchdog.ps1 ensures ai_watch.py start while respecting _out\\ai_watch\\stop")
+        fake_bin = tmp / ".local" / "bin"
+        fake_bin.mkdir(parents=True, exist_ok=True)
+        fake_cli = fake_bin / ("dummy_cli_probe.exe" if os.name == "nt" else "dummy_cli_probe")
+        fake_cli.write_text("", encoding="utf-8")
+        if os.name == "nt":
+            t.eq(_resolve_exe("dummy_cli_probe", home=tmp), str(fake_cli),
+                 "pinger resolves ~/.local/bin/<cmd>.exe on Windows")
+        t.eq(_resolve_exe("nonexistent_cli_xyz_999", home=tmp), None,
+             "pinger returns None for missing CLI so mocked popen_fn keeps original argv")
+
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()
             if not any(j["status"] == "running" for j in w.state["jobs"]):

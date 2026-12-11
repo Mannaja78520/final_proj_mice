@@ -8,7 +8,7 @@ Hub address on the same PC: `http://127.0.0.1:8642` (the hub's port can differ; 
 | What | Request | Answer |
 |---|---|---|
 | All cameras | `GET /api/cameras` (`?face=1` only the ones the face watcher reads) | `{"ok":true,"cameras":[{"dev","name","kind","live","face","removable"}]}` |
-| Live picture | `GET /api/dev/cam.stream?dev=<dev>` | `multipart/x-mixed-replace; boundary=mice`, one `image/jpeg` per part (about 640 px wide, 10 per second for webcams and links). `503` + `Retry-After` while the camera is busy or not yet delivering |
+| Live picture | `GET /api/dev/cam.stream?dev=<dev>` | `multipart/x-mixed-replace; boundary=MICE`, one `image/jpeg` per part (about 640 px wide, 10 per second for webcams and links). `503` + `Retry-After` while the camera is busy or not yet delivering |
 | One picture | `GET /api/dev/cam.jpg?dev=<dev>` | `image/jpeg` |
 | Kinds that can be added | `GET /api/cameras/kinds` | link (an `http(s)://`, `rtsp://`, `rtmp://` address), demo (a test picture) |
 | Add / remove (hub login) | `POST /api/cameras/add {name, kind, value}`, `POST /api/cameras/remove {id}` | the new camera is in the list at once; nothing else has to be changed |

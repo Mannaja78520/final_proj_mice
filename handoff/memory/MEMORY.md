@@ -21,5 +21,6 @@ Read this index, open only the files that match your task. Add a fact with
 
 ## project
 
+- [friend-apps-help-thai](friend-apps-help-thai.md): Help-page Thai check fails in worktrees under E:/final_proj/mice: hub sees friend apps beside repo
 - [robot-lab-rules](robot-lab-rules.md): Hardware and lab rules for robot work
 - [virtualbox-on-pc](virtualbox-on-pc.md): VirtualBox is on the PC (not on PATH); clean Windows 11 VM mice-win11-test for the on-demand deploy test

@@ -8,11 +8,11 @@
  * phone (the hub shows a QR for it) always heard "not running".
  *
  * A page now ASSEMBLES these instead of writing them again:
- *   Mice.Api      every call to the hub: timeout, JSON, words a person reads
- *   Mice.Status   one status line, five states, the technical part hidden
- *   Mice.TopBar   the same head on every page (auto-mounted, see below)
- *   Mice.Partner  an outside program: is it up, start it, open it
- *   Mice.Tabs     one section on screen at a time, picked from a side list
+ *   MICE.Api      every call to the hub: timeout, JSON, words a person reads
+ *   MICE.Status   one status line, five states, the technical part hidden
+ *   MICE.TopBar   the same head on every page (auto-mounted, see below)
+ *   MICE.Partner  an outside program: is it up, start it, open it
+ *   MICE.Tabs     one section on screen at a time, picked from a side list
  *
  * Served by the hub only (not compiled into a board's flash: the board site
  * has no room - mice_nong is near its OTA slot). How to build a page with
@@ -210,7 +210,7 @@
   // Kept here and not in mice.css: that file is compiled into every board, whose
   // flash is nearly full, and no board has a play screen.
   const VISITOR_LOOK = `
-    /* A visitor from the play screen (Mice.Visitor): a way back big enough for a TV, no staff controls. */
+    /* A visitor from the play screen (MICE.Visitor): a way back big enough for a TV, no staff controls. */
     .visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
                           font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
     .visitor .staff,.staged .card,.staged .topbar .sub{display:none}
@@ -223,7 +223,7 @@
     .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
     .topbar-peek:hover,.topbar-peek:focus{opacity:1}
     .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
-    /* Another program under our head (Mice.Stage sets top). */
+    /* Another program under our head (MICE.Stage sets top). */
     #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
     #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
     #mice-stage-say button{min-height:56px;padding:0 var(--sp-6);font-size:20px}
@@ -244,7 +244,7 @@
       return Visitor._on;
     }
     static _read() {
-      const key = "mice.visitor";
+      const key = "MICE.visitor";
       let kept = false;
       try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
       let on = new URLSearchParams(location.search || "").get("from") === "guest";
@@ -351,8 +351,8 @@
         lab.innerHTML = '<input type="checkbox" id="advOn"> Show technical details';
         end.appendChild(lab);
         const box = lab.firstChild;
-        box.checked = !!(window.miceAdv && window.miceAdv.on());
-        box.onchange = () => window.miceAdv && window.miceAdv.set(box.checked);
+        box.checked = !!(window.MICEAdv && window.MICEAdv.on());
+        box.onchange = () => window.MICEAdv && window.MICEAdv.set(box.checked);
       }
     }
     // The visitor's head is only the way back. The rest comes with the reveal key
@@ -395,7 +395,7 @@
   // All-Jao). The hub checks it and starts it - the browser never probes
   // 127.0.0.1 itself, which is the PHONE's own machine when the page was
   // opened from the hub's QR. One class, so the next program is an entry in
-  // partners.json and a page that says `new Mice.Partner("its-id", ...)`.
+  // partners.json and a page that says `new MICE.Partner("its-id", ...)`.
   class Partner {
     // opts: {status: Status, name, startPath, startWait}
     constructor(id, opts) {
@@ -550,7 +550,7 @@
   // 2026-10-23 ("ทำ tab ... ให้ใช้งานง่ายแบบตัวของ facereg") so a setting is
   // a click away instead of a long scroll. Markup:
   //   <div class="tabbed"><nav id="tabs"></nav><div> cards with data-tab="id" </div></div>
-  //   new Mice.Tabs("tabs", [{id, label, icon?, load?}], {onShow?, hash?, attr?})
+  //   new MICE.Tabs("tabs", [{id, label, icon?, load?}], {onShow?, hash?, attr?})
   // The open tab is kept in the address (#id) so a reload or a shared link
   // lands on it; `load` runs each time its tab opens (fresh data, no polling).
   class Tabs {
@@ -632,9 +632,9 @@
     init() {}
   }
 
-  window.Mice = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
-  if (window.miceTheme) window.Mice.theme = window.miceTheme;
-  if (window.MiceThemeManager) window.Mice.ThemeManager = window.MiceThemeManager;
+  window.MICE = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
+  if (window.MICETheme) window.MICE.theme = window.MICETheme;
+  if (window.MICEThemeManager) window.MICE.ThemeManager = window.MICEThemeManager;
 
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", TopBar.mountAll);
@@ -669,3 +669,6 @@
     }
   } catch (e) { /* the pictures simply stay */ }
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICE && !window.Mice) window.Mice = window.MICE;

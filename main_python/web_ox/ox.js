@@ -750,9 +750,9 @@ function boot() {
 function copyDiagPrep() { /* diag is fetched on demand only */ }
 
 document.addEventListener("DOMContentLoaded", () => {
-  if (window.miceTheme) miceTheme.picker($("themePick"));
-  if (window.miceAdv) $("advOn").checked = miceAdv.on();
-  $("advOn").addEventListener("change", e => miceAdv.set(e.target.checked));
+  if (window.MICETheme) MICETheme.picker($("themePick"));
+  if (window.MICEAdv) $("advOn").checked = MICEAdv.on();
+  $("advOn").addEventListener("change", e => MICEAdv.set(e.target.checked));
   $("loginForm").addEventListener("submit", doLogin);
   $("logoutBtn").onclick = async () => {
     try { await fetch("/api/logout", { method: "POST" }); } catch (e) {}

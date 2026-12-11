@@ -166,7 +166,7 @@ def build():
     js += ["// " + s[2] for s in SOURCES.values()]
     js += ["// has: " + hexes, ("// in no source font: " + " ".join("%X" % c for c in sorted(left))).rstrip(), """(function () {
   var lang = "";
-  try { lang = localStorage.getItem("mice.lang") || ""; } catch (e) { /* private mode */ }
+  try { lang = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || ""; } catch (e) { /* private mode */ }
   function add(family, range, more, data) {
     if (family === "MICE Names" && (lang === "zh" || lang === "ja")) return;   // those pages use the whole font anyway
     try {

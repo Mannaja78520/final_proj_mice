@@ -38,7 +38,7 @@ def browser_bootstrap():
     try:
         data = json.dumps(policy().client_data(), ensure_ascii=True)
         source = (_hub.SHARED_WEB / "resources.js").read_bytes()
-        return (";window.MiceResourceRegistry=" + data + ";\n").encode() + source + b"\n;\n"
+        return (";window.MICEResourceRegistry=" + data + ";\n").encode() + source + b"\n;\n"
     except (OSError, ValueError, TypeError, KeyError):
         return b""  # Theme/login and Studio's existing fallback still load.
 

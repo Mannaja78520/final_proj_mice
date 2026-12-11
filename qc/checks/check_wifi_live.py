@@ -171,10 +171,10 @@ def run(t):
     if t.ok(m, "emitLine exists"):
         body = m.group(0)
         # Was: exactly one Serial.print. A0-8 moved the single write behind
-        # mice::writeOnce (core/PortWrite.h) so the REPLY path and the LOG path
+        # MICE::writeOnce (core/PortWrite.h) so the REPLY path and the LOG path
         # share one implementation of the rule instead of restating it twice.
         # The property is unchanged and still asserted: ONE call, whole line.
-        t.ok("println" not in body and body.count("mice::writeOnce") == 1
+        t.ok("println" not in body and body.count("MICE::writeOnce") == 1
              and "Serial." not in body,
              "as ONE write, so the newline cannot be separated from it",
              "emitLine emits in more than one call: %r" % body)

@@ -8,7 +8,7 @@
 <script src="/mice-ui.js"></script>
 <body class="page">
 
-<!-- The head every page has (Mice.TopBar: "← Hub" first, the technical
+<!-- The head every page has (MICE.TopBar: "← Hub" first, the technical
      switch last). -->
 <header class="topbar">
   <h1>🎮 All-Jao Games</h1>
@@ -36,11 +36,11 @@
 
 <script>
 // OOP AllJaoApp (A48-17) - encapsulated application lifecycle
-class AllJaoApp extends Mice.App {
+class AllJaoApp extends MICE.App {
   constructor() {
     super("all-jao", {statusId: "stat"});
     this.playPath = "/play/all-jao/";
-    this.partner = new Mice.Partner("all-jao", {
+    this.partner = new MICE.Partner("all-jao", {
       status: this.status,
       startPath: "/api/all-jao/start",
       startWait: 15000
@@ -56,7 +56,7 @@ class AllJaoApp extends Mice.App {
   }
 
   showFrame(where) {
-    if (Mice.Visitor.on()) return Mice.Stage.show(where, "All-Jao Games");
+    if (MICE.Visitor.on()) return MICE.Stage.show(where, "All-Jao Games");
     const frame = this.$("gameFrame");
     if (frame && (!frame.src || frame.src === "about:blank")) frame.src = where;
     const container = this.$("gameFrameContainer");
@@ -94,8 +94,8 @@ class AllJaoApp extends Mice.App {
   }
 
   async look() {
-    const visitor = Mice.Visitor.on();
-    if (visitor) Mice.Stage.say("Getting it ready. This can take a minute the first time.");
+    const visitor = MICE.Visitor.on();
+    if (visitor) MICE.Stage.say("Getting it ready. This can take a minute the first time.");
     try {
       const where = await this.where();
       this.status.ready(where === this.playPath ? "All-Jao Games is ready. A win can give a prize."
@@ -104,7 +104,7 @@ class AllJaoApp extends Mice.App {
     } catch (err) {
       const [words, detail] = Array.isArray(err) ? err : ["All-Jao Games could not be started.", String(err)];
       this.status.error(words, detail);
-      if (visitor) Mice.Stage.say(words, () => this.look());
+      if (visitor) MICE.Stage.say(words, () => this.look());
     }
   }
 }
