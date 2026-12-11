@@ -3,11 +3,11 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:rl-songs
 Conversation: rl-songs
-Lease-until: 2026-12-11 18:14 +0700
+Lease-until: 2026-12-11 18:18 +0700
 Status: doing
-Updated: 2026-12-11 15:14 +0700
+Updated: 2026-12-11 15:18 +0700
 Branch: claude/rl-songs-1211
-Last commit: 260e974a
+Last commit: 57624618
 Plan: -
 
 ## Goal
@@ -22,12 +22,17 @@ All private work is in E:/final_proj/mice/mice_system/.local/rl_songs_1211 (READ
 - RL resumes from the last round_NN when run.py is re-run without --fresh.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: 4548dc25
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/rl-songs-1211.md` | this task | done | - | this checkpoint |
-| `docs/experiments/experiment-records.md` | new section 2026-12-11 RL for three untrained songs | done | qc --changed | this checkpoint |
+| `docs/CHANGELOG.md` | - | modified | not run | 57624618 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-rl-songs-1211.md` | - | added | not run | 57624618 |
+| `docs/experiments/experiment-records.md` | new section 2026-12-11 RL for three untrained songs | modified | qc --changed | 57624618 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | 57624618 |
 
 ## Facts found
 - Pipeline (private): lab_extract.py (new, reuses extract_30fps.frame_record) -> cheer_rig_1029_30fps/retarget_30fps.cjs (now takes --dir/--name/--anchor) -> python -m tools.rl_compare.run --data-dir/--out/--set -> to_sequence -> check_pass.py / compare_reach.py.
