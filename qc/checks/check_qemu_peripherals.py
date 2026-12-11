@@ -1,5 +1,5 @@
 """Hall sensor, limit switches, potentiometers and motor/servo PWM, on the REAL
-firmware in QEMU (the `*_sim` envs, see firmware/src/sim/MiceSim.h).
+firmware in QEMU (the `*_sim` envs, see firmware/src/sim/MICESim.h).
 
 QEMU has no ADC, no LEDC/RMT and cannot drive a pin from outside, so the sim
 builds redirect the firmware's digitalRead/analogRead/ledcWrite/analogWrite at

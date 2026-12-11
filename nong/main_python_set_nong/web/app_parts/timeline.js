@@ -465,6 +465,7 @@ function renderTimeline() {
   });
   $("tlTime").textContent = (playT / 1000).toFixed(1) + "s / " + (totalMs() / 1000).toFixed(1) + "s";
   musicPace.render();
+  if (typeof overAccel !== "undefined") overAccel.render();
   if ($("servoStat")) $("servoStat").textContent = servoLag.summary();
   renderTimeBar();
 }
@@ -920,6 +921,10 @@ async function togglePlay(opts = {}) {
           + "being driven, because this movement crashes";
       }
     }
+    if (!previewOnly && (liveLinked() || hubDriven()) && typeof overAccel !== "undefined"
+        && !overAccel.confirmForRobot("PLAY it on the robot")) {
+      previewOnly = true;
+    }
   }
   playing = !playing;
   $("playBtn").textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -1051,7 +1056,7 @@ async function hubPlay(fromMs) {
   } catch (e) {
     $("robotStat").textContent = "The hub could not start the show, so the robot "
       + "did not move. Check the hub is still running, then press Play again. "
-      + Mice.Words.plain(e).says;
+      + MICE.Words.plain(e).says;
     notice($("robotStat").textContent);
     playing=false;$("playBtn").textContent="▶ Play";keepAwake(false);
     return false;

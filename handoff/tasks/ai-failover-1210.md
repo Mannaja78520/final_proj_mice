@@ -1,10 +1,10 @@
 # AI quota on the board, auto failover, watcher starts and stops by itself
 
 Owner: gemini:failover-1210
-Status: doing
+Status: done
 Updated: 2026-12-10 23:15 +0700
 Conversation: -
-Lease-until: -
+Lease-until:
 Last commit: -
 Plan: -
 Branch: claude/ai-failover-1210
@@ -90,3 +90,6 @@ worktree would start its own watcher.
 3. Each job runs in the worktree of the task's branch; create one when none exists. Never run a job on main.
 4. QC check with fakes for 1-3, sabotage proof, change log, changed QC green. Commit here, do not push.
 5. Say plainly what you could not prove without a real run.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #404 (28dd182b).

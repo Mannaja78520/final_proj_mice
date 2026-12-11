@@ -5,12 +5,12 @@ Branch: claude/ai-watch-lease-1202
 Plan: A53
 Last commit: 780c1d35
 Updated: 2026-12-03 03:08 +0700
-Status: doing
-Lease-until: 2026-12-02 22:26 +0700
+Status: done
+Lease-until:
 Conversation: ed6a5f69-515e-4cab-b329-09acaef4170d
 
+## Notes (header lines moved here by the 2026-12-11 sweep)
 Context: tools/ai_watch.py + tools/limitwatch/ + config/ai_watch.json already exist (2026-10-29): they read usage-limit messages from the AIs' logs, resume the worker after the reset, and when the reset is far (handoff_if_reset_over_hours) hand open handoff/tasks to the next AI in handoff_order. PR #309 (merged) added leases: tools/handoff_lease.py (Task, claim, release, board, verdicts), tools/handoff.py check|claim|renew|release|board, QC check_handoff_lease, and ai_watch.refresh_board() writing .local/handoff_board.md and logging LOST tasks. Read tools/handoff_lease.py first (its docstring is the rule).
-
 User asks (2026-12-02): make the watcher the single dispatcher, config-driven (config/ai_watch.json, config/ai_agents.json if you need a registry of agents: id, vendor, cli, models incl. a cheap tier per vendor from 'codex' model list / 'agy models' / Claude Haiku), OOP small classes:
 1. PING each AI periodically (every few minutes, low priority, tiny cheap call: codex exec with the lightest model, agy -p one-word prompt with the lightest Gemini, claude -p with Haiku) to learn: limited or not, reset time (parse with the existing reset_time.py patterns), back yet; log it (.local/ai_watch/ping.log) and keep per-AI state available/unavailable-until.
 2. REASSIGN: when the owner of a WORKING task goes LOST (lease ended + owner AI unavailable) or its AI is limited, pick the next AVAILABLE AI from the fallback order in config, claim the task through handoff_lease (python tools/handoff.py claim ... --push semantics: create-exclusive lock + Owner line pushed; a refused push = back off), record the move in the task file (Owner, Conversation) and the board, and start that AI with the dispatch tools (tools/codex_dispatch.py, tools/gemini_dispatch.py; Claude via its CLI) with a SHORT prompt that points at the task file (no history repeat).
@@ -58,3 +58,6 @@ Implemented config-driven, lease-aware AI watcher (`config/ai_agents.json`, `too
 - Same-conversation status check at cheapest effort when heartbeat is stale and session is alive, recording the reply under `## Status check`.
 - `DONE` verified only via `handoff_lease.on_origin`.
 Verification (tested against fakes): `check_ai_watch_lease` (29/0), `tools/sabotage.py` (4/4 caught), targeted QC (`ai_watch`, `ai_watch_lease`, `handoff_lease`, `systems`, `changelog`: 113/0), full QC (11698 passed, 3 failed — fixed missing `Plan:`/`Last commit:` header fields in this task file and re-verified `handoff_first`, `reports`, `build_split`, `ai_watch_lease`: 504 passed, 0 failed).
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #329 (00c221f7).

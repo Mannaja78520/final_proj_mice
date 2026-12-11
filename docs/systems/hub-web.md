@@ -136,7 +136,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `main_python/web/home/parts/stop_report.js` - One press stops the show clock and every board the hub can reach. The clock
 - `main_python/web/home/parts/tabs.js` - ---- tabs -------------------------------------------------------------
 - `main_python/web/home/parts/tools.html`
-- `main_python/web/home/parts/tools.js` - (no header line - add one)  [MiceToolsManager]
+- `main_python/web/home/parts/tools.js` - (no header line - add one)  [MICEToolsManager]
 - `main_python/web/home/parts/top.html`
 - `main_python/web/home/parts/usb.js` - (no header line - add one)
 - `main_python/web/home/style.css`
@@ -175,7 +175,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 
 - nothing
 
-## Checks that test it (47)
+## Checks that test it (50)
 
 - `check_app_help`
 - `check_board_frame`
@@ -186,6 +186,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_design_system`
 - `check_dev_tools`
 - `check_docs`
+- `check_end_guard`
 - `check_faces_login`
 - `check_faces_login_default`
 - `check_faces_poll`
@@ -206,9 +207,11 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_no_rainbow`
 - `check_old_browser`
 - `check_one_cable`
+- `check_over_accel`
 - `check_page_frame`
 - `check_page_login`
 - `check_page_version`
+- `check_password_reset`
 - `check_pinout`
 - `check_previews`
 - `check_rebrand`
@@ -225,4 +228,4 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_voice_identify`
 - `check_web_apps`
 
-Run them: `python qc/run_qc.py --no-build check_app_help check_board_frame check_build_web check_busmap_screen check_camera check_deploy_qc check_design_system check_dev_tools check_docs check_faces_login check_faces_login_default check_faces_poll check_friend_api check_gacha check_gacha_routes check_handoff_live check_help_drift check_help_groups check_help_links check_history check_hub_api check_hub_font check_installer check_login_anywhere check_no_data_loss check_no_ignored_secrets check_no_rainbow check_old_browser check_one_cable check_page_frame check_page_login check_page_version check_pinout check_previews check_rebrand check_resource_policy check_shared_modules check_split_app check_stale_build check_studio_dialogs`
+Run them: `python qc/run_qc.py --no-build check_app_help check_board_frame check_build_web check_busmap_screen check_camera check_deploy_qc check_design_system check_dev_tools check_docs check_end_guard check_faces_login check_faces_login_default check_faces_poll check_friend_api check_gacha check_gacha_routes check_handoff_live check_help_drift check_help_groups check_help_links check_history check_hub_api check_hub_font check_installer check_login_anywhere check_no_data_loss check_no_ignored_secrets check_no_rainbow check_old_browser check_one_cable check_over_accel check_page_frame check_page_login check_page_version check_password_reset check_pinout check_previews check_rebrand check_resource_policy check_shared_modules`

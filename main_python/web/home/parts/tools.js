@@ -2,7 +2,7 @@ function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
 // Both launchers use the registry's order and metadata; no second app catalog.
-class MiceToolsManager {
+class MICEToolsManager {
   constructor() { this.revision = 0; this.lastKey = ''; }
   boxes() { return Array.from(document.querySelectorAll('.js-tools')); }
   destination(app) {
@@ -60,7 +60,7 @@ class MiceToolsManager {
     chip.textContent = app.needs_internet ? 'ใช้อินเทอร์เน็ต' : '';
     if (line.textContent) line.append(document.createTextNode(' · '));
     line.append(chip);
-    const ans = await Mice.Api.get('/api/web-apps/check?id=' + encodeURIComponent(app.id), {timeout: 15000});
+    const ans = await MICE.Api.get('/api/web-apps/check?id=' + encodeURIComponent(app.id), {timeout: 15000});
     const state = ans.ok && ans.data ? ans.data.state : '';
     if (words[state]) chip.textContent = words[state];
     chip.dataset.state = state;
@@ -100,7 +100,7 @@ class MiceToolsManager {
     // Only show the loading placeholder on initial empty paint; never wipe rendered cards on refresh (prevents flicker/CLS).
     if (!this.lastKey) this.state('loading', 'กำลังโหลดเครื่องมือ…');
     try {
-      const result = await Mice.Api.get('/api/apps');
+      const result = await MICE.Api.get('/api/apps');
       if (revision !== this.revision) return;
       const data = result.data;
       if (!result.ok || !data || data.error || !Array.isArray(data.apps))
@@ -126,9 +126,9 @@ class MiceToolsManager {
     }
   }
 }
-window.MiceToolsManager = MiceToolsManager;
-window.miceTools = new MiceToolsManager();
-function toolBoxes(){ return window.miceTools.boxes(); }
-function toolRow(app){ return window.miceTools.createToolRow(app); }
-async function loadApps(){ return window.miceTools.load(); }
+window.MICEToolsManager = MICEToolsManager;
+window.MICETools = new MICEToolsManager();
+function toolBoxes(){ return window.MICETools.boxes(); }
+function toolRow(app){ return window.MICETools.createToolRow(app); }
+async function loadApps(){ return window.MICETools.load(); }
 loadApps();

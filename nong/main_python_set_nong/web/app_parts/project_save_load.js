@@ -7,6 +7,7 @@ function projectSnapshot() {
     // and the show quietly got slower (A31-4).
     safeDps: SAFE_DPS,
     musicDps: SEQ_MUSIC_DPS,   // speed limit with music, this sequence only (A48-23)
+    allowOverAccel: typeof overAccel !== "undefined" ? overAccel.allowed() : false,
     meshes: meshCfg, addons,
     robotIp: $("robotIp").value, seqName: $("projName").value,   // kept: older Studios read it
     // The chain is part of the show: a project saved with one and reopened
@@ -27,8 +28,8 @@ async function saveProject(opts) {
   const sig = workSig();                  // what THIS save writes, before any await
   const project = projectSnapshot();
   // The draft is NOT cleared on a failure: the work is still only in this
-  // browser. Mice.Api never throws, and words both "no answer" and "said no".
-  const a = await Mice.Api.post("/api/save", { name, project });
+  // browser. MICE.Api never throws, and words both "no answer" and "said no".
+  const a = await MICE.Api.post("/api/save", { name, project });
   if (!a.ok) {
     $("tlStat").textContent = (a.status
       ? "could not save: " + String(a.says).replace(/[.\s]+$/, "") + ". Your work is still here."
@@ -51,7 +52,7 @@ let projectLoadGeneration = 0;
 async function loadProject(file) {
   if (!file) return;
   const generation = ++projectLoadGeneration;
-  const a = await Mice.Api.get("/api/load?name=" + encodeURIComponent(file));
+  const a = await MICE.Api.get("/api/load?name=" + encodeURIComponent(file));
   if (generation !== projectLoadGeneration) return;
   if (!a.ok) { $("tlStat").textContent = "could not load " + file + " — " + String(a.says).replace(/[.\s]+$/, "") + ". Nothing on screen was changed."; notice($("tlStat").textContent); return; }
   try { return await applyProjectData(a.data, file, { generation }); }
@@ -135,6 +136,7 @@ async function applyProjectData(p, file, opts = {}) {
   }
   clampKeyTimes();
   $("loopChk").checked = !!p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("robotIp").value = p.robotIp || "";
   // ONE name for both files (A31-18): the project and its YAML now save
   // together, under the project's name.
@@ -190,6 +192,7 @@ let savedName = "";        // the file the timeline came from or last went to
 let loadedSkipped = 0;     // steps that file holds which this editor cannot read
 function workSig() {
   return keysSignature() + "|" + (($("loopChk") && $("loopChk").checked) ? 1 : 0)
+    + "|" + (typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0)
     + "|" + (($("seqNext") && $("seqNext").value) || "").trim()
     + "|" + (typeof sequenceAudio !== "undefined" ? sequenceAudio.signature() : "");
 }
@@ -241,7 +244,7 @@ function setWorkName(v) {
 // The names the hub holds right now ([] when it does not answer: the save then
 // goes on as before and reports its own failure).
 async function savedNamesNow(kind) {
-  const a = await Mice.Api.get("/api/list?kind=" + kind);
+  const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
 async function saveAll() {
@@ -332,7 +335,7 @@ function syncAskUnsavedBox() {
 }
 syncAskUnsavedBox();
 async function refreshProjects() {
-  const a = await Mice.Api.get("/api/list?kind=projects");
+  const a = await MICE.Api.get("/api/list?kind=projects");
   const retry = $("projRetry");
   if (retry) retry.hidden = a.ok;
   if (!a.ok) {

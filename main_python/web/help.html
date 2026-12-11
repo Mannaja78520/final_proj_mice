@@ -311,7 +311,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
 </style>
 </head><body>
 
-<!-- The head every page has (A41-6): Mice.TopBar puts "← Hub" first and the
+<!-- The head every page has (A41-6): MICE.TopBar puts "← Hub" first and the
      technical switch last. Help used to keep both inside its sidebar, where a
      phone scrolled them away with the rest of the list. -->
 <header class="topbar">
@@ -521,13 +521,14 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
         </div>
       </div>
       <div class="action-card" id="apps-this-pc">
-        <div class="action-card-title"><span class="num">3</span> แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกจอ TV ผู้ร่วมงาน</div>
-        <div class="action-step"><b>ปรับอย่างไร:</b> แท็บ Tools &gt; <b>แอปในเครื่องนี้</b> กด <b>เพิ่มแอป…</b> เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม <b>ซ่อน</b> / <b>ใส่กลับ</b> เพื่อเลือกแอปที่แสดงใน Hub (รวมถึงแอปออนไลน์อย่าง A Place on earth และ Photobooth APOE) และมีช่องติ๊ก <b>จอ TV</b> เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน แล้วกด <b>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</b> กด <b>เช็กอัปเดต</b> เพื่อตรวจรุ่นใหม่ <span class="tech">หน้าจอผู้ร่วมงานอยู่ที่ <code>/guest/</code> อ่านรายการจาก <code>GET /api/apps?view=guest</code> และบันทึกการเลือกไว้ใน <code>main_python/extensions.json</code> (ไม่เข้า git); เปลี่ยนรายการผ่าน <code>POST /api/extensions/guest</code>; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย <code>mice-app.json</code>, <code>app.json</code> หรือ <code>config/partners.json</code></span></div>
-        <div class="action-step"><b>โหมดโชว์ลูกค้า:</b> ติ๊กช่อง จอ TV ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ</div>
-        <div class="action-step"><b>ผู้ร่วมงานเข้าแอป:</b> ถ้ายังไม่เคยเลือก จอ TV จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีแค่ปุ่มเล็ก กลับหน้ากิจกรรม ไม่บังแอป ถ้าต้องการแถบด้านบนทั้งหมดให้กดปุ่มจุดสามจุดข้างปุ่มนั้น หรือกดปุ่มลัด Ctrl+Shift+H (ตั้งได้ที่ config/page_access.json คำว่า guestHeader) แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง</div>
-        <div class="action-step"><b>TV on the local network</b><p>Choose a photo booth on the guest screen to open the photo flow. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.</p></div>
+        <div class="action-card-title"><span class="num">3</span> แอปในเครื่องนี้: เพิ่ม ซ่อน อัปเดต และเลือกหน้ากิจกรรม</div>
+        <div class="action-step"><b>ปรับอย่างไร:</b> แท็บ Tools &gt; <b>แอปในเครื่องนี้</b> กด <b>เพิ่มแอป…</b> เพื่อเลือกโฟลเดอร์แอปใหม่ ในแต่ละแถวมีปุ่ม <b>ซ่อน</b> / <b>ใส่กลับ</b> เพื่อเลือกแอปที่แสดงใน Hub (รวมถึงแอปออนไลน์อย่าง A Place on earth และ Photobooth APOE) และมีช่องติ๊ก <b>หน้ากิจกรรม</b> เพื่อเลือกเฉพาะแอปที่ให้ผู้ร่วมงานกดเข้าเองบนหน้ากิจกรรม ทัชสกรีน แล้วกด <b>เปิดหน้ากิจกรรม ↗</b> กด <b>เช็กอัปเดต</b> เพื่อตรวจรุ่นใหม่ <span class="tech">หน้าจอผู้ร่วมงานอยู่ที่ <code>/guest/</code> อ่านรายการจาก <code>GET /api/apps?view=guest</code> และบันทึกการเลือกไว้ใน <code>main_python/extensions.json</code> (ไม่เข้า git); เปลี่ยนรายการผ่าน <code>POST /api/extensions/guest</code>; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย <code>mice-app.json</code>, <code>app.json</code> หรือ <code>config/partners.json</code></span></div>
+        <div class="action-step"><b>โหมดโชว์ลูกค้า:</b> ติ๊กช่อง หน้ากิจกรรม ให้แอปที่อยากให้ลูกค้าเล่น แล้วติ๊ก โหมดโชว์ลูกค้า คนทั่วไปจะเห็นเฉพาะหน้าเลือกเล่น หน้าจัดการจะไม่เปิดให้ แอดมินเข้าทางที่อยู่ /admin แล้วเข้าสู่ระบบ</div>
+        <div class="action-step"><b>ผู้ร่วมงานเข้าแอป:</b> ถ้ายังไม่เคยเลือก หน้ากิจกรรม จะแสดงเฉพาะเกมและตู้ถ่ายภาพ ทุกแอปที่เข้าจากหน้านี้มีแค่ปุ่มเล็ก กลับหน้ากิจกรรม ไม่บังแอป ถ้าต้องการแถบด้านบนทั้งหมดให้กดปุ่มจุดสามจุดข้างปุ่มนั้น หรือกดปุ่มลัด Ctrl+Shift+H (ตั้งได้ที่ config/page_access.json คำว่า guestHeader) แอปที่ยังไม่เปิดจะเปิดให้เอง ตู้ถ่ายภาพจับคู่หน้าจอให้เองบนเครื่องที่ต่อกล้อง</div>
+        <div class="action-step"><p>แถบกลับหน้ากิจกรรมใช้สีของแอปที่เปิดอยู่เมื่อแอปรองรับ และมีพื้นที่แยกด้านบน</p></div>
+        <div class="action-step"><b>TV on the local network</b><p>Choose a photo booth on the guest screen to open the photo flow. Open it from the Hub to see the booth home page and its settings links. On a TV or phone, enter the code from Test booth on the host PC when prompted. Photos use the host PC camera.</p></div>
         <div class="action-impact"><b>ระบบเปลี่ยนไปยังไง:</b>
-          แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง <b>AI work</b> และ <b>Lab Test</b> จะซ่อนไว้จนกว่าจะเปิดสวิตช์ <b>แสดงรายละเอียดทางเทคนิค</b> ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้าจอ TV ทัชสกรีนได้ทันที โดยไม่ลบไฟล์ใด ๆ
+          แต่ละเครื่องมีแค่แอปที่ลงไว้ แอปเพื่อน (Reconize, Photobooth, Photobooth APOE, All-Jao) แสดงแยกการ์ดตามที่ติดตั้งจริง เครื่องมือทางเทคนิคอย่าง <b>AI work</b> และ <b>Lab Test</b> จะซ่อนไว้จนกว่าจะเปิดสวิตช์ <b>แสดงรายละเอียดทางเทคนิค</b> ผู้จัดงานเลือกเฉพาะกิจกรรมสำหรับคนทั่วไปขึ้นหน้ากิจกรรมได้ทันที โดยไม่ลบไฟล์ใด ๆ
         </div>
       </div>
       <div class="action-card" id="web-apps">
@@ -671,7 +672,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f" id="alone"><h3>เปิดแอพทีละตัว ไม่ต้องเปิด Hub<span class="tag t-new">new</span></h3>
     <p>ทุกแอพเปิดใช้เดี่ยว ๆ ได้ ไม่ต้องรอ Hub และมีความสามารถเกือบเท่ากับเปิดผ่าน Hub ถ้ามีแอพอื่นเปิดอยู่บนเครื่องเดียวกัน แอพจะเจอกันเองและทำงานร่วมกันทันที ไม่ต้องตั้งค่า</p>
     <ul>
-      <li>เปิดเดี่ยว: ดับเบิลคลิกไฟล์ที่ชื่อเหมือนแอพในโฟลเดอร์ launchers เช่น Voice, Cameras, Prize machines, Nong Studio, TV Remote หรือ Features &amp; help หน้าของแอพจะเปิดขึ้นเอง ปิดหน้าต่างสีดำเพื่อหยุด</li>
+      <li>เปิดเดี่ยว: ดับเบิลคลิกไฟล์ที่ชื่อเหมือนแอพในโฟลเดอร์ launchers เช่น Voice, Cameras, Prize machines, Nong Studio, Remote หรือ Features &amp; help หน้าของแอพจะเปิดขึ้นเอง ปิดหน้าต่างสีดำเพื่อหยุด</li>
       <li>เสียงกับการจดจำใบหน้า: แอพเสียงรู้ว่าใครยืนอยู่หน้ากล้องจาก Reconize และทักทายได้เอง ไม่ต้องผ่าน Hub หากจำใครไม่ได้ จะแสดงข้อความไม่พบคนที่รู้จักแทนชื่อ</li>
       <li>เกมกับตู้รางวัล: เมื่อเปิดเกมผ่านแอพตู้รางวัลหรือ Hub คนชนะจะได้รางวัลจากตู้เอง</li>
       <li>กล้องหนึ่งตัวเปิดได้โดยโปรแกรมเดียว: โปรแกรมที่ขอก่อนเป็นเจ้าของ โปรแกรมอื่นดูภาพผ่านเจ้าของ ภาพจึงไม่ดำและกล้องไม่ถูกเปิดซ้ำ</li>
@@ -744,8 +745,12 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f"><h3>Forgot your password?<span class="tag t-new">new</span></h3>
     <p>On the login box press Forgot password. Type your user name, the recovery code and a new password. The code works
        once, and a new code is shown right away. After several wrong tries the hub makes you wait, and the wait grows each time.</p>
-    <p>No code? On the hub PC open Reset Hub Password in the launchers folder. It puts admin and super_admin back on admin123,
-       and it only works on that PC, never over the network. Then log in and choose a new password.</p></div>
+    <p>No code? On the hub PC open Reset Hub Password in the launchers folder and answer Yes when Windows asks for permission. It puts admin and
+       super_admin back on admin123, and it only works on that PC, never over the network. Then log in and choose a new password.</p></div>
+  <div class="f"><h3>Reset every password<span class="tag t-new">new</span></h3>
+    <p>Reset All Passwords in the launchers folder does the same for the hub and for the partner apps installed on that PC. Stop the photo booth first. Accounts you added keep their own passwords. Reconize gets a new random password that is shown once, so write it down. Every reset is noted on that PC: who, which computer and when, never the password.</p>
+    <p>A robot forgot its password? Plug its USB cable into the PC, close the hub, and run the command below with the robot's port. Its two main accounts and its own WiFi go back to the factory passwords. This cannot be done over WiFi. Change the password right after.</p>
+    <pre>python tools/reset_passwords.py --board COM5   # sends FACTORY LOGIN over USB</pre></div>
   <div class="f"><h3>Security questions (optional)<span class="tag t-new">new</span></h3>
     <p>After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them
        any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security
@@ -865,7 +870,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f"><h3>Left running for days<span class="tag t-new">new</span></h3>
     <p>MICE starts by itself when Windows starts. If it stops, hangs or uses too much memory, it is brought back within a minute or two, and it restarts once a night. Its log never grows without limit, and old logs are removed when the disk is nearly full. Your own files are never removed.</p>
     <p>For a PC that must come back after a power cut, also set Windows to sign in by itself and set the PC to switch on when the power returns.</p>
-    <p>There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings: it also closes the friends' apps (Photobooth, Reconize, All-Jao), however they were started; icons that older installs made are removed when you run the line again.</p></div>
+    <p>There is one desktop icon, MICE Hub: it starts MICE and opens the page. To stop MICE, press Stop MICE in the hub's Settings: a list shows what is running and connected; tick what should stop, or press Stop everything. Robots go safe (servos let go, motors off) and the friends' apps close, however they were started; icons that older installs made are removed when you run the line again.</p></div>
   <div class="f"><h3>The friend apps<span class="tag t-new">new</span></h3>
     <p>Reconize and All-Jao are downloaded and set up with their own installers. If one is private on GitHub (All-Jao is), the installer first finishes everything else. Then it looks for a key in this order: an SSH key already in the PC's .ssh folder; a key on a plugged-in USB stick in a folder called mice_keys (your own key, ideally protected with a passphrase, or a read-only key made only for that game; the passphrase is typed once and never logged); one browser window where you sign in to GitHub; and last a new key made for this PC that you paste on GitHub once. No key is ever inside the installer or the download. When nobody is at the screen, or nothing works, that app is skipped with the steps to do it by hand, and its tile stays hidden in the hub until you run the line again. Reconize shows its first admin password only once, so the installer saves it in a file and tells you where.</p>
     <p>Reconize needs Python 3.13 and a recent Node.js. The installer adds them if they are missing, and a window may ask for permission. A download that cannot connect is tried three times and never waits for a sign-in window.</p></div>
@@ -1583,7 +1588,14 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <p>Every move eases in and out over a duration <code>T</code>. A <code>T</code> shorter
        than the servos can physically achieve is <b>raised</b>, per joint, so the
        interpolation never "finishes" before the real arm arrives. The editor enforces the
-       identical formula while authoring.</p></div>
+       identical formula while authoring.</p>
+    <p><b>Per-motion over-acceleration tick (soft vs hard limits):</b> In Nong Studio, each
+       motion carries an <b>Allow faster speed-up than rig limit</b> tick (saved in the project
+       and as <code>allow_over_accel: true</code> in YAML) for video-following moves that exceed
+       the configured soft rig acceleration limit. Without the tick, nothing changes and the soft
+       limit still rejects. Servo acceleration is not measured; when ticked, a real module asks
+       for confirmation only when speed exceeds the servo spec, and speed within spec needs no
+       confirm.</p></div>
   <div class="f"><h3>Hold, freeze and go limp</h3>
     <p><code>STOP</code> freezes mid-move at the pose reached, and silences the speaker — stopping a show means quiet as well as still. <code>RELAX</code> unpowers
        the servos so you can pose the arms by hand; <code>ATTACH</code> powers them again
@@ -1971,8 +1983,8 @@ function initHelpTopics(groups){
 }
 
 (function(){
-  // OOP MiceHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
-  class MiceHelpNavigator {
+  // OOP MICEHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
+  class MICEHelpNavigator {
     constructor() {
       this.q = document.getElementById("q");
       this.none = document.getElementById("none");
@@ -2086,7 +2098,7 @@ function initHelpTopics(groups){
     }
   }
 
-  window.MiceHelpNavigator = MiceHelpNavigator;
+  window.MICEHelpNavigator = MICEHelpNavigator;
 })();
 
 // Extension Help is documentation. Rebuild a safe fragment from the allowed
@@ -2186,7 +2198,7 @@ class HelpApps {
 
   async language() {
     var saved;
-    try { saved = localStorage.getItem("mice.lang"); } catch (e) {}
+    try { saved = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); } catch (e) {}
     if (!saved) {
       try {
         var response = await fetch("/lang/index.json");
@@ -2250,8 +2262,8 @@ class HelpApps {
 (async function(){
   var groups = await new HelpApps().load();
   initHelpTopics(groups);
-  window.miceHelp = new window.MiceHelpNavigator();
-  window.miceHelp.init();
+  window.MICEHelp = new window.MICEHelpNavigator();
+  window.MICEHelp.init();
 })();
 </script>
 </body></html>

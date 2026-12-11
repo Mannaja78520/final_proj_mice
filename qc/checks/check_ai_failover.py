@@ -63,7 +63,7 @@ def run(t):
     from limitwatch.watcher import Watcher
 
     now = dt.datetime(2026, 12, 10, 23, 0, tzinfo=BKK)
-    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    cfg = F.agents_any_work()
     reg = AgentRegistry(cfg)
 
     _check_quota_readers(t, reg, QuotaReader, now)
@@ -128,6 +128,8 @@ def _check_quota_readers(t, reg, QuotaReader, now):
         t.ok("age 5m" in cq.format_summary(now) and "reset " in cq.format_summary(now),
              "codex quota summary includes local reset time and age", cq.format_summary(now))
 
+        # the statusline reader stays for a PC without the CLI; the shipped config uses claude_usage
+        qr.registry.agents["claude"]["usage"] = {"kind": "statusline_json", "path": "~/.claude/statusline.json"}
         clq = qr.read("claude", now)
         t.eq(clq.status, "unknown", "claude quota is unknown when no official statusline JSON exists")
 
@@ -145,8 +147,13 @@ def _check_quota_readers(t, reg, QuotaReader, now):
 
 def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPolicy, LeaseDispatcher, ResetClock, AgentQuota, QuotaBucket, now):
     reg = AgentRegistry(json.loads(json.dumps(cfg)))
+    reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")      # the real policy
     t.eq(reg.prefer_order("normal")[0], "codex", "normal tier prefers codex first")
-    t.eq(reg.prefer_order("hard")[0], "claude", "hard tier prefers claude first")
+    t.eq(reg.prefer_order("hard"), ["codex", "gemini", "claude"], "hard work goes to the others first, Claude last")
+    t.ok(not reg.takes("claude", "") and not reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
+         and reg.takes("codex", "") and reg.takes("gemini", "implementer"),
+         "Claude is kept for decision and review roles; others take any task")
+    reg = AgentRegistry(json.loads(json.dumps(cfg)))
 
     with tempfile.TemporaryDirectory(prefix="qc_failover_") as d:
         root = Path(d)
@@ -195,6 +202,25 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         got = disp.auto_dispatch(now)
         t.eq(got, [("auto_dispatch", "t-norm", "claude", "normal")],
              "auto_dispatch skips low-quota codex, picks next in normal prefer order, ignores unqueued")
+
+        # Claude kept for decision / review work (user 2026-12-11): a plain task skips it, a review task may use it
+        held, started = (tasks / "t-norm.md").read_bytes(), len(procs)
+        kept = json.loads(json.dumps(cfg))
+        kept["agents"]["claude"]["auto_roles"] = ["reviewer"]
+        for role, want in (("", "gemini"), ("reviewer", "claude")):
+            (tasks / "t-norm.md").write_text(
+                BASE_TASK.format(owner="", lease="", status="doing", queue="auto", tier="normal",
+                                 updated="2026-12-10 22:00 +0700")
+                .replace("Tier:", ("Role: %s\n" % role if role else "") + "Tier:", 1), encoding="utf-8")
+            kreg, kstate = AgentRegistry(kept), {}
+            kpinger = AgentPinger(kreg, ResetClock({}), root, kstate, now=lambda: now)
+            kdisp = LeaseDispatcher(kreg, kpinger, root, kstate, now=lambda: now, popen_fn=fake_popen, git_fn=fake_git,
+                                    quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90}),
+                                    failover=FailoverPolicy(kreg, kstate, clock=ResetClock({})))
+            t.eq(kdisp.auto_dispatch(now), [("auto_dispatch", "t-norm", want, "normal")],
+                 "a kept agent takes only its roles (role %r goes to %s)" % (role, want))
+        (tasks / "t-norm.md").write_bytes(held)      # the cases below go on from the first dispatch
+        del procs[started:]
 
         # Transient error: retry same AI (bounded)
         log_path = Path(state["auto_jobs"]["t-norm"]["log"])
@@ -246,7 +272,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         _git(repo, "checkout", "-b", "main")
         (repo / "handoff" / "tasks").mkdir(parents=True)
         (repo / "config").mkdir(parents=True)
-        shutil.copyfile(F.CODE / "config" / "ai_agents.json", repo / "config" / "ai_agents.json")
+        (repo / "config" / "ai_agents.json").write_text(json.dumps(F.agents_any_work()), encoding="utf-8")
         shutil.copyfile(F.CODE / "config" / "ai_watch.json", repo / "config" / "ai_watch.json")
         tfile = repo / "handoff" / "tasks" / "work1.md"
         tfile.write_text(
@@ -406,7 +432,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
         _git(main_repo, "checkout", "-b", "main")
         (main_repo / "handoff" / "tasks").mkdir(parents=True)
         (main_repo / "config").mkdir(parents=True)
-        shutil.copyfile(F.CODE / "config" / "ai_agents.json", main_repo / "config" / "ai_agents.json")
+        (main_repo / "config" / "ai_agents.json").write_text(json.dumps(F.agents_any_work()), encoding="utf-8")
         shutil.copyfile(F.CODE / "config" / "ai_watch.json", main_repo / "config" / "ai_watch.json")
         # Task with Branch: main — watcher must refuse to run any job on main
         (main_repo / "handoff" / "tasks" / "task-main.md").write_text(

@@ -119,7 +119,7 @@ def run(t):
                 '<script>hidden script</script><p>last</p>')
     t.eq(" ".join(parser.parts).split(), ["visible", "undefined", "after", "last"],
          "technical subtrees and void tags cannot hide later visitor text")
-    t.eq(literal_text("typeof Mice !== 'undefined' && typeof window.Mice == \"undefined\""), "",
+    t.eq(literal_text("typeof MICE !== 'undefined' && typeof window.MICE == \"undefined\""), "",
          "JS type operands are not visitor messages")
     t.eq(literal_text("notice('undefined'); const hint = 'undefined';"), "undefined undefined",
          "actual message literals remain subject to the banned-word check")

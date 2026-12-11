@@ -59,6 +59,12 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
   align-items:center;justify-content:center;padding:var(--sp-3);
   background:color-mix(in srgb,var(--bg) 80%,transparent)}
 .flash-panel{width:100%;max-width:400px;display:flex;flex-direction:column;gap:var(--sp-3)}
+/* The Stop window: one ticked row per thing that can stop; long lists scroll inside the panel. */
+.stop-list{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:var(--sp-1)}
+.stop-list h3{margin:var(--sp-2) 0 0;font-size:13px;color:var(--mut)}
+.stop-list .checkbox-row{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-1) 0}
+.stop-list .checkbox-row input{width:18px;height:18px;flex:none}
+@media (pointer:coarse){.stop-list .checkbox-row{min-height:44px}}
 /* The shortcut list. A row is a real button so it can be tapped on a phone,
    but it must not look like a form of six primary actions - so it is flat
    until pointed at, and the KEY carries the emphasis, not the row. */
@@ -267,7 +273,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
      disabling it during transmission; that is right for an ordinary button and
      wrong for this one, because if the first press did not land the operator
      has to be able to press again. It shows progress instead. -->
-<!-- The shared head (Mice.TopBar, A41-3): the same frame as every other
+<!-- The shared head (MICE.TopBar, A41-3): the same frame as every other
      page, with the technical switch added last by mice-ui.js. Home IS the
      hub, so no way back (data-home="none"). Shortcuts and Help sit here, not
      in the tab row: neither swaps a card in place, and as the 8th and 9th
@@ -390,6 +396,35 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   </div>
 </div>
 
+<!-- Stop MICE: tick what stops. The rows are what runs and is connected right now (stop_chooser.py). -->
+<div class="flash-modal" id="stopModal" role="dialog" aria-modal="true" aria-labelledby="stopTitle" hidden>
+  <div class="card flash-panel">
+    <h2 id="stopTitle">■ What should stop?</h2>
+    <div class="mini">The list shows what is running and connected right now.</div>
+    <div class="mini" id="stopLoading">Looking at what is running…</div>
+    <div class="stop-list" id="stopList"></div>
+    <div class="banner warn" id="stopLimp" hidden>Robot arms let go and can drop. Hold or support them first.</div>
+    <div class="mini" id="stopResult" aria-live="polite"></div>
+    <div class="flash-actions">
+      <button class="danger" id="stopEvery" onclick="stopChosen(true)">Stop everything</button>
+      <button class="danger" id="stopTicked" onclick="stopChosen(false)">Stop the ticked ones</button>
+      <button class="secondary" id="stopClose" onclick="closeStop()">Close</button>
+    </div>
+    <!-- Words the list says; page text so they are translated like the rest. -->
+    <div hidden>
+      <span id="stopHeadApps">Apps on this PC</span>
+      <span id="stopHeadBoards">Robots and boards</span>
+      <span id="stopHeadMice">MICE itself</span>
+      <span id="stopMiceName">This hub</span>
+      <span id="stopMiceSays">The page closes. Start it again with the MICE Hub icon.</span>
+      <span id="stopNothing">Nothing is running or connected.</span>
+      <span id="stopWorking">Stopping…</span>
+      <span id="stopDone">Stopped.</span>
+      <span id="stopMissed">Could not stop these. Use their power switch:</span>
+    </div>
+  </div>
+</div>
+
 <!-- Report modal — anyone can press Report on any tab, no login needed.
      Stores one file per report beside the hub's machine-local files.
      Never promoted — it belongs to the machine, not the source. -->
@@ -466,7 +501,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   <div class="card" data-tab="home" style="grid-column:1/-1">
     <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
       <h2 style="margin:0">เครื่องมือ</h2>
-      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้ากิจกรรม ↗</span></a>
     </div>
     <div class="mini">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่ การควบคุมอุปกรณ์ต้องเข้าสู่ระบบ</div>
     <div class="js-tools" id="homeTools" aria-busy="true">กำลังโหลดเครื่องมือ…</div>
@@ -551,7 +586,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
       <!-- The desktop has ONE MICE Hub icon (user 2026-12-02); updating and stopping live here. Shown only on the hub's
            own PC when this install has them (hub_lifecycle.py). Two presses, like replacing the hub. -->
       <button id="updMiceBtn" onclick="lifeAsk('update')" hidden>⭳ Update MICE</button>
-      <button id="stopMiceBtn" class="danger" onclick="lifeAsk('stop')" hidden>■ Stop MICE</button>
+      <button id="stopMiceBtn" class="danger" onclick="openStop()" hidden>■ Stop MICE</button>
       <!-- For the PC that just opened this page over WiFi. A browser cannot
            reach that machine's serial ports at ANY address, so the only way it
            drives its own cables is to run this. Asked 2026-08-21. -->
@@ -578,7 +613,6 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
     <div class="mini" id="lifeSay" aria-live="polite"></div>
     <!-- Words the buttons above say; kept as page text so they are translated like the rest. -->
     <div hidden>
-      <span id="lifeAskStop">Press Stop MICE again to stop the hub and everything it started.</span>
       <span id="lifeAskUpdate">Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.</span>
       <span id="lifeDoneStop">MICE is stopping. Use the MICE Hub icon on the desktop to start it again.</span>
       <span id="lifeDoneUpdate">The update window is open. This page reconnects when MICE is back.</span>
@@ -882,7 +916,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
         <h2 style="margin:0">เครื่องมือ</h2>
         <p class="mini" style="margin:4px 0 0">เลือกเครื่องมือที่ต้องการ เปิดในแท็บใหม่</p>
       </div>
-      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้าจอผู้ร่วมงาน (TV) ↗</span></a>
+      <a class="btn primary guest-open" href="/guest/" target="_blank" rel="noopener"><img src="/img/apps/tv.webp" alt="" width="32" height="32"><span>เปิดหน้ากิจกรรม ↗</span></a>
     </div>
     <div id="tools" class="js-tools" aria-busy="true" style="margin-top:12px">กำลังโหลดเครื่องมือ…</div>
   </div>
@@ -890,17 +924,25 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   <details class="card" data-tab="tools" id="apps-manage">
     <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px">
       <h2 style="margin:0">จัดการแอปในเครื่องนี้</h2>
-      <span class="mini">เลือกแอปที่แสดงใน Hub / จอ TV · อัปเดต · เพิ่มแอป ▾</span>
+      <span class="mini">เลือกแอปที่แสดงใน Hub / หน้ากิจกรรม · อัปเดต · เพิ่มแอป ▾</span>
     </summary>
-    <p class="mini" style="margin-top:10px">ติ๊ก <b>จอ TV</b> เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้าจอ TV หรือกด <b>ซ่อน</b> เพื่อเอาออกจาก Hub (ไม่ลบไฟล์)</p>
+    <p class="mini" style="margin-top:10px">ติ๊ก <b>หน้ากิจกรรม</b> เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้ากิจกรรม หรือกด <b>ซ่อน</b> เพื่อเอาออกจาก Hub (ไม่ลบไฟล์)</p>
     <div class="row">
-      <button id="guest-all" type="button">แสดงทุกแอปบนจอ TV</button>
+      <button id="guest-all" type="button">แสดงทุกแอปบนหน้ากิจกรรม</button>
       <button id="apps-check" type="button">เช็กอัปเดต</button>
       <button id="apps-toggle" type="button" aria-expanded="false" aria-controls="apps-addbox">เพิ่มแอป…</button>
     </div>
     <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:var(--sp-2);cursor:pointer">
       <input id="show-mode" type="checkbox">
       <span><b>โหมดโชว์ลูกค้า</b> — คนทั่วไปเห็นเฉพาะหน้าเลือกเล่น แอดมินเข้าทางที่อยู่ /admin</span>
+    </label>
+    <label class="row" style="margin-top:var(--sp-2)">
+      ธีมหน้า Guest (TV)
+      <select id="guest-theme" disabled>
+        <option value="night">กลางคืน / Night</option>
+        <option value="christmas">คริสต์มาส / Christmas</option>
+        <option value="light">สว่าง / Light</option>
+      </select>
     </label>
     <div id="guest-url" class="tech mini"></div>
     <div id="apps-say" class="mini" aria-live="polite"></div>
@@ -1130,7 +1172,7 @@ async function stopEverything(){
   }catch(e){
     // A stop that failed must SHOUT. Silence here reads as "it worked".
     said.className = 'banner err';
-    said.textContent = 'The stop did not reach the hub (' + Mice.Words.plain(e).says +
+    said.textContent = 'The stop did not reach the hub (' + MICE.Words.plain(e).says +
                        '). Use the power switch.';
     said.hidden = false;
   }finally{
@@ -1189,7 +1231,7 @@ async function submitReport(){
     var said = document.getElementById('stopSaid');
     if(said){
       said.className = 'banner err';
-      said.textContent = 'Report failed (' + Mice.Words.plain(e).says + '). Try again or copy the text and email it.';
+      said.textContent = 'Report failed (' + MICE.Words.plain(e).says + '). Try again or copy the text and email it.';
       said.hidden = false;
     }
   }
@@ -1204,7 +1246,7 @@ function plainReport(text){
   try{
     var d = JSON.parse(m[1]);
     var sec = Math.round((d.gapMs || 0) / 100) / 10;
-    return window.MiceLang && window.MiceLang.current() === 'th'
+    return window.MICELang && window.MICELang.current() === 'th'
       ? 'Studio ไม่ตอบสนอง ' + sec + ' วินาที (ส่งอัตโนมัติ)'
       : 'Studio stopped answering for ' + sec + ' s (sent automatically)';
   }catch(e){ return 'Studio stopped answering for a moment (sent automatically)'; }
@@ -1271,7 +1313,7 @@ async function loadComplaints(){
     }
     drawMore();
   }catch(e){
-    el.textContent = 'Failed to load: ' + Mice.Words.plain(e).says;
+    el.textContent = 'Failed to load: ' + MICE.Words.plain(e).says;
   }
 }
 
@@ -1422,7 +1464,7 @@ var REPORT_PIC_BYTES = 400 * 1024;   // under the hub's 450 KB wall (3 pictures 
 
 function reportPicNote(msg){
   var el = document.getElementById('reportSaid');
-  if(el) el.textContent = window.MiceLang ? window.MiceLang.say(msg) : msg;
+  if(el) el.textContent = window.MICELang ? window.MICELang.say(msg) : msg;
 }
 
 // File/Blob -> small JPEG data URL (white behind transparent PNGs).
@@ -1844,7 +1886,7 @@ function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
 // Both launchers use the registry's order and metadata; no second app catalog.
-class MiceToolsManager {
+class MICEToolsManager {
   constructor() { this.revision = 0; this.lastKey = ''; }
   boxes() { return Array.from(document.querySelectorAll('.js-tools')); }
   destination(app) {
@@ -1902,7 +1944,7 @@ class MiceToolsManager {
     chip.textContent = app.needs_internet ? 'ใช้อินเทอร์เน็ต' : '';
     if (line.textContent) line.append(document.createTextNode(' · '));
     line.append(chip);
-    const ans = await Mice.Api.get('/api/web-apps/check?id=' + encodeURIComponent(app.id), {timeout: 15000});
+    const ans = await MICE.Api.get('/api/web-apps/check?id=' + encodeURIComponent(app.id), {timeout: 15000});
     const state = ans.ok && ans.data ? ans.data.state : '';
     if (words[state]) chip.textContent = words[state];
     chip.dataset.state = state;
@@ -1942,7 +1984,7 @@ class MiceToolsManager {
     // Only show the loading placeholder on initial empty paint; never wipe rendered cards on refresh (prevents flicker/CLS).
     if (!this.lastKey) this.state('loading', 'กำลังโหลดเครื่องมือ…');
     try {
-      const result = await Mice.Api.get('/api/apps');
+      const result = await MICE.Api.get('/api/apps');
       if (revision !== this.revision) return;
       const data = result.data;
       if (!result.ok || !data || data.error || !Array.isArray(data.apps))
@@ -1968,27 +2010,35 @@ class MiceToolsManager {
     }
   }
 }
-window.MiceToolsManager = MiceToolsManager;
-window.miceTools = new MiceToolsManager();
-function toolBoxes(){ return window.miceTools.boxes(); }
-function toolRow(app){ return window.miceTools.createToolRow(app); }
-async function loadApps(){ return window.miceTools.load(); }
+window.MICEToolsManager = MICEToolsManager;
+window.MICETools = new MICEToolsManager();
+function toolBoxes(){ return window.MICETools.boxes(); }
+function toolRow(app){ return window.MICETools.createToolRow(app); }
+async function loadApps(){ return window.MICETools.load(); }
 loadApps();
 
 // This PC's apps as extensions (A51-2, user 2026-10-27): add by folder,
 // remove (hide, never delete), bring back, update. The hub decides what a
 // folder is (main_python/extensions.py); this part only asks and draws.
-class MiceAppsManager {
+class MICEAppsManager {
   constructor() {
-    this.say = new Mice.Status('apps-say');
+    this.say = new MICE.Status('apps-say');
     document.getElementById('apps-add').onclick = () => this.add(document.getElementById('apps-folder').value);
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
     document.getElementById('apps-toggle').onclick = () => this.toggleAdd();
     const guestAll = document.getElementById('guest-all');
-    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
+    if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนหน้ากิจกรรม แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) guestTheme.onchange = async () => {
+      const theme = guestTheme.value;
+      guestTheme.disabled = true;
+      const answer = await this.ask('/api/extensions/guest-theme', {theme}, 'บันทึกธีมหน้า Guest แล้ว');
+      if (!answer.ok) guestTheme.value = (this.lastList || {}).guestTheme || 'night';
+      guestTheme.disabled = false;
+    };
     const guestUrl = document.getElementById('guest-url');
     if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
@@ -2021,12 +2071,12 @@ class MiceAppsManager {
     return row;
   }
   async ask(path, body, good, opts) {
-    const ans = await Mice.Api.post(path, body, opts);
+    const ans = await MICE.Api.post(path, body, opts);
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return ans; }
     this.say.from(ans, good);
     if (ans.ok) {
       this.draw(ans.data.list);
-      if (path !== '/api/extensions/guest' && window.miceTools) window.miceTools.load();
+      if (path !== '/api/extensions/guest' && window.MICETools) window.MICETools.load();
     }
     return ans;
   }
@@ -2035,7 +2085,7 @@ class MiceAppsManager {
     return this.ask('/api/extensions/add', {folder: folder.trim()}, 'เพิ่มแอปแล้ว');
   }
   async pick() {
-    const ans = await Mice.Api.post('/api/extensions/pick', {}, {timeout: 600000});
+    const ans = await MICE.Api.post('/api/extensions/pick', {}, {timeout: 600000});
     if (ans.ok && ans.data.folder) document.getElementById('apps-folder').value = ans.data.folder;
     else this.say.warn('เปิดหน้าต่างเลือกโฟลเดอร์ไม่ได้ พิมพ์โฟลเดอร์แทนได้', ans.says);
   }
@@ -2048,7 +2098,7 @@ class MiceAppsManager {
   }
   async check() {
     this.say.loading('กำลังเช็กอัปเดต…');
-    const ans = await Mice.Api.post('/api/extensions/check', {}, {timeout: 330000});
+    const ans = await MICE.Api.post('/api/extensions/check', {}, {timeout: 330000});
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return; }
     if (!ans.ok) { this.say.from(ans, ''); return; }
     this.updates = ans.data.results || {};
@@ -2065,7 +2115,7 @@ class MiceAppsManager {
     if (!ans.ok) document.getElementById('show-mode').checked = !on;
   }
   saveGuest(ids, msg) {
-    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้าจอผู้ร่วมงาน (TV) แล้ว');
+    return this.ask('/api/extensions/guest', {ids}, msg || 'อัปเดตหน้ากิจกรรม แล้ว');
   }
   toggleGuest(appId, on) {
     const d = this.lastList || {};
@@ -2077,6 +2127,11 @@ class MiceAppsManager {
   draw(d) {
     if (!d) return;
     this.lastList = d;
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) {
+      guestTheme.value = d.guestTheme || 'night';
+      guestTheme.disabled = false;
+    }
     const show = document.getElementById('show-mode');
     if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');
@@ -2091,7 +2146,7 @@ class MiceAppsManager {
       const hidden = (d.hidden || []).includes(a.id);
       let sub = a.shown ? 'แสดงใน Hub' : hidden ? 'ซ่อนจาก Hub แล้ว' : 'ไม่ได้ติดตั้งในเครื่องนี้';
       if (a.tech) sub += ' · แสดงเมื่อเปิดรายละเอียดทางเทคนิค';
-      else if (a.shown && a.guest) sub += ' · จอ TV';
+      else if (a.shown && a.guest) sub += ' · หน้ากิจกรรม';
       const btns = [];
       if (a.shown && !a.tech) {
         const lbl = document.createElement('label');
@@ -2100,9 +2155,9 @@ class MiceAppsManager {
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = !!a.guest;
-        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนจอ TV ผู้ร่วมงาน');
+        cb.setAttribute('aria-label', 'แสดง ' + (a.name || a.id) + ' บนหน้ากิจกรรม');
         cb.onchange = () => this.toggleGuest(a.id, cb.checked);
-        lbl.append(cb, document.createTextNode('จอ TV'));
+        lbl.append(cb, document.createTextNode('หน้ากิจกรรม'));
         btns.push(lbl);
       }
       if (hidden) btns.push(this.button('ใส่กลับ', () => this.ask('/api/extensions/restore', {id: a.id}, 'ใส่กลับแล้ว')));
@@ -2136,7 +2191,7 @@ class MiceAppsManager {
   }
   async load(scanFound) {
     const url = scanFound ? '/api/extensions?found=1' : '/api/extensions';
-    const ans = await Mice.Api.get(url, {timeout: 30000});
+    const ans = await MICE.Api.get(url, {timeout: 30000});
     if (!ans.ok) {
       this.say.error('โหลดรายการแอปไม่ได้', ans.tech || ans.says);
       this.drawFailed(ans.status === 401 || ans.status === 403);
@@ -2145,8 +2200,8 @@ class MiceAppsManager {
     this.draw(ans.data);
   }
 }
-window.miceApps = new MiceAppsManager();
-onTab('tools', () => window.miceApps.load());
+window.MICEApps = new MICEAppsManager();
+onTab('tools', () => window.MICEApps.load());
 
 // ---- is this page still the one the hub is serving? ------------------
 // The version is whatever /api/version said when the tab loaded. If it ever
@@ -2261,7 +2316,7 @@ async function scan(force){
     el.replaceChildren();
     if((window.MODS || []).length) repaintMods();
     const warning = '<div class="banner err" role="alert">Could not reach the hub just now — '+
-      esc(Mice.Words.plain(e).says)+
+      esc(MICE.Words.plain(e).says)+
       ' <button onclick="scan(true)">Try again</button></div>' +
       ((window.MODS || []).length ? '<div class="stale">showing what was found '+agoText(modsAt)+
         ' — these may no longer be there</div>' : '');
@@ -2738,7 +2793,7 @@ function renderUsbResult(slot,u){
           renderUsbResult(slot,got);
         }catch(e){
           renderUsbResult(slot,{port:u.port,
-            error:'could not ask the hub ('+Mice.Words.plain(e).says+')'});
+            error:'could not ask the hub ('+MICE.Words.plain(e).says+')'});
         }
       };
       head.appendChild(b);
@@ -2855,7 +2910,7 @@ async function loadShared(force){
     // "could not look" is a different fact from "found nothing", and saying
     // the second when the first is true is the page lying.
     box.innerHTML = 'Could not check for other PCs — this hub did not answer. '
-      + '<span style="color:var(--mut)">'+esc(Mice.Words.plain(e).says)+'</span> '
+      + '<span style="color:var(--mut)">'+esc(MICE.Words.plain(e).says)+'</span> '
       + '<button onclick="loadShared(true)">Try again</button>';
     return;
   }
@@ -2972,13 +3027,13 @@ async function scanUsb(){
           .then(r=>renderUsbResult(slot,(r&&r.usb&&r.usb[0])||
                  {port:p.port,error:'no answer from that port'}))
           .catch(e=>{slot.innerHTML='<div class="mini">'+esc(p.port)+
-            ' — could not check this cable. '+esc(Mice.Words.plain(e).says)+'</div>';}));
+            ' — could not check this cable. '+esc(MICE.Words.plain(e).says)+'</div>';}));
       }
     });
     await Promise.all(jobs);
   }catch(e){
     el.innerHTML='<span class="mini">Could not check the USB cables. Is the hub '
-      +'still running? <span style="color:var(--mut)">'+esc(Mice.Words.plain(e).says)
+      +'still running? <span style="color:var(--mut)">'+esc(MICE.Words.plain(e).says)
       +'</span></span> <button onclick="scanUsb()">Try again</button>';
   }
   usbBusy=false;
@@ -3044,15 +3099,15 @@ function setAuthed(v){
     if ($('loginPass') && document.activeElement !== $('loginPass')) $('loginPass').value = '';
   }
   // Cards marked data-needs-login show a sign-in box instead of themselves.
-  // This page keeps its own login card rather than mounting miceLogin, because
+  // This page keeps its own login card rather than mounting MICELogin, because
   // it carries the first-run and locked-out banners no other page has.
-  if (window.miceGate) miceGate.apply(authed);
+  if (window.MICEGate) MICEGate.apply(authed);
 }
 
-// Calls to the hub go through Mice.Api (shared/web/mice-ui.js): it never
+// Calls to the hub go through MICE.Api (shared/web/mice-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
-  const a = await Mice.Api.get('/api/whoami');
+  const a = await MICE.Api.get('/api/whoami');
   if (!a.ok) return;          // unreachable: the module list says so already
   setAuthed(a.data.authed);
   // The hub says so only to a browser on the hub PC itself, and only while a
@@ -3084,7 +3139,7 @@ async function doLogin(ev){
   // The user field is optional: a hub upgraded from the single-password
   // version has one account, and leaving it blank logs into that one.
   const who = $('loginUser') ? $('loginUser').value.trim() : '';
-  const a = await Mice.Api.post('/api/login', {user: who, password: pass},
+  const a = await MICE.Api.post('/api/login', {user: who, password: pass},
                                 {timeout: 20000});
   $('loginBusy').hidden = true;
   $('loginBtn').disabled = false;
@@ -3105,7 +3160,7 @@ async function doLogin(ev){
 }
 
 async function doLogout(){
-  await Mice.Api.post('/api/logout');
+  await MICE.Api.post('/api/logout');
   setAuthed(false);
   $('pairBox').hidden = true;           // its every button would now 401
 }
@@ -3362,7 +3417,7 @@ async function checkUpdate(){
   say.textContent = 'asking GitHub…';
   let s;
   try{ s = await fetch('/api/selfupdate').then(r => r.json()); }
-  catch(e){ say.textContent = '⚠ ' + Mice.Words.plain(e).says; return; }
+  catch(e){ say.textContent = '⚠ ' + MICE.Words.plain(e).says; return; }
   if (!s.can){
     // No internet is the ordinary case at a venue, so this is a plain
     // sentence rather than an error.
@@ -3382,7 +3437,7 @@ async function checkUpdate(){
     say.textContent = 'downloading…';
     let r;
     try{ r = await fetch('/api/selfupdate', {method: 'POST'}).then(x => x.json()); }
-    catch(e){ say.textContent = '⚠ ' + Mice.Words.plain(e).says; return; }
+    catch(e){ say.textContent = '⚠ ' + MICE.Words.plain(e).says; return; }
     say.textContent = (r.ok ? '✓ ' : '⚠ ') + (r.message || '');
   };
   say.appendChild(line);
@@ -3420,7 +3475,7 @@ async function copyDiag(){
   try{
     text = await fetch('/api/diag').then(r => r.text());
   }catch(e){
-    say.textContent = '⚠ could not reach the hub: ' + Mice.Words.plain(e).says;
+    say.textContent = '⚠ could not reach the hub: ' + MICE.Words.plain(e).says;
     return;
   }
   showDiag(text);
@@ -3468,6 +3523,79 @@ async function lifeAsk(kind){
   say.textContent = $(r.ok ? 'lifeDone' + word : 'lifeFail').textContent;
 }
 onTab('settings', paintLifecycle);
+
+// ---- the Stop window: tick what stops (stop_chooser.py lists what runs and is connected right now) ----
+function stopRow(group, key, name, says, limp){
+  const row = document.createElement('label'), box = document.createElement('input');
+  const text = document.createElement('span'), title = document.createElement('b');
+  row.className = 'checkbox-row';
+  box.type = 'checkbox'; box.checked = true; box.value = key;
+  box.dataset.group = group; box.dataset.limp = limp ? '1' : '';
+  box.addEventListener('change', paintStop);
+  title.textContent = name; text.appendChild(title);
+  if (says){
+    const small = document.createElement('span');
+    small.className = 'mini'; small.textContent = says;
+    text.appendChild(document.createElement('br')); text.appendChild(small);
+  }
+  row.appendChild(box); row.appendChild(text); $('stopList').appendChild(row);
+}
+function stopHead(id){
+  const h = document.createElement('h3');
+  h.textContent = $(id).textContent; $('stopList').appendChild(h);
+}
+function stopBoxes(){ return Array.prototype.slice.call($('stopList').querySelectorAll('input')); }
+function paintStop(){
+  const on = stopBoxes().filter(function(b){ return b.checked; });
+  $('stopLimp').hidden = !on.some(function(b){ return b.dataset.limp; });
+  $('stopTicked').disabled = !on.length;
+}
+function closeStop(){ $('stopModal').hidden = true; $('stopMiceBtn').focus(); }
+async function openStop(){
+  $('stopModal').hidden = false;
+  $('stopList').textContent = ''; $('stopResult').textContent = '';
+  $('stopLimp').hidden = true; $('stopLoading').hidden = false;
+  $('stopTicked').disabled = true; $('stopEvery').disabled = true;
+  $('stopClose').focus();
+  let d = {};
+  try{ d = await fetch('/api/stop/targets').then(function(r){ return r.json(); }); }catch(e){ d = {}; }
+  $('stopLoading').hidden = true;
+  if (!d.ok){ $('stopResult').textContent = $('lifeFail').textContent; return; }
+  if (d.apps.length) stopHead('stopHeadApps');
+  d.apps.forEach(function(a){ stopRow('apps', a.key, a.name); });
+  if (d.boards.length) stopHead('stopHeadBoards');
+  d.boards.forEach(function(b){ stopRow('boards', b.key, b.name, b.says, b.limp); });
+  if (d.mice){ stopHead('stopHeadMice'); stopRow('mice', 'mice', $('stopMiceName').textContent, $('stopMiceSays').textContent); }
+  if (!stopBoxes().length) $('stopResult').textContent = $('stopNothing').textContent;
+  $('stopEvery').disabled = !stopBoxes().length;
+  paintStop();
+}
+async function stopChosen(all){
+  if (all) stopBoxes().forEach(function(b){ b.checked = true; });
+  paintStop();
+  const picked = {apps: [], boards: [], mice: false};
+  stopBoxes().forEach(function(b){
+    if (!b.checked) return;
+    if (b.dataset.group === 'mice') picked.mice = true; else picked[b.dataset.group].push(b.value);
+  });
+  $('stopTicked').disabled = true; $('stopEvery').disabled = true;
+  $('stopResult').textContent = $('stopWorking').textContent;
+  let r = {};
+  try{
+    r = await fetch('/api/stop/chosen', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                         body: JSON.stringify(picked)}).then(function(x){ return x.json(); });
+  }catch(e){ r = {}; }
+  const missed = (r.failed || []).concat(r.slow || []);
+  // A board that did not stop must be named: silence reads as "it worked".
+  $('stopResult').textContent = missed.length ? $('stopMissed').textContent + ' ' + missed.join(', ')
+    : !r.ok ? $('lifeFail').textContent
+    : $(picked.mice ? 'lifeDoneStop' : 'stopDone').textContent;
+  $('stopEvery').disabled = false;
+  paintStop();
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && !$('stopModal').hidden) closeStop();
+});
 
 // ---- Home, Firmware, Settings ---------------------------------------
 // Home does not fetch anything of its own. It reads what the scans already
@@ -3593,14 +3721,14 @@ async function loadUsers(){
   const box = $('userBox');
   if (!authed) { box.hidden = true; return; }
   box.hidden = false;
-  const a = await Mice.Api.get('/api/users');
+  const a = await MICE.Api.get('/api/users');
   const list = $('userList');
   if (!a.ok) { list.textContent = 'could not read the accounts: ' + a.says; return; }
   const r = a.data;
   list.innerHTML = '';
   const byName = {};
   (r.accounts || []).forEach(function(x){ byName[x.name] = x; });
-  const boss = window.miceLogin && miceLogin.role() === 'super_admin';
+  const boss = window.MICELogin && MICELogin.role() === 'super_admin';
   (r.users || []).forEach(function(u){
     const chip = document.createElement('span');
     chip.className = 'port';
@@ -3638,14 +3766,14 @@ async function loadUsers(){
 }
 
 // One status line for every account action: the hub's reason on the surface,
-// the technical part behind the switch (Mice.Status).
+// the technical part behind the switch (MICE.Status).
 let _uStat = null;
-function uSay(){ return _uStat || (_uStat = new Mice.Status('uStat')); }
+function uSay(){ return _uStat || (_uStat = new MICE.Status('uStat')); }
 
 async function addUser(){
   const name = $('uName').value.trim(), pass = $('uPass').value;
   uSay().loading('adding…');
-  const a = await Mice.Api.post('/api/users/add',
+  const a = await MICE.Api.post('/api/users/add',
                                 {user: name, password: pass, role: $('uRole').value});
   // The hub's reason says what to fix, so show it rather than a generic no.
   if (!a.ok) return uSay().error(a.says, a.tech);
@@ -3656,7 +3784,7 @@ async function addUser(){
 // super_admin edits someone's name or password; the hub says why if not
 async function userAction(path, name, body){
   if (body['new'] === '') return;
-  const r = await Mice.Api.post(path, Object.assign({user: name}, body));
+  const r = await MICE.Api.post(path, Object.assign({user: name}, body));
   uSay().from(r, 'saved');
   // your own new password comes with a recovery code, shown once (mice-password.js)
   if (r.ok && r.data && r.data.recoveryCode) {
@@ -3667,7 +3795,7 @@ async function userAction(path, name, body){
 
 async function removeUser(name){
   if (!confirm('Remove ' + name + '? They are logged out straight away.')) return;
-  uSay().from(await Mice.Api.post('/api/users/remove', {user: name}), '');
+  uSay().from(await MICE.Api.post('/api/users/remove', {user: name}), '');
   loadUsers();
 }
 
@@ -3693,7 +3821,7 @@ async function pairPaint(){
   // that variable hid the card from someone who was logged in — and only from
   // them, since a stranger sees the same nothing. Asking the gated route
   // answers both questions at once: may I pair, and is a code already live.
-  const a = await Mice.Api.get('/api/pair/status');
+  const a = await MICE.Api.get('/api/pair/status');
   const may = a.ok && !a.needLogin;
   $('pairBox').hidden = !may;
   if (!may) return;
@@ -3715,13 +3843,13 @@ function pairCountdown(code, secs){
 }
 
 async function pairShow(){
-  const a = await Mice.Api.post('/api/pair/start');
+  const a = await MICE.Api.post('/api/pair/start');
   if (!a.ok) return pairFailed(a.says);
   pairCountdown(a.data.code, a.data.seconds);
 }
 
 async function pairStop(){
-  await Mice.Api.post('/api/pair/stop');
+  await MICE.Api.post('/api/pair/stop');
   pairReset();
 }
 
@@ -3741,7 +3869,7 @@ async function pairLink(replace){
   const addr = $('pairAddr').value.trim(), code = $('pairInput').value.trim();
   $('pairStat').textContent = 'pairing…';
   // The hub asks the OTHER PC, which can be slow on a venue WiFi.
-  const a = await Mice.Api.post('/api/pair/link',
+  const a = await MICE.Api.post('/api/pair/link',
                                 {ip: addr, code: code, replace: !!replace}, {timeout: 30000});
   $('pairStat').textContent = '';
   if (!a.ok) return pairFailed(a.says);
@@ -4140,7 +4268,7 @@ onTab('firmware', paintFirmware);
 // The picker fills itself from the stylesheet - see shared/web/mice.js. The
 // page does not know which themes exist, and must not: that is the whole point
 // of keeping them in one file. The technical switch is the shared one in the
-// head (miceAdv + Mice.TopBar), the same on every page.
+// head (MICEAdv + MICE.TopBar), the same on every page.
 // The theme gallery is themes.js; the shared picker on other pages still reads the stylesheet.
 function paintSettings(){
   loadUsers();
@@ -4158,7 +4286,7 @@ class ResourceSettingsView {
     this.revision = null; this.loading = false;
     window.addEventListener('mice-resource-change', () => {
       const select = document.getElementById('resourceDisplay');
-      if (select && window.MiceResources) select.value = window.MiceResources.mode;
+      if (select && window.MICEResources) select.value = window.MICEResources.mode;
     });
   }
   async request(options) {
@@ -4199,7 +4327,7 @@ class ResourceSettingsView {
         .forEach(txt => { const sp = document.createElement('span'); sp.textContent = txt; sum.appendChild(sp); sum.appendChild(document.createTextNode(' ')); });
       document.getElementById('resourceNotice').textContent = data.notice;
       document.getElementById('resourceStatus').textContent = data.effective.warning || 'พร้อมใช้กับการโหลดงานครั้งถัดไป';
-      const client = window.MiceResources;
+      const client = window.MICEResources;
       if (client) {
         this.select('resourceDisplay', [{id:'auto',label:'อัตโนมัติ'}].concat(client.registry.profiles || []), client.mode);
         document.getElementById('resourceDisplay').onchange = event => client.setMode(event.target.value);
@@ -4265,10 +4393,10 @@ class ThemeGallery {
     installBtn.onclick = () => this.file.click();
     this.file.onchange = () => this.install();
     this.list = [];
-    if (window.miceTheme) miceTheme.onChange(() => this.paint());
+    if (window.MICETheme) MICETheme.onChange(() => this.paint());
     this.load();
   }
-  lang() { try { return localStorage.getItem('mice.lang') || 'en'; } catch (e) { return 'en'; } }
+  lang() { try { return (localStorage.getItem('MICE.lang') || localStorage.getItem('mice.lang')) || 'en'; } catch (e) { return 'en'; } }
   noteOf(t) { const n = t.note; return (n && typeof n === 'object') ? (n[this.lang()] || n.en || '') : (n || ''); }
   label(t) { const n = t.name || {}; return n[this.lang()] || n.en || t.id; }
   // Colours of a theme read from its own stylesheet block: the picture on the card is the
@@ -4291,14 +4419,14 @@ class ThemeGallery {
     let packs = [];
     try { packs = (await (await fetch('/api/themes')).json()).themes || []; } catch (e) { /* no packs */ }
     const meta = {}; packs.forEach(t => { meta[t.id] = t; });
-    this.list = (window.miceTheme ? miceTheme.list() : []).map(t => {
+    this.list = (window.MICETheme ? MICETheme.list() : []).map(t => {
       const c = this.sheetColors(t.id), m = meta[t.id];
       return {id: t.id, name: m ? m.name : {en: t.name}, note: m ? m.note : t.note, mode: c.mode || 'light',
               source: m ? m.source : 'css', colors: c};
     });
     this.paint();
   }
-  current() { return (window.miceTheme && miceTheme.get()) || document.documentElement.getAttribute('data-theme') || 'indigo'; }
+  current() { return (window.MICETheme && MICETheme.get()) || document.documentElement.getAttribute('data-theme') || 'indigo'; }
   card(t) {
     const c = t.colors, on = t.id === this.current();
     const d = document.createElement('div');
@@ -4330,7 +4458,7 @@ class ThemeGallery {
     use.className = on ? 'secondary' : 'primary';
     use.disabled = on;
     use.textContent = on ? 'In use' : 'Use';
-    use.onclick = () => { miceTheme.set(t.id); this.paint(); };
+    use.onclick = () => { MICETheme.set(t.id); this.paint(); };
     row.appendChild(use);
     if (t.source === 'installed') {
       const rm = document.createElement('button');
@@ -4371,7 +4499,7 @@ class ThemeGallery {
   async remove(t) {
     try {
       const d = await this.post('/api/themes/remove', JSON.stringify({id: t.id}), 'application/json');
-      if (this.current() === t.id) miceTheme.set('indigo');
+      if (this.current() === t.id) MICETheme.set('indigo');
       this.refreshCss(); setTimeout(() => this.load(), 400);
       this.say.textContent = 'Removed.';
     } catch (e) { this.say.textContent = e.message; }

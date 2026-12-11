@@ -138,8 +138,10 @@ def run(t):
         (repo.parent / "CLAUDE.md").write_text("# somebody else's")
         t.eq(sorted(G.write_parent(repo, create=True)), ["AGENTS.md", "GEMINI.md"], "an old pointer is replaced, somebody else's file is not")
         t.contains((repo / ".local" / "backup" / "parent_rules" / "GEMINI.md").read_text(), "old", "the old text is kept")
-        t.ok("AGENTS.md" in (repo.parent / "GEMINI.md").read_text() and G.parent_rules(repo)["CLAUDE.md"].endswith("\n@AGENTS.md\n"),
-             "GEMINI.md and CLAUDE.md bring in the one AGENTS.md")
+        t.ok("AGENTS.md" in (repo.parent / "GEMINI.md").read_text(), "GEMINI.md points at the one AGENTS.md")
+        claude = G.parent_rules(repo)["CLAUDE.md"]
+        t.ok(claude.endswith("\n@MICE_system/CLAUDE.md\n") and "Never push to main" in claude and "AGENTS.md" not in claude,
+             "CLAUDE.md imports the repo's CLAUDE.md, so Claude reads one copy of the rules", claude[-200:])
         agents = (repo.parent / "AGENTS.md").read_text()
         t.ok(repo.as_posix() + "/AI_RULES.md" in agents and "Never push to main" in agents and agents.endswith("- one rule"),
              "AGENTS.md (Codex and Gemini load it) holds the hard rules, the real path and all of AI_RULES.md", agents[:300])
@@ -150,6 +152,11 @@ def run(t):
         git("init", "-q"), git("add", "AI_RULES.md"), git("commit", "-qm", "x"), git("update-ref", "refs/remotes/origin/main", "HEAD")
         (repo / "AI_RULES.md").write_text("# an unmerged branch")
         t.eq(G.write_parent(repo), [], "the copy follows main, not the branch the folder happens to be on")
+        side = Path(tmp) / "wt_task"
+        git("worktree", "add", "-q", "-b", "task", str(side))
+        G.write_parent(side)
+        agents = (repo.parent / "AGENTS.md").read_text()
+        t.ok(repo.name + "/AI_RULES.md" in agents and "wt_task" not in agents, "a task worktree never becomes the repo path", agents[:300])
     size = len((F.CODE / "AI_RULES.md").read_bytes())
     t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
 

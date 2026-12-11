@@ -1,9 +1,10 @@
 {
  "_why": "AI agent registry for lease-aware dispatch and cheap periodic pings (user 2026-12-02). Add a new AI = add one entry under agents and list its id in fallback_order; no code edit.",
+ "_order_why": "User 2026-12-11: save Claude quota. Others take the work, even if it has to wait for their reset; Claude is last and only takes tasks with a Role: in its auto_roles (decide, final review). Remove auto_roles to give Claude all work again.",
  "fallback_order": [
-  "claude",
   "codex",
-  "gemini"
+  "gemini",
+  "claude"
  ],
  "min_left_percent": 3,
  "_reassign_why": "A task with no Queue: auto is handed to another AI only this long after its lease ended; older ones wait for a person.",
@@ -16,13 +17,13 @@
   ],
   "normal": [
    "codex",
-   "claude",
-   "gemini"
+   "gemini",
+   "claude"
   ],
   "hard": [
-   "claude",
    "codex",
-   "gemini"
+   "gemini",
+   "claude"
   ]
  },
  "failover": {
@@ -63,15 +64,21 @@
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
-  "fresh_resume": "Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits."
+  "fresh_resume": "Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
+  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
+  "split": "Read {task_file} and the code it names. Do not edit anything. Split the work into 1 to {max_parts} small parts, each finishable in one short session, parts that touch different files where possible. Each part becomes its own pull request, so it carries its own test, change-log entry and help text; never a part that is only tests, docs or change log. Answer with only a JSON list, one object per line, keys: slug (short-lowercase), goal, files (list), done (how to check), tier (simple, normal or hard), after (slugs of earlier parts it needs, usually empty)."
  },
  "agents": {
   "claude": {
    "id": "claude",
+   "auto_roles": [
+    "planner",
+    "reviewer"
+   ],
    "vendor": "claude",
    "cli": "claude",
    "models": {
-    "work": "opus",
+    "work": "sonnet",
     "cheap": "haiku"
    },
    "ping": {
@@ -89,6 +96,9 @@
      "-p",
      "--model",
      "{work_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
      "{prompt}"
     ]
    },
@@ -98,6 +108,9 @@
      "-p",
      "--model",
      "{cheap_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
      "{prompt}"
     ]
    },
@@ -113,7 +126,7 @@
     ]
    },
    "limit_patterns": [
-    "hit your [a-zA-Z ]*limit",
+    "hit your [a-zA-Z0-9 -]*limit",
     "limit reached",
     "usage limit",
     "rate limit"
@@ -124,8 +137,15 @@
     "hard": "opus"
    },
    "usage": {
-    "kind": "statusline_json",
-    "path": "~/.claude/statusline.json"
+    "kind": "claude_usage",
+    "argv": [
+     "claude",
+     "-p",
+     "/usage",
+     "--no-session-persistence"
+    ],
+    "cache_seconds": 45,
+    "timeout_seconds": 40
    },
    "tier_dispatch": {
     "argv": [
@@ -133,6 +153,20 @@
      "-p",
      "--model",
      "{tier_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
+     "{prompt}"
+    ]
+   },
+   "plan": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "opus",
+     "--permission-mode",
+     "plan",
      "{prompt}"
     ]
    }
@@ -160,7 +194,7 @@
    "dispatch": {
     "argv": [
      "{python}",
-     "tools/codex_dispatch.py",
+     "{tools}/codex_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -187,12 +221,13 @@
    "limit_patterns": [
     "usage_limit_exceeded",
     "hit your usage limit",
+    "hit your [a-zA-Z0-9 -]*limit",
     "usage limit"
    ],
    "tier_dispatch": {
     "argv": [
      "{python}",
-     "tools/codex_dispatch.py",
+     "{tools}/codex_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -206,6 +241,16 @@
     "kind": "codex_rollout",
     "glob": "~/.codex/sessions/**/*.jsonl",
     "max_files": 20
+   },
+   "plan": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "codex",
+     "--ask",
+     "{prompt}"
+    ]
    }
   },
   "gemini": {
@@ -213,7 +258,7 @@
    "vendor": "gemini",
    "cli": "agy",
    "models": {
-    "work": "gemini-4-neon-high",
+    "work": "gemini-4-neon-medium",
     "cheap": "gemini-4-hydrogen-low"
    },
    "ping": {
@@ -230,7 +275,7 @@
    "dispatch": {
     "argv": [
      "{python}",
-     "tools/gemini_dispatch.py",
+     "{tools}/gemini_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -256,13 +301,13 @@
    "limit_patterns": [
     "RESOURCE_EXHAUSTED",
     "[Qq]uota exceeded",
-    "exhausted your [a-z ]*quota",
+    "exhausted your [a-zA-Z0-9 -]*quota",
     "usage limit"
    ],
    "tier_dispatch": {
     "argv": [
      "{python}",
-     "tools/gemini_dispatch.py",
+     "{tools}/gemini_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -286,7 +331,39 @@
      "Claude and GPT models"
     ],
     "timeout_seconds": 15
+   },
+   "stall_minutes": 25,
+   "plan": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "gemini",
+     "--ask",
+     "{prompt}"
+    ]
    }
   }
+ },
+ "completion": {
+  "_why": "User 2026-12-11: the watcher follows a dispatched task until it is done. No commit, file, log or CPU change for stall_minutes = stop and resend; under handoff_left_percent of quota = save WIP and hand over.",
+  "stall_minutes": 10,
+  "progress_cpu_seconds": 20,
+  "max_no_progress": 3,
+  "max_rounds": 20,
+  "handoff_margin_minutes": 8,
+  "handoff_floor_percent": 1,
+  "burn_window_minutes": 20,
+  "start_stall_minutes": 8,
+    "backoff_seconds": 15,
+  "checkpoint_minutes": 20,
+  "max_flat_checkpoints": 2,
+  "max_same_error": 2,
+  "output_token_budget": 200000
+ },
+ "split": {
+  "_why": "User 2026-12-11: long work is planned once by the strongest AI, then each part runs in a short session of its own.",
+  "max_parts": 8,
+  "timeout_seconds": 600
  }
 }

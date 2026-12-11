@@ -1,5 +1,5 @@
 "use strict";
-// The page's sections, in the side list (Mice.Tabs). A new section is one
+// The page's sections, in the side list (MICE.Tabs). A new section is one
 // entry here and one element with data-pane="<id>" in index.template.html.
 const VOICE_TABS = [
   {id: "talk", label: "Talk", icon: "🎤"}, {id: "answers", label: "Answers", icon: "📝"},
@@ -8,7 +8,7 @@ const VOICE_TABS = [
   {id: "faces", label: "Faces", icon: "👤"}, {id: "questions", label: "Questions", icon: "📊"},
   {id: "adv", label: "Advanced", icon: "⚙", tech: true}];
 
-class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Object) {
+class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Object) {
   constructor() {
     // The bundle is loaded in <head>; create Status lazily after the DOM exists.
     super('voice');
@@ -47,10 +47,10 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
   }
 
 
-  // The head's one status line (Mice.Status, mice-ui.js); plain text where the
+  // The head's one status line (MICE.Status, mice-ui.js); plain text where the
   // shared parts are not loaded (a check runs this class in node).
   say(msg, kind = "ready", tech = ""){
-    const M = globalThis.Mice;
+    const M = globalThis.MICE;
     if (M && M.Status) {
       const status = this.status || this._status || (this._status = new M.Status("stat"));
       return (status[kind] || status.ready).call(status, msg, tech);
@@ -300,7 +300,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     } catch (e) {
       if (box) box.hidden = false;
       if (vid) vid.hidden = true;              // an empty frame reads as "broken"
-      this.sayCam("the camera could not be shown: " + Mice.Words.plain(e).says);
+      this.sayCam("the camera could not be shown: " + MICE.Words.plain(e).says);
     }
   }
 
@@ -455,7 +455,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       const r = await this.lookOnce();
       if (r.ok && r.person) this.say("Hello " + r.person);
     } catch (e) {
-      this.sayCam(Mice.Words.plain(e).says);
+      this.sayCam(MICE.Words.plain(e).says);
     }
   }
 
@@ -490,7 +490,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       const r = await this.lookOnce();
       if (r.ok && r.person) this.say("Hello " + r.person);
     } catch (e) {
-      if (line) Mice.fail(line, "the camera could not be used", e);
+      if (line) MICE.fail(line, "the camera could not be used", e);
     } finally {
       if (!this.autoFaceOn() && !this.viewOn()) this.closeCam();
       if (btn) btn.disabled = false;
@@ -518,7 +518,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       await this.openCam();
     } catch (e) {
       const line = this.$("camSay");
-      if (line) Mice.fail(line, "the camera could not be used", e);
+      if (line) MICE.fail(line, "the camera could not be used", e);
       this.$("autoFace").checked = false;
       return;
     }
@@ -589,7 +589,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       this.pollFace();
     } catch (e) {
       if (tab && !tab.closed) tab.close();
-      this.say("Could not open face recognition: " + Mice.Words.plain(e).says);
+      this.say("Could not open face recognition: " + MICE.Words.plain(e).says);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -730,7 +730,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     if (btn) btn.disabled = true;
     this.downStat("starting the voice helper…");
     try {
-      const r = await Mice.Api.post("/api/voice/start", {});
+      const r = await MICE.Api.post("/api/voice/start", {});
       if (!r.ok) return this.downStat(r.says || "the voice helper could not start", "");
       await this.waitForHelper();
     } finally {
@@ -744,7 +744,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
       const t0 = Date.now();
       let misses = 0;
       for (;;) {
-        const r = await Mice.Api.get("/api/voice/helper");
+        const r = await MICE.Api.get("/api/voice/helper");
         const st = r.ok ? r.data : {};
         if (!r.ok && ++misses > 5) return this.downStat(r.says, r.tech);
         if (st.running) { this.downStat(""); return this.load(); }
@@ -784,7 +784,7 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
   startHealthPolling() {
     if (this.pollTimer) return;
     this.pollTimer = setInterval(async () => {
-      const result = await Mice.Api.get("/api/voice/health");
+      const result = await MICE.Api.get("/api/voice/health");
       if (!result.ok || !result.data.parts) return this.modelFailure(result.says);
       const parts = result.data.parts;
       this.updateParts(parts);
@@ -800,9 +800,9 @@ class VoiceApp extends (typeof Mice !== 'undefined' && Mice.App ? Mice.App : Obj
     this.stopHealthPolling();
     const button = this.$(unload ? "btnUnloadModel" : "btnLoadModel");
     if (button) { button.disabled = true; button.textContent = unload ? "Unloading…" : "Loading…"; }
-    const result = await Mice.Api.post("/api/voice/" + (unload ? "unload" : "preload"), {});
+    const result = await MICE.Api.post("/api/voice/" + (unload ? "unload" : "preload"), {});
     if (!result.ok) return this.modelFailure(result.says);
-    const health = await Mice.Api.get("/api/voice/health");
+    const health = await MICE.Api.get("/api/voice/health");
     if (!health.ok || !health.data.parts) return this.modelFailure(health.says);
     this.updateParts(health.data.parts);
     if (!unload) this.startHealthPolling();
@@ -1980,7 +1980,7 @@ static langName(code){
   // the most asked; a 24-column histogram per hour. Drawn from /api/questions.
   async loadQuestions(){
   const day = this.$("qDay") ? this.$("qDay").value : "";
-  const a = await Mice.Api.get("/api/questions" + (day ? "?day=" + encodeURIComponent(day) : ""));
+  const a = await MICE.Api.get("/api/questions" + (day ? "?day=" + encodeURIComponent(day) : ""));
   if (!a.ok) { if (this.$("qTotal")) this.$("qTotal").textContent = a.says || "could not read the questions"; return; }
   const st = a.data.stats, esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
   const sel = this.$("qDay");
@@ -2017,7 +2017,7 @@ static langName(code){
 
   // Voice ▸ Questions ▸ Topics (A47-8): config/voice_topics.json on the page.
   async loadTopics(){
-  const a = await Mice.Api.get("/api/questions/topics");
+  const a = await MICE.Api.get("/api/questions/topics");
   if (!a.ok) return;
   this.topicsLoaded = true;
   this.topicsFallback = a.data.fallback;
@@ -2041,7 +2041,7 @@ static langName(code){
     const g = k => r.querySelector('[data-k="' + k + '"]').value;
     return {id: g("id").trim(), label: g("label").trim(), patterns: g("patterns").split("\n").map(x => x.trim()).filter(Boolean)};
   }).filter(t => t.id || t.patterns.length);
-  const a = await Mice.Api.post("/api/questions/topics", {topics, fallback: this.topicsFallback});
+  const a = await MICE.Api.post("/api/questions/topics", {topics, fallback: this.topicsFallback});
   this.$("qTopicsStat").textContent = a.ok && a.data.ok !== false ? "Topics saved. New questions use them."
     : (a.says || (a.data && a.data.error) || "could not save");
 }
@@ -2103,7 +2103,7 @@ static langName(code){
         body: JSON.stringify({action, name, revision: this.profileRevision, ...extra})});
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        stat.textContent = response.status === 401 ? miceLogin.required("Log in to save a character.")
+        stat.textContent = response.status === 401 ? MICELogin.required("Log in to save a character.")
           : result.error || "That did not save.";
         return false;
       }
@@ -2176,7 +2176,7 @@ static langName(code){
     this.$(statId).textContent = "The voice helper is not answering."; return false;
   }
   if (r.status === 401) {
-    this.$(statId).textContent = miceLogin.required(
+    this.$(statId).textContent = MICELogin.required(
       "Saving needs a login — log in at the top of this page, then press Save again.");
     return false;
   }
@@ -2208,7 +2208,7 @@ static langName(code){
     stat.textContent = "The voice helper is not answering — nothing was saved."; return false;
   }
   if (r.status === 401) {
-    stat.textContent = miceLogin.required(
+    stat.textContent = MICELogin.required(
       "Saving needs a login — log in at the top of this page, then press Save again.");
     return false;
   }
@@ -3395,7 +3395,7 @@ static SAMPLES = {
     body: JSON.stringify({keys: {[id]: key.trim()}})}).catch(() => null);
   if (!r) { stat.textContent = "The voice helper is not answering."; return; }
   if (r.status === 401) {
-    stat.textContent = miceLogin.required("Saving a key needs a login — log in at the top of this page.");
+    stat.textContent = MICELogin.required("Saving a key needs a login — log in at the top of this page.");
     return;
   }
   const got = await r.json().catch(() => ({}));
@@ -3485,11 +3485,11 @@ static SAMPLES = {
 
     // The open tab is remembered; Advanced is not, since it hides with the
     // technical switch and would leave an empty settings area.
-    // The side list (Mice.Tabs, user 2026-10-23): one section at a time, the
+    // The side list (MICE.Tabs, user 2026-10-23): one section at a time, the
     // open one in the address (#answers) so a reload lands on it.
     const tab = keep("voice_tab", "talk");
-    if (window.Mice && Mice.Tabs && this.$("setTabs") && this.$("setTabs").classList)
-      this.tabs = new Mice.Tabs("setTabs", VOICE_TABS.map(t => Object.assign({}, t,
+    if (window.MICE && MICE.Tabs && this.$("setTabs") && this.$("setTabs").classList)
+      this.tabs = new MICE.Tabs("setTabs", VOICE_TABS.map(t => Object.assign({}, t,
         t.id === "questions" ? {load: () => this.loadQuestions()} : {})), {
         attr: "pane", start: tab === "adv" ? "talk" : tab,
         onShow: id => { try { localStorage.setItem("voice_tab", id); } catch(e) {} }});
@@ -3523,7 +3523,7 @@ static SAMPLES = {
       });
     });
 
-    miceLogin.mount(this.$("loginHere"));
+    MICELogin.mount(this.$("loginHere"));
     this.load();
     this.pollFace();
     if (!this._faceInterval) {

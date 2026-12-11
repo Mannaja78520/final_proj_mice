@@ -16,7 +16,7 @@ function context() {
     Option:function(label,value){this.label=label;this.value=value;}});
   const run=s=>vm.runInContext(s,c);
   run('const $=id=>document.getElementById(id);');
-  for(const name of ['rig_data','build_rig','ik_4_dof_arm','collision_shapes','collisions','safe_path','timing','music_pace','servo_follow','motion_smooth','yaml_export','video_body_motion','video_tracking','video_motion_smooth','video_appearance','video_routine_assignment','video_routine_sections','video_routines','video_rig_fit','video_checked_playback'])run(read(name));
+  for(const name of ['rig_data','build_rig','ik_4_dof_arm','collision_shapes','collisions','safe_path','timing','music_pace','servo_follow','motion_smooth','over_accel','yaml_export','video_body_motion','video_tracking','video_motion_smooth','video_appearance','video_routine_assignment','video_routine_sections','video_routines','video_rig_fit','video_checked_playback'])run(read(name));
   const timeline=read('timeline');run(timeline.slice(timeline.indexOf('function easeKeys('),timeline.indexOf('\nfunction poseAt(')));
   // keyCue/setKeyCue: planPace() reads a sequence's play:/pace: cues
   const cues=read('music_on_a_keyframe'),at=cues.indexOf('function keyCue(');run(cues.slice(at,cues.indexOf('\n}\n',cues.indexOf('function setKeyCue(',at))+3));
@@ -176,6 +176,11 @@ if(require.main===module){
   check('gradual genuine turns accumulate across held frames',`(()=>{
     const gate=new VideoTemporalPolicy(null,'fixed');let f;for(let i=0;i<15;i++)f=gate.step(VideoBodyMotion.measure(person(0,0,[0,i*.025,0])),0,false);
     return Math.abs(f.waist)>.2;
+  })()`);
+  check('turns lost on skipped frames do not drift the waist to one side',`(()=>{
+    const gate=new VideoTemporalPolicy(null,'cuts');let f,b;
+    for(let i=0;i<20;i++){b=VideoBodyMotion.measure(person(0,0,[0,i%2?.3:0,0]));f=gate.step(b,i%2?0:.03,false);}
+    return Math.abs(f.waist-b.hipYaw-f.body.twist)<.2;
   })()`);
   check('moving-view heading-only observations do not rotate waist without evidence',`(()=>{
     const gate=new VideoTemporalPolicy(null,'cuts');let f;for(let i=0;i<15;i++)f=gate.step(VideoBodyMotion.measure(person(0,0,[0,i*.025,0])),.03,false);

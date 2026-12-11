@@ -7,6 +7,7 @@ unavailable-until state.
 """
 import datetime as dt
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -28,6 +29,22 @@ def _text(chunk):
     if isinstance(chunk, bytes):
         return chunk.decode("utf-8", errors="replace")
     return str(chunk)
+
+
+def _resolve_exe(cmd, home=None):
+    """Resolve CLI executable, including Windows .cmd shims and ~/.local/bin/<cmd>.exe."""
+    if not cmd:
+        return cmd
+    found = shutil.which(cmd)
+    if found:
+        return found
+    if os.name == "nt":
+        base = Path(home) if home else Path.home()
+        for ext in (".exe", ".cmd", ".bat"):
+            cand = base / ".local" / "bin" / (cmd + ext)
+            if cand.is_file():
+                return str(cand)
+    return None
 
 
 class AgentPinger:
@@ -116,6 +133,10 @@ class AgentPinger:
         return rec
 
     def _run(self, argv):
+        if argv and self.popen_fn is subprocess.Popen:
+            resolved = _resolve_exe(argv[0])
+            if resolved:
+                argv = [resolved] + list(argv[1:])
         kwargs = {
             "cwd": str(self.repo_root),
             "stdin": subprocess.DEVNULL,

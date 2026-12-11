@@ -2,12 +2,15 @@
 
 Owner: claude:ponytail-trial
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
-Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: doing (docs-only draft PR open; delete this file in the merging PR)
+Lease-until:
+Status: done
 Updated: 2026-12-09 20:29 +0700
 Branch: claude/ponytail-trial
-Last commit: <sha>
+Last commit: 0b4f24dd
 Plan: none
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Old status: doing (docs-only draft PR open; delete this file in the merging PR)
 
 ## Goal
 A/B trial of the Ponytail token-saving skill (npm @dietrichgebert/ponytail 5.3.3, MIT): 6 small tool tasks x 2 arms with `claude -p --model sonnet`; verdict ADOPT only if quality <=5% worse AND tokens or cost saving >=8-10%. Docs only; record in docs/experiments/experiment-records.md. Max 3 rounds, stop if gain < 2%.
@@ -36,3 +39,7 @@ Baseline: c3a74447 (origin/main)
 
 ## Blocked
 - nothing
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #383 (0b4f24dd).
+- Trial verdict was reject; the opt-in pilot in Next was optional.

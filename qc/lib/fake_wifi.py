@@ -196,7 +196,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             self.send_response(200)
             self.send_header("Content-Type",
-                             "multipart/x-mixed-replace; boundary=mice")
+                             "multipart/x-mixed-replace; boundary=MICE")
             self.end_headers()
             for i in range(MODULE.stream_frames):
                 jpeg = b"\xff\xd8FAKEJPEG%04d" % i + b"\xff\xd9"

@@ -10,7 +10,7 @@
 //   config/       pin map + defaults
 #include <Arduino.h>
 #include <config.h>
-#include "sim/MiceSim.h"
+#include "sim/MICESim.h"
 
 #include "core/Identity.h"
 #include "core/Log.h"
@@ -50,7 +50,7 @@ static String serialBuf;
 //
 //   OK joining "lift-test" now (WIFI for progress)[wifi] disconnected, reason=8
 //
-// Through mice::writeOnce, the same call every LOG uses — one line, one write,
+// Through MICE::writeOnce, the same call every LOG uses — one line, one write,
 // for the reason spelled out in core/PortWrite.h. Built into one String first
 // so it IS one buffer.
 //
@@ -59,7 +59,7 @@ static String serialBuf;
 // if a reader connected mid-line.
 static void emitLine(const String& s) {
     const String out = "\n" + s + "\n";
-    mice::writeOnce(out.c_str(), out.length());
+    MICE::writeOnce(out.c_str(), out.length());
 }
 
 void setup() {
@@ -88,7 +88,7 @@ void setup() {
   // prints at another baud and does not always finish its last line, so the
   // first log would be glued onto that. Through the same one call as
   // everything else that reaches this port.
-  mice::writeOnce("\n", 1);
+  MICE::writeOnce("\n", 1);
   LOGF(boot, "fw %s", FW_VERSION);
 
   identity.begin();
@@ -143,6 +143,17 @@ void setup() {
        "http://%s.local/", identity.hostname().c_str());
 }
 
+// A forgotten password. Handled HERE and not in CommandRouter, so only a person
+// with a USB cable in this board can order it: WiFi, RS485 and mesh all go
+// through the router, which does not know the word.
+static String factoryLogin() {
+  users.factoryReset();
+  identity.setApPass("");
+  portal.wifiCommand(identity.wifiMode());
+  LOGF(boot, "factory login restored over USB; change the password now");
+  return "OK factory login: admin, super_admin and the board's WiFi are back to the factory passwords - change them now";
+}
+
 void loop() {
   perf::passBegin();
   rs485.loop();
@@ -164,14 +175,15 @@ void loop() {
       if (serialBuf.length()) {
 #ifdef MICE_SIM
         String simReply;
-        if (micesim::handle(serialBuf, simReply)) {   // QEMU test hooks (src/sim)
+        if (MICEsim::handle(serialBuf, simReply)) {   // QEMU test hooks (src/sim)
           emitLine(simReply);
           serialBuf = "";
           continue;
         }
 #endif
-        emitLine(serialBuf[0] == '#' ? rs485.bridge(serialBuf, &router)
-                                     : router.handle(serialBuf));
+        emitLine(serialBuf.equalsIgnoreCase("FACTORY LOGIN") ? factoryLogin()
+                 : serialBuf[0] == '#' ? rs485.bridge(serialBuf, &router)
+                                       : router.handle(serialBuf));
       }
       serialBuf = "";
     } else if (c != '\r') {

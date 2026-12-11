@@ -1,11 +1,11 @@
 #include "modules/lift/RgbStrip.h"
 #include "core/HwConfig.h"
 #include "modules/lift/RgbPins.h"   // generated: one case per allowed pin
-#include "sim/MiceSim.h"
+#include "sim/MICESim.h"
 
 // QEMU has no RMT: FastLED.show() would never return. The sim build only counts it.
 #ifdef MICE_SIM
-#define RGB_SHOW() micesim::rgbShown()
+#define RGB_SHOW() MICEsim::rgbShown()
 #define RGB_ADD(pin) true
 #else
 #define RGB_SHOW() FastLED.show()

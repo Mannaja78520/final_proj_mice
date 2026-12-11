@@ -1,9 +1,9 @@
 <!doctype html>
+<html data-guest-theme="__GUEST_THEME__">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เลือกกิจกรรม — MICE</title>
 <link rel="stylesheet" href="/mice.css">
-<script src="/mice.js"></script>
 <script src="/mice-ui.js"></script>
 <style>
   /* Full-screen touch-friendly launcher for visitors on a touchscreen TV. */
@@ -15,7 +15,42 @@
     background: var(--bg);
     color: var(--txt);
   }
-  .guest-lang { position: absolute; top: 12px; right: 16px; padding: 8px; font-size: 1rem; }
+  [data-guest-theme="night"] .guest-page {
+    background: radial-gradient(ellipse at 12% 2%, #183b48, transparent 55%),
+                linear-gradient(145deg, #101426 62%, #211738);
+    color-scheme: dark;
+  }
+  [data-guest-theme="christmas"] .guest-page {
+    background:
+      radial-gradient(circle at center, #f7ecd9aa 1px, transparent 2px) 0 0 / 71px 61px,
+      radial-gradient(circle at center, #e9f7e7aa 2px, transparent 3px) 23px 17px / 127px 111px,
+      radial-gradient(ellipse at 50% 0%, #31554a, transparent 68%),
+      linear-gradient(165deg, #152823 50%, #2d211d);
+    color-scheme: dark;
+  }
+  [data-guest-theme="christmas"] .guest-page::before {
+    content: "";
+    position: fixed; inset: auto 0 0; height: 40vh; pointer-events: none;
+    background: linear-gradient(0deg, #071914, #1e4a3a);
+    clip-path: polygon(0 50%, 4% 24%, 7% 57%, 11% 31%, 16% 72%, 22% 47%, 29% 91%,
+      72% 91%, 78% 54%, 82% 70%, 87% 32%, 91% 60%, 96% 19%, 100% 56%, 100% 100%, 0 100%);
+  }
+  .guest-head, .guest-wrap { position: relative; }
+  .guest-lang {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 1rem;
+    background-color: var(--card);
+    color: var(--txt);
+    border-color: var(--mut);
+  }
+  @media (max-width: 600px) {
+    .guest-lang { position: static; display: block; margin: 0 0 12px auto; }
+    .guest-grid { grid-template-columns: 1fr; }
+  }
   .guest-head {
     text-align: center;
     padding: clamp(20px, 4vh, 44px) 24px 12px;
@@ -143,7 +178,7 @@
 
 <script>
 // Plain ES2017 for Chrome 93+ and touchscreen TV browsers.
-// The visitor picks the language here; the pick is the hub's own "mice.lang".
+// The visitor picks the language here; the pick is the hub's own "MICE.lang".
 const WORDS = {
   th: {title: "เลือกกิจกรรมที่ต้องการเล่น", sub: "แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย",
        loading: "กำลังโหลดรายการกิจกรรม…", play: "แตะเพื่อเข้าเล่น", thing: "กิจกรรม",
@@ -171,7 +206,7 @@ const WORDS = {
        "site-down": "サイト更新中です", "not-running": "準備中です"}
 };
 function guestLangNow() {
-  try { const v = localStorage.getItem("mice.lang"); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
+  try { const v = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
 }
 const LANG = guestLangNow();
 const T = WORDS[LANG];
@@ -180,7 +215,7 @@ document.querySelectorAll("[data-w]").forEach(function (el) { el.textContent = T
 const picker = document.getElementById("guestLang");
 picker.value = LANG;
 picker.onchange = function () {
-  try { localStorage.setItem("mice.lang", picker.value); } catch (e) { return; }
+  try { localStorage.setItem("MICE.lang", picker.value); } catch (e) { return; }
   location.reload();
 };
 class GuestLauncher {
@@ -193,7 +228,10 @@ class GuestLauncher {
     if (!app || typeof app.path !== "string" || !app.path.trim()) return "";
     var url = new URL(app.path, location.href);
     if (url.protocol !== "http:" && url.protocol !== "https:") return "";
-    if (url.origin === location.origin) url.searchParams.set("from", "guest");
+    if (url.origin === location.origin) {
+      url.searchParams.set("from", "guest");
+      url.searchParams.set("guestTheme", document.documentElement.dataset.guestTheme);
+    }
     return url.href;
   }
   card(app) {
@@ -241,7 +279,7 @@ class GuestLauncher {
     return a;
   }
   async checkWeb(app, chip) {
-    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
+    var ans = await MICE.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
     var st = ans.ok && ans.data ? ans.data.state : "";
     if (Object.prototype.hasOwnProperty.call(T, st)) chip.textContent = T[st];
   }
@@ -265,13 +303,17 @@ class GuestLauncher {
     this.grid.setAttribute("aria-busy", "false");
   }
   async load(force) {
-    var res = await Mice.Api.get("/api/apps?view=guest");
+    var res = await MICE.Api.get("/api/apps?view=guest");
     if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
       this.showMessage(T.offline, true);
       var again = this;
       clearTimeout(this.soon);
       this.soon = setTimeout(function () { again.load(false); }, 5000);   // nobody has to touch the TV after a hub restart
       return;
+    }
+    if (res.data.guestTheme && document.documentElement.dataset.guestTheme !== res.data.guestTheme) {
+      document.documentElement.dataset.guestTheme = res.data.guestTheme;
+      force = true;
     }
     var apps = res.data.apps;
     var key = JSON.stringify(apps.map(function (x) { return [x.id, x.name, x.path]; }));

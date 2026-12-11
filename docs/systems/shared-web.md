@@ -75,7 +75,7 @@ One stylesheet and theme set for every page (mice.css, themes).
 - `shared/web/mice-lang.js` - Language switch for every hub page (user 2026-11-21: Thai first, any language
 - `shared/web/mice-ui.js` - mice-ui.js - the parts every hub page is built from.
 - `shared/web/mice.css`
-- `shared/web/mice.js` - The one behaviour every MICE page shares: which theme it is wearing.  [MiceThemeManager]
+- `shared/web/mice.js` - The one behaviour every MICE page shares: which theme it is wearing.  [MICEThemeManager]
 - `shared/web/resources.js` - Browser-local display choices. Hub CPU/GPU capacity never classifies a phone.
 - `shared/web/themes.css`
 - `shared/web/themes/aurora/stars.svg`
@@ -104,7 +104,7 @@ One stylesheet and theme set for every page (mice.css, themes).
 - [app-camera](app-camera.md)
 - [app-small](app-small.md)
 
-## Checks that test it (53)
+## Checks that test it (55)
 
 - `check_accounts`
 - `check_advanced`
@@ -128,6 +128,8 @@ One stylesheet and theme set for every page (mice.css, themes).
 - `check_language`
 - `check_link_states`
 - `check_login_anywhere`
+- `check_mice_ids`
+- `check_mice_keys`
 - `check_mice_tabs`
 - `check_no_data_loss`
 - `check_no_rainbow`
@@ -160,4 +162,4 @@ One stylesheet and theme set for every page (mice.css, themes).
 - `check_visual_language`
 - `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_advanced check_app_browser check_board_frame check_cam_panel check_cast_mix check_code_patches check_css_tokens check_danger check_dark_images check_design_system check_dev_tools check_dialog_language check_extensions check_faces_app check_hub_answers check_hub_auth check_hub_font check_lang_shared check_language check_link_states check_login_anywhere check_mice_tabs check_no_data_loss check_no_rainbow check_old_browser check_onefile check_page_frame check_page_login check_page_squeeze check_page_version check_partner_launch check_pinned_mods check_rebrand check_resource_policy check_resource_policy_browser check_responsive check_silent_diag check_stale_build check_stream_audio`
+Run them: `python qc/run_qc.py --no-build check_accounts check_advanced check_app_browser check_board_frame check_cam_panel check_cast_mix check_code_patches check_css_tokens check_danger check_dark_images check_design_system check_dev_tools check_dialog_language check_extensions check_faces_app check_hub_answers check_hub_auth check_hub_font check_lang_shared check_language check_link_states check_login_anywhere check_mice_ids check_mice_keys check_mice_tabs check_no_data_loss check_no_rainbow check_old_browser check_onefile check_page_frame check_page_login check_page_squeeze check_page_version check_partner_launch check_pinned_mods check_rebrand check_resource_policy check_resource_policy_browser check_responsive check_silent_diag`

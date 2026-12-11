@@ -155,7 +155,7 @@ const words = [];
 const node = () => ({set textContent(v) { words.push(v); }, append() {}, appendChild() {}, replaceChildren() {}});
 const box = {document: {getElementById: node, createElement: node}, Intl, Date, Math, JSON, Array,
   localStorage: {getItem: () => "ja"}, window: {setTimeout() {}},
-  Mice: {Status: function () { this.show = this.warn = this.stale = () => {}; },
+  MICE: {Status: function () { this.show = this.warn = this.stale = () => {}; },
          Api: {get: async () => ({ok: true, data: {available: true, tasks: [{updated: 0, state: "done"}]}})}}};
 vm.runInNewContext(fs.readFileSync(process.argv[1], "utf8"), box);
 setImmediate(() => console.log(JSON.stringify(words)));

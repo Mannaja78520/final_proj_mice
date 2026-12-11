@@ -135,6 +135,13 @@
    "file": "hub_api_extensions.py"
   },
   {
+   "path": "/api/extensions/guest-theme",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_extensions.py"
+  },
+  {
    "path": "/api/extensions/pick",
    "method": "GET",
    "what": "",
@@ -590,7 +597,8 @@
    "method": "GET",
    "what": "",
    "params": [
-    "id"
+    "id",
+    "view"
    ],
    "file": "hub_api_apps.py"
   },

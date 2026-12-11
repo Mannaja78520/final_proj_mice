@@ -5,10 +5,11 @@ Every job writes stdout+stderr to its own log under _out/ai_watch/logs, named
 child is detached from the watcher, so a watcher restart never kills a worker.
 """
 import os
-import shutil
 import subprocess
 
-NO_WINDOW = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+from .pinger import _resolve_exe
+
+NO_WINDOW = 0x08000000 | 0x00000200 if os.name == "nt" else 0  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 
 
 class Launcher:
@@ -22,7 +23,7 @@ class Launcher:
     def start(self, job):
         self.logs.mkdir(parents=True, exist_ok=True)
         argv = list(job["argv"])
-        exe = shutil.which(argv[0])
+        exe = _resolve_exe(argv[0])
         if not exe:
             raise FileNotFoundError("%s is not on PATH" % argv[0])
         argv[0] = exe
@@ -32,7 +33,7 @@ class Launcher:
         p = subprocess.Popen(argv, cwd=job.get("cwd") or None, stdout=log,
                              stderr=subprocess.STDOUT,
                              stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
-                             creationflags=NO_WINDOW if os.name == "nt" else 0)
+                             creationflags=NO_WINDOW)
         if stdin:
             p.stdin.write(stdin.encode("utf-8"))
             p.stdin.close()

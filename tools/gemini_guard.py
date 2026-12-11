@@ -231,20 +231,37 @@ def main_rules(root):
     return (data or b"").decode("utf-8", "replace").replace("\r\n", "\n")
 
 
+def claude_pointer(root):
+    """Claude gets the hard rules plus the repo's CLAUDE.md. Importing that path means a file read inside the repo
+    does not load the same rules a second time (AGENTS.md here was a second copy, about 19 KB per request)."""
+    hard = (RULES % {"root": root.as_posix()}).replace("read %s/AI_RULES.md and" % root.as_posix(), "read the rules below and")
+    return HEAD + "\n" + hard + "\n\n@%s/CLAUDE.md\n" % root.name
+
+
 def parent_rules(root):
     """{file name: text} for the folder ABOVE the repo, which every AI opens. AGENTS.md carries the whole rule
-    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice) and CLAUDE.md
-    imports it."""
+    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice); CLAUDE.md
+    imports the repo's own CLAUDE.md instead."""
     root = Path(root)
     return {"AGENTS.md": HEAD + "\n" + RULES % {"root": root.as_posix()} + "\n\n" + main_rules(root),
             "GEMINI.md": HEAD + "\nAll rules, for every AI, are in AGENTS.md in this folder. They are one set, kept equal to AI_RULES.md in the repo.\n",
-            "CLAUDE.md": HEAD + "\n@AGENTS.md\n"}
+            "CLAUDE.md": claude_pointer(root)}
+
+
+def main_checkout(root):
+    """A linked worktree (.git is a file) answers with the checkout it came from: a task folder is temporary."""
+    if not (Path(root) / ".git").is_file():
+        return Path(root)
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    common = Path(r.stdout.decode("utf-8", "replace").strip())
+    return common.parent if r.returncode == 0 and common.name == ".git" else Path(root)
 
 
 def write_parent(root, create=False):
     """Only replaces files that are ours (they start with HEAD's first line); the old ones are kept once.
     create: also write missing ones (the installer, whose root folder is ours)."""
-    root = Path(root)
+    root = main_checkout(root)
     changed = []
     for name, text in parent_rules(root).items():
         f = root.parent / name

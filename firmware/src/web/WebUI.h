@@ -110,7 +110,7 @@ a.peer:hover{border-color:var(--acc)}
   <span id="hnow" class="statline" aria-live="polite">asking the board what it is…</span>
   <button id="setupBtn" onclick="setupToggle()">Setup / Login</button>
   <label class="topbar-adv mini"><input type="checkbox" id="advOn"
-    onchange="miceAdv.set(this.checked)"> Show technical details</label>
+    onchange="MICEAdv.set(this.checked)"> Show technical details</label>
   <span class="sub">
   <span class="badge tech">ID <b id="hid">-</b></span>
   <span class="badge">type <b id="htype">-</b></span>
@@ -685,8 +685,8 @@ function staleTick(){
     // this board's flash, and the same list the hub page and Nong Studio use.
     // The fallback is not decoration: this page is served from flash and must
     // still work if the shared script is ever missing.
-    var say = window.miceLink
-      ? window.miceLink.read({cable:true, everHeard:true, ageMs:age}) : null;
+    var say = window.MICELink
+      ? window.MICELink.read({cable:true, everHeard:true, ageMs:age}) : null;
     if(a)a.textContent = say ? say.says.replace(/^No answer for /, '')
                                       .replace(/\.$/, '')
                              : (age<60000 ? (Math.round(age/1000)+' seconds')

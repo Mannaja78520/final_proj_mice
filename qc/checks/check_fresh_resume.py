@@ -72,7 +72,7 @@ def run(t):
     from limitwatch.pinger import AgentPinger
     from limitwatch.lease_dispatch import LeaseDispatcher
 
-    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    cfg = F.agents_any_work()
     t.ok(cfg.get("fresh_resume") is True, "config/ai_agents.json must set fresh_resume: true")
 
     now = dt.datetime(2026, 12, 2, 12, 0, tzinfo=BKK)

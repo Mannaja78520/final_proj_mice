@@ -29,5 +29,13 @@ def run(t):
     split_app.build("ai-status", out)
     for name in ("mice-app.json", "mice-core.lock.json", "run_alone.py", "CODE_MAP.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "qc/run_qc.py", "lang/th.json", "help/th.html", "help/ja.html", "help/img"):
         t.ok((out / name).exists(), "new repo has " + name)
+    staged = subprocess.run(["git", "ls-files"], cwd=out, capture_output=True, text=True).stdout.split()
+    t.ok("CODE_MAP.md" in staged, "the code map goes into the new repo's first commit")
     r = subprocess.run([sys.executable, str(out / "qc" / "run_qc.py")], capture_output=True, text=True)
     t.ok(r.returncode == 0, "the new repo's own QC passes", (r.stdout + r.stderr)[-300:])
+    t.ok((out / "docs" / "APP_RULES.md").exists() and (out / ".github" / "workflows" / "qc.yml").exists(), "new repo has its app rules and CI")
+    wf = out / ".github" / "workflows" / "auto-merge.yml"
+    t.ok(wf.exists() and "workflows: [qc]" in wf.read_text(encoding="utf-8"), "new repo merges its own PRs after qc")
+    (out / "faces.db").write_bytes(b"x")          # protected data (registered faces) must stop the repo's QC
+    r = subprocess.run([sys.executable, str(out / "qc" / "run_qc.py")], capture_output=True, text=True)
+    t.ok(r.returncode != 0 and "protected" in r.stdout, "a database file in the repo fails its QC", r.stdout[-200:])
