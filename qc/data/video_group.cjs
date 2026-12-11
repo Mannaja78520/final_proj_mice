@@ -177,6 +177,11 @@ if(require.main===module){
     const gate=new VideoTemporalPolicy(null,'fixed');let f;for(let i=0;i<15;i++)f=gate.step(VideoBodyMotion.measure(person(0,0,[0,i*.025,0])),0,false);
     return Math.abs(f.waist)>.2;
   })()`);
+  check('turns lost on skipped frames do not drift the waist to one side',`(()=>{
+    const gate=new VideoTemporalPolicy(null,'cuts');let f,b;
+    for(let i=0;i<20;i++){b=VideoBodyMotion.measure(person(0,0,[0,i%2?.3:0,0]));f=gate.step(b,i%2?0:.03,false);}
+    return Math.abs(f.waist-b.hipYaw-f.body.twist)<.2;
+  })()`);
   check('moving-view heading-only observations do not rotate waist without evidence',`(()=>{
     const gate=new VideoTemporalPolicy(null,'cuts');let f;for(let i=0;i<15;i++)f=gate.step(VideoBodyMotion.measure(person(0,0,[0,i*.025,0])),.03,false);
     return Math.abs(f.waist)<.03;

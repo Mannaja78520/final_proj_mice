@@ -63,6 +63,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the background watcher had no console, so each program it ran opened a window.
   - *Method:* start it with one hidden console that its programs share.
   - *By:* 2026-12-11 01:08 claude - The AI watcher no longer opens terminal windows
+- Dance from video no longer drifts the waist to one side — `studio`
+  - *Problem:* heading from video added up hip turns without limit, so skipped frames left the waist stuck to one side.
+  - *Method:* on observable frames the heading stays within headingAnchorDegrees (10) of the way the hips face.
+  - *Numbers:* replayed clip, median heading error 123-136 deg before, 7-8 deg after (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-11 16:25 claude - Dance from video no longer drifts the waist to one side
 - Studio no longer loses the picked USB port when a slow port list answers late — `studio`
   - *Problem:* Connect over a USB adapter sometimes failed, and GitHub tests turned red at random.
   - *Method:* Only the newest port list may draw the choice box.

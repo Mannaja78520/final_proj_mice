@@ -3203,3 +3203,33 @@ Compaction trial (one headless session, 10 planted constants in 10 files, 11 req
 Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not measurement): trigger 200k: raw input tokens -31%, price-weighted (cache read 0.1, write 2, output 5) -6%, 30 compactions; trigger 150k: raw -39%, weighted +17% (worse), 95 compactions; trigger 100k: raw -6% (thrash).
 Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
 Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
+
+## 2026-12-11 Video-to-dance waist drift (come_and_cheer) and four-view waist
+
+Setup: single-view source = YouTube I0lCxX8373M fit (come_and_cheer_left_v5 / center_v5); four-view source = come_and_cheer/20261107_4view (front, rear, side_a, side_b; a different performance by the user's team), song 5.5-163 s at 6 fps, MediaPipe pose_landmarker_full, 945 frames. Scripts and raw files (local, not in git): .local/lab_1211/yaw4_capture.py, yaw4_fuse.py, yaw4_obs.npz, yaw4_fused.npz, yaw4_report.json, yaw4_before_after.png.
+
+Cause: the heading integrator in video_body_motion.js summed hip-yaw steps. Single-view fits: waist used drifted from 6 to -160 deg (left) and -220 deg (center) while the dancer's hips stayed within 45 deg of the camera in 86% / 80% of frames. Played robot file: waist command at limit 30 from about 44 s.
+Code fix (heading held within 10 deg of observed hips): replayed median error 123-136 deg -> 7-8 deg. check_video_group PASS 61/0; with the limit set to 1000 deg it FAILS 59/2 (sabotage), then restored.
+
+Four-view fusion (weighted agreeing group, 35 deg, 5-frame median): camera directions measured front 0, rear 161.5, side_a -85.9, side_b 65.0 deg. Detection front 945, rear 931, side_a 945, side_b 945 of 945. At least 2 views agree 100%, at least 3 99.9%.
+Per view median error / share within 30 deg: front 5.0/0.999, rear 8.0/0.917, side_a 5.5/0.999, side_b 5.2/0.998.
+Leave-one-view-out median error: front 6.5, rear 9.8, side_a 7.2, side_b 6.5 deg.
+
+| waist command | played file (single view) | four-view file |
+| --- | --- | --- |
+| median (90 = forward) | 30.2 | 84.1 |
+| share at limit | 77.6% | 0% |
+| max step between poses | 30.0 deg | 22.3 deg |
+| median difference to four-view turn | 50.1 deg | 0 by construction (not a validation) |
+
+Verdict: four-view waist file ccl_4view_p060.yaml replaces only the waist number of the played file (447 poses); arms are still from the single YouTube view. Compared with the leave-one-out numbers, not with a hardware angle measurement (the board reports commanded angles only).
+
+### 2026-12-11 follow-up: robot playback, timing, and match with the reference dancer (nong #67)
+
+Playback time. File ccl_v5_p060.yaml: sum of T 134.9 s + waits 24.5 s = 159.4 s planned (song audio 168.3 s). Measured on the robot at PACE MUSIC 60: 386 s. Model (firmware safeDuration, cosine ease, pi/2 x delta / 60) gives 384.1 s with 336 of 447 poses stretched, so the cap explains the extra time. Earlier lab 2026-10-28 table above: cap 270 gave 163.4 s.
+
+Reboot. 16:32:55 +07 sent MOVE ccl_4view_p060.yaml (30734 B, uploaded and read back identical just before): no reply in 8 s; PERF? afterwards boots=2 reset=WATCHDOG up_s=215 at 16:36:37 (boot about 16:33:02); heap_min 72836; board came back at neutral. The same-size ccl_v5_p060.yaml (30717 B) had played, with loop_max_us=1300451 at start. Compare the 2026-10-28 MOVE crash above (reset=CRASH, before streaming). Cause NOT known. Not resent.
+
+Offline retime (not played): limiting each pose to what 60 deg/s can reach in its T gives 159.4 s; difference to the full poses mean 7.7 deg, 95th percentile 39.4, max 105; total joint travel kept 58%.
+
+Match with the reference (YouTube I0lCxX8373M, front-left large dancer picked by image position): arm height correlation best r 0.65 at -0.17 s (5-35 s r 0.91, 35-65 s 0.69, 65-95 s 0.59, 95-125 s 0.04 at 0 shift, 125-163 s 0.59). Chest turn: when the four-view turn is over 25 deg the reference turns the same way in 7% of 41 frames, so the 07/11 performance turns mostly the opposite way (frames at 70 s and 75 s checked by eye). Verdict: ccl_4view_p060.yaml is an experiment only, not the dance file. Waist taken from the single YouTube view per frame (ccl_yt_p060.yaml, 885/1010 frames) still jumps up to 78 deg between poses and reaches 30 and 150: also experiment only, not played.
