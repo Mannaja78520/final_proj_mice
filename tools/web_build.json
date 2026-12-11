@@ -30,6 +30,7 @@
       "music_pace.js",
       "servo_follow.js",
       "motion_smooth.js",
+      "over_accel.js",
       "timeline.js",
       "yaml_export.js",
       "rig_setup_ui.js",

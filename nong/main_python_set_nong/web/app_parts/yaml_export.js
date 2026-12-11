@@ -15,6 +15,7 @@ function buildYaml(fromMs) {
     "# pose order: " + JOINT_NAMES.join(" ") + "  (joint deg, T = ms)",
     "name: " + name,
     "loop: " + ($("loopChk").checked ? "true" : "false"),
+    ...(typeof overAccel !== "undefined" && overAccel.allowed() ? ["allow_over_accel: true"] : []),
     "steps:",
   ];
   // The show speed belongs to the SEQUENCE, not to the editor: it is written

@@ -49,7 +49,8 @@ class VideoMotionSmoother {
         // turns it into a series of small stops and jumps.
         if (Math.abs(distance) < cfg.deadbandDegrees) distance *= Math.abs(distance) / cfg.deadbandDegrees;
         const top = jointMaxDps(j) * (+cfg.speedScale || 1);
-        const accel = (+RIG.servoAccel[j] || 3000) * (+cfg.accelScale || 1);
+        const baseAcc = typeof overAccel !== "undefined" ? overAccel.smoothAccel(j) : (+RIG.servoAccel[j] || 3000);
+        const accel = Number.isFinite(baseAcc) ? baseAcc * (+cfg.accelScale || 1) : Infinity;
         let speed = Math.max(-top, Math.min(top, distance / dt));
         speed = Math.max(velocity[j] - accel * dt, Math.min(velocity[j] + accel * dt, speed));
         const delta = Math.sign(speed) === Math.sign(distance) ? Math.sign(distance) * Math.min(Math.abs(distance), Math.abs(speed * dt)) : 0;
