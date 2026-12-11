@@ -101,7 +101,7 @@ def run(t):
              and not asked, "Voice's press reaches only the watcher, never the face app",
              (body[:200], asked))
         code, page = F.get(base + "/app/faces/")
-        t.contains(page, 'Mice.Api.post("/api/faces/start")',
+        t.contains(page, 'MICE.Api.post("/api/faces/start")',
                    "the Reconize screen has the button")
     finally:
         faces.start_watcher = real_watcher

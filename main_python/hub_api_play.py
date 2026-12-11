@@ -7,8 +7,8 @@ main.<name> reaches this code too.
 """
 import json
 import threading
-import time
 
+import stop_chooser
 from shows import clean_limits
 
 NOT_MINE = object()   # no route here matched: api() carries on
@@ -227,55 +227,8 @@ class PlayRoutes:
             #
             # It never asks first. A stop that needs confirming is a stop that
             # arrives after the thing you were trying to prevent.
-            stopped, failed, slow = [], [], []
-            try:
-                _hub.show.stop(freeze=False, why="somebody pressed stop")
-            except Exception:                              # noqa: BLE001
-                pass
-            # Then quiet: the speaking queue emptied and every board the hub
-            # streamed to told STREAM OFF, in parallel with the MOVE STOPs -
-            # MOVE STOP silences a song but not a live stream (A4-5).
-            silenced = _hub.hub_speak.off_all(_hub.hub_speak.SPEECH.silence())
-            mods = [m for m in _hub.modules_here() if m.get("routes")]
-
-            # ONE THREAD PER BOARD, ALL AT ONCE. Stopping them in a row meant
-            # each stop queued behind whatever that cable was already doing -
-            # a flash holds its port lock for up to 30s (FWEND) - so the last
-            # board waited for every board before it (A22-1 panel, 2026-08-25).
-            def _stop_one(m, out):
-                who = ("#%s %s" % (m.get("id"), m.get("name") or "")).strip()
-                # The first route that answers is enough - the board is one
-                # board however many ways in it has.
-                for r in m.get("routes") or []:
-                    try:
-                        _hub.dev_cmd(r.get("dev"), "MOVE STOP")
-                        out.append((who, True))
-                        return
-                    except Exception:                      # noqa: BLE001
-                        continue
-                out.append((who, False))
-
-            # `got` must exist BEFORE the comprehension runs - a tuple
-            # assignment evaluates the whole right side first, and the
-            # threads' args referenced it while it was still unborn.
-            got = []
-            threads = [
-                threading.Thread(target=_stop_one, args=(m, got), daemon=True)
-                for m in mods]
-            for th in threads:
-                th.start()
-            deadline = time.time() + _hub.PEER_WAIT + 2
-            for th in threads:
-                th.join(max(0.1, deadline - time.time()))
-            for who, done in got:
-                (stopped if done else failed).append(who)
-            said = {w for w, _d in got}
-            slow = [(" #%s %s" % (m.get("id"), m.get("name") or "")).strip()
-                    for m in mods
-                    if ("#%s %s" % (m.get("id"), m.get("name") or "")).strip()
-                    not in said]
-            return self.send_json({"ok": not failed, "stopped": stopped,
-                                   "failed": failed, "slow": slow,
-                                   "silenced": silenced})
+            silenced = stop_chooser.quiet_show(_hub)
+            got = stop_chooser.stop_boards(_hub, stop_chooser.boards(_hub))
+            return self.send_json(dict(got, silenced=silenced))
 
         return NOT_MINE

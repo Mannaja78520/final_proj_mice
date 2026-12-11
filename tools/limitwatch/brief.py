@@ -21,7 +21,7 @@ TAIL = 400_000  # bytes of a transcript read for task names / last words
 def repo_of(cwd, fallback):
     if cwd and os.path.isdir(cwd):
         r = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode == 0 and r.stdout.strip():
             return os.path.normpath(r.stdout.strip())
     return str(fallback)
@@ -80,6 +80,6 @@ def snapshot(repo, tasks):
     for t in tasks:
         h.update(_read(t).encode("utf-8", "replace"))
     for args in (["rev-parse", "HEAD"], ["status", "--porcelain"]):  # Codex cannot commit
-        r = subprocess.run(["git", "-C", repo] + args, capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", repo] + args, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         h.update(r.stdout.encode())
     return h.hexdigest()

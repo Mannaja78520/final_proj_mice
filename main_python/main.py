@@ -124,6 +124,7 @@ import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
 import hub_auth                                            # noqa: E402
 import hub_pair                                            # noqa: E402
+import hub_questions                                       # noqa: E402
 import partner_launch
 import partner_stop                                      # noqa: E402
 import partner_enter                                       # noqa: E402
@@ -2137,7 +2138,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                             code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
                 self.send_response(200)
                 self.send_header("Content-Type",
-                                 "multipart/x-mixed-replace; boundary=mice")
+                                 "multipart/x-mixed-replace; boundary=MICE")
                 self.send_header("Cache-Control", "no-store")
                 # No length is possible: it ends when the viewer leaves. So
                 # this one response opts out of keep-alive explicitly,
@@ -2242,7 +2243,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                         "/api/version",
                         "/api/users", "/api/users/add", "/api/users/remove",
                         "/api/users/rename", "/api/users/password",
-                        "/api/recovery/code", "/api/recovery/use"):
+                        "/api/recovery/code", "/api/recovery/use",
+                        "/api/recovery/questions", "/api/recovery/ask",
+                        "/api/recovery/answer"):
                 return self.auth_route(method, path)
             if hub_auth.gated(path, method) and not self.logged_in() \
                     and not (hub_auth.local_ok(path, method)
@@ -2658,7 +2661,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                                    "accounts": mine, "me": me,
                                    "max": hub_auth.MAX_USERS})
 
-        if method != "POST":
+        if method != "POST" and not (method == "GET" and path == "/api/recovery/questions"):
             return self.send_err("POST only", 405)
 
         if path in ("/api/users/add", "/api/users/remove"):
@@ -2701,7 +2704,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 ok, why = False, "only super_admin can change someone else's account"
             elif path.endswith("/rename"):
                 ok, why = a.rename_user(target, str(body.get("new") or "").strip())
-            elif target == me and not a.must_change(me)                     and not a.check_password(me, str(body.get("old") or "")):
+            elif target == me and not a.must_change(me) \
+                    and not a.just_answered(a.token_of(self.headers.get("Cookie", ""))) \
+                    and not a.check_password(me, str(body.get("old") or "")):
                 # An account still on the SHIPPED password is not asked for it:
                 # the password is public, so asking proves nothing, and the
                 # first-login dialog would only have a field nobody can fill.
@@ -2710,6 +2715,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 ok, why = a.change_password(
                     target, str(body.get("password") or ""),
                     keep_token=a.token_of(self.headers.get("Cookie", "")))
+            if ok and path.endswith("/password") and target == me:
+                a.used_answer(a.token_of(self.headers.get("Cookie", "")))
             answer = {"ok": ok, "error": why, "me": self.logged_in_user()}
             # Your OWN new password comes with a recovery code, shown this once.
             # (Someone else's password, set by super_admin, has no code: the
@@ -2753,6 +2760,52 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 out["recoveryCode"] = fresh
             return self.send_bytes(json.dumps(out).encode(), MIME[".json"],
                                    200 if ok else (429 if wait else 400))
+
+        if path == "/api/recovery/questions":
+            # GET: the list to choose from. POST: keep this account's answers
+            # (password asked again, except right after answering them).
+            if method == "GET":
+                return self.send_json(dict(hub_questions.catalog(), ok=True,
+                                           set=a.has_questions(self.logged_in_user())
+                                           if self.logged_in() else False))
+            if not self.logged_in():
+                return self.send_bytes(json.dumps(
+                    {"ok": False, "need_login": True,
+                     "error": "log in first"}).encode(), MIME[".json"], 401)
+            try:
+                body = json.loads(self.body().decode() or "{}")
+            except ValueError:
+                body = {}
+            me = self.logged_in_user()
+            if not a.check_password(me, str(body.get("password") or "")):
+                ok, why = False, "your password was not right"
+            else:
+                ok, why = a.set_questions(me, body.get("answers"))
+            return self.send_bytes(json.dumps({"ok": ok, "error": why}).encode(),
+                                   MIME[".json"], 200 if ok else 400)
+
+        if path in ("/api/recovery/ask", "/api/recovery/answer"):
+            try:
+                body = json.loads(self.body().decode() or "{}")
+            except ValueError:
+                body = {}
+            name = str(body.get("user") or "")[:64]
+            if path.endswith("/ask"):
+                wait = a.recovery_wait(self.client_address[0])
+                if wait:
+                    return self.send_bytes(json.dumps({"ok": False, "wait": wait}).encode(),
+                                           MIME[".json"], 429)
+                words = {q["id"]: q["text"] for q in hub_questions.catalog()["questions"]}
+                return self.send_json({"ok": True, "questions": [
+                    words.get(q, q) for q in a.questions_for(name)]})
+            token, why, wait = a.answer_questions(name, body.get("answers"),
+                                                  self.client_address[0])
+            return self.send_bytes(
+                json.dumps({"ok": bool(token), "error": why, "wait": wait,
+                            "user": name if token else None}).encode(),
+                MIME[".json"], 200 if token else (429 if wait else 400),
+                headers=[("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Lax"
+                          % (hub_auth.COOKIE, token))] if token else None)
 
         if path == "/api/logout":
             a.logout(a.token_of(self.headers.get("Cookie", "")))
@@ -3249,6 +3302,11 @@ def start_short_name(port=80):
     return srv
 
 
+def quiet_start(argv):
+    """Asked not to open any window: the supervisor, QC."""
+    return "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1"
+
+
 def open_target(argv):
     """What to show when started: the hub page, or ONE app with --open <id>.
 
@@ -3256,7 +3314,7 @@ def open_target(argv):
     than silently opening the hub: a desktop icon pointing at a renamed app
     should say so.
     """
-    if "--no-browser" in argv or os.environ.get("MICE_NO_BROWSER") == "1":
+    if quiet_start(argv):
         # always-on starts (main_python/supervisor.py): a restart must not pop a window
         return "/", (lambda _url: None)
     want = app_window.open_arg(argv)
@@ -3282,17 +3340,26 @@ def children_stay():
     return got.get("stopWithHub", True) is False
 
 
+STOP_KEEP = set()   # app keys the Stop chooser was told to leave running
+
+
 def stop_hub(everything=False):
     """Stop what the hub started, then the hub. -> names of the stopped programs.
 
     Runs from /api/quit, Ctrl+C, SIGTERM, the console window closing and
     interpreter exit; a second call finds nothing left to stop. `everything`
     (a person's Stop) also ends the apps started some other way."""
-    names = [] if children_stay() else children.CHILDREN.stop_all()
+    names, entries = [], {}
+    if not children_stay():
+        try:
+            entries = EXT.partners_here(_partner_templates())
+        except Exception:                   # noqa: BLE001 - the helpers must still stop
+            pass
+        names = children.CHILDREN.stop_all(
+            wanted=lambda n: partner_stop.child_key(n, entries) not in STOP_KEEP)
     if everything and not children_stay():
         try:
-            got = partner_stop.stop_all(EXT.partners_here(_partner_templates()),
-                                        ours=[HERE.parent / "apps"])
+            got = partner_stop.stop_all(entries, ours=[HERE.parent / "apps"], keep=STOP_KEEP)
             names = sorted(set(names) | set(got))
         except Exception as e:              # noqa: BLE001 - the hub must still stop
             print("could not stop every app:", e)
@@ -3405,8 +3472,8 @@ def main():
         except ValueError:
             raise SystemExit("--port must be a number") from None
     path, show = open_target(sys.argv[1:])
-    if mode:
-        path, show = mode.app["path"], webbrowser.open
+    if mode:                                # its own page; a quiet start still opens nothing
+        path, show = mode.app["path"], (show if quiet_start(sys.argv[1:]) else webbrowser.open)
     # ONE HUB PER PORT. The listener sets SO_REUSEADDR (ThreadingHTTPServer
     # default), and on Windows that lets a second hub bind the SAME port -
     # connections then land on either process at random and half the pages

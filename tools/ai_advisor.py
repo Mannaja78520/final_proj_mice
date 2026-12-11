@@ -32,11 +32,11 @@ def build_cmd(provider, question, cwd):
     prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
     if provider == "codex":
         mod = _load("codex_dispatch")
-        model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
+        model, effort = _advisor_model_effort(provider, mod)
         return ["node", mod.codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
                 "-s", "read-only", "--skip-git-repo-check", "-C", cwd, prompt]
     mod = _load("gemini_dispatch")
-    model, effort = mod.resolve_model_effort(tier=_advisor_tier(provider))
+    model, effort = _advisor_model_effort(provider, mod)
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
 
 
@@ -51,6 +51,16 @@ def _advisor_tier(provider):
     return cfg[provider].get("advisor_tier", "hard")
 
 
+def _advisor_model_effort(provider, mod):
+    """Use explicit `advisor` model/effort in config/ai_model_tiers.json when set, else `advisor_tier`."""
+    import json
+    cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
+    adv = cfg[provider].get("advisor") or {}
+    if adv.get("model"):
+        return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
+    return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
@@ -61,7 +71,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     cmd = build_cmd(a.provider, a.ask, a.cwd)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"))
+                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sys.stdout.write(r.stdout)
     code = exit_code(r.returncode, r.stdout)
     if code:

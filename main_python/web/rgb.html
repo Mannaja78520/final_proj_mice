@@ -42,7 +42,7 @@ input[type=range]{min-width:120px}
 </style>
 </head>
 <body class="page">
-<!-- The shared head (A41-5): Mice.TopBar adds "← Hub" first and the technical
+<!-- The shared head (A41-5): MICE.TopBar adds "← Hub" first and the technical
      switch last. Its own "← hub" link and switch used to sit in a caption. -->
 <header class="topbar">
   <h1>💡 Light strip — <span id="who">module</span></h1>
@@ -314,7 +314,7 @@ function musicTick(){
   cmd(`RGB ${r} ${g} ${b}`,0,'musicAction').finally(()=>{musBusy=false;});
 }
 loadSeqs();
-miceLogin.mount(document.getElementById('loginHere'));
+MICELogin.mount(document.getElementById('loginHere'));
 </script>
 </body>
 </html>

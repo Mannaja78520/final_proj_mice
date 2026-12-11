@@ -8,7 +8,7 @@
 <script src="/mice-ui.js"></script>
 <body class="page">
 
-<!-- The head every page has (Mice.TopBar puts the way back first and the
+<!-- The head every page has (MICE.TopBar puts the way back first and the
      technical switch last). -->
 <header class="topbar">
   <h1>📸 Photobooth APOE</h1>
@@ -30,8 +30,8 @@
 </div>
 
 <script>
-// Opening, starting, pairing and the visitor's view are Mice.PartnerPage.
-const boothApp = new Mice.PartnerPage("photobooth-apoe");
+// Opening, starting, pairing and the visitor's view are MICE.PartnerPage.
+const boothApp = new MICE.PartnerPage("photobooth-apoe");
 window.boothApp = boothApp;
 const booth = boothApp.partner;
 boothApp.start();

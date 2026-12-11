@@ -20,15 +20,15 @@ function setAuthed(v){
     if ($('loginPass') && document.activeElement !== $('loginPass')) $('loginPass').value = '';
   }
   // Cards marked data-needs-login show a sign-in box instead of themselves.
-  // This page keeps its own login card rather than mounting miceLogin, because
+  // This page keeps its own login card rather than mounting MICELogin, because
   // it carries the first-run and locked-out banners no other page has.
-  if (window.miceGate) miceGate.apply(authed);
+  if (window.MICEGate) MICEGate.apply(authed);
 }
 
-// Calls to the hub go through Mice.Api (shared/web/mice-ui.js): it never
+// Calls to the hub go through MICE.Api (shared/web/mice-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
-  const a = await Mice.Api.get('/api/whoami');
+  const a = await MICE.Api.get('/api/whoami');
   if (!a.ok) return;          // unreachable: the module list says so already
   setAuthed(a.data.authed);
   // The hub says so only to a browser on the hub PC itself, and only while a
@@ -60,7 +60,7 @@ async function doLogin(ev){
   // The user field is optional: a hub upgraded from the single-password
   // version has one account, and leaving it blank logs into that one.
   const who = $('loginUser') ? $('loginUser').value.trim() : '';
-  const a = await Mice.Api.post('/api/login', {user: who, password: pass},
+  const a = await MICE.Api.post('/api/login', {user: who, password: pass},
                                 {timeout: 20000});
   $('loginBusy').hidden = true;
   $('loginBtn').disabled = false;
@@ -81,7 +81,7 @@ async function doLogin(ev){
 }
 
 async function doLogout(){
-  await Mice.Api.post('/api/logout');
+  await MICE.Api.post('/api/logout');
   setAuthed(false);
   $('pairBox').hidden = true;           // its every button would now 401
 }

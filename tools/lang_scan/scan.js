@@ -17,7 +17,7 @@ const grab = () => {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
-    const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#miceLang')) continue;
+    const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#MICELang')) continue;
     const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) res.push(['text', t]);
   }
   document.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(e => {
@@ -32,7 +32,7 @@ const grab = () => {
   const report = [];
   for (const lang of LANGS) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await ctx.addInitScript(l => { try { localStorage.setItem('mice.lang', l); localStorage.setItem('mice.tech', '1'); } catch (e) {} }, lang);
+    await ctx.addInitScript(l => { try { localStorage.setItem('MICE.lang', l); localStorage.setItem('MICE.tech', '1'); } catch (e) {} }, lang);
     for (const pg of pages) {
       const page = await ctx.newPage();
       const seen = new Set(); const bad = [];

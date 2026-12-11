@@ -60,7 +60,7 @@ globalThis.fetch = async (u) => {
                                         faqs: [], parts: {}, modules: [], sequences: []})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 eval(js);
 app = globalThis.voiceApp;
 app.convListenOnce = async () => { seen.recordings++; return {size: 100}; };

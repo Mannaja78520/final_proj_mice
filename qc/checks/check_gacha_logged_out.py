@@ -18,7 +18,7 @@ def run(t):
     load = re.search(r"\n  load\(\)?[^\n]*\{|async load\(", src)
     t.ok("loadAdmin" in src, "the admin lists load through loadAdmin()")
     body = src[src.index("async loadAdmin()"):][:400]
-    t.ok("miceLogin.refresh()" in body and body.index("refresh()") < body.index("this.keysLoad()"),
+    t.ok("MICELogin.refresh()" in body and body.index("refresh()") < body.index("this.keysLoad()"),
          "loadAdmin asks who you are before keysLoad/loadRules/loadLog", body[:120])
     first = src[:src.index("async loadAdmin()")]
     t.ok(first.count("this.keysLoad()") == 0 and first.count("this.loadLog()") == 0,

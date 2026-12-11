@@ -251,8 +251,8 @@ def run(t):
             fake_serial.reset()
             browser.raw_page("""<body><script src="/mice-ui.js"></script><script>
               addEventListener("load", async () => {
-                await qcWaitFor(() => window.Mice && Mice.Api, 8000);
-                const going = Mice.Api.get("/api/version", {timeout: 300});
+                await qcWaitFor(() => window.MICE && MICE.Api, 8000);
+                const going = MICE.Api.get("/api/version", {timeout: 300});
                 const until = Date.now() + 2500;
                 while (Date.now() < until) { /* frozen, as while Windows loads a font */ }
                 const a = await going;

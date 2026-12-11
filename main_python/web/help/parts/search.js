@@ -1,6 +1,6 @@
 (function(){
-  // OOP MiceHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
-  class MiceHelpNavigator {
+  // OOP MICEHelpNavigator (A48-17) - encapsulated topic navigation, live search, and dynamic routing
+  class MICEHelpNavigator {
     constructor() {
       this.q = document.getElementById("q");
       this.none = document.getElementById("none");
@@ -114,5 +114,5 @@
     }
   }
 
-  window.MiceHelpNavigator = MiceHelpNavigator;
+  window.MICEHelpNavigator = MICEHelpNavigator;
 })();

@@ -178,7 +178,7 @@
 
 <script>
 // Plain ES2017 for Chrome 93+ and touchscreen TV browsers.
-// The visitor picks the language here; the pick is the hub's own "mice.lang".
+// The visitor picks the language here; the pick is the hub's own "MICE.lang".
 const WORDS = {
   th: {title: "เลือกกิจกรรมที่ต้องการเล่น", sub: "แตะการ์ดด้านล่างเพื่อเข้าใช้งานได้เลย",
        loading: "กำลังโหลดรายการกิจกรรม…", play: "แตะเพื่อเข้าเล่น", thing: "กิจกรรม",
@@ -206,7 +206,7 @@ const WORDS = {
        "site-down": "サイト更新中です", "not-running": "準備中です"}
 };
 function guestLangNow() {
-  try { const v = localStorage.getItem("mice.lang"); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
+  try { const v = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); return WORDS[v] ? v : "th"; } catch (e) { return "th"; }
 }
 const LANG = guestLangNow();
 const T = WORDS[LANG];
@@ -215,7 +215,7 @@ document.querySelectorAll("[data-w]").forEach(function (el) { el.textContent = T
 const picker = document.getElementById("guestLang");
 picker.value = LANG;
 picker.onchange = function () {
-  try { localStorage.setItem("mice.lang", picker.value); } catch (e) { return; }
+  try { localStorage.setItem("MICE.lang", picker.value); } catch (e) { return; }
   location.reload();
 };
 class GuestLauncher {
@@ -279,7 +279,7 @@ class GuestLauncher {
     return a;
   }
   async checkWeb(app, chip) {
-    var ans = await Mice.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
+    var ans = await MICE.Api.get("/api/web-apps/check?id=" + encodeURIComponent(app.id), {timeout: 15000});
     var st = ans.ok && ans.data ? ans.data.state : "";
     if (Object.prototype.hasOwnProperty.call(T, st)) chip.textContent = T[st];
   }
@@ -303,7 +303,7 @@ class GuestLauncher {
     this.grid.setAttribute("aria-busy", "false");
   }
   async load(force) {
-    var res = await Mice.Api.get("/api/apps?view=guest");
+    var res = await MICE.Api.get("/api/apps?view=guest");
     if (!res.ok || !res.data || !Array.isArray(res.data.apps)) {
       this.showMessage(T.offline, true);
       var again = this;

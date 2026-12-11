@@ -66,7 +66,7 @@ def pid_alive(pid):
             except PermissionError:
                 return True
         out = subprocess.run(["tasklist", "/FI", "PID eq %d" % int(pid), "/NH"],
-                             capture_output=True, text=True).stdout
+                             capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
         return str(pid) in out
 
 

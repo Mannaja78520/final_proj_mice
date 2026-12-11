@@ -46,11 +46,18 @@ function connModeChanged() {
 // ------- shared USB: the hub owns the port, we send commands through it
 // The hub serialises every command per port, so this page and the module
 // website can hold the same cable at once.
-async function loadPorts(keepSel) {
+// Two listings can overlap, and answers return in any order. Only the newest one
+// draws: a late older one wiped the port already picked, and Connect then failed.
+let portsTurn = 0, portsLatest = Promise.resolve();
+function loadPorts(keepSel) {
+  return portsLatest = listPorts(keepSel, ++portsTurn);
+}
+async function listPorts(keepSel, turn) {
   const sel = $("usbPort"), want = keepSel || sel.value;
   sel.innerHTML = "<option value=''>looking for USB ports…</option>";
   try {
     const r = await fetch("/api/ports").then(r => r.json());
+    if (turn !== portsTurn) return portsLatest;   // superseded: wait for the newer list
     const ps = (r.ports || []).filter(p => !p.bt);
     sel.innerHTML = "<option value=''>pick the USB port…</option>";
     ps.forEach(p => {
@@ -65,6 +72,7 @@ async function loadPorts(keepSel) {
     if (want && ps.some(p => p.port === want)) sel.value = want;
     else if (ps.length === 1) sel.value = ps[0].port;
   } catch (e) {
+    if (turn !== portsTurn) return portsLatest;
     sel.innerHTML = "<option value=''>the port list needs the hub (python main.py)</option>";
   }
 }
@@ -371,7 +379,7 @@ async function robotCmd(c) {
     $("robotStat").textContent = "> " + c.slice(0, 60) + "  →  " + t.slice(0, 120);
     return t;
   } catch (e) {
-    Mice.fail($("robotStat"), "", e);
+    MICE.fail($("robotStat"), "", e);
     return "";
   }
 }
@@ -430,7 +438,7 @@ async function saveSafetySpeed() {
       `${SAFE_DPS} °/s. Restart the board, then reconnect Studio to confirm.` +
       (boardSafePeer ? ` Set linked board #${boardSafePeer} to the same limit.` : "");
   } catch (e) {
-    Mice.fail(stat, "Safety speed not saved", e);
+    MICE.fail(stat, "Safety speed not saved", e);
     notice(stat.textContent);
   }
 }
@@ -443,12 +451,12 @@ function linkBadge() { // shown in robotStat so you see every open channel
   if (parts.length) return parts.join(" + ");
   // NOT CONNECTED IS NOT AN ANSWER. It says what the operator already knows and
   // nothing about what to do, and the same two words were used by three
-  // different screens for three different situations. window.miceLink is the
+  // different screens for three different situations. window.MICELink is the
   // one list, shared with the hub page and the board's own website - see
   // shared/web/mice.js. It is optional here only because Studio can be opened
   // from a file with no hub serving that script.
-  if (window.miceLink) {
-    const s = window.miceLink.read({ cable: false, wifi: false, viaHub: false,
+  if (window.MICELink) {
+    const s = window.MICELink.read({ cable: false, wifi: false, viaHub: false,
                                      everHeard: false });
     return s.says + (s.next ? "  " + s.next : "");
   }
@@ -552,7 +560,7 @@ async function connectLink() {
     $("safeSpeedStat").textContent = "Disconnected. Reconnect to read the active safety limit.";
     notice($("safeSpeedStat").textContent);
     $("robotStat").textContent = "Could not reach the robot. Check it is powered "
-      + "and on the same network or cable, then try again. " + Mice.Words.plain(e).says;
+      + "and on the same network or cable, then try again. " + MICE.Words.plain(e).says;
     notice($("robotStat").textContent);
   }
 }
@@ -659,7 +667,7 @@ function livePump() {
           work.resolve(true);
         } catch (e) {
           work.resolve(false);liveAbort();
-          Mice.fail($("robotStat"), "", e);
+          MICE.fail($("robotStat"), "", e);
         }
       }
     } finally { liveBusy = false; }
@@ -835,7 +843,7 @@ async function refreshSd() {
       + "network, or it has no card fitted. ";
     const why = document.createElement("span");
     why.className = "hint";                 // the raw reason, demoted
-    why.textContent = Mice.Words.plain(e).says;
+    why.textContent = MICE.Words.plain(e).says;
     const again = document.createElement("button");
     again.textContent = "Try again";
     again.onclick = () => refreshSd();
@@ -852,7 +860,7 @@ async function uploadYaml() {
     $("sdStat").textContent =
       `saved ${name}.yaml on the robot — press its ▶ Run button here, or pick it on the robot's own page`;
     refreshSd();
-  } catch (e) { notice(Mice.fail($("sdStat"), "upload failed", e)); }
+  } catch (e) { notice(MICE.fail($("sdStat"), "upload failed", e)); }
 }
 // Stop any sequence the MODULE is playing on its own.
 //
@@ -926,7 +934,7 @@ async function handOffToRobot() {
       + "it keeps going with this page closed. Press Stop to end it.";
   } catch (e) {
     handedOff = false;                       // it did not take: keep previewing
-    safeMotionNote('Could not hand over: '+Mice.Words.plain(e).says,true);
+    safeMotionNote('Could not hand over: '+MICE.Words.plain(e).says,true);
   } finally {entryHold=false;}
 }
 
@@ -967,7 +975,7 @@ function setKeepRun(on) {
 async function keepLastRun(yaml, file) {
   if (!keepRunOn() || file === LAST_RUN_FILE) return "";
   try { await sdUpload(LAST_RUN_FILE, yaml); return ""; }
-  catch (e) { return "the copy as " + LAST_RUN_FILE + " was not kept: " + Mice.Words.plain(e).says; }
+  catch (e) { return "the copy as " + LAST_RUN_FILE + " was not kept: " + MICE.Words.plain(e).says; }
 }
 
 // Send the sequence, THEN play it. This used to send only `MOVE <name>.yaml`,
@@ -993,7 +1001,7 @@ async function robotRun() {
   } catch (e) {
     cancelSafeMotion('sequence start failed');
     if (st) st.textContent = "could not start the sequence — "
-      + Mice.Words.plain(e).says;
+      + MICE.Words.plain(e).says;
     return;
   }
   if(!started) {if(st)st.textContent='Start cancelled; check the current settings and try again.';return;}
@@ -1097,7 +1105,7 @@ async function monitorTick() {
       (m.moving ? ` | moving (${m.move_left || 0} ms left)` : " | idle") +
       (m.attached === false ? " | relaxed" : "");
   } catch (e) {
-    $("robotStat").textContent = "monitor: no reply (" + Mice.Words.plain(e).says + ")";
+    $("robotStat").textContent = "monitor: no reply (" + MICE.Words.plain(e).says + ")";
     notice($("robotStat").textContent);
   } finally {
     monBusy = false;

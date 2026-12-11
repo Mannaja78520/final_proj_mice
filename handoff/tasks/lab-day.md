@@ -1,9 +1,9 @@
 # Lab day: every test that needs a board, the robot or a person
 
 Owner:
-Updated: 2026-10-23 03:28 (Bangkok)
+Updated: 2026-12-11 04:25 +0700
 Branch: main
-Last commit: see git log
+Last commit: -
 Plan: A47-13 (this list), and the ids on each line
 
 ## Goal
@@ -101,3 +101,18 @@ nothing - waiting for the lab.
 
 ## Blocked
 - Boards, the robot and a person: the user's lab time.
+
+### From cleaned-up merged tasks (2026-12-11)
+- [ ] (ai-calibration-1211) After Codex weekly reset (2026-12-11 19:09 +0700): run fixed task set on gpt-6-luna / gpt-6.1-terra / gpt-6.2-sol low (stop <20% weekly).
+- [ ] (camcaps-1202) Lab with Logitech BRIO + volunteers (1-15 m, spoof, lighting) via Desktop `MICE Lab Test` -> `[1]`.
+- [ ] (chat-panel-spike-1210) Decide next spike step (`agy --input-format stream-json` or Desktop DB bridge).
+- [ ] (fast-lane-qc-1203) NUC: `git_guard.py install`, `gemini_guard.py install`; measure camera GPU decode on NUC + network camera before enabling.
+- [ ] (friend-update-1201) PC: measure Photobooth camera collision (`pc:` watcher vs booth `getUserMedia`).
+- [ ] (installer-e2e-1203) NUC: run `Update MICE.bat` to pull onto `C:\Mice\mice_system`.
+- [ ] (job-scheduler-1125) PC measurement: `python tools/perf_load.py` before/after with all apps running.
+- [ ] (lab-noncam-1202) PC: `python tools/lab_noncam.py --ready`; build firmware (`nong`, `gacha`); put dance file on robot SD.
+- [ ] (nuc-no-gpu-1201) PC: `bench --force` (verify CUDA GPU.0 beam 5); MSI Cubi: first Thai Voice load auto-bench (internet + 8 GB free).
+- [ ] (scale-ids-1121) Measure real relay-hop delay, MAX485 32-node limit, WiFi join storm; gateway 2nd UART; command-by-path (`usb:COM:>12>7`).
+- [ ] (speed-up-code-1201) Re-measure hub lists with real boards and Voice `/ask` + `/transcribe` under load.
+- [ ] (vm-shortcut-check-1205) Fresh quick VM check of merged Winget and shortcut changes.
+- [ ] (voice-user-clips-1106) Person listens to `.local/voice_source/spark_test/` (`spark_*.wav` vs `edge_*.wav`) and checks clip purity.

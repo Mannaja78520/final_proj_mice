@@ -53,7 +53,7 @@ setTimeout(async function(){
   try{
     var w = document.getElementById('f').contentWindow;
     var d = document.getElementById('f').contentDocument;
-    if (!w.miceAdv) return done("missing=miceAdv");
+    if (!w.MICEAdv) return done("missing=MICEAdv");
     var reply = function(o){
       return Promise.resolve({ json: function(){ return Promise.resolve(o); } });
     };
@@ -73,7 +73,7 @@ setTimeout(async function(){
     var tab = d.querySelector('#tabs [data-go="modules"]');
     if (tab) tab.click();
     await new Promise(function(r){ setTimeout(r, 400); });
-    w.miceAdv.set(false);
+    w.MICEAdv.set(false);
     await w.scan(true);
     var row = d.querySelector('#mods .mod');
     if (!row) return done("row=none");
@@ -93,7 +93,7 @@ setTimeout(async function(){
     out.push("off_id=" + (row.innerText.indexOf('#7') >= 0 ? "shown" : "hidden"));
     out.push("off_ip=" + (row.innerText.indexOf('10.0.0.9') >= 0 ? "shown" : "hidden"));
 
-    w.miceAdv.set(true);
+    w.MICEAdv.set(true);
     out.push("on_tech=" + (shown(row.querySelector('.tech')) ? "shown" : "hidden"));
     out.push("on_ip=" + (row.innerText.indexOf('10.0.0.9') >= 0 ? "shown" : "hidden"));
     out.push("saved=" + (w.localStorage.getItem('hub_adv') || "none"));

@@ -304,7 +304,7 @@ def run(t):
             script = F.get(base + "/mice.js")[1]
             if isinstance(script, bytes):
                 script = script.decode()
-            t.ok(script.index("MiceResourceRegistry") < script.index("class MiceResourceClient"),
+            t.ok(script.index("MICEResourceRegistry") < script.index("class MICEResourceClient"),
                  "client presets and policy exist synchronously before the app starts")
             t.ok("Synthetic GPU" not in script and str(store) not in script,
                  "public browser bootstrap excludes machine inventory and private paths")

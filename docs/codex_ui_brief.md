@@ -49,7 +49,7 @@ rule in `CLAUDE.md` and `check_designer_first` enforces part of it:
   a file or typing a URL is a bug;
 * plain words on the surface; technical detail (addresses, ids, ports, status
   codes, exception text) hides behind the "Show technical details" switch that
-  already exists on every page (`miceAdv`);
+  already exists on every page (`MICEAdv`);
 * simple on top, complete underneath — the Home / Modules split is the pattern;
 * every failure says what to do next, in the place the person is looking.
 

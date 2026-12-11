@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from layout import RepoLayout  # noqa: E402  one root rule for every tool (A51-1)
 from limitwatch.jobs import pid_alive  # noqa: E402
 from limitwatch.watcher import Watcher  # noqa: E402
+from limitwatch.worktrees import main_worktree  # noqa: E402
 
 LAYOUT = RepoLayout(Path(__file__).resolve().parent)
 TASK = "MiceAIWatch"
@@ -41,18 +42,22 @@ def load_cfg(path=None):
     return json.loads(Path(path or LAYOUT.work / "config" / "ai_watch.json").read_text(encoding="utf-8"))
 
 
-def load_agents_cfg(cfg):
+def load_agents_cfg(cfg, root=None):
     rel = cfg.get("agents_config")
     if not rel or not cfg.get("providers"):
         return None
-    path = Path(rel) if Path(rel).is_absolute() else (LAYOUT.work / rel)
+    base = Path(root) if root else LAYOUT.work
+    path = Path(rel) if Path(rel).is_absolute() else (base / rel)
+    if not path.exists() and not Path(rel).is_absolute():
+        path = main_worktree(base) / rel
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def make(args):
     cfg = load_cfg(args.config)
-    return Watcher(cfg, Path(args.out or LAYOUT.out("ai_watch")), LAYOUT.real,
-                   agents_cfg=load_agents_cfg(cfg))
+    repo_root = main_worktree(LAYOUT.real)
+    out = Path(args.out) if args.out else (repo_root / LAYOUT.data["out"]["home"] / "ai_watch")
+    return Watcher(cfg, out, repo_root, agents_cfg=load_agents_cfg(cfg))
 
 
 def control(cfg):
@@ -113,15 +118,18 @@ def nap(w, stop):
 
 
 def refresh_board(w):
-    """Each tick: write the lease board to .local/handoff_board.md (never HANDOFF.md of the PC checkout: that file is committed
-    through PRs with `handoff.py board --write`) and log every task that turned LOST (owner's lease ran out while doing)."""
+    """Each tick: write the lease board to .local/handoff_board.md (a private log; AIs read the live
+    `handoff.py board` instead) and log every task that turned LOST (owner's lease ran out while doing)."""
     try:
-        root = Path(__file__).resolve().parent.parent
-        sys.path.insert(0, str(root / "tools"))
+        root = Path(w.repo_root)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import datetime
         import handoff_lease as L
         now = datetime.datetime.now().astimezone()
-        tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted((root / "handoff" / "tasks").glob("*.md"))]
+        if w.dispatcher:
+            tasks = [t for _, t, _ in w.dispatcher.discover_tasks(now)]
+        else:
+            tasks = [L.Task(f.stem, f.read_text(encoding="utf-8")) for f in sorted((root / "handoff" / "tasks").glob("*.md"))]
         out = root / ".local" / "handoff_board.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         before = out.read_text(encoding="utf-8") if out.exists() else ""
@@ -155,6 +163,10 @@ def cmd_run(args):
                 w.event("ERROR %r" % e)
                 w.save()
             pidf.touch()
+            if control(w.cfg).get("auto_stop_when_idle", True) and w.providers and not w.has_active_work():
+                w.event("WATCHER AUTO-STOP: no live lease, no queued task, no running job")
+                w.save()
+                break
             nap(w, stop)
     finally:
         pidf.unlink(missing_ok=True)
@@ -182,10 +194,17 @@ def cmd_start(args):
         return 0
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
-    argv = [_pythonw(), str(Path(__file__).resolve())] + _common(args) + ["run"]
-    flags = 0x00000008 | 0x00000200 | 0x08000000 if os.name == "nt" else 0  # detached, no window
-    subprocess.Popen(argv, cwd=str(LAYOUT.work), creationflags=flags, start_new_session=os.name != "nt",
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    argv, flags = launch_spec(args)
+    if os.name == "nt":
+        try:
+            subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags | 0x01000000, start_new_session=False,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=False,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if watcher_pid(w):
             say(args, w.cfg, "on")
@@ -193,6 +212,31 @@ def cmd_start(args):
         time.sleep(0.1)
     say(args, w.cfg, "stuck")
     return 1
+
+
+def ensure_running(root=None, cfg_path=None, out_dir=None, start_fn=None):
+    """Ensure the single repo watcher is running under the main worktree (idempotent, `control.auto_start`)."""
+    root_p = Path(root) if root else LAYOUT.work
+    main_root = main_worktree(root_p)
+    if cfg_path:
+        cpath = Path(cfg_path)
+    else:
+        cpath = root_p / "config" / "ai_watch.json"
+        if not cpath.is_file():
+            cpath = main_root / "config" / "ai_watch.json"
+    if not cpath.is_file():
+        return False
+    cfg = load_cfg(cpath)
+    if not control(cfg).get("auto_start", True):
+        return False
+    out = Path(out_dir) if out_dir else (main_root / "_out" / "ai_watch")
+    w = Watcher(cfg, out, main_root, agents_cfg=load_agents_cfg(cfg, root=root_p))
+    if watcher_pid(w):
+        return True
+    args = argparse.Namespace(config=str(cpath), out=str(out), popup=False)
+    if start_fn is not None:
+        return bool(start_fn(args))
+    return cmd_start(args) == 0
 
 
 def cmd_stop(args):
@@ -272,6 +316,16 @@ def cmd_parse(args):
     return 0
 
 
+def launch_spec(args):
+    """How the background watcher starts. A console python with a HIDDEN console (CREATE_NO_WINDOW), never pythonw or
+    DETACHED: with no console, every git / gh / agy it runs opens its own terminal window on the user's screen."""
+    py = Path(sys.executable)
+    if py.name.lower() == "pythonw.exe":
+        py = py.with_name("python.exe")
+    flags = 0x00000200 | 0x08000000 if os.name == "nt" else 0       # new process group, hidden console
+    return [str(py), str(Path(__file__).resolve())] + _common(args) + ["run"], flags
+
+
 def _pythonw():
     pw = Path(sys.executable).with_name("pythonw.exe")
     return str(pw if pw.exists() else sys.executable)
@@ -325,7 +379,7 @@ def make_shortcut(folder, name, action):
           "$s.WorkingDirectory=%s;$s.Description=%s;$s.Save()") % (q(lnk), q(py), q(args), q(LAUNCH_FILE.parent), q(name))
     try:
         ok = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                            capture_output=True, timeout=60).returncode == 0 and lnk.exists()
+                            capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0 and lnk.exists()
     except (OSError, subprocess.TimeoutExpired):
         ok = False
     if ok:
@@ -339,7 +393,7 @@ def make_shortcut(folder, name, action):
 def remove_logon():
     """The first version (PR #105) started at logon; take that away."""
     try:
-        subprocess.run(["schtasks", "/Delete", "/TN", TASK, "/F"], capture_output=True)
+        subprocess.run(["schtasks", "/Delete", "/TN", TASK, "/F"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:  # no Task Scheduler (not Windows)
         pass
     STARTUP.unlink(missing_ok=True)

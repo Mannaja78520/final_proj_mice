@@ -7,7 +7,7 @@ login control in the whole product was the card on the hub's own page, and the
 message sent people to another screen to find it.
 
 The session was ALREADY shared: one cookie, one origin. What was missing was
-the control. So there is now one shared component (`miceLogin` in
+the control. So there is now one shared component (`MICELogin` in
 shared/web/mice.js) that every page mounts, rather than five logins that can
 drift apart.
 
@@ -150,9 +150,9 @@ def run(t):
     # ---- one component, not one per page ------------------------------
     js = (F.CODE / "shared" / "web" / "mice.js").read_text(encoding="utf-8",
                                                            errors="replace")
-    t.contains(js, "window.miceLogin", "the login lives in the shared script")
+    t.contains(js, "window.MICELogin", "the login lives in the shared script")
     for rel in ("apps/voice/index.html", "apps/camera/index.html",
                 "main_python/web/rgb.html"):
         page = (F.CODE / rel).read_text(encoding="utf-8", errors="replace")
-        t.contains(page, "miceLogin.mount",
+        t.contains(page, "MICELogin.mount",
                    "%s mounts the shared one rather than growing its own" % rel)

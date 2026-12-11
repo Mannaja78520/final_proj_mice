@@ -29,6 +29,7 @@ from supervisor import ProcessTree
 RUNTIMES = ("python", "pythonw", "python3", "node", "uvicorn")
 LOCAL = ("localhost", "127.0.0.1", "::1", "0.0.0.0")
 STOP_SCRIPT_S = 45
+HELPERS = "helpers"                      # our own programs under <repo>/apps
 
 
 def _norm(text):
@@ -134,40 +135,80 @@ def stop_script(entry, ports, listening):
         return False
 
 
-def stop_all(entries, ours=(), memo=partner_launch._memo):
-    """entries: {id: partner entry}; ours: folders of our own helpers.
-    -> sorted names of the apps something was stopped for."""
-    if os.environ.get("MICE_STOP_SWEEP") == "0":     # a test hub must never end this PC's real apps
-        return []
-    done = set()
-    apps = {}
-    for pid, e in entries.items():
-        if isinstance(e, dict) and e.get("folder") and Path(e["folder"]).is_dir():
-            apps[e.get("name") or pid] = (e, ports_of(e, (memo(pid).get("urls") or {}).values()))
-    before = listeners()
-    up = {name: _api_up(e) for name, (e, ports) in apps.items() if ports & set(before)}
-    for name, (e, ports) in apps.items():
-        if stop_script(e, ports, before):
-            done.add(name)
+def _apps(entries, memo):
+    """{id: (name, entry, ports)} of the partners installed on this PC."""
+    return {pid: (e.get("name") or pid, e, ports_of(e, (memo(pid).get("urls") or {}).values()))
+            for pid, e in entries.items()
+            if isinstance(e, dict) and e.get("folder") and Path(e["folder"]).is_dir()}
 
-    procs, now = processes(), listeners()
-    spared = _spared(procs)
-    doomed = {}                                      # pid -> app name
-    for name, (e, ports) in apps.items():
+
+def child_key(name, entries):
+    """children.py names a partner's part "<id> <label>"; anything else is a helper of the hub."""
+    pid = name.split(" ")[0]
+    return pid if pid in entries else "child:" + name
+
+
+def _doomed(apps, ours, procs, now, up):
+    """{process id: key} of everything a Stop would end."""
+    doomed = {}
+    for key, (_name, e, ports) in apps.items():
         for p, (_parent, program, cmd) in procs.items():
             if program in RUNTIMES and inside(cmd, e["folder"]):
-                doomed[p] = name
+                doomed[p] = key
         main_ports = ports_of({"open": e.get("open"), "api": e.get("api")})
         for port in ports & set(now):
             for p in now[port]:
-                if inside(procs.get(p, (0, "", ""))[2], e["folder"]) or (port in main_ports and up.get(name)):
-                    doomed[p] = name
+                if inside(procs.get(p, (0, "", ""))[2], e["folder"]) or (port in main_ports and up.get(key)):
+                    doomed[p] = key
     for folder in ours:
         for p, (_parent, program, cmd) in procs.items():
             if program in RUNTIMES and inside(cmd, folder):
-                doomed.setdefault(p, "MICE helpers")
-    for p, name in doomed.items():
-        if p not in spared:
+                doomed.setdefault(p, HELPERS)
+    spared = _spared(procs)
+    return {p: key for p, key in doomed.items() if p not in spared}
+
+
+def _label(key, apps):
+    if key in apps:
+        return apps[key][0]
+    if key == HELPERS:
+        return "MICE helper programs"
+    name = key[len("child:"):]
+    return name[:1].upper() + name[1:]
+
+
+def _sweep_off():
+    return os.environ.get("MICE_STOP_SWEEP") == "0"  # a test hub must never end this PC's real apps
+
+
+def running(entries, ours=(), started=(), memo=partner_launch._memo):
+    """What is running now, as {key: name}. started: children.CHILDREN.names()."""
+    apps, keys = _apps(entries, memo), {child_key(n, entries) for n in started}
+    if not _sweep_off():
+        now = listeners()
+        up = {k: _api_up(e) for k, (_n, e, ports) in apps.items() if ports & set(now)}
+        keys |= set(_doomed(apps, ours, processes(), now, up).values())
+    return {k: _label(k, apps) for k in sorted(keys)}
+
+
+def stop_all(entries, ours=(), memo=partner_launch._memo, only=None, keep=()):
+    """entries: {id: partner entry}; ours: folders of our own helpers; only/keep: keys to end / to spare.
+    -> sorted names of the apps something was stopped for."""
+    if _sweep_off():
+        return []
+
+    def wanted(key):
+        return (only is None or key in only) and key not in keep
+
+    done = set()
+    apps = _apps(entries, memo)
+    before = listeners()
+    up = {k: _api_up(e) for k, (_n, e, ports) in apps.items() if wanted(k) and ports & set(before)}
+    for key, (_name, e, ports) in apps.items():
+        if wanted(key) and stop_script(e, ports, before):
+            done.add(key)
+    for p, key in _doomed(apps, ours, processes(), listeners(), up).items():
+        if wanted(key):
             ProcessTree.kill(p)
-            done.add(name)
-    return sorted(done)
+            done.add(key)
+    return sorted(_label(k, apps) for k in done)

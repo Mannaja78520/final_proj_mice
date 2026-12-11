@@ -69,6 +69,35 @@
   </div>
 </div>
 
+<!-- Stop MICE: tick what stops. The rows are what runs and is connected right now (stop_chooser.py). -->
+<div class="flash-modal" id="stopModal" role="dialog" aria-modal="true" aria-labelledby="stopTitle" hidden>
+  <div class="card flash-panel">
+    <h2 id="stopTitle">■ What should stop?</h2>
+    <div class="mini">The list shows what is running and connected right now.</div>
+    <div class="mini" id="stopLoading">Looking at what is running…</div>
+    <div class="stop-list" id="stopList"></div>
+    <div class="banner warn" id="stopLimp" hidden>Robot arms let go and can drop. Hold or support them first.</div>
+    <div class="mini" id="stopResult" aria-live="polite"></div>
+    <div class="flash-actions">
+      <button class="danger" id="stopEvery" onclick="stopChosen(true)">Stop everything</button>
+      <button class="danger" id="stopTicked" onclick="stopChosen(false)">Stop the ticked ones</button>
+      <button class="secondary" id="stopClose" onclick="closeStop()">Close</button>
+    </div>
+    <!-- Words the list says; page text so they are translated like the rest. -->
+    <div hidden>
+      <span id="stopHeadApps">Apps on this PC</span>
+      <span id="stopHeadBoards">Robots and boards</span>
+      <span id="stopHeadMice">MICE itself</span>
+      <span id="stopMiceName">This hub</span>
+      <span id="stopMiceSays">The page closes. Start it again with the MICE Hub icon.</span>
+      <span id="stopNothing">Nothing is running or connected.</span>
+      <span id="stopWorking">Stopping…</span>
+      <span id="stopDone">Stopped.</span>
+      <span id="stopMissed">Could not stop these. Use their power switch:</span>
+    </div>
+  </div>
+</div>
+
 <!-- Report modal — anyone can press Report on any tab, no login needed.
      Stores one file per report beside the hub's machine-local files.
      Never promoted — it belongs to the machine, not the source. -->
