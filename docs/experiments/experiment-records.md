@@ -3351,3 +3351,46 @@ Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.tx
 No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+## 2026-12-11: Come and Cheer arms did not open wide (user, watching the robot)
+
+Setup: Studio rig FK (`tools/rl_compare/kin.py`), clip arm directions from `come_and_cheer_center_30fps_analysis.json` (3161 samples with both arms trusted). "Abduction" = upper arm from straight down in the front plane (90 = straight out). "Wide hold" = clip hand span (side to side) over 420 mm. Raw scripts and files (PC, not in git): `.local/lab_1211/abduct.py`, `wide.py`, `wide_pic.py`, `show_fc.yaml`, `show_fcw.yaml`, `come_and_cheer_wide.jpg`. Simulation only; the new file was not yet played on the robot.
+
+| Motion | Upper err | Fore err | Wide hold: L / R abduction | Wide hold: hand span |
+|---|---|---|---|---|
+| clip (video analysis) | - | - | 92 / 74 deg | 609 mm |
+| show_fc (played, from the RL set fc120) | 30.5 deg | 32.6 deg | 81 / 57 deg | 371 mm |
+| show_fcw (new, direct retarget) | 19.4 deg | 20.0 deg | 88 / 70 deg | 542 mm |
+
+- Cause: not the joint limits (side raise up to about 105-115 deg is reachable with SH_P 90) and not the 5 mm gap. The source RL set itself lets the right arm drop in wide moments (right abduction -10 deg at 138 s, clip 85 deg). The same shortfall is in the planner and RL candidates (wide-hold span about 220-300 mm on a looser mask, clip 276 mm).
+- Fix: per 400 ms move, grid over each arm's 4 joints against the clip directions, Viterbi with the same speed cap (190 deg/s, max step 40.5 deg), Studio check at 5 mm. 398 moves: 356 wanted poses, 42 mixed with the old motion to stay clear, 0 held; 0 collisions.
+- Left over: around 133-138 s the one-camera analysis reads some forearms as bent forward or inward, so the robot still bends an elbow there.
+- Verdict: clearly better in simulation; waiting for the user to watch it on the robot.
+
+## 2026-12-11: show files played in a row, songs fixed, and why the arms jerk (nong #67)
+
+Setup: firmware 1.0.0, one-file shows from the SD root, `pace: music 190`, 400 ms `pose` steps. Raw (PC, not in git): `.local/lab_1211/play_show_*.txt`, `play_all.txt`, `align.py`, `smooth.py`, `*_s.yaml`.
+
+Playback (real robot, all ended neutral, boots 5 unchanged, heap_min 60496):
+
+| file | seconds | worst loop while audio | samples over 60 ms |
+|---|---|---|---|
+| show_fcw | 167 | 68 ms | 16 |
+| show_en | 194 | 88 ms | 36 |
+| show_lp (camera audio) | 214 | 3432 ms at 153.7 s | 48 |
+| show_mc (camera audio) | 226 | 102 ms | 48 |
+
+The 3.4 s stall came while the AI listed the SD root and `/music` over HTTP during playback (likely cause, not proven here). Volume was 70, set to 100 (+3 dB).
+
+Songs: `lp.mp3` and `mc.mp3` on the SD were lab-camera recordings with talking (-22.5 and -20.9 LUFS). Replaced with the studio audio, aligned by band-onset cross-correlation (30 s windows): lp starts 9.45 s into the motion (all 11 windows), mc starts at 14.33 s of the song (10 of 14 windows, low score 0.1; the length 222.6 s matches the motion). New files: -13.9 and -14.1 LUFS. `/api/upload` cut files short in 5 of 8 tries today; every upload was read back and compared.
+
+Jerky motion, cause: the board eases every `pose` from rest to rest (cosine), and the 400 ms one-file shows carry no `pass:` lines, so the arm stops about 2.5 times a second. Fix tried in simulation: `motion_smooth.Smoother` (cap 190) adds `pass:` lines, Studio check at 5 mm, 0 touching moves. Not yet played on the robot.
+
+| file | stops (before → after) | rms jerk | p95 jerk | peak acc | path change rms / max |
+|---|---|---|---|---|---|
+| show_fcw | 332 → 22 | 5945 → 4463 (-25%) | 9393 → 7505 | 1247 → 1387 | 0.94 / 6.4 deg |
+| show_en | 454 → 12 | 6486 → 4512 (-30%) | 9036 → 6604 | 1247 → 1356 | 1.03 / 6.4 deg |
+| show_lp | 490 → 12 | 7495 → 5245 (-30%) | 9660 → 7391 | 1499 → 1386 | 1.18 / 6.4 deg |
+| show_mc | 525 → 11 | 6908 → 4694 (-32%) | 9326 → 6869 | 1247 → 1373 | 1.19 / 6.4 deg |
+
+Key poses and their times are unchanged. Found on the way: `Smoother` checks collisions before its jerk guard rescales the speeds, so the guard's curves are not rechecked; the script rechecks them. Studio's async safe-path load also resets the gap from 5 to 10 mm in a long-lived node process.
