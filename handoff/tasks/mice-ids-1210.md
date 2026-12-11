@@ -1,12 +1,10 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: gemini
-Queue-reason: wake
-Queue: auto
+Owner:
 Conversation: auto-202612112245
-Lease-until: 2026-12-12 06:30 +0700
-Status: doing
-Updated: 2026-12-12 05:45 +0700
+Lease-until:
+Status: blocked
+Updated: 2026-12-12 05:48 +0700
 Branch: claude/mice-ids-1210
 Last commit: ce7c17a4
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
