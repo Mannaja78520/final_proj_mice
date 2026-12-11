@@ -3351,3 +3351,18 @@ Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.tx
 No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+## 2026-12-11: Come and Cheer arms did not open wide (user, watching the robot)
+
+Setup: Studio rig FK (`tools/rl_compare/kin.py`), clip arm directions from `come_and_cheer_center_30fps_analysis.json` (3161 samples with both arms trusted). "Abduction" = upper arm from straight down in the front plane (90 = straight out). "Wide hold" = clip hand span (side to side) over 420 mm. Raw scripts and files (PC, not in git): `.local/lab_1211/abduct.py`, `wide.py`, `wide_pic.py`, `show_fc.yaml`, `show_fcw.yaml`, `come_and_cheer_wide.jpg`. Simulation only; the new file was not yet played on the robot.
+
+| Motion | Upper err | Fore err | Wide hold: L / R abduction | Wide hold: hand span |
+|---|---|---|---|---|
+| clip (video analysis) | - | - | 92 / 74 deg | 609 mm |
+| show_fc (played, from the RL set fc120) | 30.5 deg | 32.6 deg | 81 / 57 deg | 371 mm |
+| show_fcw (new, direct retarget) | 19.4 deg | 20.0 deg | 88 / 70 deg | 542 mm |
+
+- Cause: not the joint limits (side raise up to about 105-115 deg is reachable with SH_P 90) and not the 5 mm gap. The source RL set itself lets the right arm drop in wide moments (right abduction -10 deg at 138 s, clip 85 deg). The same shortfall is in the planner and RL candidates (wide-hold span about 220-300 mm on a looser mask, clip 276 mm).
+- Fix: per 400 ms move, grid over each arm's 4 joints against the clip directions, Viterbi with the same speed cap (190 deg/s, max step 40.5 deg), Studio check at 5 mm. 398 moves: 356 wanted poses, 42 mixed with the old motion to stay clear, 0 held; 0 collisions.
+- Left over: around 133-138 s the one-camera analysis reads some forearms as bent forward or inward, so the robot still bends an elbow there.
+- Verdict: clearly better in simulation; waiting for the user to watch it on the robot.
