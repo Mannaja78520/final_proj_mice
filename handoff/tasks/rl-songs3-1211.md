@@ -1,13 +1,13 @@
 # RL in simulation for the three untrained cheer clips
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Tier: hard
 Queue: auto
 Conversation: auto-202612111144
-Lease-until: 2026-12-11 21:27 +0700
-Status: doing
-Updated: 2026-12-11 20:42 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 20:53 +0700
 Branch: claude/rl-songs3-1211
 Last commit: 225f04c0
 Plan: -
