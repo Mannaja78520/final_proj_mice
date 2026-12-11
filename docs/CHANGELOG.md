@@ -55,6 +55,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* firmware used namespace mice/micesim and the camera stream said boundary=mice.
   - *Method:* renamed to MICE/MICEsim/MICESim.*; every stream reader (ours and Reconize) cuts frames by Content-Length or JPEG markers, so the boundary text is free (check_mice_ids). OTA upload boundaries kept as they are, so flashed boards never meet a new form.
   - *By:* 2026-12-11 05:48 claude - Firmware C++ names and the camera stream boundary use MICE
+- Real robot results from the 2026-12-11 lab day are recorded (#438) — `nong`
+  - *Problem:* lab runs and the board reboot cause were not written down.
+  - *Method:* record each run, the watchdog scan test, and the dance end pose.
+  - *Numbers:* docs/experiments/experiment-records.md (2026-12-11).
+  - *By:* 2026-12-11 18:15 claude - Real robot results from the 2026-12-11 lab day are recorded
 - Easy GPT jobs now use the cheaper luna model — `tools`
   - *Problem:* easy jobs used the same model as normal jobs.
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.

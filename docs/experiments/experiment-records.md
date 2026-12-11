@@ -3316,3 +3316,11 @@ Setup: 447 poses, 15 chained files in `/data`, `pace: music N` and `speed: 38` i
 | 270 | 176.2 | 15 | 140056 | 142039 | 54880 | 2 | 96.9% (mean diff 0.8, p95 4.6, max 48 deg) |
 
 Verdict: all six runs ended with no reboot. Collision, noise and look were not observed by the AI; waiting for the person's report. 190 is the highest tested cap that ends inside the song; 270 ends 7.9 s after it (cause of the longer time not measured). Chaining adds about 3 s over the planned time.
+
+### 2026-12-11 four-view dance at 190 deg/s with music, gap taken out (nong #67, real robot)
+
+Setup: 15 chained files, 150 ms taken from the longest move of each later file (2.1 s total); music `come_and_cheer.mp3` (158.42 s) from the laptop, started 0.75 s after MOVE. Planned 159.4 s. Raw (local): `.local/lab_1211/play_d4_190_song.txt`.
+
+Result: wall 160.3 s (161.8 s without the correction), 15/15 files, boots 2 to 2, lock_max_us 138859, loop_max_us 141039, heap_min 54880. Verdict: no reboot; about 1 s over plan. Sound/motion match was not measured and not yet confirmed by a person.
+
+End pose (user order): every later set ends with a 3.0 s move to standing neutral. Studio collision check of the straight path from the end pose [75.1,127.8,85.2,70.7,80.5,53.6,99.8,67.7,94,91.5]: 0 hits in 401 steps at 10 mm clearance (stricter than the 5 mm rule). Model only; not yet played on the robot.
