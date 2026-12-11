@@ -252,6 +252,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-05
 
+**Improved**
+
+- Match the activity toolbar to the open app — `hub`
+  - *By:* 2026-12-05 11:08 codex - Match the activity toolbar to the open app
+
 **Fixed**
 
 - Run Winget directly when removing an installed tool — `installer`
