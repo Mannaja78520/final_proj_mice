@@ -3364,3 +3364,15 @@ Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c7
 | `wc_fit` (215 moves, song 86.05 s) | wall 92.0 s, 9 files, ended neutral, boots 5 to 5, loop_max 216,660 us, lock_max 214,741 us, heap_min 67,692 |
 
 Verdict: stalls with no motion are far below the 140 ms buffer. During the dance the worst single stall (217 ms) is above it, cause not yet located; whether the speaker still stutters is not yet confirmed by a person. Automatic rollback and the QEMU boot test were not run.
+
+### 2026-12-11 where the loop stalls during a dance file (nong #67, new audio-buffer firmware, arm still)
+
+Method: sequences of neutral poses only (the arm does not move; joints checked every sample) playing `wc.mp3`, `PERF?` read every 0.5 s. Raw (local): `.local/lab_1211/nomo.txt`, `nomo_one.txt`.
+
+| layout | MOVE (before the song) | worst stall while the song plays | other stalls |
+|---|---|---|---|
+| 6 chained files of 25 moves in `/data` (about 110 files) | 489 ms | 372 ms at each file change | 110 to 150 ms every 3 to 4 s (next 512-byte block of the file) |
+| one file of 215 moves in the SD root | 278 ms | 64 ms | one more sample at 61 ms |
+
+Cause (from code and the numbers): each 512-byte block opens the file by path again (`SDStore::readChunk`), and a file change indexes the new file the same way, so a folder with many files makes every open slow.
+Fix without firmware: one file per song in the SD root (`/show_wc|fc|en|lp|mc.yaml`, same moves as the checked chains, 14.7 to 37.8 KB, read back byte for byte). Verdict: 64 ms is below the 140 ms buffer; not yet repeated with the arm moving.
