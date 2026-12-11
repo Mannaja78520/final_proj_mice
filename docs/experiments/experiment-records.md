@@ -3324,3 +3324,17 @@ Setup: 15 chained files, 150 ms taken from the longest move of each later file (
 Result: wall 160.3 s (161.8 s without the correction), 15/15 files, boots 2 to 2, lock_max_us 138859, loop_max_us 141039, heap_min 54880. Verdict: no reboot; about 1 s over plan. Sound/motion match was not measured and not yet confirmed by a person.
 
 End pose (user order): every later set ends with a 3.0 s move to standing neutral. Studio collision check of the straight path from the end pose [75.1,127.8,85.2,70.7,80.5,53.6,99.8,67.7,94,91.5]: 0 hits in 401 steps at 10 mm clearance (stricter than the 5 mm rule). Model only; not yet played on the robot.
+
+### 2026-12-11 songs and dances on the robot SD (nong #67, old firmware 1.0.0)
+
+Setup: HTTP upload/download over the hotspot; no arm motion in this block. Scripts and log (local): `.local/lab_1211/upload_sd.py`, `trim_sd.py`, `end_sets.py`, `upload_sd.txt`.
+
+| test | raw result | verdict |
+|---|---|---|
+| `/api/files?dir=/moves` with about 435 files | board rebooted twice (boots 2 to 4, reset=WATCHDOG) | never list a folder this big; 235 just-uploaded copies deleted (originals on PC), about 200 files remain |
+| upload `en.mp3` (3035783 bytes) | replied OK, SD held 2294784 bytes; second upload matched | always compare the size after upload |
+| `PLAY test_tone.wav`, `PLAY come_and_cheer.mp3` for 12 s | OK, status `playing:true` | robot speaker path works; hearing it not confirmed by a person |
+
+Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending with a 3.0 s move to neutral (collision steps to neutral: 0 of 401 for all five); `/data/D4_00.yaml` now cues `come_and_cheer.mp3` on the robot.
+
+`LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
