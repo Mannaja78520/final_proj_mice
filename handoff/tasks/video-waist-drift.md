@@ -38,6 +38,8 @@ Baseline: origin/main
 - Fix and check (see File status). Four-view numbers in docs/experiments/experiment-records.md.
 
 ## Next
+
+- 2026-12-11 watchdog: evidence in experiment-records.md; waiting for the user to rerun login_robot.py, then .local/lab_1211/scan_test.py (no motion), then upload c4_split60 and play section by section (post safety message first).
 1. Open PR, label auto-merge when green.
 
 ## Blocked

@@ -3233,3 +3233,37 @@ Reboot. 16:32:55 +07 sent MOVE ccl_4view_p060.yaml (30734 B, uploaded and read b
 Offline retime (not played): limiting each pose to what 60 deg/s can reach in its T gives 159.4 s; difference to the full poses mean 7.7 deg, 95th percentile 39.4, max 105; total joint travel kept 58%.
 
 Match with the reference (YouTube I0lCxX8373M, front-left large dancer picked by image position): arm height correlation best r 0.65 at -0.17 s (5-35 s r 0.91, 35-65 s 0.69, 65-95 s 0.59, 95-125 s 0.04 at 0 shift, 125-163 s 0.59). Chest turn: when the four-view turn is over 25 deg the reference turns the same way in 7% of 41 frames, so the 07/11 performance turns mostly the opposite way (frames at 70 s and 75 s checked by eye). Verdict: ccl_4view_p060.yaml is an experiment only, not the dance file. Waist taken from the single YouTube view per frame (ccl_yt_p060.yaml, 885/1010 frames) still jumps up to 78 deg between poses and reaches 30 and 150: also experiment only, not played.
+
+### 2026-12-11 watchdog reboot on MOVE: evidence (nong #67, no motion in these checks)
+
+Setup: board on WiFi, `/moves` holds 125 files. `GET /api/download` timed 7 times each (median).
+
+| File | bytes | position in folder | download s |
+| --- | --- | --- | --- |
+| LhongMarePing.show.yaml | 3824 | 1 | 0.152 |
+| bench-check.yaml | 231 | 2 | 0.157 |
+| ccl_v5_p060.yaml (played 386 s) | 30717 | 4 | 0.365 |
+| R000_12/13/14.yaml | 2084/2067/1839 | 122-124 | 0.204-0.216 |
+| ccl_4view_p060.yaml (reboot) | 30734 | 125 | 0.512-0.578 |
+
+- Board after the event: `boots=2 reset=WATCHDOG`, then stable (up_s=1035 and more), joints at neutral.
+- MOVE of ccl_v5 (position 4) stalled loop() 1.30 s. The same firmware reopens the file for every 512 bytes (about 60 opens for 30 KB), inside the async_tcp task, which has a 5 s task watchdog.
+- Verdict: LIKELY, NOT CONFIRMED. Opening a file late in a large folder is slower, so the scan of the same size file can pass 5 s. Confirm with `.local/lab_1211/scan_test.py` (comment-padded files, no pose, nothing moves); it needs a new login.
+- Workaround prepared: 15 chained files of about 2 KB (as on 2026-10-28). Permanent fix (open the file once per scan) needs a firmware change and flash; not done.
+
+### 2026-12-11 four-view waist file held to its planned 159.4 s (model, not played)
+
+Rate-limited retime at the firmware cosine cap (`NongMath.safeDuration`). Song audio 168.3 s.
+
+| cap deg/s | joint travel kept | mean joint diff deg | 95th | max |
+| --- | --- | --- | --- | --- |
+| 60 | 57.8% | 7.7 | 39.4 | 105 |
+| 90 | 70.1% | 5.7 | 34.0 | 92 |
+| 120 | 78.1% | 4.4 | 28.6 | 80 |
+| 150 | 84.4% | 3.3 | 24.1 | 74 |
+| 180 | 89.5% | 2.4 | 19.3 | 71 |
+| 190 | 90.9% | 2.2 | 18.0 | 69 |
+
+- Without shrinking, the same file takes (model) 383.8 s at 60, 285.3 at 90, 238.5 at 120, 189.9 at 190.
+- Proposed: ramp 60, 90, 120 deg/s, section by section, stop at any anomaly; 120 the highest for now (waist speed at higher caps was never tested: on 2026-10-28 the waist sat on its limit).
+- Caveat: waist follows the team's 07/11 performance, which turns mirrored against the YouTube clip (user accepts). Arms are still from the front camera only.
