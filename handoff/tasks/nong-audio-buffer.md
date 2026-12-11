@@ -5,7 +5,7 @@ Owner:
 Conversation:
 Lease-until:
 Status: doing
-Updated: 2026-12-11 19:07 +0700
+Updated: 2026-12-11 19:13 +0700
 Branch: claude/nong-audio-buffer
 Last commit: -
 Plan: -

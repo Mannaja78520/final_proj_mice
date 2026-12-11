@@ -3351,3 +3351,16 @@ Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.tx
 No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+### 2026-12-11 audio-buffer firmware flashed over WiFi (nong #67, real robot)
+
+Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c736) sent with `POST /api/ota` on hotspot manny; MAX98357A I2S amp; DMA buffers 48 (about 140 ms). Raw (local): `.local/lab_1211/flash.py`, `backup_pre_flash/`, `stutter.txt`, `play_wc_fit_newfw.txt`.
+
+| step | result |
+|---|---|
+| upload and reboot | accepted, 19.1 s; running app1; answered 6 s after the reply; `nong_cal.yaml`, `module.yaml`, neutral and amp unchanged; boots 4 to 5 |
+| no motion, song only | loop_max 33 ms |
+| no motion, song + file reads | loop_max 31 to 42 ms |
+| `wc_fit` (215 moves, song 86.05 s) | wall 92.0 s, 9 files, ended neutral, boots 5 to 5, loop_max 216,660 us, lock_max 214,741 us, heap_min 67,692 |
+
+Verdict: stalls with no motion are far below the 140 ms buffer. During the dance the worst single stall (217 ms) is above it, cause not yet located; whether the speaker still stutters is not yet confirmed by a person. Automatic rollback and the QEMU boot test were not run.
