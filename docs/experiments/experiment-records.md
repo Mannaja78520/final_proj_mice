@@ -3070,3 +3070,10 @@ After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.
 - `candidate_full` (tick YES): unticked rejected (`soft_accel`), ticked allowed in sim (`allowed_soft_over`), real-module gate prompts user-present confirm (1/1 blocked on cancel). Full-song analytic hard violations: 0; local max hard speed 57.31%; local max soft accel 107.56% (`R_SH_R` step 1091); event right upper-arm / elbow 124.52 / 152.98 deg. Studio collisions 0/111. Full-song MuJoCo: 0 hits, 0 near misses, 0.00 s behind music (0 steps lengthened), worst follow 15.83 deg (`R_SH_R`).
 - Safety argument: Hobby servo datasheets do not publish angular acceleration limits and none is bench-measured, while printed shoulder gears have low fatigue SF (~1.19 at hold, A26-74). Treating the unknown hard acceleration limit as "no extra confirm on a real module" would be unsafe; Studio therefore allows soft over-accel without extra confirm in preview/export, but requires explicit user-present confirmation on a real module whenever hard accel is unknown (or exceeded) or hard speed is exceeded.
 - Verdict: PASS for simulation/Studio data (`check_over_accel` 25/25 + 3/3 sabotages caught); real hardware NOT run. Private receipts: `_out/rl-video-1203/voice-isolated/entaneer-over-accel-20261211/{validation-summary.json,candidate_91-studio-export.yaml,candidate_full-studio-export.yaml,candidate_91-mujoco.json,candidate_full-mujoco.json}`.
+
+## 2026-12-11 AI Watch dispatch to three real AIs (task ai-watch-completion-1211)
+
+- Setup: laptop, throwaway git repos with a bare origin, one task each, all three started at once through `LeaseDispatcher._dispatch_task`, tier simple. Task: write one file, mark Status: done, commit, push.
+- Before the fix: Claude did not start (`FileNotFoundError`: `claude.exe` is in `~/.local/bin`, not on PATH); Codex and Gemini ran. The old `gemini` CLI used by limit hand-over exited 41 (no login).
+- After the fix: Claude 22 s, Codex 32 s, Gemini 33 s; result on origin and Status done for all three (n = 1 each).
+- Verdict: parallel start and follow-to-done work for a trivial task. Not measured: a long task, a real usage limit, a real stall.

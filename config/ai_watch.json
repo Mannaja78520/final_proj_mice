@@ -138,35 +138,32 @@
     "[Pp]er day",
     "weekly"
    ],
-   "_why_stdin": "The prompt goes on stdin (gemini appends -p to it): gemini is a .cmd shim, and cmd.exe mangles quotes, % and & inside a long -p argument.",
    "resume": {
     "argv": [
-     "gemini",
-     "-r",
-     "latest",
-     "-m",
-     "gemini-3.8-flash-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "simple",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "start": {
     "argv": [
-     "gemini",
-     "-m",
-     "gemini-3.8-flash-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "simple",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "scope": "small",
-   "_why_scope": "Regular Gemini models (flash) do ONLY small safe steps, HANDOFF notes and tracking, never long edits or hard fixes (user 2026-11-27)."
+   "_why_scope": "Regular Gemini models (flash) do ONLY small safe steps, HANDOFF notes and tracking, never long edits or hard fixes (user 2026-11-27). Runs through gemini_dispatch.py (agy): the old gemini CLI has no login on the PC (exit 41, 2026-12-11)."
   },
   "claude": {
    "_why": "Claude Code resumes by itself after a short limit; only a weekly or far-away reset needs a handoff. Only the <synthetic> assistant line is the real notice: the same words also appear quoted inside tool results.",
@@ -209,30 +206,31 @@
     "[Pp]er day",
     "weekly"
    ],
-   "_why_stdin": "The prompt goes on stdin (gemini appends -p to it): gemini is a .cmd shim, and cmd.exe mangles quotes, % and & inside a long -p argument.",
    "resume": {
     "argv": [
-     "gemini",
-     "-r",
-     "latest",
-     "-m",
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "hard",
+     "--model",
      "gemini-4-argon-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "start": {
     "argv": [
-     "gemini",
-     "-m",
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "hard",
+     "--model",
      "gemini-4-argon-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
