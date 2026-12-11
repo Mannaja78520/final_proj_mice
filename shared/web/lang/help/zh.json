@@ -2063,6 +2063,11 @@
   "After the install, one line tests the whole PC: the quality checks, then every app on every chip, with a report and charts. It takes one to several hours, so leave the PC alone and do not open other heavy programs. If MICE is not installed yet, the line installs it first.": "安装后，一行命令就能测试整台电脑：先做质量检查，再让每个应用在每种芯片上运行，并生成报告和图表。需要一到数小时，所以请不要动这台电脑，也不要打开其他占资源的程序。如果还没安装 MICE，这行命令会先帮你安装。",
   "The secret face test pack is a zip file that you pass in; it is never downloaded. Put its path in front of the line, or run the line with a person at the PC and a window lets you choose the zip. Without the zip everything else still runs, and the summary says plainly that the face tests were not run.": "保密的人脸测试包是一个 zip 文件，需要你自己提供，系统不会下载。把它的路径写在命令前面；或者有人在电脑前运行命令，会弹出窗口让你选择 zip。没有 zip 时其他部分照常运行，总结会明确说明没有做人脸测试。",
   "The speed tests are skipped while another program uses the graphics chip above 20 percent, because they would measure that program. Close it and run the line again. The results are in the folder you installed to, under MICE_system, then .local, then full_test: SUMMARY.md says what passed, what failed and what was left out, and the report has the charts.": "当其他程序占用显卡超过 20% 时会跳过速度测试，因为那样测到的是那个程序。关掉它再运行同一行命令。结果在安装文件夹里：MICE_system，然后 .local，然后 full_test：SUMMARY.md 说明哪些通过、哪些失败、哪些被跳过，报告里有图表。",
-  "Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.": "技术说明：本地命令、全部选项以及尚未测试的内容（AMD 尚未在真实硬件上测试）见 docs/FULL_TEST.md。"
+  "Technical: the local command, all the options and what is not tested yet (AMD is not tested on real hardware) are in docs/FULL_TEST.md.": "技术说明：本地命令、全部选项以及尚未测试的内容（AMD 尚未在真实硬件上测试）见 docs/FULL_TEST.md。",
+  "Per-motion over-acceleration tick (soft vs hard limits):": "按动作勾选允许超加速度（软限制与硬限制）：",
+  "In Nong Studio, each motion carries an": "在 Nong Studio 中，每个动作都带有",
+  "Allow faster speed-up than rig limit": "允许超过骨架加速度限制",
+  "tick (saved in the project and as": "勾选框（保存在项目中，并在导出时写为",
+  "in YAML) for video-following moves that exceed the configured soft rig acceleration limit. Without the tick, nothing changes and the soft limit still rejects. Servo acceleration is not measured; when ticked, a real module asks for confirmation only when speed exceeds the servo spec, and speed within spec needs no confirm.": "到 YAML 中），用于跟随视频且超过所设骨架软加速度限制的动作。未勾选时行为不变，软限制仍会拒绝超限动作。舵机加速度未实际测量；勾选后，真机模块仅在速度超过舵机规格时要求确认，速度在规格范围内则无需确认。"
  }
 }
