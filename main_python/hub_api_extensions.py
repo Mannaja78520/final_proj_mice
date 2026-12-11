@@ -40,7 +40,7 @@ def listing(include_found=False):
                 "update": bool(ext.update_command(k, v)[1])}
                for k, v in partners.items() if isinstance(v, dict)]
     return {"ok": True, "apps": apps, "partners": outside, "hidden": st["hidden"],
-            "guest": guest, "showMode": st["showMode"], "added": st["added"],
+            "guest": guest, "guestTheme": st["guestTheme"], "showMode": st["showMode"], "added": st["added"],
             "found": ext.candidates() if include_found else []}
 
 
@@ -79,7 +79,7 @@ class ExtensionRoutes:
         ext = _hub.EXT
         # In show mode the visitor's screen is often this PC itself, so "this
         # PC" is no proof: changing the list (or the mode) needs a real login.
-        if (path == "/api/extensions/show" or ext.state()["showMode"]) and not self.logged_in():
+        if (path in ("/api/extensions/show", "/api/extensions/guest-theme") or ext.state()["showMode"]) and not self.logged_in():
             self.drain()
             return self.send_bytes(json.dumps(
                 {"ok": False, "need_login": True, "error": "log in first"}).encode(),
@@ -97,6 +97,9 @@ class ExtensionRoutes:
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/show":
                 ext.set_show_mode(d.get("on") is True)
+                return self.send_json({"ok": True, "list": listing()})
+            if path == "/api/extensions/guest-theme":
+                ext.set_guest_theme(d.get("theme"))
                 return self.send_json({"ok": True, "list": listing()})
             if path == "/api/extensions/guest":
                 ext.set_guest(d.get("ids"))

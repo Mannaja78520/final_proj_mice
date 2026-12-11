@@ -69,6 +69,8 @@ class Extensions:
         return {"version": 1, "added": dict(got.get("added") or {}),
                 "hidden": list(got.get("hidden") or []),
                 "guest": guest,
+                "guestTheme": (got["guestTheme"] if got.get("guestTheme") in
+                               ("night", "christmas", "light") else "night"),
                 "showMode": got.get("showMode") is True}
 
     def _save(self, st):
@@ -169,6 +171,13 @@ class Extensions:
         st["showMode"] = on is True
         self._save(st)
         return st["showMode"]
+
+    def set_guest_theme(self, theme):
+        if theme not in ("night", "christmas", "light"):
+            raise ValueError("choose a theme for the guest screen")
+        st = self.state()
+        st["guestTheme"] = theme
+        self._save(st)
 
     def guest_apps(self, apps):
         """Filter already-visible apps to the ones chosen for the guest / TV screen.

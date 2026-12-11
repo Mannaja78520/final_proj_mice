@@ -165,6 +165,8 @@
   "รายการทดสอบ": "Tests",
   "หรือ": "or",
   "แสดง {} บนจอ TV ผู้ร่วมงาน": "Show {} on the visitors' TV",
+  "ธีมหน้า Guest (TV)": "Guest page theme (TV)",
+  "บันทึกธีมหน้า Guest แล้ว": "Guest page theme saved",
   "เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนหน้ากิจกรรม ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์": "Choose which apps show on the home page, and tick the ones visitors may open on the activities page. Removing only hides; no file is deleted.",
   "เปิดหน้ากิจกรรม ↗": "Open activities ↗",
   "เลือกทุกแอปให้หน้ากิจกรรม": "Show every app on the activities page",
