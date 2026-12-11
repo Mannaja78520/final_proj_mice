@@ -29,9 +29,10 @@ One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (p
 
 - nothing
 
-## Checks that test it (8)
+## Checks that test it (9)
 
 - `check_ai_watch`
+- `check_end_guard`
 - `check_full_test`
 - `check_gemini_guard`
 - `check_git_guard`
@@ -40,4 +41,4 @@ One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (p
 - `check_polite`
 - `check_uninstall`
 
-Run them: `python qc/run_qc.py --no-build check_ai_watch check_full_test check_gemini_guard check_git_guard check_installer check_no_orphans check_polite check_uninstall`
+Run them: `python qc/run_qc.py --no-build check_ai_watch check_end_guard check_full_test check_gemini_guard check_git_guard check_installer check_no_orphans check_polite check_uninstall`

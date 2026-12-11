@@ -16,6 +16,9 @@ Change log (all AIs, user 2026-11-25): every code change adds one entry: `python
 Merging (user 2026-11-26/12-04): own `--changed` checks green -> mark the PR ready and add label `auto-merge`; GitHub runs `full-qc` (`.github/workflows/full-qc.yml`, ~4 min) and `auto-merge.yml` squash-merges when `quick-qc` and `full-qc` are green on the latest commit (remove the label to stop). No full suite on the PC unless GitHub is down.
 Tokens (`HANDOFF.md` "Save tokens"): 1-line heartbeat, no polling (`--done-file`), numeric budget + stop rule (default 3 rounds, stop if gain < 2%), grep/tail big files (`BRIDGE.md`, `PLAN.html`, `app.js`, `reports/`).
 Compact (user 2026-12-11, all AIs): compact at the end of a work stage (after research, a milestone, debugging), never in the middle of a code edit. Write paths, names and the next step in the task file first.
+Review (user 2026-12-11, all AIs): report only findings you are over 80% sure of, merge repeats, and approve a clean diff; no invented nitpicks.
+Agents (user 2026-12-11, all AIs): one agent takes one input file and writes one output file (the task's `Output:` header line); the next phase reads that file in a fresh context (`/clear`), not the chat. Always name a subagent's model; Opus only for hard work.
+Stall and end (user 2026-12-11, all AIs): two lease renewals with no new commit, or the same error twice: stop, write what you tried in the task file, `python tools/handoff.py yield`. Before ending a session push your commits and `release` your lease.
 Records (all AIs, user 2026-12-02): every test, experiment or measurement you run adds raw numbers + setup + date + verdict (raw files linked, paper comparison where relevant) to `docs/experiments/experiment-records.md`.
 
 ## Find the subsystem first (A26-76, user 2026-09-21)

@@ -286,6 +286,9 @@ def lease_cmd(argv):
             except ValueError as e:
                 print("file table not synced:", e)
         print("%s renewed until %s" % (path.stem, task_lease(path)))
+        head = _git("rev-parse", "HEAD").stdout.strip()
+        if head and L.idle_renews(ROOT / ".local" / "stall" / path.stem, head) >= 2:
+            print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s" % (path.stem, a.agent))
     else:
         write(path, L.release(local.text, now, a.done))
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))

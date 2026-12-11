@@ -18,6 +18,17 @@
     ]
   },
   "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$s=Join-Path $env:CLAUDE_PROJECT_DIR 'tools\\end_guard.py'; if(Test-Path $s){ python $s }"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

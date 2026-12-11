@@ -3086,3 +3086,8 @@ Compaction trial (one headless session, 10 planted constants in 10 files, 11 req
 Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not measurement): trigger 200k: raw input tokens -31%, price-weighted (cache read 0.1, write 2, output 5) -6%, 30 compactions; trigger 150k: raw -39%, weighted +17% (worse), 95 compactions; trigger 100k: raw -6% (thrash).
 Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
 Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
+
+## 2026-12-11 One copy of the rules per session (claude sonnet, PC, replica tree)
+Setup: temp folder with parent/, parent/mice_system/, a worktree under it; one `claude -p` run each that reads one file (2 turns), input tokens as reported. old = parent CLAUDE.md imports AGENTS.md, no exclude. new = parent CLAUDE.md has the 6 hard rules + imports mice_system/CLAUDE.md, `claudeMdExcludes` drops worktree copies.
+Parent-folder session: 36994 -> 29561 (-20%). Worktree session: 45146 -> 29526 (-35%). Both new runs answered the CHECKLIST rule and the experiment-data rule; the old worktree run did not know the CHECKLIST rule.
+One run each, sonnet only. The per-user `~/.claude/settings.json` change (compaction + exclude) was made; backup `settings.json.bak-2026-12-11`. The review, stall, one-file handoff and end-of-session rules are not measured (they add about 800 bytes per load).
