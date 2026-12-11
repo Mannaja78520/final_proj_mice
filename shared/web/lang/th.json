@@ -959,6 +959,10 @@
   "Show and sound stop": "หยุดการแสดงและเสียง",
   "MICE helper programs": "โปรแกรมช่วยของ MICE",
   "Voice helper": "ตัวช่วยเสียง",
-  "Face watcher": "ตัวเฝ้าดูใบหน้า"
-  }
+  "Face watcher": "ตัวเฝ้าดูใบหน้า",
+  "📺 Remote": "📺 รีโมททีวี",
+  "Remote": "รีโมททีวี",
+  "📺 Remote & Monitor": "📺 รีโมตและมอนิเตอร์",
+  "Remote & Monitor — MICE": "รีโมตและมอนิเตอร์ — MICE"
+ }
 }

@@ -10165,7 +10165,7 @@ class VideoTemporalPolicy {
     return model.features.map((name, i) => VideoTemporalPolicy.bin(features[name], model.bins[i])).join(":");
   }
   step(body, scene2, shot, groupTrust = 1) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     if (!body) {
       this.held++;
       return { body: this.accepted, action: "uncertain", trusted: false, waist: this.accepted ? this.heading + this.accepted.twist : null };
@@ -10210,6 +10210,11 @@ class VideoTemporalPolicy {
       this.headingBaseline = body.hipYaw;
     }
     if (shot || scene2 > 0.18 || !headingObservable) this.headingBaseline = body.hipYaw;
+    else if (features.confidence >= 0.55) {
+      const limit = THREE.MathUtils.degToRad((_d = VIDEO_FOLLOW == null ? void 0 : VIDEO_FOLLOW.body.headingAnchorDegrees) != null ? _d : 10);
+      const off = VideoBodyMotion.wrap(this.heading - body.hipYaw);
+      if (Math.abs(off) > limit) this.heading = body.hipYaw + Math.sign(off) * limit;
+    }
     if (action === "accept" || action === "compensate") {
       this.accepted = action === "compensate" ? VideoBodyMotion.blend(this.accepted, body) : body;
       this.held = 0;

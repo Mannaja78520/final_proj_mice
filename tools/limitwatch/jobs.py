@@ -9,7 +9,7 @@ import subprocess
 
 from .pinger import _resolve_exe
 
-NO_WINDOW = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+NO_WINDOW = 0x08000000 | 0x00000200 if os.name == "nt" else 0  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 
 
 class Launcher:
@@ -33,7 +33,7 @@ class Launcher:
         p = subprocess.Popen(argv, cwd=job.get("cwd") or None, stdout=log,
                              stderr=subprocess.STDOUT,
                              stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
-                             creationflags=NO_WINDOW if os.name == "nt" else 0)
+                             creationflags=NO_WINDOW)
         if stdin:
             p.stdin.write(stdin.encode("utf-8"))
             p.stdin.close()

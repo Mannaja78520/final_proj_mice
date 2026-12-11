@@ -232,6 +232,10 @@
     .staged #mice-stage-say{display:none}
     body.staged{overflow:hidden;max-width:none;padding:var(--sp-2) var(--sp-4)}
     .staged .topbar{margin-bottom:0;padding-bottom:var(--sp-2)}
+    body.visitor[data-app-toolbar] header.topbar{background:var(--app-toolbar-bg,var(--bg));color:var(--app-toolbar-ink,var(--txt))}
+    body.visitor[data-app-toolbar] header.topbar{background-image:var(--app-toolbar-image,none);background-repeat:no-repeat;background-size:100% auto;background-position:center top}
+    body.visitor[data-app-toolbar] .topbar-home{background:var(--app-toolbar-accent,var(--acc));border-color:var(--app-toolbar-accent,var(--acc));color:var(--app-toolbar-on-accent,var(--on-acc));opacity:1}
+    body.visitor[data-app-toolbar] .topbar-peek{background:var(--app-toolbar-bg,var(--card));color:var(--app-toolbar-ink,var(--txt));border-color:currentColor;opacity:1}
   `;
 
   /* ------------------------------------------------------------ Visitor */
@@ -288,9 +292,94 @@
         }
       }
       f.title = title || "";
+      if (Visitor.on()) Stage.matchToolbar(f, url);
       f.src = url;
       document.body.classList.add("staged");
       Stage.fit();
+    }
+    static matchToolbar(frame, url) {
+      if (Stage._stopTheme) Stage._stopTheme();
+      const origin = new URL(url, location.href).origin;
+      const bar = document.querySelector("header.topbar");
+      if (!bar) return;
+      const names = ["bg", "ink", "accent", "on-accent"];
+      const apply = (colors, image) => {
+        names.forEach((name, index) => {
+          const value = colors[index];
+          if (typeof value === "string" && value.length < 48 &&
+              /^(#([0-9a-f]{3,8})|rgba?\([\d.,% /]+\))$/i.test(value) &&
+              value !== "rgba(0, 0, 0, 0)") {
+            bar.style.setProperty("--app-toolbar-" + name, value);
+          } else {
+            bar.style.removeProperty("--app-toolbar-" + name);
+          }
+        });
+        bar.style.removeProperty("--app-toolbar-image");
+        if (typeof image === "string" && image.length < 2048) {
+          try {
+            const background = new URL(image, origin);
+            if (background.origin === origin && /^https?:$/.test(background.protocol)) {
+              bar.style.setProperty("--app-toolbar-image", "url(" + JSON.stringify(background.href) + ")");
+            }
+          } catch (_) { /* an app can provide colors without an image */ }
+        }
+        document.body.dataset.appToolbar = "";
+      };
+      let observer;
+      const refresh = () => {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.body || doc.URL === "about:blank") return;
+        const read = (node) => doc.defaultView.getComputedStyle(node);
+        const surface = doc.querySelector("[data-event-theme], main") || doc.body;
+        const style = read(surface), body = read(doc.body), root = read(doc.documentElement);
+        const primary = doc.querySelector("main .primary, main .btn-primary, main [data-primary]");
+        const button = primary ? read(primary) : null;
+        const color = (keys, fallback) => keys.map(key => style.getPropertyValue(key).trim()).find(Boolean) || fallback;
+        const visible = (values) => values.find(value => value !== "rgba(0, 0, 0, 0)");
+        const image = [style, body, root].map(part => /^url\("([^"]+)"\)$/.exec(part.backgroundImage)).find(Boolean);
+        apply([
+          color(["--ev-background", "--bg"], visible([style.backgroundColor, body.backgroundColor, root.backgroundColor])),
+          color(["--ev-body", "--txt"], style.color),
+          color(["--ev-primary-bg", "--acc"], button && button.backgroundColor),
+          color(["--ev-primary-text", "--on-acc"], button && button.color),
+        ], image && image[1]);
+      };
+      const loaded = () => {
+        if (observer) observer.disconnect();
+        refresh();
+        const doc = frame.contentDocument;
+        if (doc && doc.documentElement) {
+          let pending = false;
+          observer = new MutationObserver(() => {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => {
+              pending = false;
+              if (frame.contentDocument === doc) refresh();
+            });
+          });
+          observer.observe(doc.documentElement, {
+            subtree: true, childList: true, attributes: true,
+            attributeFilter: ["class", "style", "data-theme", "data-season"],
+          });
+        }
+        frame.contentWindow.postMessage({type: "mice:toolbar-theme-request"}, origin);
+      };
+      const message = (event) => {
+        if (event.source !== frame.contentWindow || event.origin !== origin ||
+            !event.data || event.data.type !== "mice:toolbar-theme" || !Array.isArray(event.data.colors)) return;
+        apply(event.data.colors, event.data.image);
+      };
+      frame.addEventListener("load", loaded);
+      window.addEventListener("message", message);
+      Stage._stopTheme = () => {
+        frame.removeEventListener("load", loaded);
+        window.removeEventListener("message", message);
+        if (observer) observer.disconnect();
+        names.forEach(name => bar.style.removeProperty("--app-toolbar-" + name));
+        bar.style.removeProperty("--app-toolbar-image");
+        delete document.body.dataset.appToolbar;
+      };
     }
     // What a visitor reads while the program is not on the screen yet.
     static say(words, again) {

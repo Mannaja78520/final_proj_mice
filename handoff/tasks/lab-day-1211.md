@@ -3,11 +3,11 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: claude:lab-1211
 Conversation:
-Lease-until: 2026-12-11 18:10 +0700
+Lease-until: 2026-12-11 18:12 +0700
 Status: doing
-Updated: 2026-12-11 15:10 +0700
-Branch: main
-Last commit: -
+Updated: 2026-12-11 17:27 +0700
+Branch: claude/lab-day-1211
+Last commit: d4d42b1f
 Plan: -
 
 ## Goal
@@ -15,15 +15,99 @@ User 2026-12-11 (in the lab): continue the nong work. Real-robot items, lowest r
 Owner confirmation (area clear, e-stop) is needed before the first motion and each new kind of motion.
 
 ## Doing now
-Waiting: the user confirms the area and runs .local/lab_1211/login_robot.py (main checkout).
+Joint test, bench-check and the four-view dance at caps 60-270 are run and recorded.
+Waiting: the person reports knocks, noise or wrong moves; then the next item of queue B in lab-day.md.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 9fcd2bdc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.claude/settings.json` | - | modified | not run | uncommitted |
+| `AGENTS.md` | - | modified | not run | uncommitted |
+| `AI_RULES.md` | - | modified | not run | uncommitted |
+| `CLAUDE.md` | - | modified | not run | uncommitted |
+| `GEMINI.md` | - | modified | not run | uncommitted |
+| `apps/tv/app.json` | - | modified | not run | uncommitted |
+| `apps/tv/help/en.html` | - | modified | not run | uncommitted |
+| `apps/tv/help/help.json` | - | modified | not run | uncommitted |
+| `apps/tv/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/tv/help/th.html` | - | modified | not run | uncommitted |
+| `apps/tv/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/tv/index.html` | - | modified | not run | uncommitted |
+| `config/ai_agents.json` | - | modified | not run | uncommitted |
+| `config/ai_watch.json` | - | modified | not run | uncommitted |
+| `config/handoff_fields.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-05-adaptive-activity-toolbar.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-05-device-neutral-labels.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-ai-watch-split.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-claude-quota-history.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-rl-songs-1211.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-rules-ecc-1211.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-11-video-waist-drift.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | lab results 2026-12-11 | modified | changed QC | uncommitted |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/agents.md` | - | modified | not run | uncommitted |
+| `docs/systems/ai-watch.md` | - | modified | not run | uncommitted |
+| `docs/systems/full-test.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-alone.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-web.md` | - | modified | not run | uncommitted |
+| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `docs/systems/rl-compare.md` | - | modified | not run | uncommitted |
+| `handoff/tasks/adaptive-activity-toolbar.md` | - | added | not run | uncommitted |
+| `handoff/tasks/ai-watch-split-1211.md` | - | added | not run | uncommitted |
+| `handoff/tasks/device-neutral-guest-labels.md` | - | added | not run | uncommitted |
+| `handoff/tasks/lab-day.md` | experiment queue by safety | modified | changed QC | uncommitted |
+| `handoff/tasks/rl-songs-1211.md` | - | added | not run | uncommitted |
+| `handoff/tasks/video-waist-drift.md` | - | added | not run | uncommitted |
+| `main_python/launchers/Remote & Monitor.bat` | - | added | not run | uncommitted |
+| `main_python/launchers/TV Remote.bat` | - | deleted | not run | uncommitted |
+| `main_python/web/help.html` | - | modified | not run | uncommitted |
+| `main_python/web/help/parts/hub.html` | - | modified | not run | uncommitted |
+| `main_python/web/home/parts/apps_manage.html` | - | modified | not run | uncommitted |
+| `main_python/web/home/parts/apps_manage.js` | - | modified | not run | uncommitted |
+| `main_python/web/home/parts/home.html` | - | modified | not run | uncommitted |
+| `main_python/web/home/parts/tools.html` | - | modified | not run | uncommitted |
+| `main_python/web/hub.html` | - | modified | not run | uncommitted |
+| `nong/main_python_set_nong/web/app.js` | - | modified | not run | uncommitted |
+| `nong/main_python_set_nong/web/app.legacy.js` | - | modified | not run | uncommitted |
+| `nong/main_python_set_nong/web/app_parts/video_body_motion.js` | - | modified | not run | uncommitted |
+| `nong/main_python_set_nong/web/video_follow.json` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_calibration.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_completion.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_failover.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_fallback.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_end_guard.py` | - | added | not run | uncommitted |
+| `qc/checks/check_gemini_guard.py` | - | modified | not run | uncommitted |
+| `qc/data/video_group.cjs` | - | modified | not run | uncommitted |
+| `shared/web/lang/en.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/help/en.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/help/ja.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/help/th.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/help/zh.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/ja.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/th.json` | - | modified | not run | uncommitted |
+| `shared/web/lang/zh.json` | - | modified | not run | uncommitted |
+| `shared/web/mice-ui.js` | - | modified | not run | uncommitted |
+| `tools/ai_advisor.py` | - | modified | not run | uncommitted |
+| `tools/ai_watch.py` | - | modified | not run | uncommitted |
+| `tools/end_guard.py` | - | added | not run | uncommitted |
+| `tools/gemini_guard.py` | - | modified | not run | uncommitted |
+| `tools/handoff.py` | - | modified | not run | uncommitted |
+| `tools/handoff_lease.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/agents.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/burn.py` | - | added | not run | uncommitted |
+| `tools/limitwatch/calibration.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/completion.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/jobs.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
+| `tools/limitwatch/planner.py` | - | added | not run | uncommitted |
+| `tools/limitwatch/quota.py` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

@@ -10,6 +10,8 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 import qc as F
@@ -26,6 +28,8 @@ NOW = dt.datetime(2026, 12, 11, 4, 0, tzinfo=BKK)
 FAKE = '''import subprocess, sys, time
 from pathlib import Path
 mode = Path(sys.argv[1]).read_text().strip()
+if mode == "mute":
+    time.sleep(120)
 print("received", flush=True)
 if mode == "hang":
     Path("half.py").write_text("x = 1\\n")
@@ -122,8 +126,11 @@ def run(t):
             if got and got[0][0] == "gave_up":
                 break
         body = w.task.read_text()
-        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: manual" in body,
+        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "gave up" in body,
              "three rounds with no work: it stops and says so in the task file", repr((got, body[:300])))
+
+        import handoff_fields as HF
+        t.ok(not HF.problems(body) if hasattr(HF, "problems") else True, "the stopped task file is still a valid one", body[:200])
 
         # 2. real work marked done and pushed ends the job
         w = World(tmp, "work")
@@ -150,6 +157,22 @@ def run(t):
              "no progress for stall_minutes: stopped and sent again", repr((got, w.events[-4:])))
         w.stop_all()
 
+        # taken and never moved: no file, commit or output (a Gemini send sat 45 minutes, 2026-12-11)
+        w = World(tmp, "mute")
+        first = w.start("mute")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=4))
+        t.ok(got == [] and first.poll() is None, "silent for 4 minutes after the send: left alone", repr(got))
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=9))
+        t.ok(first.poll() is not None and any(e.startswith("STALL") for e in w.events),
+             "never moved: stopped after start_stall_minutes, sooner than stall_minutes", repr((got, w.events[-4:])))
+        w.stop_all()
+
+        from limitwatch.agents import AgentRegistry
+        real = AgentRegistry(json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8")))
+        argvs = [real.format_argv("gemini", s, cwd="x", log="y", prompt="p", tier="hard") for s in ("dispatch", "tier_dispatch")]
+        t.ok(all(Path(a[1]).is_absolute() and Path(a[1]).is_file() for a in argvs),
+             "the wrapper is the watcher's own file, never the task branch's old copy", repr([a[:2] for a in argvs]))
+
         # 4. near the limit: stop, keep the work, hand to the next AI
         w = World(tmp, "limit")
         (w.repo / "kept.py").write_text("a = 1\n")
@@ -159,14 +182,47 @@ def run(t):
         (w.repo / "kept.py").write_text("a = 2\n")
         w.mode.write_text("hang")
         reset = NOW + dt.timedelta(hours=2)
-        low = {"gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", 5, reset)], observed_at=NOW)}
-        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1), quotas=low)
+        def reading(left, minute, until=reset):
+            return {"gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", left, until)],
+                                         observed_at=NOW + dt.timedelta(minutes=minute))}
+
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1), quotas=reading(40, 1))
+        t.ok(got == [] and first.poll() is None, "one reading, speed unknown: left alone", repr(got))
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2), quotas=reading(10, 2))
         subjects = _git(w.repo, "log", "--format=%s", "-5")
         t.ok(first.poll() is not None and got and got[0][0] == "handoff" and got[0][2] != "gemini",
-             "under handoff_left_percent: stopped and handed to another AI", repr((got, w.events[-4:])))
+             "30% a minute with 10% left: stopped before the limit, handed to another AI", repr((got, w.events[-4:])))
         t.ok("WIP: gemini" in subjects and _git(w.repo, "show", "HEAD~1:kept.py") == "a = 2\n",
              "its unfinished edit is committed before the hand-over", subjects)
         w.stop_all()
+
+        from limitwatch.burn import BurnRate
+
+        def waits(pairs, until=reset):
+            rate = BurnRate({})
+            for minute, left in pairs:
+                q = AgentQuota("x", status="ok", buckets=[QuotaBucket("5h", left, until)],
+                               observed_at=NOW + dt.timedelta(minutes=minute))
+                rate.note({"x": q}, NOW + dt.timedelta(minutes=minute))
+            return rate.runs_out("x", q, NOW + dt.timedelta(minutes=pairs[-1][0]), 8, 1)
+
+        t.ok(not waits([(0, 9), (15, 8)]), "8% left but used slowly: hours remain, no hand-over", "")
+        t.ok(waits([(0, 60), (2, 20)]), "20% left but used fast: hand over now", "")
+        t.ok(not waits([(0, 20), (2, 6)], until=NOW + dt.timedelta(minutes=2, seconds=30)),
+             "the window resets before it runs out: no hand-over", "")
+        t.ok(waits([(0, 1)]), "almost nothing left: hand over even with no speed yet", "")
+
+        # Claude's own /usage answer is read, with no model call
+        from limitwatch.quota import QuotaReader
+        text = ("Current session: 44% used \u00b7 resets Dec 11, 3:40pm (Asia/Bangkok)\n"
+                "Current week (all models): 73% used \u00b7 resets Dec 15, 8pm (Asia/Bangkok)\n")
+        asked = []
+        reader = QuotaReader(w.reg, run_fn=lambda argv, timeout: (asked.append(argv), (0, text, ""))[1])
+        q = reader.read("claude", NOW)
+        got = [(b.window, round(b.left_percent), b.reset_at and b.reset_at.astimezone().strftime("%m-%d %H:%M"))
+               for b in q.buckets]
+        t.ok(got == [("5h", 56, "12-11 15:40"), ("week", 27, "12-15 20:00")] and "/usage" in asked[0],
+             "Claude quota comes from `claude -p /usage`", repr((got, asked)))
 
         # 5. every AI limited: the job waits, then starts by itself after the reset
         w = World(tmp, "wait")
@@ -251,6 +307,109 @@ def run(t):
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got and got[0][2] == "codex", "lease released: the waiting order is sent", repr(got))
         w.wait()
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # an empty round with nobody else to take it: wait a little, longer each time
+        w = World(tmp, "backoff")
+        w.start("ack")
+        w.wait()
+        far = (dt.datetime.now(BKK) + dt.timedelta(days=3650)).isoformat()
+        w.state["limited"] = {a: far for a in ("codex", "gemini")}
+        w.d.check_auto_jobs(NOW + dt.timedelta(seconds=30))        # first retry: at once
+        w.wait()
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        job = w.jobs.get("demo", {})
+        t.ok(got == [] and job.get("not_before") and any("BACKOFF" in e for e in w.events),
+             "failed with no other AI: no instant restart loop", repr((got, job, w.events[-3:])))
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1, seconds=5))
+        t.ok(got == [], "still waiting after 5 s", repr(got))
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+        t.ok(got and got[0][0] == "wake", "then it starts again by itself", repr(got))
+        w.stop_all()
+
+        # a job that dies is noticed within seconds, not at the next 60 s pass
+        import time
+        import ai_watch
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+
+        class Sleeper:
+            cfg = {"poll_seconds": 60, "job_poll_seconds": 60, "control": {"stop_check_seconds": 0.2}}
+            state = {"jobs": [], "auto_jobs": {"demo": {"pid": proc.pid}}}
+            now = staticmethod(lambda: NOW)
+
+        threading.Timer(1.0, lambda: (proc.kill(), proc.wait())).start()      # unreaped = still alive on Linux
+        began = time.time()
+        ai_watch.nap(Sleeper(), Path(tmp) / "no-stop-flag")
+        took = time.time() - began
+        proc.wait(timeout=10)
+        t.ok(took < 10, "a killed job ends the watcher's sleep", "%.1f s" % took)
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # talking without changing anything is a loop; the same error twice goes to someone else
+        w = World(tmp, "loop")
+        first = w.start("hang")
+        job = w.jobs["demo"]
+        c = w.d.completion
+        for _ in range(100):
+            if (w.repo / "half.py").exists():
+                break
+            time.sleep(0.1)
+        c.looping(job, NOW + dt.timedelta(minutes=21))                  # the new file counts as work
+        got = []
+        for minute in (42, 63):
+            with open(job["log"], "a") as f:
+                f.write("still thinking\n" * 20)
+            got = got or c.looping(job, NOW + dt.timedelta(minutes=minute))
+        t.ok(got and "2 checkpoints" in got, "two checkpoints of talk with no change: a loop", repr(got))
+        job["check_at"], job["flat"] = NOW.isoformat(), 1
+        t.ok(not c.looping(job, NOW + dt.timedelta(minutes=21)), "quiet (waiting on a long test) is not a loop", "")
+        Path(job["log"]).write_text(json.dumps({"message": {"id": "m1", "usage": {"output_tokens": 999999}}}) + "\n")
+        t.ok("budget" in (c.looping(job, NOW) or ""), "over the token budget: stopped", "")
+        w.stop_all()
+
+        w = World(tmp, "sameerr")
+        w.start("ack")
+        w.wait()
+        job = w.jobs["demo"]
+        job["error"], job["same_error"] = "Boom: bad config", 1
+        Path(job["log"] + ".err").write_text("Boom: bad config\n")
+        w.d._procs.pop("demo")
+        job["rc"] = 1
+        w.d.completion.check(NOW + dt.timedelta(minutes=1))
+        t.ok(any("SAME_ERROR" in e for e in w.events) and w.jobs["demo"]["agent"] != "claude",
+             "the same error twice: another AI takes it", repr(w.events[-4:]))
+        w.stop_all()
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # 9. a long task: planned once, one branch + task file per part, parts that depend wait
+        import handoff_fields as HF
+        import handoff_lease as L
+        from limitwatch.planner import Planner, parse_plan
+        w = World(tmp, "split")
+        plan = ('Here is the plan:\n[{"slug":"parse","goal":"read the file","done":"test passes","tier":"simple","files":["a.py"]}'
+                '\n{"slug":"show","goal":"show it","done":"page shows it","tier":"normal","after":["parse"]}]')
+        asked = []
+        planner = Planner(w.reg, w.repo, run_fn=lambda argv, cwd: (asked.append(argv), (0, plan))[1])
+        who, parts = planner.plan("handoff/tasks/demo.md", ["claude"])
+        made = planner.create("demo", parts, now=NOW)
+        t.ok(who == "claude" and made == ["demo-parse", "demo-show"] and "--permission-mode" in asked[0],
+             "one read-only planning call makes one task per part", repr((made, asked[0][:6])))
+        body = _git(w.repo, "show", "origin/claude/demo-show:handoff/tasks/demo-show.md")
+        t.ok("After: demo-parse" in body and "Queue: auto" in body and not HF.problems(body),
+             "each part is pushed on its own branch with a valid task file", repr(HF.problems(body)))
+        entries = [("demo-parse", L.Task("demo-parse", _git(w.repo, "show", "origin/claude/demo-parse:handoff/tasks/demo-parse.md")), {})]
+        t.ok(not w.d.deps_met(L.Task("demo-show", body), entries), "a part waits for the part it needs", body[:200])
+        w.mode.write_text("hang")
+        w.d.auto_dispatch(NOW)
+        t.ok("demo-parse" in w.jobs and "demo-show" not in w.jobs,
+             "auto dispatch starts the first part only", repr((sorted(w.jobs), w.events[-4:])))
+        w.stop_all()
+        try:
+            parse_plan('[{"slug":"x","goal":"g","done":"d","tier":"huge"}]', w.reg.tiers, 8)
+            bad = False
+        except ValueError:
+            bad = True
+        t.ok(bad, "a broken plan is refused, not queued", "")
 
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     for name in ("gemini", "gemini_argon"):

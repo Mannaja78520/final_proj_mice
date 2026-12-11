@@ -211,6 +211,10 @@ class QuotaCalibrator:
         if snaps and snaps[-1].get("tokens") == tokens and snaps[-1].get("buckets") == buckets:
             return
         snaps.append({"ts": now_iso, "tokens": tokens, "buckets": buckets})
+        # The snapshot list is capped for the fit; this history is append-only so past use can be read back.
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.state_path.with_name("quota_history.jsonl"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"ts": now_iso, "ai": agent_id, "tokens": tokens, "buckets": buckets}) + "\n")
         cap = int(self.cfg.get("snapshot_max_points", 200))
         if len(snaps) > cap:
             del snaps[:-cap]

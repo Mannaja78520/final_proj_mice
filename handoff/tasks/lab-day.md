@@ -23,6 +23,23 @@ nothing - waiting for the lab.
   `LIFT_HAS_ENCODER 0` (firmware/config/esp32_hardware_lift_module.h): GOTO reaches only the
   bottom and top stage. "CFG encoder 1" turns it back on if one is fitted.
 
+## Experiment queue by safety (user 2026-12-11: many experiments, not always at the PC)
+
+Login after a board or laptop restart: `.local/lab_1211/robot_login.py` (the person runs `setup` once).
+
+### A. No motion: an AI may run these alone
+- Connectivity and health log: ping, RSSI, heap_min, boots, loop_max over a long idle run.
+- File scan and download timing by size and folder position (done for MOVE, 2026-12-11).
+- Read-only checks of board settings (PACE?, PERF?, safe_dps 190 against the documented 60: find the cause).
+- RL songs in simulation (round 2, results page, board files). Simulation only.
+- Firmware fix for the long MOVE scan: write, build, test in QEMU. Flashing waits for the person.
+
+### B. Arm motion, servo power or flashing: only with the person at the robot who says go
+- Four-view dance again with the song; the RL songs on the real robot (start at cap 60; files over 8 KB must be split first).
+- A45-11 palm flip, A46-2 saved motions and gestures, A26-99 LhongMarePing, A48-6 rig poses,
+  A26-71 shrug, A26-92 RELAX (arms drop), A48-23 speed with music, A48-24 servo delay filming.
+- Any flash or OTA.
+
 ## Next (in this order on the day)
 
 ### 0. PC first (no robot needed, 10 min)
