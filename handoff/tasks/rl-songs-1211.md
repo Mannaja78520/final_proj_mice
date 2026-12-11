@@ -36,6 +36,8 @@ Baseline: 4548dc25
 ## Done
 - Probe (3 windows x 4 s at 5 FPS per camera, probe_<song>.json): picked entaneer glass_wall (arm cover 1.0, 0 multi-person), la_phu_phing glass_wall (0.97, 0), mor_chor_ramluek 2118 sotus_wall (1.0, 7/64 multi). Stairs/garden views show 2+ people most frames.
 
+- Entaneer r1 done (6084 s wall, 20 PPO rounds, ~270 s/round): rl boneMusic 8.83 deg, jerk 19699, gap 16.6 mm, Studio 0; hybrid = rl (planner never better); planner_music 51.8 deg. Board files en000/en120/en240 (15 files each, Studio 0 flags). Rounds 6-20 gained nothing (8.69 -> 8.83), so la_phu / mor_chor run 10 PPO rounds (run_rest.sh).
+
 ## Next
 1. Probe all cameras, pick one per song; extract 30 FPS; retarget; RL (final_all.sh settings); board files; records.
 
