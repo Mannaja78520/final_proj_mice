@@ -14,7 +14,7 @@ Plan: -
 User 2026-12-11 "RL, is it all done? do all the remaining work": train + evaluate RL dance imitation (tools/rl_compare) for entaneer_the_first, la_phu_phing, mor_chor_ramluek from the 2026-11-23 lab videos (E:/final_proj/mice/video). Budget: one camera/take per song (best pose coverage on a short probe), servo_5mm only, rl + hybrid + rl_smooth, max 3 rounds per song, stop when gain < 2 %, GPU cap 8 h, order entaneer -> la_phu_phing -> mor_chor_ramluek. Do not retrain come_and_cheer / witsawa.
 
 ## Doing now
-Round 1 running detached: `.local/rl_songs_1211/run_all.sh` (extract 30 FPS -> retarget -> RL under BENCH_LOCK -> board files -> compare). Resume = run it again.
+Records, results page and PR. Training is finished (no more GPU work).
 
 ## Resume (if the PC or the session dies)
 All private work is in E:/final_proj/mice/mice_system/.local/rl_songs_1211 (README there lists the run order).
@@ -26,7 +26,8 @@ Baseline: 4548dc25
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/rl-songs-1211.md` | this task | doing | - | this checkpoint |
+| `handoff/tasks/rl-songs-1211.md` | this task | done | - | this checkpoint |
+| `docs/experiments/experiment-records.md` | new section 2026-12-11 RL for three untrained songs | done | qc --changed | this checkpoint |
 
 ## Facts found
 - Pipeline (private): lab_extract.py (new, reuses extract_30fps.frame_record) -> cheer_rig_1029_30fps/retarget_30fps.cjs (now takes --dir/--name/--anchor) -> python -m tools.rl_compare.run --data-dir/--out/--set -> to_sequence -> check_pass.py / compare_reach.py.
@@ -38,8 +39,13 @@ Baseline: 4548dc25
 
 - Entaneer r1 done (6084 s wall, 20 PPO rounds, ~270 s/round): rl boneMusic 8.83 deg, jerk 19699, gap 16.6 mm, Studio 0; hybrid = rl (planner never better); planner_music 51.8 deg. Board files en000/en120/en240 (15 files each, Studio 0 flags). Rounds 6-20 gained nothing (8.69 -> 8.83), so la_phu / mor_chor run 10 PPO rounds (run_rest.sh).
 
+- La Phu r1 (10 rounds): rl 12.69 deg; hybrid board refused (15 collision frames), rl board used (0 collisions, Studio 0). La Phu r2 resumed to round 12 (12.63, 12.54), process ended after round 12; gain 1.2 % < 2 %, stopped (coordinator 2026-12-11), r1 set delivered.
+- Mor Chor r1 (10 rounds): rl 11.30 deg; hybrid board OK (0 collisions, Studio 0).
+- Every speed replayed (check_pass.py): 0 frames < 5 mm on all 9 sets; en120 has 2 Studio hand-close flags.
+- Robot set: .local/robot_1211 (135 YAML + 3 MP3 + README_TH.md). Results page results/rl-songs-1211/index.html + link on results/index.html. All numbers in experiment-records.md.
+
 ## Next
-1. Probe all cameras, pick one per song; extract 30 FPS; retarget; RL (final_all.sh settings); board files; records.
+1. Lab day: try en/lp/mc at 120 deg/s first (not run on the robot). Files over 8 KB untested on old firmware.
 
 ## Blocked
 - nothing

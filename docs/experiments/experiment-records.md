@@ -3062,3 +3062,110 @@ Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 
 Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.
 
 After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.
+
+## 2026-12-11 RL for three untrained songs (lab videos; claude, PC)
+Task `rl-songs-1211`, branch `claude/rl-songs-1211`. Simulation only: nothing was run on the real robot. Songs: Entaneer the First, La Phu Phing, Mor Chor Ramluek (never trained before). come_and_cheer and witsawa were not retrained.
+
+Setup:
+- PC laptop, NVIDIA GeForce RTX 5070 Ti Laptop GPU, CUDA. One GPU job at a time under `.local/perf/BENCH_LOCK` (`tools/bench_lock.timing_lock` through `.local/rl_songs_1211/gpu_run.py`).
+- Code: origin/main 4548dc25, `tools/rl_compare` (`run.py`, `to_sequence.py`), config `config/rl_compare.json` (4096 envs, PPO, hybrid = rl + planner_music, shared smoother).
+- Pose: YOLO (CPU) + MediaPipe pose at 30 FPS (`.local/rl_songs_1211/lab_extract.py`), retarget by Studio's VideoSubjectTracker/vidFitFrames/vidBuild run headless (`.local/cheer_rig_1029_30fps/retarget_30fps.cjs --dir --name --anchor`), anchor 0.5.
+- Scenario `servo_5mm` only. Overrides on every run: `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, `data.sourceDir=<take>`, `repoSummary=<private run dir>/rl_compare_results.md` (so the tracked `docs/experiments/rl_compare_results.md` was not overwritten).
+- Budget (user): one camera per song, contenders rl + hybrid + rl_smooth, at most 3 rounds of training per song, stop when gain < 2%, GPU cap 8 h.
+- Song clock: song_s = camera_s + shift. Shift from `_out/rl-video-1203/voice-isolated/alignment-candidates.json` (`camera_to_reference_audio`, `music_time_minus_video_candidate_seconds`). Align score < 0.3 = weak: whole clip kept and camera audio used as music.
+
+Camera choice: probe of 3 windows (25/50/75 % of the song) x 4 s at 5 FPS. Columns: frames / frames with more than one person / arm cover (share of frames with arm visibility >= 0.6).
+
+| song | stairs | garden | sotus_wall | glass_wall | picked |
+|---|---|---|---|---|---|
+| Entaneer the First | 64/55/1.00 | 63/57/1.00 | 64/1/0.83 | 63/0/1.00 | glass_wall |
+| La Phu Phing | 63/0/0.95 | 63/7/0.98 | 64/0/0.61 | 62/0/0.97 | glass_wall |
+| Mor Chor Ramluek, take 2118 | 63/61/1.00 | 63/43/0.95 | 64/7/1.00 | 62/42/1.00 | sotus_wall (fewest extra people; 3 s pilot: both arms seen 26/31 frames) |
+| Mor Chor Ramluek, take 2122 | all cameras had more than one person, clip short | | | | not used |
+
+Song shift (align score, runner-up): Entaneer glass -2.098 s (0.436, 0.179); La Phu glass -9.612 s (0.134, weak); Mor Chor 2118 sotus 14.128 s (0.186, weak).
+
+Retarget: keys / song range s / valid frames / uncertain frames / achieved error mean, worst deg.
+- Entaneer: 1224 / 2.068-191.71 / 5595 / 92 / 13.6, 126.2 (waist 30-150, shrug 80-99.9, checks clean).
+- La Phu: 1769 / 0-203.49 / 5868 / 133 / 12.73, 168.6.
+- Mor Chor: 1831 / 0-222.11 / 6723 / 22 / 12.93, 173.4.
+
+Training (boneMusicDeg per PPO round; train seconds per round):
+- Entaneer r1, 20 rounds, totalTrainS 4906, wall 6084 s: 10.44 9.36 9.00 8.86 8.69 8.80 8.88 8.68 8.70 8.78 8.68 8.74 8.76 8.87 8.73 8.72 8.73 8.80 8.74 8.83; s/round 276 263 270 272 264 267 267 262 267 269 225 229 222 220 217 217 229 224 226 220. Flat after round 5, so the other songs got 10 rounds.
+- La Phu r1, 10 rounds, totalTrainS 2259: 19.22 15.74 14.51 13.85 13.74 13.29 13.20 13.13 12.93 12.69; s/round 224 223 226 226 226 226 227 225 228 228.
+- La Phu r2 (resume from round 10 weights + optimizer, target 20): round 11 12.63 (239.4 s), round 12 12.54 (231.4 s). The process ended after round 12 (10:18) with no error in the log and no reboot; most likely the detached job ended with the session (not proven). Gain rounds 10->12 = 1.2 %, below the 2 % rule, so training stopped there (coordinator decision 2026-12-11). Round 2 has no summary, board or compare; the delivered La Phu set is round 1.
+- Mor Chor r1, 10 rounds, totalTrainS 2278: 16.34 13.38 12.61 12.15 12.15 11.69 11.71 11.81 11.27 11.30; s/round 236 226 227 225 224 231 228 229 226 226.
+- GPU time used: about 4.6 h of the 8 h cap.
+
+All contenders (from `summary.json`; P95 = boneMusicWorstP95Deg, limit % = frames at a joint limit, Studio flags = flagged frames at 5 mm):
+
+`entaneer_the_first_glass_30fps`, song 189.64 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 52.77 | 133.62 | 0.188 | 10.10 | 24.92 | 1.131 | 37747 | 385 | 71.8 | 7.90 | 0 | 3 |
+| planner_music | 51.76 | 129.87 | 0.197 | 11.80 | 13.08 | 1.069 | 27758 | 387 | 71.2 | 18.97 | 0 | 0 |
+| rl | 8.83 | 40.39 | 0.982 | 7.70 | -0.04 | 1.000 | 19699 | 399 | 46.1 | 16.57 | 0 | 0 |
+| hybrid | 8.83 | 40.39 | 0.982 | 7.70 | -0.04 | 1.000 | 19699 | 399 | 46.1 | 16.57 | 0 | 0 |
+| planner_shape_smooth | 52.71 | 133.49 | 0.189 | 10.20 | 24.92 | 1.131 | 27478 | 400 | 70.5 | -3.04 | 5 | 18 |
+| planner_music_smooth | 51.73 | 129.87 | 0.197 | 11.87 | 13.08 | 1.069 | 26274 | 400 | 70.6 | 18.57 | 0 | 0 |
+| rl_smooth | 9.02 | 40.54 | 0.982 | 7.84 | -0.00 | 1.000 | 24056 | 400 | 43.1 | 16.86 | 0 | 0 |
+| hybrid_smooth | 9.02 | 40.54 | 0.982 | 7.84 | -0.00 | 1.000 | 24056 | 400 | 43.1 | 16.86 | 0 | 0 |
+
+`la_phu_phing_glass_30fps`, song 203.49 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 67.20 | 137.53 | 0.012 | 10.13 | 54.91 | 1.270 | 47645 | 375 | 77.9 | 9.08 | 0 | 8 |
+| planner_music | 64.01 | 129.13 | 0.032 | 14.80 | 16.03 | 1.079 | 28900 | 378 | 79.9 | 17.22 | 0 | 0 |
+| rl | 12.69 | 64.83 | 0.981 | 11.00 | -0.45 | 1.000 | 24771 | 400 | 57.5 | 21.36 | 0 | 0 |
+| hybrid | 12.64 | 63.60 | 0.981 | 10.98 | -0.45 | 1.000 | 24892 | 400 | 57.4 | -4.98 | 4 | 3 |
+| planner_shape_smooth | 67.17 | 137.76 | 0.011 | 10.34 | 54.83 | 1.270 | 32643 | 400 | 75.4 | -14.32 | 60 | 96 |
+| planner_music_smooth | 63.98 | 129.09 | 0.033 | 14.87 | 16.03 | 1.079 | 28800 | 400 | 79.5 | 17.14 | 0 | 0 |
+| rl_smooth | 12.91 | 64.63 | 0.980 | 11.17 | -0.45 | 1.000 | 28587 | 400 | 53.5 | 21.70 | 0 | 0 |
+| hybrid_smooth | 12.86 | 63.57 | 0.980 | 11.16 | -0.45 | 1.000 | 28776 | 400 | 53.5 | -4.43 | 5 | 3 |
+
+`mor_chor_ramluek_sotus_30fps`, song 222.11 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 62.82 | 138.90 | -0.001 | 10.20 | 44.57 | 1.201 | 45825 | 386 | 68.4 | 4.27 | 1 | 8 |
+| planner_music | 56.63 | 132.17 | 0.149 | 13.02 | 18.85 | 1.085 | 30592 | 386 | 65.8 | 18.50 | 0 | 0 |
+| rl | 11.30 | 52.73 | 0.975 | 9.79 | -0.15 | 1.000 | 21734 | 400 | 53.9 | 22.46 | 0 | 0 |
+| hybrid | 11.27 | 52.79 | 0.974 | 9.78 | -0.15 | 1.000 | 22132 | 400 | 53.9 | 22.46 | 0 | 0 |
+| planner_shape_smooth | 62.82 | 138.93 | -0.001 | 10.35 | 44.57 | 1.201 | 31138 | 400 | 66.0 | -11.06 | 62 | 65 |
+| planner_music_smooth | 56.66 | 132.26 | 0.148 | 13.08 | 18.85 | 1.085 | 29232 | 400 | 64.4 | 5.74 | 0 | 0 |
+| rl_smooth | 11.43 | 52.74 | 0.974 | 9.91 | -0.15 | 1.000 | 24277 | 400 | 51.1 | 23.65 | 0 | 0 |
+| hybrid_smooth | 11.41 | 52.74 | 0.973 | 9.89 | -0.15 | 1.000 | 24590 | 400 | 51.2 | 23.65 | 0 | 0 |
+
+Versus the dancer (`compare_reach.py`; "follow" = when the dancer lifts > 30 deg, robot is > 15 deg up):
+
+| song | dancer top L/R deg | robot top L/R deg | planner_music | rl | hybrid | rl_smooth | hybrid_smooth |
+|---|---|---|---|---|---|---|---|
+| Entaneer | 73.3/77.9 | 38.7/38.2 | 56.1 deg, liftCorr 0.197, follow 36 % | 19.4, 0.982, 99 % | 19.4, 0.982, 99 % | 19.6, 0.982, 98 % | 19.6, 0.982, 98 % |
+| La Phu | 80.9/80.5 | 38.7/38.2 | 68.0, 0.032, 33 % | 18.8, 0.981, 98 % | 18.8, 0.981, 98 % (gap -5.0 mm) | 19.1, 0.980, 98 % | 19.1, 0.980, 98 % (gap -4.4 mm) |
+| Mor Chor | 76.6/80.2 | 38.7/38.2 | 59.6, 0.149, 50 % | 18.4, 0.975, 99 % | 18.4, 0.974, 99 % | 18.6, 0.974, 99 % | 18.6, 0.973, 99 % |
+
+Board files (`tools.rl_compare.to_sequence`, caps 120/240/0 deg/s, BoardClock replay + Studio check at 5 mm; refuses the write when the motion touches):
+- Entaneer hybrid: boneMusic 9.22, P95 40.69, drift 0, jerk 24032, gap 16.5 mm, 0 collision frames, 189.64 s, 982 keys, refine 0, Studio 0 flags / 4742 frames. 15 files per speed, largest 7356 / 9398 / 10587 B (en120/en240/en000).
+- La Phu hybrid: REFUSED: boneMusic 16.13, P95 75.67, jerk 28800, gap -7.09 mm, 15 collision frames, lengthened 11, 1196 keys, refine 4, Studio 13 flags (0.52 s) / 5102 frames. Used rl instead: boneMusic 13.52, P95 64.73, drift -0.45, jerk 28551, gap 21.41 mm, 0 collision frames, 203.48 s, 1186 keys, Studio 0 / 5087 frames; largest 8211 / 10679 / 13208 B.
+- Mor Chor hybrid: boneMusic 12.81, P95 53.86, drift -0.15, jerk 24625, gap 23.65 mm, 0 collision frames, 222.12 s, lengthened 1, 1261 keys, Studio 0 / 5554 frames; largest 9799 / 11367 / 13743 B.
+
+Board replay of every speed (`.local/cheer_rig_1029_30fps/check_pass.py`, board clock from `tools/nong_sim/board_clock.py`): moves / curved / board s / min gap mm / frames < 5 mm / Studio flags / music deg / jerk.
+- en120 982/292/336.3/14.0/0/2 ("the hands are too close to each other" x2)/52.2/5353; en240 982/476/226.4/16.1/0/0/49.9/13822; en000 982/693/189.6/16.5/0/0/9.2/24032.
+- lp120 1186/254/407.6/19.5/0/0/62.1/5678; lp240 1186/532/253.7/21.4/0/0/64.2/15554; lp000 1186/850/203.5/21.4/0/0/13.5/28551.
+- mc120 1261/311/408.3/23.1/0/0/55.7/6005; mc240 1261/612/264.3/23.5/0/0/58.8/15276; mc000 1261/978/222.1/23.6/0/0/12.8/24625.
+
+Music for the board: en cut from the reference MP3 (from -0.03 s, 3,035,783 B); lp and mc cut from the camera audio because alignment is weak (3,256,118 B and 3,553,287 B).
+
+Failures and notes:
+- La Phu hybrid touches (above); rl used.
+- La Phu r2 process ended after round 12 (above).
+- Retarget log says "yaml skipped: cleanName is not defined" for all three: known and harmless, RL reads the JSON.
+- The planner is far off on lab video (52-68 deg vs dancer, liftCorr -0.001 to 0.20), against 28-37 deg on the YouTube songs. Not investigated.
+- Board files over 8 KB have never been tried on the old firmware (old firmware hung on 30 KB, passed 2 KB, 2026-10-28).
+- Robot reach top is about 38-39 deg while dancers reach 73-81 deg, so a big part of the "vs dancer" error is the robot's limit, not the policy.
+
+Compared with the 2026-10-30 final (come_and_cheer, witsawa): rl vs dancer 15.2-16.6 deg, follow 98-100 %. New songs: 18.4-19.4 deg, follow 98-99 %. Verdict: usable boards for all three songs, collision-free at 5 mm in simulation; about 3 deg further from the dancer than the older songs; not tested on the robot.
+
+Raw files (private, not in git): `E:/final_proj/mice/mice_system/.local/rl_songs_1211/` (`*_raw.json`, `*.json`, `*_analysis.json`, `*_summary.json`, `*_retarget.log`, `probe_*.json`, `extract_*.log`, `pipeline_*_r1.log`, `pipeline_la_phu_phing_glass_30fps_r2.log`, `r1/<song>/servo_5mm/` with `summary.json`, `*_score.json`, `*_studio.json`, `rl/training.json`, `rl/round_NN`, `r1/<song>_compare.txt`, `r2/la_phu_phing_glass_30fps/servo_5mm/rl/round_11..12`). Robot set: `E:/final_proj/mice/mice_system/.local/robot_1211/` (135 YAML + 3 MP3, `README_TH.md`). Results page: `results/rl-songs-1211/index.html`.
