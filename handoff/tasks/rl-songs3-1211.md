@@ -5,11 +5,11 @@ Owner: gemini
 Tier: hard
 Queue: auto
 Conversation: auto-202612111144
-Lease-until: 2026-12-11 20:04 +0700
+Lease-until: 2026-12-11 20:40 +0700
 Status: doing
-Updated: 2026-12-11 19:19 +0700
+Updated: 2026-12-11 19:55 +0700
 Branch: claude/rl-songs3-1211
-Last commit: 0cd895f5
+Last commit: cd420dcb
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-11: "ส่งงานให้ gpt ทำด้วยสิ". Tra
 - Private outputs: MAIN/.local/rl_songs3_1211/ only
 
 ## Doing now
-Running RL round 1 (10 PPO rounds, servo_5mm, reach 95%/2deg, lift 0.3, smooth 0.5) for clip 2 (`hgB_vo7PEdw` / `cheer_rao_ma_cheer_center_candidate_30fps`) under `MAIN/.local/perf/BENCH_LOCK`.
+Running RL round 1 (10 PPO rounds, servo_5mm, reach 95%/2deg, lift 0.3, smooth 0.5) for clip 3 (`YJwyYWiMWHI` / `entaneer_great_center_candidate_30fps`) under `MAIN/.local/perf/BENCH_LOCK`.
 
 ## File status
 Baseline: origin/main
@@ -42,6 +42,7 @@ Baseline: origin/main
 ## Done
 - Step 1: Verified pose data and `load_dance()` for all 3 clips; checked `BENCH_LOCK` and GPU.
 - Clip 1 r1 (`9xOEOfDo7NA` / `blood_entaneer_center_candidate_30fps`, 10 PPO rounds, 1735.1 s wall): `planner_music` 43.41 deg (raw 45.65, lift follow 22%) -> `rl` 13.24 deg (raw 18.45, liftCorr 0.973, lift follow 94%, jerk 26914, gap 15.7 mm, Studio 0), `hybrid` 11.90 deg (raw 17.11, lift follow 94%, jerk 27368, gap 15.7 mm, Studio 0), `rl_smooth` 13.91 deg, `hybrid_smooth` 12.58 deg. Board `be*` from `hybrid` (407 keys, 14 files/cap, largest 4359 B): `check_pass.py` 0 frames < 5 mm and 0 Studio flags on `be120_`/`be240_`/`be000_`.
+- Clip 2 r1 (`hgB_vo7PEdw` / `cheer_rao_ma_cheer_center_candidate_30fps`, 10 PPO rounds, 2542.0 s wall): `planner_music` 47.54 deg (raw 49.85, lift follow 18%) -> `rl` 14.52 deg (raw 21.33, liftCorr 0.979, lift follow 96%, jerk 26307, gap 12.1 mm, Studio 0), `hybrid` 14.49 deg (raw 21.30, lift follow 96%, jerk 27034, gap 12.1 mm, Studio 0), `rl_smooth` 14.90 deg, `hybrid_smooth` 14.87 deg. Board `cr*` from `hybrid` (436 keys, 15 files/cap, largest 4773 B): `check_pass.py` 0 frames < 5 mm on all 3 caps, 0 Studio flags on `cr240_`/`cr000_`, 4 Studio flags on `cr120_` (min gap 8.9 mm, `left forearm is too close to the opposite arm`).
 
 ## Next
 1. Check each clip has pose data usable by tools/rl_compare. If it needs downloading source video, do not download: set Status blocked and say why.
