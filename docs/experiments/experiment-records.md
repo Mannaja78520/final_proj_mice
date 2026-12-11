@@ -3086,3 +3086,10 @@ Compaction trial (one headless session, 10 planted constants in 10 files, 11 req
 Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not measurement): trigger 200k: raw input tokens -31%, price-weighted (cache read 0.1, write 2, output 5) -6%, 30 compactions; trigger 150k: raw -39%, weighted +17% (worse), 95 compactions; trigger 100k: raw -6% (thrash).
 Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
 Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
+
+## 2026-12-11 Lab: real nong #67 read-only check before motion (task lab-day-1211)
+
+- Setup: laptop hotspot `manny`, nong 192.168.137.75, fw 1.0.0, 15:10 +0700, no motion command sent. Raw (local): `.local/lab_1211/readonly_start.txt`.
+- Numbers: ping 20/20, 6-173 ms (average 35); RSSI -35 to -38 dBm; heap 151216 / min 140104; loop avg 2003 us, max 31176 us (23 s window right after power-on); speed_dps 120, music_dps 0.
+- Discrepancy: board reports `PACE NORMAL cap=190 deg/s` (safe_dps 190). The firmware default `NONG_SAFE_DPS` and the lab-day text say 60. Cause not confirmed (a saved `CFG safe_dps` on the board is likely). Setting not changed.
+- Verdict: board reachable and idle at neutral pose. Tests set their own move time and start far below 190 deg/s.

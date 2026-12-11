@@ -32,7 +32,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
 - nong #67 at 192.168.137.75, fw 1.0.0, just powered on (up 23 s); WiFi ping 20/20, 6-173 ms.
-- PACE NORMAL cap is 190 deg/s on the board (lab-day text says 60): give every test move its own T.
+- PACE NORMAL cap is 190 deg/s on the board (lab-day text and firmware default say 60; setting not changed): give every test move its own T, start slow, ramp slowly.
 - /data/sequences is empty. Raw: .local/lab_1211/readonly_start.txt.
 - RS485 adapter not plugged in; COM10 is the other project, do not touch.
 
