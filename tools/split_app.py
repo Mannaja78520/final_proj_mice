@@ -116,6 +116,7 @@ def build(app_id, out):
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True)
     subprocess.run(["git", "add", "-A"], cwd=out, check=True)
     code_map_for.build(out, meta["name"])
+    subprocess.run(["git", "add", "CODE_MAP.md"], cwd=out, check=True)     # written from the staged list, so staged after
     return out
 
 
