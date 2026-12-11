@@ -1,14 +1,12 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: gemini:ai-watch
-Queue-reason: resend
-Queue: auto
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-12 04:43 +0700
-Status: doing
-Updated: 2026-12-12 03:58 +0700
+Lease-until:
+Status: blocked
+Updated: 2026-12-12 04:02 +0700
 Branch: claude/mice-ids-1210
-Last commit: 571af636
+Last commit: fecc4461
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,14 +37,14 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Resume reconciliation complete. Advisor confirms phase 2b and phase 3 gates remain; no authorized implementation remains before those decisions. No implementation or verification claimed.
+Blocked on human/coordinator gates; lease released and `Queue: auto` cleared so `ai-watch` stops re-dispatching until a gate opens. No code edits or tests run.
 
 ## File status
-Baseline: c2da1d39 (origin/main)
+Baseline: 60763c54 (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Resume gate reconciliation | done | Advisor confirms gates; no source verification needed | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | Release lease, clear `Queue: auto`, set `Status: blocked` matching `origin/main` (#448) | done | `check_handoff_first` PASS (289/289) | this checkpoint |
 
 ## Facts found
 - Resume check returned NEWER_HEAD 4665fe25; read its task from Git without resetting. Those notes are older than the already-reconciled a77d5b2b status notes; do not replay phase 1.
@@ -63,6 +61,7 @@ Baseline: c2da1d39 (origin/main)
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- Resume 2026-12-12 (`gemini:ai-watch`): live board verified `origin/main` at `60763c54` (PR #448, status after PR #405 `4037993b` merged Phases 1a/1b/2a). Both Phase 2b and Phase 3 gates remain unopened. Released lease, set `Status: blocked`, cleared `Queue: auto` to stop resend loop. No code/hardware/friend-repo edits.
 - Resume 2026-12-12: board showed live Codex lease through 03:54 +0700 at 571af636; check after fetch returned CONTINUE - your own lease at c70dc378. Advisor confirmed phase 2b still requires explicit change/don't-change and phase 3 requires coordinator confirmation laptop is free.
 - Resume checkpoint: repeated startup and isolated-branch attempt, checked four unfinished tasks with --seen ba3eb89c; no source edit or test. WIP commit/push remains impossible.
 - 2026-12-12 codex:ai-watch: read task, ran requested take command, preserved earlier evidence and existing done status; no code, hardware, friend-repo or training-job changes.
