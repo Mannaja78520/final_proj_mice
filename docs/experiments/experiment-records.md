@@ -3178,6 +3178,12 @@ Raw files (private, not in git): `E:/final_proj/mice/mice_system/.local/rl_songs
 - Safety argument: Hobby servo datasheets do not publish angular acceleration limits and none is bench-measured, while printed shoulder gears have low fatigue SF (~1.19 at hold, A26-74). Treating the unknown hard acceleration limit as "no extra confirm on a real module" would be unsafe; Studio therefore allows soft over-accel without extra confirm in preview/export, but requires explicit user-present confirmation on a real module whenever hard accel is unknown (or exceeded) or hard speed is exceeded.
 - Verdict: PASS for simulation/Studio data (`check_over_accel` 25/25 + 3/3 sabotages caught); real hardware NOT run. Private receipts: `_out/rl-video-1203/voice-isolated/entaneer-over-accel-20261211/{validation-summary.json,candidate_91-studio-export.yaml,candidate_full-studio-export.yaml,candidate_91-mujoco.json,candidate_full-mujoco.json}`.
 
+## 2026-12-11 Claude usage reader (AI Watch)
+
+- Setup: laptop, `claude -p /usage --output-format json --no-session-persistence`, one run.
+- Raw: 0 input / 0 output / 0 cache tokens, total_cost_usd 0, 660 ms; 5h 39% used, week 72% used (same minute the desktop app showed 71%).
+- Verdict: usable as the quota source. Fakes cover parsing; the live read was run by hand once for the new reader (5h 39% used, week 72%).
+
 ## 2026-12-11 AI Watch dispatch to three real AIs (task ai-watch-completion-1211)
 
 - Setup: laptop, throwaway git repos with a bare origin, one task each, all three started at once through `LeaseDispatcher._dispatch_task`, tier simple. Task: write one file, mark Status: done, commit, push.
