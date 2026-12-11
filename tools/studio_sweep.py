@@ -38,7 +38,7 @@ def open_studio(ctx, base, lang="en", errs=None):
     if errs is not None:
         p.on("pageerror", lambda e: errs.append(str(e)[:150]))
         p.on("console", lambda m: errs.append("console:" + m.text[:120]) if m.type == "error" and "401" not in m.text and "502" not in m.text and "Failed to load resource" not in m.text else None)
-    p.add_init_script("localStorage.setItem('mice.lang','%s');localStorage.setItem('lang','%s')" % (lang, lang))
+    p.add_init_script("localStorage.setItem('MICE.lang','%s');localStorage.setItem('lang','%s')" % (lang, lang))
     p.goto(base + "/studio/", wait_until="load")
     p.wait_for_timeout(1500)
     return p
@@ -178,7 +178,7 @@ def main():
                         c2.request.post(base + "/api/login", data=json.dumps({"user": "admin", "password": F.HUB_PASSWORD}), headers={"Content-Type": "application/json"})
                         e2 = []
                         q = open_studio(c2, base, lang=lang, errs=e2)
-                        q.evaluate("t => { try { localStorage.setItem('mice.theme', t); localStorage.setItem('theme', t) } catch (e) {} }", theme)
+                        q.evaluate("t => { try { localStorage.setItem('MICE.theme', t); localStorage.setItem('theme', t) } catch (e) {} }", theme)
                         q.reload()
                         q.wait_for_timeout(1500)
                         ov = q.evaluate("document.documentElement.scrollWidth - window.innerWidth")

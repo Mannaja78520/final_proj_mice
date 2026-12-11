@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Add per-motion over-acceleration tick in Nong Studio with soft rig and hard servo limits — `studio`
+  - *Problem:* Video-following motions exceeding the configured soft rig acceleration limit (e.g. Entaneer move 91 at 104.48%) had no per-motion opt-in or real-module safety distinction between soft rig assumptions and hard servo specs.
+  - *Method:* Added per-motion over-acceleration tick in Nong Studio (`over_accel.js`, Sequence + Video UI, project/YAML persistence, 4-language Help) separating soft rig acceleration limits from servo speed spec, stating explicitly in UI and Help that servo acceleration is not measured, and requiring user-present confirmation on a real module ONLY when speed exceeds the servo spec (speed within spec needs no confirm when ticked; without the tick nothing changes).
+  - *Numbers:* Verified by `check_over_accel` (sabotage-proven) and Entaneer candidate 91 Studio round-trip + full-song MuJoCo replay (see `docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-11 03:28 gemini - ported per-motion over-accel tick from task/rl-video-1203
 - AI rules: experiment and thesis data is never deleted — `docs`
   - *By:* 2026-12-11 02:21 claude - AI rules: experiment and thesis data is never deleted
 - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek) — `rl`
@@ -21,8 +26,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens — `agents`
+  - *Problem:* long chats re-read up to 365k tokens on every request, and each AI loaded 20-34 KB of rules with repeats.
+  - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
+  - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- Firmware C++ names and the camera stream boundary use MICE — `firmware`
+  - *Problem:* firmware used namespace mice/micesim and the camera stream said boundary=mice.
+  - *Method:* renamed to MICE/MICEsim/MICESim.*; every stream reader (ours and Reconize) cuts frames by Content-Length or JPEG markers, so the boundary text is free (check_mice_ids). OTA upload boundaries kept as they are, so flashed boards never meet a new form.
+  - *By:* 2026-12-11 05:48 claude - Firmware C++ names and the camera stream boundary use MICE
 - Easy GPT jobs now use the cheaper luna model — `tools`
   - *Problem:* easy jobs used the same model as normal jobs.
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
@@ -67,10 +81,20 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI tools could still open a terminal window when started from a program with no console.
   - *Method:* every captured program start asks Windows for no window; a check scans for it.
   - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
+- The rules note above the project no longer points at a temporary work folder — `agents`
+  - *By:* 2026-12-11 05:46 claude - The rules note above the project no longer points at a temporary work folder
 - Full QC runs on a fixed Linux image — `qc`
   - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
   - *Method:* run the tests on the previous image, pinned.
   - *By:* 2026-12-11 01:47 claude - Full QC runs on a fixed Linux image
+- AI Watch keeps a sent task until it is done and takes over from an AI that hit its limit — `tools`
+  - *Problem:* Claude jobs never started (CLI not on PATH), a job that only answered and exited was never sent again, no AI was stopped before its limit.
+  - *Method:* the watcher follows every sent task until Status: done, resends or hands over, and waits for a limit reset by itself.
+  - *By:* 2026-12-11 14:27 claude - AI Watch keeps a sent task until it is done and takes over from an AI that hit its limit
+- Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff — `tools`
+  - *Problem:* AI Watch missed Claude's "5-hour limit" wording, pinger failed with WinError 2 on ~/.local/bin and .cmd shims, and Gemini dispatch conflicted with effort=low when given an explicit work model.
+  - *Method:* Widen limit_patterns to [a-zA-Z0-9 -]* for Claude/Codex/Gemini, break away ai_watch.py from Windows Job Object and have Prasan rc_watchdog.ps1 ensure it, resolve CLI executables in pinger only for real Popen, default Claude work model to sonnet and Gemini work model to gemini-4-neon-medium, set Gemini read-only advisor to gemini-4-neon-high, and infer effort from explicit model suffix in gemini_dispatch.py.
+  - *By:* 2026-12-11 03:34 gemini - Fix AI Watch Claude 5-hour limit detection and Gemini dispatch handoff
 
 ## 2026-12-10
 
@@ -107,6 +131,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Stop MICE asks what to stop — `hub`
+  - *Problem:* Stop MICE closed everything at once, and robots and motors were left powered.
+  - *Method:* a window lists the apps that run and the boards that are connected; tick what stops, or stop everything. A ticked board goes to its safe state (nong lets its servos go, motors off).
+  - *Numbers:* check_stop_chooser on fake boards; not yet run on a real robot.
+  - *By:* 2026-12-10 22:44 claude - Stop MICE asks what to stop
+- Faces and Voice can be split; repos carry app rules and protected-data guard — `tools`
+  - *Problem:* faces and voice could not leave the repo and split repos lacked the app's own rules and a guard for real user data.
+  - *Method:* faces/voice run on the pinned core (their relative imports keep working), each repo gets docs/APP_RULES.md (the app header's rules and Do-not-change list), the protected-data rule, and a QC that refuses database, model, audio and key files. Both trees pass their own QC; voice serves alone from the new tree.
+  - *By:* 2026-12-10 22:45 claude - Faces and Voice can be split; repos carry app rules and protected-data guard
 - Split app repos get CI and can be updated from the template — `tools`
   - *Problem:* the new app repos had no CI and no way to take later template changes.
   - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
@@ -123,6 +156,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Saved language, theme and display choices move to MICE names — `hub`
+  - *Problem:* browser settings were saved under mice.lang, mice_theme and other lowercase names.
+  - *Method:* pages save under MICE names; mice.js copies old keys once and first-paint scripts read the new key, else the old one (check_mice_keys).
+  - *By:* 2026-12-10 22:54 claude - Saved language, theme and display choices move to MICE names
+- Code names use MICE in capitals (old names kept as aliases) — `hub`
+  - *Problem:* code names still said mice/Mice (window.Mice, miceTheme, MiceToolsManager ...).
+  - *Method:* renamed to MICE; shared scripts keep one alias line per old name so cached, board and friend pages keep working (check_mice_ids).
+  - *By:* 2026-12-10 22:31 claude - Code names use MICE in capitals (old names kept as aliases)
+- Fill missing app language texts (draft) — `lang`
+  - *By:* 2026-12-10 16:28 gemini - Fill missing app language texts (draft)
 - Record per-app language browser sweep — `hub`
   - *By:* 2026-12-10 23:12 claude - Record per-app language browser sweep
 - Photobooth APOE and Features & help have their own Help — `help`
@@ -214,6 +257,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-05
 
+**Improved**
+
+- Match the activity toolbar to the open app — `hub`
+  - *By:* 2026-12-05 11:08 codex - Match the activity toolbar to the open app
+
 **Fixed**
 
 - Run Winget directly when removing an installed tool — `installer`
@@ -241,6 +289,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Forgot password: optional security questions — `hub`
   - *Problem:* a customer who lost both the password and the recovery code had to use the reset file on the hub PC.
   - *Method:* optional security questions (config/security_questions.json); answers kept as salted hashes on the PC; shared lockout.
+- Choose a separate Christmas, Night, or Light theme for Guest screens (#371) — `hub`
+  - *Problem:* The visitor screen could inherit a browser-local Hub theme or load in white on a new device.
+  - *Method:* The NUC stores a separate Guest theme and sends it with the page and activity list.
+  - *Numbers:* Edge displayed Christmas on loopback, the mDNS name, and the LAN IP.
+  - *By:* 2026-12-04 16:14 codex - Choose a separate Christmas, Night, or Light theme for Guest screens → 2026-12-04 16:19 codex - Keep the Guest language picker legible in all themes → 2026-12-04 16:22 codex - Carry the Guest palette into each app's navigation bar
 - One command now tests a whole PC: quality checks, every app on every chip, the secret face zip and a few event videos — `install`
   - *Problem:* a new PC had no single way to prove it works: QC, the speed tests on every chip and the face pack were separate hand steps.
   - *Method:* `test.ps1` (or `python tools/full_test.py`) runs hardware read, QC, the face zip (path, env variable or a file window, sha256 checked), a few Drive event videos and every app on every chip, then writes a summary and charts; no zip means everything else runs and the summary says the face tests were not run; speed tests are skipped while another program uses the graphics chip above 20 %.
@@ -276,6 +329,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* one full QC took 15 to 42 minutes on the PC, and every pull request waited in one queue.
   - *Method:* the suite is cut into 8 Linux parts and 1 Windows part that run at the same time; a pull request is merged only when all are green.
   - *Numbers:* 210 s wall with the firmware build cached, 555 s when the firmware changed (docs/experiments/experiment-records.md, 2026-12-04).
+- Keep camera frames sharp and open LAN booths without a TV code (#371) — `hub`
+  - *By:* 2026-12-04 18:17 codex - Keep camera frames sharp and open LAN booths without a TV code → 2026-12-04 18:21 codex - Prefer a native 4K shared camera mode, falling back to a supported mode → 2026-12-04 20:02 codex - Refresh local Guest camera access through the TV listener and fit the app below the changing header
 - The installer now looks at the processor and the graphics card apart, so AMD + NVIDIA, Intel + Radeon and AMD-only get the right runtime — `install`
   - *Problem:* the installer treated "AMD" or "Intel" as one thing, so an AMD processor with an NVIDIA card, or an Intel processor with a Radeon card, could get the wrong runtime.
   - *Method:* the processor and the graphics are detected apart (config/gpu_vendors.json cpus + kindOrder); the graphics pick the kind, an Intel processor with built-in graphics or an NPU adds OpenVINO on top; new kind `amd-apu` for a Ryzen with Radeon built-in graphics only; old names still work.
@@ -290,6 +345,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Update stopped the Hub before checking if Git could download the update, and friend app pull failures were skipped.
   - *Method:* Check the download before stopping the Hub, reopen on setup failure, and report apps that could not update.
   - *By:* 2026-12-04 13:40 codex - Report failed updates and reopen MICE Hub after setup
+- Keep the booth home for staff and open capture for guests — `hub`
+  - *By:* 2026-12-04 15:50 codex - Keep the booth home for staff and open capture for guests
+- Use the Hub camera and its mount setting in installed photo booths (#371) — `hub`
+  - *Problem:* A booth opening its own camera bypassed the mount setting in Hub Camera.
+  - *Method:* Install and update configure the loopback Hub camera relay for both photo booths.
+  - *Numbers:* Both booths returned preview and capture JPEGs from the NUC's Logitech BRIO.
+  - *By:* 2026-12-04 16:14 codex - Use the Hub camera and its mount setting in installed photo booths → 2026-12-04 16:22 codex - Build the installed booth frontend for its Main backend
 - Open the operator page from the MICE Hub shortcut in show mode — `hub`
   - *By:* 2026-12-04 15:25 codex - Open the operator page from the MICE Hub shortcut in show mode
 - Open both photo booths from the guest TV screen on the local network — `hub`
@@ -300,6 +362,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
   - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
   - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
+- Keep Guest navigation scoped to the visitor screen — `hub`
+  - *By:* 2026-12-04 15:57 codex - Keep Guest navigation scoped to the visitor screen
+- Open bookmarked Photo Booth Admin pages through Hub pairing (#371) — `hub`
+  - *By:* 2026-12-04 16:32 codex - Open bookmarked Photo Booth Admin pages through Hub pairing
 - Every AI gets the same rules in the folder above the repo too, and Gemini cannot push to main or skip QC (#355) — `tools`
   - *Problem:* Gemini and Codex open the folder above mice_system, where no working rules file was loaded, so Gemini pushed to main and jumped the QC queue.
   - *Method:* the installer, git hooks and the start-of-task command write the rule set from main into that folder; a changed rule rebuilds every rule file in the same commit and a hand edit is refused; Antigravity hooks deny a push to main, --no-verify and --no-lock.

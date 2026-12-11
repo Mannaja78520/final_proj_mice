@@ -1,9 +1,9 @@
 // This PC's apps as extensions (A51-2, user 2026-10-27): add by folder,
 // remove (hide, never delete), bring back, update. The hub decides what a
 // folder is (main_python/extensions.py); this part only asks and draws.
-class MiceAppsManager {
+class MICEAppsManager {
   constructor() {
-    this.say = new Mice.Status('apps-say');
+    this.say = new MICE.Status('apps-say');
     document.getElementById('apps-add').onclick = () => this.add(document.getElementById('apps-folder').value);
     document.getElementById('apps-pick').onclick = () => this.pick();
     document.getElementById('apps-check').onclick = () => this.check();
@@ -12,6 +12,14 @@ class MiceAppsManager {
     if (guestAll) guestAll.onclick = () => this.saveGuest(((this.lastList || {}).apps || []).filter(x => x.shown && !x.tech).map(x => x.id), 'แสดงทุกแอปที่เปิดอยู่บนจอ TV แล้ว');
     const show = document.getElementById('show-mode');
     if (show) show.onchange = () => this.setShowMode(show.checked);
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) guestTheme.onchange = async () => {
+      const theme = guestTheme.value;
+      guestTheme.disabled = true;
+      const answer = await this.ask('/api/extensions/guest-theme', {theme}, 'บันทึกธีมหน้า Guest แล้ว');
+      if (!answer.ok) guestTheme.value = (this.lastList || {}).guestTheme || 'night';
+      guestTheme.disabled = false;
+    };
     const guestUrl = document.getElementById('guest-url');
     if (guestUrl) guestUrl.textContent = location.origin + '/guest/';
     this.updates = null;   // null until "เช็กอัปเดต" is pressed: no Update button before
@@ -44,12 +52,12 @@ class MiceAppsManager {
     return row;
   }
   async ask(path, body, good, opts) {
-    const ans = await Mice.Api.post(path, body, opts);
+    const ans = await MICE.Api.post(path, body, opts);
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return ans; }
     this.say.from(ans, good);
     if (ans.ok) {
       this.draw(ans.data.list);
-      if (path !== '/api/extensions/guest' && window.miceTools) window.miceTools.load();
+      if (path !== '/api/extensions/guest' && window.MICETools) window.MICETools.load();
     }
     return ans;
   }
@@ -58,7 +66,7 @@ class MiceAppsManager {
     return this.ask('/api/extensions/add', {folder: folder.trim()}, 'เพิ่มแอปแล้ว');
   }
   async pick() {
-    const ans = await Mice.Api.post('/api/extensions/pick', {}, {timeout: 600000});
+    const ans = await MICE.Api.post('/api/extensions/pick', {}, {timeout: 600000});
     if (ans.ok && ans.data.folder) document.getElementById('apps-folder').value = ans.data.folder;
     else this.say.warn('เปิดหน้าต่างเลือกโฟลเดอร์ไม่ได้ พิมพ์โฟลเดอร์แทนได้', ans.says);
   }
@@ -71,7 +79,7 @@ class MiceAppsManager {
   }
   async check() {
     this.say.loading('กำลังเช็กอัปเดต…');
-    const ans = await Mice.Api.post('/api/extensions/check', {}, {timeout: 330000});
+    const ans = await MICE.Api.post('/api/extensions/check', {}, {timeout: 330000});
     if (ans.needLogin) { this.say.error('เข้าสู่ระบบก่อน แล้วลองอีกครั้ง', ans.tech); return; }
     if (!ans.ok) { this.say.from(ans, ''); return; }
     this.updates = ans.data.results || {};
@@ -100,6 +108,11 @@ class MiceAppsManager {
   draw(d) {
     if (!d) return;
     this.lastList = d;
+    const guestTheme = document.getElementById('guest-theme');
+    if (guestTheme) {
+      guestTheme.value = d.guestTheme || 'night';
+      guestTheme.disabled = false;
+    }
     const show = document.getElementById('show-mode');
     if (show) show.checked = !!d.showMode;
     const found = document.getElementById('apps-found');
@@ -159,7 +172,7 @@ class MiceAppsManager {
   }
   async load(scanFound) {
     const url = scanFound ? '/api/extensions?found=1' : '/api/extensions';
-    const ans = await Mice.Api.get(url, {timeout: 30000});
+    const ans = await MICE.Api.get(url, {timeout: 30000});
     if (!ans.ok) {
       this.say.error('โหลดรายการแอปไม่ได้', ans.tech || ans.says);
       this.drawFailed(ans.status === 401 || ans.status === 403);
@@ -168,5 +181,5 @@ class MiceAppsManager {
     this.draw(ans.data);
   }
 }
-window.miceApps = new MiceAppsManager();
-onTab('tools', () => window.miceApps.load());
+window.MICEApps = new MICEAppsManager();
+onTab('tools', () => window.MICEApps.load());

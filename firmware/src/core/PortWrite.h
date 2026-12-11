@@ -36,10 +36,10 @@
 #include <Arduino.h>
 #include <stddef.h>
 
-namespace mice {
+namespace MICE {
 
 inline void writeOnce(const char* buf, size_t len) {
     if (buf && len) Serial.write(reinterpret_cast<const uint8_t*>(buf), len);
 }
 
-}  // namespace mice
+}  // namespace MICE

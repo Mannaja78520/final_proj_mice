@@ -62,7 +62,7 @@ globalThis.fetch = async (u, o) => {
   return {ok: true, json: async () => ({ok: true, config: {tts: {}, stt: {}, llm: {}}, faqs: [], parts: {}, modules: [], sequences: []})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 eval(js);
 app = globalThis.voiceApp;
 app.cfg = Object.assign(app.cfg || {}, {scenario: "Mall greeter", tts: {style: "polite"}, scenarios: [{name: "Mall greeter"}]});

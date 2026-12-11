@@ -54,6 +54,8 @@
       <!-- A48-24: the real servos answer late; show where (servo_follow.js) -->
       <div class="row"><label><input type="checkbox" id="servoView"> Play like the real servos</label></div>
       <p id="servoStat" class="mini" role="status"></p>
+      <div class="row" id="overAccelRow"><label><input type="checkbox" id="allowOverAccel" onchange="overAccel.set(this.checked)"> Allow faster speed-up than rig limit (follow video)</label></div>
+      <p id="overAccelStat" class="mini" role="status"></p>
       <div class="mini">time between keyframes = biggest joint change ÷ show speed.
         Three things can make a move longer than that, and the move's own line
         says which one did it:

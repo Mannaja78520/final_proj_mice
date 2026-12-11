@@ -135,7 +135,7 @@ def run(t):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _Booth)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     booth = "http://127.0.0.1:%d" % srv.server_address[1]
-    entry = {"name": "Photobooth", "open": booth + "/booth", "admin": booth + "/admin", "api": booth,
+    entry = {"name": "Photobooth", "open": booth + "/", "guestPath": "/booth", "admin": booth + "/admin", "api": booth,
              "health": "/api/health", "folder": str(box), "pair": {"cookie": COOKIE, "runtime": "run"},
              "launch": [{"name": "booth", "cwd": "", "run": ["echo"], "check": booth + "/"}]}
     entry["screen"] = booth + "/tv"
@@ -154,7 +154,7 @@ def run(t):
         url, cookies = door.open("admin", "mice_session=secret")
         t.ok(url == booth + "/admin#pair-key=key-1" and len(cookies) == 1 and "tok-1" in cookies[0],
              "an unpaired browser is paired and lands on the page it asked for", "%s %s" % (url, cookies))
-        url, cookies = door.open("open", "mice_session=secret; %s=tok-1" % COOKIE)
+        url, cookies = door.open("guest", "mice_session=secret; %s=tok-1" % COOKIE)
         t.ok(url == booth + "/booth" and not cookies and _Booth.codes == 1,
              "a paired browser is let through as it is (pairing again would sign their admin out)",
              "%s codes=%d" % (url, _Booth.codes))
@@ -174,9 +174,9 @@ def run(t):
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
         go = json.loads(body).get("open") or ""
         code, head, landing = ask(go) if go else (0, {}, "")
-        t.ok(code == 302 and (head.get("Location") or "").startswith(booth + "/booth#pair-key=")
+        t.ok(code == 302 and (head.get("Location") or "").startswith(booth + "/#pair-key=")
              and COOKIE in (head.get("Set-Cookie") or ""),
-             "opening the booth from a hub page pairs the browser and arrives at the booth", "%s %s" % (code, landing[:650] if code != 302 else body))
+             "opening the booth from a hub page pairs the browser and arrives at the booth home", "%s %s" % (code, landing[:650] if code != 302 else body))
         code, head, _b = ask(go)
         t.ok(code == 302 and head.get("Location") == "/", "that address works once", "%s %s" % (code, head.get("Location")))
         code, _h, _b = ask(base + "/api/partners/enter?id=photobooth", b"{}", {"Origin": "http://evil.example"})
@@ -184,6 +184,11 @@ def run(t):
         main.is_self = lambda ip: False
         _c, _h, body = ask(base + "/api/partners/enter?id=photobooth", b"{}", page)
         t.ok(not json.loads(body).get("open"), "a phone outside show mode gets no loopback pairing ticket", body[:200])
+        _code, _head, guest = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", page)
+        t.eq(json.loads(guest).get("screen"), booth + "/tv",
+             "an explicit Guest visit on LAN still opens the TV pairing screen with show mode off")
+        denied, _head, _body = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", {"Origin": "http://evil.example"})
+        t.eq(denied, 401, "guest entry from another site is refused")
         main.is_self = self_was
 
         # ---- show mode: the visitor's screen is this PC ---------------------------------
@@ -195,13 +200,16 @@ def run(t):
             q_code, _h, _b = ask(base + "/api/quit", b"{}", page)
             lab, _h, _b = ask(base + "/api/lab-tests/run", b'{"id": "x"}', page)
             adm, _h, _b = ask(base + "/api/partners/enter?id=photobooth&to=admin", b"{}", page)
-            ok_, _h, body = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
+            ok_, _h, body = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", page)
             t.ok((q_code, lab, adm) == (403, 401, 401), "a visitor cannot stop the hub, run a lab test or open a booth's admin",
                  "%s %s %s" % (q_code, lab, adm))
             t.ok(ok_ == 200 and json.loads(body).get("open"), "a visitor can open a booth that is on their screen", body[:200])
+            guest_code, guest_head, _body = ask(json.loads(body)["open"])
+            t.ok(guest_code == 302 and (guest_head.get("Location") or "").startswith(booth + "/booth#pair-key="),
+                 "a local guest skips the booth home and starts at capture")
             main.is_self = lambda ip: False
             try:
-                _code, _head, body = ask(base + "/api/partners/enter?id=photobooth&to=open", b"{}", page)
+                _code, _head, body = ask(base + "/api/partners/enter?id=photobooth&to=guest", b"{}", page)
                 answer = json.loads(body)
                 t.ok(answer.get("screen") == booth + "/tv" and not answer.get("open"),
                      "a guest on the network enters the TV pairing page", body[:200])
@@ -243,8 +251,8 @@ def run(t):
             fake_serial.reset()
             browser.raw_page("""<body><script src="/mice-ui.js"></script><script>
               addEventListener("load", async () => {
-                await qcWaitFor(() => window.Mice && Mice.Api, 8000);
-                const going = Mice.Api.get("/api/version", {timeout: 300});
+                await qcWaitFor(() => window.MICE && MICE.Api, 8000);
+                const going = MICE.Api.get("/api/version", {timeout: 300});
                 const until = Date.now() + 2500;
                 while (Date.now() < until) { /* frozen, as while Windows loads a font */ }
                 const a = await going;

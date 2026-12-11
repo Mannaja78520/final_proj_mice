@@ -147,7 +147,7 @@ async function uploadMusicFile(k, f, pick) {
     if (pick) pick(name, "", renamed); else setKeyCue(k, "play", name);
     musicNote = name + " is on the robot's card — press ▶ to hear it" + renamed;
   } catch (e) {
-    musicNote = "the track did not reach the robot: " + Mice.Words.plain(e).says;
+    musicNote = "the track did not reach the robot: " + MICE.Words.plain(e).says;
     if (pick) pick("", musicNote);
   }
   renderTimeline();
@@ -275,7 +275,7 @@ function musicRow(k, i) {
     try {
       if (v !== "") await rawCmd("VOL " + v);
       musicNote = await rawCmd("PLAY " + cur);
-    } catch (e) { musicNote = "the robot did not take it: " + Mice.Words.plain(e).says; }
+    } catch (e) { musicNote = "the robot did not take it: " + MICE.Words.plain(e).says; }
     renderTimeline();
   };
   const stop = document.createElement("button");
@@ -283,7 +283,7 @@ function musicRow(k, i) {
   stop.disabled = !robotLinked();
   stop.title = "stop the sound";
   stop.onclick = async () => {
-    try { musicNote = await rawCmd("PLAY STOP"); } catch (e) { musicNote = Mice.Words.plain(e).says; }
+    try { musicNote = await rawCmd("PLAY STOP"); } catch (e) { musicNote = MICE.Words.plain(e).says; }
     renderTimeline();
   };
   const add = document.createElement("button");
@@ -303,7 +303,7 @@ function musicRow(k, i) {
 }
 
 function parseSeqYaml(text) {
-  const out = { name: "", loop: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
+  const out = { name: "", loop: false, allowOverAccel: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
   let curSpeed = 0;             // the speed in force at this point in the file
   // Non-pose steps (`play:`, `vol:`, `rgb:`) are CUES: kept in the editor's
   // own words and handed back to the file and to the hub, so a show edited
@@ -321,6 +321,7 @@ function parseSeqYaml(text) {
     if ((m = line.match(/^name:\s*(.+)$/))) out.name = m[1].trim();
     else if ((m = line.match(/^next:\s*(.+)$/))) out.next = m[1].trim();
     else if ((m = line.match(/^loop:\s*(true|false)/))) out.loop = m[1] === "true";
+    else if ((m = line.match(/^allow_over_accel:\s*(true|false)/))) out.allowOverAccel = m[1] === "true";
     else if ((m = line.match(/^\s*-\s*pose:\s*"?([\d.\s]+?)(?:\s+T\s+(\d+))?"?\s*$/))) {
       const nums = m[1].trim().split(/\s+/).map(Number);
       // 8 = an OLD arms-only pose (before WAIST/SHRUG) — pad the two body
@@ -381,6 +382,7 @@ function loadParsedSeq(p, sourceLabel) {
     if (!keys[i].t) keys[i].t = i ? autoTime(keys[i - 1].pose, keys[i].pose, keyDps(i)) : 1000;
   clampKeyTimes();
   $("loopChk").checked = p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("seqNext").value = p.next || "";   // keep the chain when re-editing
   if (p.name) $("projName").value = p.name;
   selKey = 0;
@@ -418,7 +420,7 @@ async function editSdSeq(fname) {
   try {
     const text = await sdDownload(fname);
     loadParsedSeq(parseSeqYaml(text), "robot SD " + fname);
-  } catch (e) { $("tlStat").textContent = "cannot read " + fname + ": " + Mice.Words.plain(e).says; notice($("tlStat").textContent); }
+  } catch (e) { $("tlStat").textContent = "cannot read " + fname + ": " + MICE.Words.plain(e).says; notice($("tlStat").textContent); }
 }
 // Play a SAVED sequence without first loading it for editing: the same
 // loader Edit uses, then the same Play button — so it plays exactly like an
@@ -429,7 +431,7 @@ async function playSavedSeq(sourceLabel, getText) {
   let text;
   try { text = await getText(); }
   catch (e) {
-    stat.textContent = "cannot read " + sourceLabel + ": " + Mice.Words.plain(e).says;
+    stat.textContent = "cannot read " + sourceLabel + ": " + MICE.Words.plain(e).says;
     notice(stat.textContent);
     return;
   }
@@ -471,13 +473,15 @@ async function putLocalSeqOnRobot() {
   try {
     const r = await fetch("/api/loadseq?name=" + encodeURIComponent(f));
     if (!r.ok) throw new Error("cannot read sequences/" + f + " (the hub answered " + r.status + ")");
+    const yamlText = await r.text();
+    if (typeof overAccel !== "undefined" && !overAccel.confirmRawYaml("UPLOAD it", yamlText)) return;
     $("tlStat").textContent = "saving " + f + " on the robot…";
-    await sdUpload(f, await r.text());
+    await sdUpload(f, yamlText);
     $("tlStat").textContent = f + " is saved on the robot. It can play it by itself now, "
       + "from the robot's list here or on its own page.";
     refreshSd();
   } catch (e) {
-    $("tlStat").textContent = f + " was not saved on the robot: " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = f + " was not saved on the robot: " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -494,7 +498,7 @@ async function deleteLocalSeq() {
     await refreshSeqs();
     seqsChanged();
   } catch (e) {
-    $("tlStat").textContent = "could not delete " + f + ": " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "could not delete " + f + ": " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }

@@ -112,11 +112,11 @@ setTimeout(async function(){
     d.body.appendChild(twin);
 
     var w = document.getElementById('f').contentWindow;
-    w.miceGate.apply(false); await nap(400);
+    w.MICEGate.apply(false); await nap(400);
     out.push("probeGated:" + (probe.classList.contains('mg-off') ? "yes" : "no"));
     out.push("boxesForKind:" +
              d.querySelectorAll('[data-gate-for="lights"]').length);
-    w.miceGate.apply(true); await nap(400);
+    w.MICEGate.apply(true); await nap(400);
     out.push("probeOwnState:" + (probe.hidden ? "kept" : "clobbered"));
     out.push("boxesCleared:" +
              d.querySelectorAll('[data-gate-for="lights"]').length);
@@ -198,12 +198,12 @@ def run(t):
 
     # ---- one list, not two --------------------------------------------
     js = (F.CODE / "shared/web/mice.js").read_text(encoding="utf-8")
-    t.contains(js, "window.miceGate", "the gate is in the shared script")
+    t.contains(js, "window.MICEGate", "the gate is in the shared script")
     t.contains(js, '"/api/access"',
                "and it asks the hub for the list rather than carrying a copy")
     t.contains(js, "data-needs-login",
                "a card opts in by naming itself, so the page stays readable")
-    t.ok("innerHTML" not in js.split("miceGate")[-1],
+    t.ok("innerHTML" not in js.split("MICEGate")[-1],
          "the box is built with textContent, never innerHTML",
          "the words come out of a file a person edits, and a file a person "
          "edits is not markup")
@@ -227,7 +227,7 @@ def run(t):
 
     # ---- the lights page too, not only the hub -------------------------
     # It drives real hardware, it is not a tool under /app/, and it already
-    # mounts miceLogin - so marking its controls is all it needs.
+    # mounts MICELogin - so marking its controls is all it needs.
     # EVERY control card, not merely a couple of them. Counting *at least two*
     # was the first version of this, and unmarking one card left three - which
     # still passed. A count is not a rule.
@@ -241,7 +241,7 @@ def run(t):
          "the lights turn real lamps on and off, and this page is not a tool "
          "under /app/ - so a card here that is not marked is offered to a "
          "stranger and refused only after they press it: %s" % open_cards)
-    t.contains(rgb, "miceLogin.mount",
+    t.contains(rgb, "MICELogin.mount",
                "and carries a login of its own to answer with")
 
     # ---- and now what a person actually sees ---------------------------

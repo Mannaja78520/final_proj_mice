@@ -106,7 +106,7 @@ globalThis.fetch = async (u) => {
                               parts: {}, modules: [], sequences: [], person: ""})};
 };
 globalThis.window = globalThis;
-globalThis.miceLogin = {mount() {}};
+globalThis.MICELogin = {mount() {}};
 eval(js);
 const app = globalThis.voiceApp;
 const wait = (ms) => new Promise(r => setTimeout(r, ms));

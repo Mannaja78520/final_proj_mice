@@ -16,6 +16,7 @@ Run it detached. Standard library only. Safety rules stay in the prompt text (CL
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
@@ -34,21 +35,31 @@ def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     if chosen_tier not in tiers:
         raise ValueError(f"Unknown gemini tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
-    return (model or spec["model"]), (effort or spec["effort"])
+    resolved_model = model or spec["model"]
+    resolved_effort = effort
+    if not resolved_effort and model:
+        for suffix in ("low", "medium", "high"):
+            if model.endswith("-" + suffix):
+                resolved_effort = suffix
+                break
+    return resolved_model, (resolved_effort or spec["effort"])
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True)
-    ap.add_argument("--log", required=True)
+    ap.add_argument("--log", default="")
     ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
     ap.add_argument("--model", default=None)
     ap.add_argument("--effort", default=None)
     ap.add_argument("--project", default="mice")
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if a.prompt == "-":                      # long hand-over briefs come on stdin
+        a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
-    out, err = open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")
+    # no --log: the caller already captures this process (the watcher's own job log)
+    out, err = (open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")) if a.log else (None, None)
     cmd = ["agy", "--dangerously-skip-permissions", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort, "-p",
            RULES + a.prompt.replace('"', "'")]
     raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)

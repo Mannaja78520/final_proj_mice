@@ -19,7 +19,7 @@ const PROBE = "(function(){" + fs.readFileSync(path.join(__dirname, "probe.js"),
   for (const vp of vps) for (const lang of langs) for (const theme of themes) {
     const ctx = await br.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: 1 });
     await ctx.request.post(base + "/api/login", { data: { password: process.env.HUB_PW || "qc-test-password" } }).catch(() => {});
-    await ctx.addInitScript(([l, t]) => { try { localStorage.setItem("mice.lang", l); if (t) localStorage.setItem("mice_theme", t); } catch (e) {} }, [lang, theme.id]);
+    await ctx.addInitScript(([l, t]) => { try { localStorage.setItem("MICE.lang", l); if (t) localStorage.setItem("MICE_theme", t); } catch (e) {} }, [lang, theme.id]);
     for (const pg of cfg.pages) {
       const p = await ctx.newPage(); const errs = [];
       // no animations: a screenshot taken mid-fade shows a "dim" button that is not a bug (seen 2026-11-23)

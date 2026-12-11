@@ -26,7 +26,14 @@
     <p>Every move eases in and out over a duration <code>T</code>. A <code>T</code> shorter
        than the servos can physically achieve is <b>raised</b>, per joint, so the
        interpolation never "finishes" before the real arm arrives. The editor enforces the
-       identical formula while authoring.</p></div>
+       identical formula while authoring.</p>
+    <p><b>Per-motion over-acceleration tick (soft vs hard limits):</b> In Nong Studio, each
+       motion carries an <b>Allow faster speed-up than rig limit</b> tick (saved in the project
+       and as <code>allow_over_accel: true</code> in YAML) for video-following moves that exceed
+       the configured soft rig acceleration limit. Without the tick, nothing changes and the soft
+       limit still rejects. Servo acceleration is not measured; when ticked, a real module asks
+       for confirmation only when speed exceeds the servo spec, and speed within spec needs no
+       confirm.</p></div>
   <div class="f"><h3>Hold, freeze and go limp</h3>
     <p><code>STOP</code> freezes mid-move at the pose reached, and silences the speaker — stopping a show means quiet as well as still. <code>RELAX</code> unpowers
        the servos so you can pose the arms by hand; <code>ATTACH</code> powers them again

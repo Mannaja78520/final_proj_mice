@@ -3,7 +3,7 @@
  *
  * Served at /mice-password.js by the hub (the shared scripts route). NOT compiled
  * into a board's flash: a board has its own login, and this talks to the hub's
- * /api/recovery/* routes. mice-ui.js and miceLogin load it beside the login.
+ * /api/recovery/* routes. mice-ui.js and MICELogin load it beside the login.
  *
  * Three things a person can meet (user 2026-11-27: plain words, skippable):
  *
@@ -19,7 +19,7 @@
  * hub checks everything again (hub_auth.Auth, hub_recovery.Throttle).
  */
 (function () {
-  if (window.micePassword) return;
+  if (window.MICEPassword) return;
   var SNOOZE_MS = 24 * 3600 * 1000;
   var open = null;                     // the dialog on screen, if any
 
@@ -136,7 +136,7 @@
       var b = field("Type it again", "password", { autocomplete: "new-password", maxlength: "32" });
       var save = h("button", { type: "button", class: "primary", text: "Save my password" });
       var later = h("button", { type: "button", text: "Remind me later", onclick: function () {
-        store("set", "mice.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
+        store("set", "MICE.pw.snooze." + (user || ""), String(Date.now() + SNOOZE_MS));
         close();
       } });
       save.onclick = function () {
@@ -348,7 +348,7 @@
   function check() {
     return fetch("/api/whoami").then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.authed || !j.mustChange || open) return false;
-      var until = parseInt(store("get", "mice.pw.snooze." + (j.user || "")) || "0", 10);
+      var until = parseInt(store("get", "MICE.pw.snooze." + (j.user || "")) || "0", 10);
       if (until && Date.now() < until) return false;
       choose(j.user);
       return true;
@@ -391,6 +391,9 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
-  window.micePassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
+  window.MICEPassword = { check: check, forgot: forgot, newCode: newCode, showCode: showCode,
                           questions: setupQuestions, choose: choose, close: close };
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEPassword && !window.micePassword) window.micePassword = window.MICEPassword;

@@ -63,7 +63,8 @@
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
-  "fresh_resume": "Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits."
+  "fresh_resume": "Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits.",
+  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked)."
  },
  "agents": {
   "claude": {
@@ -71,7 +72,7 @@
    "vendor": "claude",
    "cli": "claude",
    "models": {
-    "work": "opus",
+    "work": "sonnet",
     "cheap": "haiku"
    },
    "ping": {
@@ -89,6 +90,9 @@
      "-p",
      "--model",
      "{work_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
      "{prompt}"
     ]
    },
@@ -98,6 +102,9 @@
      "-p",
      "--model",
      "{cheap_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
      "{prompt}"
     ]
    },
@@ -113,7 +120,7 @@
     ]
    },
    "limit_patterns": [
-    "hit your [a-zA-Z ]*limit",
+    "hit your [a-zA-Z0-9 -]*limit",
     "limit reached",
     "usage limit",
     "rate limit"
@@ -133,6 +140,9 @@
      "-p",
      "--model",
      "{tier_model}",
+     "--output-format",
+     "stream-json",
+     "--verbose",
      "{prompt}"
     ]
    }
@@ -187,6 +197,7 @@
    "limit_patterns": [
     "usage_limit_exceeded",
     "hit your usage limit",
+    "hit your [a-zA-Z0-9 -]*limit",
     "usage limit"
    ],
    "tier_dispatch": {
@@ -213,7 +224,7 @@
    "vendor": "gemini",
    "cli": "agy",
    "models": {
-    "work": "gemini-4-neon-high",
+    "work": "gemini-4-neon-medium",
     "cheap": "gemini-4-hydrogen-low"
    },
    "ping": {
@@ -256,7 +267,7 @@
    "limit_patterns": [
     "RESOURCE_EXHAUSTED",
     "[Qq]uota exceeded",
-    "exhausted your [a-z ]*quota",
+    "exhausted your [a-zA-Z0-9 -]*quota",
     "usage limit"
    ],
    "tier_dispatch": {
@@ -286,7 +297,16 @@
      "Claude and GPT models"
     ],
     "timeout_seconds": 15
-   }
+   },
+   "stall_minutes": 25
   }
+ },
+ "completion": {
+  "_why": "User 2026-12-11: the watcher follows a dispatched task until it is done. No commit, file, log or CPU change for stall_minutes = stop and resend; under handoff_left_percent of quota = save WIP and hand over.",
+  "stall_minutes": 10,
+  "progress_cpu_seconds": 20,
+  "max_no_progress": 3,
+  "max_rounds": 20,
+  "handoff_left_percent": 8
  }
 }

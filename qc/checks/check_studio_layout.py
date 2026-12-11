@@ -15,7 +15,7 @@ The audit that day opened Studio at 1280x800 and measured:
 Stage 3 (A41-4) moved the name box and Save to the head only, the saved-file
 list and the chain into the Sequence tab, capped the timeline until its handle
 is dragged, folded the view buttons behind one "Views" button on a phone, and
-mounted Mice.TopBar. Each of those is measured here, in a real browser,
+mounted MICE.TopBar. Each of those is measured here, in a real browser,
 because a wrapped flex row only exists in one. The widths are iframes: media
 queries answer to the iframe's width, so the phone layout is real.
 """

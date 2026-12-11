@@ -93,5 +93,5 @@ def run(t):
 
     page = (F.HUB / "web" / "hub.html").read_text(encoding="utf-8")
     t.ok('id="stopMiceBtn"' in page and 'id="updMiceBtn"' in page and "api/lifecycle" in page, "the settings page has both buttons")
-    for tag in ('id="stopMiceBtn" class="danger" onclick="lifeAsk(\'stop\')" hidden', 'id="updMiceBtn" onclick="lifeAsk(\'update\')" hidden'):
+    for tag in ('id="stopMiceBtn" class="danger" onclick="openStop()" hidden', 'id="updMiceBtn" onclick="lifeAsk(\'update\')" hidden'):
         t.ok(tag in page, "the button is hidden until the hub says this install can do it")

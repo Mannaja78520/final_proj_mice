@@ -22,8 +22,10 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+from .completion import CompletionTracker  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
+from .pinger import _resolve_exe  # noqa: E402
 from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -64,6 +66,7 @@ class LeaseDispatcher:
         self.registry = registry
         self.pinger = pinger
         self._custom_git = git_fn is not None
+        self.has_git = git_fn is None and is_git_repo(repo_root)
         self.repo_root = (
             main_worktree(repo_root) if (not self._custom_git and is_git_repo(repo_root)) else Path(repo_root)
         )
@@ -87,6 +90,8 @@ class LeaseDispatcher:
         self.state.setdefault("auto_jobs", {})
         self.state.setdefault("reassigned", {})
         self.state.setdefault("status_asked", {})
+        self.completion = CompletionTracker(self)
+        self._quotas = None
 
     def _default_git(self, *args, cwd=None):
         p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -187,6 +192,7 @@ class LeaseDispatcher:
             self.event("BASELINE %d task(s) recorded; no reassign on first start" % len(entries))
             self.refresh_board(now, entries=entries)
             return []
+        self._quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         if self._unsure_reason:
             self.event("UNSURE skip tick: %s" % self._unsure_reason)
             return []
@@ -259,7 +265,7 @@ class LeaseDispatcher:
             path.write_bytes(updated.encode("utf-8"))
             self._git_rc("add", str(path), cwd=cwd)
             self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), cwd=cwd)
-            if self._git_rc("push", cwd=cwd) != 0:
+            if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
                 return False, "push refused"
@@ -276,6 +282,14 @@ class LeaseDispatcher:
             agent_id, section,
             cwd=job_cwd, log=log, prompt=prompt, **extra,
         )
+        rule = self.registry.prompt("unattended")
+        if rule and prompt in argv:
+            argv[argv.index(prompt)] = "%s %s" % (prompt, rule)
+        if self.popen_fn is subprocess.Popen and argv:
+            exe = _resolve_exe(argv[0])
+            if not exe:
+                raise FileNotFoundError("%s is not on PATH or in ~/.local/bin" % argv[0])
+            argv = [exe] + argv[1:]
         kwargs = {
             "cwd": job_cwd,
             "stdin": subprocess.DEVNULL,
@@ -284,7 +298,11 @@ class LeaseDispatcher:
         }
         if os.name == "nt":
             kwargs["creationflags"] = NO_WINDOW
-        return self.popen_fn(argv, **kwargs)
+        if log in argv:                  # a wrapper tool writes the log itself
+            return self.popen_fn(argv, **kwargs)
+        with open(log, "wb") as out, open(log + ".err", "wb") as err:
+            kwargs.update(stdout=out, stderr=err)
+            return self.popen_fn(argv, **kwargs)
 
     def _can_reassign_live(self, task, owner_agent, now):
         """A live lease is only taken over when the owner AI is confirmed usage-limited and has not updated since."""
@@ -297,13 +315,40 @@ class LeaseDispatcher:
             return False
         return True
 
-    def _try_reassign(self, task, copy, owner_agent, now):
-        if self.pinger.is_available(owner_agent, now):
+    def _out_of_quota(self, task, agent, now):
+        """Quota read just now is under min_left and the task file has been still for stall_minutes."""
+        q = (self._quotas or {}).get(agent)
+        if not q or not q.is_low(self.registry.min_left_percent, now):
             return False
-        if task.live(now) and not self._can_reassign_live(task, owner_agent, now):
+        if not q.observed_at or now - q.observed_at > dt.timedelta(minutes=30):
+            return False
+        updated = L.parse_stamp(task.f.get("Updated", ""))
+        return bool(updated and now - updated >= dt.timedelta(minutes=self.completion.stall_minutes))
+
+    def _busy(self, name):
+        job = self.state["auto_jobs"].get(name)
+        if job and job.get("after"):
+            return True
+        return bool(job) and bool(job.get("waiting") or self.completion.procs.alive(job, self._procs.get(name)))
+
+    def owner_stopped(self, task, owner, quotas, now):
+        """Proof the owner cannot be writing: its limit was seen, or a fresh quota read is empty."""
+        held, self._quotas = self._quotas, quotas
+        try:
+            return self._can_reassign_live(task, owner, now) or self._out_of_quota(task, owner, now)
+        finally:
+            self._quotas = held
+
+    def _try_reassign(self, task, copy, owner_agent, now):
+        if self._busy(task.name):
+            return False             # the completion tracker owns this job
+        empty = self._out_of_quota(task, owner_agent, now)
+        if self.pinger.is_available(owner_agent, now) and not empty:
+            return False
+        if task.live(now) and not empty and not self._can_reassign_live(task, owner_agent, now):
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
-                      if self.pinger.is_available(c, now)]
+                      if self._is_ready(c, now, self._quotas)]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -327,7 +372,7 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(target, task.name, prompt, cwd=wt_path)
+        self._start_tracked(target, task, prompt, wt_path, now)
         self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
         return True
 
@@ -336,7 +381,7 @@ class LeaseDispatcher:
         if not rec:
             return False
         orig = rec["original_agent"]
-        if not self.pinger.is_available(orig, now):
+        if self._busy(task.name) or not self._is_ready(orig, now, self._quotas):
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
@@ -354,7 +399,7 @@ class LeaseDispatcher:
         prompt = self.registry.prompt(
             "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
-        self._launch(orig, task.name, prompt, cwd=wt_path)
+        self._start_tracked(orig, task, prompt, wt_path, now)
         self.event("RETURN %s: back to %s" % (task.name, orig))
         return True
 
@@ -427,7 +472,7 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            self._launch(target, task.name, prompt, section=section, cwd=wt_path)
+            self._start_tracked(target, task, prompt, wt_path, now, section=section)
             actions.append(("fresh_resume", task.name, target))
             self.event("FRESH_RESUME %s -> %s" % (task.name, target))
         return actions
@@ -449,7 +494,7 @@ class LeaseDispatcher:
             return False
         if quotas is not None:
             q = quotas.get(agent_id)
-            if q and q.is_low(self.registry.min_left_percent, now):
+            if q and q.is_low(max(self.registry.min_left_percent, self.completion.left_percent), now):
                 return False
         return True
 
@@ -485,86 +530,61 @@ class LeaseDispatcher:
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
-        proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
-                            tier_model=self.registry.tier_model(target, tier))
-        self._procs[task.name] = proc
-        jobs[task.name] = {"agent": target, "tier": tier, "at": _iso(now),
-                           "pid": getattr(proc, "pid", None), "log": log,
-                           "cwd": str(job_cwd), "branch": branch or task.branch}
+        try:
+            proc = self._launch(target, task.name, prompt, section=section, cwd=job_cwd, tier=tier,
+                                tier_model=self.registry.tier_model(target, tier))
+        except OSError as e:             # the lease must not stay on a job that never ran
+            self._requeue_task(path, target, "launch failed", now)
+            self.failover.record_outcome(target, task.name, 127, str(e), now, tier=tier)
+            self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, target, e))
+            return None
+        self._track(task, target, tier, proc, log, job_cwd, branch or task.branch, now, jobs)
         counts[target] = counts.get(target, 0) + 1
         return proc
 
+    def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs):
+        self._procs[task.name] = proc
+        job = {"task": task.name, "agent": agent, "tier": tier, "at": _iso(now),
+               "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
+        self.completion.start_record(job, now)
+        jobs[task.name] = job
+
+    def _start_tracked(self, agent, task, prompt, cwd, now, section="dispatch"):
+        """Launch a hand-over and keep owning it until the task is done."""
+        log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent, task.name)))
+        tier = self.task_tier(task)
+        try:
+            proc = self._launch(agent, task.name, prompt, section=section, cwd=cwd)
+        except OSError as e:
+            self.event("LAUNCH_FAILED %s -> %s: %s" % (task.name, agent, e))
+            return None
+        self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"])
+        return proc
+
     def running_jobs(self):
-        """{agent: count} of auto-dispatched jobs whose process is still alive."""
-        jobs = self.state.setdefault("auto_jobs", {})
+        """{agent: count} of dispatched jobs whose process is still alive."""
         counts = {}
-        for name, job in list(jobs.items()):
-            proc = self._procs.get(name)
-            alive = (proc.poll() is None) if (proc is not None and hasattr(proc, "poll")) else self.pid_alive_fn(job.get("pid"))
-            if alive:
+        for name, job in self.state.setdefault("auto_jobs", {}).items():
+            if self.completion.procs.alive(job, self._procs.get(name)):
                 counts[job["agent"]] = counts.get(job["agent"], 0) + 1
         return counts
 
     def check_auto_jobs(self, now=None, quotas=None):
-        """Inspect finished auto jobs: retry transient errors, failover on limit, pause after N failures."""
-        now = now or self.now()
-        jobs = self.state.setdefault("auto_jobs", {})
-        counts = self.running_jobs()
-        actions = []
-        for name, job in list(jobs.items()):
-            proc = self._procs.get(name)
-            rc = None
-            if proc is not None and hasattr(proc, "poll"):
-                rc = proc.poll()
-                alive = rc is None
-            else:
-                alive = self.pid_alive_fn(job.get("pid"))
-            if alive:
-                continue
-            jobs.pop(name, None)
-            self._procs.pop(name, None)
-            agent = job.get("agent", "")
-            tier = job.get("tier") or self.registry.default_tier
-            log_text = self._read_log_tail(job.get("log"))
-            if rc is None:
-                rc = job.get("rc")
-            res = self.failover.record_outcome(
-                agent, name, rc, log_text, now, tier=tier,
-                is_available_fn=lambda a, t: self._is_ready(a, t, quotas) and counts.get(a, 0) < self.registry.max_parallel(a),
-            )
-            if res["action"] == "done":
-                self.event("AUTO_DONE %s (%s)" % (name, agent))
-                continue
-            wt_path = Path(job["cwd"]) if job.get("cwd") else self.repo_root
-            path = wt_path / "handoff" / "tasks" / (name + ".md")
-            self._requeue_task(path, agent, res.get("reason") or res["kind"], now)
-            nxt = res.get("next_agent")
-            if res["action"] in ("retry", "failover") and nxt and path.is_file():
-                task = L.Task(name, path.read_text(encoding="utf-8"))
-                branch = job.get("branch") or task.branch
-                if not is_protected_branch(branch) and not self.is_done(task) and self._dispatch_task(
-                    path, task, nxt, tier, now, jobs, counts, cwd=wt_path, branch=branch
-                ):
-                    tag = "AUTO_RETRY" if res["action"] == "retry" else "AUTO_FAILOVER"
-                    self.event("%s %s: %s -> %s (%s)" % (tag, name, agent, nxt, res.get("reason", "")))
-                    actions.append((res["action"], name, nxt, tier))
-                    continue
-            self.event("AUTO_REQUEUE %s: %s (%s)" % (name, agent, res.get("reason", res["kind"])))
-            actions.append(("requeue", name, agent, tier))
-        return actions
+        """Follow every dispatched job until its task is done (limitwatch/completion.py)."""
+        return self.completion.check(now or self.now(), quotas)
 
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
             return []
         now = now or self.now()
+        quotas = self.quota_reader.read_all(now) if self.quota_reader else None
+        actions = self.check_auto_jobs(now, quotas=quotas)   # tracked jobs go on even when GitHub is unread
         entries = self.discover_tasks(now)
         if self._unsure_reason:
             self.event("UNSURE skip auto_dispatch: %s" % self._unsure_reason)
-            return []
+            return actions
         if not entries and not self.tasks_dir.exists():
-            return []
-        quotas = self.quota_reader.read_all(now) if self.quota_reader else None
-        actions = self.check_auto_jobs(now, quotas=quotas)
+            return actions
         counts = self.running_jobs()
         jobs = self.state["auto_jobs"]
         for _, task, copy in entries:

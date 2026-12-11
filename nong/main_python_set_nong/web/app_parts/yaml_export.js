@@ -15,6 +15,7 @@ function buildYaml(fromMs) {
     "# pose order: " + JOINT_NAMES.join(" ") + "  (joint deg, T = ms)",
     "name: " + name,
     "loop: " + ($("loopChk").checked ? "true" : "false"),
+    ...(typeof overAccel !== "undefined" && overAccel.allowed() ? ["allow_over_accel: true"] : []),
     "steps:",
   ];
   // The show speed belongs to the SEQUENCE, not to the editor: it is written
@@ -122,7 +123,7 @@ async function exportYaml(opts) {
     if (!opts.keepDraft) markSaved(sig, name, 0);
   } catch (e) {
     $("tlStat").textContent = "export failed — the hub is not answering, or "
-      + "refused the name. Nothing was written. " + Mice.Words.plain(e).says;
+      + "refused the name. Nothing was written. " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
   await refreshSeqs();

@@ -8,11 +8,11 @@
  * phone (the hub shows a QR for it) always heard "not running".
  *
  * A page now ASSEMBLES these instead of writing them again:
- *   Mice.Api      every call to the hub: timeout, JSON, words a person reads
- *   Mice.Status   one status line, five states, the technical part hidden
- *   Mice.TopBar   the same head on every page (auto-mounted, see below)
- *   Mice.Partner  an outside program: is it up, start it, open it
- *   Mice.Tabs     one section on screen at a time, picked from a side list
+ *   MICE.Api      every call to the hub: timeout, JSON, words a person reads
+ *   MICE.Status   one status line, five states, the technical part hidden
+ *   MICE.TopBar   the same head on every page (auto-mounted, see below)
+ *   MICE.Partner  an outside program: is it up, start it, open it
+ *   MICE.Tabs     one section on screen at a time, picked from a side list
  *
  * Served by the hub only (not compiled into a board's flash: the board site
  * has no room - mice_nong is near its OTA slot). How to build a page with
@@ -210,7 +210,7 @@
   // Kept here and not in mice.css: that file is compiled into every board, whose
   // flash is nearly full, and no board has a play screen.
   const VISITOR_LOOK = `
-    /* A visitor from the play screen (Mice.Visitor): a way back big enough for a TV, no staff controls. */
+    /* A visitor from the play screen (MICE.Visitor): a way back big enough for a TV, no staff controls. */
     .visitor .topbar-home{min-height:48px;padding:0 var(--sp-6);border-radius:var(--r-pill);font-size:17px;
                           font-weight:700;background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
     .visitor .staff,.staged .card,.staged .topbar .sub{display:none}
@@ -223,13 +223,19 @@
     .topbar-peek{display:none;min-height:32px;min-width:32px;padding:0;border-radius:var(--r-pill);opacity:.45}
     .topbar-peek:hover,.topbar-peek:focus{opacity:1}
     .visitor .topbar-peek{display:inline-flex;align-items:center;justify-content:center}
-    /* Another program under our head (Mice.Stage sets top). */
+    [data-guest-theme] body.visitor header.topbar{background:var(--bg);color:var(--txt)}
+    [data-guest-theme] .visitor .topbar-peek{background:var(--card);color:var(--txt);opacity:1}
+    /* Another program under our head (MICE.Stage sets top). */
     #mice-stage{position:fixed;left:0;width:100%;border:0;background:var(--bg)}
     #mice-stage-say{margin:12vh auto 0;max-width:34ch;text-align:center;font-size:clamp(18px,2.4vw,28px)}
     #mice-stage-say button{min-height:56px;padding:0 var(--sp-6);font-size:20px}
     .staged #mice-stage-say{display:none}
     body.staged{overflow:hidden;max-width:none;padding:var(--sp-2) var(--sp-4)}
     .staged .topbar{margin-bottom:0;padding-bottom:var(--sp-2)}
+    body.visitor[data-app-toolbar] header.topbar{background:var(--app-toolbar-bg,var(--bg));color:var(--app-toolbar-ink,var(--txt))}
+    body.visitor[data-app-toolbar] header.topbar{background-image:var(--app-toolbar-image,none);background-repeat:no-repeat;background-size:100% auto;background-position:center top}
+    body.visitor[data-app-toolbar] .topbar-home{background:var(--app-toolbar-accent,var(--acc));border-color:var(--app-toolbar-accent,var(--acc));color:var(--app-toolbar-on-accent,var(--on-acc));opacity:1}
+    body.visitor[data-app-toolbar] .topbar-peek{background:var(--app-toolbar-bg,var(--card));color:var(--app-toolbar-ink,var(--txt));border-color:currentColor;opacity:1}
   `;
 
   /* ------------------------------------------------------------ Visitor */
@@ -244,18 +250,24 @@
       return Visitor._on;
     }
     static _read() {
-      const key = "mice.visitor";
-      let kept = false;
-      try { kept = sessionStorage.getItem(key) === "1"; } catch (e) { /* private mode */ }
+      const key = "MICE.visitor";
+      const scope = path => {
+        const parts = path.split("/").filter(Boolean);
+        return (["app", "play"].includes(parts[0]) ? parts.slice(0, 2) : parts.slice(0, 1)).join("/");
+      };
+      const here = scope(location.pathname);
+      let kept = "";
+      try { kept = sessionStorage.getItem(key) || ""; } catch (e) { /* private mode */ }
       let on = new URLSearchParams(location.search || "").get("from") === "guest";
-      if (!on && kept) {
+      if (!on && here && kept === here) {
         const nav = (window.performance && performance.getEntriesByType &&
                      performance.getEntriesByType("navigation")[0]) || {};
         const staff = ["/", "/hub", "/admin"].includes(location.pathname);
-        const inside = (document.referrer || "").startsWith(location.origin + "/");
+        const ref = document.referrer ? new URL(document.referrer) : null;
+        const inside = ref && ref.origin === location.origin && scope(ref.pathname) === here;
         on = !staff && (inside || nav.type === "reload" || nav.type === "back_forward");
       }
-      try { on ? sessionStorage.setItem(key, "1") : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
+      try { on ? sessionStorage.setItem(key, here) : sessionStorage.removeItem(key); } catch (e) { /* as above */ }
       return on;
     }
   }
@@ -273,11 +285,101 @@
         f.allow = "camera *; microphone *; fullscreen *; autoplay *; clipboard-write *";
         document.body.appendChild(f);
         window.addEventListener("resize", Stage.fit);
+        const bar = document.querySelector("header.topbar");
+        if (bar && typeof ResizeObserver === "function") {
+          Stage._barObserver = new ResizeObserver(Stage.fit);
+          Stage._barObserver.observe(bar, {box: "border-box"});
+        }
       }
       f.title = title || "";
+      if (Visitor.on()) Stage.matchToolbar(f, url);
       f.src = url;
       document.body.classList.add("staged");
       Stage.fit();
+    }
+    static matchToolbar(frame, url) {
+      if (Stage._stopTheme) Stage._stopTheme();
+      const origin = new URL(url, location.href).origin;
+      const bar = document.querySelector("header.topbar");
+      if (!bar) return;
+      const names = ["bg", "ink", "accent", "on-accent"];
+      const apply = (colors, image) => {
+        names.forEach((name, index) => {
+          const value = colors[index];
+          if (typeof value === "string" && value.length < 48 &&
+              /^(#([0-9a-f]{3,8})|rgba?\([\d.,% /]+\))$/i.test(value) &&
+              value !== "rgba(0, 0, 0, 0)") {
+            bar.style.setProperty("--app-toolbar-" + name, value);
+          } else {
+            bar.style.removeProperty("--app-toolbar-" + name);
+          }
+        });
+        bar.style.removeProperty("--app-toolbar-image");
+        if (typeof image === "string" && image.length < 2048) {
+          try {
+            const background = new URL(image, origin);
+            if (background.origin === origin && /^https?:$/.test(background.protocol)) {
+              bar.style.setProperty("--app-toolbar-image", "url(" + JSON.stringify(background.href) + ")");
+            }
+          } catch (_) { /* an app can provide colors without an image */ }
+        }
+        document.body.dataset.appToolbar = "";
+      };
+      let observer;
+      const refresh = () => {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.body || doc.URL === "about:blank") return;
+        const read = (node) => doc.defaultView.getComputedStyle(node);
+        const surface = doc.querySelector("[data-event-theme], main") || doc.body;
+        const style = read(surface), body = read(doc.body), root = read(doc.documentElement);
+        const primary = doc.querySelector("main .primary, main .btn-primary, main [data-primary]");
+        const button = primary ? read(primary) : null;
+        const color = (keys, fallback) => keys.map(key => style.getPropertyValue(key).trim()).find(Boolean) || fallback;
+        const visible = (values) => values.find(value => value !== "rgba(0, 0, 0, 0)");
+        const image = [style, body, root].map(part => /^url\("([^"]+)"\)$/.exec(part.backgroundImage)).find(Boolean);
+        apply([
+          color(["--ev-background", "--bg"], visible([style.backgroundColor, body.backgroundColor, root.backgroundColor])),
+          color(["--ev-body", "--txt"], style.color),
+          color(["--ev-primary-bg", "--acc"], button && button.backgroundColor),
+          color(["--ev-primary-text", "--on-acc"], button && button.color),
+        ], image && image[1]);
+      };
+      const loaded = () => {
+        if (observer) observer.disconnect();
+        refresh();
+        const doc = frame.contentDocument;
+        if (doc && doc.documentElement) {
+          let pending = false;
+          observer = new MutationObserver(() => {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => {
+              pending = false;
+              if (frame.contentDocument === doc) refresh();
+            });
+          });
+          observer.observe(doc.documentElement, {
+            subtree: true, childList: true, attributes: true,
+            attributeFilter: ["class", "style", "data-theme", "data-season"],
+          });
+        }
+        frame.contentWindow.postMessage({type: "mice:toolbar-theme-request"}, origin);
+      };
+      const message = (event) => {
+        if (event.source !== frame.contentWindow || event.origin !== origin ||
+            !event.data || event.data.type !== "mice:toolbar-theme" || !Array.isArray(event.data.colors)) return;
+        apply(event.data.colors, event.data.image);
+      };
+      frame.addEventListener("load", loaded);
+      window.addEventListener("message", message);
+      Stage._stopTheme = () => {
+        frame.removeEventListener("load", loaded);
+        window.removeEventListener("message", message);
+        if (observer) observer.disconnect();
+        names.forEach(name => bar.style.removeProperty("--app-toolbar-" + name));
+        bar.style.removeProperty("--app-toolbar-image");
+        delete document.body.dataset.appToolbar;
+      };
     }
     // What a visitor reads while the program is not on the screen yet.
     static say(words, again) {
@@ -321,6 +423,15 @@
       const visitor = Visitor.on();
       if (visitor) {
         document.body.classList.add("visitor");
+        const applyGuestTheme = theme => {
+          if (["christmas", "night", "light"].includes(theme)) {
+            document.documentElement.dataset.guestTheme = theme;
+          }
+        };
+        applyGuestTheme(new URLSearchParams(location.search).get("guestTheme") || "night");
+        Api.get("/api/apps?view=guest").then(result => {
+          if (result.ok && result.data) applyGuestTheme(result.data.guestTheme);
+        });
         const look = document.createElement("style");
         look.textContent = VISITOR_LOOK;
         document.head.appendChild(look);
@@ -351,8 +462,8 @@
         lab.innerHTML = '<input type="checkbox" id="advOn"> Show technical details';
         end.appendChild(lab);
         const box = lab.firstChild;
-        box.checked = !!(window.miceAdv && window.miceAdv.on());
-        box.onchange = () => window.miceAdv && window.miceAdv.set(box.checked);
+        box.checked = !!(window.MICEAdv && window.MICEAdv.on());
+        box.onchange = () => window.MICEAdv && window.MICEAdv.set(box.checked);
       }
     }
     // The visitor's head is only the way back. The rest comes with the reveal key
@@ -395,7 +506,7 @@
   // All-Jao). The hub checks it and starts it - the browser never probes
   // 127.0.0.1 itself, which is the PHONE's own machine when the page was
   // opened from the hub's QR. One class, so the next program is an entry in
-  // partners.json and a page that says `new Mice.Partner("its-id", ...)`.
+  // partners.json and a page that says `new MICE.Partner("its-id", ...)`.
   class Partner {
     // opts: {status: Status, name, startPath, startWait}
     constructor(id, opts) {
@@ -431,13 +542,14 @@
 
     // Starts it through the hub when silent, waits until it answers.
     // Resolves to where it answered; rejects with [words, detail].
-    ensure() {
-      if (!this.starting) this.starting = this._start().finally(() => { this.starting = null; });
+    ensure(guest = false) {
+      if (!this.starting) this.starting = this._start(guest).finally(() => { this.starting = null; });
       return this.starting;
     }
-    async _start() {
+    async _start(guest) {
       const until = Date.now() + (this.opts.startWait || 120000);
-      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id);
+      const path = this.opts.startPath || "/api/partners/start?id=" + encodeURIComponent(this.id) +
+                   (guest ? "&view=guest" : "");
       for (;;) {
         const a = await Api.post(path);
         const got = a.data || {};
@@ -473,7 +585,7 @@
                                "&to=" + encodeURIComponent(which || "open"));
       const got = a.data || {};
       if (a.ok && got.open) { this.home = got.home || ""; return got.open; }
-      if (got.only_here && got.screen && (!which || which === "open")) return here(got.screen);
+      if (got.only_here && got.screen && (!which || which === "open" || which === "guest")) return here(got.screen);
       if (got.only_here)
         throw [this.name + " opens on the PC that has its camera. Use that PC's screen."];
       throw [a.says || this.name + " could not be opened.", a.tech];
@@ -523,19 +635,43 @@
       if (where) where.textContent = "booth " + p.url("open") + " · admin " + p.url("admin") +
                                      " · folder " + (links.folder || "");
       if (Visitor.on()) return this.visit();
+      if (new URLSearchParams(location.search).get("enter") === "admin") {
+        p.status.loading("Opening admin…");
+        try {
+          // A hidden card can still have a running booth and a bookmarked Admin URL.
+          const where = await p.running() ? p.url("open") : await p.ensure();
+          location.replace(await p.door("admin", where));
+        } catch (err) {
+          const [words, detail] = Array.isArray(err) ? err : ["Admin could not be opened.", String(err)];
+          p.status.error(words, detail);
+        }
+        return;
+      }
       await p.check();
     }
     async visit() {
       const p = this.partner;
       Stage.say("Getting it ready. This can take a minute the first time.");
       try {
-        const url = await p.door("open", await p.ensure());
+        const url = await p.door("guest", await p.ensure(true));
         // Their cookie belongs to 127.0.0.1: a page on this PC opened by any
         // other name cannot hold their screen, so it moves there first.
         if (p.home && p.home !== location.origin)
           return location.replace(p.home + location.pathname + "?from=guest");
-        p.status.ready(p.name + " is running.", url);
-        Stage.show(url, p.name);
+        // The NUC's own Guest screen uses the booth's TV listener too. It renews the
+        // Guest credentials at entry, including when the browser has lost its device key.
+        const localScreen = p.home === location.origin && p.links.screen;
+        const destination = localScreen || url;
+        const screen = new URL(destination, location.href);
+        if (!p.home && screen.pathname === "/tv" && screen.hostname !== location.hostname) {
+          // A TV listener uses the Hub's IPv4 address. Keep the iframe same-site
+          // so its browser can save the guest session even when entry used mDNS.
+          const hub = new URL(location.href);
+          hub.hostname = screen.hostname;
+          return location.replace(hub.href);
+        }
+        p.status.ready(p.name + " is running.", destination);
+        Stage.show(destination, p.name);
       } catch (err) {
         const [words, detail] = Array.isArray(err) ? err : [p.name + " could not be started.", String(err)];
         p.status.error(words, detail);
@@ -550,7 +686,7 @@
   // 2026-10-23 ("ทำ tab ... ให้ใช้งานง่ายแบบตัวของ facereg") so a setting is
   // a click away instead of a long scroll. Markup:
   //   <div class="tabbed"><nav id="tabs"></nav><div> cards with data-tab="id" </div></div>
-  //   new Mice.Tabs("tabs", [{id, label, icon?, load?}], {onShow?, hash?, attr?})
+  //   new MICE.Tabs("tabs", [{id, label, icon?, load?}], {onShow?, hash?, attr?})
   // The open tab is kept in the address (#id) so a reload or a shared link
   // lands on it; `load` runs each time its tab opens (fresh data, no polling).
   class Tabs {
@@ -632,9 +768,9 @@
     init() {}
   }
 
-  window.Mice = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
-  if (window.miceTheme) window.Mice.theme = window.miceTheme;
-  if (window.MiceThemeManager) window.Mice.ThemeManager = window.MiceThemeManager;
+  window.MICE = {Api, Words, fail: Words.fail, Status, Visitor, Stage, TopBar, Partner, PartnerPage, Tabs, App, here};
+  if (window.MICETheme) window.MICE.theme = window.MICETheme;
+  if (window.MICEThemeManager) window.MICE.ThemeManager = window.MICEThemeManager;
 
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", TopBar.mountAll);
@@ -669,3 +805,6 @@
     }
   } catch (e) { /* the pictures simply stay */ }
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICE && !window.Mice) window.Mice = window.MICE;

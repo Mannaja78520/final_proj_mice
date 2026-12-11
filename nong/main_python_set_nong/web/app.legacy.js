@@ -488,7 +488,7 @@ async function shipRigDefault() {
       notice($("limStat").textContent);
     }
   } catch (e) {
-    notice(Mice.fail($("limStat"), "could not save", e));
+    notice(MICE.fail($("limStat"), "could not save", e));
   }
 }
 function loadRigDefault() {
@@ -561,7 +561,7 @@ function importSettingsFile(input) {
     try {
       applySettings(JSON.parse(rd.result), f.name);
     } catch (e) {
-      setSettingsStat("could not import: " + Mice.Words.plain(e).says);
+      setSettingsStat("could not import: " + MICE.Words.plain(e).says);
     }
     input.value = "";
   };
@@ -575,7 +575,7 @@ async function shareSettings() {
     }).then((r2) => r2.json());
     setSettingsStat(r.ok ? "shared from this PC ✓ — on the other PC open Studio, press Find PCs, and Get" : "could not share: " + (r.error || "unknown"));
   } catch (e) {
-    setSettingsStat("could not share: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not share: " + MICE.Words.plain(e).says);
   }
 }
 async function findHubs() {
@@ -597,7 +597,7 @@ async function findHubs() {
     setSettingsStat(hubs.length ? hubs.length + " PC(s) have shared settings — pick one and press Get" : "no other PC on this network has shared settings yet. On that PC, open Studio and press Share.");
   } catch (e) {
     sel.innerHTML = "<option value=''>search failed</option>";
-    setSettingsStat("could not search: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not search: " + MICE.Words.plain(e).says);
   }
 }
 async function getSettingsFrom() {
@@ -614,7 +614,7 @@ async function getSettingsFrom() {
     }
     applySettings(b, host);
   } catch (e) {
-    setSettingsStat("could not get it: " + Mice.Words.plain(e).says);
+    setSettingsStat("could not get it: " + MICE.Words.plain(e).says);
   }
 }
 function jdir(i) {
@@ -683,7 +683,7 @@ let boardSafeDpsMax = 0;
 let boardSafePeer = 0;
 let boardSafeIdentity = "";
 const viewport = $("viewport");
-const displayPolicy = window.MiceResources;
+const displayPolicy = window.MICEResources;
 function makeRenderer() {
   try {
     return new THREE.WebGLRenderer({ antialias: displayPolicy ? displayPolicy.display().antialias : true });
@@ -2410,7 +2410,7 @@ async function rigCadShare(cad) {
     if (!r.ok) throw new Error(r.error || "no answer");
     return true;
   } catch (e) {
-    rigCadLast += " Kept on this browser only: the hub did not take it (" + Mice.Words.plain(e).says + ").";
+    rigCadLast += " Kept on this browser only: the hub did not take it (" + MICE.Words.plain(e).says + ").";
     renderRigCadUI();
     return false;
   }
@@ -3625,7 +3625,7 @@ async function checkedPose(goal, ms, epoch, goalRevision, target) {
         await safeDeviceCmd(device, "STOP");
       } catch (_) {
       }
-      safeMotionNote("Movement stopped: " + Mice.Words.plain(e).says, true);
+      safeMotionNote("Movement stopped: " + MICE.Words.plain(e).says, true);
       return false;
     }
   });
@@ -3952,7 +3952,7 @@ async function homeFromPose() {
     const r = await rawCmd("NEUTRAL " + RIG.home.map(fmtA).join(" "));
     $("robotStat").textContent = /^ERR/i.test(r || "") ? "the robot did not take the home pose: " + r : "robot home = " + shown + " — the robot will start here from now on. Press Home to move there.";
   } catch (e) {
-    $("robotStat").textContent = "home saved here, but it did not reach the robot: " + Mice.Words.plain(e).says;
+    $("robotStat").textContent = "home saved here, but it did not reach the robot: " + MICE.Words.plain(e).says;
   }
 }
 function mirrorFB() {
@@ -4764,7 +4764,8 @@ const motionSmooth = {
       s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7;
       for (const v of k.pose) s = (s * 1.000001 + v) % 1e12;
     }
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + JSON.stringify(SMOOTH);
+    const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -4776,10 +4777,11 @@ const motionSmooth = {
       this.memo = /* @__PURE__ */ new Map();
       this.memoSig = world;
     }
+    const acc = typeof overAccel !== "undefined" ? Array.from({ length: NJ }, (_, j) => overAccel.smoothAccel(j)) : RIG.servoAccel;
     const sm = new MotionSmooth({
       cfg: { ...SMOOTH, checkDeg: SAFE.checkDeg },
       maxDps: Array.from({ length: NJ }, (_, j) => jointMaxDps(j)),
-      acc: RIG.servoAccel,
+      acc,
       cap: planPace(K) === "music" ? musicPace.cap(K) : SAFE_DPS,
       touches: (p) => !!collisionAt(p),
       memo: this.memo,
@@ -4792,6 +4794,179 @@ const motionSmooth = {
     return V;
   }
 };
+class OverAccelPolicy {
+  constructor() {
+    this.enabled = false;
+  }
+  allowed() {
+    return !!this.enabled;
+  }
+  set(on, opts = {}) {
+    const next = !!on;
+    const changed = next !== this.enabled;
+    this.enabled = next;
+    if (typeof motionSmooth !== "undefined" && changed) motionSmooth.forget();
+    this.render();
+    if (!opts.silent && changed && typeof saveDraft === "function") saveDraft();
+  }
+  // Soft limit: configured/assumed rig acceleration (deg/s^2).
+  softAccel(j) {
+    return +(RIG.servoAccel && RIG.servoAccel[j]) || 3e3;
+  }
+  // Hard speed limit: servo real speed spec (deg/s, from servos.json / RIG.servoMaxDps).
+  hardSpeed(j) {
+    if (typeof jointMaxDps === "function") return jointMaxDps(j);
+    return +(RIG.servoMaxDps && RIG.servoMaxDps[j]) || 400;
+  }
+  // Hard acceleration limit: real servo spec (deg/s^2), or null if unknown.
+  // Never invent a spec value when none is measured or published.
+  hardAccel(j) {
+    const a = RIG.servoHardAccel && +RIG.servoHardAccel[j];
+    return Number.isFinite(a) && a > 0 ? a : null;
+  }
+  // Limit used by MotionSmooth / VideoMotionSmoother for this motion.
+  smoothAccel(j) {
+    if (!this.allowed()) return this.softAccel(j);
+    const hard = this.hardAccel(j);
+    return hard != null ? hard : Infinity;
+  }
+  // Exact analytic peak |speed| (deg/s) and |accel| (deg/s^2) on one move.
+  static movePeak(a, b, va, vb, T) {
+    if (!(T > 0)) return { speed: 0, accel: 0 };
+    if (va === 0 && vb === 0) {
+      const d = Math.abs(b - a);
+      return { speed: d * Math.PI / (2 * T), accel: d * Math.PI * Math.PI / (2 * T * T) };
+    }
+    const h = 2 * (a - b) + T * (va + vb);
+    const k = 3 * (b - a) - T * (2 * va + vb);
+    const l = T * va;
+    let speed = Math.max(Math.abs(va), Math.abs(vb));
+    if (Math.abs(h) > 1e-12) {
+      const u = -k / (3 * h);
+      if (u > 0 && u < 1) speed = Math.max(speed, Math.abs((3 * h * u * u + 2 * k * u + l) / T));
+    }
+    const accel = Math.max(Math.abs(2 * k), Math.abs(6 * h + 2 * k)) / (T * T);
+    return { speed, accel };
+  }
+  analyze(K, V, allowOverride) {
+    const list = K || (typeof playKeys === "function" ? playKeys() : []);
+    const allowed = allowOverride == null ? this.allowed() : !!allowOverride;
+    const vias = V !== void 0 ? V : typeof motionSmooth !== "undefined" ? motionSmooth.of(list) : null;
+    let maxSpeedRatio = 0, maxSoftAccelRatio = 0, maxHardAccelRatio = null;
+    const hardSpeedOver = [], softAccelOver = [], hardAccelOver = [];
+    let hardAccelUnknown = false;
+    for (let i = 1; i < list.length; i++) {
+      const T = (+list[i].t || 0) / 1e3;
+      if (!(T > 0)) continue;
+      const prev = list[i - 1].pose, cur = list[i].pose;
+      for (let j = 0; j < cur.length; j++) {
+        const va = vias && vias[i - 1] ? +vias[i - 1][j] || 0 : 0;
+        const vb = vias && vias[i] ? +vias[i][j] || 0 : 0;
+        const { speed, accel } = OverAccelPolicy.movePeak(prev[j], cur[j], va, vb, T);
+        const hs = this.hardSpeed(j), sa = this.softAccel(j), ha = this.hardAccel(j);
+        const sr = hs > 0 ? speed / hs : 0;
+        const sar = sa > 0 ? accel / sa : 0;
+        if (sr > maxSpeedRatio) maxSpeedRatio = sr;
+        if (sar > maxSoftAccelRatio) maxSoftAccelRatio = sar;
+        if (sr > 1 + 1e-6) hardSpeedOver.push({ move: i, joint: j, speed, limit: hs, ratio: sr });
+        if (sar > 1 + 1e-6) {
+          softAccelOver.push({ move: i, joint: j, accel, limit: sa, ratio: sar });
+          if (ha == null) hardAccelUnknown = true;
+        }
+        if (ha != null) {
+          const har = accel / ha;
+          if (maxHardAccelRatio == null || har > maxHardAccelRatio) maxHardAccelRatio = har;
+          if (har > 1 + 1e-6) hardAccelOver.push({ move: i, joint: j, accel, limit: ha, ratio: har });
+        }
+      }
+    }
+    return {
+      allowed,
+      maxSpeedRatio,
+      maxSoftAccelRatio,
+      maxHardAccelRatio,
+      hardSpeedOver,
+      softAccelOver,
+      hardAccelOver,
+      hardAccelUnknown
+    };
+  }
+  checkSimulation(K, V, allowOverride) {
+    const report = this.analyze(K, V, allowOverride);
+    if (report.hardSpeedOver.length) return { ok: false, reason: "hard_speed", report };
+    if (report.hardAccelOver.length) return { ok: false, reason: "hard_accel", report };
+    if (report.softAccelOver.length && !report.allowed) return { ok: false, reason: "soft_accel", report };
+    return { ok: true, reason: report.softAccelOver.length ? "allowed_soft_over" : "within_limits", report };
+  }
+  confirmForRobot(action, K, V, allowOverride) {
+    const r = this.analyze(K, V, allowOverride);
+    const pct = (x) => Math.round(x * 100) + "%";
+    const say = (msg) => {
+      if (typeof $ === "function" && $("tlStat")) $("tlStat").textContent = msg;
+      if (typeof notice === "function") notice(msg);
+    };
+    if (r.softAccelOver.length && !r.allowed) {
+      say("Not sent: speed-up reaches " + pct(r.maxSoftAccelRatio) + " of the rig limit (" + r.softAccelOver.length + ' move(s)). Tick "Allow faster speed-up than rig limit" if this motion should follow the video.');
+      return false;
+    }
+    if (r.allowed) {
+      if (r.hardSpeedOver.length) {
+        const ok = typeof confirm === "function" && confirm(
+          "This motion exceeds the servo speed spec (" + pct(r.maxSpeedRatio) + ").\nNote: servo acceleration is not measured.\n\nAre you physically present with the robot and sure you want to " + action + "?\nOK — I am present, continue\nCancel — keep the robot still"
+        );
+        if (!ok) say("Cancelled: servo speed spec exceeded (" + pct(r.maxSpeedRatio) + ").");
+        return !!ok;
+      }
+      return true;
+    }
+    if (r.hardSpeedOver.length || r.hardAccelOver.length) {
+      const parts = [];
+      if (r.hardSpeedOver.length) parts.push("servo speed spec (" + pct(r.maxSpeedRatio) + ")");
+      if (r.hardAccelOver.length) parts.push("servo speed-up spec (" + pct(r.maxHardAccelRatio) + ")");
+      const ok = typeof confirm === "function" && confirm(
+        "This motion exceeds the servo's hard limit: " + parts.join(" and ") + ".\n\nAre you physically present with the robot and sure you want to " + action + "?\nOK — I am present, continue\nCancel — keep the robot still"
+      );
+      if (!ok) say("Cancelled: servo hard limit exceeded (" + parts.join(", ") + ").");
+      return !!ok;
+    }
+    return true;
+  }
+  confirmRawYaml(action, text) {
+    if (typeof parseSeqYaml !== "function") return true;
+    const p = parseSeqYaml(text);
+    if (!p.keys || p.keys.length < 2) return true;
+    const prev = this.enabled;
+    this.enabled = !!p.allowOverAccel;
+    try {
+      const V = typeof motionSmooth !== "undefined" ? motionSmooth.of(p.keys) : null;
+      return this.confirmForRobot(action, p.keys, V, !!p.allowOverAccel);
+    } finally {
+      this.enabled = prev;
+    }
+  }
+  render() {
+    if (typeof $ !== "function") return;
+    if ($("allowOverAccel")) $("allowOverAccel").checked = this.enabled;
+    if ($("vidAllowOverAccel")) $("vidAllowOverAccel").checked = this.enabled;
+    const st = $("overAccelStat");
+    if (!st) return;
+    const K = typeof playKeys === "function" ? playKeys() : [];
+    if (K.length < 2) {
+      st.textContent = this.enabled ? "Faster speed-up allowed for this motion (above the rig's soft limit). Servo acceleration is not measured; a real robot asks to confirm only when speed exceeds the servo spec." : "Using the rig's soft speed-up limit (servo acceleration is not measured).";
+      return;
+    }
+    const r = this.analyze(K);
+    const pct = Math.round(r.maxSoftAccelRatio * 100);
+    if (r.hardSpeedOver.length) {
+      st.textContent = `Peak speed reaches ${Math.round(r.maxSpeedRatio * 100)}% of the servo speed spec — real robot play requires confirmation (servo acceleration is not measured).`;
+    } else if (r.softAccelOver.length) {
+      st.textContent = this.enabled ? `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — allowed (speed within servo spec; servo acceleration is not measured).` : `Peak speed-up ${pct}% of rig soft limit (${r.softAccelOver.length} move(s)) — tick to allow following the video (servo acceleration is not measured).`;
+    } else {
+      st.textContent = this.enabled ? `Allowed for this motion (peak speed-up ${pct}% of rig soft limit; servo acceleration is not measured).` : "";
+    }
+  }
+}
+const overAccel = new OverAccelPolicy();
 function addKey() {
   clearBadMarks();
   const k = { pose: [...pose], t: 1e3, hold: 0 };
@@ -5180,6 +5355,7 @@ function renderTimeline() {
   });
   $("tlTime").textContent = (playT / 1e3).toFixed(1) + "s / " + (totalMs() / 1e3).toFixed(1) + "s";
   musicPace.render();
+  if (typeof overAccel !== "undefined") overAccel.render();
   if ($("servoStat")) $("servoStat").textContent = servoLag.summary();
   renderTimeBar();
 }
@@ -5575,6 +5751,9 @@ async function togglePlay(opts = {}) {
         if (st) st.textContent = "playing the PREVIEW only — the robot is not being driven, because this movement crashes";
       }
     }
+    if (!previewOnly && (liveLinked() || hubDriven()) && typeof overAccel !== "undefined" && !overAccel.confirmForRobot("PLAY it on the robot")) {
+      previewOnly = true;
+    }
   }
   playing = !playing;
   $("playBtn").textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -5668,7 +5847,7 @@ async function hubPlay(fromMs) {
       $("robotStat").textContent = "the HUB is playing this — it keeps going with this page closed or hidden. Pause or Stop here ends it.";
       return true;
     } catch (e) {
-      $("robotStat").textContent = "The hub could not start the show, so the robot did not move. Check the hub is still running, then press Play again. " + Mice.Words.plain(e).says;
+      $("robotStat").textContent = "The hub could not start the show, so the robot did not move. Check the hub is still running, then press Play again. " + MICE.Words.plain(e).says;
       notice($("robotStat").textContent);
       playing = false;
       $("playBtn").textContent = "▶ Play";
@@ -5768,6 +5947,7 @@ function buildYaml(fromMs) {
     "# pose order: " + JOINT_NAMES.join(" ") + "  (joint deg, T = ms)",
     "name: " + name,
     "loop: " + ($("loopChk").checked ? "true" : "false"),
+    ...typeof overAccel !== "undefined" && overAccel.allowed() ? ["allow_over_accel: true"] : [],
     "steps:"
   ];
   const seqDps = Math.round(speedDps());
@@ -5829,7 +6009,7 @@ async function exportYaml(opts) {
     ok = true;
     if (!opts.keepDraft) markSaved(sig, name, 0);
   } catch (e) {
-    $("tlStat").textContent = "export failed — the hub is not answering, or refused the name. Nothing was written. " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "export failed — the hub is not answering, or refused the name. Nothing was written. " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
   await refreshSeqs();
@@ -6382,7 +6562,7 @@ async function sendOffset(i, deg) {
     const r = await rawCmd("OFFSET " + (i + 1) + " " + clamped);
     if (st) st.textContent = /^ERR/i.test(r || "") ? "the robot refused it: " + r : JOINT_LABELS[i] + " is now corrected by " + clamped + "°";
   } catch (e) {
-    if (st) st.textContent = "saved here, but it did not reach the robot: " + Mice.Words.plain(e).says;
+    if (st) st.textContent = "saved here, but it did not reach the robot: " + MICE.Words.plain(e).says;
   }
 }
 async function pullOffsets() {
@@ -6400,7 +6580,7 @@ async function pullOffsets() {
     renderOffsets();
     if (st) st.textContent = "read the offsets the robot is using ✓";
   } catch (e) {
-    if (st) Mice.fail(st, "read failed", e);
+    if (st) MICE.fail(st, "read failed", e);
     notice($("trimStat").textContent);
   }
 }
@@ -6417,7 +6597,7 @@ async function clearOffsets() {
     await rawCmd("OFFSET ALL 0");
     if (st) st.textContent = "every joint's offset cleared, here and on the robot ✓";
   } catch (e) {
-    if (st) Mice.fail(st, "cleared here, but the robot was not told", e);
+    if (st) MICE.fail(st, "cleared here, but the robot was not told", e);
   }
 }
 function resetRig() {
@@ -6507,7 +6687,7 @@ async function pushLimits() {
     }
     $("limStat").textContent = `sent ${sent} command${sent > 1 ? "s" : ""} for ${jobs.length} joint${jobs.length > 1 ? "s" : ""} (limits, gear, pulse, travel, frame rate, start angle, offset)` + (useBatch ? "" : " — this board is older than JCFG, so each setting went separately") + (have ? "" : " — could not read the robot first, so everything was sent") + " ✓";
   } catch (e) {
-    notice(Mice.fail($("limStat"), "send failed", e));
+    notice(MICE.fail($("limStat"), "send failed", e));
   }
 }
 async function pullLimits() {
@@ -6540,7 +6720,7 @@ async function pullLimits() {
     renderSliders();
     $("limStat").textContent = "read limits, gear, start angles and offsets from the robot ✓";
   } catch (e) {
-    notice(Mice.fail($("limStat"), "read failed", e));
+    notice(MICE.fail($("limStat"), "read failed", e));
   }
 }
 function blankShow() {
@@ -6894,7 +7074,7 @@ async function showOnTimeline(quiet, onlyIfSafe) {
     $("showStat").textContent = `${showOnBar} is on the time bar: ${marks.length} sequence pass(es), ${keys.length} keyframes, ${secs}s. Saving a SEQUENCE from here would save the whole show as one file.`;
     return true;
   } catch (e) {
-    Mice.fail($("showStat"), "could not draw the show", e);
+    MICE.fail($("showStat"), "could not draw the show", e);
     notice($("showStat").textContent);
     return false;
   }
@@ -6916,7 +7096,7 @@ async function saveShow() {
     $("showStat").textContent = (j.replaced ? "saved over " : "saved ") + s.name + ".";
     refreshShows();
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not saved", e));
+    notice(MICE.fail($("showStat"), "not saved", e));
   }
 }
 async function deleteShow() {
@@ -6932,7 +7112,7 @@ async function deleteShow() {
     refreshShows();
     $("showStat").textContent = n + " deleted (kept in shows/.deleted).";
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not deleted", e));
+    notice(MICE.fail($("showStat"), "not deleted", e));
   }
 }
 async function playShow() {
@@ -6954,7 +7134,7 @@ async function playShow() {
       const j = await showPost("/api/show/yaml", { show: s, limits: showLimits() });
       kept = await keepLastRun(j.yaml, j.file);
     } catch (e) {
-      kept = "the copy as " + LAST_RUN_FILE + " was not kept: " + Mice.Words.plain(e).says;
+      kept = "the copy as " + LAST_RUN_FILE + " was not kept: " + MICE.Words.plain(e).says;
     }
   }
   try {
@@ -6962,7 +7142,7 @@ async function playShow() {
     $("showStat").textContent = "the hub is running " + (s.name || "this show") + " — it keeps going with this page closed. ⏹ Stop ends it." + (kept ? " Note: " + kept : keepRunOn() && haveRobot() ? " A copy is on the robot as " + LAST_RUN_FILE + ", to play from its own page." : "");
     if (kept) notice(kept);
   } catch (e) {
-    notice(Mice.fail($("showStat"), "did not start", e));
+    notice(MICE.fail($("showStat"), "did not start", e));
   }
 }
 async function sendShowToRobot() {
@@ -6983,7 +7163,7 @@ async function sendShowToRobot() {
     $("showStat").textContent = j.file + " is saved on the robot. The robot can play it by itself now: pick it in the robot's list (Sequence tab, or the robot's own page).";
     refreshSd();
   } catch (e) {
-    notice(Mice.fail($("showStat"), "not sent", e));
+    notice(MICE.fail($("showStat"), "not sent", e));
   }
 }
 async function stopShow() {
@@ -7101,7 +7281,7 @@ async function uploadMusicFile(k, f, pick) {
     else setKeyCue(k, "play", name);
     musicNote = name + " is on the robot's card — press ▶ to hear it" + renamed;
   } catch (e) {
-    musicNote = "the track did not reach the robot: " + Mice.Words.plain(e).says;
+    musicNote = "the track did not reach the robot: " + MICE.Words.plain(e).says;
     if (pick) pick("", musicNote);
   }
   renderTimeline();
@@ -7218,7 +7398,7 @@ function musicRow(k, i) {
       if (v !== "") await rawCmd("VOL " + v);
       musicNote = await rawCmd("PLAY " + cur);
     } catch (e) {
-      musicNote = "the robot did not take it: " + Mice.Words.plain(e).says;
+      musicNote = "the robot did not take it: " + MICE.Words.plain(e).says;
     }
     renderTimeline();
   };
@@ -7232,7 +7412,7 @@ function musicRow(k, i) {
     try {
       musicNote = await rawCmd("PLAY STOP");
     } catch (e) {
-      musicNote = Mice.Words.plain(e).says;
+      musicNote = MICE.Words.plain(e).says;
     }
     renderTimeline();
   };
@@ -7253,7 +7433,7 @@ function musicRow(k, i) {
   return row;
 }
 function parseSeqYaml(text) {
-  const out = { name: "", loop: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
+  const out = { name: "", loop: false, allowOverAccel: false, next: "", speed: 0, keys: [], skipped: 0, cues: 0 };
   let curSpeed = 0;
   let pend = [];
   let pendName = "";
@@ -7268,6 +7448,7 @@ function parseSeqYaml(text) {
     if (m = line.match(/^name:\s*(.+)$/)) out.name = m[1].trim();
     else if (m = line.match(/^next:\s*(.+)$/)) out.next = m[1].trim();
     else if (m = line.match(/^loop:\s*(true|false)/)) out.loop = m[1] === "true";
+    else if (m = line.match(/^allow_over_accel:\s*(true|false)/)) out.allowOverAccel = m[1] === "true";
     else if (m = line.match(/^\s*-\s*pose:\s*"?([\d.\s]+?)(?:\s+T\s+(\d+))?"?\s*$/)) {
       const nums = m[1].trim().split(/\s+/).map(Number);
       if ((nums.length === ARMJ || nums.length === NJ) && nums.every((n) => !isNaN(n))) {
@@ -7313,6 +7494,7 @@ function loadParsedSeq(p, sourceLabel) {
     if (!keys[i].t) keys[i].t = i ? autoTime(keys[i - 1].pose, keys[i].pose, keyDps(i)) : 1e3;
   clampKeyTimes();
   $("loopChk").checked = p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("seqNext").value = p.next || "";
   if (p.name) $("projName").value = p.name;
   selKey = 0;
@@ -7341,7 +7523,7 @@ async function editSdSeq(fname) {
     const text = await sdDownload(fname);
     loadParsedSeq(parseSeqYaml(text), "robot SD " + fname);
   } catch (e) {
-    $("tlStat").textContent = "cannot read " + fname + ": " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "cannot read " + fname + ": " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7352,7 +7534,7 @@ async function playSavedSeq(sourceLabel, getText) {
   try {
     text = await getText();
   } catch (e) {
-    stat.textContent = "cannot read " + sourceLabel + ": " + Mice.Words.plain(e).says;
+    stat.textContent = "cannot read " + sourceLabel + ": " + MICE.Words.plain(e).says;
     notice(stat.textContent);
     return;
   }
@@ -7397,12 +7579,14 @@ async function putLocalSeqOnRobot() {
   try {
     const r = await fetch("/api/loadseq?name=" + encodeURIComponent(f));
     if (!r.ok) throw new Error("cannot read sequences/" + f + " (the hub answered " + r.status + ")");
+    const yamlText = await r.text();
+    if (typeof overAccel !== "undefined" && !overAccel.confirmRawYaml("UPLOAD it", yamlText)) return;
     $("tlStat").textContent = "saving " + f + " on the robot…";
-    await sdUpload(f, await r.text());
+    await sdUpload(f, yamlText);
     $("tlStat").textContent = f + " is saved on the robot. It can play it by itself now, from the robot's list here or on its own page.";
     refreshSd();
   } catch (e) {
-    $("tlStat").textContent = f + " was not saved on the robot: " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = f + " was not saved on the robot: " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7425,7 +7609,7 @@ async function deleteLocalSeq() {
     await refreshSeqs();
     seqsChanged();
   } catch (e) {
-    $("tlStat").textContent = "could not delete " + f + ": " + Mice.Words.plain(e).says;
+    $("tlStat").textContent = "could not delete " + f + ": " + MICE.Words.plain(e).says;
     notice($("tlStat").textContent);
   }
 }
@@ -7859,6 +8043,7 @@ function projectSnapshot() {
     safeDps: SAFE_DPS,
     musicDps: SEQ_MUSIC_DPS,
     // speed limit with music, this sequence only (A48-23)
+    allowOverAccel: typeof overAccel !== "undefined" ? overAccel.allowed() : false,
     meshes: meshCfg,
     addons,
     robotIp: $("robotIp").value,
@@ -7878,7 +8063,7 @@ async function saveProject(opts) {
   const name = ($("projName").value || "project").trim();
   const sig = workSig();
   const project = projectSnapshot();
-  const a = await Mice.Api.post("/api/save", { name, project });
+  const a = await MICE.Api.post("/api/save", { name, project });
   if (!a.ok) {
     $("tlStat").textContent = a.status ? "could not save: " + String(a.says).replace(/[.\s]+$/, "") + ". Your work is still here." : "could not save — the hub is not answering. Your work is still here, and is kept in this browser.";
     notice($("tlStat").textContent);
@@ -7894,7 +8079,7 @@ let projectLoadGeneration = 0;
 async function loadProject(file) {
   if (!file) return;
   const generation = ++projectLoadGeneration;
-  const a = await Mice.Api.get("/api/load?name=" + encodeURIComponent(file));
+  const a = await MICE.Api.get("/api/load?name=" + encodeURIComponent(file));
   if (generation !== projectLoadGeneration) return;
   if (!a.ok) {
     $("tlStat").textContent = "could not load " + file + " — " + String(a.says).replace(/[.\s]+$/, "") + ". Nothing on screen was changed.";
@@ -7978,6 +8163,7 @@ async function applyProjectData(p, file, opts = {}) {
   }
   clampKeyTimes();
   $("loopChk").checked = !!p.loop;
+  if (typeof overAccel !== "undefined") overAccel.set(!!p.allowOverAccel, { silent: true });
   $("robotIp").value = p.robotIp || "";
   const pname = file.replace(/\.json$/, "");
   const oldSeq = (p.seqName || "").trim();
@@ -8017,7 +8203,7 @@ let savedSig = null;
 let savedName = "";
 let loadedSkipped = 0;
 function workSig() {
-  return keysSignature() + "|" + ($("loopChk") && $("loopChk").checked ? 1 : 0) + "|" + ($("seqNext") && $("seqNext").value || "").trim() + "|" + (typeof sequenceAudio !== "undefined" ? sequenceAudio.signature() : "");
+  return keysSignature() + "|" + ($("loopChk") && $("loopChk").checked ? 1 : 0) + "|" + (typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0) + "|" + ($("seqNext") && $("seqNext").value || "").trim() + "|" + (typeof sequenceAudio !== "undefined" ? sequenceAudio.signature() : "");
 }
 function markClean(sig, name) {
   savedSig = sig;
@@ -8066,7 +8252,7 @@ function setWorkName(v) {
   if ($("projName")) $("projName").value = n;
 }
 async function savedNamesNow(kind) {
-  const a = await Mice.Api.get("/api/list?kind=" + kind);
+  const a = await MICE.Api.get("/api/list?kind=" + kind);
   return a.ok && a.data && Array.isArray(a.data.files) ? a.data.files : [];
 }
 async function saveAll() {
@@ -8141,7 +8327,7 @@ function syncAskUnsavedBox() {
 }
 syncAskUnsavedBox();
 async function refreshProjects() {
-  const a = await Mice.Api.get("/api/list?kind=projects");
+  const a = await MICE.Api.get("/api/list?kind=projects");
   const retry = $("projRetry");
   if (retry) retry.hidden = a.ok;
   if (!a.ok) {
@@ -8158,7 +8344,7 @@ async function refreshProjects() {
     sel.appendChild(o);
   });
 }
-const headStat = new Mice.Status("stat");
+const headStat = new MICE.Status("stat");
 let headSaid = "";
 function showSaveState() {
   let kind, says, tech = "";
@@ -8279,8 +8465,8 @@ window.addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
-if (window.miceTheme) miceTheme.picker($("themePick"));
-if (window.miceTheme) miceTheme.onChange(() => {
+if (window.MICETheme) MICETheme.picker($("themePick"));
+if (window.MICETheme) MICETheme.onChange(() => {
   scene.background = new THREE.Color(getComputedStyle(document.body).getPropertyValue("--bg").trim());
   markDirty3d();
 });
@@ -8738,7 +8924,7 @@ async function importUrdf() {
     const matched = Object.values(urdfMap).filter(Boolean).length;
     $("urdfStat").textContent = `${f.name}: ${parsed.links.length} links, ${parsed.joints.length} joints. ${matched} matched to a body part by name — check them below, then press Use this URDF.`;
   } catch (e) {
-    Mice.fail($("urdfStat"), "could not read it", e);
+    MICE.fail($("urdfStat"), "could not read it", e);
     notice($("urdfStat").textContent);
   }
 }
@@ -9152,7 +9338,7 @@ async function robotCmd(c) {
     $("robotStat").textContent = "> " + c.slice(0, 60) + "  →  " + t.slice(0, 120);
     return t;
   } catch (e) {
-    Mice.fail($("robotStat"), "", e);
+    MICE.fail($("robotStat"), "", e);
     return "";
   }
 }
@@ -9201,7 +9387,7 @@ async function saveSafetySpeed() {
     if (!/^OK safe_dps=/.test(reply)) throw new Error(reply || "board did not confirm the setting");
     stat.textContent = `Saved ${want} °/s for next boot. Active limit is still ${SAFE_DPS} °/s. Restart the board, then reconnect Studio to confirm.` + (boardSafePeer ? ` Set linked board #${boardSafePeer} to the same limit.` : "");
   } catch (e) {
-    Mice.fail(stat, "Safety speed not saved", e);
+    MICE.fail(stat, "Safety speed not saved", e);
     notice(stat.textContent);
   }
 }
@@ -9212,8 +9398,8 @@ function linkBadge() {
   else if (hubPort) parts.push("USB " + hubPort + bus + " (shared) ✓");
   if (haveWifi()) parts.push("WiFi " + robotIp());
   if (parts.length) return parts.join(" + ");
-  if (window.miceLink) {
-    const s = window.miceLink.read({
+  if (window.MICELink) {
+    const s = window.MICELink.read({
       cable: false,
       wifi: false,
       viaHub: false,
@@ -9308,7 +9494,7 @@ async function connectLink() {
     $("safeDpsInput").disabled = $("saveSafeDps").disabled = true;
     $("safeSpeedStat").textContent = "Disconnected. Reconnect to read the active safety limit.";
     notice($("safeSpeedStat").textContent);
-    $("robotStat").textContent = "Could not reach the robot. Check it is powered and on the same network or cable, then try again. " + Mice.Words.plain(e).says;
+    $("robotStat").textContent = "Could not reach the robot. Check it is powered and on the same network or cable, then try again. " + MICE.Words.plain(e).says;
     notice($("robotStat").textContent);
   }
 }
@@ -9393,7 +9579,7 @@ function livePump() {
         } catch (e) {
           work.resolve(false);
           liveAbort();
-          Mice.fail($("robotStat"), "", e);
+          MICE.fail($("robotStat"), "", e);
         }
       }
     } finally {
@@ -9559,7 +9745,7 @@ async function refreshSd() {
     msg.textContent = "Could not read the robot's card. It may have gone off the network, or it has no card fitted. ";
     const why = document.createElement("span");
     why.className = "hint";
-    why.textContent = Mice.Words.plain(e).says;
+    why.textContent = MICE.Words.plain(e).says;
     const again = document.createElement("button");
     again.textContent = "Try again";
     again.onclick = () => refreshSd();
@@ -9570,13 +9756,14 @@ async function uploadYaml() {
   if (nothingToWrite("sdStat")) return;
   if (!await ensureSafeTimeline()) return;
   if (!crashGate("UPLOAD it")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("UPLOAD it")) return;
   const { name, yaml } = buildYaml();
   try {
     await sdUpload(name + ".yaml", yaml);
     $("sdStat").textContent = `saved ${name}.yaml on the robot — press its ▶ Run button here, or pick it on the robot's own page`;
     refreshSd();
   } catch (e) {
-    notice(Mice.fail($("sdStat"), "upload failed", e));
+    notice(MICE.fail($("sdStat"), "upload failed", e));
   }
 }
 function stopRobotSequence() {
@@ -9611,7 +9798,7 @@ async function handOffToRobot() {
     if (st) st.textContent = "the module is running this sequence on its own — it keeps going with this page closed. Press Stop to end it.";
   } catch (e) {
     handedOff = false;
-    safeMotionNote("Could not hand over: " + Mice.Words.plain(e).says, true);
+    safeMotionNote("Could not hand over: " + MICE.Words.plain(e).says, true);
   } finally {
     entryHold = false;
   }
@@ -9659,13 +9846,14 @@ async function keepLastRun(yaml, file) {
     await sdUpload(LAST_RUN_FILE, yaml);
     return "";
   } catch (e) {
-    return "the copy as " + LAST_RUN_FILE + " was not kept: " + Mice.Words.plain(e).says;
+    return "the copy as " + LAST_RUN_FILE + " was not kept: " + MICE.Words.plain(e).says;
   }
 }
 async function robotRun() {
   if (nothingToWrite("sdStat")) return;
   if (!await ensureSafeTimeline()) return;
   if (!crashGate("RUN it on the robot")) return;
+  if (typeof overAccel !== "undefined" && !overAccel.confirmForRobot("RUN it on the robot")) return;
   const st = $("sdStat");
   if (st) st.textContent = "checking and sending the sequence to the robot…";
   let started;
@@ -9673,7 +9861,7 @@ async function robotRun() {
     started = await startCheckedSequence(playT);
   } catch (e) {
     cancelSafeMotion("sequence start failed");
-    if (st) st.textContent = "could not start the sequence — " + Mice.Words.plain(e).says;
+    if (st) st.textContent = "could not start the sequence — " + MICE.Words.plain(e).says;
     return;
   }
   if (!started) {
@@ -9767,7 +9955,7 @@ async function monitorTick() {
     const seq = s.seq || {};
     $("robotStat").textContent = `MONITOR ${s.name}: ` + (seq.running ? `playing ${seq.file}` : "no sequence running") + (m.moving ? ` | moving (${m.move_left || 0} ms left)` : " | idle") + (m.attached === false ? " | relaxed" : "");
   } catch (e) {
-    $("robotStat").textContent = "monitor: no reply (" + Mice.Words.plain(e).says + ")";
+    $("robotStat").textContent = "monitor: no reply (" + MICE.Words.plain(e).says + ")";
     notice($("robotStat").textContent);
   } finally {
     monBusy = false;
@@ -9868,7 +10056,7 @@ async function saveRobotSetting(def) {
     }
     stat.textContent = def.label + " is " + v + (def.unit ? " " + def.unit : "") + " on the robot now, and it keeps it after a restart.";
   } catch (e) {
-    stat.textContent = def.label + " was not saved on the robot: " + Mice.Words.plain(e).says;
+    stat.textContent = def.label + " was not saved on the robot: " + MICE.Words.plain(e).says;
     notice(stat.textContent);
   }
 }
@@ -10081,7 +10269,8 @@ class VideoMotionSmoother {
         let distance = target - previous[j];
         if (Math.abs(distance) < cfg.deadbandDegrees) distance *= Math.abs(distance) / cfg.deadbandDegrees;
         const top = jointMaxDps(j) * (+cfg.speedScale || 1);
-        const accel = (+RIG.servoAccel[j] || 3e3) * (+cfg.accelScale || 1);
+        const baseAcc = typeof overAccel !== "undefined" ? overAccel.smoothAccel(j) : +RIG.servoAccel[j] || 3e3;
+        const accel = Number.isFinite(baseAcc) ? baseAcc * (+cfg.accelScale || 1) : Infinity;
         let speed = Math.max(-top, Math.min(top, distance / dt));
         speed = Math.max(velocity[j] - accel * dt, Math.min(velocity[j] + accel * dt, speed));
         const delta = Math.sign(speed) === Math.sign(distance) ? Math.sign(distance) * Math.min(Math.abs(distance), Math.abs(speed * dt)) : 0;
@@ -11774,7 +11963,7 @@ function vidSetSrc(url, src) {
 }
 async function vidFetch() {
   if (vidLinkBusy) {
-    if (vidFetchId) await Mice.Api.post("/api/video/fetch", { cancel: vidFetchId });
+    if (vidFetchId) await MICE.Api.post("/api/video/fetch", { cancel: vidFetchId });
     return;
   }
   const url = $("vidLink").value.trim();
@@ -11788,7 +11977,7 @@ async function vidFetch() {
   $("vidTech").textContent = "";
   try {
     vidSay("Asking this PC to fetch the video…");
-    let a = await Mice.Api.post("/api/video/fetch", { url });
+    let a = await MICE.Api.post("/api/video/fetch", { url });
     if (!a.ok) {
       vidLanOffer(a.data && a.data.lanHost);
       vidSay(a.needLogin ? VID_LOGIN : "The link could not be fetched: " + a.says, true);
@@ -11800,7 +11989,7 @@ async function vidFetch() {
     while (st.state === "working") {
       vidSay("Fetching the video onto this PC" + (st.how ? " (" + st.how + ")" : "") + ": " + (st.pct || 0) + "%" + (st.title ? " · " + st.title : ""));
       await new Promise((r) => setTimeout(r, 700));
-      a = await Mice.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
+      a = await MICE.Api.get("/api/video/fetch?id=" + encodeURIComponent(vidFetchId));
       if (!a.ok) {
         vidSay(a.says, true);
         return;
@@ -11843,7 +12032,7 @@ function vidPlayBoth() {
     }
     v.playbackRate = Math.min(4, mapped.rate);
   }
-  v.play().catch((e) => vidSay("The video would not play: " + Mice.Words.plain(e).says, true));
+  v.play().catch((e) => vidSay("The video would not play: " + MICE.Words.plain(e).says, true));
 }
 function vidTick() {
   if (!vidOn) return;
@@ -11908,7 +12097,7 @@ async function vidSound() {
     }
     vidSay("Taking the sound out of the video…");
     const from = (+$("vidFrom").value || 0) + (vidMade ? vidMade.start / 1e3 : 0);
-    const a = await Mice.Api.post(
+    const a = await MICE.Api.post(
       "/api/video/sound",
       { id: vidSrc.id, from, to: +$("vidTo").value || 0 }
     );
@@ -12005,7 +12194,7 @@ function vidLanOffer(host) {
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
 async function vidLanChange(body) {
-  const a = await Mice.Api.post("/api/video/lan", body);
+  const a = await MICE.Api.post("/api/video/lan", body);
   if (!a.ok) {
     vidSay(a.needLogin ? VID_LOGIN : a.says, true);
     return false;
@@ -12030,7 +12219,7 @@ async function vidLanAddNow() {
   }
 }
 async function vidLanLoad() {
-  const a = await Mice.Api.get("/api/video/lan");
+  const a = await MICE.Api.get("/api/video/lan");
   if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
@@ -12146,7 +12335,7 @@ async function dummyConnect() {
     const n = v.filter((x) => x !== null).length;
     $("dummyStat").textContent = "dummy answers ✓ — " + n + " of " + NJ + " joints have a pot";
   } catch (e) {
-    Mice.fail($("dummyStat"), "no answer from the dummy", e);
+    MICE.fail($("dummyStat"), "no answer from the dummy", e);
     notice($("dummyStat").textContent);
   }
 }
@@ -12252,7 +12441,7 @@ async function dummyFollowTick() {
     }
     $("dummyStat").textContent = mode === "robot" && dummyHeld ? dummyHeld : (mode === "robot" ? "robot + Studio follow" : "Studio follows") + " the dummy" + (dummyRec ? " (recording)" : "");
   } catch (e) {
-    $("dummyStat").textContent = "dummy: no answer (" + Mice.Words.plain(e).says + ") — still trying";
+    $("dummyStat").textContent = "dummy: no answer (" + MICE.Words.plain(e).says + ") — still trying";
   }
   if (dummyFollowOn) setTimeout(dummyFollowTick, 80);
 }
@@ -12262,7 +12451,7 @@ async function dummyToNewKey() {
     addKey();
     $("dummyStat").textContent = "dummy pose saved as move " + selKey;
   } catch (e) {
-    Mice.fail($("dummyStat"), "", e);
+    MICE.fail($("dummyStat"), "", e);
   }
 }
 async function dummyToSelectedKey() {
@@ -12275,7 +12464,7 @@ async function dummyToSelectedKey() {
     updateKey();
     $("dummyStat").textContent = "move " + selKey + " now holds the dummy pose";
   } catch (e) {
-    Mice.fail($("dummyStat"), "", e);
+    MICE.fail($("dummyStat"), "", e);
   }
 }
 function robotToSelectedKey() {
@@ -12670,7 +12859,7 @@ async function talkFit() {
     talkRender();
     return true;
   } catch (e) {
-    talkSay("The gestures could not be fitted: " + Mice.Words.plain(e).says);
+    talkSay("The gestures could not be fitted: " + MICE.Words.plain(e).says);
     return false;
   } finally {
     pose = saved;
@@ -12764,7 +12953,7 @@ async function talkSave(change) {
     talkRender();
     talkCheckFit();
   } catch (e) {
-    talkSay("Not saved: " + Mice.Words.plain(e).says);
+    talkSay("Not saved: " + MICE.Words.plain(e).says);
     notice($("talkStat").textContent);
   }
 }
@@ -13101,10 +13290,10 @@ function tick(now) {
   distDraw();
   const inMotion = controls ? controls.update() : false;
   const needRender = playing || inMotion || typeof distShown === "function" && distShown() || _dirty3d > 0;
-  if (needRender && (!window.MiceResources || window.MiceResources.frameDue(now))) {
+  if (needRender && (!window.MICEResources || window.MICEResources.frameDue(now))) {
     if (!playing && !inMotion && (!distShown || !distShown()) && _dirty3d > 0) _dirty3d--;
     renderer.render(scene, activeCam());
-    if (window.MiceResources) window.MiceResources.rendered(now);
+    if (window.MICEResources) window.MICEResources.rendered(now);
   }
 }
 function runServoSelfTest() {

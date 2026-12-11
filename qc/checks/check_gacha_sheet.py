@@ -124,8 +124,8 @@ def run(t):
         t.ok(len(tabs) >= 6 and not untabbed and used == set(tabs),
              "every card of the page sits in a tab and every tab shows a card",
              {"tabs": tabs, "cards in tabs": sorted(used), "cards in no tab": untabbed})
-        t.ok('<div class="tabbed"><nav id="tabs">' in page and "new Mice.Tabs(" in page,
-             "the page is built on the shared Mice.Tabs (side list, one section at a time)", "apps/gacha/index.html")
+        t.ok('<div class="tabbed"><nav id="tabs">' in page and "new MICE.Tabs(" in page,
+             "the page is built on the shared MICE.Tabs (side list, one section at a time)", "apps/gacha/index.html")
 
         # ---- the script the user pastes carries this hub's secret ----------
         code, got = _call(base, "/api/gacha/sheet/script")

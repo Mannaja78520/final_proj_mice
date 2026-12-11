@@ -2138,7 +2138,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                             code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
                 self.send_response(200)
                 self.send_header("Content-Type",
-                                 "multipart/x-mixed-replace; boundary=mice")
+                                 "multipart/x-mixed-replace; boundary=MICE")
                 self.send_header("Cache-Control", "no-store")
                 # No length is possible: it ends when the viewer leaves. So
                 # this one response opts out of keep-alive explicitly,
@@ -2448,7 +2448,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             return self.send_redirect("/app/tv/")
         if path in ("/guest", "/guest/"):
             # Touchscreen TV / guest launcher: big cards for only the tools chosen for visitors.
-            return self.send_bytes((HUB_WEB / "guest" / "index.html").read_bytes(), MIME[".html"])
+            page = (HUB_WEB / "guest" / "index.html").read_bytes()
+            theme = EXT.state()["guestTheme"].encode("ascii")
+            return self.send_bytes(page.replace(b"__GUEST_THEME__", theme), MIME[".html"])
         if path == "/api":              # people type it without the slash
             return self.send_redirect("/api/")
         if path in ("/help", "/help.html"):
@@ -3338,17 +3340,26 @@ def children_stay():
     return got.get("stopWithHub", True) is False
 
 
+STOP_KEEP = set()   # app keys the Stop chooser was told to leave running
+
+
 def stop_hub(everything=False):
     """Stop what the hub started, then the hub. -> names of the stopped programs.
 
     Runs from /api/quit, Ctrl+C, SIGTERM, the console window closing and
     interpreter exit; a second call finds nothing left to stop. `everything`
     (a person's Stop) also ends the apps started some other way."""
-    names = [] if children_stay() else children.CHILDREN.stop_all()
+    names, entries = [], {}
+    if not children_stay():
+        try:
+            entries = EXT.partners_here(_partner_templates())
+        except Exception:                   # noqa: BLE001 - the helpers must still stop
+            pass
+        names = children.CHILDREN.stop_all(
+            wanted=lambda n: partner_stop.child_key(n, entries) not in STOP_KEEP)
     if everything and not children_stay():
         try:
-            got = partner_stop.stop_all(EXT.partners_here(_partner_templates()),
-                                        ours=[HERE.parent / "apps"])
+            got = partner_stop.stop_all(entries, ours=[HERE.parent / "apps"], keep=STOP_KEEP)
             names = sorted(set(names) | set(got))
         except Exception as e:              # noqa: BLE001 - the hub must still stop
             print("could not stop every app:", e)

@@ -1,6 +1,6 @@
 // --- scene ---
 const viewport = $("viewport");
-const displayPolicy = window.MiceResources;
+const displayPolicy = window.MICEResources;
 // No WebGL (an old TV or PC browser, a blocked GPU): without a renderer the
 // whole page stopped at start (2026-11-20, Firefox without WebGL: blank view,
 // no sliders, "checking..." forever). Now a stand-in takes the renderer's

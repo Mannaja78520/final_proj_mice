@@ -14,8 +14,20 @@
  * command and servo registries already keep. A list in this file would be a
  * second place to update, and second places do not get updated.
  */
-class MiceThemeManager {
-  constructor(storageKey = "mice_theme") {
+// MICE rename (2026-12-10): browser settings saved under the old lowercase names
+// (mice.lang, mice_theme, mice.pw.snooze.<user> ...) are copied once to the MICE
+// names before anything reads them. The old keys stay, so an older page still works.
+(function () {
+  ["localStorage", "sessionStorage"].forEach(function (kind) {
+    try {
+      var s = window[kind], old = [];
+      for (var i = 0; i < s.length; i++) if (/^mice[._]/.test(s.key(i))) old.push(s.key(i));
+      old.forEach(function (k) { var n = "MICE" + k.slice(4); if (s.getItem(n) === null) s.setItem(n, s.getItem(k)); });
+    } catch (e) { /* storage blocked: nothing to move */ }
+  });
+})();
+class MICEThemeManager {
+  constructor(storageKey = "MICE_theme") {
     this.key = storageKey;
     this._listeners = new Set();
     this.init();
@@ -135,8 +147,8 @@ class MiceThemeManager {
   }
 }
 
-window.MiceThemeManager = MiceThemeManager;
-window.miceTheme = new MiceThemeManager();
+window.MICEThemeManager = MICEThemeManager;
+window.MICETheme = new MICEThemeManager();
 
 
 /* ONE ANSWER TO -CAN I DRIVE THE ROBOT- , FOR ALL THREE SCREENS.
@@ -201,7 +213,7 @@ window.miceTheme = new MiceThemeManager();
     return m + (m === 1 ? " minute" : " minutes");
   }
 
-  window.miceLink = { read: read, STALE_MS: STALE_MS };
+  window.MICELink = { read: read, STALE_MS: STALE_MS };
 })();
 
 /* The technical-detail switch: one behaviour, every page.
@@ -211,7 +223,7 @@ window.miceTheme = new MiceThemeManager();
  * hub_adv - the key hub.html chose first, so one preference follows a
  * person across every page. A page joins by including this file and, when
  * it wants the control, a checkbox with id advOn wired to
- * onchange="miceAdv.set(this.checked)".
+ * onchange="MICEAdv.set(this.checked)".
  */
 (function () {
   var KEY = "hub_adv";
@@ -236,7 +248,7 @@ window.miceTheme = new MiceThemeManager();
   if (document.body) apply(on());
   else document.addEventListener("DOMContentLoaded", function () { apply(on()); });
 
-  window.miceAdv = { on: on, set: set };
+  window.MICEAdv = { on: on, set: set };
 })();
 
 /* Log in from ANY page, not only the hub's own.
@@ -252,8 +264,8 @@ window.miceTheme = new MiceThemeManager();
  * growing a login of its own.
  *
  *   <div id="loginHere"></div>          somewhere sensible on the page
- *   miceLogin.mount(document.getElementById("loginHere"));
- *   miceLogin.required();               when an action came back refused
+ *   MICELogin.mount(document.getElementById("loginHere"));
+ *   MICELogin.required();               when an action came back refused
  *
  * A page that only READS needs none of this: reading is open on purpose.
  */
@@ -426,7 +438,7 @@ window.miceTheme = new MiceThemeManager();
     // file so a board's flash does not carry them. A board has none: the
     // request just fails and the login box stays as it was.
     try {
-      if (!window.micePassword && !document.querySelector('script[src="/mice-password.js"]')) {
+      if (!window.MICEPassword && !document.querySelector('script[src="/mice-password.js"]')) {
         var sp = document.createElement("script");
         sp.src = "/mice-password.js";
         document.head.appendChild(sp);
@@ -446,12 +458,12 @@ window.miceTheme = new MiceThemeManager();
     return msg || "log in first - the box at the top of this page - then try again";
   }
 
-  window.miceLogin = { mount: mount, refresh: refresh, required: required,
+  window.MICELogin = { mount: mount, refresh: refresh, required: required,
                        authed: function () { return who.authed; },
                        role: function () { return who.role || ""; } };
 })();
 
-/* miceGate - what a person can SEE and press before they sign in.
+/* MICEGate - what a person can SEE and press before they sign in.
  *
  * Asked 2026-09-09: *make our app except the TOOL and module can use with out
  * login, other thing need to be login same as face reconize.* A tool has to
@@ -526,7 +538,7 @@ window.miceTheme = new MiceThemeManager();
     go.className = "primary";
     go.textContent = w.button || "Sign in";
     go.onclick = function () {
-      if (window.miceLogin) window.miceLogin.required();
+      if (window.MICELogin) window.MICELogin.required();
     };
     // textContent throughout: the words come out of a file a person edits, and
     // a file a person edits is not markup.
@@ -570,8 +582,16 @@ window.miceTheme = new MiceThemeManager();
     });
   });
 
-  window.miceGate = {
+  window.MICEGate = {
     apply: function (authed) { return load().then(function () { apply(authed); }); },
     rule: function () { return rule; }
   };
 })();
+// Old names (before 2026-12-10, MICE rename) stay as aliases: cached pages, board pages
+// and friend pages still call them. Remove only after every flashed board is updated.
+if (window.MICEThemeManager && !window.MiceThemeManager) window.MiceThemeManager = window.MICEThemeManager;
+if (window.MICETheme && !window.miceTheme) window.miceTheme = window.MICETheme;
+if (window.MICELink && !window.miceLink) window.miceLink = window.MICELink;
+if (window.MICEAdv && !window.miceAdv) window.miceAdv = window.MICEAdv;
+if (window.MICELogin && !window.miceLogin) window.miceLogin = window.MICELogin;
+if (window.MICEGate && !window.miceGate) window.miceGate = window.MICEGate;
