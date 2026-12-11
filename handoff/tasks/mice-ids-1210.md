@@ -1,13 +1,14 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
 Owner: gemini
-Queue-reason: Session .git read-only: task branch, WIP commit and push unavailable; no source changes.
-Conversation: auto-202612112132
-Lease-until: 2026-12-12 05:17 +0700
+Queue-reason: Session .git read-only: required task branch, WIP commit and push unavailable; no source changes.
+Queue: auto
+Conversation: 900ed01c-11c6-4ee0-a606-1dc5ccc1ca1f
+Lease-until: 2026-12-12 05:20 +0700
 Status: doing
-Updated: 2026-12-12 04:32 +0700
+Updated: 2026-12-12 04:35 +0700
 Branch: claude/mice-ids-1210
-Last commit: 59d0bc5b
+Last commit: 571af636
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -42,14 +43,15 @@ Takeover read and requested take completed. Source work paused: session permissi
 Stopped under the same-error-twice rule; yielding the unfinished task with the permission blocker and next step recorded. No implementation or verification claimed.
 
 ## File status
-Baseline: 60763c54 (origin/main). Earlier phase changes on this branch are historical. This resume owns only the task file.
+Baseline: c2da1d39 (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Reconcile latest lease and record both open gates | done | Live board, fetched task and git diff --check | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | Owner and takeover reconciliation | done locally | not run; metadata only | uncommitted |
 
 ## Facts found
-- Resume check from fecc4461 returned NEWER_HEAD b8786a01. Fetched current branch and checked the lease again before claiming. The live board confirmed origin/main 60763c54 (#448), which records the Phase 2b decision and Phase 3 laptop gate.
+- 2026-12-12 04:33 +0700 codex:ai-watch takeover: startup scheduled-task creation denied; live board fetch denied on .git/FETCH_HEAD and GitHub rate-limited, so PR/CI unverified. Requested take ran for all 15 tasks; eight existing done statuses preserved. Session policy restricts .git to reads: no task branch/WIP commit/push possible. No source/test/hardware/outside-repo or training-process changes. Yield at the recorded blocker; next step requires writable Git metadata.
+- 2026-12-12 04:18 +0700 resume: reread Doing now/Next for all 15 requested tasks; all seven unfinished resume checks returned CLAIM. Startup scheduled-task creation denied again. Live board could not fetch Git or read GitHub; PR/CI unknown. Session still restricts .git to read access; required branch/WIP/push unavailable. Existing yield retained; no source/test/hardware/outside-repo or training-process action. Read newer claude/mice-ids-status-1212 task: phase 2b explicitly waits for user choice (recommended keep filenames/URLs); phase 3 requires coordinator clearance and outside-repo changes prohibited by current scope.
 - 2026-12-12 04:10 +0700 takeover: ran requested take as codex:ai-watch. Live board could not fetch Git (FETCH_HEAD denied) or read GitHub (rate limit); PR/CI unknown. Session policy makes .git read-only, so task branches/WIP/push remain blocked. Startup scheduled-task creation denied. Preserved existing edits; no source/test/hardware/outside-repo changes or training-process action.
 - Live board 2026-12-12 02:59 +0700: fetch denied on .git/FETCH_HEAD; GitHub rate-limited, so PR/CI unknown. Startup scheduled-task creation failed with PermissionDenied. Session permission policy allows only reading .git; do not repeat blocked Git writes.
 - Resume check returned NEWER_HEAD 4665fe25; read its task from Git without resetting. Those notes are older than the already-reconciled a77d5b2b status notes; do not replay phase 1.
@@ -66,7 +68,6 @@ Baseline: 60763c54 (origin/main). Earlier phase changes on this branch are histo
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
-- Codex resumed on 2026-12-12, checked the latest handoff and live board, and restored Status: blocked. Released lease. No code edits or QC runs this resume.
 - This takeover: ran startup helper, read HANDOFF and all 15 tasks, ran live board and take for every named task. Preserved eight existing done statuses and all prior edits. No source edits, tests, training stops or outside-repo edits.
 - Resume checkpoint: repeated startup and isolated-branch attempt, checked four unfinished tasks with --seen ba3eb89c; no source edit or test. WIP commit/push remains impossible.
 - 2026-12-12 codex:ai-watch: read task, ran requested take command, preserved earlier evidence and existing done status; no code, hardware, friend-repo or training-job changes.
