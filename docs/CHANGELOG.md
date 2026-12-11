@@ -256,6 +256,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Name activities and controls for any device — `hub`
   - *By:* 2026-12-05 04:15 codex - Name activities and controls for any device
+- Match the activity toolbar to the open app — `hub`
+  - *By:* 2026-12-05 11:08 codex - Match the activity toolbar to the open app
 
 **Fixed**
 
