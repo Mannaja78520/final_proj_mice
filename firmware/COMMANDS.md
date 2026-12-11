@@ -345,6 +345,7 @@ interchangeably.
 | `APPASS` | `APPASS default appass=12345678` | this module's own WiFi (hotspot) password and where it comes from: `set` by the owner, `group`, or the `default` 12345678 |
 | `APPASS <password>` | `OK appass=...` | choose the hotspot password (8-63 characters, no spaces). Wins over the group one; the hotspot comes back up with it at once |
 | `APPASS CLEAR` | `OK appass=...` | forget the chosen password; back to the group one, or 12345678 when ungrouped |
+| `FACTORY LOGIN` | `OK factory login: ...` | **USB cable only** (not WiFi, web, RS485 or mesh; the hub refuses to forward it). `admin` and `super_admin` go back to the shipped password and the hotspot password to its group/default one. Added accounts stay. Sent by `tools/reset_passwords.py --board COMx` |
 | `TALK` / `TALK?` | `TALK on https://192.168.4.1/talk heap=61234` | the secure talk page: is it up, where, and memory free |
 | `TALK ON` | `OK TALK on https://192.168.4.1/talk ...` | raise the secure page a phone needs for its microphone. It costs RAM, so it is on demand, and goes off by itself after 10 quiet minutes. The first time, the board makes its own certificate (the phone warns once) |
 | `TALK OFF` | `OK talk off` | take it down |

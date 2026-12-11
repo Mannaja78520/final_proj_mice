@@ -26,6 +26,7 @@ from .completion import CompletionTracker  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
+from .roles import Roles  # noqa: E402
 from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -64,6 +65,7 @@ class LeaseDispatcher:
                  popen_fn=None, git_fn=None, session_alive_fn=None, event_fn=None, pid_alive_fn=None,
                  quota_reader=None, failover=None, worktree_fn=None, fetch_fn=None, merged_prs_fn=None):
         self.registry = registry
+        self.roles = Roles()
         self.pinger = pinger
         self._custom_git = git_fn is not None
         self.has_git = git_fn is None and is_git_repo(repo_root)
@@ -369,8 +371,7 @@ class LeaseDispatcher:
         rec["current_agent"] = target
         rec["moved_at"] = _iso(now)
         rel = "handoff/tasks/%s.md" % task.name
-        prompt = self.registry.prompt(
-            "reassign", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
+        prompt = self.task_prompt("reassign", task, task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
         self._start_tracked(target, task, prompt, wt_path, now)
         self.event("REASSIGN %s: %s -> %s" % (task.name, owner_agent, target))
@@ -396,8 +397,7 @@ class LeaseDispatcher:
             return False
         self.state["reassigned"].pop(task.name, None)
         rel = "handoff/tasks/%s.md" % task.name
-        prompt = self.registry.prompt(
-            "return", task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
+        prompt = self.task_prompt("return", task, task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
         self._start_tracked(orig, task, prompt, wt_path, now)
         self.event("RETURN %s: back to %s" % (task.name, orig))
@@ -466,8 +466,7 @@ class LeaseDispatcher:
                 target = cands[0]
             board_line = L.board([task], now, verify=self.is_done).splitlines()[-1]
             rel = "handoff/tasks/%s.md" % task.name
-            prompt = self.registry.prompt(
-                "fresh_resume", task=task.name, task_file=rel,
+            prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
                 board_line=board_line, agent=target, head=task.last_commit or "HEAD",
             )
             spec = self.registry.get(target) or {}
@@ -483,8 +482,12 @@ class LeaseDispatcher:
     # next unclaimed task (board order), on the tier its task file names. The claim
     # (lease + push) comes first, so a task is never started twice.
 
+    def task_prompt(self, key, row, **values):
+        """The configured prompt, plus the role text when the task file has a Role: line."""
+        return self.roles.add_to(self.registry.prompt(key, **values), row)
+
     def task_tier(self, task):
-        tier = (task.f.get("Tier") or "").strip().lower()
+        tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
         return tier if tier in self.registry.tiers else self.registry.default_tier
 
     def _is_ready(self, agent_id, now, quotas=None):
@@ -522,8 +525,7 @@ class LeaseDispatcher:
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
             return None
-        prompt = self.registry.prompt(
-            "fresh_resume", task=task.name, task_file="handoff/tasks/%s.md" % task.name,
+        prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
             board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
             agent=target, head=task.last_commit or "HEAD",
         )

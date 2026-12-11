@@ -745,8 +745,12 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
   <div class="f"><h3>Forgot your password?<span class="tag t-new">new</span></h3>
     <p>On the login box press Forgot password. Type your user name, the recovery code and a new password. The code works
        once, and a new code is shown right away. After several wrong tries the hub makes you wait, and the wait grows each time.</p>
-    <p>No code? On the hub PC open Reset Hub Password in the launchers folder. It puts admin and super_admin back on admin123,
-       and it only works on that PC, never over the network. Then log in and choose a new password.</p></div>
+    <p>No code? On the hub PC open Reset Hub Password in the launchers folder and answer Yes when Windows asks for permission. It puts admin and
+       super_admin back on admin123, and it only works on that PC, never over the network. Then log in and choose a new password.</p></div>
+  <div class="f"><h3>Reset every password<span class="tag t-new">new</span></h3>
+    <p>Reset All Passwords in the launchers folder does the same for the hub and for the partner apps installed on that PC. Stop the photo booth first. Accounts you added keep their own passwords. Reconize gets a new random password that is shown once, so write it down. Every reset is noted on that PC: who, which computer and when, never the password.</p>
+    <p>A robot forgot its password? Plug its USB cable into the PC, close the hub, and run the command below with the robot's port. Its two main accounts and its own WiFi go back to the factory passwords. This cannot be done over WiFi. Change the password right after.</p>
+    <pre>python tools/reset_passwords.py --board COM5   # sends FACTORY LOGIN over USB</pre></div>
   <div class="f"><h3>Security questions (optional)<span class="tag t-new">new</span></h3>
     <p>After you choose a password, the hub offers 3 questions from a list. You can press Skip. You can set or change them
        any time with Security questions in My account. If you forget your password, press Forgot password, then Answer my security

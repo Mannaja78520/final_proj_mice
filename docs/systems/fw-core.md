@@ -120,7 +120,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - [fw-cam](fw-cam.md)
 - [bench](bench.md)
 
-## Checks that test it (85)
+## Checks that test it (86)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -177,6 +177,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `check_offset`
 - `check_one_player`
 - `check_ota`
+- `check_password_reset`
 - `check_peerpass`
 - `check_perf`
 - `check_ping_queue`

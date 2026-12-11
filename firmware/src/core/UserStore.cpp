@@ -97,6 +97,14 @@ void UserStore::begin() {
     if (added || changed) save();
 }
 
+// begin() re-adds the missing shipped accounts, so removing them is the reset.
+void UserStore::factoryReset() {
+    users_.remove("super_admin");
+    users_.remove("admin");
+    save();
+    begin();
+}
+
 // Any account still on the shipped password means this board opens to anyone
 // who has seen any other board.
 bool UserStore::firstPassword() {

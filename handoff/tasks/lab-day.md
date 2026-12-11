@@ -133,3 +133,4 @@ Login after a board or laptop restart: `.local/lab_1211/robot_login.py` (the per
 - [ ] (speed-up-code-1201) Re-measure hub lists with real boards and Voice `/ask` + `/transcribe` under load.
 - [ ] (vm-shortcut-check-1205) Fresh quick VM check of merged Winget and shortcut changes.
 - [ ] (voice-user-clips-1106) Person listens to `.local/voice_source/spark_test/` (`spark_*.wav` vs `edge_*.wav`) and checks clip purity.
+- [ ] (password-reset-1211) Flash one board with the new firmware, close the hub, run `python tools/reset_passwords.py --board COMx`; check admin/admin123 login and the hotspot password.
