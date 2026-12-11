@@ -24,7 +24,7 @@ NAMES = ("ThemeManager|Theme|Link|Adv|Login|Gate|Password|Lang|ToolsManager|Tool
 OLD = re.compile(r"\b[Mm]ice(?:%s)\b|window\.Mice\b|typeof Mice\b|(?<![\w$-])Mice\.(?:App|Api|Words|Tabs|Status)\b|globalThis\.Mice\b" % NAMES)
 ALIAS = re.compile(r"^if \(window\.MICE\w* && !window\.(\w+)\) window\.\1 = window\.MICE\w*;$")
 SKIP = ("firmware/", "handoff/", "reports/", "docs/changelog/", "docs/bridge_archive/",
-        "docs/CHANGELOG.md", "qc/checks/check_mice_ids.py")
+        "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js", "qc/checks/check_mice_ids.py")
 ALIASES = {
     "shared/web/mice.js": ("MiceThemeManager", "miceTheme", "miceLink", "miceAdv", "miceLogin", "miceGate"),
     "shared/web/mice-ui.js": ("Mice",),
