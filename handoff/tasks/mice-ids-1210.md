@@ -3,10 +3,10 @@
 Owner: claude:mice-ids-1210
 Conversation: claude project thread "Rename mice identifiers to MICE" (coordinator spawn 2026-12-10)
 Lease-until:
-Status: doing
-Updated: 2026-12-10 16:46 +0700
-Branch: claude/mice-ids-1210
-Last commit: 571af636
+Status: blocked
+Updated: 2026-12-12 01:40 +0700
+Branch: claude/mice-ids-status-1212
+Last commit: 4ef8ac0b
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -37,14 +37,14 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Waiting: PR #400 (1a) and #405 (1b) are red only on `check_ota` (mice_nong OTA size), which is red on main for every PR; #397 (Gemini) fixes it. After #397 merges: merge main into both branches, push, auto-merge does the rest. Next: phase 2.
+Paused (coordinator 2026-12-11): session closed to save tokens. Nothing in flight. Resume from ## Next in a fresh session.
 
 ## File status
 Baseline: c2da1d39 (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | task + design | done | n/a | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | status after #405 merge | done | n/a | 4ef8ac0b |
 
 ## Facts found
 - Local-only QC fails (not the rename): `check_health_fast` (timing, red on clean main on this PC); `check_visual_language` camera th/zh/ja (red on main); Help Thai in en/zh/ja appears only in worktrees under `E:\final_proj\mice` because the hub then finds the friend apps (All-Jao, Reconize) beside the repo and their Help quotes Thai game names; a worktree in TEMP or CI does not list them.
@@ -58,15 +58,16 @@ Baseline: c2da1d39 (origin/main)
 
 ## Done
 - Design and inventory (this file).
-- Phase 1a PR #400 (branch claude/mice-ids-1210): code names -> MICE, alias lines, `check_mice_ids` (sabotage 2/2).
-- Phase 1b PR #405 (branch claude/mice-keys-1210, stacked on 1a): browser keys -> MICE names, one-time copy in mice.js, fallback reads, `check_mice_keys` (sabotage 2/2). `--changed` 7960 passed, 5 failed, all also red on main or caused by this PC.
+- Phases 1a + 1b + 2a all MERGED in PR #405 (2026-12-11, quick-qc + full-qc green). PR #400 closed as superseded.
+  - 1a: JS/Python code names -> MICE (`window.MICE`, `MICETheme`, `MICELogin`, `MICEAdv`, `MICELink`, `MICEGate`, `MICELang`, `MICEResources`...), old names kept as alias lines; `check_mice_ids`.
+  - 1b: browser storage keys -> `MICE.lang`, `MICE_theme` ...; one-time copy in `shared/web/mice.js`, old keys read as fallback; `check_mice_keys`.
+  - 2a: firmware `namespace MICE`, `MICEsim` (`src/sim/MICESim.*`), stream `boundary=MICE` (firmware + main.py); `pio run` 4 envs SUCCESS.
+- Kept on purpose: OTA upload boundaries `----miceota` (hub_flash.py) and `----micehub` (main.py) so flashed boards still update; mDNS name `mice.local` stays lowercase (main.py compares Host lowercased; `MICE.local` already works).
 
 ## Next
-1. Phase 1a PR: JS/Python identifiers + aliases + `check_mice_ids`.
-2. Phase 1b PR: category B storage keys with migrate-on-read.
-3. Phase 2 PRs: C (routes, boundary, mDNS case), D (pio envs), E (repo file names), firmware build `pio run` all envs.
-4. Phase 3: folder case rename on the laptop when the board shows no live lease and the coordinator says the laptop is free.
+1. Phase 2b, waiting on the user ("เปลี่ยน" / "ไม่เปลี่ยน"; recommended: do not change): repo file names (`mice.css`, `mice*.js`, `MiceHub.spec`/exe, `install_mice.py`, `.agents/skills/mice-*`), URL paths `/mice.css` `/mice.js` (Photobooth fetches `${hub}/mice.css`, Photobooth code is off limits), pio env names `mice_nong` etc. If "change": dual support (serve both URLs, keep old env aliases).
+2. Phase 3 LAST, laptop only, never the NUC: case-only folder rename `E:\final_proj\mice` -> `MICE` (and `mice_system`) via a temp name, only when `python tools/handoff.py board` shows no live lease and the coordinator confirms no other AI/thread works on the laptop. Then update exact-string keys: Claude memory dir `E--final-proj-mice`, RC approved folder/env, `~/.codex/config.toml` trusted projects, agy project "mice" (`tools/codex_dispatch.py`, `tools/gemini_dispatch.py` `--project` default), watchdog/PC Assistant config, scheduled tasks (`MiceAIWatch` name kept). Verify RC, hub, apps, watchdog.
 
 ## Blocked
-- Phase 1a WIP: `--changed` QC 7293 passed, 9 failed (qc/last_run.log): conversation scenarios, gacha empty log, usability_apps.js, first list language, board page shared wording (x2), system map, health snapshot. Likely old names inside firmware WebUI.h tests / systems headers. Fix before auto-merge label.
-- Phase 3 waits on: robot lab thread and app-split thread working on the laptop now.
+- Phase 2b: user decision.
+- Phase 3: coordinator OK that the laptop is free.
