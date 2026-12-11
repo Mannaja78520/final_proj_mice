@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one camera per song, 30 FPS pose, RL on servo_5mm, board files checked for collisions at 5 mm.
   - *Numbers:* RL vs dancer 18.4-19.4 deg, 0 collision frames on all 9 board sets (simulation only); docs/experiments/experiment-records.md 2026-12-11.
   - *By:* 2026-12-11 15:17 claude - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek)
+- Reset every password to factory default on the PC itself — `hub`
+  - *Problem:* a customer who forgot a password had no one-step way to get back in.
+  - *Method:* Reset All Passwords on the PC (administrator rights, audit line) and a cable-only FACTORY LOGIN on the module.
+  - *By:* 2026-12-11 16:25 claude - Reset every password to factory default on the PC itself
 - AI Watch records how much of the Claude 5-hour and weekly limit is used over time — `tools`
   - *Problem:* no record of Claude 5-hour or weekly use over time, so a fast burn could not be placed in time.
   - *Method:* read `claude -p /usage` (no model call) and append every changed reading to `.local/ai_watch/quota_history.jsonl`.

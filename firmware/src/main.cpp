@@ -143,6 +143,17 @@ void setup() {
        "http://%s.local/", identity.hostname().c_str());
 }
 
+// A forgotten password. Handled HERE and not in CommandRouter, so only a person
+// with a USB cable in this board can order it: WiFi, RS485 and mesh all go
+// through the router, which does not know the word.
+static String factoryLogin() {
+  users.factoryReset();
+  identity.setApPass("");
+  portal.wifiCommand(identity.wifiMode());
+  LOGF(boot, "factory login restored over USB; change the password now");
+  return "OK factory login: admin, super_admin and the board's WiFi are back to the factory passwords - change them now";
+}
+
 void loop() {
   perf::passBegin();
   rs485.loop();
@@ -170,8 +181,9 @@ void loop() {
           continue;
         }
 #endif
-        emitLine(serialBuf[0] == '#' ? rs485.bridge(serialBuf, &router)
-                                     : router.handle(serialBuf));
+        emitLine(serialBuf.equalsIgnoreCase("FACTORY LOGIN") ? factoryLogin()
+                 : serialBuf[0] == '#' ? rs485.bridge(serialBuf, &router)
+                                       : router.handle(serialBuf));
       }
       serialBuf = "";
     } else if (c != '\r') {

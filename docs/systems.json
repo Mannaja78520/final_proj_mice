@@ -101,6 +101,8 @@
                "tools/hub_reset_password.py", "shared/web/mice-password.js",
                "main_python/hub_questions.py", "config/security_questions.json",
                "main_python/launchers/Reset Hub Password.bat", "qc/checks/check_hub_login.py",
+               "tools/reset_passwords.py", "tools/reset_guard.py", "config/password_reset.json",
+               "main_python/launchers/Reset All Passwords.bat", "qc/checks/check_password_reset.py",
                "qc/checks/check_hub_login_page.py"],
      "depends": []},
 
