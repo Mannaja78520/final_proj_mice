@@ -21,20 +21,26 @@ User 2026-12-11: "ส่งงานให้ gpt ทำด้วยสิ". Tra
 - Private outputs: MAIN/.local/rl_songs3_1211/ only
 
 ## Doing now
-Not started.
+Running RL round 1 (10 PPO rounds, servo_5mm, reach 95%/2deg, lift 0.3, smooth 0.5) for clip 1 (`9xOEOfDo7NA` / `blood_entaneer_center_candidate_30fps`) using existing 30fps pose references in `MAIN/.local/rl_playlist_1030/references/`, under `MAIN/.local/perf/BENCH_LOCK`.
 
 ## File status
 Baseline: origin/main
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/rl-songs3-1211.md` | task | pending | not run | this checkpoint |
+| `handoff/tasks/rl-songs3-1211.md` | task progress and pose-source facts | uncommitted | not run | pending |
 
 ## Facts found
-- MICE_VIDEO_DIR (E:/final_proj/mice/video) does not hold these three clips; find their source pose data in project.json / playlist code first.
+- MICE_VIDEO_DIR (E:/final_proj/mice/video) does not hold these three clips; their source videos and extracted 30fps pose+retarget references ALREADY exist locally in `MAIN/.local/rl_playlist_1030/sources/` (`9xOEOfDo7NA.mp4`, `hgB_vo7PEdw.mp4`, `YJwyYWiMWHI.mp4`) and `MAIN/.local/rl_playlist_1030/references/` (`blood_entaneer_center_candidate_30fps`, `cheer_rao_ma_cheer_center_candidate_30fps`, `entaneer_great_center_candidate_30fps` — `.json`, `_analysis.json`, `_summary.json`, plus `*_raw.json`). No download needed.
+- Verified `tools.rl_compare.reference.load_dance()` loads all three cleanly:
+  - `blood_entaneer_center_candidate_30fps` (`9xOEOfDo7NA`): 2496 frames, 83.25 s, arm_ok 0.800, 676 keys, 0 retarget hits.
+  - `cheer_rao_ma_cheer_center_candidate_30fps` (`hgB_vo7PEdw`): 2711 frames, 90.42 s, arm_ok 0.799, 817 keys, 0 retarget hits.
+  - `entaneer_great_center_candidate_30fps` (`YJwyYWiMWHI`): 2706 frames, 90.26 s, arm_ok 0.765, 795 keys, 0 retarget hits.
+- Caveat from `rl_playlist_1030/raw_validation.json`: `center_candidate` (`anchorX=0.5`), multi-person (`max_people` 6-10), tracking/identity unaudited.
+- GPU available: NVIDIA GeForce RTX 5070 Ti Laptop GPU (`cuda: True`). `MAIN/.local/perf/BENCH_LOCK` is free.
 
 ## Done
-- nothing yet
+- Step 1: Verified pose data and `load_dance()` for all 3 clips; checked `BENCH_LOCK` and GPU.
 
 ## Next
 1. Check each clip has pose data usable by tools/rl_compare. If it needs downloading source video, do not download: set Status blocked and say why.
