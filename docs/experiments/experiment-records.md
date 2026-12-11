@@ -3376,3 +3376,14 @@ Method: sequences of neutral poses only (the arm does not move; joints checked e
 
 Cause (from code and the numbers): each 512-byte block opens the file by path again (`SDStore::readChunk`), and a file change indexes the new file the same way, so a folder with many files makes every open slow.
 Fix without firmware: one file per song in the SD root (`/show_wc|fc|en|lp|mc.yaml`, same moves as the checked chains, 14.7 to 37.8 KB, read back byte for byte). Verdict: 64 ms is below the 140 ms buffer; not yet repeated with the arm moving.
+
+### 2026-12-11 one file per song, arm moving (nong #67, real robot)
+
+Raw (local): `.local/lab_1211/play_show_wc.txt`, `play_show_fc.txt`.
+
+| file | wall s (song s) | worst stall while the song plays | samples over 60 ms | MOVE (before the song) | boots | heap_min | end |
+|---|---|---|---|---|---|---|---|
+| `/show_wc.yaml` | 92 (86.05) | 78 ms | 8 | 371 ms | 5 to 5 | 67672 | neutral |
+| `/show_fc.yaml` | 164 (159.49) | 66 ms | 9 | 654 ms | 5 to 5 | 60496 | neutral |
+
+Verdict: every stall during the song is below the 140 ms buffer. Whether the speaker now sounds smooth is waiting for the user's report.
