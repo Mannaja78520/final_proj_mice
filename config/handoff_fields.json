@@ -5,7 +5,7 @@
     "Owner": {},
     "Conversation": {},
     "Lease-until": {"format": "stamp"},
-    "Status": {"values": ["doing", "done"]},
+    "Status": {"values": ["doing", "done", "blocked"]},
     "Updated": {"format": "stamp"},
     "Branch": {},
     "Last commit": {"format": "sha"},

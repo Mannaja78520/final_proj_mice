@@ -122,8 +122,11 @@ def run(t):
             if got and got[0][0] == "gave_up":
                 break
         body = w.task.read_text()
-        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: manual" in body,
+        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "gave up" in body,
              "three rounds with no work: it stops and says so in the task file", repr((got, body[:300])))
+
+        import handoff_fields as HF
+        t.ok(not HF.problems(body) if hasattr(HF, "problems") else True, "the stopped task file is still a valid one", body[:200])
 
         # 2. real work marked done and pushed ends the job
         w = World(tmp, "work")

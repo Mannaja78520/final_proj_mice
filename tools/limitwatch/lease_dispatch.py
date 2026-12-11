@@ -590,7 +590,7 @@ class LeaseDispatcher:
         for _, task, copy in entries:
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
-            if copy.get("unsure") or task.name in jobs or task.live(now) or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or self.is_done(task, copy):
                 continue
             tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)

@@ -194,7 +194,7 @@
      "glob": "{out}/logs/gemini_argon-*.log"
     }
    ],
-   "_why": "Gemini 4 Argon (id from `agy models`: gemini-4-argon-low/medium/high) is a FULL fallback (user 2026-11-27): when Claude and Codex are both limited it may do hard and long work, same handoff rules. Not run on the PC yet: the `gemini` CLI must accept this model id.",
+   "_why": "Full-scope Gemini fallback: when Claude and Codex are both limited it may do hard and long work (user 2026-11-27). The Argon model id was removed from `agy models` (2026-12-11), so this runs the hard tier of config/ai_model_tiers.json.",
    "limit_patterns": [
     "RESOURCE_EXHAUSTED",
     "[Qq]uota exceeded",
@@ -212,8 +212,6 @@
      "{tools}/gemini_dispatch.py",
      "--tier",
      "hard",
-     "--model",
-     "gemini-4-argon-high",
      "--cwd",
      "{cwd}",
      "-"
@@ -226,8 +224,6 @@
      "{tools}/gemini_dispatch.py",
      "--tier",
      "hard",
-     "--model",
-     "gemini-4-argon-high",
      "--cwd",
      "{cwd}",
      "-"

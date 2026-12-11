@@ -348,7 +348,7 @@ class CompletionTracker:
             task = L.Task(name, text)
             if self.d.registry.resolve(task.owner) == job["agent"]:
                 text = L.release(text, now, done=False)
-            text = L.set_field(L.set_field(text, "Queue", "manual"), "Queue-reason", why)
+            text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
             path.write_bytes(text.encode("utf-8"))
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
