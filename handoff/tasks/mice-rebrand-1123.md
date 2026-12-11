@@ -4,8 +4,12 @@ Owner: codex:11232031-46f6
 Updated: 2026-11-23 20:29 +0700
 Branch: claude/mice-rebrand-1123
 Plan: A57-2 (system)
+Last commit: f059b19b
+Status: done
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
 Base: 710bd52 (origin/main)
-Last commit: this checkpoint
+Old Last commit: this checkpoint
 
 ## Goal (user 2026-11-23, in Thai)
 "MICE" is all capitals: Meetings, Incentives, Conferences, Exhibitions, the
@@ -135,3 +139,6 @@ tools/make_launchers.py | Rebrand or generated update | Done | not run | this ch
 tools/pack_images.py | Rebrand or generated update | Done | not run | this checkpoint
 handoff/tasks/mice-rebrand-1123.md | Progress and evidence | Doing | not run | this checkpoint
 tools/visual/pages.json | Update exact brand names in language allowlist | Done | pending full QC | this checkpoint
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #237 (f059b19b).

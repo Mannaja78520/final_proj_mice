@@ -1,10 +1,15 @@
 # Latest results entry and Nong Studio motion+audio library
 Owner: codex:results-1105-01a1891f
-Status: complete
-Updated: 2026-11-05T04:27:39.176691+07:00
+Status: done
+Updated: 2026-12-11 17:28 +0700
 Branch: isolated .staging/latest-results-1105; live bookkeeping only
-Last commit: this checkpoint
+Last commit: 45a02da0
 Plan: A57-1
+
+## Notes (header lines moved here by the 2026-12-11 sweep)
+Old status: complete
+Old Updated: 2026-11-05T04:27:39.176691+07:00
+Old Last commit: this checkpoint
 
 ## Goal
 User2026-11-05: expose latest/best results on a simple front page across tasks; open current6cheer outputs in Nong Studio WITH matching originalaudio and motion. Modify Studio as needed; no new RL training or autonomous robot motion. Stable results catalog/Home app; user steering Nov5: NO Desktop shortcut, single organized results/ folder inside mice_system; Studio library/project+audio load/playback/save with unsaved-work protection. Isolated staging latest-results-1105; preserve unrelated dirty source and other owners.
@@ -87,3 +92,7 @@ None in requested scope. Better separated-dancer sources are needed before any n
 
 ## Blocked
 None.
+
+## Closed (task sweep 2026-12-11)
+- Evidence on main: PR #147 (45a02da0).
+- The file itself said complete; its work reached main with the PC merge.
