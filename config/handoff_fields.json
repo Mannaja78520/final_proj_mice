@@ -12,6 +12,7 @@
     "Plan": {},
     "Queue": {"values": ["auto"]},
     "Tier": {"values": ["simple", "normal", "hard"]},
+    "After": {},
     "Queue-reason": {}
   },
   "always": ["Owner", "Conversation", "Lease-until", "Status", "Updated", "Branch", "Last commit"],

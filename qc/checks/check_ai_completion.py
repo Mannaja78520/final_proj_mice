@@ -255,6 +255,32 @@ def run(t):
         t.ok(got and got[0][2] == "codex", "lease released: the waiting order is sent", repr(got))
         w.wait()
 
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # 9. a long task: planned once, one branch + task file per part, parts that depend wait
+        import handoff_fields as HF
+        import handoff_lease as L
+        from limitwatch.planner import Planner, parse_plan
+        w = World(tmp, "split")
+        plan = ('Here is the plan:\n[{"slug":"parse","goal":"read the file","done":"test passes","tier":"simple","files":["a.py"]},'
+                '\n{"slug":"show","goal":"show it","done":"page shows it","tier":"normal","after":["parse"]}]')
+        asked = []
+        planner = Planner(w.reg, w.repo, run_fn=lambda argv: (asked.append(argv), (0, plan))[1])
+        who, parts = planner.plan("handoff/tasks/demo.md", ["claude"])
+        made = planner.create("demo", parts, now=NOW)
+        t.ok(who == "claude" and made == ["demo-parse", "demo-show"] and "--permission-mode" in asked[0],
+             "one read-only planning call makes one task per part", repr((made, asked[0][:6])))
+        body = _git(w.repo, "show", "origin/claude/demo-show:handoff/tasks/demo-show.md")
+        t.ok("After: demo-parse" in body and "Queue: auto" in body and not HF.problems(body),
+             "each part is pushed on its own branch with a valid task file", repr(HF.problems(body)))
+        entries = [("demo-parse", L.Task("demo-parse", _git(w.repo, "show", "origin/claude/demo-parse:handoff/tasks/demo-parse.md")), {})]
+        t.ok(not w.d.deps_met(L.Task("demo-show", body), entries), "a part waits for the part it needs", body[:200])
+        try:
+            parse_plan('[{"slug":"x","goal":"g","done":"d","tier":"huge"}]', w.reg.tiers, 8)
+            bad = False
+        except ValueError:
+            bad = True
+        t.ok(bad, "a broken plan is refused, not queued", "")
+
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     for name in ("gemini", "gemini_argon"):
         argv = " ".join(cfg["providers"][name]["start"]["argv"])

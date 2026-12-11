@@ -333,6 +333,8 @@ class CompletionTracker:
         if job["strikes"] >= self.max_no_progress or job["rounds"] > self.max_rounds:
             return self._give_up(name, job, now)
         agent = job["agent"]
+        if job["strikes"] and job["strikes"] >= self.max_no_progress - 1:
+            job["tier"] = "hard"         # last try before giving up: the strongest model of the next AI
         if res and res.get("action") == "retry":
             return self._start_next(name, job, agent, now, quotas, "RETRY")
         if worked and not (res and res.get("paused")):
