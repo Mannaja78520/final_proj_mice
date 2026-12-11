@@ -1,9 +1,9 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
 Owner: gemini
-Queue-reason: Repeated Git permission denial: need writable Git metadata and in-repo task worktree before source edits; preserve robot and user-decision gates; never edit outside this repo
+Queue-reason: resend
 Queue: auto
-Conversation: 9cda11d2-1fc9-4407-bb2c-f148a10fe515
+Conversation: auto-202612112001
 Lease-until: 2026-12-12 03:46 +0700
 Status: doing
 Updated: 2026-12-12 03:01 +0700
