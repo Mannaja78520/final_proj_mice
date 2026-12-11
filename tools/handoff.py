@@ -11,6 +11,7 @@
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
     python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
     python tools/handoff.py yield <name> --agent A [--reason R] [--tier T]   release the lease and queue for another AI
+    python tools/handoff.py split <task>           long work: plan once, then each part runs in its own session
     python tools/handoff.py board --brief         at most 5 lines: running, red, quota (for session start)
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
     python tools/handoff.py board add|remove <owner/repo>   put a repo on the board or hide it (config/board_repos.json)
@@ -434,6 +435,47 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     print("sent %s -> %s (tier %s, pid %s)" % (path.stem, chosen, tier, getattr(proc, "pid", "-")))
 
 
+def split_cmd(argv, run_fn=None):
+    """A long task becomes small tasks, planned once by a hard-tier AI, each started in its own session."""
+    import argparse
+    live = _live()
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.planner import Planner, parse_plan
+    from limitwatch.worktrees import main_worktree
+
+    ap = argparse.ArgumentParser(prog="handoff.py split")
+    ap.add_argument("name")
+    ap.add_argument("--plan", help="a ready JSON plan file instead of asking an AI")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args(argv)
+    path = task_path(a.name)
+    if not path.is_file():
+        sys.exit("task not found: %s" % _shown(path))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
+    try:
+        if a.plan:
+            text = pathlib.Path(a.plan).read_text(encoding="utf-8")
+            who, parts = "plan file", parse_plan(text, registry.tiers, planner.max_parts)
+        else:
+            who, parts = planner.plan(str(path), registry.prefer_order("hard"))
+        print("plan by %s:" % who)
+        for p in parts:
+            print("  %s-%s [%s]%s %s" % (a.name, p["slug"], p["tier"],
+                                        " after %s" % ", ".join(p["after"]) if p.get("after") else "", p["goal"]))
+        if a.dry_run:
+            return
+        made = planner.create(a.name, parts)
+    except ValueError as e:
+        sys.exit("not split: %s" % e)
+    L = _lease()
+    text = path.read_text(encoding="utf-8")
+    text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", "split into %d parts" % len(parts))
+    write(path, text)
+    _maybe_start_watcher()
+    print("queued %d part(s): %s" % (len(made), ", ".join(made) or "all existed"))
+
+
 def main(argv):
     usage = __doc__.split("\n\n", 2)[1]
     if not argv:
@@ -442,6 +484,8 @@ def main(argv):
         return board_cmd(argv[1:])
     if argv[0] == "send":
         return send_cmd(argv[1:])
+    if argv[0] == "split":
+        return split_cmd(argv[1:])
     if argv[0] == "yield":
         return yield_cmd(argv[1:])
     if argv[0] in ("check", "claim", "renew", "release"):

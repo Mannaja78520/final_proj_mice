@@ -128,6 +128,8 @@ def _check_quota_readers(t, reg, QuotaReader, now):
         t.ok("age 5m" in cq.format_summary(now) and "reset " in cq.format_summary(now),
              "codex quota summary includes local reset time and age", cq.format_summary(now))
 
+        # the statusline reader stays for a PC without the CLI; the shipped config uses claude_usage
+        qr.registry.agents["claude"]["usage"] = {"kind": "statusline_json", "path": "~/.claude/statusline.json"}
         clq = qr.read("claude", now)
         t.eq(clq.status, "unknown", "claude quota is unknown when no official statusline JSON exists")
 

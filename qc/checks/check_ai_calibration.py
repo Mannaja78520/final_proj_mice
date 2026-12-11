@@ -150,7 +150,7 @@ def run(t):
 
         def fake_run(argv, timeout):
             seen.append(argv)
-            return 0, json.dumps({"result": text}), ""
+            return 0, text, ""
 
         agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
         got = QuotaReader(AgentRegistry(agents), run_fn=fake_run, home=home).read("claude", clock[0])

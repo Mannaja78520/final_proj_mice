@@ -63,8 +63,9 @@
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
-  "fresh_resume": "Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits.",
-  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked)."
+  "fresh_resume": "Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
+  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
+  "split": "Read {task_file} and the code it names. Do not edit anything. Split the work into 1 to {max_parts} small parts, each finishable in one short session, parts that touch different files where possible. Each part becomes its own pull request, so it carries its own test, change-log entry and help text; never a part that is only tests, docs or change log. Answer with only a JSON list, one object per line, keys: slug (short-lowercase), goal, files (list), done (how to check), tier (simple, normal or hard), after (slugs of earlier parts it needs, usually empty)."
  },
  "agents": {
   "claude": {
@@ -136,14 +137,10 @@
      "claude",
      "-p",
      "/usage",
-     "--output-format",
-     "json",
-     "--no-session-persistence",
-     "--strict-mcp-config"
+     "--no-session-persistence"
     ],
-    "fallback_exe": "~/.local/bin/claude.exe",
-    "timeout_seconds": 30,
-    "path": "~/.claude/statusline.json"
+    "cache_seconds": 45,
+    "timeout_seconds": 40
    },
    "tier_dispatch": {
     "argv": [
@@ -154,6 +151,17 @@
      "--output-format",
      "stream-json",
      "--verbose",
+     "{prompt}"
+    ]
+   },
+   "plan": {
+    "argv": [
+     "claude",
+     "-p",
+     "--model",
+     "opus",
+     "--permission-mode",
+     "plan",
      "{prompt}"
     ]
    }
@@ -181,7 +189,7 @@
    "dispatch": {
     "argv": [
      "{python}",
-     "tools/codex_dispatch.py",
+     "{tools}/codex_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -214,7 +222,7 @@
    "tier_dispatch": {
     "argv": [
      "{python}",
-     "tools/codex_dispatch.py",
+     "{tools}/codex_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -228,6 +236,16 @@
     "kind": "codex_rollout",
     "glob": "~/.codex/sessions/**/*.jsonl",
     "max_files": 20
+   },
+   "plan": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "codex",
+     "--ask",
+     "{prompt}"
+    ]
    }
   },
   "gemini": {
@@ -252,7 +270,7 @@
    "dispatch": {
     "argv": [
      "{python}",
-     "tools/gemini_dispatch.py",
+     "{tools}/gemini_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -284,7 +302,7 @@
    "tier_dispatch": {
     "argv": [
      "{python}",
-     "tools/gemini_dispatch.py",
+     "{tools}/gemini_dispatch.py",
      "--cwd",
      "{cwd}",
      "--log",
@@ -309,7 +327,17 @@
     ],
     "timeout_seconds": 15
    },
-   "stall_minutes": 25
+   "stall_minutes": 25,
+   "plan": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "gemini",
+     "--ask",
+     "{prompt}"
+    ]
+   }
   }
  },
  "completion": {
@@ -318,6 +346,19 @@
   "progress_cpu_seconds": 20,
   "max_no_progress": 3,
   "max_rounds": 20,
-  "handoff_left_percent": 8
+  "handoff_margin_minutes": 8,
+  "handoff_floor_percent": 1,
+  "burn_window_minutes": 20,
+  "start_stall_minutes": 8,
+    "backoff_seconds": 15,
+  "checkpoint_minutes": 20,
+  "max_flat_checkpoints": 2,
+  "max_same_error": 2,
+  "output_token_budget": 200000
+ },
+ "split": {
+  "_why": "User 2026-12-11: long work is planned once by the strongest AI, then each part runs in a short session of its own.",
+  "max_parts": 8,
+  "timeout_seconds": 600
  }
 }

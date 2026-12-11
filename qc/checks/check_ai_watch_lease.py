@@ -223,7 +223,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         t.ok(actions == [("reassign", "demo")], "limited owner triggers reassign", repr(actions))
         t.ok("Owner: codex:ai-watch" in body and "Conversation: codex dispatch" in body,
              "reassign writes new Owner and Conversation to task file", body[:300])
-        t.ok(len(dispatched) == 1 and "tools/codex_dispatch.py" in dispatched[0],
+        t.ok(len(dispatched) == 1 and any(a.endswith("tools/codex_dispatch.py") for a in dispatched[0]),
              "codex dispatch invokes tools/codex_dispatch.py", repr(dispatched))
         t.ok("handoff/tasks/demo.md" in dispatched[0][-1] and len(dispatched[0][-1]) < 300,
              "reassign prompt is short and points at the task file", repr(dispatched[0][-1]))
@@ -261,7 +261,7 @@ def _check_reassign_and_return(t, reg, ResetClock):
         pinger.tick()
         actions = disp.tick()
         t.ok(actions == [("reassign", "demo")] and len(dispatched) == 1
-             and "tools/gemini_dispatch.py" in dispatched[0],
+             and any(a.endswith("tools/gemini_dispatch.py") for a in dispatched[0]),
              "when claude and codex are unavailable, reassigns to gemini via tools/gemini_dispatch.py",
              repr((actions, dispatched)))
 
