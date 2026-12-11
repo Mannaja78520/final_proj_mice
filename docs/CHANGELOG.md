@@ -87,6 +87,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Only the newest port list may draw the choice box.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:03 claude - Studio no longer loses the picked USB port when a slow port list answers late
+- A split app repo now gets its code map in the first commit — `system`
+  - *Problem:* the code map was written after staging, so two app repos failed their checks on a missing file.
+  - *Method:* tools/split_app.py stages CODE_MAP.md after writing it; check_split_app looks at the staged list.
+  - *By:* 2026-12-11 17:31 claude - A split app repo now gets its code map in the first commit
 - Test runs open no browser tabs and skip a second firmware compile — `qc`
   - *Problem:* Test runs left browser tabs open; the firmware was compiled twice in one run.
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
