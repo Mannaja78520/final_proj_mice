@@ -2,10 +2,12 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Tier: hard
+Queue: auto
 Conversation:
 Lease-until:
 Status: doing
-Updated: 2026-12-11 18:40 +0700
+Updated: 2026-12-11 18:44 +0700
 Branch: claude/rl-songs3-1211
 Last commit: -
 Plan: -
