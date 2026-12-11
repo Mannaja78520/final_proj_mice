@@ -110,6 +110,13 @@ class VideoTemporalPolicy {
       this.headingBaseline = body.hipYaw;
     }
     if (shot || scene > 0.18 || !headingObservable) this.headingBaseline = body.hipYaw;
+    // Skipped frames make the summed turns drift one way, so hold the heading
+    // near the way the body really faces (2026-12-11: waist stuck right).
+    else if (features.confidence >= 0.55) {
+      const limit = THREE.MathUtils.degToRad(VIDEO_FOLLOW?.body.headingAnchorDegrees ?? 10);
+      const off = VideoBodyMotion.wrap(this.heading - body.hipYaw);
+      if (Math.abs(off) > limit) this.heading = body.hipYaw + Math.sign(off) * limit;
+    }
     if (action === "accept" || action === "compensate") {
       this.accepted = action === "compensate" ? VideoBodyMotion.blend(this.accepted, body) : body; this.held = 0;
     }

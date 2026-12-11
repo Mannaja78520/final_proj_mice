@@ -70,6 +70,7 @@
     "deadbandDegrees": 2,
     "stillBonesDegrees": 6,
     "stillBodyDegrees": 3,
+    "headingAnchorDegrees": 10,
     "maxFrameDegrees": 20,
     "uncertaintySeconds": 0.5
   },
