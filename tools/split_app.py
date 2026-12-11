@@ -109,7 +109,8 @@ def build(app_id, out):
     write(out / "docs" / "APP_RULES.md", app_rules(app_id, meta["name"]))
     shutil.copyfile(TEMPLATE / "run_alone.py", out / "run_alone.py")
     write(out / "qc" / "run_qc.py", (TEMPLATE / "run_qc.py").read_text(encoding="utf-8"))
-    write(out / ".github" / "workflows" / "qc.yml", (TEMPLATE / ".github" / "workflows" / "qc.yml").read_text(encoding="utf-8"))
+    for wf in ("qc.yml", "auto-merge.yml"):
+        write(out / ".github" / "workflows" / wf, (TEMPLATE / ".github" / "workflows" / wf).read_text(encoding="utf-8"))
     write(out / ".gitignore", ".core/\n__pycache__/\n*.local.json\n*.pyc\n*.db\n*.sqlite*\n*.npy\n*.onnx\n*.bin\n*.env\n")
     write(out / "CHANGELOG.md", "# Changelog\n\n- %s: split from %s (apps/%s) with its history in that repo.\n" % (date.today().isoformat(), core["repo"], app_id))
     write(out / "README.md", "# %s\n\n%s\n\nRun alone: `python run_alone.py` (fetches the pinned runtime once). Through the hub: the MICE installer clones this repo and the hub serves it.\nQC: `python qc/run_qc.py`. Rules for AIs: `CLAUDE.md`. Where things are: `CODE_MAP.md`.\n" % (meta["name"], meta.get("blurb", "")))
