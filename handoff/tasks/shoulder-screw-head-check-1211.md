@@ -1,11 +1,11 @@
 # Check Nong head/hand direction in SolidWorks (read-only) and finish shoulder screw notes
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Conversation: auto-202612111447
-Lease-until: 2026-12-11 22:32 +0700
-Status: doing
-Updated: 2026-12-11 21:47 +0700
+Lease-until:
+Status: done
+Updated: 2026-12-11 21:50 +0700
 Branch: claude/handoff-shoulder-screw-head-1211
 Last commit: -
 Plan: -
