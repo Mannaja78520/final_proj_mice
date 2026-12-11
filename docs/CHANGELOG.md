@@ -40,6 +40,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* repeated text removed from the rule sources (old copy kept in docs/ai_rules/archive), compact trigger set to 200k.
   - *Numbers:* CLAUDE.md load -9%, AGENTS.md -33%, 24 rule questions same answers; one long trial session -32% input tokens (docs/experiments/experiment-records.md).
   - *By:* 2026-12-11 14:51 claude - AI sessions load shorter rule files and compact long chats sooner, so each request uses fewer tokens
+- AI sessions read one copy of the rules, review only what they are sure of, and do not end with unpushed work — `agents`
+  - *Problem:* sessions loaded the rules twice or three times, and seven branches had commits only on this PC.
+  - *Method:* parent folder CLAUDE.md imports the repo CLAUDE.md, worktree copies are excluded per user, a Stop hook asks to push once.
+  - *Numbers:* parent session -20% input tokens, worktree session -35% (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-11 15:13 claude - AI sessions read one copy of the rules, review only what they are sure of, and do not end with unpushed work
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
 - Firmware C++ names and the camera stream boundary use MICE — `firmware`
