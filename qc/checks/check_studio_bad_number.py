@@ -21,7 +21,7 @@ async function type(d, el, v){
   el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); await sleep(250);
 }
 async function run(){
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   var f = document.createElement("iframe");
   f.style.cssText = "width:1440px;height:900px";
   document.body.appendChild(f);

@@ -30,16 +30,16 @@ async function run(){
   pose = pose.map(function(o,j){ return clampJ(j,120); }); addKey();
   document.getElementById("projName").value = "qc_two_tabs";
   // "the other tab" saved this name after this page drew its list
-  var other = await Mice.Api.post("/api/save", {name: "qc_two_tabs", project: {keys: [], marker: "other-tab"}});
+  var other = await MICE.Api.post("/api/save", {name: "qc_two_tabs", project: {keys: [], marker: "other-tab"}});
   qcMark("other-saved-" + other.ok);
   window.__answer = false;
   await saveAll(); await sleep(400);
   qcMark("asked-" + (asked.length === 1 && /qc_two_tabs/.test(asked[0])));
-  var cur = await Mice.Api.get("/api/load?kind=projects&name=qc_two_tabs.json");
+  var cur = await MICE.Api.get("/api/load?kind=projects&name=qc_two_tabs.json");
   qcMark("kept-" + (JSON.stringify(cur.data || {}).indexOf("other-tab") >= 0));
   window.__answer = true;
   await saveAll(); await sleep(400);
-  cur = await Mice.Api.get("/api/load?kind=projects&name=qc_two_tabs.json");
+  cur = await MICE.Api.get("/api/load?kind=projects&name=qc_two_tabs.json");
   qcMark("replaced-" + (JSON.stringify(cur.data || {}).indexOf("other-tab") < 0));
   qcMark("done");
 }

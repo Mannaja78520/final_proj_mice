@@ -8,7 +8,7 @@ var REPORT_PIC_BYTES = 400 * 1024;   // under the hub's 450 KB wall (3 pictures 
 
 function reportPicNote(msg){
   var el = document.getElementById('reportSaid');
-  if(el) el.textContent = window.MiceLang ? window.MiceLang.say(msg) : msg;
+  if(el) el.textContent = window.MICELang ? window.MICELang.say(msg) : msg;
 }
 
 // File/Blob -> small JPEG data URL (white behind transparent PNGs).

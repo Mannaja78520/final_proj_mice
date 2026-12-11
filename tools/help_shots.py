@@ -62,8 +62,8 @@ class HelpShooter:
                 if not login.ok:
                     raise RuntimeError("Demo Hub login failed")
             context.add_init_script(
-                f"localStorage.setItem('mice.lang', {json.dumps(lang)});"
-                f"localStorage.setItem('mice_theme', {json.dumps(THEMES[mode])});"
+                f"localStorage.setItem('MICE.lang', {json.dumps(lang)});"
+                f"localStorage.setItem('MICE_theme', {json.dumps(THEMES[mode])});"
                 "document.addEventListener('DOMContentLoaded', () => {"
                 "const style = document.createElement('style');"
                 "style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';"
@@ -77,9 +77,9 @@ class HelpShooter:
                 raise RuntimeError(f"Could not open {shot['url']}")
             if not shot.get("native"):
                 page.wait_for_function("(m) => document.documentElement.dataset.mode === m", arg=mode)
-                page.locator("#miceLang").wait_for(state="attached")
+                page.locator("#MICELang").wait_for(state="attached")
                 if lang != "en":
-                    page.wait_for_function("window.MiceLang && MiceLang.say('Log in') !== 'Log in'")
+                    page.wait_for_function("window.MICELang && MICELang.say('Log in') !== 'Log in'")
             for step in shot.get("steps", []):
                 if "click" in step:
                     page.locator(step["click"]).click()

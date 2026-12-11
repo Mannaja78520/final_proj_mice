@@ -11,7 +11,7 @@
 // first. A message longer than this is truncated with a visible ... rather
 // than dropped — see vformat.
 //
-// ONE write, through mice::writeOnce — the same call the REPLY path uses. That
+// ONE write, through MICE::writeOnce — the same call the REPLY path uses. That
 // rule and the reason for it live in core/PortWrite.h, once, rather than being
 // restated here and in main.cpp where half of it could be lost.
 void mlog::line(Tag tag, const char* fmt, ...) {
@@ -20,5 +20,5 @@ void mlog::line(Tag tag, const char* fmt, ...) {
     va_start(ap, fmt);
     const size_t n = vformat(buf, sizeof(buf), tag, fmt, ap);
     va_end(ap);
-    if (n) mice::writeOnce(buf, n);
+    if (n) MICE::writeOnce(buf, n);
 }

@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 - Records and audit for AI quota work — `docs`
   - *By:* 2026-12-11 01:05 claude - Records and audit for AI quota work
+- Firmware C++ names and the camera stream boundary use MICE — `firmware`
+  - *Problem:* firmware used namespace mice/micesim and the camera stream said boundary=mice.
+  - *Method:* renamed to MICE/MICEsim/MICESim.*; every stream reader (ours and Reconize) cuts frames by Content-Length or JPEG markers, so the boundary text is free (check_mice_ids). OTA upload boundaries kept as they are, so flashed boards never meet a new form.
+  - *By:* 2026-12-11 05:48 claude - Firmware C++ names and the camera stream boundary use MICE
 - Easy GPT jobs now use the cheaper luna model — `tools`
   - *Problem:* easy jobs used the same model as normal jobs.
   - *Method:* simple tier = gpt-6-luna, normal tier stays gpt-6.1-terra, go up on failure.
@@ -62,6 +66,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI tools could still open a terminal window when started from a program with no console.
   - *Method:* every captured program start asks Windows for no window; a check scans for it.
   - *By:* 2026-12-11 01:38 claude - AI tools start programs without a window
+- The rules note above the project no longer points at a temporary work folder — `agents`
+  - *By:* 2026-12-11 05:46 claude - The rules note above the project no longer points at a temporary work folder
 - Full QC runs on a fixed Linux image — `qc`
   - *Problem:* the newest Linux image could not install a graphics package, so one test group failed.
   - *Method:* run the tests on the previous image, pinned.
@@ -111,6 +117,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a window lists the apps that run and the boards that are connected; tick what stops, or stop everything. A ticked board goes to its safe state (nong lets its servos go, motors off).
   - *Numbers:* check_stop_chooser on fake boards; not yet run on a real robot.
   - *By:* 2026-12-10 22:44 claude - Stop MICE asks what to stop
+- Faces and Voice can be split; repos carry app rules and protected-data guard — `tools`
+  - *Problem:* faces and voice could not leave the repo and split repos lacked the app's own rules and a guard for real user data.
+  - *Method:* faces/voice run on the pinned core (their relative imports keep working), each repo gets docs/APP_RULES.md (the app header's rules and Do-not-change list), the protected-data rule, and a QC that refuses database, model, audio and key files. Both trees pass their own QC; voice serves alone from the new tree.
+  - *By:* 2026-12-10 22:45 claude - Faces and Voice can be split; repos carry app rules and protected-data guard
 - Split app repos get CI and can be updated from the template — `tools`
   - *Problem:* the new app repos had no CI and no way to take later template changes.
   - *Method:* every generated repo carries .github/workflows/qc.yml (runs its own qc/run_qc.py); `tools/publish_split.py --update --apply` pushes one new commit per repo. All 5 repos updated; their CI runs are green (gacha still running when checked).
@@ -127,6 +137,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* requirements.txt said >=, so a new PC could get a newer package than the tested one.
   - *Method:* requirements.lock pins tested versions, the installer installs them exactly, lockfile.py check compares a PC; a check keeps tests off real folders; apps get a Do-not-change list (empty).
   - *By:* 2026-12-10 08:40 claude - Same package versions on every PC; tests never touch real data
+- Saved language, theme and display choices move to MICE names — `hub`
+  - *Problem:* browser settings were saved under mice.lang, mice_theme and other lowercase names.
+  - *Method:* pages save under MICE names; mice.js copies old keys once and first-paint scripts read the new key, else the old one (check_mice_keys).
+  - *By:* 2026-12-10 22:54 claude - Saved language, theme and display choices move to MICE names
+- Code names use MICE in capitals (old names kept as aliases) — `hub`
+  - *Problem:* code names still said mice/Mice (window.Mice, miceTheme, MiceToolsManager ...).
+  - *Method:* renamed to MICE; shared scripts keep one alias line per old name so cached, board and friend pages keep working (check_mice_ids).
+  - *By:* 2026-12-10 22:31 claude - Code names use MICE in capitals (old names kept as aliases)
 - Fill missing app language texts (draft) — `lang`
   - *By:* 2026-12-10 16:28 gemini - Fill missing app language texts (draft)
 - Record per-app language browser sweep — `hub`

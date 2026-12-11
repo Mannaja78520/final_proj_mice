@@ -28,9 +28,9 @@ var PAGES = __PAGES__, THEMES = __THEMES__;
 function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 20000); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function run(){
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   for (var ti = 0; ti < THEMES.length; ti++) {
-    localStorage.setItem("mice_theme", THEMES[ti]);
+    localStorage.setItem("MICE_theme", THEMES[ti]);
     for (var pi = 0; pi < PAGES.length; pi++) {
       var f = document.createElement("iframe");
       f.style.cssText = "width:1200px;height:800px";

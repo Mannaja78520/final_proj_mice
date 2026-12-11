@@ -7,7 +7,7 @@ function plainReport(text){
   try{
     var d = JSON.parse(m[1]);
     var sec = Math.round((d.gapMs || 0) / 100) / 10;
-    return window.MiceLang && window.MiceLang.current() === 'th'
+    return window.MICELang && window.MICELang.current() === 'th'
       ? 'Studio ไม่ตอบสนอง ' + sec + ' วินาที (ส่งอัตโนมัติ)'
       : 'Studio stopped answering for ' + sec + ' s (sent automatically)';
   }catch(e){ return 'Studio stopped answering for a moment (sent automatically)'; }
@@ -74,7 +74,7 @@ async function loadComplaints(){
     }
     drawMore();
   }catch(e){
-    el.textContent = 'Failed to load: ' + Mice.Words.plain(e).says;
+    el.textContent = 'Failed to load: ' + MICE.Words.plain(e).says;
   }
 }
 

@@ -19,7 +19,7 @@ This PC's apps as extensions (A51-2): which apps are installed here and where, a
 - `main_python/hub_api_extensions.py` - The hub's routes for this PC's apps: list, add, remove, restore, update (A51-2).  [ExtensionRoutes]
 - `main_python/show_mode.py` - Customer "show mode": a visitor sees only the play pages an admin ticked.  [ShowMode]
 - `main_python/web/home/parts/apps_manage.html`
-- `main_python/web/home/parts/apps_manage.js` - This PC's apps as extensions (A51-2, user 2026-10-27): add by folder,  [MiceAppsManager]
+- `main_python/web/home/parts/apps_manage.js` - This PC's apps as extensions (A51-2, user 2026-10-27): add by folder,  [MICEAppsManager]
 - `qc/checks/check_app_update.py` - Use local Git repos to exercise dependency setup and rollback.
 - `tools/add_app.py` - Tell the hub on this PC about an app folder (A51-2): what an app's installer calls.
 - `tools/api_index.py` - Build the hub's API list for people who write code against it.
