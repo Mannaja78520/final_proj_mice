@@ -129,6 +129,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `handoff/tasks/rl-compare-1027.md`
 - `handoff/tasks/rl-lift-1030.md`
 - `handoff/tasks/rl-quality-playlist-1030.md`
+- `handoff/tasks/rl-songs-1211.md`
 - `handoff/tasks/robot-hotspot-live.md`
 - `handoff/tasks/robot-pose-data.md`
 - `handoff/tasks/robot-tests.md`

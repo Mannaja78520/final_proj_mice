@@ -14,6 +14,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-11 03:28 gemini - ported per-motion over-accel tick from task/rl-video-1203
 - AI rules: experiment and thesis data is never deleted — `docs`
   - *By:* 2026-12-11 02:21 claude - AI rules: experiment and thesis data is never deleted
+- RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek) — `rl`
+  - *Problem:* three songs from the lab videos had no robot dance yet.
+  - *Method:* one camera per song, 30 FPS pose, RL on servo_5mm, board files checked for collisions at 5 mm.
+  - *Numbers:* RL vs dancer 18.4-19.4 deg, 0 collision frames on all 9 board sets (simulation only); docs/experiments/experiment-records.md 2026-12-11.
+  - *By:* 2026-12-11 15:17 claude - RL dance results for three new songs (Entaneer, La Phu Phing, Mor Chor Ramluek)
 - Add per-AI quota-to-tokens calibration collector, watcher updates, and board summary — `tools`
   - *Problem:* Quota percent alone did not show how many tokens each AI burns per 1% of its window.
   - *Method:* Added `QuotaCalibrator` in `tools/limitwatch/calibration.py` (`config/ai_calibration.default.json`), updated on `Watcher.tick()`, and shown per AI on `board`.
