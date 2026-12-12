@@ -64,7 +64,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 
 ## Files (21)
 
-- `MiceHub.spec`
+- `MICEHub.spec`
 - `config/app_window.json`
 - `config/children.json`
 - `config/partners.json`

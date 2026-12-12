@@ -20,7 +20,7 @@ holds is the FOUR ways that can go wrong:
   * **no source tree, no claim.** At a venue the exe travels alone. There is
     nothing to compare against, so it says nothing rather than guessing;
   * **and the stamp must cover what the build actually contains.** A folder
-    bundled by MiceHub.spec but missing from AREAS is a folder that can change
+    bundled by MICEHub.spec but missing from AREAS is a folder that can change
     without anyone being told - the silent half of the original bug.
 """
 import json
@@ -42,7 +42,7 @@ def _tree(root):
     """A miniature of the real layout: source, scratch and runtime files."""
     (root / "main_python" / "web").mkdir(parents=True)
     (root / "shared" / "web").mkdir(parents=True)
-    (root / "MiceHub.spec").write_bytes(b"# marker\n")
+    (root / "MICEHub.spec").write_bytes(b"# marker\n")
     (root / "main_python" / "main.py").write_bytes(b"print(1)\n")
     (root / "main_python" / "web" / "hub.html").write_bytes(b"<p>hub</p>\n")
     (root / "shared" / "web" / "MICE.css").write_bytes(b".a{}\n")
@@ -164,7 +164,7 @@ def run(t):
         t.eq(got, ["apps/voice/app.js"], "a local install and spoken audio are not counted as source")
     finally:
         shutil.rmtree(loc, ignore_errors=True)
-    spec = (F.CODE / "MiceHub.spec").read_text(encoding="utf-8")
+    spec = (F.CODE / "MICEHub.spec").read_text(encoding="utf-8")
     t.ok("build_stamp.skipped(d[0], names=False)" in spec
          and B.skipped("apps/voice/tts_spark/.runtime/venv/x.py", names=False)
          and not B.skipped("apps/voice/tts_spark/server.py", names=False),
@@ -225,7 +225,7 @@ def run(t):
     # promote.py and make_app_branch.py each printed a rebuild line of their
     # OWN, and both were the bare --onefile form: it builds a hub with no web
     # pages and no registries, and PyInstaller rewrites the curated
-    # MiceHub.spec with a generated stub while doing it (2026-08-21, the spec
+    # MICEHub.spec with a generated stub while doing it (2026-08-21, the spec
     # had to be restored from git). A command a person is TOLD to run is part
     # of the product, so it is held to the same one-source rule as the code.
     for rel in ("promote.py", "tools/make_app_branch.py"):
