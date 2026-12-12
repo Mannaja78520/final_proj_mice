@@ -3,10 +3,10 @@
 Owner: gemini
 Queue-reason: resend
 Queue: auto
-Conversation: auto-202612120338
-Lease-until: 2026-12-12 11:23 +0700
+Conversation: 9ab8e41e-7451-4570-98d2-2466d570e53b
+Lease-until: 2026-12-12 11:25 +0700
 Status: doing
-Updated: 2026-12-12 10:38 +0700
+Updated: 2026-12-12 10:40 +0700
 Branch: claude/mice-ids-1210
 Last commit: efb1b56e
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
