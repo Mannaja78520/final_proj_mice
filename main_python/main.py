@@ -2335,11 +2335,12 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # shared script is a new file there and no code here. Only a bare
         # /<name>.js that EXISTS there: anything else falls through to Studio,
         # whose /app.js is served below.
+        if path in ("/mice.js", "/MICE.js"):
+            source = hub_api_resources.browser_bootstrap() + (SHARED_WEB / "MICE.js").read_bytes()
+            return self.send_bytes(source, "text/javascript; charset=utf-8")
         if (path.count("/") == 1 and path.endswith(".js")
                 and (SHARED_WEB / path[1:]).is_file()):
             source = (SHARED_WEB / path[1:]).read_bytes()
-            if path == "/mice.js":
-                source = hub_api_resources.browser_bootstrap() + source
             if path == "/mice-ui.js" and ALONE[0]:
                 source = ALONE[0].way_back() + source
             return self.send_bytes(source, "text/javascript; charset=utf-8")

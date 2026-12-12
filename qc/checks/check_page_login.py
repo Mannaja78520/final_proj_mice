@@ -197,7 +197,7 @@ def run(t):
          "putting the file back needs no restart - it is read per request")
 
     # ---- one list, not two --------------------------------------------
-    js = (F.CODE / "shared/web/mice.js").read_text(encoding="utf-8")
+    js = (F.CODE / "shared/web/MICE.js").read_text(encoding="utf-8")
     t.contains(js, "window.MICEGate", "the gate is in the shared script")
     t.contains(js, '"/api/access"',
                "and it asks the hub for the list rather than carrying a copy")

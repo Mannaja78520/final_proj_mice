@@ -235,6 +235,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: Renamed `shared/web/mice.js` -> `shared/web/MICE.js`, kept `/mice.js` + `/MICE.js` routes in `main_python/main.py`, updated `firmware/tools/gen_tables.py`, `tools/snapshot.py` (`shared/mice.js` -> `shared/MICE.js` restore alias), `qc/checks/`, and `docs/systems/`; scoped QC (`check_systems`, `check_mice_ids`, `check_link_states`, `check_old_browser`, `check_page_login`) passed (117 passed, 0 failed).
 - 2026-12-12: Ran `python qc/run_qc.py --changed --quiet`: 8310 passed, 3 failed (all 3 voice-helper startup failures on this PC: `reading the voice store needs no login`, `a moving answer carries move AND module to the page`, `the real helper came up`; `check_firmware_build`, `check_systems`, `check_design_system`, `check_css_tokens` all passed).
 - 2026-12-12: Verified scoped QC (`check_design_system`, `check_css_tokens`, `check_systems` — 128 passed, 0 failed) for `shared/web/MICE.css` rename.
 - 2026-12-12: Added `MICE_*` PlatformIO envs (`MICE_nong`, `MICE_lift`, `MICE_cam`, `MICE_cam_s3`, `MICE_blank`, `MICE_dummy`, `MICE_gacha`, `MICE_module_firmware`, and `*_sim`) with `mice_*` `extends` aliases in `firmware/platformio.ini`.

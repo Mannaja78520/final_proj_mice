@@ -138,6 +138,8 @@ class Snapshots:
                 rel = f.relative_to(folder)
                 if rel.as_posix() == "shared/mice.css":
                     rel = Path("shared/MICE.css")
+                elif rel.as_posix() == "shared/mice.js":
+                    rel = Path("shared/MICE.js")
                 dst = self._dest(rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dst)

@@ -82,7 +82,7 @@ MICE_CSS = CODE / "shared" / "web" / "MICE.css"
 # The palette, joined with the above into one served stylesheet.
 THEMES_CSS = CODE / "shared" / "web" / "themes.css"
 # The one shared script (theme handling), compiled in the same way.
-MICE_JS = CODE / "shared" / "web" / "mice.js"
+MICE_JS = CODE / "shared" / "web" / "MICE.js"
 CAST_JS = CODE / "shared" / "web" / "cast.js"
 DEFAULT_OUT = FIRMWARE / "generated"
 
