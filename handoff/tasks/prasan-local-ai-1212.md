@@ -1,12 +1,12 @@
 # Prasan local AI: Ollama, OpenAI-compatible, and parallel queue
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Conversation: a0f1cf66-3727-4544-ac3d-a5a4ab7eed83
-Lease-until: 2026-12-12 20:07 +0700
+Owner: codex:ai-watch
+Conversation: codex dispatch
+Lease-until: 2026-12-12 23:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:22 +0700
+Updated: 2026-12-12 22:15 +0700
 Branch: gemini/prasan-local-ai-1212
 Last commit: -
 Plan: -
