@@ -18,7 +18,7 @@ def run(t):
     root = F.CODE
     gacha = (root / "apps" / "gacha" / "index.html").read_text(encoding="utf-8")
     t.ok("no prize kinds yet" in gacha, "an empty Kind list says what to do")
-    css = (root / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (root / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     t.ok(".mlogin" in css and "padding: 8px 14px" in css, "the login strip is slim")
     tv = (root / "apps" / "tv" / "index.html").read_text(encoding="utf-8")
     t.ok("(Mobile Controller)" not in tv and "(Stage Display)" not in tv, "TV tabs are one language")

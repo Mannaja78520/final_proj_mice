@@ -97,7 +97,7 @@ def ask(url, body=None, headers=None):
 
 
 def check_colours(t):
-    css = "".join((F.CODE / "shared/web" / n).read_text(encoding="utf-8") for n in ("mice.css", "themes.css"))
+    css = "".join((F.CODE / "shared/web" / n).read_text(encoding="utf-8") for n in ("MICE.css", "themes.css"))
     known = set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
     bad = []
     pages = sorted((F.CODE / "apps").glob("*/index.html")) + sorted((F.CODE / "main_python/web").glob("*/index.html"))

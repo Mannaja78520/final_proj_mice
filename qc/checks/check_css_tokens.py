@@ -25,7 +25,7 @@ def _inline_styles(text):
 
 
 # Shared stylesheets first — every page links them.
-SHARED = ("themes.css", "mice.css")
+SHARED = ("themes.css", "MICE.css")
 
 # Pages carrying their own <style> blocks. WebUI.h is the module website as a
 # C++ raw string; its CSS is served verbatim, so scanning the source text is

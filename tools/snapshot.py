@@ -136,6 +136,8 @@ class Snapshots:
         for f in folder.rglob("*"):
             if f.is_file() and f.name != "patch.md":
                 rel = f.relative_to(folder)
+                if rel.as_posix() == "shared/mice.css":
+                    rel = Path("shared/MICE.css")
                 dst = self._dest(rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, dst)

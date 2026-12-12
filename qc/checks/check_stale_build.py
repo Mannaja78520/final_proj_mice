@@ -45,7 +45,7 @@ def _tree(root):
     (root / "MiceHub.spec").write_bytes(b"# marker\n")
     (root / "main_python" / "main.py").write_bytes(b"print(1)\n")
     (root / "main_python" / "web" / "hub.html").write_bytes(b"<p>hub</p>\n")
-    (root / "shared" / "web" / "mice.css").write_bytes(b".a{}\n")
+    (root / "shared" / "web" / "MICE.css").write_bytes(b".a{}\n")
     # Written by the hub while it runs - never source.
     (root / "main_python" / "hub_auth.json").write_bytes(b'{"hash": "x"}')
     (root / "main_python" / "known_hubs.json").write_bytes(b"[]")
@@ -70,7 +70,7 @@ def run(t):
         # ---- what counts as source --------------------------------------
         files = B.source_files(src)
         for want in ("main_python/main.py", "main_python/web/hub.html",
-                     "shared/web/mice.css"):
+                     "shared/web/MICE.css"):
             t.ok(want in files, "%s counts as source" % want,
                  "the stamp covers %r" % sorted(files))
         t.ok("main_python/hub_auth.json" not in files,

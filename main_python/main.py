@@ -1627,7 +1627,7 @@ def shared_css():
     """
     parts = []
     nl = chr(10).encode()
-    for name in ("themes.css", "mice.css"):
+    for name in ("themes.css", "MICE.css"):
         f = SHARED_WEB / name
         if f.is_file():
             parts.append(b"/* ---- " + name.encode() + b" ---- */" + nl)
@@ -2398,7 +2398,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path == "/img-dark.css":       # dark-theme pictures (tools/make_dark_images.py); hub pages only, not the board flash
             f = SHARED_WEB / "img-dark.css"
             return self.send_bytes(f.read_bytes() if f.is_file() else b"", MIME[".css"])
-        if path == "/mice.css":
+        if path in ("/mice.css", "/MICE.css"):
             # One design system for every surface. This route must stay ABOVE
             # the studio fallback below, which would otherwise look for the
             # file in Studio's web folder and 404.

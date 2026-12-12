@@ -39,8 +39,8 @@ def run(t):
     beside, bundled = box / "beside", box / "bundled"
     for d in (beside / "shared" / "web", bundled / "shared" / "web"):
         d.mkdir(parents=True)
-    (beside / "shared" / "web" / "mice.css").write_text("beside", encoding="utf-8")
-    (bundled / "shared" / "web" / "mice.css").write_text("bundled", encoding="utf-8")
+    (beside / "shared" / "web" / "MICE.css").write_text("beside", encoding="utf-8")
+    (bundled / "shared" / "web" / "MICE.css").write_text("bundled", encoding="utf-8")
     (bundled / "shared" / "web" / "only.css").write_text("bundled", encoding="utf-8")
 
     (bundled / "docs/shots").mkdir(parents=True)
@@ -51,7 +51,7 @@ def run(t):
     was = main._ROOTS
     main._ROOTS = [beside, bundled]
     try:
-        got = main.asset("shared", "web", "mice.css")
+        got = main.asset("shared", "web", "MICE.css")
         t.eq(got.read_text(encoding="utf-8"), "beside",
              "a file placed next to the exe is used instead of the bundled one")
         got = main.asset("shared", "web", "only.css")

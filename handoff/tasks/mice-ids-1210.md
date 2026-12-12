@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Rename shared stylesheet source `shared/web/mice.css` to `shared/web/MICE.css`; update hub and firmware readers and generated output, keep `/mice.css`, and map old snapshot path `shared/mice.css` to the new saved path during restore.
+Verify scoped QC (`check_design_system`, `check_css_tokens`, `check_systems`) for `shared/web/MICE.css` rename, then continue phase 2b.
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
@@ -216,6 +216,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: Renamed `shared/web/mice.css` -> `shared/web/MICE.css`, added `shared/mice.css` -> `shared/MICE.css` restore alias in `tools/snapshot.py`, updated `main_python/main.py` (keeping `/mice.css` route), `firmware/tools/gen_tables.py`, and `qc/checks/`, and regenerated `firmware/generated/MiceCss.h` and `docs/systems/`.
 - 2026-12-12: inventoried active CSS readers and snapshot restore behavior; advisor recommended explicit old-path mapping, preserving archives unchanged.
 - 2026-12-12: inventory found the shared CSS source has one hub consumer, one firmware generator, and an external Photobooth URL dependency; selected a repo-file rename while keeping the URL.
 - 2026-12-12: Codex resumed at a35fc133; board showed the live lease. Renewed lease, ran PC Assistant ensure, and asked advisor once. Advisor says no phase 2b work without explicit user choice; no source files changed.
