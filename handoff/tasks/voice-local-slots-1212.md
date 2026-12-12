@@ -18,7 +18,7 @@ Plan: -
 Coordinate Voice local AI calls with shared slot and memory guard (`localai_slots.json`).
 
 ## Doing now
-Pushing updated `docs/systems/installer.md` so GitHub `quick-qc` + `full-qc` + `auto-merge` pass on PR #464.
+Resolved `docs/CHANGELOG.md` conflict with `origin/main` and pushed to PR #464 for GitHub `quick-qc` + `full-qc` + `auto-merge`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -44,6 +44,7 @@ Baseline: ead2afdb
 - `python qc/run_qc.py --quiet check_local_ai_on_demand check_local_ai_warm check_changelog`: 27 passed, 0 failed.
 - `python tools/sabotage.py --check check_local_ai_on_demand --spec -`: 2 of 2 sabotages caught (`memory guard disabled`, `openai_think skips local_ai.slot`).
 - Fixed `quick-qc` failure on PR #464: rebuilt `docs/systems/installer.md` via `python tools/systems.py build` (normalized LF); `python qc/run_qc.py --quiet check_systems`: 20 passed, 0 failed.
+- Merged `origin/main` (`596ed964`), rebuilt `docs/CHANGELOG.md` via `python tools/changelog.py build`; `python qc/run_qc.py --quiet check_changelog check_systems check_local_ai_on_demand check_local_ai_warm`: 47 passed, 0 failed.
 
 ## Next
 1. Wait for GitHub `full-qc` + `auto-merge` on PR.
