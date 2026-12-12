@@ -13,6 +13,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
 
+**Fixed**
+
+- Prasan: preserve coordinator decisions across rollover and failover — `hub`
+  - *Problem:* Prasan rollover+failover could double-wrap the JSON handoff inside pending_instruction and lacked disk-backed Runner integration tests.
+  - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
+  - *Numbers:* test_handoff_context 7/7 passed in 0.154s (fake providers); full suite 42/43 passed (1 legacy test_app.py assertion failure); see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
+
 ## 2026-12-11
 
 **New**

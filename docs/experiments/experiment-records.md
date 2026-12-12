@@ -3423,3 +3423,10 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
 
 
+
+### 2026-12-12 Prasan coordinator context handoff and overflow integration tests
+
+- Setup: C:/Users/manma/.codex/worktrees/prasan-context-handoff/prasan on branch codex/preserve-context (d7720b4), fake-provider unittest runs on Windows Python 3.12 (no live AI CLIs).
+- Focused handoff + Runner integration suite (python -m unittest tests.test_handoff_context -v): 7/7 passed in 0.154 s (covers build_handoff, rollover, failover, rollover+failover without double-wrapping pending_instruction, stored transcript resume without session, and ContextOverflow preserving disk transcript and session).
+- Full Prasan suite (python -m unittest discover -s tests -v, run on 297b3b7 before d7720b4): 42/43 passed in 20.475 s; 1 failed (test_app.OrchestratorTest.test_context_rollover_and_direct_reply, asserting legacy '## Handoff' and task_log pipe format; tests/test_app.py left untouched per task ownership).
+- Verdict: PASS on all new/changed handoff unit and integration cases against fake providers; full-suite merge blocked until tests/test_app.py is updated or reconciled by its owner (draft PR Mannaja78520/prasan#7).
