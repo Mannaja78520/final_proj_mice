@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Run `python qc/run_qc.py --changed --quiet` after adding `MICE_*` PlatformIO envs with `mice_*` `extends` aliases in `firmware/platformio.ini`.
+Idle — `python qc/run_qc.py --changed --quiet` completed (8310 passed, 3 voice-helper startup failures on this PC; `check_firmware_build`, `check_systems`, `check_design_system`, `check_css_tokens` all passed).
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
@@ -235,6 +235,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: Ran `python qc/run_qc.py --changed --quiet`: 8310 passed, 3 failed (all 3 voice-helper startup failures on this PC: `reading the voice store needs no login`, `a moving answer carries move AND module to the page`, `the real helper came up`; `check_firmware_build`, `check_systems`, `check_design_system`, `check_css_tokens` all passed).
 - 2026-12-12: Verified scoped QC (`check_design_system`, `check_css_tokens`, `check_systems` — 128 passed, 0 failed) for `shared/web/MICE.css` rename.
 - 2026-12-12: Added `MICE_*` PlatformIO envs (`MICE_nong`, `MICE_lift`, `MICE_cam`, `MICE_cam_s3`, `MICE_blank`, `MICE_dummy`, `MICE_gacha`, `MICE_module_firmware`, and `*_sim`) with `mice_*` `extends` aliases in `firmware/platformio.ini`.
 - 2026-12-12: Renamed `shared/web/mice.css` -> `shared/web/MICE.css`, added `shared/mice.css` -> `shared/MICE.css` restore alias in `tools/snapshot.py`, updated `main_python/main.py` (keeping `/mice.css` route), `firmware/tools/gen_tables.py`, and `qc/checks/`, and regenerated `firmware/generated/MiceCss.h` and `docs/systems/`.
