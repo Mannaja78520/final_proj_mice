@@ -459,6 +459,18 @@ def ai_calibration_lines(root):
     return [cal.format_line(aid, st) for aid in reg.ids()]
 
 
+def unpublished_count(root, ref, merged_heads):
+    """Count commits absent from remote refs and locally known merged PR histories."""
+    known = []
+    if merged_heads:
+        rc, out, _ = run(["git", "cat-file", "--batch-check"], root,
+                         ("\n".join(sorted(merged_heads)) + "\n").encode("ascii"))
+        if rc == 0:
+            known = [parts[0] for line in out.splitlines() if len(parts := line.split()) >= 2 and parts[1] == "commit"]
+    rc, out, _ = run(["git", "rev-list", "--count", ref, "--not", "--remotes=origin", *known], root)
+    return int(out.strip()) if rc == 0 and out.strip().isdigit() else None
+
+
 def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
@@ -475,9 +487,9 @@ def collect(root, now, brief=False):
     data["unpushed"] = []
     for ref, name, _, when, local in branches:
         if local and now.timestamp() - when <= RECENT_DAYS * 86400:
-            _, out, _ = run(["git", "rev-list", "--count", ref, "--not", "--remotes=origin"], root)
-            if out.strip() not in ("", "0"):
-                data["unpushed"].append((name, int(out)))
+            count = unpublished_count(root, ref, merged)
+            if count:
+                data["unpushed"].append((name, count))
     data["calibration"] = [] if brief else ai_calibration_lines(root)
     return data
 
