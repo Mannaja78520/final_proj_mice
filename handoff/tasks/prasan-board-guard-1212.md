@@ -14,7 +14,7 @@ Plan: -
 User: fix Prasan sending stale or incorrect work; use live board as source of truth.
 
 ## Doing now
-Inspect Prasan coordinator dispatch and implement a fail-closed live board check for projects that expose the MICE handoff board.
+Investigated dispatch; implementation remains pending. AI Watch stopped to avoid further stale resumes; claim can automatically restart it.
 
 ## File status
 Baseline: 9a018d96; Prasan cbfab01.
@@ -29,14 +29,15 @@ Baseline: 9a018d96; Prasan cbfab01.
 ## Facts found
 - Prasan core/tasks.py project_context is a checkout-local snapshot, omits waiting_for and explicitly excludes other worktrees and PRs.
 - Running Prasan checkout predates current origin/main; do not overwrite its dirty main checkout.
-- AI Watch PR #474 merged; running watcher still uses older code.
+- AI Watch PR #474 merged; prior running watcher used older code. Stopped it using ai_watch.py stop; claim automatically restarted it and it was stopped again.
+- Prasan core/orchestrator.py dispatches model-generated instructions directly; core/server.py only supplies a selected-checkout snapshot to a new coordinator session. Do not mistake prompt guidance for a verified dispatch guard.
 
 ## Done
 - Read live board, fetched both repos, created isolated worktrees.
 
 ## Next
-1. Inspect handoff board/check contracts and guard dispatch without blocking ordinary projects.
+1. Design and implement a task-identity and live-board/lease guard at the Prasan worker-dispatch boundary; fail closed on uncertain board state without breaking non-MICE projects.
 2. Verify, commit and submit Prasan PR; record evidence and MICE change log.
 
 ## Blocked
-- Nothing.
+- No implementation yet. Preserve AI Watch OFF until the merged fix is running from a verified up-to-date checkout.
