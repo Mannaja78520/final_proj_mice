@@ -50,6 +50,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Updated docs/ai_rules/safety_and_repos.md to require pulling latest before editing any app/repo, lifted the Photobooth code freeze, and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
   - *Numbers:* build_ai_rules.py exit 0; pending changed QC.
   - *By:* 2026-12-12 20:16 gemini - Rules: require pulling latest before editing any app and allow Photobooth edits
+- Skills: install and register mujoco-playground-rl and mujoco-audit in rl profile — `rl`
+  - *Problem:* The rl profile in config/skills_packs.json only listed generic MICE skills without dedicated MuJoCo RL/audit packs.
+  - *Method:* Installed mujoco-playground-rl and mujoco-audit from google-deepmind/robotics-antigravity-plugin across Claude/Codex/Antigravity and registered them in config/skills_packs.json.
+  - *Numbers:* All 3 AI skill folders synced equally (37 shared skills + 4 Claude-only helpers); pending changed QC.
+  - *By:* 2026-12-12 21:36 gemini - Skills: install and register mujoco-playground-rl and mujoco-audit in rl profile
 - Challenge important assumptions proactively — `agents`
   - *Problem:* Agents could wait to be prompted before questioning important assumptions.
   - *Method:* Require proactive, evidence-based challenge and focused questions for consequential user choices.
