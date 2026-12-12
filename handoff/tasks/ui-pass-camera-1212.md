@@ -4,11 +4,11 @@
 Owner: codex
 Tier: simple
 Queue: auto
-Conversation: auto-202612121515
-Lease-until: 2026-12-12 23:00 +0700
+Conversation: unattended
+Lease-until: 2026-12-12 23:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 22:15 +0700
+Updated: 2026-12-12 22:18 +0700
 Branch: gemini/ui-queue-batch1-1212
 Last commit: -
 Plan: -
