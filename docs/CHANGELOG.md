@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
 
+**Fixed**
+
+- Read the latest Codex quota observation — `tools`
+  - *Problem:* An old Codex quota record could override a newer observation.
+  - *Method:* Compare observation times across recent sessions and reject non-error event records.
+  - *By:* 2026-12-12 10:29 codex - Read the latest Codex quota observation
+
 ## 2026-12-11
 
 **New**
