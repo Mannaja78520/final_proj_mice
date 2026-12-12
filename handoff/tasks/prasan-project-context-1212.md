@@ -29,7 +29,13 @@ Baseline: b7343453; Prasan baseline 0a127e4
 | `prasan:core/orchestrator.py` | Associate plans with projects and preserve legacy plans | pending | not run | uncommitted |
 | `prasan:web/app.js` | Distinguish plans without a recorded project | pending | not run | uncommitted |
 | `prasan:config/tiers.json` | Configure context size | pending | not run | uncommitted |
-| `prasan:tests/test_app.py` | Verify project context at coordinator boundary | pending | not run | uncommitted |
+| `prasan:tests/test_app.py` | Verify project context and project separation | pending | not run | uncommitted |
+| `prasan:README.md` | Project separation and legacy plan Help in four languages | pending | not run | uncommitted |
+| `main_python/web/help/parts/hub.html` | Prasan project Help source | pending | not run | uncommitted |
+| `main_python/web/help.html` | Built Help | pending | not run | uncommitted |
+| `shared/web/lang/help/th.json` | Thai Help | pending | not run | uncommitted |
+| `shared/web/lang/help/zh.json` | Chinese Help | pending | not run | uncommitted |
+| `shared/web/lang/help/ja.json` | Japanese Help | pending | not run | uncommitted |
 
 ## Facts found
 - User settings contained zero projects. Backed up settings with checksum; added active MICE root E:/final_proj/mice/mice_system and handoff/tasks/*.md; read_queue returned 94 and real UI displayed MICE. Original checkout and data preserved.
@@ -41,7 +47,7 @@ Baseline: b7343453; Prasan baseline 0a127e4
 - Restored project selection and verified it in the real UI; settings backup remains outside repo.
 
 ## Next
-1. Test the actual coordinator input with fake providers and selected project tasks, then implement bounded context with explicit truncation.
+1. Finish project-scoped plan history, bounded context and four-language Help; prove isolation and switching tests catch regressions.
 2. Follow up interrupted-plan recovery without duplicating active agents; reconcile old checkout and guards in checkout-guard-1212.
 
 ## Blocked
