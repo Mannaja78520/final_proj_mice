@@ -15,19 +15,27 @@ Plan: -
 Focus on fixing Prasan Local AI: support Ollama + OpenAI-compatible APIs in Settings, per-project local model selection, and parallel local AI requests with memory-aware queuing.
 
 ## Doing now
-Verify the reconciled PR heads. MICE changed QC runs in a clean worktree at 64ef985e.
+Both branches are pushed. Verify the GitHub checks.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: e0459006
+Baseline: MICE e0459006; Prasan 8a4280b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Built change log | modified | pending QC | b7027978 |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-12-prasan-local-ai.md` | Change log entry | added | pending QC | b7027978 |
-| `docs/experiments/experiment-records.md` | Local AI test evidence | modified | pending QC | b7027978 |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Rebuilt changelog | pushed | 72/0 | 64ef985e |
+| `docs/changelog/entries/2026-12-12-prasan-local-ai.md` | Document Local AI | pushed | 72/0 | b7027978 |
+| `docs/experiments/experiment-records.md` | Preserve and append measurements | modified | 72/0 before append | uncommitted |
+| `handoff/tasks/prasan-local-ai-1212.md` | Handoff and verification | modified | 72/0 before update | uncommitted |
+| `prasan:config/localai.json` | Provider, timeout and queue defaults | pushed | 64/0 suite | 10967b5 |
+| `prasan:core/chat.py` | Stream provider responses and release queue slots | pushed | 64/0 suite | 10967b5 |
+| `prasan:core/localai.py` | Provider settings and memory-aware queue | pushed | 64/0 suite | 10967b5 |
+| `prasan:core/providers.py` | Discover local models through the selected provider | pushed | 64/0 suite | 10967b5 |
+| `prasan:core/server.py` | Config and project-model APIs | pushed | 64/0 suite | 10967b5 |
+| `prasan:core/settings.py` | Persist project model and language settings | pushed | 64/0 suite | 10967b5 |
+| `prasan:tests/test_app.py` | Cover provider, queue and project settings | pushed | 64/0 suite | 10967b5 |
+| `prasan:web/app.js` | Wire settings and localized queue status | pushed | 64/0; JS syntax passed | 10967b5 |
+| `prasan:web/i18n.js` | Translate queue and active counts | pushed | 64/0; JS syntax passed | 10967b5 |
+| `prasan:web/index.html` | Add Local AI settings | pushed | 64/0 suite | 10967b5 |
 
 ## Facts found
 - `core/localai.py` previously only spoke Ollama (`/api/tags`, `/api/generate`, `/api/ps`) and `core/chat.py` used `start_timeout` for streaming reads and incremented `active` without memory or concurrency checks.
@@ -39,8 +47,10 @@ Baseline: e0459006
 - MICE PR #461: merged current main into the topic branch at 64ef985e. Rebuilt the changelog and preserved both sets of experiment records.
 - Prasan PR #10: merged current main at 10967b5. The Windows test suite passed 64/64 in 30.394 s using fake local providers. Both changed JavaScript files passed node --check.
 
+- MICE changed QC: 72 passed, 0 failed in 21.3 s on clean tree 64ef985e.
+
 ## Next
-1. Record MICE changed QC and confirm GitHub checks for both PRs.
+1. Confirm GitHub checks for both PRs.
 
 ## Blocked
 - nothing
