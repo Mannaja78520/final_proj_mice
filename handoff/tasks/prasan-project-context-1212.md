@@ -1,12 +1,12 @@
 # Connect Prasan coordinator to project tasks and context
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
-Conversation: 01a268a1-ac84-7a90-a42c-1003a45cc576
-Lease-until: 2026-12-12 19:31 +0700
+Owner: gemini:ai-watch
+Conversation: agy dispatch
+Lease-until: 2026-12-12 20:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 18:46 +0700
+Updated: 2026-12-12 19:15 +0700
 Branch: codex/prasan-project-context-1212
 Last commit: -
 Plan: -
