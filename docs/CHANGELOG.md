@@ -16,9 +16,6 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 **Improved**
 
 - Rename shared web scripts and PlatformIO envs to MICE — `web`
-  - *Problem:* (optional, notable items only) what was wrong, one line.
-  - *Method:* (optional) how we solved it, one line.
-  - *Numbers:* (optional) measured before/after; link docs/experiments/.
   - *By:* 2026-12-12 13:29 gemini - Rename shared web scripts and PlatformIO envs to MICE
 
 **Fixed**
