@@ -14,7 +14,7 @@ import subprocess
 import time
 
 TASK_REF = re.compile(r"handoff[/\\]+tasks[/\\]+([\w.\-]+\.md)")
-DONE = re.compile(r"(?im)^(?:Status|State):\s*done\b")
+STOPPED = re.compile(r"(?im)^(?:Status|State):[ \t]*(?:done|blocked)\b|^Waiting-for:[ \t]*person\b")
 TAIL = 400_000  # bytes of a transcript read for task names / last words
 
 
@@ -56,7 +56,8 @@ def find_tasks(repo, task_glob, source, provider, scope_hours):
     by_name = {os.path.basename(f): f for f in files}
     named = [by_name[n] for n in dict.fromkeys(TASK_REF.findall(_tail(source))) if n in by_name]
     if named:
-        return named
+        return open_tasks(named)
+    files = open_tasks(files)
     recent = [f for f in files if time.time() - os.path.getmtime(f) < scope_hours * 3600]
     owned = [f for f in recent if re.search(r"(?im)^Owner:.*%s" % re.escape(provider), _read(f))]
     return owned or recent
@@ -71,7 +72,7 @@ def _read(path):
 
 
 def open_tasks(tasks):
-    return [t for t in tasks if os.path.isfile(t) and not DONE.search(_read(t))]
+    return [t for t in tasks if os.path.isfile(t) and not STOPPED.search(_read(t).split("\n## ", 1)[0])]
 
 
 def snapshot(repo, tasks):

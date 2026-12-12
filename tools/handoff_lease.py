@@ -124,7 +124,8 @@ def idle_renews(state, head):
 def release(text, now, done=False):
     text = set_field(text, "Owner", "")
     text = set_field(text, "Lease-until", "")
-    text = set_field(text, "Status", "done" if done else "doing")
+    status = fields(text).get("Status", "").strip().lower()
+    text = set_field(text, "Status", "done" if done else ("blocked" if status == "blocked" else "doing"))
     return set_field(text, "Updated", stamp(now))
 
 

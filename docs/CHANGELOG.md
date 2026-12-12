@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Stop sending work that awaits a person — `tools`
+  - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
+  - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
+  - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
 - Prasan: preserve coordinator decisions across rollover and failover — `hub`
   - *Problem:* Prasan rollover+failover could double-wrap the JSON handoff inside pending_instruction and lacked disk-backed Runner integration tests.
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
