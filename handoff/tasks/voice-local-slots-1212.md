@@ -18,7 +18,7 @@ Plan: -
 Coordinate Voice local AI calls with shared slot and memory guard (`localai_slots.json`).
 
 ## Doing now
-Yielding after 2 local QC runs hit PC-level `OpenBLAS MemoryError` / `real helper came up` on heavy voice TTS/STT checks.
+Opening PR with `auto-merge` for GitHub `full-qc` after targeted QC + sabotage proof passed.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -26,22 +26,25 @@ Baseline: ead2afdb
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/voice-local-slots-1212.md` | Task handoff | modified | WIP | this checkpoint |
-| `docs/changelog/entries/2026-12-12-voice-local-slots.md` | Change log entry | added | check_changelog passed | this checkpoint |
+| `handoff/tasks/voice-local-slots-1212.md` | Task handoff | modified | updated | this checkpoint |
+| `docs/changelog/entries/2026-12-12-voice-local-slots.md` | Change log entry | modified | check_changelog passed | this checkpoint |
 | `docs/CHANGELOG.md` | Built change log | modified | check_changelog passed | this checkpoint |
-| `apps/voice/local_ai.py` | Add shared localai_slots.json slot() and free_memory_gb() guard | modified | slot() inline test passed; changed QC 1278/5 (PC OOM) | this checkpoint |
-| `apps/voice/providers.py` | Wrap local openai_think with local_ai.slot() | modified | changed QC 1278/5 (PC OOM) | this checkpoint |
+| `apps/voice/local_ai.py` | Add shared localai_slots.json slot() and free_memory_gb() guard; unique temp file in _write_slots | modified | check_local_ai_on_demand + sabotage.py 2/2 passed | this checkpoint |
+| `apps/voice/providers.py` | Wrap local openai_think with local_ai.slot() | modified | check_local_ai_on_demand + sabotage.py 2/2 passed | 7617a0b1 |
+| `qc/checks/check_local_ai_on_demand.py` | Add slot(), min_free_gb, and openai_think slot tests | added tests | 27/0 + sabotage.py 2/2 passed | this checkpoint |
 
 ## Facts found
 - `apps/voice/providers.py:290` (`openai_think`) calls local Ollama when `prov.get("autoStart")` is set.
+- `qc/run_qc.py --changed --quiet` on this PC passed 1255 checks and failed 2 heavy voice checks (`MemoryError` / `RemoteDisconnected` on PC RAM).
 
 ## Done
-- Added `slot()` + `free_memory_gb()` in `apps/voice/local_ai.py` and wired into `apps/voice/providers.py`.
-- Inline `local_ai.slot()` acquire/release test passed (`slot test ok`).
-- `python qc/run_qc.py --changed --quiet`: 1265/3 (run 1) and 1278/5 (run 2), both failing on `OpenBLAS MemoryError` / `real helper came up` in heavy TTS/STT checks on this PC.
+- Added `slot()` + `free_memory_gb()` in `apps/voice/local_ai.py` (with per-process/uuid temp file in `_write_slots`) and wired into `apps/voice/providers.py`.
+- Added `slot()` + `min_free_gb` + `openai_think` slot assertions in `qc/checks/check_local_ai_on_demand.py`.
+- `python qc/run_qc.py --quiet check_local_ai_on_demand check_local_ai_warm check_changelog`: 27 passed, 0 failed.
+- `python tools/sabotage.py --check check_local_ai_on_demand --spec -`: 2 of 2 sabotages caught (`memory guard disabled`, `openai_think skips local_ai.slot`).
 
 ## Next
-1. Re-run `python qc/run_qc.py --changed --quiet` when PC RAM is free (or run GitHub `full-qc`), then open PR with `auto-merge`.
+1. Wait for GitHub `full-qc` + `auto-merge` on PR.
 
 ## Blocked
-- PC RAM/OpenBLAS `MemoryError` during heavy local voice TTS/STT QC checks.
+- None (heavy voice STT/helper checks deferred to GitHub `full-qc` due to PC RAM `MemoryError`).

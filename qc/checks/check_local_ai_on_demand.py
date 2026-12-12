@@ -76,3 +76,46 @@ def run(t):
         local_ai.wake = real
     t.ok(text is None and err == "stand-in: down" and len(seen) == 1,
          "a real think call goes through the same wake-up first", (text, err, len(seen)))
+
+    slot_file = tmp / "slots.json"
+    with local_ai.slot("voice", slot_path=slot_file):
+        inside = slot_file.read_text(encoding="utf-8")
+        t.ok('"caller": "voice"' in inside, "slot() records the active caller while running", inside)
+    after = slot_file.read_text(encoding="utf-8")
+    t.ok(after == "[]", "slot() releases its entry on exit", after)
+
+    import json
+    import os
+    slot_file.write_text(json.dumps([{"id": "other", "pid": os.getpid(), "caller": "prasan", "at": time.time()}]),
+                         encoding="utf-8")
+    real_mem = local_ai.free_memory_gb
+    local_ai.free_memory_gb = lambda: 0.5
+    try:
+        t0 = time.time()
+        with local_ai.slot("voice", max_parallel=2, min_free_gb=2.0, timeout=0.4, slot_path=slot_file):
+            pass
+        elapsed = time.time() - t0
+    finally:
+        local_ai.free_memory_gb = real_mem
+    t.ok(elapsed >= 0.35, "slot() waits when another app holds a slot and free RAM is below min_free_gb", elapsed)
+
+    slot_calls = []
+    real_slot = local_ai.slot
+    from contextlib import contextmanager
+
+    @contextmanager
+    def fake_slot(caller="voice", **kw):
+        slot_calls.append(caller)
+        yield
+
+    local_ai.wake = lambda p: (True, "")
+    local_ai.slot = fake_slot
+    try:
+        providers.openai_think({"base": "http://127.0.0.1:9/v1", "autoStart": {"x": 1}},
+                               "", {"model": "m"}, "s", [], 10, 1)
+    except Exception:
+        pass
+    finally:
+        local_ai.wake = real
+        local_ai.slot = real_slot
+    t.ok(slot_calls == ["voice"], "openai_think acquires local_ai.slot('voice') for autoStart providers", slot_calls)

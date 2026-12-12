@@ -172,7 +172,7 @@ def _read_slots(path, now):
 
 def _write_slots(path, items):
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
     tmp.write_text(json.dumps(items), encoding="utf-8")
     os.replace(tmp, path)
 
