@@ -568,12 +568,19 @@ class LeaseDispatcher:
         self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"])
         return proc
 
-    def running_jobs(self):
-        """{agent: count} of dispatched jobs whose process is still alive."""
+    def running_jobs(self, entries=(), now=None):
+        """Count active tracked jobs and other live task leases once per task."""
+        now = now or self.now()
         counts = {}
+        tracked = set()
         for name, job in self.state.setdefault("auto_jobs", {}).items():
             if self.completion.procs.alive(job, self._procs.get(name)):
                 counts[job["agent"]] = counts.get(job["agent"], 0) + 1
+                tracked.add(name)
+        for name, task, _copy in entries:
+            agent = self.registry.resolve(task.owner)
+            if name not in tracked and agent and task.status != "done" and task.live(now):
+                counts[agent] = counts.get(agent, 0) + 1
         return counts
 
     def check_auto_jobs(self, now=None, quotas=None):
@@ -609,7 +616,7 @@ class LeaseDispatcher:
             return actions
         if not entries and not self.tasks_dir.exists():
             return actions
-        counts = self.running_jobs()
+        counts = self.running_jobs(entries, now)
         jobs = self.state["auto_jobs"]
         for _, task, copy in entries:
             if task.f.get("Queue", "").strip().lower() != "auto":
@@ -628,7 +635,7 @@ class LeaseDispatcher:
             wt_path, path, branch = self._resolve_task_target(task, copy)
             if not path:
                 continue
-            target = free[0]
+            target = min(free, key=lambda a: counts.get(a, 0))
             if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
                 if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:
                     self._default_git("merge", "--abort", cwd=wt_path)

@@ -128,3 +128,19 @@ def run(t):
                               popen_fn=popen, git_fn=git, pid_alive_fn=lambda pid: False)
         (tasks / "g-new.md").write_text(_task(), encoding="utf-8")
         t.ok(off.auto_dispatch(later) == [], "auto_dispatch false: the switch turns it off", "")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "active.md").write_text(_task(owner="codex:outside", lease="2026-12-02 23:00 +0700", queue=""), encoding="utf-8")
+        (tasks / "queued.md").write_text(_task(tier="normal"), encoding="utf-8")
+        balanced = json.loads(json.dumps(cfg))
+        balanced["agents"]["codex"]["max_parallel"] = 2
+        reg = AgentRegistry(balanced)
+        state = {"limited": {}}
+        pinger = AgentPinger(reg, ResetClock({}), root, state)
+        disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
+                               pid_alive_fn=lambda pid: pid in alive)
+        t.eq(disp.auto_dispatch(now), [("auto_dispatch", "queued", "gemini", "normal")],
+             "new work goes to less occupied eligible AI, including an external live lease")
