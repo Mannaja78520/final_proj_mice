@@ -30,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added config/skills_packs.json manifest with install commands, wired the full web/motion skill set into docs/ai_rules/ and Prasan config/orchestrator.md, and installed/tested agent-browser and hyperframes CLIs.
   - *Numbers:* agent-browser 0.45.0 live open/get/close ok; hyperframes v0.10.38 doctor ok.
   - *By:* 2026-12-12 20:03 gemini - Wire web/UI/motion skills manifest (config/skills_packs.json) and CLIs into AI rules
+- Skills: add department profiles, last30days on-demand, and conditional new lib/font rule — `hub`
+  - *Problem:* Loading all skills on every turn wasted tokens and overlapped, and the rules banned any new library/font even when genuinely needed.
+  - *Method:* Added department/task profiles in config/skills_packs.json (pruning redundant packs, adding last30days as on-demand only), updated docs/ai_rules/ to allow new libraries/fonts when genuinely needed, and rebuilt AI rule files.
+  - *Numbers:* Installed last30days at ~/.agents/skills/last30days; build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 20:24 gemini - Skills: add department profiles, last30days on-demand, and conditional new lib/font rule
 - Rules: require pulling latest before editing any app and allow Photobooth edits — `hub`
   - *Problem:* Shared AI rules only required git pull --ff-only on friend repos and kept Photobooth code frozen.
   - *Method:* Updated docs/ai_rules/safety_and_repos.md to require pulling latest before editing any app/repo, lifted the Photobooth code freeze, and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
