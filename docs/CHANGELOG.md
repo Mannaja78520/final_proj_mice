@@ -85,6 +85,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added apps/faces/lang/en.json matching the existing source keys and verified all 4 languages (en/th/zh/ja) at 1280x800 and 390x844 using agent-browser.
   - *Numbers:* check_language+check_lang_shared 42/0 (6.8s); agent-browser 4-language desk/mobile no-overflow 4/4.
   - *By:* 2026-12-12 20:10 gemini - Faces: verify 4-language UI with agent-browser and add en.json parity
+- Gather needed decisions in one round — `coordination`
+  - *Problem:* Repeated questions and split rounds wasted time after decisions were already made.
+  - *Method:* Check prior answers, gather known necessary decisions in the first round, and continue authorized work.
+  - *By:* 2026-12-12 23:26 codex - Gather needed decisions in one round
 
 **Fixed**
 
