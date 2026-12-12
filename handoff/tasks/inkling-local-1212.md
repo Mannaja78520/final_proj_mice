@@ -14,7 +14,7 @@ Plan: -
 Audit duplicate models, recover space safely, and evaluate Inkling for local agents with GPU/RAM expert offload and on-demand loading.
 
 ## Doing now
-Inspect model usage and identify a compatible isolated runtime before downloading or running a model.
+Prepare isolated llama.cpp Windows CUDA runtime and download the official IQ4_NL model on D:; then evaluate under the benchmark lock.
 
 ## File status
 Baseline: b7343453
@@ -26,17 +26,20 @@ Baseline: b7343453
 ## Facts found
 - D: has about 81 GiB free; E: about 28 GiB; GPU is RTX 5070 Ti Laptop 12 GiB; system RAM about 32 GiB.
 - SHA-256 of both source Q4 GGUF files matches the model digest in the respective Ollama manifests: Qwen 6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0, Typhoon ad2a57641a15f4d8511301c41a141926b94098668448299640b87b08d6cd5b5f. Blob contents not independently hashed yet; Modelfiles refer to source paths. Do not delete protected models.
+- Both Ollama blobs have now been independently SHA-256 checked and match their original files. Originals are referenced by Modelfiles, and models are protected by project rules.
+- Installed E:/final_proj/prasan checkout is at 05d44d8 with unrelated uncommitted edits; core/chat.py local path sends only user text despite later merged PR #6. Do not alter that checkout.
+- Official Inkling Ollama 0.40.17 initially required Apple Silicon; a compatible Windows GGUF plus a current llama.cpp is a separate path, to be validated on this PC.
 - config/llm_nvidia_runtimes.json references the separate Typhoon 30B IQ2 tag for optional benchmarking; Voice default is typhoon25-4b.
 - Existing Ollama 0.34.2; Prasan local adapter and selected rules documented in handoff/tasks/prasan-local-rules.md.
 - PC assistant explicitly stopped by user; ensure respected that.
 
 ## Done
 - Checked live board, storage, configuration, task history, and source file hashes. Created isolated worktree.
-- First changed QC: 72 passed, 0 failed; task subsequently updated.
+- Changed QC: 72 passed, 0 failed; task subsequently updated.
 
 ## Next
-1. Verify the two blob hashes and find all relevant callers, including Prasan and local machine configuration.
-2. Check GPU/QC lock, choose compatible runtime and isolated model download location; benchmark safely and record raw evidence.
+1. Download isolated llama.cpp CUDA runtime and official IQ4_NL model under D:/local-ai/inkling-eval-1212; verify downloads, compatibility, and benchmark lock.
+2. Benchmark model safely and record raw evidence.
 3. Evaluate Prasan tool calls and context, Thai and coding quality; report limits without changing production defaults.
 
 ## Blocked
