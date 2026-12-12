@@ -1,12 +1,12 @@
 # Preserve decisions across Prasan coordinator handoffs
 
-Owner: gemini
+Owner: codex
 Tier: normal
 Queue-reason: resend
 Queue: auto
-Updated: 2026-12-12 10:41 +0700
-Conversation: 7c00e108-8ef7-4d25-b42e-7aaeeb632a34
-Lease-until: 2026-12-12 11:26 +0700
+Updated: 2026-12-12 12:03 +0700
+Conversation: 01a268a1-ac84-7a90-a42c-1003a45cc576
+Lease-until: 2026-12-12 12:48 +0700
 Status: doing
 Branch: codex/prasan-context-handoff
 Last commit: 7b0bb74 (prasan)
