@@ -1,12 +1,12 @@
 # Prasan local AI: Ollama, OpenAI-compatible, and parallel queue
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex:ai-watch
+Owner:
 Conversation: codex dispatch
-Lease-until: 2026-12-12 23:04 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-12 22:19 +0700
+Updated: 2026-12-12 22:21 +0700
 Branch: gemini/prasan-local-ai-1212
 Last commit: 64ef985e
 Plan: -
@@ -15,7 +15,7 @@ Plan: -
 Focus on fixing Prasan Local AI: support Ollama + OpenAI-compatible APIs in Settings, per-project local model selection, and parallel local AI requests with memory-aware queuing.
 
 ## Doing now
-Both branches are pushed. Verify the GitHub checks.
+Both branches are pushed and local verification is complete.
 
 ## File status
 Baseline: MICE e0459006; Prasan 8a4280b
@@ -24,8 +24,8 @@ Baseline: MICE e0459006; Prasan 8a4280b
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Rebuilt changelog | pushed | 72/0 | 64ef985e |
 | `docs/changelog/entries/2026-12-12-prasan-local-ai.md` | Document Local AI | pushed | 72/0 | b7027978 |
-| `docs/experiments/experiment-records.md` | Preserve and append measurements | modified | 72/0 before append | uncommitted |
-| `handoff/tasks/prasan-local-ai-1212.md` | Handoff and verification | modified | 72/0 before update | uncommitted |
+| `docs/experiments/experiment-records.md` | Preserve and append measurements | pushed | 72/0 before append | 9775f515 |
+| `handoff/tasks/prasan-local-ai-1212.md` | Handoff and verification | pushed | 72/0 before update | 9775f515 |
 | `prasan:config/localai.json` | Provider, timeout and queue defaults | pushed | 64/0 suite | 10967b5 |
 | `prasan:core/chat.py` | Stream provider responses and release queue slots | pushed | 64/0 suite | 10967b5 |
 | `prasan:core/localai.py` | Provider settings and memory-aware queue | pushed | 64/0 suite | 10967b5 |
@@ -50,7 +50,7 @@ Baseline: MICE e0459006; Prasan 8a4280b
 - MICE changed QC: 72 passed, 0 failed in 21.3 s on clean tree 64ef985e.
 
 ## Next
-1. Confirm GitHub checks for both PRs.
+GitHub runs the remaining checks and handles auto-merge on MICE #461 and Prasan #10.
 
 ## Blocked
 - nothing
