@@ -3463,3 +3463,7 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 ### 2026-12-12: Board merged-PR history accounting
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
+
+### 2026-12-12: Prasan project and runtime reconciliation
+
+Setup: Windows PC; a new isolated Prasan worktree from origin/main 47d0048, with three pre-existing local modifications applied using Git three-way merge; original checkout untouched. `python -m unittest discover -s tests`: 48 passed in 22.885 s; after two added assertions, 49 passed in 22.773 s (an intermediate fixture error, 49 run/1 error in 23.056 s, was corrected). User settings backup was verified with SHA-256 before adding MICE; Settings and read_queue returned 94 tasks, and the live Prasan UI displayed project MICE. These are local UI and fake-provider tests, not a real provider handoff.

@@ -28,6 +28,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
   - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
   - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
+- Restore Prasan MICE project and coordinator safeguards — `coordination`
+  - *Problem:* Local Prasan lacked a selected MICE project and ran older code.
+  - *Method:* Restore the project and preserve local safeguards on the current Prasan release.
+  - *Numbers:* 49 unit tests passed; see experiment records.
+  - *By:* 2026-12-12 18:43 codex - Restore Prasan MICE project and coordinator safeguards
 - Deliver selected rules to local AI — `tools`
   - *Problem:* Prasan local AI did not receive selected or project rules.
   - *Method:* Include selected rules and bounded root project context in local requests.
