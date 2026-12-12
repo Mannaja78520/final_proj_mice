@@ -1,11 +1,11 @@
 # Prevent stale duplicate AI Watch resumes
 
-Owner:
-Conversation: 01a26ad1-7f37-7b91-a5ed-672e7581565b
-Lease-until:
+Owner: codex
+Conversation: 01a26ad1
+Lease-until: 2026-12-12 23:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 22:22 +0700
+Updated: 2026-12-12 22:24 +0700
 Branch: codex/resume-dedup-1212
 Last commit: -
 Plan: -
