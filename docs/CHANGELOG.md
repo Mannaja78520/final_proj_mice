@@ -28,6 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
   - *Numbers:* test_handoff_context 7/7 passed in 0.154s (fake providers); full suite 42/43 passed (1 legacy test_app.py assertion failure); see docs/experiments/experiment-records.md.
   - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
+- Read the latest Codex quota observation — `tools`
+  - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
+  - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.
+  - *By:* 2026-12-12 10:29 codex - Read the latest Codex quota observation → 2026-12-12 10:39 gemini - Filter replayed forked-turn and superseded Codex limit notices and add regression tests
 
 ## 2026-12-11
 

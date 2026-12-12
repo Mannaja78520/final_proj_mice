@@ -128,6 +128,15 @@ def _check_quota_readers(t, reg, QuotaReader, now):
         t.ok("age 5m" in cq.format_summary(now) and "reset " in cq.format_summary(now),
              "codex quota summary includes local reset time and age", cq.format_summary(now))
 
+        newer = sess / "rollout-new.jsonl"
+        newer.write_text(json.dumps({"timestamp": (now - dt.timedelta(minutes=1)).astimezone(UTC).isoformat(),
+            "payload": {"rate_limits": {"primary": {"used_percent": 58, "resets_at": r5h}}}}) + "\n", encoding="utf-8")
+        os.utime(roll, (now.timestamp(), now.timestamp()))
+        os.utime(newer, ((now - dt.timedelta(minutes=2)).timestamp(),) * 2)
+        current = qr.read("codex", now)
+        t.eq(current.buckets[0].left_percent, 42.0,
+             "codex quota uses newest observation even if an older session file was modified later")
+
         # the statusline reader stays for a PC without the CLI; the shipped config uses claude_usage
         qr.registry.agents["claude"]["usage"] = {"kind": "statusline_json", "path": "~/.claude/statusline.json"}
         clq = qr.read("claude", now)
