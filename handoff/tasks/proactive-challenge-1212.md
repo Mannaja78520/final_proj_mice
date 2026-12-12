@@ -1,11 +1,11 @@
 # Require proactive honest challenge
 
-Owner: gemini:ai-watch
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-12 20:00 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-12 19:19 +0700
+Updated: 2026-12-12 19:20 +0700
 Branch: codex/proactive-challenge-1212
 Last commit: 92f54e7e
 Plan: -
