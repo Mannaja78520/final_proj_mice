@@ -2,11 +2,11 @@
 
 Owner: codex
 Tier: normal
-Queue-reason: resend
+Queue-reason: wake
 Queue: auto
-Updated: 2026-12-12 12:03 +0700
-Conversation: 01a268a1-ac84-7a90-a42c-1003a45cc576
-Lease-until: 2026-12-12 12:48 +0700
+Updated: 2026-12-12 12:07 +0700
+Conversation: auto-202612120507
+Lease-until: 2026-12-12 12:52 +0700
 Status: doing
 Branch: codex/prasan-context-handoff
 Last commit: d618819b
