@@ -3423,3 +3423,20 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
 
 
+
+
+### 2026-12-12: blocked task handoff regression
+- Setup: isolated Windows worktree, fake task files and fake AI watcher; no hardware.
+- Changed QC: 890 passed, 0 failed, 74.6 seconds.
+- Sabotage: 2/2 initial mutations caught and restored green; blocked-only fallback mutation caught 1/1, restore reported red. Scoped rerun: 79 passed, 0 failed, 14.8 seconds.
+- Verdict: cases catch the three simulated regressions; the restore-red result was not reproduced on scoped rerun. Logs: qc/last_run.log (local, overwritten on next QC).
+
+- Follow-up: blocked-only fallback sabotage repeated 1/1 caught; restored and green.
+- Prasan separate checkout, temporary test projects: Python unittest 39 passed in 23.227 seconds; node --check web/app.js exit 0. No browser or real-machine end-to-end test run.
+- Prasan follow-up (2026-12-12, `codex/prasan-wait-state` `22c7711`, PR #5): Python unittest 39 passed in 53.779s; `node --check web/app.js` exit 0; headless Edge (Playwright, temporary server/project) verified queue rendered `กำลังทำ · รอคนตอบ` and `ติดรอ` with 0 console/page errors. No real-machine end-to-end test run.
+
+### 2026-12-12: Prasan local rule payload
+- Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
+- Python unittest: 41 passed, 0 failed in 22.973 s.
+- Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
+- Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.

@@ -111,7 +111,8 @@ def cmd_new(name, title):
     text = re.sub(r"^# .*$", "# " + title, text, count=1, flags=re.M)
     L = _lease()
     import handoff_fields
-    for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"), ("Updated", now()),
+    for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"),
+                       ("Waiting-for", ""), ("Updated", now()),
                        ("Branch", handoff_fields.current_branch(ROOT) or "main"), ("Last commit", "-"), ("Plan", "-")):
         text = L.set_field(text, key, value)
     TASKS.mkdir(parents=True, exist_ok=True)

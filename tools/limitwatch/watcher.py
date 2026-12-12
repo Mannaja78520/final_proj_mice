@@ -245,9 +245,17 @@ class Watcher:
                     return True
             tasks = brief.find_tasks(repo, self.cfg["handoff_task_glob"], hit.source,
                                      hit.provider, self.cfg["task_scope_hours"])
+            if not tasks:
+                self.event("  no runnable tasks to hand off")
+                return True
             goal = {"id": uuid.uuid4().hex[:6], "repo": repo, "tasks": tasks, "from": hit.provider,
                     "rounds": 0, "last_text": brief.last_words(hit.source), "reset": _iso(reset)}
             self.state["goals"][goal["id"]] = goal
+        goal["tasks"] = brief.open_tasks(goal["tasks"])
+        if not goal["tasks"]:
+            goal["finished"] = "waiting"
+            self.event("  no runnable tasks to hand off")
+            return True
         tried = {hit.provider, goal["from"]}
         worker = next((w for w in self.cfg["handoff_order"]
                        if w not in tried and self._free(w, now)), None)
@@ -391,7 +399,7 @@ class Watcher:
             self.event("GOAL STOP %s: %d rounds" % (g["repo"], g["rounds"]))
             return
         g["rounds"] += 1
-        names = ", ".join(os.path.relpath(t, g["repo"]) for t in g["tasks"]) or "the same tasks"
+        names = ", ".join(os.path.relpath(t, g["repo"]) for t in left)
         prompt = self.cfg["prompts"]["handoff_round"].format(tasks=names)
         p = self.providers[job["provider"]]
         fresh = self.cfg.get("fresh_resume", False)

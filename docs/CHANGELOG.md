@@ -15,6 +15,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Stop sending work that awaits a person — `tools`
+  - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
+  - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
+  - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
+- Deliver selected rules to local AI — `tools`
+  - *Problem:* Prasan local AI did not receive selected or project rules.
+  - *Method:* Include selected rules and bounded root project context in local requests.
+  - *By:* 2026-12-12 10:24 codex - Deliver selected rules to local AI
 - Read the latest Codex quota observation — `tools`
   - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
   - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.

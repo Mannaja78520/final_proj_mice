@@ -187,6 +187,26 @@ def _on_off(t, ai_watch):
 def run(t):
     from limitwatch.watcher import Watcher
     from limitwatch.reset_time import ResetClock
+    from limitwatch import brief
+    import handoff_lease as lease
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        ready, blocked, waiting = [tasks / (x + ".md") for x in ("ready", "blocked", "waiting")]
+        ready.write_text("Owner: claude\nStatus: doing\n", encoding="utf-8")
+        blocked.write_text("Owner: claude\nStatus: blocked\n", encoding="utf-8")
+        waiting.write_text("Owner: claude\nStatus: doing\nWaiting-for: person\n", encoding="utf-8")
+        transcript = root / "session.log"
+        transcript.write_text("handoff/tasks/ready.md handoff/tasks/blocked.md handoff/tasks/waiting.md", encoding="utf-8")
+        picked = brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24)
+        t.eq([Path(p).name for p in picked], ["ready.md"], "handoff excludes tasks waiting for a person")
+        transcript.write_text("handoff/tasks/blocked.md", encoding="utf-8")
+        t.eq(brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24), [],
+             "an explicitly blocked task does not fall back to unrelated work")
+        released = lease.release(blocked.read_text(encoding="utf-8"), dt.datetime.now().astimezone())
+        t.eq(lease.fields(released).get("Status"), "blocked", "release preserves a blocked task")
 
     real = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     clk = ResetClock(dict(real, default_timezone="+07:00"))

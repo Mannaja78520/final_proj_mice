@@ -202,6 +202,8 @@ class LeaseDispatcher:
             return []
         actions = []
         for _, task, copy in entries:
+            if task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person":
+                continue
             if self.is_done(task, copy):
                 self.state["reassigned"].pop(task.name, None)
                 continue
@@ -227,6 +229,8 @@ class LeaseDispatcher:
     def _in_flight(self, task, now):
         """Only queued work, or work whose lease ended recently, may be handed on. The watcher now starts by
         itself, and old unfinished task files must not all wake up (and spend quota) the first time it runs."""
+        if task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person":
+            return False
         if task.f.get("Queue", "").strip().lower() == "auto":
             return True
         end = task.lease_end()
@@ -610,7 +614,7 @@ class LeaseDispatcher:
         for _, task, copy in entries:
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
-            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
                 continue
