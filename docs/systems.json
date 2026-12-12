@@ -36,7 +36,7 @@
 
     {"id": "hub-themes", "summary": "Theme packs (2026-11-23): colours + pictures installed like extensions, light/dark mode, dark picture twins. Built-ins in shared/web/themes/<id>/theme.json, installed ones beside hub_auth.json.",
      "files": ["main_python/theme_packs.py", "main_python/hub_api_themes.py", "shared/web/themes/**",
-               "shared/web/mice-theme-art.js", "main_python/web/home/parts/themes.js"],
+               "shared/web/MICE-theme-art.js", "main_python/web/home/parts/themes.js"],
      "names": ["/api/themes", "ThemePacks", "data-mode", "--theme-mode"],
      "checks": ["check_stop_chooser", "check_theme_packs", "check_themes", "check_theme_contrast"], "depends": ["shared-web", "hub-extensions"]},
 

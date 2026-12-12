@@ -13,7 +13,7 @@ Theme packs (2026-11-23): colours + pictures installed like extensions, light/da
 - `main_python/hub_api_themes.py` - The hub's routes for theme packs: list, install, remove, and a pack's pictures.  [ThemeRoutes]
 - `main_python/theme_packs.py` - Theme packs: a colour set plus its pictures, installed like an extension.  [ThemePackError, ThemePacks]
 - `main_python/web/home/parts/themes.js` - Themes page: preview cards, Use, Install from a file, Remove. The list comes from  [ThemeGallery]
-- `shared/web/mice-theme-art.js` - Pictures that follow a theme PACK (hub pages only; not in a board's flash).
+- `shared/web/MICE-theme-art.js` - Pictures that follow a theme PACK (hub pages only; not in a board's flash).
 
 ## Depends on
 
