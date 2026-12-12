@@ -13,7 +13,7 @@ Plan: -
 Fix AI Watch displaying stale Codex quota and treating old or quoted limit text as a fresh limit. Keep live watcher state and other agents' edits untouched.
 
 ## Doing now
-Run scoped QC (`--changed --quiet`) and sabotage proofs for `quota.py` and `sources.py`, then commit, push, and open an auto-merge PR.
+Checkpoint the six owned files. Verify in a clean worktree to exclude unrelated dirty files. Run scoped QC and one sabotage per regression family.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
