@@ -1,4 +1,4 @@
-/* mice-ui.js - the parts every hub page is built from.
+/* MICE-ui.js - the parts every hub page is built from.
  *
  * Asked 2026-10-14: *each web page in main goes its own way, hard to read and
  * hard to use - make it simple, the same everywhere, and OOP so a later change
@@ -450,7 +450,7 @@
       // One switch per page: a page that already carries its own keeps it.
       // Visitors from the play screen get the language picker but never the technical switch.
       if (!document.getElementById("advOn")) {
-        // The right-hand corner of every page: language picker (added by mice-lang.js) and the
+        // The right-hand corner of every page: language picker (added by MICE-lang.js) and the
         // technical switch together, so the language is in the same place on every app
         // (user 2026-11-22: it sat after the buttons and looked lost).
         const end = document.createElement("span");
@@ -776,22 +776,22 @@
     document.addEventListener("DOMContentLoaded", TopBar.mountAll);
   else TopBar.mountAll();
 
-  // The language switch (mice-lang.js) loads beside every page that loads this one.
+  // The language switch (MICE-lang.js) loads beside every page that loads this one.
   // Guarded: the QC fixtures run this file against a bare stub of `document`.
   try {
     if (document.head && document.querySelector &&
-        !document.querySelector('script[src="/mice-lang.js"]')) {
+        !document.querySelector('script[src="/MICE-lang.js"]')) {
       const l = document.createElement("script");
-      l.src = "/mice-lang.js";
+      l.src = "/MICE-lang.js";
       document.head.appendChild(l);
     }
   } catch (e) { /* no language switch, the page still works */ }
   // Choose-your-own-password, recovery code and Forgot password (hub pages only).
   try {
     if (document.head && document.querySelector &&
-        !document.querySelector('script[src="/mice-password.js"]')) {
+        !document.querySelector('script[src="/MICE-password.js"]')) {
       const p = document.createElement("script");
-      p.src = "/mice-password.js";
+      p.src = "/MICE-password.js";
       document.head.appendChild(p);
     }
   } catch (e) { /* the login box works without it */ }

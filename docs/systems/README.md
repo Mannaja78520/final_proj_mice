@@ -26,7 +26,7 @@ Generated from `docs/systems.json` by `tools/systems.py build`.
 | [hub-media](hub-media.md) | Camera relay, camera board pinouts, and audio streaming to boards. |
 | [hub-shows](hub-shows.md) | Saved shows: sequences played in series by name. |
 | [hub-web](hub-web.md) | The pages the hub serves: Home/Modules, help, login, and their patch snapshots. |
-| [shared-web](shared-web.md) | One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (mice-ui.js; guide docs/web_style.md). |
+| [shared-web](shared-web.md) | One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (MICE-ui.js; guide docs/web_style.md). |
 | [studio](studio.md) | Nong Studio: pose editor, timeline, 3D monitor. |
 | [motion-smooth](motion-smooth.md) | One smoothing stage for every move (A54-1): pass through keyframes instead of stopping on each. Python core, Studio's twin (nong/.../app_parts/motion_smooth.js, motion_smooth.json), the board's PASS (fw-nong), the tool for files made elsewhere. |
 | [nong-sim](nong-sim.md) | Optional MuJoCo world: any number of Nongs play Studio sequences with servo lag, gravity and the board's clock (tools/nong_sim, user 2026-10-27). Nothing else needs it. |

@@ -46,7 +46,7 @@ function context() {
   c.window = c; c.globalThis = c; c.el = el; c.timers = timers; c.storage = storage;
   c.fire = (name, event = {}) => (events.get(name) || []).forEach(fn => fn(event));
   vm.createContext(c);
-  vm.runInContext(read("shared/web/mice-ui.js"), c);
+  vm.runInContext(read("shared/web/MICE-ui.js"), c);
   return c;
 }
 

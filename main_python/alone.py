@@ -108,7 +108,7 @@ class AloneMode:
     def way_back(self):
         """For the page's head: this window has no hub behind it, so "← Hub" led
         back to the same page. It shows only while a hub runs on this PC, and
-        goes there (user 2026-12-03). Added in front of /mice-ui.js."""
+        goes there (user 2026-12-03). Added in front of /MICE-ui.js."""
         hub = peers.peers(app="hub", skip_port=self.port)
         return ("window.MICE_ALONE=%s;\n" % json.dumps(
             {"home": hub[0]["url"].rstrip("/") + "/" if hub else ""})).encode()

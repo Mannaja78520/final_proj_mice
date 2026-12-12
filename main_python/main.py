@@ -2338,10 +2338,20 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path in ("/mice.js", "/MICE.js"):
             source = hub_api_resources.browser_bootstrap() + (SHARED_WEB / "MICE.js").read_bytes()
             return self.send_bytes(source, "text/javascript; charset=utf-8")
+        _legacy_js = {
+            "/mice-ui.js": "MICE-ui.js",
+            "/mice-lang.js": "MICE-lang.js",
+            "/mice-password.js": "MICE-password.js",
+        }
+        if path in _legacy_js:
+            source = (SHARED_WEB / _legacy_js[path]).read_bytes()
+            if path == "/mice-ui.js" and ALONE[0]:
+                source = ALONE[0].way_back() + source
+            return self.send_bytes(source, "text/javascript; charset=utf-8")
         if (path.count("/") == 1 and path.endswith(".js")
                 and (SHARED_WEB / path[1:]).is_file()):
             source = (SHARED_WEB / path[1:]).read_bytes()
-            if path == "/mice-ui.js" and ALONE[0]:
+            if path == "/MICE-ui.js" and ALONE[0]:
                 source = ALONE[0].way_back() + source
             return self.send_bytes(source, "text/javascript; charset=utf-8")
 

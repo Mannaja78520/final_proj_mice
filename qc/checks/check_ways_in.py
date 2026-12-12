@@ -236,7 +236,7 @@ def run(t):
             some = mode.way_back()
         finally:
             peers.peers = real
-        ui = (F.CODE / "shared/web/mice-ui.js").read_text(encoding="utf-8")
+        ui = (F.CODE / "shared/web/MICE-ui.js").read_text(encoding="utf-8")
         t.ok(b'"home": ""' in none and b"8642/" in some and "!(alone && !alone.home)" in ui,
              "an app running by itself shows the way back only while a hub is there to go to", "%s %s" % (none, some))
 
@@ -249,7 +249,7 @@ def run(t):
         if browser.available():
             import fake_serial
             fake_serial.reset()
-            browser.raw_page("""<body><script src="/mice-ui.js"></script><script>
+            browser.raw_page("""<body><script src="/MICE-ui.js"></script><script>
               addEventListener("load", async () => {
                 await qcWaitFor(() => window.MICE && MICE.Api, 8000);
                 const going = MICE.Api.get("/api/version", {timeout: 300});

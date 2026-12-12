@@ -79,7 +79,7 @@
       "nong": "Nong Studio (nong/main_python_set_nong): moves, sequences, simulator UI",
       "firmware": "ESP32 firmware for every module (PlatformIO)",
       "apps": "apps the hub serves: voice, faces, gacha, camera, photobooth, tv",
-      "shared": "web parts every page uses (shared/web/mice-ui.js)",
+      "shared": "web parts every page uses (shared/web/MICE-ui.js)",
       "config": "settings and registries (JSON), one file per subject",
       "tools": "developer tools: plan, handoff, build, bench, layout",
       "qc": "the QC suite (qc/run_qc.py, qc/checks/)",

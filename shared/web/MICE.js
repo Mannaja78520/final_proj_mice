@@ -359,7 +359,7 @@ window.MICETheme = new MICEThemeManager();
       .then(function (j) {
         say(el, j.ok ? done : (j.error || "not changed"));
         // A new password of your own comes with a recovery code, shown once
-        // (shared/web/mice-password.js draws it; a board never sends one).
+        // (shared/web/MICE-password.js draws it; a board never sends one).
         if (j.ok && j.recoveryCode) {
           document.dispatchEvent(new CustomEvent("mice-recovery-code",
                                                  { detail: { code: j.recoveryCode } }));
@@ -438,9 +438,9 @@ window.MICETheme = new MICEThemeManager();
     // file so a board's flash does not carry them. A board has none: the
     // request just fails and the login box stays as it was.
     try {
-      if (!window.MICEPassword && !document.querySelector('script[src="/mice-password.js"]')) {
+      if (!window.MICEPassword && !document.querySelector('script[src="/MICE-password.js"]')) {
         var sp = document.createElement("script");
-        sp.src = "/mice-password.js";
+        sp.src = "/MICE-password.js";
         document.head.appendChild(sp);
       }
     } catch (e) { /* the box works without it */ }

@@ -6,7 +6,7 @@ its own way, hard to use - make it the same everywhere*):
   * the module page had a head of its own: name and badges, then "← back to
     the hub" on the RIGHT, and the technical switch alone on a line under it.
     Every hub page now starts with "← Hub" and ends with the switch. The board
-    serves this page from flash, where mice-ui.js does not fit (mice_nong is
+    serves this page from flash, where MICE-ui.js does not fit (mice_nong is
     near its OTA slot), so the same markup is written out by hand there;
   * the light-strip page (rgb.html) had a "← hub" link in a caption and its
     own address spelling, ?ip= or ?port=&id=, where every other page says
@@ -65,7 +65,7 @@ def run(t):
          "and the panel asks again once somebody logs in")
 
     # ---- the light-strip page: shared parts, one address ----------------
-    t.ok('src="/mice-ui.js"' in rgb and '<header class="topbar">' in rgb
+    t.ok('src="/MICE-ui.js"' in rgb and '<header class="topbar">' in rgb
          and '<body class="page">' in rgb,
          "rgb.html is built from the shared parts and head")
     t.ok("/api/usb/cmd" not in rgb and "/api/robot/cmd" not in rgb

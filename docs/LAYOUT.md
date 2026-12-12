@@ -27,7 +27,7 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 | `qc/` | the QC suite (qc/run_qc.py, qc/checks/) |
 | `results/` | selected private deliverables: index.html, portable Studio motion+song files, previews and reports |
 | `scient_test/` | measured experiments (results + scripts) |
-| `shared/` | web parts every page uses (shared/web/mice-ui.js) |
+| `shared/` | web parts every page uses (shared/web/MICE-ui.js) |
 | `tools/` | developer tools: plan, handoff, build, bench, layout |
 
 ## Root files

@@ -457,7 +457,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-04 15:23 codex - Open Photobooth APOE at the photo start screen
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
-  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
+  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/MICE-ui.js).
   - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
 - Keep Guest navigation scoped to the visitor screen — `hub`
   - *By:* 2026-12-04 15:57 codex - Keep Guest navigation scoped to the visitor screen
