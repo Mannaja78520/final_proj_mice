@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
 
+**Fixed**
+
+- Stop sending work that awaits a person — `tools`
+  - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
+  - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
+  - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
+
 ## 2026-12-11
 
 **New**
