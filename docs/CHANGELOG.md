@@ -115,6 +115,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
   - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.
   - *By:* 2026-12-12 10:29 codex - Read the latest Codex quota observation → 2026-12-12 10:39 gemini - Filter replayed forked-turn and superseded Codex limit notices and add regression tests
+- Prevent obsolete AI Watch session resumes — `ai-watch`
+  - *Problem:* Old session jobs could restart duplicate work without consulting the task board.
+  - *Method:* Skip legacy session resumes when the lease-aware dispatcher is active.
+  - *By:* 2026-12-12 22:24 codex - Prevent obsolete AI Watch session resumes
 - Avoid false unpushed work warnings after squash merge — `coordination`
   - *Problem:* Squash-merged work was reported as commits only on this PC.
   - *Method:* Count local commits against known merged pull request histories as well as remote branches.
