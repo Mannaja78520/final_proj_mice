@@ -84,7 +84,7 @@
                 return "$Ours is a developer's working copy, not an install"
             }
         }
-        if (-not $Rows.Count -and -not (Test-Path -LiteralPath (Join-Path $Ours 'tools\install_mice.py'))) { return "$Root is not a MICE folder" }
+        if (-not $Rows.Count -and -not (Test-Path -LiteralPath (Join-Path $Ours 'tools\install_MICE.py'))) { return "$Root is not a MICE folder" }
         return ''
     }
 

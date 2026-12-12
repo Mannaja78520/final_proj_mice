@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Rename tools/install_mice.py to tools/install_MICE.py — `installer`
+  - *Problem:* `tools/install_mice.py` still used lowercase `mice` after the Phase 2b uppercase `MICE` rename.
+  - *Method:* Renamed `tools/install_mice.py` to `tools/install_MICE.py` via case-safe `git mv` and updated installer scripts, docs, systems registry, and installer/uninstall QC checks.
+  - *By:* 2026-12-12 13:59 gemini - Rename tools/install_mice.py to tools/install_MICE.py
 - Rename shared web scripts and PlatformIO envs to MICE — `web`
   - *By:* 2026-12-12 13:29 gemini - Rename shared web scripts and PlatformIO envs to MICE
 

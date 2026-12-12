@@ -17,7 +17,7 @@ $env:MICE_ROOT = 'D:\MICE'          # โฟลเดอร์ติดตั้
 $env:MICE_ARGS = '--lang en --no-autostart'
 ```
 
-ตัวเลือกของ `tools/install_mice.py` (ผ่าน `MICE_ARGS`): `--lang en`, `--no-autostart` (ไม่ตั้งให้เปิดเอง), `--no-keep-awake` (ไม่ตั้งไม่ให้เครื่องหลับ), `--no-friend-apps`, `--no-models` (ข้ามการโหลด AI), `--no-start`, `--dry-run` (ดูแผนเฉยๆ), `--only ชื่อขั้น`
+ตัวเลือกของ `tools/install_MICE.py` (ผ่าน `MICE_ARGS`): `--lang en`, `--no-autostart` (ไม่ตั้งให้เปิดเอง), `--no-keep-awake` (ไม่ตั้งไม่ให้เครื่องหลับ), `--no-friend-apps`, `--no-models` (ข้ามการโหลด AI), `--no-start`, `--dry-run` (ดูแผนเฉยๆ), `--only ชื่อขั้น`
 
 ### มันทำอะไรให้
 
