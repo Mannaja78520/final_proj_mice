@@ -16,10 +16,10 @@ Plan: -
 User: ensure local AI receives selected and project rules; use fake Ollama to verify actual payload.
 
 ## Doing now
-Checkpoint: Prasan branch codex/prasan-local-rules commit 87e6862 pushed; review project rule scope and safe merge, then open PR.
+Review complete for Prasan commit 87e6862; Prasan PR #6 marked ready with `auto-merge`.
 
 ## File status
-Prasan branch files: README.md, config/localai.json, core/chat.py, core/rules.py, tests/test_app.py committed as 87e6862; tests above, browser not run.
+Prasan branch files: README.md, config/localai.json, core/chat.py, core/rules.py, tests/test_app.py committed as 87e6862; 41/41 unit tests pass, browser not run.
 Baseline: origin/main 60763c54. Prasan baseline 04ad694.
 
 | File | Change | State | Verification | Commit |
@@ -29,13 +29,15 @@ Baseline: origin/main 60763c54. Prasan baseline 04ad694.
 ## Facts found
 - Prasan core/chat.py returns early for local provider and drops block; local has no CLI to autoload project rules.
 - Prasan main checkout contains uncommitted work: do not edit.
+- Verified commit 87e6862: `core/rules.py` `local_project_rules` reads first existing `AGENTS.md`/`CLAUDE.md`/`GEMINI.md` + `HANDOFF.md` under `cwd`, enforces symlink containment and `rules_limit_bytes` (131072, covering MICE `AGENTS.md` + `HANDOFF.md` = 34,604 bytes), and `core/chat.py` prepends project + selected rules as `system` message.
 
 ## Done
 - Prasan commit 87e6862 pushed. Fake Ollama 41 tests passed in 22.973s; mutation dropping system block caught, restored focused test passed 1/1 in 1.648s. No real model quality benchmark.
 - Created isolated Prasan and MICE worktrees from origin/main.
+- Re-verified all 41 Prasan unit tests (`python -m unittest discover -s tests -v`, 22.286s, OK), marked https://github.com/Mannaja78520/prasan/pull/6 ready, and added `auto-merge`.
 
 ## Next
-1. Review Prasan commit 87e6862, create PR, run any required checks; integrate real project rule hierarchy as needed.
+- Wait for GitHub Actions `tests and auto-merge` on Prasan PR #6 and `full-qc` + `auto-merge` on MICE PR.
 
 ## Blocked
 - Nothing.
