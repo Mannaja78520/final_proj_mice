@@ -4,11 +4,11 @@ Owner: codex
 Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120228
-Lease-until: 2026-12-12 10:17 +0700
+Lease-until: 2026-12-12 10:19 +0700
 Status: doing
-Updated: 2026-12-12 09:32 +0700
+Updated: 2026-12-12 09:34 +0700
 Branch: claude/mice-ids-1210
-Last commit: 0a51c12f
+Last commit: ba8f1f26
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Phase 2b begins under the user's 2026-12-12 instruction "do the work now"; interpret as change names, preserve old URL/build compatibility, and avoid outside-repo edits. First inventory repo-local names and callers, then implement one bounded compatibility slice.
+Inventory phase 2b repo-local file/build names, URL routes, and callers. Read system ownership and coordination records; no source edits in this step.
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
