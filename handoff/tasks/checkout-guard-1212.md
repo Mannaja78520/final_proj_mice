@@ -1,12 +1,14 @@
 # Reconcile stale checkout without losing local work
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch
-Conversation: agy dispatch
-Lease-until: 2026-12-12 20:00 +0700
+Owner: gemini
+Queue-reason: resend
+Queue: auto
+Conversation: auto-202612121226
+Lease-until: 2026-12-12 20:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:15 +0700
+Updated: 2026-12-12 19:26 +0700
 Branch: codex/checkout-guard-1212
 Last commit: -
 Plan: -
