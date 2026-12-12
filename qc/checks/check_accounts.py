@@ -141,7 +141,7 @@ def run(t):
     boss.call("/api/users/rename", {"new": "super_admin"})
 
     # ---- every page shows the default-password warning -----------------
-    js = (F.CODE / "shared" / "web" / "mice.js").read_text(encoding="utf-8")
+    js = (F.CODE / "shared" / "web" / "MICE.js").read_text(encoding="utf-8")
     t.ok('warn.hidden = !(who.authed && who.mustChange);' in js
          and 'who.mustChange = !!j.mustChange;' in js,
          "the login card on every page warns while the password is the default",

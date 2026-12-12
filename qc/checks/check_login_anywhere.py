@@ -148,7 +148,7 @@ def run(t):
          "got %r" % got.get("afterLogout"))
 
     # ---- one component, not one per page ------------------------------
-    js = (F.CODE / "shared" / "web" / "mice.js").read_text(encoding="utf-8",
+    js = (F.CODE / "shared" / "web" / "MICE.js").read_text(encoding="utf-8",
                                                            errors="replace")
     t.contains(js, "window.MICELogin", "the login lives in the shared script")
     for rel in ("apps/voice/index.html", "apps/camera/index.html",

@@ -45,7 +45,7 @@ hub-support (+ hub_update.py), hub-studio, hub-modules, hub-media (+ hub_cam.py)
 - The hub is the ONE owner of every COM port (per-port lock, released after
   10 s idle). Nothing else may open a port while it runs.
 - After changing any `main_python/*.py`, rebuild with
-  `python -m PyInstaller --clean MiceHub.spec` - the spec, never a bare
+  `python -m PyInstaller --clean MICEHub.spec` - the spec, never a bare
   `--onefile` (that ships an exe with no pages and rewrites the spec).
 - `main.py` is in `qc/data/scope.json` fullWhen: any edit runs the full gate.
 - Checks assert on what reached the module (`fake_serial.wire`), never on what

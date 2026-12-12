@@ -213,7 +213,7 @@ def run(t):
                  "the same" % (", ".join(same) or "-"))
 
     # ---- no theme name is written into the code ---------------------
-    js = (F.CODE / "shared" / "web" / "mice.js").read_text(encoding="utf-8")
+    js = (F.CODE / "shared" / "web" / "MICE.js").read_text(encoding="utf-8")
     code = re.sub(r"//[^" + chr(10) + "]*", "", js)
     named = [n for n in found if n != "midnight" and n in code]
     t.ok(not named, "the switcher names no theme in its code",

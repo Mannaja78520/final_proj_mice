@@ -3445,7 +3445,7 @@ def main():
         print("  python main.py --kill")
         print("")
         print("Rebuild command:")
-        print("  python -m PyInstaller --clean MiceHub.spec")
+        print("  python -m PyInstaller --clean MICEHub.spec")
         print("  (Running instances will be terminated automatically during build)")
         return
     if "--stop" in sys.argv[1:]:

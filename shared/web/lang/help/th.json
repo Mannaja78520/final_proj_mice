@@ -1218,7 +1218,7 @@
   "(“go to move 3”), so the whole timeline can be walked with Tab.": "(“ไปยังท่าที่ 3”) จึงใช้ Tab เลื่อนไปได้ทั่วทั้งไทม์ไลน์",
   "Every module shares its WiFi": "แต่ละโมดูลจะแชร์ WiFi ของตัวเอง",
   "\"Hz-only network — ESP32 is 2.4GHz only)\"": "\"เครือข่ายที่รองรับเฉพาะย่าน Hz — ESP32 รองรับเฉพาะ 2.4GHz)\"",
-  "python -m PyInstaller --clean MiceHub.spec": "python -m PyInstaller --clean MiceHub.spec",
+  "python -m PyInstaller --clean MICEHub.spec": "python -m PyInstaller --clean MICEHub.spec",
   "TALK ON": "TALK ON",
   "but never its": "แต่ไม่รวมส่วนของมันเอง",
   "ends it.": "จบการทำงานนี้",

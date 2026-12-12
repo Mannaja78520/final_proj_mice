@@ -351,7 +351,7 @@ def run(t):
             folders = sorted((box / history).iterdir())
             t.eq((folders[-1] / saved).read_text(encoding="utf-8"), "draft " + source,
                  "%s latest snapshot contains STAGING bytes" % history)
-            shared = "shared/web/MICE.css" if history == "patches_code" else "shared/mice.css"
+            shared = "shared/web/MICE.css" if history == "patches_code" else "shared/MICE.css"
             t.eq((folders[-1] / shared).read_text(encoding="utf-8"), "draft shared/web/MICE.css",
                  "%s also preserves the draft shared stylesheet" % history)
             index = (box / history).parent / "PATCHES.md"
