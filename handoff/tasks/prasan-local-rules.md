@@ -2,11 +2,11 @@
 
 Owner: gemini
 Tier: normal
-Queue-reason: Codex quota low; review and deliver Prasan PR 6
+Queue-reason: resend
 Queue: auto
-Updated: 2026-12-12 10:32 +0700
-Conversation: auto-202612120328
-Lease-until: 2026-12-12 11:17 +0700
+Updated: 2026-12-12 10:33 +0700
+Conversation: auto-202612120333
+Lease-until: 2026-12-12 11:18 +0700
 Status: doing
 Branch: codex/prasan-local-rules-handoff
 Last commit: 9a9b0081
