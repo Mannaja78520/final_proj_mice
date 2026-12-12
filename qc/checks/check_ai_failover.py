@@ -155,6 +155,7 @@ def _check_quota_readers(t, reg, QuotaReader, now):
 
 
 def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPolicy, LeaseDispatcher, ResetClock, AgentQuota, QuotaBucket, now):
+    import handoff_lease as L
     reg = AgentRegistry(json.loads(json.dumps(cfg)))
     reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")      # the real policy
     t.eq(reg.prefer_order("normal")[0], "codex", "normal tier prefers codex first")
@@ -208,9 +209,22 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         disp = LeaseDispatcher(reg, pinger, root, state, now=lambda: now, popen_fn=fake_popen,
                                git_fn=fake_git, quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90}),
                                failover=fo)
+        # Work started outside this watcher must use capacity; tracked jobs count once.
+        live = L.Task("outside", BASE_TASK.format(owner="gemini:external", lease="2026-12-11 00:00 +0700",
+                      status="doing", queue="", tier="normal", updated="2026-12-10 22:00 +0700"))
+        entries = [("outside", live, {})]
+        t.eq(disp.running_jobs(entries, now), {"gemini": 1}, "external live lease counts toward capacity")
+        stale = L.Task("stale", BASE_TASK.format(owner="codex", lease="2026-12-10 22:00 +0700",
+                       status="doing", queue="", tier="normal", updated="2026-12-10 21:00 +0700"))
+        t.eq(disp.running_jobs(entries + [("stale", stale, {})], now), {"gemini": 1}, "expired lease is not active")
         got = disp.auto_dispatch(now)
         t.eq(got, [("auto_dispatch", "t-norm", "claude", "normal")],
              "auto_dispatch skips low-quota codex, picks next in normal prefer order, ignores unqueued")
+
+        tracked = L.Task("t-norm", BASE_TASK.format(owner="claude", lease="2026-12-11 00:00 +0700",
+                         status="doing", queue="auto", tier="normal", updated="2026-12-10 22:00 +0700"))
+        t.eq(disp.running_jobs([("t-norm", tracked, {})], now), {"claude": 1},
+             "tracked job and its live lease count once")
 
         # Claude kept for decision / review work (user 2026-12-11): a plain task skips it, a review task may use it
         held, started = (tasks / "t-norm.md").read_bytes(), len(procs)

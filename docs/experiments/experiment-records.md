@@ -3453,3 +3453,9 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Sabotage on aeb7061f: 2/2 mutations caught. Reverting quota selection failed the newest-observation assertion. Reverting limit filtering failed the quoted-tool-output and replayed-or-superseded-limit assertions. Both restored green.
 - GitHub quick QC passed on f628987e. Its Windows shard reported 200 passed, 3 failed in 61.4 s, all in Studio logged-out settings. The prior run on identical code passed Windows.
 - Verdict: local scoped checks passed. Raw local merged QC log: `%TEMP%/mice-ai-watch-quota-1212-verify-aeb7061f/qc/last_run.log`. [Windows CI run and artifact](https://github.com/Mannaja78520/final_proj_mice/actions/runs/48934710605).
+
+### 2026-12-12: AI dispatch active-load accounting
+
+Setup: Windows PC, isolated task worktree, simulated processes and leases; `python qc/run_qc.py --changed --quiet`. First run: 577 passed, 5 failed in 111.7 s (completed lease and unfilled changelog). Second: 582 passed, 1 failed in 103.7 s (new changelog entry was untracked). Verdict: behavioral checks passed; stage the new changelog and rerun. No real AI dispatch was tested.
+
+Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 s after the dispatch test was strengthened. Sabotage on the first selection test was silent because simple-tier preference already chose Gemini; after switching to normal tier, 2/2 deliberate breaks were caught. All checks used fake tasks and processes; no live dispatch measured.

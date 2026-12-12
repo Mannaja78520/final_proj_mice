@@ -41,6 +41,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
   - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.
   - *By:* 2026-12-12 10:29 codex - Read the latest Codex quota observation → 2026-12-12 10:39 gemini - Filter replayed forked-turn and superseded Codex limit notices and add regression tests
+- Balance AI dispatch using active work — `ai-watch`
+  - *Problem:* Dispatch ignored active tasks started outside its own tracker.
+  - *Method:* Count live leases once and favor the least occupied eligible agent.
+  - *By:* 2026-12-12 14:55 codex - Balance AI dispatch using active work
 
 ## 2026-12-11
 
