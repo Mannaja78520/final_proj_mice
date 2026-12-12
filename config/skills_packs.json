@@ -27,6 +27,10 @@
       "departments": ["fw-core", "hub", "studio", "agents"],
       "skills": ["mice-debugging", "mice-contract-check", "mice-verification", "token-thrift"]
     },
+    "rl": {
+      "departments": ["rl-compare", "nong-sim", "vram-plan"],
+      "skills": ["mice-debugging", "mice-contract-check", "mice-verification", "token-thrift"]
+    },
     "web-ui": {
       "departments": ["hub-web", "shared-web", "app-small", "app-faces", "app-voice", "app-camera", "app-gacha", "prasan", "friends"],
       "skills": ["impeccable", "frontend-design", "webapp-design", "codebase-design", "mice-web-check", "agent-browser"]
