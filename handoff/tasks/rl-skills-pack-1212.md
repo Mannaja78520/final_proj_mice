@@ -12,32 +12,31 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Install `mujoco-playground-rl` and `mujoco-audit` across Claude, Codex, and Antigravity/Gemini, and register them in `config/skills_packs.json` under the `rl` profile.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Run `qc/run_qc.py --changed --quiet`, push branch, open PR with `auto-merge`, and release lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 2d1c2873
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `config/skills_packs.json` | Add mujoco-playground-rl and mujoco-audit to rl profile and packs | modified | pending QC | uncommitted |
+| `docs/changelog/entries/2026-12-12-rl-skills-pack.md` | Change log entry | added | pending QC | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending QC | uncommitted |
+| `handoff/tasks/rl-skills-pack-1212.md` | Task handoff | modified | pending QC | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `mujoco-playground-rl` (Gen Safe, Socket 0 alerts, Snyk Low Risk) and `mujoco-audit` (Gen Safe, Socket 0 alerts, Snyk Critical Risk) installed to `~/.agents/skills/` and junctioned to `~/.claude/skills/` and `~/.codex/skills/`.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Installed and synced `mujoco-playground-rl` and `mujoco-audit` across Claude (41), Codex (37), and Antigravity (37).
+- Registered both in `config/skills_packs.json`.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`, and release lease.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
