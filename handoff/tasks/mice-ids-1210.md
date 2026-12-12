@@ -1,12 +1,12 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: codex
+Owner:
 Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120152
-Lease-until: 2026-12-12 09:37 +0700
-Status: blocked
-Updated: 2026-12-12 09:01 +0700
+Lease-until:
+Status: doing
+Updated: 2026-12-12 08:55 +0700
 Branch: claude/mice-ids-1210
 Last commit: this checkpoint
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
@@ -39,13 +39,13 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Record resume blocked on the explicit phase 2b choice; no source changes.
+None; blocked pending the user choice for phase 2b.
 ## File status
 Baseline for this resume: c2ec9d1d.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Record advisor decision and blocker | done | Live board, task state, advisor response; source QC not run (no source changes) | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | Record resume blocker and lease release | done | Live board + `release`; source QC not run (no source changes) | this checkpoint |
 ## Facts found
 - 2026-12-12: advisor confirmed phase 2b must stop until the user chooses; recommended ?do not change?. No source edits were made.
 - 2026-12-12: resumed from origin branch head f2c47f42. Live board read Git and GitHub. PR #405 is merged at 4037993b on origin/main, with quick-qc and full-qc successful. Origin/main handoff #448 leaves both gates in place, and the read-only Gemini review found no authorized next step.
