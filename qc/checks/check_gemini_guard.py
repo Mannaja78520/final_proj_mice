@@ -157,6 +157,29 @@ def run(t):
         G.write_parent(side)
         agents = (repo.parent / "AGENTS.md").read_text()
         t.ok(repo.name + "/AI_RULES.md" in agents and "wt_task" not in agents, "a task worktree never becomes the repo path", agents[:300])
+
+        # main_root resolves linked worktrees (e.g. Codex worktrees) to the main checkout, and stale worktrees never downgrade the guard
+        (repo / "tools").mkdir(exist_ok=True)
+        (repo / "tools" / "gemini_guard.py").write_bytes((F.CODE / "tools" / "gemini_guard.py").read_bytes())
+        git("add", "tools/gemini_guard.py"), git("commit", "-qm", "guard v1"), git("update-ref", "refs/remotes/origin/main", "HEAD")
+        stale = Path(tmp) / "wt_stale"
+        git("worktree", "add", "-q", "--detach", str(stale), "origin/main")
+        got_root = subprocess.run([sys.executable, "-c",
+                                   "import sys; sys.path.insert(0, sys.argv[1]); import gemini_guard as G; print(G.main_root())",
+                                   str(stale / "tools")], capture_output=True, text=True, check=True).stdout.strip()
+        t.eq(Path(got_root).resolve(), repo.resolve(), "main_root resolves a linked worktree to the main checkout")
+        (repo / "tools" / "gemini_guard.py").write_text("# v2-gemini-guard\n", encoding="utf-8")
+        git("add", "tools/gemini_guard.py"), git("commit", "-qm", "guard v2"), git("update-ref", "refs/remotes/origin/main", "HEAD")
+        stale_home = Path(tmp) / "stale_gemini_home"
+        stale_home.mkdir()
+        G.install(stale_home, repo.as_posix(), repo=stale)
+        t.contains((stale_home / G.COPY).read_text(encoding="utf-8"), "# v2-gemini-guard",
+                   "a stale worktree installs origin/main's Gemini guard instead of downgrading")
+        t.eq(G.state(stale_home, repo.as_posix(), repo=stale), "installed", "and sees the origin/main Gemini guard as up to date")
+        (stale / "tools" / "gemini_guard.py").write_text("# local-v3-gemini-guard\n", encoding="utf-8")
+        G.install(stale_home, repo.as_posix(), repo=stale)
+        t.contains((stale_home / G.COPY).read_text(encoding="utf-8"), "# local-v3-gemini-guard",
+                   "while a local edit on the branch still wins")
     size = len((F.CODE / "AI_RULES.md").read_bytes())
     t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
 
