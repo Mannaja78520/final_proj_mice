@@ -1,9 +1,9 @@
 # Stop repeated blocked task handoffs and questions
 
-Owner: codex
+Owner:
 Updated: 2026-12-12 09:05 +0700
 Conversation: prasan-repeat-1212
-Lease-until: 2026-12-12 09:50 +0700
+Lease-until:
 Status: doing
 Branch: codex/prasan-repeat-1212
 
