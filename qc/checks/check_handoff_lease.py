@@ -38,6 +38,10 @@ def _scenario(t, L, t0, mins):
     text = L.claim(BASE, a, t0, "claude session AAA", 45)
     task = L.Task("t", text)
     t.ok(task.verdict(b, mins(10))[0] == "HANDS_OFF", "A holds a live lease: B is told hands off", repr(task.verdict(b, mins(10))))
+    for blocked in (text.replace('Status: doing', 'Status: blocked'),
+                    text.replace('Status: doing', 'Status: doing\nWaiting-for: user')):
+        t.eq(L.Task('t', blocked).verdict(b, mins(10))[0], 'BLOCKED',
+             'blocked or waiting tasks cannot be newly claimed')
     t.ok(task.verdict(a, mins(10))[0] == "CONTINUE", "A itself continues", "")
     t.ok(L.Task("t", L.claim(text, a, mins(40), "claude session AAA", 45)).lease_end() > mins(80), "renew moves the lease end", "")
     t.ok(task.verdict(b, mins(50))[0] == "CLAIM" and task.lost(mins(50)) is False and task.lost(mins(90)),
@@ -75,8 +79,9 @@ def _cli(t, handoff):
     (tmp / "handoff" / "tasks").mkdir(parents=True)
     f = tmp / "handoff" / "tasks" / "t.md"
     f.write_text(BASE, encoding="utf-8")
-    old = (handoff.ROOT, handoff.TASKS)
+    old = (handoff.ROOT, handoff.TASKS, handoff._truth)
     handoff.ROOT, handoff.TASKS = tmp, tmp / "handoff" / "tasks"
+    handoff._truth = lambda path, agent, now: handoff._lease().Task(path.stem, path.read_text(encoding="utf-8"))
 
     def call(*argv):
         out = io.StringIO()
@@ -104,4 +109,4 @@ def _cli(t, handoff):
         rc, out = call("check", "t", "--agent", "codex:B")
         t.ok(rc == 0 and out.startswith("CLAIM"), "check says CLAIM for a free task", out)
     finally:
-        handoff.ROOT, handoff.TASKS = old
+        handoff.ROOT, handoff.TASKS, handoff._truth = old

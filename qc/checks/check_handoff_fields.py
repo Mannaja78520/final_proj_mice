@@ -114,8 +114,9 @@ def _sync(t, HF, handoff, root):
     got = HF.branch_problems(root)
     t.ok(any(g.startswith("old.md: unknown header field 'Tree'") for g in got), "once the branch changes it, it fails", repr(got))
 
-    keep = (handoff.ROOT, handoff.TASKS)
+    keep = (handoff.ROOT, handoff.TASKS, handoff._truth)
     handoff.ROOT, handoff.TASKS = root, root / "handoff" / "tasks"
+    handoff._truth = lambda task_path, agent, at: HF.L.Task(task_path.stem, task_path.read_text(encoding="utf-8"))
     try:
         _put(root, "later.py", "4\n")
         handoff.main(["renew", "t", "--agent", "claude:A"])
@@ -129,7 +130,7 @@ def _sync(t, HF, handoff, root):
             code = str(e.code)
         t.ok("not synced" in code and path.read_bytes() == before, "sync on another branch's checkout writes nothing", code)
     finally:
-        handoff.ROOT, handoff.TASKS = keep
+        handoff.ROOT, handoff.TASKS, handoff._truth = keep
 
 
 def _brief(t):

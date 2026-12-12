@@ -3485,3 +3485,7 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - Merge follow-up (Windows, 2026-12-12): Prasan 10967b5, isolated checkout, fake providers; unit suite 64 passed, 0 failed in 30.394 s; node syntax checks passed for app.js and i18n.js. MICE 64ef985e, clean detached worktree; changed QC 72 passed, 0 failed in 21.3 s. Verdict: both scoped gates passed on the reconciled code. Raw MICE log: temporary mice-prasan-local-ai-1212-qc worktree, qc/last_run.log.
 
 - 2026-12-12: Prasan isolated checkout cbfab01 plus dependency guard; Python 3.12, `python -m unittest discover -s tests`: 65 tests, 0 failures, 29.880 s. Fake providers only; verdict PASS, real-provider dispatch not tested.
+
+- 2026-12-12: handoff-fail-closed-1212 isolated worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 787 passed, 0 failed, 71.1 s. Fake offline fetch and conflicting task copies; verdict PASS; live multi-agent dispatch not tested.
+- 2026-12-12: offline truth sabotage, isolated Python 3.12 with fake fetch="offline" and zero task copies: HEAD version accepted 1/1; patched version rejected 1/1. Verdict: regression distinguishes the failure.
+- 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.
