@@ -1,12 +1,10 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: gemini
-Queue-reason: failover
-Queue: auto
+Owner:
 Conversation: auto-202612120005
-Lease-until: 2026-12-12 07:50 +0700
-Status: doing
-Updated: 2026-12-12 07:05 +0700
+Lease-until:
+Status: blocked
+Updated: 2026-12-12 07:08 +0700
 Branch: claude/mice-ids-1210
 Last commit: ce7c17a4
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
@@ -42,11 +40,11 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 Blocked at phase 2b. Lease released and automatic retry cleared.
 
 ## File status
-Baseline for this resume: b79168a1.
+Baseline for this resume: edfe1d84.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Release lease, clear auto-queue, keep blocked at phase 2b/3 | done | Git diff + live board + origin/main check; source QC not run (docs/handoff only) | this checkpoint |
+| `handoff/tasks/mice-ids-1210.md` | Release gemini lease, clear auto-queue, keep blocked at phase 2b/3 | done | `tools/handoff.py check` + `board` + `git diff origin/main..HEAD`; source QC not run (handoff doc only) | this checkpoint |
 
 ## Facts found
 - 2026-12-12 Codex resume: live board read Git and GitHub. Fetch and WIP push succeeded, so earlier Git permission failures no longer block work. Earlier takeover notes remain in ebfe96ff.
