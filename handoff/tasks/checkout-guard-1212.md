@@ -15,7 +15,7 @@ Plan: -
 User: continue all pending work, inspect old logs and tasks, and fix the stale checkout and guard without losing prior work.
 
 ## Doing now
-Inspect interrupted Prasan runs and implement safe recovery without duplicating live workers; preserve existing run data. Separately prepare conflict-preserving root checkout reconciliation.
+Fix the automatic guard downgrade in `tools/git_guard.py` and `tools/gemini_guard.py` (prefer `origin/main` when running from a stale checkout/worktree with no local guard edits) and fix `gemini_guard.main_root()` to resolve linked worktrees to the main checkout so `hooks.json` never points to a temporary worktree. Add real-git QC tests and sabotage proof, then verify both installed guards.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -23,10 +23,14 @@ Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/checkout-guard-1212.md` | Checkout and guard reconciliation | modified | not run after edit | uncommitted |
-| `docs/experiments/experiment-records.md` | Prasan tests and project evidence | modified | QC 72/0 | uncommitted |
-| `docs/changelog/entries/2026-12-12-prasan-runtime-reconcile.md` | Change log | added | QC 72/0 | uncommitted |
-| `docs/CHANGELOG.md` | Built change log | modified | QC 72/0 | uncommitted |
+| `handoff/tasks/checkout-guard-1212.md` | Checkout and guard reconciliation | modified | not run after edit | this checkpoint |
+| `docs/experiments/experiment-records.md` | Prasan tests and project evidence | committed | QC 72/0 | 2e10cc03 |
+| `docs/changelog/entries/2026-12-12-prasan-runtime-reconcile.md` | Change log | committed | QC 72/0 | 2e10cc03 |
+| `docs/CHANGELOG.md` | Built change log | committed | QC 72/0 | 2e10cc03 |
+| `tools/git_guard.py` | Prevent guard downgrade from stale checkout/worktree | pending | not run | uncommitted |
+| `tools/gemini_guard.py` | Prevent guard downgrade and resolve linked worktree in main_root | pending | not run | uncommitted |
+| `qc/checks/check_git_guard.py` | Test stale worktree does not downgrade git guard | pending | not run | uncommitted |
+| `qc/checks/check_gemini_guard.py` | Test stale worktree no-downgrade and linked worktree main_root | pending | not run | uncommitted |
 | `prasan:config/orchestrator.md` | Preserve user local project rules on current code | committed | fake tests 49/49; Prasan PR #8 merged | 178b7f9 |
 | `prasan:core/orchestrator.py` | Preserve local AI selection | committed | fake tests 49/49; Prasan PR #8 merged | 178b7f9 |
 | `prasan:core/providers.py` | Preserve local readonly setting | committed | argument tests 49/49; real provider not run | 178b7f9 |
