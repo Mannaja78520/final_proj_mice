@@ -12,32 +12,34 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Install `last30days` on-demand, group skills into department/task `profiles` in `config/skills_packs.json` (pruning redundant overlaps), and allow new libraries/fonts when genuinely needed (user 2026-12-12).
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Run `qc/run_qc.py --changed --quiet`, push branch, open PR with `auto-merge`, and release lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: d8c914d6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `config/skills_packs.json` | Add department/task profiles, prune overlaps, register last30days on-demand | modified | pending QC | uncommitted |
+| `docs/ai_rules/architecture_and_ui.md` | Allow new library/font when genuinely needed and point to web-ui/motion profiles | modified | build_ai_rules.py ok; pending QC | uncommitted |
+| `docs/ai_rules/workflow_plan_qc.md` | Direct workers to load only their department/task skill profile | modified | build_ai_rules.py ok; pending QC | uncommitted |
+| `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Rebuilt shared AI rule files | modified | build_ai_rules.py ok; pending QC | uncommitted |
+| `docs/changelog/entries/2026-12-12-skills-profiles.md` | Change log entry | added | pending QC | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending QC | uncommitted |
+| `handoff/tasks/skills-profiles-1212.md` | Task handoff | modified | pending QC | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `npx --yes skills add mvanhorn/last30days-skill -g -y` installed `last30days` at `~\.agents\skills\last30days` (symlinked to Antigravity). Security scan flagged Gen Agent Trust Hub HIGH / Socket WARN CRITICAL / Snyk FAIL CRITICAL (browser cookie/keychain/background script capabilities); kept strictly `on_demand_only` with no cookie/keychain use.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Installed `mvanhorn/last30days-skill` globally and added department `profiles` to `config/skills_packs.json`.
+- Updated `docs/ai_rules/architecture_and_ui.md` + `docs/ai_rules/workflow_plan_qc.md` and ran `python tools/build_ai_rules.py`.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`, and release lease.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

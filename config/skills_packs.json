@@ -1,6 +1,7 @@
 {
-  "note": "External and project skill packs + CLIs for MICE and Prasan. On a new PC, read this registry and install missing packs/CLIs before web/UI/video work.",
+  "note": "Department/task skill profiles and portable CLI registry for MICE and Prasan. Load ONLY the profile matching the task/department; never load all skills on every turn.",
   "local_roots": [
+    "~/.agents/skills",
     "~/.codex/skills",
     ".agents/skills"
   ],
@@ -14,21 +15,52 @@
       "install": "npx hyperframes --version",
       "verify": "npx hyperframes doctor",
       "use": "HTML-to-video compositions and rendering"
+    },
+    "last30days": {
+      "install": "npx skills add mvanhorn/last30days-skill -g",
+      "verify": "test ~/.agents/skills/last30days/SKILL.md",
+      "use": "On-demand 30-day trend research only (no cookie/keychain extraction)"
+    }
+  },
+  "profiles": {
+    "code-debug": {
+      "departments": ["fw-core", "hub", "studio", "agents"],
+      "skills": ["mice-debugging", "mice-contract-check", "mice-verification", "token-thrift"]
+    },
+    "web-ui": {
+      "departments": ["hub-web", "shared-web", "app-small", "app-faces", "app-voice", "app-camera", "app-gacha", "prasan", "friends"],
+      "skills": ["impeccable", "frontend-design", "webapp-design", "codebase-design", "mice-web-check", "agent-browser"]
+    },
+    "motion": {
+      "departments": ["hub-web", "shared-web", "app-gacha", "prasan", "friends"],
+      "skills": ["animation-performance", "fix-layout-shift", "review-animations"]
+    },
+    "research-trends": {
+      "departments": ["planning", "docs"],
+      "on_demand_only": true,
+      "skills": ["last30days"]
+    },
+    "video": {
+      "departments": ["hub-media"],
+      "on_demand_only": true,
+      "skills": ["hyperframes"]
+    },
+    "planning": {
+      "departments": ["agents"],
+      "skills": ["grill-me", "plain-speak", "caveman"]
     }
   },
   "packs": [
     {"name": "impeccable", "area": "ui-review", "purpose": "UI craft, polish, and UX/accessibility review"},
     {"name": "frontend-design", "area": "ui-design", "purpose": "Compose distinctive, clean web surfaces (in .agents/skills/)"},
     {"name": "webapp-design", "area": "ui-design", "purpose": "Web app layout and interaction structure (in .agents/skills/)"},
-    {"name": "taste-skill", "area": "ui-design", "purpose": "Anti-slop layout discipline and clear copy hierarchy"},
     {"name": "codebase-design", "area": "ui-system", "purpose": "Align UI changes with existing design tokens and components"},
     {"name": "animation-performance", "area": "motion", "purpose": "Composite-only motion within frame budget and prefers-reduced-motion"},
     {"name": "fix-layout-shift", "area": "motion", "purpose": "Detect and eliminate layout shifts (CLS) across widths"},
     {"name": "review-animations", "area": "motion", "purpose": "Audit easing, duration, interruptibility, and restraint"},
-    {"name": "animate", "area": "motion", "purpose": "Purposeful micro-interactions and transitions"},
-    {"name": "improve-animations", "area": "motion", "purpose": "Targeted polish on existing UI transitions"},
     {"name": "agent-browser", "area": "browser", "purpose": "CLI browser driving, dogfooding, and screenshots"},
-    {"name": "hyperframes", "area": "video", "purpose": "HTML-to-video composition and rendering"},
+    {"name": "hyperframes", "area": "video", "purpose": "HTML-to-video composition and rendering (on-demand)"},
+    {"name": "last30days", "area": "research", "purpose": "30-day trend synthesis (on-demand only; never auto-loaded in code tasks)"},
     {"name": "grill-me", "area": "planning", "purpose": "Structured requirements interview before implementation"}
   ]
 }
