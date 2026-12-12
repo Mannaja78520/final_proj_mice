@@ -1,15 +1,15 @@
 # Voice: cross-app local AI slot and memory queue
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Tier: normal
 Queue-reason: PC OpenBLAS MemoryError on heavy voice QC checks; slot test passed
 Queue: auto
-Conversation: 0f7d29e4-b824-447e-b3a5-40865b28a1f5
-Lease-until:
-Status: done
+Conversation: auto-202612121259
+Lease-until: 2026-12-12 20:44 +0700
+Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:50 +0700
+Updated: 2026-12-12 19:59 +0700
 Branch: gemini/voice-local-slots-1212
 Last commit: -
 Plan: -
