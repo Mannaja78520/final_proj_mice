@@ -1,8 +1,9 @@
 # Pass selected rules to Prasan local AI
 
 Owner: codex:local-rules
+Updated: 2026-12-12 10:20 +0700
 Conversation: prasan-local-rules
-Lease-until:
+Lease-until: 2026-12-12 11:05 +0700
 Status: doing
 Branch: codex/prasan-local-rules-handoff
 Last commit: -
