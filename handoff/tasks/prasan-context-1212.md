@@ -16,7 +16,7 @@ Plan: -
 Preserve the user's answers and constraints across Prasan context rollover and provider failover, within a safe bound; avoid restarting on guessed semantic drift.
 
 ## Doing now
-Resolve new PR #452 conflicts against `origin/main` 23a7b8e7 in changelog and experiment records, preserving both sides; rebuild changelog and verify before push.
+Wait for GitHub checks and auto-merge on PR #452 after resolving the new main-branch conflicts.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -45,8 +45,10 @@ Baseline: 1fe38538
 - Added `auto-merge` label to `Mannaja78520/prasan#7`; PR #7 is `MERGED`.
 - Merged `origin/main` (`1fe38538`) into `codex/prasan-context-handoff` (`1b7d63f4`), resolved `docs/experiments/experiment-records.md` and rebuilt `docs/CHANGELOG.md`, and passed `python qc/run_qc.py --changed --quiet` (`72 passed, 0 failed in 37.9s`).
 
+- Merged `origin/main` 23a7b8e7 in 6df7bc8c; preserved both experiment records, rebuilt changelog, and passed `git diff --cached --check`. GitHub QC queued; local QC not repeated while another task runs QC.
+
 ## Next
 - Wait for GitHub `full-qc` + `auto-merge` on MICE PR #452 (`https://github.com/Mannaja78520/final_proj_mice/pull/452`).
 
 ## Blocked
-- PR #452 conflicts with new `origin/main`; unrelated pre-existing working-tree changes must be preserved.
+- GitHub checks pending; unrelated pre-existing working-tree changes remain untouched.
