@@ -8,7 +8,7 @@ Lease-until: 2026-12-12 10:19 +0700
 Status: doing
 Updated: 2026-12-12 09:34 +0700
 Branch: claude/mice-ids-1210
-Last commit: ba8f1f26
+Last commit: 3092ee7e
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Inventory phase 2b repo-local file/build names, URL routes, and callers. Read system ownership and coordination records; no source edits in this step.
+Rename shared stylesheet source `shared/web/mice.css` to `shared/web/MICE.css`; update hub and firmware source readers, regenerate firmware output, and retain the public `/mice.css` route.
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
@@ -187,7 +187,11 @@ Baseline: e59b5f5c
 | `shared/web/mice-lang.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-password.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-ui.js` | - | modified | not run | 62b85bd7 |
-| `shared/web/mice.css` | - | modified | not run | 62b85bd7 |
+| `shared/web/mice.css` | Rename to MICE.css | pending | not run | uncommitted |
+| `shared/web/MICE.css` | Case-only source rename | pending | not run | uncommitted |
+| `firmware/tools/gen_tables.py` | Read shared/web/MICE.css | pending | not run | uncommitted |
+| `main_python/main.py` | Read shared/web/MICE.css | pending | not run | uncommitted |
+| `firmware/generated/web/MiceCss.h` | Regenerate from MICE.css | pending | not run | uncommitted |
 | `shared/web/mice.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/resources.js` | - | modified | not run | 62b85bd7 |
 | `tools/help_shots.py` | - | modified | not run | 62b85bd7 |
@@ -196,6 +200,7 @@ Baseline: e59b5f5c
 Baseline for this resume: a35fc133.
 
 ## Facts found
+- 2026-12-12: `shared/web/mice.css` feeds hub `GET /mice.css` (`main_python/main.py`) and firmware `web/MiceCss.h` (`firmware/tools/gen_tables.py:81`). Photobooth also requests `/mice.css`; keep that public URL.
 - 2026-12-12: advisor on this resume says "continue unattended" does not choose phase 2b; keep blocked until explicit choice.
 - 2026-12-12: advisor confirmed phase 2b must stop until the user chooses; recommended ?do not change?. No source edits were made.
 - 2026-12-12: resumed from origin branch head f2c47f42. Live board read Git and GitHub. PR #405 is merged at 4037993b on origin/main, with quick-qc and full-qc successful. Origin/main handoff #448 leaves both gates in place, and the read-only Gemini review found no authorized next step.
@@ -211,6 +216,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: inventory found the shared CSS source has one hub consumer, one firmware generator, and an external Photobooth URL dependency; selected a repo-file rename while keeping the URL.
 - 2026-12-12: Codex resumed at a35fc133; board showed the live lease. Renewed lease, ran PC Assistant ensure, and asked advisor once. Advisor says no phase 2b work without explicit user choice; no source files changed.
 - 2026-12-12: resumed at newer head d02357ff; no implementation authorized because phase 2b still awaits the user choice. Worktree clean; PC Assistant ensure passed.
 - 2026-12-12: verified current branch and clean worktree, ran PC Assistant ensure, asked the advisor once, and pushed handoff checkpoint 63b09b22. No source changes.
@@ -224,10 +230,10 @@ Baseline for this resume: a35fc133.
 - Kept on purpose: OTA upload boundaries `----miceota` (hub_flash.py) and `----micehub` (main.py) so flashed boards still update; mDNS name `mice.local` stays lowercase (main.py compares Host lowercased; `MICE.local` already works).
 
 ## Next
-1. Inventory repo-local phase 2b names and callers; choose a small file/build-name slice with dual support.
-2. URL paths `/mice.css` `/mice.js` and PlatformIO env aliases; keep old paths and env names working. Photobooth code remains off limits.
+1. Complete the stylesheet file rename, regenerate firmware output, update systems metadata and changelog, then run scoped QC and sabotage proof.
+2. Continue phase 2b URL/build-name work with old URLs and env names supported; Photobooth code remains off limits.
 2. Phase 3 LAST, laptop only, never the NUC: case-only folder rename `E:\final_proj\mice` -> `MICE` (and `mice_system`) via a temp name, only when `python tools/handoff.py board` shows no live lease and the coordinator confirms no other AI/thread works on the laptop. Then update exact-string keys: Claude memory dir `E--final-proj-mice`, RC approved folder/env, `~/.codex/config.toml` trusted projects, agy project "mice" (`tools/codex_dispatch.py`, `tools/gemini_dispatch.py` `--project` default), watchdog/PC Assistant config, scheduled tasks (`MiceAIWatch` name kept). Verify RC, hub, apps, watchdog.
 
 ## Blocked
-- Phase 2b: user has instructed to continue and do the work now; interpret as authorization to change names with compatibility.
+- Phase 2b: active under the user's "do the work now" instruction; keep URL and build compatibility.
 - Phase 3: coordinator clearance that the laptop is free and authorization for outside-repo path/config edits.
