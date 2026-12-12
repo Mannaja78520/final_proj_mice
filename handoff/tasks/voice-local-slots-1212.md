@@ -18,7 +18,7 @@ Plan: -
 Coordinate Voice local AI calls with shared slot and memory guard (`localai_slots.json`).
 
 ## Doing now
-Opening PR with `auto-merge` for GitHub `full-qc` after targeted QC + sabotage proof passed.
+Pushing updated `docs/systems/installer.md` so GitHub `quick-qc` + `full-qc` + `auto-merge` pass on PR #464.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -32,6 +32,7 @@ Baseline: ead2afdb
 | `apps/voice/local_ai.py` | Add shared localai_slots.json slot() and free_memory_gb() guard; unique temp file in _write_slots | modified | check_local_ai_on_demand + sabotage.py 2/2 passed | this checkpoint |
 | `apps/voice/providers.py` | Wrap local openai_think with local_ai.slot() | modified | check_local_ai_on_demand + sabotage.py 2/2 passed | 7617a0b1 |
 | `qc/checks/check_local_ai_on_demand.py` | Add slot(), min_free_gb, and openai_think slot tests | added tests | 27/0 + sabotage.py 2/2 passed | this checkpoint |
+| `docs/systems/installer.md` | Rebuild system map (`check_local_ai_on_demand`) | modified | check_systems 20/0 passed | this checkpoint |
 
 ## Facts found
 - `apps/voice/providers.py:290` (`openai_think`) calls local Ollama when `prov.get("autoStart")` is set.
@@ -42,6 +43,7 @@ Baseline: ead2afdb
 - Added `slot()` + `min_free_gb` + `openai_think` slot assertions in `qc/checks/check_local_ai_on_demand.py`.
 - `python qc/run_qc.py --quiet check_local_ai_on_demand check_local_ai_warm check_changelog`: 27 passed, 0 failed.
 - `python tools/sabotage.py --check check_local_ai_on_demand --spec -`: 2 of 2 sabotages caught (`memory guard disabled`, `openai_think skips local_ai.slot`).
+- Fixed `quick-qc` failure on PR #464: rebuilt `docs/systems/installer.md` via `python tools/systems.py build` (normalized LF); `python qc/run_qc.py --quiet check_systems`: 20 passed, 0 failed.
 
 ## Next
 1. Wait for GitHub `full-qc` + `auto-merge` on PR.
