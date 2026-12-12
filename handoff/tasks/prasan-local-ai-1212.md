@@ -3,12 +3,12 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:ai-watch
 Conversation: codex dispatch
-Lease-until: 2026-12-12 23:00 +0700
+Lease-until: 2026-12-12 23:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 22:15 +0700
+Updated: 2026-12-12 22:18 +0700
 Branch: gemini/prasan-local-ai-1212
-Last commit: -
+Last commit: 3e912dae
 Plan: -
 
 ## Goal
@@ -19,23 +19,15 @@ Run MICE changed QC, commit and push both `Mannaja78520/prasan` and `Mannaja7852
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: b7343453; Prasan baseline 0a127e4
+Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/prasan-local-ai-1212.md` | Task handoff | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-12-prasan-local-ai.md` | Change log entry | added | pending QC | uncommitted |
-| `docs/CHANGELOG.md` | Built change log | modified | pending QC | uncommitted |
-| `docs/experiments/experiment-records.md` | Local AI test evidence | modified | pending QC | uncommitted |
-| `prasan:config/localai.json` | Add provider, request_timeout, max_parallel, min_free_gb defaults | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:core/localai.py` | Support Ollama + OpenAI-compatible, configure(), list_models(), acquire()/release() queue | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:core/settings.py` | Store and clean up per-project local_models | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:core/providers.py` | Delegate Ollama.models() to localai.list_models() | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:core/chat.py` | Use acquire/release slot, stream Ollama NDJSON & OpenAI SSE, use request_timeout | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:core/server.py` | Add /api/localai/config, /api/project/local-model, default project local model | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
-| `prasan:web/index.html` | Add Local AI settings form in #settings dialog | modified | node --check 0 | uncommitted |
-| `prasan:web/app.js` | Show provider/active/queue in drawLocal, populate & save Local AI & per-project model | modified | node --check 0 | uncommitted |
-| `prasan:tests/test_app.py` | Add OpenAI-compatible, parallel/memory queue, and per-project model tests | modified | unit 52/0, LocalAITest 9/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending QC | b7027978 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-12-prasan-local-ai.md` | Change log entry | added | pending QC | b7027978 |
+| `docs/experiments/experiment-records.md` | Local AI test evidence | modified | pending QC | b7027978 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 
 ## Facts found
 - `core/localai.py` previously only spoke Ollama (`/api/tags`, `/api/generate`, `/api/ps`) and `core/chat.py` used `start_timeout` for streaming reads and incremented `active` without memory or concurrency checks.
