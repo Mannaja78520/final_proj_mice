@@ -4,11 +4,11 @@ Owner: codex
 Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120228
-Lease-until: 2026-12-12 10:13 +0700
+Lease-until: 2026-12-12 10:17 +0700
 Status: doing
-Updated: 2026-12-12 09:28 +0700
+Updated: 2026-12-12 09:32 +0700
 Branch: claude/mice-ids-1210
-Last commit: this checkpoint
+Last commit: 0a51c12f
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,13 +39,162 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-None; blocked pending the user's explicit phase 2b choice.
+Phase 2b begins under the user's 2026-12-12 instruction "do the work now"; interpret as change names, preserve old URL/build compatibility, and avoid outside-repo edits. First inventory repo-local names and callers, then implement one bounded compatibility slice.
 ## File status
-Baseline for this resume: a35fc133.
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: e59b5f5c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Record blocked resume and advisor result | done | Board, PC Assistant, advisor; no source QC needed | this checkpoint |
+| `apps/ai-status/status.js` | - | modified | not run | 62b85bd7 |
+| `apps/all-jao/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/camera/app.js` | - | modified | not run | 62b85bd7 |
+| `apps/camera/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/camera/index.template.html` | - | modified | not run | 62b85bd7 |
+| `apps/faces/help/ja.html` | - | modified | not run | 62b85bd7 |
+| `apps/faces/help/th.html` | - | modified | not run | 62b85bd7 |
+| `apps/faces/help/zh.html` | - | modified | not run | 62b85bd7 |
+| `apps/faces/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/gacha/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/lab-test/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/photobooth-apoe/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/photobooth/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/tv/index.html` | - | modified | not run | 62b85bd7 |
+| `apps/voice/app.js` | - | modified | not run | c9fc99d2 |
+| `apps/voice/index.html` | - | modified | not run | c9fc99d2 |
+| `apps/voice/index.legacy.html` | - | modified | not run | c9fc99d2 |
+| `apps/voice/index.template.html` | - | modified | not run | 62b85bd7 |
+| `docs/CHANGELOG.md` | - | modified | not run | 3a0b3e27 |
+| `docs/changelog/entries/2026-12-10-mice-code-names.md` | - | added | not run | c9fc99d2 |
+| `docs/codex_ui_brief.md` | - | modified | not run | 62b85bd7 |
+| `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 62b85bd7 |
+| `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 62b85bd7 |
+| `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 62b85bd7 |
+| `docs/systems.json` | - | modified | not run | 62b85bd7 |
+| `docs/systems/agents.md` | - | modified | not run | 571af636 |
+| `docs/systems/fw-web.md` | - | modified | not run | c9fc99d2 |
+| `docs/systems/hub-auth.md` | - | modified | not run | c9fc99d2 |
+| `docs/systems/hub-extensions.md` | - | modified | not run | 62b85bd7 |
+| `docs/systems/hub-resources.md` | - | modified | not run | c9fc99d2 |
+| `docs/systems/hub-web.md` | - | modified | not run | 62b85bd7 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 571af636 |
+| `docs/systems/qc.md` | - | modified | not run | 571af636 |
+| `docs/systems/shared-web.md` | - | modified | not run | 8aee8acb |
+| `docs/systems/studio.md` | - | modified | not run | 5ddad7de |
+| `docs/web_style.md` | - | modified | not run | 62b85bd7 |
+| `firmware/src/web/WebUI.h` | - | modified | not run | c9fc99d2 |
+| `main_python/hub_api_resources.py` | - | modified | not run | 62b85bd7 |
+| `main_python/web/guest/index.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/help.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/help/index.template.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/help/parts/apps.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/help/parts/search.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/accounts.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/apps_manage.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/complaints.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/hub_upkeep.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/login.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/modules.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/pairing.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/report_images.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/settings.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/shared_pcs.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/stop_report.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/themes.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/tools.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/top.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/home/parts/usb.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web/hub.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/rgb.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web/webapp/index.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_gemini/g.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web_gemini/help.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_gemini/rgb.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_gemini/studio/app.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web_gemini/studio/index.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_ox/help.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_ox/ox.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web_ox/rgb.html` | - | modified | not run | 62b85bd7 |
+| `main_python/web_ox/studio/app.js` | - | modified | not run | 62b85bd7 |
+| `main_python/web_ox/studio/index.html` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app.legacy.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/checked_motion.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/dummy_link.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/main_loop.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/music_on_a_keyframe.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/project_save_load.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/rig_data.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/rig_from_cad.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/rig_setup_ui.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/robot_link.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/robot_settings.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/save_state.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/scene.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/shows.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/sliders.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/talk_gestures.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/theme_pick.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/timeline.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/urdf_import.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/video_page.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/app_parts/yaml_export.js` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/html_parts/header.html` | - | modified | not run | 62b85bd7 |
+| `nong/main_python_set_nong/web/index.html` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_advanced.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_ai_status.py` | - | modified | not run | c9fc99d2 |
+| `qc/checks/check_app_browser.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_design_system.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_designer_first.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_dialog_language.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_faces_app.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_faces_start.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_gacha_logged_out.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_gacha_sheet.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_help_topics.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_hub_login_page.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_link_states.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_login_anywhere.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_mice_ids.py` | - | added | not run | 82eedc39 |
+| `qc/checks/check_mice_tabs.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_page_frame.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_page_login.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_page_squeeze.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_partner_launch.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_report_pictures.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_resource_policy.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_resource_policy_browser.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_studio_layout.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_studio_library_audio.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_studio_two_tabs.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_themes.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_early_hear.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_first_sentence.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_gestures.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_identify.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_source.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_talkover.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_voice_view.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_ways_in.py` | - | modified | not run | 62b85bd7 |
+| `qc/data/app_lifecycle.js` | - | modified | not run | c9fc99d2 |
+| `qc/data/resource_policy.js` | - | modified | not run | 62b85bd7 |
+| `qc/data/tabbed_pages.json` | - | modified | not run | 62b85bd7 |
+| `qc/data/tools_launcher.js` | - | modified | not run | 62b85bd7 |
+| `qc/data/usability_apps.js` | - | modified | not run | c9fc99d2 |
+| `qc/data/usability_browser.js` | - | modified | not run | c9fc99d2 |
+| `qc/data/usability_dom.js` | - | modified | not run | c9fc99d2 |
+| `qc/data/voice_conversation.mjs` | - | modified | not run | c9fc99d2 |
+| `shared/web/mice-lang.js` | - | modified | not run | 62b85bd7 |
+| `shared/web/mice-password.js` | - | modified | not run | 62b85bd7 |
+| `shared/web/mice-ui.js` | - | modified | not run | 62b85bd7 |
+| `shared/web/mice.css` | - | modified | not run | 62b85bd7 |
+| `shared/web/mice.js` | - | modified | not run | 62b85bd7 |
+| `shared/web/resources.js` | - | modified | not run | 62b85bd7 |
+| `tools/help_shots.py` | - | modified | not run | 62b85bd7 |
+| `tools/lang_scan/scan.js` | - | modified | not run | 62b85bd7 |
+
+Baseline for this resume: a35fc133.
+
 ## Facts found
 - 2026-12-12: advisor on this resume says "continue unattended" does not choose phase 2b; keep blocked until explicit choice.
 - 2026-12-12: advisor confirmed phase 2b must stop until the user chooses; recommended ?do not change?. No source edits were made.
@@ -75,10 +224,10 @@ Baseline for this resume: a35fc133.
 - Kept on purpose: OTA upload boundaries `----miceota` (hub_flash.py) and `----micehub` (main.py) so flashed boards still update; mDNS name `mice.local` stays lowercase (main.py compares Host lowercased; `MICE.local` already works).
 
 ## Next
-1. Resume phase 2b only after the user chooses ?change? or ?do not change?. Advisor on 2026-12-12 confirmed no change is authorized without that choice.
-2. Phase 2b, waiting on the user ("เปลี่ยน" / "ไม่เปลี่ยน"; recommended: do not change): repo file names (`mice.css`, `mice*.js`, `MiceHub.spec`/exe, `install_mice.py`, `.agents/skills/mice-*`), URL paths `/mice.css` `/mice.js` (Photobooth fetches `${hub}/mice.css`, Photobooth code is off limits), pio env names `mice_nong` etc. If "change": dual support (serve both URLs, keep old env aliases).
+1. Inventory repo-local phase 2b names and callers; choose a small file/build-name slice with dual support.
+2. URL paths `/mice.css` `/mice.js` and PlatformIO env aliases; keep old paths and env names working. Photobooth code remains off limits.
 2. Phase 3 LAST, laptop only, never the NUC: case-only folder rename `E:\final_proj\mice` -> `MICE` (and `mice_system`) via a temp name, only when `python tools/handoff.py board` shows no live lease and the coordinator confirms no other AI/thread works on the laptop. Then update exact-string keys: Claude memory dir `E--final-proj-mice`, RC approved folder/env, `~/.codex/config.toml` trusted projects, agy project "mice" (`tools/codex_dispatch.py`, `tools/gemini_dispatch.py` `--project` default), watchdog/PC Assistant config, scheduled tasks (`MiceAIWatch` name kept). Verify RC, hub, apps, watchdog.
 
 ## Blocked
-- Phase 2b: user decision; advisor confirms no work is authorized before it.
+- Phase 2b: user has instructed to continue and do the work now; interpret as authorization to change names with compatibility.
 - Phase 3: coordinator clearance that the laptop is free and authorization for outside-repo path/config edits.
