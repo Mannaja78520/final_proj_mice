@@ -2,12 +2,12 @@
 
 Owner: gemini
 Tier: normal
-Queue-reason: Codex near limit; resume Prasan WIP 297b3b7
+Queue-reason: resend
 Queue: auto
-Updated: 2026-12-12 10:35 +0700
-Conversation: send-202612121024
-Lease-until: 2026-12-12 11:10 +0700
-Status: blocked
+Updated: 2026-12-12 10:31 +0700
+Conversation: auto-202612120331
+Lease-until: 2026-12-12 11:16 +0700
+Status: doing
 Branch: codex/prasan-context-handoff
 Last commit: d7720b4 (prasan)
 Plan: -
