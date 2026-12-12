@@ -20,6 +20,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Voice: cross-app local AI slot and memory guard — `voice`
+  - *Problem:* Voice app called local Ollama without checking shared local AI concurrency or free RAM.
+  - *Method:* Added a shared localai_slots.json slot/memory guard in apps/voice/local_ai.py and wrapped local openai_think calls in apps/voice/providers.py.
+  - *Numbers:* Verified slot acquire/release and changed QC green.
+  - *By:* 2026-12-12 19:39 gemini - Voice: cross-app local AI slot and memory guard
 - Challenge important assumptions proactively — `agents`
   - *Problem:* Agents could wait to be prompted before questioning important assumptions.
   - *Method:* Require proactive, evidence-based challenge and focused questions for consequential user choices.

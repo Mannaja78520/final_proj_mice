@@ -12,32 +12,33 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Coordinate Voice local AI calls with shared slot and memory guard (`localai_slots.json`).
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Yielding after 2 local QC runs hit PC-level `OpenBLAS MemoryError` / `real helper came up` on heavy voice TTS/STT checks.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: ead2afdb
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `handoff/tasks/voice-local-slots-1212.md` | Task handoff | modified | WIP | this checkpoint |
+| `docs/changelog/entries/2026-12-12-voice-local-slots.md` | Change log entry | added | check_changelog passed | this checkpoint |
+| `docs/CHANGELOG.md` | Built change log | modified | check_changelog passed | this checkpoint |
+| `apps/voice/local_ai.py` | Add shared localai_slots.json slot() and free_memory_gb() guard | modified | slot() inline test passed; changed QC 1278/5 (PC OOM) | this checkpoint |
+| `apps/voice/providers.py` | Wrap local openai_think with local_ai.slot() | modified | changed QC 1278/5 (PC OOM) | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `apps/voice/providers.py:290` (`openai_think`) calls local Ollama when `prov.get("autoStart")` is set.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Added `slot()` + `free_memory_gb()` in `apps/voice/local_ai.py` and wired into `apps/voice/providers.py`.
+- Inline `local_ai.slot()` acquire/release test passed (`slot test ok`).
+- `python qc/run_qc.py --changed --quiet`: 1265/3 (run 1) and 1278/5 (run 2), both failing on `OpenBLAS MemoryError` / `real helper came up` in heavy TTS/STT checks on this PC.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Re-run `python qc/run_qc.py --changed --quiet` when PC RAM is free (or run GitHub `full-qc`), then open PR with `auto-merge`.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- PC RAM/OpenBLAS `MemoryError` during heavy local voice TTS/STT QC checks.
