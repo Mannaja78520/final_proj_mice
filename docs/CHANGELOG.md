@@ -40,6 +40,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Split UI/design, QC/merge/tiers, and friend/public rules into on-demand docs/ai_rules/packs/*.md files and rebuilt all 4 AI entry files.
   - *Numbers:* AI_RULES.md reduced from 21,354 bytes to 12,221 bytes (-42.8%); changed QC 761/0 (47.2s).
   - *By:* 2026-12-12 20:35 gemini - Rules: split department rules into docs/ai_rules/packs/ to cut startup tokens
+- Rules+Skills: add RL department pack/profile and DOM-first web check rule — `hub`
+  - *Problem:* RL/simulation tasks lacked a dedicated skill profile and rule pack, and web UI checks did not explicitly require DOM-first verification before screenshots.
+  - *Method:* Added docs/ai_rules/packs/rl_experiments.md + rl profile in config/skills_packs.json, and added the DOM-first (eval/get text/errors) check rule to docs/ai_rules/packs/ui_design.md.
+  - *Numbers:* build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 21:12 gemini - Rules+Skills: add RL department pack/profile and DOM-first web check rule
 - Rules: require pulling latest before editing any app and allow Photobooth edits — `hub`
   - *Problem:* Shared AI rules only required git pull --ff-only on friend repos and kept Photobooth code frozen.
   - *Method:* Updated docs/ai_rules/safety_and_repos.md to require pulling latest before editing any app/repo, lifted the Photobooth code freeze, and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
