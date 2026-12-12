@@ -2,13 +2,13 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Queue-reason: resend
+Queue-reason: failover
 Queue: auto
-Conversation: auto-202612121226
-Lease-until: 2026-12-12 20:11 +0700
+Conversation: auto-202612121227
+Lease-until: 2026-12-12 20:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:26 +0700
+Updated: 2026-12-12 19:27 +0700
 Branch: codex/checkout-guard-1212
 Last commit: -
 Plan: -
