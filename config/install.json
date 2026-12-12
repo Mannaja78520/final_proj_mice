@@ -2,7 +2,7 @@
   // WHAT THE ONE-COMMAND INSTALLER PUTS ON A NEW WINDOWS PC (user 2026-12-01: one
   // command on a fresh PC or laptop, any GPU or none; first real test on an MSI
   // Cubi NUC with an Intel Core Ultra 7 155H and no separate GPU).
-  // Read by tools/installer/ (run via install.ps1 -> tools/install_mice.py).
+  // Read by tools/installer/ (run via install.ps1 -> tools/install_MICE.py).
   // Everything a person may want to change is DATA here: a new download, a new
   // model, a new friend app or a new step order is an edit in this file.
   // Public repo: no keys, no passwords. Re-running is always safe.

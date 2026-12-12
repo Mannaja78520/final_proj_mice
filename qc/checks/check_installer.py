@@ -228,7 +228,7 @@ def run(t):
     t.ok("'C:\\MICE'" in ps1 and "'MICE_system'" in ps1 and "Rename-Cased $Root" in ps1,
          "install.ps1 uses them and renames an older install", "")
     sys.path.insert(0, str(F.CODE / "tools"))
-    import install_mice
+    import install_MICE
     from unittest.mock import patch
     with tempfile.TemporaryDirectory() as work:
         old_tree = Path(work) / "mice_system"
@@ -237,8 +237,8 @@ def run(t):
             shutil.copy(F.CODE / "config" / name, old_tree / "config" / name)
         for extra in (F.CODE / "config").glob("*.json"):
             shutil.copy(extra, old_tree / "config" / extra.name)
-        with patch.object(install_mice, "CODE", old_tree):
-            t.eq(str(install_mice.build([]).root), str(Path(work)), "an old-case folder keeps its own root")
+        with patch.object(install_MICE, "CODE", old_tree):
+            t.eq(str(install_MICE.build([]).root), str(Path(work)), "an old-case folder keeps its own root")
     t.ok(set(texts["th"]) == set(texts["en"]), "Thai and English words have the same keys", repr(set(texts["th"]) ^ set(texts["en"])))
     src = (F.CODE / "tools" / "installer" / "steps.py").read_text(encoding="utf-8") + \
         (F.CODE / "tools" / "installer" / "runner.py").read_text(encoding="utf-8")

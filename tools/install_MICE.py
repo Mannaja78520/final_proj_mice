@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
 
-    python tools/install_mice.py                    install in the default folder (config/install.json)
-    python tools/install_mice.py --root D:\\Mice     choose the folder
-    python tools/install_mice.py --dry-run          show the steps only
-    python tools/install_mice.py --only models      run only these steps (comma list); --skip x,y leaves some out
-    python tools/install_mice.py --lang en          English words (default Thai)
-    python tools/install_mice.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu (or auto); same as MICE_PROFILE
-    python tools/install_mice.py --ask-profile      show the choice again (the last choice is reused otherwise)
-    python tools/install_mice.py --list-profiles    what each kind of PC installs
+    python tools/install_MICE.py                    install in the default folder (config/install.json)
+    python tools/install_MICE.py --root D:\\MICE     choose the folder
+    python tools/install_MICE.py --dry-run          show the steps only
+    python tools/install_MICE.py --only models      run only these steps (comma list); --skip x,y leaves some out
+    python tools/install_MICE.py --lang en          English words (default Thai)
+    python tools/install_MICE.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu (or auto); same as MICE_PROFILE
+    python tools/install_MICE.py --ask-profile      show the choice again (the last choice is reused otherwise)
+    python tools/install_MICE.py --list-profiles    what each kind of PC installs
     --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
 
 Safe to run again at any time: every step checks the disk first and skips what is done.

@@ -1,6 +1,6 @@
 # installer
 
-One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words.
+One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_MICE.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words.
 
 ## Rules and traps
 
@@ -26,8 +26,8 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `tools/deploy_vm/guest.py` - Talks to the Windows inside the test VM: copy a file in or out, start one phase of guest.ps1, wait for its ans  [Guest]
 - `tools/deploy_vm/session.py` - One deploy test from start to end: room on the PC, a copy of the clean Windows, the steps of the chosen level,  [Host, DeployTest]
 - `tools/deploy_vm/vbox.py` - VirtualBox for the deploy test: find the clean Windows, make a throw-away copy of it, delete the copy.  [Problem, VBox]
-- `tools/install_mice.py` - Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
-- `tools/installer/__init__.py` - The one-command installer (install.ps1 -> tools/install_mice.py). See docs/INSTALL.md.
+- `tools/install_MICE.py` - Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
+- `tools/installer/__init__.py` - The one-command installer (install.ps1 -> tools/install_MICE.py). See docs/INSTALL.md.
 - `tools/installer/addons.py` - Which optional add-ons (config/install_optional.json) get installed (user 2026-12-02: the step should ASK).  [AddonPicker]
 - `tools/installer/apoe.py` - Adapt the verified APOE checkout for a separate MICE installation.  [ApoeAdapter]
 - `tools/installer/context.py` - What every step shares: the folder, the options, the words, and the way it talks to the PC.  [Abort, Skip, Messenger, Options, Context]

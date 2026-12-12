@@ -5,11 +5,11 @@
 #
 # What it does: checks the internet, makes sure Git and Python 3.13 exist (winget, else a
 # direct download), gets the MICE program into <root>\MICE_system, then hands over to
-# tools\install_mice.py which does everything else in plain language. Safe to run again.
+# tools\install_MICE.py which does everything else in plain language. Safe to run again.
 # Options are environment variables set BEFORE the command (iex cannot take parameters):
 #   $env:MICE_ROOT = 'D:\MICE'        install folder (default C:\MICE)
 #   $env:MICE_BRANCH = 'main'         which version of the program
-#   $env:MICE_ARGS = '--lang en'      extra options for tools\install_mice.py
+#   $env:MICE_ARGS = '--lang en'      extra options for tools\install_MICE.py
 #   $env:MICE_PROFILE = 'nvidia'      kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu, or auto (without it a person is asked,
 #                                     with the PC's own kind suggested; nobody there = auto)
 & {
@@ -285,7 +285,7 @@
         if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prevEap; throw 'git clone failed' }
     } else {
         $ErrorActionPreference = $prevEap
-        if (Test-Path "$Ours\tools\install_mice.py") {
+        if (Test-Path "$Ours\tools\install_MICE.py") {
             Write-Host '  (using the copy that is here)'
         } else {
             $zip = Join-Path $env:TEMP 'mice.zip'
@@ -299,7 +299,7 @@
     }
     $ErrorActionPreference = $prevEap
     if ($newCode -and (Test-Path $Ours)) { Note-Made @{ kind = 'folder'; path = $Ours } }
-    if (-not (Test-Path "$Ours\tools\install_mice.py")) { throw 'the program files are missing' }
+    if (-not (Test-Path "$Ours\tools\install_MICE.py")) { throw 'the program files are missing' }
 
     # 5. hand over
     Say 'go'
@@ -309,7 +309,7 @@
     $pyLauncherDir = "$env:LOCALAPPDATA\Programs\Python\Launcher"
     if (Test-Path "$pyLauncherDir\py.exe") { $env:Path = "$pyLauncherDir;$env:Path" }
     $ErrorActionPreference = 'Continue'
-    & $python "$Ours\tools\install_mice.py" --root $Root @extra
+    & $python "$Ours\tools\install_MICE.py" --root $Root @extra
     $pyCode = $LASTEXITCODE
     $ErrorActionPreference = $prevEap
     if ($pyCode -ne 0) { Say 'fail' }

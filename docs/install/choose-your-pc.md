@@ -71,4 +71,4 @@ It shows the list again. Packages of the old kind that are already installed sta
 
 The kinds are data in `config/install_profiles.json`. A new kind is an entry there, its words in
 `config/install_text.json` and a line in the Help page. What the hardware itself needs (runtimes,
-packages, drivers) comes from `config/hardware_profiles.json` when it exists. `python tools/install_mice.py --list-profiles` prints them.
+packages, drivers) comes from `config/hardware_profiles.json` when it exists. `python tools/install_MICE.py --list-profiles` prints them.
