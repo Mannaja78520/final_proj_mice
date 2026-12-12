@@ -1,10 +1,10 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: codex
+Owner:
 Queue-reason: resend
 Queue: auto
 Conversation: auto-202612120157
-Lease-until: 2026-12-12 09:45 +0700
+Lease-until:
 Status: blocked
 Updated: 2026-12-12 09:03 +0700
 Branch: claude/mice-ids-1210
