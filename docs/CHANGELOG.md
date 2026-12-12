@@ -101,6 +101,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Prasan local AI did not receive selected or project rules.
   - *Method:* Include selected rules and bounded root project context in local requests.
   - *By:* 2026-12-12 10:24 codex - Deliver selected rules to local AI
+- Stop Prasan dispatch after a dependency fails — `prasan`
+  - *Problem:* Prasan could send a dependent task after its prerequisite failed.
+  - *Method:* Skip the dependent task and report the failed prerequisite.
+  - *By:* 2026-12-12 22:53 codex - Stop Prasan dispatch after a dependency fails
 - Prasan: preserve coordinator decisions across rollover and failover — `hub`
   - *Problem:* Prasan rollover+failover could double-wrap the JSON handoff inside pending_instruction and lacked disk-backed Runner integration tests.
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
