@@ -3424,7 +3424,6 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 
 
 
-
 ### 2026-12-12: blocked task handoff regression
 - Setup: isolated Windows worktree, fake task files and fake AI watcher; no hardware.
 - Changed QC: 890 passed, 0 failed, 74.6 seconds.
@@ -3435,6 +3434,12 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Prasan separate checkout, temporary test projects: Python unittest 39 passed in 23.227 seconds; node --check web/app.js exit 0. No browser or real-machine end-to-end test run.
 - Prasan follow-up (2026-12-12, `codex/prasan-wait-state` `22c7711`, PR #5): Python unittest 39 passed in 53.779s; `node --check web/app.js` exit 0; headless Edge (Playwright, temporary server/project) verified queue rendered `กำลังทำ · รอคนตอบ` and `ติดรอ` with 0 console/page errors. No real-machine end-to-end test run.
 
+### 2026-12-12 Prasan coordinator context handoff and overflow integration tests
+
+- Setup: C:/Users/manma/.codex/worktrees/prasan-context-handoff/prasan on branch codex/preserve-context (7b0bb74), fake-provider unittest runs on Windows Python 3.12 (no live AI CLIs).
+- Focused handoff + Runner integration suite (python -m unittest tests.test_handoff_context -v on d7720b4): 7/7 passed in 0.154 s (covers build_handoff, rollover, failover, rollover+failover without double-wrapping pending_instruction, stored transcript resume without session, and ContextOverflow preserving disk transcript and session).
+- Full Prasan suite (python -m unittest discover -s tests -v on 7b0bb74 after updating test_context_rollover_and_direct_reply for JSON handoff): 46/46 passed in 27.095 s.
+- Verdict: PASS on full Prasan unit + integration suite against fake providers; PR Mannaja78520/prasan#7 marked ready for review.
 ### 2026-12-12: Prasan local rule payload
 - Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
 - Python unittest: 41 passed, 0 failed in 22.973 s.
