@@ -3,13 +3,13 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
 Tier: normal
-Queue-reason: PC OpenBLAS MemoryError on heavy voice QC checks; slot test passed
+Queue-reason: failover
 Queue: auto
-Conversation: auto-202612121259
-Lease-until: 2026-12-12 20:44 +0700
+Conversation: auto-202612121301
+Lease-until: 2026-12-12 20:46 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:59 +0700
+Updated: 2026-12-12 20:01 +0700
 Branch: gemini/voice-local-slots-1212
 Last commit: -
 Plan: -
