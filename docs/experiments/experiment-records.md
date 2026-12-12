@@ -3476,3 +3476,10 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - Sabotage proof (`tools/sabotage.py`): `check_git_guard` 1/1 caught (`stale worktree downgrades git guard`), `check_gemini_guard` 2/2 caught (`stale worktree downgrades gemini guard`, `main_root returns linked worktree path`), all restored green in 84 s.
 - Live install verification: `git_guard.py status` = `installed`, `gemini_guard.py status` = `installed`, `hooks.json` SessionStart root = `E:/final_proj/mice/mice_system` (previously pointed to temporary worktree `proactive-challenge-1212`).
 - Verdict: stale worktrees no longer downgrade guards or write temporary worktree paths into `hooks.json`; root checkout `E:/final_proj/mice/mice_system` itself was not modified from this worktree.
+
+### 2026-12-12: Prasan Local AI (Ollama, OpenAI-compatible, parallel queue, per-project model)
+- Setup: Windows PC, isolated `Mannaja78520/prasan` worktree (`gemini/prasan-local-ai-1212` from `0a127e4`), fake Ollama and fake OpenAI-compatible HTTP servers, monkeypatched `free_memory_gb` for memory-guard queue tests. No live Ollama or external OpenAI-compatible GPU inference exercised.
+- `python -m unittest discover -s tests -v`: 52 passed, 0 failed in 24.107 s (before `srv.server_close` cleanup); `python -m unittest tests.test_app.LocalAITest -v`: 9 passed, 0 failed in 8.126 s; `node --check web/app.js`: exit 0.
+- Verdict: config persistence, API key masking (`has_key`), SSE streaming, per-project model selection, and parallel/memory-aware queuing pass against fake servers.
+
+- Merge follow-up (Windows, 2026-12-12): Prasan 10967b5, isolated checkout, fake providers; unit suite 64 passed, 0 failed in 30.394 s; node syntax checks passed for app.js and i18n.js. MICE 64ef985e, clean detached worktree; changed QC 72 passed, 0 failed in 21.3 s. Verdict: both scoped gates passed on the reconciled code. Raw MICE log: temporary mice-prasan-local-ai-1212-qc worktree, qc/last_run.log.
