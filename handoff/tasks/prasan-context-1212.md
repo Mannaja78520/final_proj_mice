@@ -4,34 +4,31 @@ Owner: codex
 Tier: normal
 Queue-reason: wake
 Queue: auto
-Updated: 2026-12-12 12:07 +0700
+Updated: 2026-12-12 12:09 +0700
 Conversation: auto-202612120507
-Lease-until: 2026-12-12 12:52 +0700
+Lease-until: 2026-12-12 12:54 +0700
 Status: doing
 Branch: codex/prasan-context-handoff
-Last commit: d618819b
+Last commit: d8599613
 Plan: -
 
 ## Goal
 Preserve the user's answers and constraints across Prasan context rollover and provider failover, within a safe bound; avoid restarting on guessed semantic drift.
 
 ## Doing now
-Pushing `codex/prasan-context-handoff` after resolving `origin/main` merge conflicts and passing `python qc/run_qc.py --changed --quiet` (72 passed, 0 failed in 37.9s); `Mannaja78520/prasan#7` is merged.
+Resolve new PR #452 conflicts against `origin/main` 23a7b8e7 in changelog and experiment records, preserving both sides; rebuild changelog and verify before push.
 
 ## File status
-Baseline: 60763c54
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 1fe38538
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/prasan-context-1212.md` | Task handoff | uncommitted | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | pending |
-| `docs/CHANGELOG.md` | Rebuild changelog after `origin/main` merge | committed | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 1b7d63f4 |
-| `docs/changelog/entries/2026-12-12-prasan-context-handoff.md` | Changelog entry | committed | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 9687116b |
-| `docs/experiments/experiment-records.md` | Keep both `origin/main` and Prasan handoff records | committed | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 1b7d63f4 |
-| `prasan:config/tiers.json` | Set handoff size bound | committed | `test_handoff_context` 7/7; full suite 46/46 | 297b3b7 |
-| `prasan:core/handoff_context.py` | Serialize complete bounded handoff | committed | `test_handoff_context` 7/7; full suite 46/46 | 297b3b7 |
-| `prasan:core/orchestrator.py` | Track raw `pending` to avoid double-wrap on rollover+failover | committed | `test_handoff_context` 7/7; full suite 46/46 | d7720b4 |
-| `prasan:tests/test_handoff_context.py` | Unit + `Runner` disk-backed integration tests | committed | 7/7 passed in 0.154s; full suite 46/46 | d7720b4 |
-| `prasan:tests/test_app.py` | Update `test_context_rollover_and_direct_reply` for JSON handoff | committed | `discover -s tests` 46/46 passed in 27.095s | 7b0bb74 |
+| `docs/CHANGELOG.md` | Rebuild changelog after `origin/main` merge | modified | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 5c9d3725 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-12-prasan-context-handoff.md` | Changelog entry | added | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 5c9d3725 |
+| `docs/experiments/experiment-records.md` | Keep both `origin/main` and Prasan handoff records | modified | MICE `--changed` QC: 72 passed, 0 failed in 37.9s | 62728fff |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 
 ## Facts found
 - Original Prasan sends only latest user message and capped task results on rollover; provider failover has an even shorter handoff.
@@ -52,4 +49,4 @@ Baseline: 60763c54
 - Wait for GitHub `full-qc` + `auto-merge` on MICE PR #452 (`https://github.com/Mannaja78520/final_proj_mice/pull/452`).
 
 ## Blocked
-- None.
+- PR #452 conflicts with new `origin/main`; unrelated pre-existing working-tree changes must be preserved.
