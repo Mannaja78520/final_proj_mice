@@ -1,9 +1,9 @@
 # Rules+Skills: add RL department pack/profile and DOM-first UI verification
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: gemini
+Conversation: a0f1cf66-3727-4544-ac3d-a5a4ab7eed83
+Lease-until: 2026-12-12 21:31 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-12 21:11 +0700
