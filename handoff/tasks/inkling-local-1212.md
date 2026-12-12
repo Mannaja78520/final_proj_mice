@@ -1,11 +1,11 @@
 # Evaluate Inkling local agents and model storage
 
-Owner: codex
-Conversation: 01a26a0c-c598-7033-8fe3-6858b1af46c2
-Lease-until: 2026-12-12 19:43 +0700
+Owner: gemini:ai-watch
+Conversation: agy dispatch
+Lease-until: 2026-12-12 20:00 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 18:58 +0700
+Updated: 2026-12-12 19:15 +0700
 Branch: codex/inkling-local-1212
 Last commit: -
 Plan: -
