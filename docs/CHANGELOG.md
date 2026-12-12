@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
   - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
   - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
+- Deliver selected rules to local AI — `tools`
+  - *Problem:* Prasan local AI did not receive selected or project rules.
+  - *Method:* Include selected rules and bounded root project context in local requests.
+  - *By:* 2026-12-12 10:24 codex - Deliver selected rules to local AI
 
 ## 2026-12-11
 

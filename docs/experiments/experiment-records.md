@@ -3434,3 +3434,9 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Follow-up: blocked-only fallback sabotage repeated 1/1 caught; restored and green.
 - Prasan separate checkout, temporary test projects: Python unittest 39 passed in 23.227 seconds; node --check web/app.js exit 0. No browser or real-machine end-to-end test run.
 - Prasan follow-up (2026-12-12, `codex/prasan-wait-state` `22c7711`, PR #5): Python unittest 39 passed in 53.779s; `node --check web/app.js` exit 0; headless Edge (Playwright, temporary server/project) verified queue rendered `กำลังทำ · รอคนตอบ` and `ติดรอ` with 0 console/page errors. No real-machine end-to-end test run.
+
+### 2026-12-12: Prasan local rule payload
+- Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
+- Python unittest: 41 passed, 0 failed in 22.973 s.
+- Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
+- Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.
