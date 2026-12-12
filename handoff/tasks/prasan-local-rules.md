@@ -4,12 +4,12 @@ Owner: gemini
 Tier: normal
 Queue-reason: resend
 Queue: auto
-Updated: 2026-12-12 10:33 +0700
-Conversation: auto-202612120333
-Lease-until: 2026-12-12 11:18 +0700
+Updated: 2026-12-12 10:36 +0700
+Conversation: auto-202612120336
+Lease-until: 2026-12-12 11:21 +0700
 Status: doing
 Branch: codex/prasan-local-rules-handoff
-Last commit: 9a9b0081
+Last commit: f8236f8f
 Plan: -
 
 ## Goal
@@ -20,24 +20,13 @@ Resolved merge conflicts with `origin/main` in MICE PR #451 after Prasan PR #6 m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 60763c54
+Baseline: 1fe38538
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/handoff_fields.json` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | Merge resolution | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Merge resolution | modified | not run | 7f178f82 |
 | `docs/changelog/entries/2026-12-12-prasan-local-rules.md` | - | added | not run | 7f178f82 |
-| `docs/changelog/entries/2026-12-12-stop-blocked-handoffs.md` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | Merge resolution | modified | not run | uncommitted |
-| `handoff/TEMPLATE.md` | - | modified | not run | uncommitted |
-| `handoff/tasks/prasan-repeat-1212.md` | - | added | not run | uncommitted |
-| `qc/checks/check_ai_watch.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_handoff_first.py` | - | modified | not run | uncommitted |
-| `tools/handoff.py` | - | modified | not run | uncommitted |
-| `tools/handoff_lease.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/brief.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | Merge resolution | modified | not run | 7f178f82 |
 
 Prasan branch files: README.md, config/localai.json, core/chat.py, core/rules.py, tests/test_app.py merged into Prasan main via PR #6; 41/41 unit tests passed, browser not run.
 
