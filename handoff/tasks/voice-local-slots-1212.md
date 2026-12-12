@@ -5,11 +5,11 @@ Owner: gemini
 Tier: normal
 Queue-reason: failover
 Queue: auto
-Conversation: auto-202612121305
-Lease-until: 2026-12-12 20:50 +0700
+Conversation: auto-202612121307
+Lease-until: 2026-12-12 20:52 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 20:05 +0700
+Updated: 2026-12-12 20:07 +0700
 Branch: gemini/voice-local-slots-1212
 Last commit: -
 Plan: -
