@@ -1,12 +1,12 @@
 # Use current Codex quota and ignore stale limit notices
 
 Owner: codex
-Updated: 2026-12-12 12:04 +0700
+Updated: 2026-12-12 12:06 +0700
 Conversation: codex dispatch
-Lease-until: 2026-12-12 12:49 +0700
+Lease-until: 2026-12-12 12:51 +0700
 Status: doing
 Branch: codex/ai-watch-quota-1212
-Last commit: 4fcca83c
+Last commit: aeb7061f
 Plan: -
 
 ## Goal
@@ -21,12 +21,14 @@ Baseline: 60763c54
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuilt via `tools/changelog.py build` | modified | `changelog.py check` ok | uncommitted |
-| `docs/changelog/entries/2026-12-12-codex-quota-freshness.md` | Updated Problem/Method and added Gemini `By:` line | modified | `changelog.py check` ok | uncommitted |
-| `qc/checks/check_ai_failover.py` | Cross-session Codex quota freshness regression | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | uncommitted |
-| `qc/checks/check_ai_watch.py` | Quoted tool output, forked-rollout replay, and superseded-hit regressions | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | uncommitted |
-| `tools/limitwatch/quota.py` | Select newest `rate_limits` observation time across recent sessions; stop at latest per file | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | uncommitted |
-| `tools/limitwatch/sources.py` | Require `event_msg` (`error`/`task_complete`), ignore replayed forked-turn `turn_id`s and superseded hits before `task_started` | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | uncommitted |
+| `docs/CHANGELOG.md` | Rebuilt via `tools/changelog.py build` | modified | `changelog.py check` ok | aeb7061f |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-12-codex-quota-freshness.md` | Updated Problem/Method and added Gemini `By:` line | added | `changelog.py check` ok | aeb7061f |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `qc/checks/check_ai_failover.py` | Cross-session Codex quota freshness regression | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
+| `qc/checks/check_ai_watch.py` | Quoted tool output, forked-rollout replay, and superseded-hit regressions | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
+| `tools/limitwatch/quota.py` | Select newest `rate_limits` observation time across recent sessions; stop at latest per file | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
+| `tools/limitwatch/sources.py` | Require `event_msg` (`error`/`task_complete`), ignore replayed forked-turn `turn_id`s and superseded hits before `task_started` | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
 
 ## Facts found
 - 2026-12-12 10:25 board showed Codex 39% and limited; user reports 42% at 10:24 while board showed 8%.
