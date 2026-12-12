@@ -1,13 +1,13 @@
 # Evaluate Inkling local agents and model storage
 
-Owner: gemini:ai-watch
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-12 20:00 +0700
-Status: doing
-Waiting-for:
-Updated: 2026-12-12 19:15 +0700
+Lease-until:
+Status: blocked
+Waiting-for: user
+Updated: 2026-12-12 19:18 +0700
 Branch: codex/inkling-local-1212
-Last commit: -
+Last commit: 5a76b8c6
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/inkling-local-1212.md` | Task and findings | modified | changed QC pending | uncommitted |
+| `handoff/tasks/inkling-local-1212.md` | Mark blocked awaiting user grilling; release lease | done | changed QC PASS (72 passed, 0 failed, 18.0s) | this checkpoint |
 
 ## Facts found
 - D: has about 81 GiB free; E: about 28 GiB; GPU is RTX 5070 Ti Laptop 12 GiB; system RAM about 32 GiB.
@@ -46,3 +46,4 @@ Baseline: b7343453
 
 ## Blocked
 - Awaiting user decisions in the grilling round; do not run benchmarks or make runtime changes until shared understanding is confirmed.
+- Unattended `gemini:ai-watch` checked live board/task, respected the pause (no downloads, benchmarks, or runtime changes), set `Status: blocked` and `Waiting-for: user`, and released the lease so it is not re-dispatched until unblocked.
