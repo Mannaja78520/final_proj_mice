@@ -3459,3 +3459,7 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 Setup: Windows PC, isolated task worktree, simulated processes and leases; `python qc/run_qc.py --changed --quiet`. First run: 577 passed, 5 failed in 111.7 s (completed lease and unfilled changelog). Second: 582 passed, 1 failed in 103.7 s (new changelog entry was untracked). Verdict: behavioral checks passed; stage the new changelog and rerun. No real AI dispatch was tested.
 
 Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 s after the dispatch test was strengthened. Sabotage on the first selection test was silent because simple-tier preference already chose Gemini; after switching to normal tier, 2/2 deliberate breaks were caught. All checks used fake tasks and processes; no live dispatch measured.
+
+### 2026-12-12: Board merged-PR history accounting
+
+Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.

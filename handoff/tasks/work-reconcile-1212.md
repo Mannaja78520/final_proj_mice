@@ -15,7 +15,7 @@ Plan: -
 Continue all previously requested work; reconcile live board, past handoffs, local branches, merged PRs and the user's recent instructions so pending work is not lost or repeated.
 
 ## Doing now
-Fix board local-only counts to exclude commits proven reachable from GitHub merged PR heads, while keeping genuinely unmerged descendants visible; verify in isolated git fixtures.
+Final QC, push and open PR for merged-PR accounting; then continue reconciling queued work and root checkout safely.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -24,9 +24,11 @@ Baseline: b326eee9
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/work-reconcile-1212.md` | Work reconciliation and next steps | modified | not run | uncommitted |
-| `tools/handoff_live.py` | Reconcile local commits with merged PR heads | pending | not run | uncommitted |
-| `qc/checks/check_handoff_live.py` | Verify merged and unmerged commits | pending | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | Record verification | pending | not run | uncommitted |
+| `tools/handoff_live.py` | Reconcile local commits with merged PR heads | modified | QC 262/0; sabotage 1/1 caught | uncommitted |
+| `qc/checks/check_handoff_live.py` | Verify merged and unmerged commits | modified | QC 262/0; sabotage 1/1 caught | uncommitted |
+| `docs/experiments/experiment-records.md` | Record verification | modified | not run after edit | uncommitted |
+| `docs/changelog/entries/2026-12-12-board-merged-pr-history.md` | Change log | added | QC 262/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | QC 262/0 | uncommitted |
 
 ## Facts found
 - PR #419 merged with full QC green: Full access guard work was already complete; prior claims it remained unmerged were incorrect. Root checkout ba3eb89c is 17 commits behind and has pre-existing local edits overlapping origin/main, so do not pull or overwrite them.
@@ -39,6 +41,7 @@ Baseline: b326eee9
 
 ## Done
 - Verified merge status and installed merged versions of Git and Gemini guards. No full-access live action was tested.
+- Board fix counts local commits not in remote refs or locally available merged PR histories. Temp Git fixture passed for merged, later unmerged, and unknown PR heads; changed QC 262/0, sabotage 1/1 caught.
 
 ## Next
 1. Identify actual unmerged edits versus merged PRs and document the precise remaining work. Preserve all local files.

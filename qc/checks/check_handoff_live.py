@@ -55,8 +55,30 @@ def run(t):
 
     now = datetime.datetime.now().astimezone()
     _repo_list_and_edit(t, handoff, HL)
+    _merged_pr_commit_accounting(t, HL)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _branch_lease_and_send(t, handoff, L, HL, now)
+
+
+def _merged_pr_commit_accounting(t, HL):
+    with tempfile.TemporaryDirectory(prefix="qc_merged_heads_") as d:
+        root = Path(d)
+        _git(root, "init")
+        _git(root, "config", "user.name", "QC")
+        _git(root, "config", "user.email", "qc@example.invalid")
+        (root / "sample.txt").write_text("base", encoding="utf-8")
+        _git(root, "add", "sample.txt")
+        _git(root, "commit", "-m", "base")
+        base = _git(root, "rev-parse", "HEAD")
+        _git(root, "update-ref", "refs/remotes/origin/main", base)
+        (root / "sample.txt").write_text("merged work", encoding="utf-8")
+        _git(root, "commit", "-am", "merged work")
+        merged = _git(root, "rev-parse", "HEAD")
+        t.eq(HL.unpublished_count(root, "HEAD", {merged}), 0, "merged PR history is not reported as unpublished")
+        (root / "sample.txt").write_text("new work", encoding="utf-8")
+        _git(root, "commit", "-am", "new work")
+        t.eq(HL.unpublished_count(root, "HEAD", {merged}), 1, "new work after a merged PR remains visible")
+        t.eq(HL.unpublished_count(root, "HEAD", {"f" * 40}), 2, "unknown PR head never hides local commits")
 
 
 def _repo_list_and_edit(t, handoff, HL):
