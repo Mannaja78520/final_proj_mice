@@ -1,12 +1,12 @@
 # Preserve decisions across Prasan coordinator handoffs
 
-Owner:
+Owner: gemini
 Tier: normal
 Queue-reason: Codex near limit; resume Prasan WIP 297b3b7
 Queue: auto
 Updated: 2026-12-12 10:24 +0700
-Conversation: prasan-context-1212
-Lease-until:
+Conversation: send-202612121024
+Lease-until: 2026-12-12 11:09 +0700
 Status: doing
 Branch: codex/prasan-context-handoff
 Last commit: -
