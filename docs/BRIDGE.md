@@ -1422,3 +1422,11 @@ Commit: f7ad803  (roll back with: git revert f7ad803)
 2026-11-06T02:05:07.318969+07:00 - codex:cross-1105-01a1891f CLAIM instruction-only AGENTS.md routing section + handoff/tasks/model-routing-1106.md (A57-3). Userauthorizes automatic Luna/Sol task selection. Scoped childdelegation, smallbrief/freshcontext; no globalconfig/modelUIchange, no extra QC/worker/robot/service start. Shared plan edits via mutex only; preserve pre-existing PLAN dirtylines.
 
 2026-11-06T02:07:52.717873+07:00 - codex:cross-1105-01a1891f RELEASE AGENTS.md/model-routing-1106 instruction claims. Automatic task-based Codex delegation saved, Luna low/medium boundedchecks/Sol complex+safety; compactfreshbriefs, no tinyworker overhead. Primarymodel/globalconfig unchanged. Existing handoff QC85/0, exactdiff/whitespacePASS. No runtime/fullgate/hardware needed. A57-3 done. PlanCLI done rejected extra description; corrected supported done ID only. Latest sharedplan preserved; pre-existing plan dirtylines not committed as ours.
+
+### 2026-12-12 09:41 +0700 ? codex:12120932-435f
+Event: CLAIM
+Task: mice-ids-1210
+Tree: E:\final_proj\mice\wt_claude-mice-ids-1210
+Files/resources: shared/web/mice.css -> shared/web/MICE.css; firmware/tools/gen_tables.py; firmware/generated/; main_python/main.py; docs/systems.json; docs/systems/shared-web.md; docs/systems/fw-core.md; docs/systems/hub.md; docs/changelog/entries/2026-12-12-mice-css-file.md; docs/CHANGELOG.md; docs/system_integral.html; docs/system_integral_state.js; handoff/tasks/mice-ids-1210.md; reports/ and qc/last_run.log
+Evidence: Live board and task checkpoint; no overlapping live file claim in the current checkout.
+Next: Rename the shared CSS source, update hub and firmware readers, regenerate the firmware header, run scoped QC and sabotage proof.

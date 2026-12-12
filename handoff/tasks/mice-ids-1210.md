@@ -4,11 +4,11 @@ Owner: codex
 Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120228
-Lease-until: 2026-12-12 10:19 +0700
+Lease-until: 2026-12-12 10:26 +0700
 Status: doing
-Updated: 2026-12-12 09:34 +0700
+Updated: 2026-12-12 09:50 +0700
 Branch: claude/mice-ids-1210
-Last commit: 3092ee7e
+Last commit: 3c5fb762
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Rename shared stylesheet source `shared/web/mice.css` to `shared/web/MICE.css`; update hub and firmware source readers, regenerate firmware output, and retain the public `/mice.css` route.
+Rename shared stylesheet source `shared/web/mice.css` to `shared/web/MICE.css`; update hub and firmware readers and generated output, keep `/mice.css`, and map old snapshot path `shared/mice.css` to the new saved path during restore.
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
@@ -64,12 +64,15 @@ Baseline: e59b5f5c
 | `apps/voice/index.html` | - | modified | not run | c9fc99d2 |
 | `apps/voice/index.legacy.html` | - | modified | not run | c9fc99d2 |
 | `apps/voice/index.template.html` | - | modified | not run | 62b85bd7 |
+| `docs/BRIDGE.md` | - | modified | not run | uncommitted |
 | `docs/CHANGELOG.md` | - | modified | not run | 3a0b3e27 |
 | `docs/changelog/entries/2026-12-10-mice-code-names.md` | - | added | not run | c9fc99d2 |
 | `docs/codex_ui_brief.md` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 62b85bd7 |
+| `docs/system_integral.html` | - | modified | not run | uncommitted |
+| `docs/system_integral_state.js` | - | modified | not run | uncommitted |
 | `docs/systems.json` | - | modified | not run | 62b85bd7 |
 | `docs/systems/agents.md` | - | modified | not run | 571af636 |
 | `docs/systems/fw-web.md` | - | modified | not run | c9fc99d2 |
@@ -187,11 +190,7 @@ Baseline: e59b5f5c
 | `shared/web/mice-lang.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-password.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-ui.js` | - | modified | not run | 62b85bd7 |
-| `shared/web/mice.css` | Rename to MICE.css | pending | not run | uncommitted |
-| `shared/web/MICE.css` | Case-only source rename | pending | not run | uncommitted |
-| `firmware/tools/gen_tables.py` | Read shared/web/MICE.css | pending | not run | uncommitted |
-| `main_python/main.py` | Read shared/web/MICE.css | pending | not run | uncommitted |
-| `firmware/generated/web/MiceCss.h` | Regenerate from MICE.css | pending | not run | uncommitted |
+| `shared/web/mice.css` | Rename to MICE.css | modified | not run | 62b85bd7 |
 | `shared/web/mice.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/resources.js` | - | modified | not run | 62b85bd7 |
 | `tools/help_shots.py` | - | modified | not run | 62b85bd7 |
@@ -200,6 +199,7 @@ Baseline: e59b5f5c
 Baseline for this resume: a35fc133.
 
 ## Facts found
+- 2026-12-12: `tools/snapshot.py:127` restores archive paths literally. Existing archives contain `shared/mice.css`; preserve them and explicitly map that path to `shared/MICE.css` during restore.
 - 2026-12-12: `shared/web/mice.css` feeds hub `GET /mice.css` (`main_python/main.py`) and firmware `web/MiceCss.h` (`firmware/tools/gen_tables.py:81`). Photobooth also requests `/mice.css`; keep that public URL.
 - 2026-12-12: advisor on this resume says "continue unattended" does not choose phase 2b; keep blocked until explicit choice.
 - 2026-12-12: advisor confirmed phase 2b must stop until the user chooses; recommended ?do not change?. No source edits were made.
@@ -216,6 +216,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: inventoried active CSS readers and snapshot restore behavior; advisor recommended explicit old-path mapping, preserving archives unchanged.
 - 2026-12-12: inventory found the shared CSS source has one hub consumer, one firmware generator, and an external Photobooth URL dependency; selected a repo-file rename while keeping the URL.
 - 2026-12-12: Codex resumed at a35fc133; board showed the live lease. Renewed lease, ran PC Assistant ensure, and asked advisor once. Advisor says no phase 2b work without explicit user choice; no source files changed.
 - 2026-12-12: resumed at newer head d02357ff; no implementation authorized because phase 2b still awaits the user choice. Worktree clean; PC Assistant ensure passed.
@@ -230,7 +231,7 @@ Baseline for this resume: a35fc133.
 - Kept on purpose: OTA upload boundaries `----miceota` (hub_flash.py) and `----micehub` (main.py) so flashed boards still update; mDNS name `mice.local` stays lowercase (main.py compares Host lowercased; `MICE.local` already works).
 
 ## Next
-1. Complete the stylesheet file rename, regenerate firmware output, update systems metadata and changelog, then run scoped QC and sabotage proof.
+1. Add explicit snapshot restore alias, rename the stylesheet source, update hub/firmware readers and checks, then regenerate and run scoped QC plus sabotage proof.
 2. Continue phase 2b URL/build-name work with old URLs and env names supported; Photobooth code remains off limits.
 2. Phase 3 LAST, laptop only, never the NUC: case-only folder rename `E:\final_proj\mice` -> `MICE` (and `mice_system`) via a temp name, only when `python tools/handoff.py board` shows no live lease and the coordinator confirms no other AI/thread works on the laptop. Then update exact-string keys: Claude memory dir `E--final-proj-mice`, RC approved folder/env, `~/.codex/config.toml` trusted projects, agy project "mice" (`tools/codex_dispatch.py`, `tools/gemini_dispatch.py` `--project` default), watchdog/PC Assistant config, scheduled tasks (`MiceAIWatch` name kept). Verify RC, hub, apps, watchdog.
 
