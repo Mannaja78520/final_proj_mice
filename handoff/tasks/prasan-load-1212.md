@@ -15,7 +15,7 @@ Plan: -
 Balance AI work using both queued and already-running tasks; preserve live leases and avoid duplicate assignment.
 
 ## Doing now
-Inspect dispatcher capacity accounting and tests, then fix any confirmed omission of active work.
+Count independently leased live tasks alongside tracked jobs without double counting; test capacity and select the least occupied eligible agent.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -23,7 +23,10 @@ Baseline: 07e66e97
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/prasan-load-1212.md` | Task handoff | added | changed QC 72/0 | this checkpoint |
+| `handoff/tasks/prasan-load-1212.md` | Task handoff | modified | not run | uncommitted |
+| `tools/limitwatch/lease_dispatch.py` | Account for active leases and balance eligible agents | pending | not run | uncommitted |
+| `qc/checks/check_ai_failover.py` | Verify live lease, deduplication and dispatch selection | pending | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | Record checks | pending | not run | uncommitted |
 
 ## Facts found
 - tools/limitwatch/lease_dispatch.py:571 counts only live auto_jobs; auto_dispatch applies those counts against per-agent max_parallel at lines 612-625. Investigate external live leases and deduplication.
