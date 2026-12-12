@@ -13,6 +13,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
 
+**Improved**
+
+- Rename shared web scripts and PlatformIO envs to MICE — `web`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-12 13:29 gemini - Rename shared web scripts and PlatformIO envs to MICE
+
 **Fixed**
 
 - Stop sending work that awaits a person — `tools`
@@ -457,7 +465,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-04 15:23 codex - Open Photobooth APOE at the photo start screen
 - A page that froze for a moment shows the hub's answer, not "could not load" (#357) — `shared-web`
   - *Problem:* On a browser just started, Windows sometimes takes 9-13 seconds to hand over the emoji font. The page was frozen that long, and its own timeout then beat the answer that was already there, so the tools list said it could not load until somebody pressed Try again.
-  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/MICE-ui.js).
+  - *Method:* A timeout that fires late means the page slept; it looks at the answer first (`Mice.Api` in shared/web/mice-ui.js).
   - *By:* 2026-12-04 07:20 claude - found the cause with a browser trace, fixed it
 - Keep Guest navigation scoped to the visitor screen — `hub`
   - *By:* 2026-12-04 15:57 codex - Keep Guest navigation scoped to the visitor screen
