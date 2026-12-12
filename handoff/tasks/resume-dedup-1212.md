@@ -14,7 +14,7 @@ Plan: -
 Stop obsolete or duplicate AI Watch resumptions while preserving legitimate pending work.
 
 ## Doing now
-Inspect queued resume jobs and current task/lease state, then design a narrow guard and verify it.
+Verify and deliver the legacy resume guard. Prasan dispatch is a separate remaining scope.
 
 ## File status
 Baseline: e0459006
@@ -22,7 +22,10 @@ Baseline: e0459006
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/resume-dedup-1212.md` | Record investigation | added | changed QC running | uncommitted |
-| `tools/limitwatch/watcher.py` | Guard stale duplicate resumes if supported by evidence | pending | not run | uncommitted |
+| `tools/limitwatch/watcher.py` | Skip legacy resumes while board dispatcher is enabled | modified | changed QC 493/0 | uncommitted |
+| `qc/checks/check_ai_watch_lease.py` | Regression for legacy resume guard | modified | changed QC 493/0 | uncommitted |
+| `docs/changelog/entries/2026-12-12-board-resume-guard.md` | Change log entry | added | changed QC 493/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | changed QC 493/0 | uncommitted |
 
 ## Facts found
 - 24 Codex sessions received the same resume prompt around 22:07; their original instructions all referenced lab-day.md.
@@ -33,8 +36,9 @@ Baseline: e0459006
 - Created isolated worktree from fetched origin/main; read ai-watch system header.
 
 ## Next
-1. Inspect scheduler implementation and queued state, distinguish old duplicated sessions from active work.
-2. Add a safe guard and focused regression, run changed QC, push and open PR.
+1. Commit and push guard, open PR with auto-merge after checks.
+2. Review Prasan dispatch separately against the live board.
+3. Locate Gemini decisions before asking further Inkling questions.
 
 ## Blocked
 - Nothing.

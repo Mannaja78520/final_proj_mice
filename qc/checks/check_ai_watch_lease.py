@@ -511,7 +511,12 @@ def _check_safe_start(t, reg, ResetClock):
         w = Watcher(wcfg, w_out, repo, now=lambda: now, home=str(tmp), dispatcher=w_disp)
         w.state.update(state)
         w.dispatcher.state = w.state
+        w.state["jobs"].append({"id": "stale-session", "kind": "resume", "status": "pending",
+                                "due": (now - dt.timedelta(seconds=1)).isoformat(),
+                                "provider": "codex", "session": "old"})
         w.tick()
+        t.eq(w.state["jobs"][-1]["status"], "skipped",
+             "legacy session resume cannot bypass the live task board")
         t.ok(bool(w.state.get("baseline_at")) and launched == [],
              "first start of watcher only records baseline and does not reassign",
              repr((w.state.get("baseline_at"), launched, events[-3:])))

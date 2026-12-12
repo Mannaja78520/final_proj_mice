@@ -295,6 +295,12 @@ class Watcher:
         for job in self.state["jobs"]:
             if job["status"] != "pending" or _t(job["due"]) > now:
                 continue
+            if job["kind"] == "resume" and self.dispatcher:
+                # Old session-based jobs have no reliable task identity. The lease
+                # dispatcher must select current board work instead of replaying them.
+                job["status"] = "skipped"
+                self.event("SKIP %s: legacy resume requires board dispatch" % job["id"])
+                continue
             g = job.get("guard")
             if g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64 \
                     and not g["path"].startswith(str(self.out)):
