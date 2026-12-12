@@ -5,10 +5,10 @@ Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120128
 Lease-until:
-Status: doing
+Status: blocked
 Updated: 2026-12-12 08:34 +0700
 Branch: claude/mice-ids-1210
-Last commit: 63b09b22
+Last commit: 8798bfe3
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Finalize checkpoint: record the advisor result, stop at the user-owned phase 2b choice, and release the lease.
+Blocked pending the user choice for phase 2b; lease released; no source changes.
 ## File status
 Baseline for this resume: c2ec9d1d.
 
