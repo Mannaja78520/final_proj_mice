@@ -1,12 +1,12 @@
 # Pass selected rules to Prasan local AI
 
-Owner:
+Owner: gemini
 Tier: normal
 Queue-reason: Codex quota low; review and deliver Prasan PR 6
 Queue: auto
-Updated: 2026-12-12 10:24 +0700
-Conversation: prasan-local-rules
-Lease-until:
+Updated: 2026-12-12 10:26 +0700
+Conversation: send-202612121026
+Lease-until: 2026-12-12 11:11 +0700
 Status: doing
 Branch: codex/prasan-local-rules-handoff
 Last commit: -
