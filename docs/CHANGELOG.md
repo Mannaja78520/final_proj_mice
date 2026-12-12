@@ -20,6 +20,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Voice: cross-app local AI slot and memory guard — `voice`
+  - *Problem:* Voice app called local Ollama without checking shared local AI concurrency or free RAM.
+  - *Method:* Added a shared localai_slots.json slot/memory guard in apps/voice/local_ai.py and wrapped local openai_think calls in apps/voice/providers.py.
+  - *Numbers:* check_local_ai_on_demand + check_local_ai_warm + check_changelog passed (27/0); sabotage.py 2/2 caught; full --changed QC hit PC OpenBLAS MemoryError on 2 heavy STT/helper checks (delegated to GitHub full-qc).
+  - *By:* 2026-12-12 19:39 gemini - Voice: cross-app local AI slot and memory guard
 - Wire web/UI/motion skills manifest (config/skills_packs.json) and CLIs into AI rules — `hub`
   - *Problem:* Newly installed web/UI/motion skill packs and CLIs (impeccable, animation-performance, fix-layout-shift, review-animations, agent-browser, hyperframes) were not listed in MICE rules or a portable registry.
   - *Method:* Added config/skills_packs.json manifest with install commands, wired the full web/motion skill set into docs/ai_rules/ and Prasan config/orchestrator.md, and installed/tested agent-browser and hyperframes CLIs.

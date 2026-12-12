@@ -304,11 +304,14 @@ def openai_think(prov, key, job, system, history, max_tokens, timeout, on_text=N
          "content": str(m.get("content") or "")} for m in history]
     body = {"model": model, "messages": msgs, "temperature": job.get("temperature", 0.2),
             "max_tokens": max(int(max_tokens or 0), int(job.get("maxTokens") or 0))}
-    if on_text is not None and job.get("stream", True):
-        text = _stream_text(base + "/chat/completions", body, _auth(key), timeout, on_text).strip()
-    else:
-        got = _call(base + "/chat/completions", body, _auth(key), timeout=timeout)
-        text = ((((got.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+    from contextlib import nullcontext
+    guard_slot = local_ai.slot("voice") if prov.get("autoStart") else nullcontext()
+    with guard_slot:
+        if on_text is not None and job.get("stream", True):
+            text = _stream_text(base + "/chat/completions", body, _auth(key), timeout, on_text).strip()
+        else:
+            got = _call(base + "/chat/completions", body, _auth(key), timeout=timeout)
+            text = ((((got.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
     return (text, None) if text else (None, "it sent back no words")
 
 
