@@ -24,7 +24,7 @@ Hub logins, sessions, which pages need a login, pairing two hubs.
 - `qc/checks/check_hub_login.py` - The hub's shipped login, choosing your own password, and getting back in.  [Clock]
 - `qc/checks/check_hub_login_page.py` - The login dialogs in a real browser: choose your own password, keep the code, forgot password.
 - `qc/checks/check_password_reset.py` - Reset to the factory passwords: local proof only, audited, never over the network.  [FakeCable]
-- `shared/web/mice-password.js` - The hub's own-password dialogs: choose a password, keep a recovery code, use one.
+- `shared/web/MICE-password.js` - The hub's own-password dialogs: choose a password, keep a recovery code, use one.
 - `tools/hub_reset_password.py` - Reset the hub's factory logins on THIS PC (the double-click "Reset Hub Password").
 - `tools/reset_guard.py` - Local proof and the audit line for every password reset (used by the two reset tools).
 - `tools/reset_passwords.py` - Put every password back to its factory value (the double-click "Reset All Passwords").

@@ -7,10 +7,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MICE Control Hub</title>
 <link rel="stylesheet" href="/mice.css">
-<script src="/mice-font.js"></script>
+<script src="/MICE-font.js"></script>
 <link rel="stylesheet" href="/img-dark.css">
 <script src="/mice.js"></script>
-<script src="/mice-ui.js"></script>
+<script src="/MICE-ui.js"></script>
 <style>
 body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", var(--sans); }
 /* Only what is the HUB's own. Tokens, the reset, cards, buttons, inputs, the
@@ -262,7 +262,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 <div class="banner warn" id="staleExe" hidden role="alert">
   <span id="staleExeWhy"></span>
   <span class="mono" id="staleExeFix"></span>
-  <span class="tech" style="font-size:12px;opacity:0.85" title="MiceHub.spec auto-terminates running instances during build, or run taskkill /F /IM MiceHub.exe manually">(auto-kills running app on build, or: <code>taskkill /F /IM MiceHub.exe</code>)</span>
+  <span class="tech" style="font-size:12px;opacity:0.85" title="MICEHub.spec auto-terminates running instances during build, or run taskkill /F /IM MiceHub.exe manually">(auto-kills running app on build, or: <code>taskkill /F /IM MiceHub.exe</code>)</span>
 </div>
 <!-- STOP, FROM ANYWHERE. There was no stop control on this page at all: the
      only one was inside Nong Studio, on another screen, behind a tab. Somebody
@@ -274,7 +274,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
      wrong for this one, because if the first press did not land the operator
      has to be able to press again. It shows progress instead. -->
 <!-- The shared head (MICE.TopBar, A41-3): the same frame as every other
-     page, with the technical switch added last by mice-ui.js. Home IS the
+     page, with the technical switch added last by MICE-ui.js. Home IS the
      hub, so no way back (data-home="none"). Shortcuts and Help sit here, not
      in the tab row: neither swaps a card in place, and as the 8th and 9th
      "tabs" they wrapped the row onto a second line at 1280 px (2026-10-14). -->
@@ -3104,7 +3104,7 @@ function setAuthed(v){
   if (window.MICEGate) MICEGate.apply(authed);
 }
 
-// Calls to the hub go through MICE.Api (shared/web/mice-ui.js): it never
+// Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
   const a = await MICE.Api.get('/api/whoami');
@@ -3146,7 +3146,7 @@ async function doLogin(ev){
   if (a.ok){
     $('loginPass').value = '';
     setAuthed(true);
-    // lets mice-password.js offer "choose your own password" on the shipped one
+    // lets MICE-password.js offer "choose your own password" on the shipped one
     document.dispatchEvent(new CustomEvent('mice-login', {detail: {user: who}}));
     scan(true);                       // the page can do more now — show it
     pairPaint();                      // ...including pairing this PC
@@ -3786,7 +3786,7 @@ async function userAction(path, name, body){
   if (body['new'] === '') return;
   const r = await MICE.Api.post(path, Object.assign({user: name}, body));
   uSay().from(r, 'saved');
-  // your own new password comes with a recovery code, shown once (mice-password.js)
+  // your own new password comes with a recovery code, shown once (MICE-password.js)
   if (r.ok && r.data && r.data.recoveryCode) {
     document.dispatchEvent(new CustomEvent('mice-recovery-code', {detail: {code: r.data.recoveryCode}}));
   }

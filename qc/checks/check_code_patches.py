@@ -82,7 +82,7 @@ def run(t):
                       newline="") as f:
                 f.write(text)
         put("main_python/main.py", "HUB = 1\n")
-        put("shared/web/mice.css", ":root { --x: 1; }\n")
+        put("shared/web/MICE.css", ":root { --x: 1; }\n")
         put("qc/checks/check_x.py", "ok = True\n")
         put("tools/save_code_patch.py", src)      # the real patcher
         shutil.copy2(code / "tools" / "snapshot.py",
@@ -124,11 +124,11 @@ def run(t):
                  "runtime files and cookies are not in the record either")
 
             # round-trip: mutate, restore, demand the old bytes back
-            put("shared/web/mice.css", ":root { --x: 999; }\n")
+            put("shared/web/MICE.css", ":root { --x: 999; }\n")
             put("main_python/added_later.py", "NEW = 1\n")   # post-save file
             r = cli("--restore", num)
             t.ok(r.returncode == 0, "restore runs", (r.stderr or "")[-200:])
-            back = open(os.path.join(box, "shared", "web", "mice.css"),
+            back = open(os.path.join(box, "shared", "web", "MICE.css"),
                         encoding="utf-8").read()
             t.ok("--x: 1" in back,
                  "restore puts the SAVED bytes back after an edit")

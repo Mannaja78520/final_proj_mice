@@ -1,12 +1,14 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: claude:mice-ids-1210
-Conversation: claude project thread "Rename mice identifiers to MICE" (coordinator spawn 2026-12-10)
-Lease-until:
-Status: blocked
-Updated: 2026-12-12 01:40 +0700
-Branch: claude/mice-ids-status-1212
-Last commit: 4ef8ac0b
+Owner: gemini
+Queue-reason: resend
+Queue: auto
+Conversation: auto-202612120651
+Lease-until: 2026-12-12 14:36 +0700
+Status: doing
+Updated: 2026-12-12 13:51 +0700
+Branch: claude/mice-ids-1210
+Last commit: efb1b56e
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -37,37 +39,46 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Paused (coordinator 2026-12-11): session closed to save tokens. Nothing in flight. Resume from ## Next in a fresh session.
+Pushed Linux Full QC fixes to PR #454 (`auto-merge` active; 784/0 local targeted QC passed); awaiting GitHub Full QC + squash-merge.
 
 ## File status
-Baseline: c2da1d39 (origin/main)
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 564348aa
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | status after #405 merge | done | n/a | 4ef8ac0b |
+| `qc/checks/check_accounts.py` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/checks/check_login_anywhere.py` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/checks/check_mice_keys.py` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/checks/check_themes.py` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/checks/check_ux_audit_round2.py` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/data/app_lifecycle.js` | `mice.js` -> `MICE.js` | modified | 784/0 QC PASS | committed |
+| `qc/checks/check_dev_tools.py` | `shared/mice.css` -> `shared/MICE.css` | modified | 784/0 QC PASS | committed |
+| `main_python/build_stamp.py` | `MiceHub.spec` -> `MICEHub.spec` (compat) | modified | 784/0 QC PASS | committed |
+| `main_python/shows.py` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `main_python/main.py` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `main_python/web/help/parts/firmware.html` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `main_python/web/home/parts/top.html` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `shared/web/lang/help/{ja,th,zh}.json` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `docs/LAYOUT.md` | Rebuilt from `config/layout.json` | modified | 784/0 QC PASS | committed |
+| `docs/systems/hub.md` | `MiceHub.spec` -> `MICEHub.spec` | modified | 784/0 QC PASS | committed |
+| `main_python/web/{help,hub}.html` | Rebuilt via `tools/build_web.py` | modified | 784/0 QC PASS | committed |
 
 ## Facts found
-- Local-only QC fails (not the rename): `check_health_fast` (timing, red on clean main on this PC); `check_visual_language` camera th/zh/ja (red on main); Help Thai in en/zh/ja appears only in worktrees under `E:\final_proj\mice` because the hub then finds the friend apps (All-Jao, Reconize) beside the repo and their Help quotes Thai game names; a worktree in TEMP or CI does not list them.
-- Sweep scripts: `$TEMP/mice_ids/rename1a.py`, `rename1b.py` (idempotent: they skip alias lines and fallback reads). Re-run after each rebase on main.
-- 970 tracked files mention mice; most are paths, `mice.css` (667) and history (patches/changelog).
-- `shared/web/mice.js` is embedded in firmware by `firmware/tools/gen_tables.py` -> `firmware/src/web/WebUI.h` (MiceJs/MiceCss tables): editing it means regenerating WebUI.h.
-- `main_python/main.py:3407` board probe already lowercases (`"mice" in ...lower()`): accepts MICE.
-- Friend repos: only Photobooth `frontend/src/features/booth/BackToActivities.tsx:37` fetches `${hub}/mice.css`. Face_Regonize and All-Jao-Games use no mice globals.
-- `firmware/src/core/PortWrite.h:39` `namespace mice`; `firmware/src/sim/MiceSim.*` `namespace micesim`; `firmware/src/core/WebPortal.cpp:1113` and `main_python/main.py:2139` `boundary=mice`.
-- `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
+- 2026-12-12: Full QC run 48943023098 passed on `windows`, `linux (1)`, `linux (4)`; failed on Linux case-sensitive paths (`shared/web/mice.js` in 6 checks, `shared/mice.css` in `check_dev_tools.py:354`), `MiceHub.spec` in `shows.py:259`/`build_stamp.py:151`, stale `docs/LAYOUT.md`, and `mice-ids-1210.md` >150 lines.
+- 2026-12-12: `tools/snapshot.py:139` preserves old archives by mapping `shared/mice.css` -> `shared/MICE.css` and `shared/mice.js` -> `shared/MICE.js` on restore.
+- 2026-12-12: Photobooth (`frontend/src/features/booth/BackToActivities.tsx:37`) fetches `${hub}/mice.css`; Hub keeps `/mice.css` and `/mice*.js` routes forever.
+- 2026-12-12: `.agents/skills/mice-*` is referenced in `docs/ai_rules/` (requires explicit user order to change), so left untouched.
 
 ## Done
-- Design and inventory (this file).
-- Phases 1a + 1b + 2a all MERGED in PR #405 (2026-12-11, quick-qc + full-qc green). PR #400 closed as superseded.
-  - 1a: JS/Python code names -> MICE (`window.MICE`, `MICETheme`, `MICELogin`, `MICEAdv`, `MICELink`, `MICEGate`, `MICELang`, `MICEResources`...), old names kept as alias lines; `check_mice_ids`.
-  - 1b: browser storage keys -> `MICE.lang`, `MICE_theme` ...; one-time copy in `shared/web/mice.js`, old keys read as fallback; `check_mice_keys`.
-  - 2a: firmware `namespace MICE`, `MICEsim` (`src/sim/MICESim.*`), stream `boundary=MICE` (firmware + main.py); `pio run` 4 envs SUCCESS.
-- Kept on purpose: OTA upload boundaries `----miceota` (hub_flash.py) and `----micehub` (main.py) so flashed boards still update; mDNS name `mice.local` stays lowercase (main.py compares Host lowercased; `MICE.local` already works).
+- Phases 1a + 1b + 2a MERGED in PR #405 (2026-12-11, quick-qc + full-qc green): JS/Python code names (`window.MICE`, `MICETheme`, ... with aliases), browser storage keys (`MICE.lang`, `MICE_theme` ... with migration), firmware `namespace MICE`, `MICEsim`, `boundary=MICE`.
+- Phase 2b (PR #454): Renamed `shared/web/mice.css` -> `MICE.css`, `mice.js` -> `MICE.js`, `mice-{lang,password,ui}.js` -> `MICE-*` (legacy routes + snapshot restore aliases kept), `MiceHub.spec` -> `MICEHub.spec`, added `MICE_*` PlatformIO envs with `mice_*` `extends` aliases, regenerated `firmware/generated/MiceCss.h`, `docs/systems/`, `docs/LAYOUT.md`, and `docs/CHANGELOG.md`.
+- Kept on purpose: OTA boundaries `----miceota`/`----micehub`, mDNS `mice.local` (case-insensitive).
 
 ## Next
-1. Phase 2b, waiting on the user ("เปลี่ยน" / "ไม่เปลี่ยน"; recommended: do not change): repo file names (`mice.css`, `mice*.js`, `MiceHub.spec`/exe, `install_mice.py`, `.agents/skills/mice-*`), URL paths `/mice.css` `/mice.js` (Photobooth fetches `${hub}/mice.css`, Photobooth code is off limits), pio env names `mice_nong` etc. If "change": dual support (serve both URLs, keep old env aliases).
-2. Phase 3 LAST, laptop only, never the NUC: case-only folder rename `E:\final_proj\mice` -> `MICE` (and `mice_system`) via a temp name, only when `python tools/handoff.py board` shows no live lease and the coordinator confirms no other AI/thread works on the laptop. Then update exact-string keys: Claude memory dir `E--final-proj-mice`, RC approved folder/env, `~/.codex/config.toml` trusted projects, agy project "mice" (`tools/codex_dispatch.py`, `tools/gemini_dispatch.py` `--project` default), watchdog/PC Assistant config, scheduled tasks (`MiceAIWatch` name kept). Verify RC, hub, apps, watchdog.
+1. Run targeted QC checks for all 5 Linux Full QC failures, commit + push to PR #454 (`auto-merge`), let GitHub Full QC turn green and merge.
+2. Remaining Phase 2b (optional follow-up): `tools/install_mice.py` -> `tools/install_MICE.py`.
+3. Phase 3 LAST (laptop only, never NUC): case-only folder rename `E:\final_proj\mice` -> `MICE` once board shows no live lease and coordinator clears laptop.
 
 ## Blocked
-- Phase 2b: user decision.
-- Phase 3: coordinator OK that the laptop is free.
+- Phase 3: coordinator clearance that laptop is free and authorization for outside-repo path/config edits.

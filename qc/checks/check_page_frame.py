@@ -11,11 +11,11 @@ phone can open it - and on a phone 127.0.0.1 is the phone, so Photobooth,
 All-Jao and Reconize always read "not running" there, even while running on the
 PC. The Reconize page polled localhost:8769 the same way for the watcher.
 
-Now shared/web/mice-ui.js holds the parts (MICE.Api, MICE.Status, MICE.TopBar,
+Now shared/web/MICE-ui.js holds the parts (MICE.Api, MICE.Status, MICE.TopBar,
 MICE.Partner) and the hub answers /api/partners/health and /api/faces/state.
 This holds:
 
-  * every app page loads mice-ui.js and has <header class="topbar">, and none
+  * every app page loads MICE-ui.js and has <header class="topbar">, and none
     keeps an old hand-made head;
   * no app page fetches a loopback address itself;
   * /api/partners/health says up while the program answers and down after it
@@ -83,7 +83,7 @@ def run(t):
     for f in _pages():
         rel = f.relative_to(F.CODE).as_posix()
         src = f.read_text(encoding="utf-8", errors="replace")
-        t.ok('src="/mice-ui.js"' in src, "%s loads the shared page parts" % rel)
+        t.ok('src="/MICE-ui.js"' in src, "%s loads the shared page parts" % rel)
         t.ok('<header class="topbar">' in src, "%s has the shared head" % rel)
         old = [h for h in OLD_HEADS if h in src]
         t.ok(not old, "%s keeps no hand-made head of its own" % rel, old)
@@ -94,7 +94,7 @@ def run(t):
 
     # ---- Home: the same head, built from parts (A41-3) ------------------
     hub = (F.HUB / "web" / "hub.html").read_text(encoding="utf-8", errors="replace")
-    t.ok('src="/mice-ui.js"' in hub, "Home loads the shared page parts")
+    t.ok('src="/MICE-ui.js"' in hub, "Home loads the shared page parts")
     t.ok('<header class="topbar" data-home="none">' in hub,
          "Home wears the shared head, with no way back (it IS the hub)")
     t.ok("BUILT by tools/build_web.py" in hub and "<!-- part:" not in hub,
@@ -105,7 +105,7 @@ def run(t):
 
     # ---- Help: the same head, built from parts (A41-6) ------------------
     hlp = (F.HUB / "web" / "help.html").read_text(encoding="utf-8", errors="replace")
-    t.ok('src="/mice-ui.js"' in hlp and '<header class="topbar">' in hlp,
+    t.ok('src="/MICE-ui.js"' in hlp and '<header class="topbar">' in hlp,
          "Help loads the shared page parts and wears the shared head")
     t.ok('class="back"' not in hlp and 'id="advOn"' not in hlp,
          "Help keeps no way back or technical switch of its own in its sidebar",

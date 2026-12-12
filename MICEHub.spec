@@ -14,7 +14,7 @@ one-file build into a temporary folder that is deleted on exit. A saved project
 in there would vanish when the app closed, which is a far worse bug than a
 missing file.
 
-Build:  python -m PyInstaller --clean MiceHub.spec
+Build:  python -m PyInstaller --clean MICEHub.spec
 """
 import os
 import subprocess
@@ -33,8 +33,8 @@ def _kill_running_exe():
         r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % target],
                            capture_output=True, text=True, check=False)
         if target.lower() in (r.stdout or "").lower():
-            print("[MiceHub.spec] %s is currently running." % target)
-            print("[MiceHub.spec] Terminating running instances automatically to avoid PermissionError...")
+            print("[MICEHub.spec] %s is currently running." % target)
+            print("[MICEHub.spec] Terminating running instances automatically to avoid PermissionError...")
             subprocess.run(["taskkill", "/F", "/T", "/IM", target],
                            capture_output=True, text=True, check=False)
             for _ in range(30):
@@ -43,10 +43,10 @@ def _kill_running_exe():
                                      capture_output=True, text=True, check=False)
                 if target.lower() not in (chk.stdout or "").lower():
                     break
-            print("[MiceHub.spec] Successfully terminated running %s." % target)
+            print("[MICEHub.spec] Successfully terminated running %s." % target)
     except Exception as e:
-        print("[MiceHub.spec] Warning: could not auto-kill %s: %s" % (target, e))
-        print("[MiceHub.spec] If build fails with PermissionError, run: taskkill /F /IM %s" % target)
+        print("[MICEHub.spec] Warning: could not auto-kill %s: %s" % (target, e))
+        print("[MICEHub.spec] If build fails with PermissionError, run: taskkill /F /IM %s" % target)
 
 
 _kill_running_exe()

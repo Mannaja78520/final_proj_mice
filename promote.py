@@ -74,7 +74,7 @@ def rebuild_cmd():
 
     This used to print a bare `--onefile` line of its own. Following it builds
     a hub with no web pages and no registries, AND makes PyInstaller overwrite
-    the curated MiceHub.spec with a generated stub - both happened on
+    the curated MICEHub.spec with a generated stub - both happened on
     2026-08-21. A second copy of a command is a second chance to be wrong.
     """
     sys.path.insert(0, str(MAIN / "main_python"))
@@ -82,7 +82,7 @@ def rebuild_cmd():
         import build_stamp
         return build_stamp.REBUILD
     except Exception:                                          # noqa: BLE001
-        return "python -m PyInstaller --clean MiceHub.spec"
+        return "python -m PyInstaller --clean MICEHub.spec"
 
 
 def _pick_staging(name):

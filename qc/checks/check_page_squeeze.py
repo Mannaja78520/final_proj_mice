@@ -7,7 +7,7 @@ browser's own "Failed to fetch" on screen in 40+ places.
 
 Proven on the real hub: gzip only when asked for, a smaller body, an ETag that
 earns a body-less 304, and live /api data that stays no-store. The wording
-table (MICE.Words in mice-ui.js) is run in node when node exists.
+table (MICE.Words in MICE-ui.js) is run in node when node exists.
 """
 import gzip
 import shutil
@@ -62,7 +62,7 @@ def run(t):
     if not node:
         t.ok(True, "node not installed: wording table not run", "")
         return
-    js = (Path(F.CODE) / "shared/web/mice-ui.js").as_posix()
+    js = (Path(F.CODE) / "shared/web/MICE-ui.js").as_posix()
     prog = ("global.window={};global.document={readyState:'complete',addEventListener(){},"
             "querySelectorAll(){return[]},getElementById(){return null}};"
             "global.localStorage={};window.addEventListener=function(){};global.location={href:'http://x/',hostname:'x'};"

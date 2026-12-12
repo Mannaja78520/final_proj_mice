@@ -18,7 +18,7 @@ def run(t):
     root = F.CODE
     gacha = (root / "apps" / "gacha" / "index.html").read_text(encoding="utf-8")
     t.ok("no prize kinds yet" in gacha, "an empty Kind list says what to do")
-    css = (root / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (root / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     t.ok(".mlogin" in css and "padding: 8px 14px" in css, "the login strip is slim")
     tv = (root / "apps" / "tv" / "index.html").read_text(encoding="utf-8")
     t.ok("(Mobile Controller)" not in tv and "(Stage Display)" not in tv, "TV tabs are one language")
@@ -52,5 +52,5 @@ def run(t):
     # round 6
     voice = (root / "apps" / "voice" / "index.template.html").read_text(encoding="utf-8")
     t.ok('id="talkOff"' in voice, "Voice's Talk tab says what to do while the helper is off")
-    mj = (root / "shared" / "web" / "mice.js").read_text(encoding="utf-8")
+    mj = (root / "shared" / "web" / "MICE.js").read_text(encoding="utf-8")
     t.ok('classList.add("mlfold")' in mj and "mlOpen" in mj, "on a phone the login form folds to one button")

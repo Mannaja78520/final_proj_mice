@@ -239,7 +239,7 @@ class AppRoutes:
                 where, cookies = partner_enter.Door(entry).open(got[1], self.headers.get("Cookie"))
             except partner_enter.EnterError as e:
                 page = ("<!doctype html><meta charset=utf-8><link rel=stylesheet href=/mice.css>"
-                        "<script src=/mice.js></script><script src=/mice-ui.js></script><body class=page>"
+                        "<script src=/mice.js></script><script src=/MICE-ui.js></script><body class=page>"
                         "<div class=card><h2>%s</h2><p class='tech mini'>%s</p></div>"
                         % (html.escape(str(e)), html.escape(e.detail)))
                 return self.send_bytes(page.encode(), _hub.MIME[".html"], 502)

@@ -44,7 +44,7 @@ def main(argv=None):
     exe = Path(a.exe)
     if not exe.is_file():
         print("no hub program at %s - build it first: "
-              "python -m PyInstaller --clean MiceHub.spec" % exe)
+              "python -m PyInstaller --clean MICEHub.spec" % exe)
         return 1
     out = (Path(os.environ.get("USERPROFILE", "~")).expanduser() / "Desktop"
            if a.desktop else exe.parent / "Apps")

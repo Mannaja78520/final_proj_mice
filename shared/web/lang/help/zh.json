@@ -1493,7 +1493,7 @@
   "The manifests are JSON that allows": "这些清单文件采用 JSON 格式，可以",
   "Every module shares its WiFi": "每个模块都会共享自己的 WiFi",
   "\"Hz-only network — ESP32 is 2.4GHz only)\"": "\"仅支持 Hz 的网络 — ESP32 仅支持 2.4GHz)\"",
-  "python -m PyInstaller --clean MiceHub.spec": "python -m PyInstaller --clean MiceHub.spec",
+  "python -m PyInstaller --clean MICEHub.spec": "python -m PyInstaller --clean MICEHub.spec",
   "กด “เปิดในหน้าต่างแยก” ที่การ์ดกล้อง จะได้หน้าเต็มจอที่มีแต่ภาพสดของกล้องตัวนั้น เหมาะกับจอที่สอง ทีวี หรือมือถือของคนอื่น เปิดกี่หน้าต่างก็ได้ กล้องไม่รู้สึกอะไร และถ้าภาพหลุดหน้านี้จะต่อใหม่เอง": "在摄像头卡片上点击“在单独窗口打开”，即可得到只显示该摄像头实时画面的全屏页面，适合第二个显示器、电视或他人的手机。可以打开任意多个窗口，摄像头不受影响；画面中断时本页会自动重连。",
   "TALK ON": "TALK ON",
   "ทั้งหมด) คำขอเดียวส่ง": "全部）单次请求即可发送",

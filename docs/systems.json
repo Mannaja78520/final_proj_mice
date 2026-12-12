@@ -30,13 +30,13 @@
     {"id": "hub", "summary": "The hub program: HTTP server, the device routes (dev, modules, USB proxy, pairing, robot proxy), startup. Split into hub-* systems (A26-76, A26-93).",
      "files": ["main_python/main.py", "main_python/hub_compress.py", "main_python/hub_legacy.py", "main_python/app_window.py", "main_python/build_stamp.py",
                "main_python/partner_launch.py", "main_python/partner_enter.py", "main_python/partner_version.py", "main_python/children.py", "main_python/partner_stop.py", "main_python/stop_chooser.py", "main_python/stop_hub.bat", "config/children.json", "main_python/run_hub.*", "main_python/README.md",
-               "MiceHub.spec", "requirements.txt", "requirements.lock", "config/app_window.json", "config/partners.json"],
+               "MICEHub.spec", "requirements.txt", "requirements.lock", "config/app_window.json", "config/partners.json"],
      "depends": ["hub-auth", "hub-net", "hub-alone", "hub-media", "hub-shows", "fw-registry", "hub-usb",
                  "hub-flash", "hub-show", "hub-apps", "hub-extensions", "hub-support", "hub-studio", "hub-modules"]},
 
     {"id": "hub-themes", "summary": "Theme packs (2026-11-23): colours + pictures installed like extensions, light/dark mode, dark picture twins. Built-ins in shared/web/themes/<id>/theme.json, installed ones beside hub_auth.json.",
      "files": ["main_python/theme_packs.py", "main_python/hub_api_themes.py", "shared/web/themes/**",
-               "shared/web/mice-theme-art.js", "main_python/web/home/parts/themes.js"],
+               "shared/web/MICE-theme-art.js", "main_python/web/home/parts/themes.js"],
      "names": ["/api/themes", "ThemePacks", "data-mode", "--theme-mode"],
      "checks": ["check_stop_chooser", "check_theme_packs", "check_themes", "check_theme_contrast"], "depends": ["shared-web", "hub-extensions"]},
 
@@ -98,7 +98,7 @@
     {"id": "hub-auth", "summary": "Hub logins, sessions, which pages need a login, pairing two hubs.",
      "files": ["main_python/hub_auth.py", "main_python/hub_pair.py", "config/page_access.json",
                "config/board_logins.json", "main_python/hub_recovery.py", "main_python/hub_login.default.json",
-               "tools/hub_reset_password.py", "shared/web/mice-password.js",
+               "tools/hub_reset_password.py", "shared/web/MICE-password.js",
                "main_python/hub_questions.py", "config/security_questions.json",
                "main_python/launchers/Reset Hub Password.bat", "qc/checks/check_hub_login.py",
                "tools/reset_passwords.py", "tools/reset_guard.py", "config/password_reset.json",
@@ -136,7 +136,7 @@
                "main_python/save_hub_patch.py", "main_python/nong.ico", "tools/help_drift.py", "tools/help_shots.py", "tools/build_page_font.py", "docs/help_map.json", "qc/data/help_drift_baseline.json"],
      "checks": ["check_app_help", "check_rebrand", "check_hub_font"], "depends": ["shared-web"]},
 
-    {"id": "shared-web", "summary": "One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (mice-ui.js; guide docs/web_style.md).",
+    {"id": "shared-web", "summary": "One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (MICE-ui.js; guide docs/web_style.md).",
      "files": ["shared/", "main_python/lang_packs.py", "tools/lang.py", "tools/lang_add.py", "tools/lang_batch.py", "tools/lang_scan/", "tools/make_dark_images.py", "tools/pack_images.py", "tools/help_texts.py", "docs/LANGUAGES.md"],
      "depends": []},
 

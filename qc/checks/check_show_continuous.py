@@ -255,7 +255,7 @@ def run(t):
                                          "repeat": 9}]})
             t.ok(False, "an unknown repeat mode is refused", "it was accepted")
         except ValueError as e:
-            t.ok("does not understand" in str(e) and "MiceHub.spec" in str(e),
+            t.ok("does not understand" in str(e) and "MICEHub.spec" in str(e),
                  "an unknown repeat mode is refused, and says the exe is stale",
                  str(e))
         for known in ("", "times", "seconds", "exact"):

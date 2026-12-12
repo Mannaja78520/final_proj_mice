@@ -98,7 +98,7 @@ a.peer:hover{border-color:var(--acc)}
 <body>
 <!-- THE SAME HEAD AS EVERY HUB PAGE (A41-5): the way back first, the name, what
      it is doing, its own button, the technical switch last; the badges on the
-     line under. mice-ui.js is not loaded (not in flash), so it is written out. -->
+     line under. MICE-ui.js is not loaded (not in flash), so it is written out. -->
 <header class="topbar">
   <!-- Hidden until it is known to be right - see showHubLink. -->
   <a id="hubBack" class="topbar-home" href="/" hidden>&#8592; Hub</a>
