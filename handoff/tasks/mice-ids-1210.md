@@ -5,10 +5,10 @@ Queue-reason: resend
 Queue: auto
 Conversation: auto-202612120157
 Lease-until: 2026-12-12 09:45 +0700
-Status: doing
-Updated: 2026-12-12 09:00 +0700
+Status: blocked
+Updated: 2026-12-12 09:03 +0700
 Branch: claude/mice-ids-1210
-Last commit: a35fc133
+Last commit: this checkpoint
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,14 +39,15 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Record resumed checkpoint and advisor result; no source edits because phase 2b still requires the user's explicit choice.
+None; blocked pending the user's explicit phase 2b choice.
 ## File status
 Baseline for this resume: a35fc133.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | Resume blocker and advisor result | pending | not run | uncommitted |
+| `handoff/tasks/mice-ids-1210.md` | Record blocked resume and advisor result | done | Board, PC Assistant, advisor; no source QC needed | this checkpoint |
 ## Facts found
+- 2026-12-12: advisor on this resume says "continue unattended" does not choose phase 2b; keep blocked until explicit choice.
 - 2026-12-12: advisor confirmed phase 2b must stop until the user chooses; recommended ?do not change?. No source edits were made.
 - 2026-12-12: resumed from origin branch head f2c47f42. Live board read Git and GitHub. PR #405 is merged at 4037993b on origin/main, with quick-qc and full-qc successful. Origin/main handoff #448 leaves both gates in place, and the read-only Gemini review found no authorized next step.
 - 2026-12-12 Codex resume: live board read Git and GitHub. Fetch and WIP push succeeded, so earlier Git permission failures no longer block work. Earlier takeover notes remain in ebfe96ff.
@@ -61,6 +62,7 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: Codex resumed at a35fc133; board showed the live lease. Renewed lease, ran PC Assistant ensure, and asked advisor once. Advisor says no phase 2b work without explicit user choice; no source files changed.
 - 2026-12-12: resumed at newer head d02357ff; no implementation authorized because phase 2b still awaits the user choice. Worktree clean; PC Assistant ensure passed.
 - 2026-12-12: verified current branch and clean worktree, ran PC Assistant ensure, asked the advisor once, and pushed handoff checkpoint 63b09b22. No source changes.
 - Pushed resume checkpoint 557d17bc, verified merge evidence, and released the lease. This resume changed handoff metadata only.
