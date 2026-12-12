@@ -4,11 +4,11 @@ Owner: gemini
 Queue-reason: resend
 Queue: auto
 Conversation: auto-202612120252
-Lease-until: 2026-12-12 10:37 +0700
+Lease-until: 2026-12-12 10:40 +0700
 Status: doing
-Updated: 2026-12-12 09:52 +0700
+Updated: 2026-12-12 09:55 +0700
 Branch: claude/mice-ids-1210
-Last commit: 3c5fb762
+Last commit: efb1b56e
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Verify scoped QC (`check_design_system`, `check_css_tokens`, `check_systems`) for `shared/web/MICE.css` rename, then continue phase 2b.
+Run `python qc/run_qc.py --changed --quiet` after adding `MICE_*` PlatformIO envs with `mice_*` `extends` aliases in `firmware/platformio.ini`.
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: e59b5f5c
@@ -64,15 +64,17 @@ Baseline: e59b5f5c
 | `apps/voice/index.html` | - | modified | not run | c9fc99d2 |
 | `apps/voice/index.legacy.html` | - | modified | not run | c9fc99d2 |
 | `apps/voice/index.template.html` | - | modified | not run | 62b85bd7 |
-| `docs/BRIDGE.md` | - | modified | not run | uncommitted |
+| `docs/BRIDGE.md` | - | modified | not run | 93455c32 |
 | `docs/CHANGELOG.md` | - | modified | not run | 3a0b3e27 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-10-mice-code-names.md` | - | added | not run | c9fc99d2 |
 | `docs/codex_ui_brief.md` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/ja.html` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/th.html` | - | modified | not run | 62b85bd7 |
 | `docs/friend/reconize_help_package/help/zh.html` | - | modified | not run | 62b85bd7 |
-| `docs/system_integral.html` | - | modified | not run | uncommitted |
-| `docs/system_integral_state.js` | - | modified | not run | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/system_integral.html` | - | modified | not run | 93455c32 |
+| `docs/system_integral_state.js` | - | modified | not run | 93455c32 |
 | `docs/systems.json` | - | modified | not run | 62b85bd7 |
 | `docs/systems/agents.md` | - | modified | not run | 571af636 |
 | `docs/systems/fw-web.md` | - | modified | not run | c9fc99d2 |
@@ -82,11 +84,13 @@ Baseline: e59b5f5c
 | `docs/systems/hub-web.md` | - | modified | not run | 62b85bd7 |
 | `docs/systems/motion-smooth.md` | - | modified | not run | 571af636 |
 | `docs/systems/qc.md` | - | modified | not run | 571af636 |
-| `docs/systems/shared-web.md` | - | modified | not run | 8aee8acb |
+| `docs/systems/shared-web.md` | - | modified | not run | 13c4cfef |
 | `docs/systems/studio.md` | - | modified | not run | 5ddad7de |
 | `docs/web_style.md` | - | modified | not run | 62b85bd7 |
 | `firmware/src/web/WebUI.h` | - | modified | not run | c9fc99d2 |
+| `firmware/tools/gen_tables.py` | - | modified | not run | 13c4cfef |
 | `main_python/hub_api_resources.py` | - | modified | not run | 62b85bd7 |
+| `main_python/main.py` | - | modified | not run | 13c4cfef |
 | `main_python/web/guest/index.html` | - | modified | not run | 62b85bd7 |
 | `main_python/web/help.html` | - | modified | not run | 62b85bd7 |
 | `main_python/web/help/index.template.html` | - | modified | not run | 62b85bd7 |
@@ -144,11 +148,15 @@ Baseline: e59b5f5c
 | `nong/main_python_set_nong/web/app_parts/yaml_export.js` | - | modified | not run | 62b85bd7 |
 | `nong/main_python_set_nong/web/html_parts/header.html` | - | modified | not run | 62b85bd7 |
 | `nong/main_python_set_nong/web/index.html` | - | modified | not run | 62b85bd7 |
-| `qc/checks/check_advanced.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_advanced.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_ai_status.py` | - | modified | not run | c9fc99d2 |
 | `qc/checks/check_app_browser.py` | - | modified | not run | 62b85bd7 |
-| `qc/checks/check_design_system.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_code_patches.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_css_tokens.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_danger.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_design_system.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_designer_first.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_dev_tools.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_dialog_language.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_faces_app.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_faces_start.py` | - | modified | not run | 62b85bd7 |
@@ -160,17 +168,26 @@ Baseline: e59b5f5c
 | `qc/checks/check_login_anywhere.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_mice_ids.py` | - | added | not run | 82eedc39 |
 | `qc/checks/check_mice_tabs.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_no_data_loss.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_no_rainbow.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_onefile.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_page_frame.py` | - | modified | not run | 62b85bd7 |
-| `qc/checks/check_page_login.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_page_login.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_page_squeeze.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_partner_launch.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_pinned_mods.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_report_pictures.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_resource_policy.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_resource_policy_browser.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_responsive.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_scope.py` | - | modified | not run | 13c4cfef |
+| `qc/checks/check_stale_build.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_studio_layout.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_studio_library_audio.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_studio_two_tabs.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_tab_hover.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_themes.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_ux_audit_round2.py` | - | modified | not run | 13c4cfef |
 | `qc/checks/check_voice_early_hear.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_voice_first_sentence.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_voice_gestures.py` | - | modified | not run | 62b85bd7 |
@@ -178,7 +195,7 @@ Baseline: e59b5f5c
 | `qc/checks/check_voice_source.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_voice_talkover.py` | - | modified | not run | 62b85bd7 |
 | `qc/checks/check_voice_view.py` | - | modified | not run | 62b85bd7 |
-| `qc/checks/check_ways_in.py` | - | modified | not run | 62b85bd7 |
+| `qc/checks/check_ways_in.py` | - | modified | not run | 13c4cfef |
 | `qc/data/app_lifecycle.js` | - | modified | not run | c9fc99d2 |
 | `qc/data/resource_policy.js` | - | modified | not run | 62b85bd7 |
 | `qc/data/tabbed_pages.json` | - | modified | not run | 62b85bd7 |
@@ -187,14 +204,16 @@ Baseline: e59b5f5c
 | `qc/data/usability_browser.js` | - | modified | not run | c9fc99d2 |
 | `qc/data/usability_dom.js` | - | modified | not run | c9fc99d2 |
 | `qc/data/voice_conversation.mjs` | - | modified | not run | c9fc99d2 |
+| `shared/web/MICE.css` | - | added | not run | 13c4cfef |
 | `shared/web/mice-lang.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-password.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/mice-ui.js` | - | modified | not run | 62b85bd7 |
-| `shared/web/mice.css` | Rename to MICE.css | modified | not run | 62b85bd7 |
+| `shared/web/mice.css` | Rename to MICE.css | modified | not run | 13c4cfef |
 | `shared/web/mice.js` | - | modified | not run | 62b85bd7 |
 | `shared/web/resources.js` | - | modified | not run | 62b85bd7 |
 | `tools/help_shots.py` | - | modified | not run | 62b85bd7 |
 | `tools/lang_scan/scan.js` | - | modified | not run | 62b85bd7 |
+| `tools/snapshot.py` | - | modified | not run | 13c4cfef |
 
 Baseline for this resume: a35fc133.
 
@@ -216,6 +235,8 @@ Baseline for this resume: a35fc133.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: Verified scoped QC (`check_design_system`, `check_css_tokens`, `check_systems` — 128 passed, 0 failed) for `shared/web/MICE.css` rename.
+- 2026-12-12: Added `MICE_*` PlatformIO envs (`MICE_nong`, `MICE_lift`, `MICE_cam`, `MICE_cam_s3`, `MICE_blank`, `MICE_dummy`, `MICE_gacha`, `MICE_module_firmware`, and `*_sim`) with `mice_*` `extends` aliases in `firmware/platformio.ini`.
 - 2026-12-12: Renamed `shared/web/mice.css` -> `shared/web/MICE.css`, added `shared/mice.css` -> `shared/MICE.css` restore alias in `tools/snapshot.py`, updated `main_python/main.py` (keeping `/mice.css` route), `firmware/tools/gen_tables.py`, and `qc/checks/`, and regenerated `firmware/generated/MiceCss.h` and `docs/systems/`.
 - 2026-12-12: inventoried active CSS readers and snapshot restore behavior; advisor recommended explicit old-path mapping, preserving archives unchanged.
 - 2026-12-12: inventory found the shared CSS source has one hub consumer, one firmware generator, and an external Photobooth URL dependency; selected a repo-file rename while keeping the URL.
