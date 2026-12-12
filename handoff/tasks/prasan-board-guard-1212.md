@@ -1,11 +1,11 @@
 # Use live board before Prasan delegation
 
-Owner: codex
+Owner:
 Conversation: 01a26ad1
-Lease-until: 2026-12-12 23:36 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 22:51 +0700
+Updated: 2026-12-12 22:55 +0700
 Branch: codex/prasan-board-guard-1212
 Last commit: -
 Plan: -
