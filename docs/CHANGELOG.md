@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Reused the existing 30 fps pose reference (`entaneer_first_center_candidate_30fps`) with `tools.rl_compare.run` (`servo_5mm`, 10 PPO rounds), `to_sequence`, `check_pass.py`, and `compare_reach.py` under `BENCH_LOCK`.
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
+- Prasan: 4-language UI (th/en/zh/ja) and reduced-motion CSS — `hub`
+  - *Problem:* Prasan web UI was Thai-only and had no reduced-motion transitions.
+  - *Method:* Added a 4-language selector (th/en/zh/ja) keeping chat messages in original text, and short CSS transitions with prefers-reduced-motion support.
+  - *Numbers:* test_lang_assets_and_reduced_motion_css 1/0 (0.586s), node --check web/lang.js exit 0.
+  - *By:* 2026-12-12 19:31 gemini - Prasan: 4-language UI (th/en/zh/ja) and reduced-motion CSS
 
 **Improved**
 
