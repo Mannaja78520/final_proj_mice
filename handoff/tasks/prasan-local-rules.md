@@ -2,11 +2,11 @@
 
 Owner: gemini
 Tier: normal
-Queue-reason: failover
+Queue-reason: wake
 Queue: auto
-Updated: 2026-12-12 10:38 +0700
-Conversation: auto-202612120338
-Lease-until: 2026-12-12 11:23 +0700
+Updated: 2026-12-12 10:42 +0700
+Conversation: auto-202612120342
+Lease-until: 2026-12-12 11:27 +0700
 Status: doing
 Branch: codex/prasan-local-rules-handoff
 Last commit: f8236f8f
