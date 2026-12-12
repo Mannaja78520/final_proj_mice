@@ -11,7 +11,7 @@ Branch: codex/prasan-repeat-1212
 Stop repeated confirmation prompts and redispatch of tasks awaiting a person. Phase 2b and 3 remain unanswered.
 
 ## Doing now
-Trace Prasan prompts and ai-watch handoff and dispatch using logs and existing checks.
+Fix blocked task handoffs and preserve a waiting reason across release; cover dispatch and handoff regressions. User approved phase 2b rename and phase 3 when machine is free; do not interfere with its live lease.
 
 ## File status
 Baseline: 60763c54
@@ -21,6 +21,8 @@ Baseline: 60763c54
 | `handoff/tasks/prasan-repeat-1212.md` | Record investigation | uncommitted | not run | uncommitted |
 
 ## Facts found
+- tools/handoff_lease.py release resets Status to doing; ai-watch brief.find_tasks selects blocked tasks from transcripts and brief.open_tasks excludes only done.
+- User wants waiting reasons including person versus work that can continue.
 - ai-watch events repeatedly dispatch mice-ids-1210 despite BLOCKED events.
 - The user has not answered phases 2b and 3.
 
