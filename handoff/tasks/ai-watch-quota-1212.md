@@ -6,14 +6,14 @@ Conversation: codex dispatch
 Lease-until: 2026-12-12 12:51 +0700
 Status: doing
 Branch: codex/ai-watch-quota-1212
-Last commit: aeb7061f
+Last commit: 46622dcf
 Plan: -
 
 ## Goal
 Fix AI Watch displaying stale Codex quota and treating old or quoted limit text as a fresh limit. Keep live watcher state and other agents' edits untouched.
 
 ## Doing now
-Checkpoint the six owned files. Verify in a clean worktree to exclude unrelated dirty files. Run scoped QC and one sabotage per regression family.
+Finish sabotage checks and run changed-file QC against the merged tree. PR #453 is in draft.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -22,9 +22,7 @@ Baseline: 60763c54
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | Rebuilt via `tools/changelog.py build` | modified | `changelog.py check` ok | aeb7061f |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-12-codex-quota-freshness.md` | Updated Problem/Method and added Gemini `By:` line | added | `changelog.py check` ok | aeb7061f |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `qc/checks/check_ai_failover.py` | Cross-session Codex quota freshness regression | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
 | `qc/checks/check_ai_watch.py` | Quoted tool output, forked-rollout replay, and superseded-hit regressions | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
 | `tools/limitwatch/quota.py` | Select newest `rate_limits` observation time across recent sessions; stop at latest per file | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
