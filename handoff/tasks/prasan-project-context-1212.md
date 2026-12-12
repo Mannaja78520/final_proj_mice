@@ -1,46 +1,38 @@
 # Connect Prasan coordinator to project tasks and context
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini:ai-watch
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-12 20:00 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-12 19:15 +0700
+Updated: 2026-12-12 19:32 +0700
 Branch: codex/prasan-project-context-1212
-Last commit: -
+Last commit: 1fa7854e
 Plan: -
 
 ## Goal
 User: Prasan showed no MICE project and seems unaware of ongoing and prior project work. Connect project, task context and safe handoffs; do not silently lose work.
 
 ## Doing now
-Complete project separation: infer legacy plan ownership only with reliable evidence and allow a person to move plans; implement verified status tags. User also requested Thai/English/Chinese/Japanese UI across all MICE and partner apps, shared Hub default with per-app overrides, and short responsive motion respecting reduced-motion. Keep this broad work tracked after this scoped PR.
+Done for this scoped PR: Prasan PR #9 merged (`8a4280be`); MICE `--changed` QC passed (`1831/0`, 80.8s). Pushing MICE Help/changelog/records PR with `auto-merge`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: b7343453; Prasan baseline 0a127e4
+Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/prasan-project-context-1212.md` | Task handoff | modified | not run after edit | uncommitted |
-| `docs/experiments/experiment-records.md` | Project isolation test evidence | modified | not run after edit | uncommitted |
-| `docs/changelog/entries/2026-12-12-prasan-project-conversations.md` | Change log | added | MICE QC 1831/0 | uncommitted |
-| `docs/CHANGELOG.md` | Built change log | modified | MICE QC 1831/0 | uncommitted |
-| `prasan:core/tasks.py` | Build bounded project/task context | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:core/cleanup.py` | Include linked worktrees in selected project chat history | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:core/providers.py` | Match chat paths against project worktrees | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:core/server.py` | Supply selected project context and prevent cross-project switching mid-run | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:core/orchestrator.py` | Associate plans with projects and preserve legacy plans | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:web/app.js` | Distinguish plans without a recorded project | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:config/tiers.json` | Configure context size | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:tests/test_app.py` | Verify project context and project separation | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `prasan:README.md` | Project separation and legacy plan Help in four languages | committed | tests 55/0; Edge desktop + phone | 47593e3 |
-| `main_python/web/help/parts/hub.html` | Prasan project Help source | modified | MICE QC 1831/0 | uncommitted |
-| `main_python/web/help.html` | Built Help | modified | MICE QC 1831/0 | uncommitted |
-| `shared/web/lang/help/th.json` | Thai Help | modified | MICE QC 1831/0 | uncommitted |
-| `shared/web/lang/help/zh.json` | Chinese Help | modified | MICE QC 1831/0 | uncommitted |
-| `shared/web/lang/help/ja.json` | Japanese Help | modified | MICE QC 1831/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | MICE QC 1831/0 | d03679f2 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-12-prasan-project-conversations.md` | Change log | added | MICE QC 1831/0 | d03679f2 |
+| `docs/experiments/experiment-records.md` | Project isolation test evidence | modified | not run after edit | d03679f2 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `main_python/web/help.html` | Built Help | modified | MICE QC 1831/0 | d03679f2 |
+| `main_python/web/help/parts/hub.html` | Prasan project Help source | modified | MICE QC 1831/0 | d03679f2 |
+| `shared/web/lang/help/ja.json` | Japanese Help | modified | MICE QC 1831/0 | d03679f2 |
+| `shared/web/lang/help/th.json` | Thai Help | modified | MICE QC 1831/0 | d03679f2 |
+| `shared/web/lang/help/zh.json` | Chinese Help | modified | MICE QC 1831/0 | d03679f2 |
 
 ## Facts found
 - User settings contained zero projects. Backed up settings with checksum; added active MICE root E:/final_proj/mice/mice_system and handoff/tasks/*.md; read_queue returned 94 and real UI displayed MICE. Original checkout and data preserved.
@@ -50,12 +42,11 @@ Baseline: b7343453; Prasan baseline 0a127e4
 
 ## Done
 - Restored project selection and verified it in the real UI; settings backup remains outside repo.
-- Prasan draft PR https://github.com/Mannaja78520/prasan/pull/9 contains project-scoped plans, linked-worktree chats, fresh coordinator task snapshot, switch guard, tests and Help. Unit 55/0; simulated Edge desktop/phone and sabotage 4/4. Real history metadata showed 166 worktree chats excluded by the old filter.
-- User decided a shared Hub language with per-app overrides; all relevant apps including partner apps need Thai/English/Chinese/Japanese UI, not only Help. Use short useful animation, reduced-motion support and no speed loss; Photobooth stays untouched while in use. User approved unassigned legacy plans, evidence-based ownership, user-controlled moves, and resolved only with task-specific proof.
+- Prasan PR https://github.com/Mannaja78520/prasan/pull/9 merged (`8a4280be`, commits `38ba2dc`, `1e472f3`, `8787926`): project-scoped plans, linked-worktree chats (with Windows `os.path.samefile` + path resolution), evidence-based legacy grouping, idle plan move, verified status tags requiring task-specific proof (never trusting AI output), 4-language UI (`th`/`en`/`zh`/`ja`), and short CSS transitions honoring `prefers-reduced-motion`. Verified: unittest 61/0 local + GitHub Actions Windows green, headless Edge desktop-light + phone-dark-reduced-motion 0 errors, sabotage 3/3 (plus prior 4/4).
+- MICE 4-language Help, changelog, and experiment records updated and verified with `python qc/run_qc.py --changed --quiet` (`1831 passed, 0 failed in 80.8s`).
 
 ## Next
-1. Add evidence-based legacy plan grouping and a user-controlled move; add proven statuses without treating AI claims as completion. Finish four-language UI, not just Help, and safe motion. Draft PR #9 is not ready.
-2. Follow up interrupted-plan recovery without duplicating active agents; reconcile old checkout and guards in checkout-guard-1212.
+1. Separate follow-up: interrupted-plan recovery without duplicating active agents; broader 4-language UI + shared Hub default with per-app overrides across remaining MICE/partner apps (Photobooth untouched while in use); reconcile old checkout and guards in checkout-guard-1212.
 
 ## Blocked
 - Nothing for isolated implementation. Existing project and app changes must not be overwritten.
