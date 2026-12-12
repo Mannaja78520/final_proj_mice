@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Keep Prasan conversations and plans with their project — `coordination`
+  - *Problem:* Project conversations and coordinator plans could be missing or mixed.
+  - *Method:* Scope conversations and plans to the selected project and carry task context to new coordinators.
+  - *By:* 2026-12-12 18:56 codex - Keep Prasan conversations and plans with their project
 - Rename tools/install_mice.py to tools/install_MICE.py — `installer`
   - *Problem:* `tools/install_mice.py` still used lowercase `mice` after the Phase 2b uppercase `MICE` rename.
   - *Method:* Renamed `tools/install_mice.py` to `tools/install_MICE.py` via case-safe `git mv` and updated installer scripts, docs, systems registry, and installer/uninstall QC checks.

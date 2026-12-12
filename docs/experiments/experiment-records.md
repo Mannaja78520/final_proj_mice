@@ -3463,3 +3463,7 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 ### 2026-12-12: Board merged-PR history accounting
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
+
+### 2026-12-12: Prasan project isolation and worktree chats
+
+Setup: Windows PC; isolated Prasan worktree, temporary settings and fake AI providers; Python 3.12 and headless Edge. `python -m unittest discover -s tests`: 55 passed, 0 failed in 25.211 s. Four deliberately broken variants in independent temporary copies were caught: linked-worktree filtering, project isolation, fresh project context and active-project switching (4/4). Headless Edge at 1280x800 and 390x844 showed only the selected project plans, retained unassigned legacy plans, and produced 0 page errors. Read-only inspection of existing MICE chat metadata found 176 linked roots and 166 chats outside the main checkout (Claude 17, Codex 26, Gemini 123); content was not modified. Verdict: simulated project isolation verified; real AI handoff and multilingual UI not yet verified.
