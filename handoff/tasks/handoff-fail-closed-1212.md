@@ -1,11 +1,11 @@
 # Refuse stale or ambiguous task lease decisions
 
-Owner: codex
+Owner:
 Conversation: 01a26ad1
-Lease-until: 2026-12-13 00:04 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 23:19 +0700
+Updated: 2026-12-12 23:22 +0700
 Branch: codex/handoff-fail-closed-1212
 Last commit: -
 Plan: -
