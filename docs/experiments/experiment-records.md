@@ -3423,3 +3423,10 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
 
 
+
+
+### 2026-12-12: Prasan local rule payload
+- Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
+- Python unittest: 41 passed, 0 failed in 22.973 s.
+- Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
+- Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.

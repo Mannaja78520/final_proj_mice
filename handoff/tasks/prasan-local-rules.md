@@ -13,9 +13,10 @@ Plan: -
 User: ensure local AI receives selected and project rules; use fake Ollama to verify actual payload.
 
 ## Doing now
-Trace selected and project rules; edit only Prasan branch codex/prasan-local-rules core/chat.py and tests/test_app.py after checkpoint.
+Checkpoint: Prasan branch codex/prasan-local-rules commit 87e6862 pushed; review project rule scope and safe merge, then open PR.
 
 ## File status
+Prasan branch files: README.md, config/localai.json, core/chat.py, core/rules.py, tests/test_app.py committed as 87e6862; tests above, browser not run.
 Baseline: origin/main 60763c54. Prasan baseline 04ad694.
 
 | File | Change | State | Verification | Commit |
@@ -27,10 +28,11 @@ Baseline: origin/main 60763c54. Prasan baseline 04ad694.
 - Prasan main checkout contains uncommitted work: do not edit.
 
 ## Done
+- Prasan commit 87e6862 pushed. Fake Ollama 41 tests passed in 22.973s; mutation dropping system block caught, restored focused test passed 1/1 in 1.648s. No real model quality benchmark.
 - Created isolated Prasan and MICE worktrees from origin/main.
 
 ## Next
-1. Verify rule semantics and implement fake-payload tests and fix.
+1. Review Prasan commit 87e6862, create PR, run any required checks; integrate real project rule hierarchy as needed.
 
 ## Blocked
 - Nothing.
