@@ -3,13 +3,13 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
 Tier: normal
-Queue-reason: failover
+Queue-reason: resend
 Queue: auto
-Conversation: c5867b7b-dc38-4794-97a6-3686ff0e2bcc
-Lease-until: 2026-12-12 20:54 +0700
+Conversation: auto-202612121310
+Lease-until: 2026-12-12 20:55 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 20:09 +0700
+Updated: 2026-12-12 20:10 +0700
 Branch: gemini/voice-local-slots-1212
 Last commit: -
 Plan: -
