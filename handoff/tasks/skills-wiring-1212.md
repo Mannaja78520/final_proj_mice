@@ -12,32 +12,38 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Wire newly installed web/UI/motion/browser/video skill packs (`config/skills_packs.json`) into MICE and Prasan rules, and install + test `agent-browser` and `hyperframes` CLIs.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Run `qc/run_qc.py --changed --quiet`, push branch, open MICE PR with `auto-merge`, and release lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 1ba7969c; Prasan baseline 0a127e4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `config/skills_packs.json` | Portable manifest of installed skill packs and CLIs | added | pending QC | uncommitted |
+| `docs/systems.json` | Register config/skills_packs.json under agents | modified | systems.py build ok | uncommitted |
+| `docs/systems/agents.md` | Rebuilt system header | modified | systems.py build ok | uncommitted |
+| `docs/ai_rules/architecture_and_ui.md` | Wire full web/motion/browser/video skills and skills_packs.json | modified | build_ai_rules.py ok | uncommitted |
+| `docs/ai_rules/workflow_plan_qc.md` | List external skill packs and config/skills_packs.json | modified | build_ai_rules.py ok | uncommitted |
+| `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Rebuilt AI rule files | modified | build_ai_rules.py ok | uncommitted |
+| `docs/changelog/entries/2026-12-12-skills-wiring.md` | Change log entry | added | pending QC | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending QC | uncommitted |
+| `handoff/tasks/skills-wiring-1212.md` | Grill decisions and task handoff | modified | pending QC | uncommitted |
+| `prasan:config/orchestrator.md` | Direct Prasan sub-agents to use web/motion skills and skills_packs.json | committed | Prasan PR #12 | 2db876c |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Grill decisions (user 2026-12-12): (1) store skill names + install links in `config/skills_packs.json` instead of copying all skill folders; (2) enforce full web/motion set (`impeccable`, `frontend-design`, `animation-performance`, `fix-layout-shift`, `review-animations`, `agent-browser`/Playwright) while keeping `themes.css`, 4 languages + Help, Chrome 93+; (3) install and test both `agent-browser` and `hyperframes` CLIs; (4) apply to `mice_system` + `prasan` first, then partner apps when editing them.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Installed `agent-browser 0.45.0` globally (`agent-browser skills list` ok, live `open`/`get text`/`close` on `data:text/html` ok).
+- Verified `hyperframes v0.10.38` (`hyperframes doctor` required checks passed).
+- Opened Prasan PR https://github.com/Mannaja78520/prasan/pull/12 (`2db876c`).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open MICE PR with `auto-merge`, and release lease.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

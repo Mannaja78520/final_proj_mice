@@ -1,0 +1,34 @@
+{
+  "note": "External and project skill packs + CLIs for MICE and Prasan. On a new PC, read this registry and install missing packs/CLIs before web/UI/video work.",
+  "local_roots": [
+    "~/.codex/skills",
+    ".agents/skills"
+  ],
+  "clis": {
+    "agent-browser": {
+      "install": "npm i -g agent-browser && agent-browser install",
+      "verify": "agent-browser --version && agent-browser skills list",
+      "use": "Live browser automation, screenshots, and web UI checks"
+    },
+    "hyperframes": {
+      "install": "npx hyperframes --version",
+      "verify": "npx hyperframes doctor",
+      "use": "HTML-to-video compositions and rendering"
+    }
+  },
+  "packs": [
+    {"name": "impeccable", "area": "ui-review", "purpose": "UI craft, polish, and UX/accessibility review"},
+    {"name": "frontend-design", "area": "ui-design", "purpose": "Compose distinctive, clean web surfaces (in .agents/skills/)"},
+    {"name": "webapp-design", "area": "ui-design", "purpose": "Web app layout and interaction structure (in .agents/skills/)"},
+    {"name": "taste-skill", "area": "ui-design", "purpose": "Anti-slop layout discipline and clear copy hierarchy"},
+    {"name": "codebase-design", "area": "ui-system", "purpose": "Align UI changes with existing design tokens and components"},
+    {"name": "animation-performance", "area": "motion", "purpose": "Composite-only motion within frame budget and prefers-reduced-motion"},
+    {"name": "fix-layout-shift", "area": "motion", "purpose": "Detect and eliminate layout shifts (CLS) across widths"},
+    {"name": "review-animations", "area": "motion", "purpose": "Audit easing, duration, interruptibility, and restraint"},
+    {"name": "animate", "area": "motion", "purpose": "Purposeful micro-interactions and transitions"},
+    {"name": "improve-animations", "area": "motion", "purpose": "Targeted polish on existing UI transitions"},
+    {"name": "agent-browser", "area": "browser", "purpose": "CLI browser driving, dogfooding, and screenshots"},
+    {"name": "hyperframes", "area": "video", "purpose": "HTML-to-video composition and rendering"},
+    {"name": "grill-me", "area": "planning", "purpose": "Structured requirements interview before implementation"}
+  ]
+}
