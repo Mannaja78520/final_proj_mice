@@ -1,9 +1,9 @@
 # Voice: cross-app local AI slot and memory queue
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: gemini
+Conversation: a0f1cf66-3727-4544-ac3d-a5a4ab7eed83
+Lease-until: 2026-12-12 20:08 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-12 19:38 +0700
