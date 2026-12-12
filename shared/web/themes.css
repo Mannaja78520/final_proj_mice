@@ -140,3 +140,20 @@
   --err-soft:color-mix(in srgb,var(--err) 12%,var(--bg));
   --code-bg:color-mix(in srgb,var(--card) 70%,var(--bg));
 }
+
+/* Guest palettes are scoped to the visitor launcher and app wrapper. */
+[data-guest-theme="night"] :is(.guest-page, body.visitor) {
+  --bg: #101426; --card: #191f34; --line: #344565;
+  --txt: #edf5fc; --mut: #b3c5dd; --acc: #62e4d4; --on-acc: #092724;
+  color-scheme: dark;
+}
+[data-guest-theme="christmas"] :is(.guest-page, body.visitor) {
+  --bg: #101f1b; --card: #142c25; --line: #557261;
+  --txt: #fff8e6; --mut: #d1e5d7; --acc: #f9d486; --on-acc: #31200a;
+  color-scheme: dark;
+}
+[data-guest-theme="light"] :is(.guest-page, body.visitor) {
+  --bg: #f6f7fb; --card: #ffffff; --line: #ccd2df;
+  --txt: #17233a; --mut: #45536c; --acc: #254d94; --on-acc: #ffffff;
+  color-scheme: light;
+}

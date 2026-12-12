@@ -35,6 +35,16 @@ def _ts(value, fallback):
         return fallback
 
 
+def _uuid7_ts(value):
+    s = str(value or "").replace("-", "")
+    if len(s) != 32 or s[12] != "7":
+        return None
+    try:
+        return dt.datetime.fromtimestamp(int(s[:12], 16) / 1000.0, tz=dt.timezone.utc)
+    except (ValueError, OSError):
+        return None
+
+
 def _text_of(content):
     if isinstance(content, str):
         return content
@@ -78,19 +88,27 @@ class Source:
             end = data.rfind(b"\n") + 1  # leave a half-written line for next time
             offsets[path] = start + end
             pos = start
+            hits = []
             for raw in data[:end].splitlines(keepends=True):
                 pos += len(raw)
                 line = raw.decode("utf-8", "replace")
                 self.note_meta(path, line, meta)
+                if hits and self.continued(line):
+                    hits.clear()
                 if self.prefilter and not any(p in line for p in self.prefilter):
                     continue
                 hit = self.parse(path, line, meta.get(path, {}), st)
                 if hit and self.matcher.is_limit(self.provider, hit.text):
                     hit.size_after = pos
-                    yield hit
+                    hits.append(hit)
+            for hit in hits:
+                yield hit
 
     def note_meta(self, path, line, meta):
         pass
+
+    def continued(self, line):
+        return False
 
     def parse(self, path, line, meta, st):
         raise NotImplementedError
@@ -114,11 +132,27 @@ class CodexRollout(Source):
     def note_meta(self, path, line, meta):
         if path not in meta and '"session_meta"' in line[:200]:
             try:
-                p = json.loads(line).get("payload", {})
-                meta[path] = {"session": p.get("session_id") or p.get("id", ""),
-                              "cwd": p.get("cwd", "")}
+                row = json.loads(line)
+                p = row.get("payload", {})
+                info = {"session": p.get("session_id") or p.get("id", ""),
+                        "cwd": p.get("cwd", "")}
+                if p.get("forked_from_id") and p.get("id") != p.get("forked_from_id"):
+                    ts = _ts(row.get("timestamp"), None)
+                    if ts is not None:
+                        info["fork_ts"] = ts.astimezone(dt.timezone.utc).isoformat()
+                meta[path] = info
             except ValueError:
                 pass
+
+    def continued(self, line):
+        if '"task_started"' not in line:
+            return False
+        try:
+            row = json.loads(line)
+        except ValueError:
+            return False
+        p = row.get("payload") or {}
+        return row.get("type") == "event_msg" and p.get("type") == "task_started"
 
     def parse(self, path, line, meta, st):
         try:
@@ -126,6 +160,8 @@ class CodexRollout(Source):
         except ValueError:
             return None
         p = row.get("payload") or {}
+        if row.get("type") != "event_msg" or p.get("type") not in ("error", "task_complete"):
+            return None
         err = p.get("error") if isinstance(p.get("error"), dict) else {}
         text = " ".join(str(x) for x in (err.get("message"), err.get("codex_error_info"),
                                           p.get("message") if p.get("type") == "error" else None) if x)
@@ -136,6 +172,10 @@ class CodexRollout(Source):
             with open(path, encoding="utf-8", errors="replace") as f:
                 self.note_meta(path, f.readline(), local)
             meta = local.get(path, {})
+        fork_ts = _ts(meta.get("fork_ts"), None) if meta.get("fork_ts") else None
+        turn_ts = _uuid7_ts(p.get("turn_id"))
+        if fork_ts and turn_ts and turn_ts < fork_ts - dt.timedelta(seconds=5):
+            return None
         m = re.search(r"([0-9a-f]{8}-[0-9a-f-]{27})\.jsonl$", path)
         sid = meta.get("session") or (m.group(1) if m else path)
         now = dt.datetime.now(dt.timezone.utc)

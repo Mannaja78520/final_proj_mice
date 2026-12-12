@@ -15,10 +15,12 @@ main (parent_rules below) at every task start, push, pull, install and new Gemin
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
                  a push in a friend's repo asks the person
+                 (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
 Only commands and chats about MICE are judged; on an error in here Gemini just goes on. The script is copied next to
 hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ensure.py installs it.
 """
+import ctypes
 import json
 import os
 import re
@@ -27,6 +29,7 @@ import sys
 from pathlib import Path
 
 NAME = "mice-rules"
+FULL_JOB = "Local\\ai-full-access"
 COPY = "mice_gemini_guard.py"
 FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run)?)([/ ]|$)", re.I)   # a folder, not a branch name
 OURS = re.compile(r"final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
@@ -71,8 +74,30 @@ def _name(word):
     return re.sub(r"\.(exe|cmd|bat)$", "", word.replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
-def judge(command, depth=0):
-    """None, or (decision, reason) for one shell line."""
+def full_access():
+    """True inside a Full access turn of the desk app: it runs that turn in a named Windows job, which every process the
+    turn starts is in too. The user ordered (2026-12-11) that this guard stands aside there, and only there. A variable
+    or a file cannot pass for it; a program that sets out to make the same job can."""
+    if os.name != "nt":
+        return False
+    k = ctypes.WinDLL("kernel32")
+    k.OpenJobObjectW.restype = k.GetCurrentProcess.restype = ctypes.c_void_p
+    k.OpenJobObjectW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+    k.IsProcessInJob.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    job = k.OpenJobObjectW(4, False, FULL_JOB)
+    if not job:
+        return False
+    inside = ctypes.c_int()
+    ok = k.IsProcessInJob(k.GetCurrentProcess(), job, ctypes.byref(inside))
+    k.CloseHandle(job)
+    return bool(ok and inside.value)
+
+
+def judge(command, depth=0, full=False):
+    """None, or (decision, reason) for one shell line.
+
+    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay."""
     folder = ""
     for cmd in words(command):
         name, rest = _name(cmd[0]), cmd[1:]
@@ -80,7 +105,7 @@ def judge(command, depth=0):
             folder = rest[-1]
         if name in SHELLS and depth < 3:
             for w in rest:
-                got = judge(w, depth + 1) if " " in w else None
+                got = judge(w, depth + 1, full) if " " in w else None
                 if got:
                     return got
         if any(w.endswith("run_qc.py") for w in cmd) and "--no-lock" in cmd:
@@ -88,28 +113,28 @@ def judge(command, depth=0):
                             "(python qc/run_qc.py --changed --quiet).")
         if any(w.endswith("git_guard.py") or w.endswith("gemini_guard.py") for w in cmd) and "remove" in cmd:
             return "deny", "The guards stay on; only the user takes them off."
-        if name == "gh" and rest[:2] == ["pr", "merge"]:
+        if not full and name == "gh" and rest[:2] == ["pr", "merge"]:
             return "deny", "Do not merge by hand. Add the label auto-merge: GitHub merges when the full QC is green."
         if name != "git":
             continue
         where, i = folder, 0
         while i < len(rest) and rest[i].startswith("-"):
             if rest[i] in GIT_VALUE and i + 1 < len(rest):
-                if "hookspath" in rest[i + 1].lower():
+                if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
                 where += " " + rest[i + 1]
                 i += 1
             i += 1
         sub, args = (rest[i] if i < len(rest) else ""), rest[i + 1:]
-        if sub == "config" and any("hookspath" in a.lower() for a in args):
+        if not full and sub == "config" and any("hookspath" in a.lower() for a in args):
             return "deny", "The git hooks stay on."
-        if sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
+        if not full and sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
             return "deny", "--no-verify skips the rules. Fix what the hook says instead."
         if sub == "push":
             if FRIENDS.search(where.replace("\\", "/")):
                 return "force_ask", "This pushes to a friend's repo. Only with the user's yes."
             targets = [a.lstrip("+").split(":")[-1] for a in args if not a.startswith("-")][1:]
-            if any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
+            if not full and any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
                 return "deny", ("Never push to main. git push -u origin HEAD:refs/heads/gemini/<topic>, then gh pr create, "
                                 "then gh pr edit --add-label auto-merge.")
     return None
@@ -143,7 +168,7 @@ def answer(event, data, root):
     if not about_mice(data):
         return {}
     if event == "PreToolUse":
-        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""))
+        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""), full=full_access())
         return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
     if event == "SessionStart":
         write_parent(root)
@@ -206,20 +231,37 @@ def main_rules(root):
     return (data or b"").decode("utf-8", "replace").replace("\r\n", "\n")
 
 
+def claude_pointer(root):
+    """Claude gets the hard rules plus the repo's CLAUDE.md. Importing that path means a file read inside the repo
+    does not load the same rules a second time (AGENTS.md here was a second copy, about 19 KB per request)."""
+    hard = (RULES % {"root": root.as_posix()}).replace("read %s/AI_RULES.md and" % root.as_posix(), "read the rules below and")
+    return HEAD + "\n" + hard + "\n\n@%s/CLAUDE.md\n" % root.name
+
+
 def parent_rules(root):
     """{file name: text} for the folder ABOVE the repo, which every AI opens. AGENTS.md carries the whole rule
-    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice) and CLAUDE.md
-    imports it."""
+    set: Codex and Gemini both load it. GEMINI.md only points at it (Gemini would pay for the text twice); CLAUDE.md
+    imports the repo's own CLAUDE.md instead."""
     root = Path(root)
     return {"AGENTS.md": HEAD + "\n" + RULES % {"root": root.as_posix()} + "\n\n" + main_rules(root),
             "GEMINI.md": HEAD + "\nAll rules, for every AI, are in AGENTS.md in this folder. They are one set, kept equal to AI_RULES.md in the repo.\n",
-            "CLAUDE.md": HEAD + "\n@AGENTS.md\n"}
+            "CLAUDE.md": claude_pointer(root)}
+
+
+def main_checkout(root):
+    """A linked worktree (.git is a file) answers with the checkout it came from: a task folder is temporary."""
+    if not (Path(root) / ".git").is_file():
+        return Path(root)
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    common = Path(r.stdout.decode("utf-8", "replace").strip())
+    return common.parent if r.returncode == 0 and common.name == ".git" else Path(root)
 
 
 def write_parent(root, create=False):
     """Only replaces files that are ours (they start with HEAD's first line); the old ones are kept once.
     create: also write missing ones (the installer, whose root folder is ours)."""
-    root = Path(root)
+    root = main_checkout(root)
     changed = []
     for name, text in parent_rules(root).items():
         f = root.parent / name

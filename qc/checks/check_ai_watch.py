@@ -187,6 +187,26 @@ def _on_off(t, ai_watch):
 def run(t):
     from limitwatch.watcher import Watcher
     from limitwatch.reset_time import ResetClock
+    from limitwatch import brief
+    import handoff_lease as lease
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        ready, blocked, waiting = [tasks / (x + ".md") for x in ("ready", "blocked", "waiting")]
+        ready.write_text("Owner: claude\nStatus: doing\n", encoding="utf-8")
+        blocked.write_text("Owner: claude\nStatus: blocked\n", encoding="utf-8")
+        waiting.write_text("Owner: claude\nStatus: doing\nWaiting-for: person\n", encoding="utf-8")
+        transcript = root / "session.log"
+        transcript.write_text("handoff/tasks/ready.md handoff/tasks/blocked.md handoff/tasks/waiting.md", encoding="utf-8")
+        picked = brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24)
+        t.eq([Path(p).name for p in picked], ["ready.md"], "handoff excludes tasks waiting for a person")
+        transcript.write_text("handoff/tasks/blocked.md", encoding="utf-8")
+        t.eq(brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24), [],
+             "an explicitly blocked task does not fall back to unrelated work")
+        released = lease.release(blocked.read_text(encoding="utf-8"), dt.datetime.now().astimezone())
+        t.eq(lease.fields(released).get("Status"), "blocked", "release preserves a blocked task")
 
     real = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     clk = ResetClock(dict(real, default_timezone="+07:00"))
@@ -232,6 +252,35 @@ def run(t):
         roll.parent.mkdir(parents=True)
         _line(roll, {"timestamp": "2026-10-28T20:18:51Z", "type": "session_meta",
                      "payload": {"session_id": sess, "cwd": str(tmp)}})
+        _line(roll, {"timestamp": "2026-10-28T20:22:51Z", "type": "response_item", "payload": {
+            "type": "custom_tool_call_output", "error": {"message": "hit your usage limit. try again at 3:26 AM."}}})
+        w.tick()
+        t.ok(not [j for j in w.state["jobs"] if j["provider"] == "codex"],
+             "quoted tool output cannot become a Codex limit", str(w.state["jobs"]))
+
+        # forked rollout replaying an old parent turn + already-continued rollout -> ignored
+        fork_sess = "01a1842a-0000-7000-8000-0000000000f1"
+        fork_roll = roll.with_name("rollout-2026-10-29T03-22-51-%s.jsonl" % fork_sess)
+        old_turn = "%012x-7000-8000-000000000001" % int(dt.datetime(2026, 10, 28, 19, 50, tzinfo=dt.timezone.utc).timestamp() * 1000)
+        old_turn = "%s-%s-%s-%s-%s" % (old_turn[:8], old_turn[8:12], old_turn[13:17], old_turn[18:22], old_turn[23:])
+        _line(fork_roll, {"timestamp": "2026-10-28T20:22:50Z", "type": "session_meta",
+                          "payload": {"id": fork_sess, "session_id": sess, "forked_from_id": sess, "cwd": str(tmp)}})
+        _line(fork_roll, {"timestamp": "2026-10-28T20:22:50.100Z", "type": "event_msg", "payload": {
+            "type": "task_complete", "turn_id": old_turn,
+            "error": {"message": "You’ve hit your usage limit. try again at 3:12 AM.",
+                      "codex_error_info": "usage_limit_exceeded"}}})
+        cont_sess = "01a1842a-0000-7000-8000-0000000000c1"
+        cont_roll = roll.with_name("rollout-2026-10-29T03-22-52-%s.jsonl" % cont_sess)
+        _line(cont_roll, {"timestamp": "2026-10-28T20:18:51Z", "type": "session_meta",
+                          "payload": {"session_id": cont_sess, "cwd": str(tmp)}})
+        _line(cont_roll, {"timestamp": "2026-10-28T20:20:00Z", "type": "event_msg", "payload": {
+            "type": "task_complete", "error": {"message": "hit your usage limit. try again at 3:12 AM.",
+                                               "codex_error_info": "usage_limit_exceeded"}}})
+        _line(cont_roll, {"timestamp": "2026-10-28T20:22:00Z", "type": "event_msg", "payload": {"type": "task_started"}})
+        w.tick()
+        t.ok(not [j for j in w.state["jobs"] if j["provider"] == "codex"] and "codex" not in w.state["limited"],
+             "replayed forked-turn and superseded Codex limits are ignored",
+             str((w.state["jobs"], w.state["limited"])))
         _line(roll, {"timestamp": "2026-10-28T20:22:51.109Z", "type": "event_msg", "payload": {
             "type": "task_complete", "error": {"message": "You’ve hit your usage limit. Upgrade to Pro "
                                                "or try again at 3:26 AM.",

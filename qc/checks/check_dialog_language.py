@@ -17,7 +17,7 @@ DRIVER = """
 function ready(f){ return qcWaitFor(function(){ try { var d = f.contentDocument; return d.readyState === "complete" && f.contentWindow.MICELang && d.body && d.body.innerText.length > 20; } catch (e) { return false; } }, 25000); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function one(lang){
-  localStorage.setItem("mice.lang", lang);
+  localStorage.setItem("MICE.lang", lang);
   var f = document.createElement("iframe");
   f.style.cssText = "width:800px;height:600px";
   document.body.appendChild(f);
@@ -32,7 +32,7 @@ async function one(lang){
 }
 async function run(){
   await one("zh"); await one("th");
-  localStorage.setItem("mice.lang", "en");
+  localStorage.setItem("MICE.lang", "en");
   qcMark("done");
 }
 window.addEventListener("load", function(){ run(); });

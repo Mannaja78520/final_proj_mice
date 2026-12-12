@@ -8,6 +8,7 @@ Antigravity hooks. Asserted:
    as are quoted, nested-shell and --no-verify forms, switching git hooks off, --no-lock and gh pr merge;
  * ordinary commands, branch pushes and a commit message that only TALKS about main go through;
  * a push in a friend's repo asks the person;
+ * in a Full access turn of the desk app the merge, main and hook rules are off, the others stay (user 2026-12-11);
  * the rules arrive at the session start, a turn that changed files must end with the checklist, once;
  * the whole thing as the program Antigravity starts: JSON in, JSON out, and nothing at all when it has no opinion or cannot read its input;
  * the files above the repo are written on a new PC and refreshed on an old one, from one source, and never over
@@ -42,6 +43,29 @@ ALLOW = [
 FRIENDS = [r"cd e:\final_proj\mice\Face_Regonize; git push origin main", "git -C E:/final_proj/mice/Photobooth push origin main"]
 
 
+def _in_full_job(job_name, argv, cwd=None, data=b""):
+    """Run argv the way the desk app runs a Full access turn: a child waits, is put in the named job, then starts it."""
+    import ctypes
+    k = ctypes.WinDLL("kernel32")
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    k.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    k.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    wait = ("import subprocess,sys; d=sys.stdin.buffer.read(); "
+            "r=subprocess.run(sys.argv[1:], input=d, capture_output=True); "
+            "sys.stdout.buffer.write(r.stdout); sys.stderr.buffer.write(r.stderr); sys.exit(r.returncode)")
+    job = k.CreateJobObjectW(None, job_name)
+    try:
+        child = subprocess.Popen([sys.executable, "-c", wait, *argv], cwd=cwd, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if not k.AssignProcessToJobObject(job, int(child._handle)):
+            raise AssertionError("could not put the child in the job")
+        out, err = child.communicate(data, timeout=60)
+        return child.returncode, out, err.decode("utf-8", "replace")
+    finally:
+        k.CloseHandle(job)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import gemini_guard as G
@@ -52,6 +76,11 @@ def run(t):
         t.eq(G.judge(c), None, "goes through: " + (c[:60] or "an empty command"))
     for c in FRIENDS:
         t.eq((G.judge(c) or [""])[0], "force_ask", "a friend's repo asks the person: " + c[:50])
+        t.eq((G.judge(c, full=True) or [""])[0], "force_ask", "also in a Full access turn: " + c[:50])
+    for c in DENY:
+        kept = "--no-lock" in c or "remove" in c.split()[-1]
+        t.eq((G.judge(c, full=True) or [None])[0], "deny" if kept else None,
+             ("still denied in Full: " if kept else "open in Full: ") + c[:50])
 
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp) / "config with space"
@@ -77,6 +106,12 @@ def run(t):
             return json.loads(r.stdout) if r.stdout.strip() else None
         t.eq(call("PreToolUse", "git push origin HEAD:main").get("decision"), "deny", "the installed copy denies it as a program")
         t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="C:\\MICE").get("decision"), "deny", "and in C:\\MICE on the other PCs")
+        if sys.platform == "win32":
+            data = json.dumps({"cwd": "e:\\final_proj\\mice", "workspacePaths": [],
+                               "toolCall": {"args": {"CommandLine": "gh pr merge 12"}}}).encode()
+            argv = [sys.executable, str(home / G.COPY), "hook", "PreToolUse", "R:/repo"]
+            code, out, err = _in_full_job(G.FULL_JOB, argv, data=data)
+            t.ok(code == 0 and not out.strip(), "the installed copy stands aside inside a Full access turn", out or err)
         t.eq(call("PreToolUse", "git status"), None, "and prints NOTHING about git status: {} made Gemini refuse every command (2026-12-04)")
         t.eq(call("PreToolUse", "git push origin main", cwd="D:\\other"), None, "another project is left alone")
         t.eq(call("PreToolUse", raw="not json"), None, "input it cannot read does not stop Gemini")
@@ -103,8 +138,10 @@ def run(t):
         (repo.parent / "CLAUDE.md").write_text("# somebody else's")
         t.eq(sorted(G.write_parent(repo, create=True)), ["AGENTS.md", "GEMINI.md"], "an old pointer is replaced, somebody else's file is not")
         t.contains((repo / ".local" / "backup" / "parent_rules" / "GEMINI.md").read_text(), "old", "the old text is kept")
-        t.ok("AGENTS.md" in (repo.parent / "GEMINI.md").read_text() and G.parent_rules(repo)["CLAUDE.md"].endswith("\n@AGENTS.md\n"),
-             "GEMINI.md and CLAUDE.md bring in the one AGENTS.md")
+        t.ok("AGENTS.md" in (repo.parent / "GEMINI.md").read_text(), "GEMINI.md points at the one AGENTS.md")
+        claude = G.parent_rules(repo)["CLAUDE.md"]
+        t.ok(claude.endswith("\n@MICE_system/CLAUDE.md\n") and "Never push to main" in claude and "AGENTS.md" not in claude,
+             "CLAUDE.md imports the repo's CLAUDE.md, so Claude reads one copy of the rules", claude[-200:])
         agents = (repo.parent / "AGENTS.md").read_text()
         t.ok(repo.as_posix() + "/AI_RULES.md" in agents and "Never push to main" in agents and agents.endswith("- one rule"),
              "AGENTS.md (Codex and Gemini load it) holds the hard rules, the real path and all of AI_RULES.md", agents[:300])
@@ -115,6 +152,11 @@ def run(t):
         git("init", "-q"), git("add", "AI_RULES.md"), git("commit", "-qm", "x"), git("update-ref", "refs/remotes/origin/main", "HEAD")
         (repo / "AI_RULES.md").write_text("# an unmerged branch")
         t.eq(G.write_parent(repo), [], "the copy follows main, not the branch the folder happens to be on")
+        side = Path(tmp) / "wt_task"
+        git("worktree", "add", "-q", "-b", "task", str(side))
+        G.write_parent(side)
+        agents = (repo.parent / "AGENTS.md").read_text()
+        t.ok(repo.name + "/AI_RULES.md" in agents and "wt_task" not in agents, "a task worktree never becomes the repo path", agents[:300])
     size = len((F.CODE / "AI_RULES.md").read_bytes())
     t.ok(size < 23000, "AI_RULES.md stays under Antigravity's 24,000 bytes for one rules file", size)
 

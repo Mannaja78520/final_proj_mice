@@ -15,6 +15,7 @@ public:
     static constexpr const char* ROLE_USER = "user";
 
     void begin();
+    void factoryReset();   // admin and super_admin back on the shipped password; added accounts stay
     bool verify(const String& user, const String& pass);
     bool add(const String& user, const String& pass, const String& role = "user"); // false if exists / invalid
     bool remove(const String& user);                     // false if last / not found / last super_admin

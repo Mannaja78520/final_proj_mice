@@ -5,6 +5,7 @@ sources named in config/ai_agents.json (`usage` per agent):
 - agy_usage: `agy usage --output-format json` (Gemini + Antigravity 3p pool)
 - codex_rollout: newest non-null `rate_limits` record in ~/.codex/sessions/**/*.jsonl
 - statusline_json: optional official Claude Code statusline JSON (unknown if absent)
+- claude_usage: `claude -p /usage`, answered by Claude Code itself: no model call, no cost
 
 Never reads, prints, or stores tokens, cookies, or credential files. Never calls
 any private web API.
@@ -13,8 +14,11 @@ import datetime as dt
 import glob as globmod
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
+
+from .pinger import _resolve_exe
 
 UTC = dt.timezone.utc
 
@@ -66,6 +70,28 @@ def _window_label(raw):
     if text in ("weekly", "week", "seven_day", "secondary") or "weekly" in text:
         return "week"
     return text or "quota"
+
+
+CLAUDE_LINE = re.compile(r"Current (session|week \(all models\)):\s*([\d.]+)% used"
+                         r"(?:\s*\S\s*resets ([A-Z][a-z]{2} \d{1,2})?,?\s*([\d:]+\s*[ap]m))?")
+
+
+def _claude_reset(day, clock, now):
+    """"Dec 11" + "3:40pm" in this PC's time zone; a time without a day is the next one."""
+    if not clock:
+        return None
+    local = now.astimezone()
+    clock = clock.replace(" ", "")
+    try:
+        t = dt.datetime.strptime(clock, "%I:%M%p" if ":" in clock else "%I%p")
+        at = local.replace(hour=t.hour, minute=t.minute, second=0, microsecond=0)
+        if day:
+            d = dt.datetime.strptime("%d %s" % (local.year, day), "%Y %b %d")
+            at = at.replace(month=d.month, day=d.day)
+            return at.replace(year=at.year + 1) if local - at > dt.timedelta(days=30) else at
+        return at if at > local else at + dt.timedelta(days=1)
+    except ValueError:
+        return None
 
 
 class QuotaBucket:
@@ -137,10 +163,12 @@ class QuotaReader:
         self.run_fn = run_fn or self._default_run
         self.home = str(home) if home is not None else os.path.expanduser("~")
         self.now = now or (lambda: dt.datetime.now(UTC))
+        self._cache = {}                    # a CLI reading costs seconds: reuse it inside one pass
 
     def _default_run(self, argv, timeout):
         try:
-            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                               encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return p.returncode, p.stdout, p.stderr
         except (OSError, subprocess.TimeoutExpired) as e:
             return 1, "", str(e)
@@ -162,6 +190,8 @@ class QuotaReader:
         if not spec:
             return AgentQuota(agent_id, status="unknown")
         kind = spec.get("kind", "")
+        if kind == "claude_usage":
+            return self._read_claude(agent_id, spec, now)
         if kind == "agy_usage":
             return self._read_agy(agent_id, spec, now)
         if kind == "codex_rollout":
@@ -169,6 +199,22 @@ class QuotaReader:
         if kind == "statusline_json":
             return self._read_statusline(agent_id, spec, now)
         return AgentQuota(agent_id, status="unknown")
+
+    def _read_claude(self, agent_id, spec, now):
+        hit = self._cache.get(agent_id)
+        if hit and dt.timedelta(0) <= now - hit.observed_at < dt.timedelta(seconds=spec.get("cache_seconds", 45)):
+            return hit
+        argv = list(spec.get("argv") or ["claude", "-p", "/usage"])
+        argv[0] = _resolve_exe(argv[0]) or argv[0]
+        rc, out, err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
+        buckets = [QuotaBucket("5h" if kind == "session" else "week", 100.0 - float(used),
+                               _claude_reset(day, clock, now))
+                   for kind, used, day, clock in CLAUDE_LINE.findall(out or "")]
+        if rc != 0 or not buckets:
+            return AgentQuota(agent_id, status="unknown", source="claude /usage", error=(err or "")[:120])
+        self._cache[agent_id] = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=now,
+                                           source="claude /usage")
+        return self._cache[agent_id]
 
     def _read_agy(self, agent_id, spec, now):
         argv = list(spec.get("argv") or ["agy", "usage", "--output-format", "json"])
@@ -240,6 +286,7 @@ class QuotaReader:
             except OSError:
                 continue
         files.sort(reverse=True)
+        newest = None
         for mtime, path in files[:max_files]:
             try:
                 lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -260,8 +307,10 @@ class QuotaReader:
                 if not buckets:
                     continue
                 obs = _parse_iso(obj.get("timestamp")) or dt.datetime.fromtimestamp(mtime, tz=UTC)
-                return AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout")
-        return AgentQuota(agent_id, status="unknown", source="codex rollout")
+                if newest is None or obs > newest.observed_at:
+                    newest = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout")
+                break
+        return newest or AgentQuota(agent_id, status="unknown", source="codex rollout")
 
     def _codex_buckets(self, rl):
         buckets = []

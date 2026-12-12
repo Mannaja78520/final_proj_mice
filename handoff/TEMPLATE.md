@@ -4,7 +4,8 @@
 Owner: <agent id, e.g. claude:handoff-mkf9 or codex:10201312; empty = free>
 Conversation: <the chat to open: codex resume <id> / agy -r <id> / claude session id>
 Lease-until: <renewed each step: python tools/handoff.py renew <name> --agent <you>; empty = free>
-Status: <doing | done (done counts only when the Last commit is on origin)>
+Status: <doing | blocked | done (done counts only when the Last commit is on origin)>
+Waiting-for: <person | ci | quota | hardware | empty when runnable>
 Updated: <date and time, from the clock>
 Branch: <branch, or main>
 Last commit: <sha>

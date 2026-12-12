@@ -1,0 +1,479 @@
+"""Own a dispatched task until it is finished: progress, resend, hand-over, resume (user 2026-12-11).
+
+A job in state["auto_jobs"] stays there until its task file says done (or blocked), or the
+watcher gives up. A process ending is NOT done: a headless AI often answers once and exits.
+- running, but no commit / file / log / CPU change for stall_minutes -> stop it, start a fresh one
+  (start_stall_minutes for a job that never moved at all since it was sent)
+- running and talking, but no commit or file change over 2 checkpoints, or over the token budget
+  -> stop it, hand to another AI with the strongest model (a loop, not work)
+- ended with the same error twice -> do not give it to the same AI again
+- running, quota runs out before the WIP could be saved (left / speed, burn.py) -> stop it,
+  keep its WIP, hand to the next AI
+- ended without done -> start again at once (a second empty round on the same AI waits, doubling);
+  after max_no_progress empty rounds, give up and say so
+- no AI free -> the job waits (pid empty) and starts by itself after a limit reset
+Settings: config/ai_agents.json `completion`; `stall_minutes` per agent overrides.
+"""
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+
+import handoff_lease as L
+
+from .burn import BurnRate
+from .worktrees import is_protected_branch
+
+UTC = dt.timezone.utc
+
+
+def _iso(t):
+    return t.astimezone(UTC).isoformat() if t else None
+
+
+def _t(s):
+    return dt.datetime.fromisoformat(s) if s else None
+
+
+def _tokens(path):
+    """Output tokens the job has used, from a stream-json log (Claude); 0 when the log does not say."""
+    seen = {}
+    for line in _tail(path, 2_000_000).splitlines():
+        try:
+            msg = json.loads(line)["message"]
+            seen[msg["id"]] = int(msg["usage"]["output_tokens"])
+        except (ValueError, KeyError, TypeError):
+            continue
+    return sum(seen.values())
+
+
+def _tail(path, size=8000):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")[-size:]
+    except (OSError, TypeError):
+        return ""
+
+
+class Processes:
+    """The watcher's own jobs only. A pid is trusted only with the same start time (Windows reuses pids)."""
+
+    def __init__(self, pid_alive_fn):
+        self.pid_alive_fn = pid_alive_fn
+
+    def _proc(self, pid):
+        try:
+            import psutil
+            return psutil.Process(int(pid))
+        except Exception:                                    # noqa: BLE001 - no psutil, or gone
+            return None
+
+    def born(self, pid):
+        p = self._proc(pid)
+        try:
+            return p.create_time() if p else None
+        except Exception:                                    # noqa: BLE001
+            return None
+
+    def alive(self, job, popen=None):
+        if popen is not None and hasattr(popen, "poll"):
+            return popen.poll() is None
+        if not job.get("pid") or not self.pid_alive_fn(job["pid"]):
+            return False
+        born = self.born(job["pid"])
+        return not (born and job.get("born") and abs(born - job["born"]) > 1)
+
+    def _tree(self, pid):
+        p = self._proc(pid)
+        if not p:
+            return []
+        try:
+            return p.children(recursive=True) + [p]
+        except Exception:                                    # noqa: BLE001
+            return [p]
+
+    def cpu_seconds(self, pid):
+        total = 0.0
+        for p in self._tree(pid):
+            try:
+                c = p.cpu_times()
+                total += c.user + c.system
+            except Exception:                                # noqa: BLE001
+                pass
+        return total
+
+    def stop(self, job, popen=None):
+        """Stop the job and its children. Without a Popen, only when the start time proves it is ours."""
+        mine = popen is not None or (job.get("born") and self.born(job.get("pid")) is not None
+                                     and abs(self.born(job["pid"]) - job["born"]) <= 1)
+        if not mine:
+            return False
+        for p in self._tree(job.get("pid")):
+            try:
+                p.kill()
+            except Exception:                                # noqa: BLE001
+                pass
+        if popen is not None and hasattr(popen, "kill"):
+            try:
+                popen.kill()
+                popen.wait(timeout=10)
+            except Exception:                                # noqa: BLE001
+                pass
+        return True
+
+
+class CompletionTracker:
+    def __init__(self, dispatcher):
+        self.d = dispatcher
+        cfg = dispatcher.registry.cfg.get("completion") or {}
+        self.stall_minutes = float(cfg.get("stall_minutes", 10))
+        self.cpu_seconds = float(cfg.get("progress_cpu_seconds", 20))
+        self.start_stall = float(cfg.get("start_stall_minutes", 0))
+        self.max_no_progress = int(cfg.get("max_no_progress", 3))
+        self.max_rounds = int(cfg.get("max_rounds", 20))
+        self.margin_minutes = float(cfg.get("handoff_margin_minutes", 8))
+        self.floor_percent = float(cfg.get("handoff_floor_percent", 1))
+        self.window_minutes = float(cfg.get("burn_window_minutes", 20))
+        self.backoff_seconds = float(cfg.get("backoff_seconds", 15))
+        self.checkpoint_minutes = float(cfg.get("checkpoint_minutes", 20))
+        self.max_flat = int(cfg.get("max_flat_checkpoints", 2))
+        self.max_same_error = int(cfg.get("max_same_error", 2))
+        self.token_budget = int(cfg.get("output_token_budget", 0))
+        self.procs = Processes(lambda pid: dispatcher.pid_alive_fn(pid))
+
+    # ---- what counts as progress -------------------------------------------------
+    def work_signature(self, job):
+        """Commits and files of the job's worktree: real work, not chatter."""
+        h = hashlib.sha1()
+        cwd = Path(job.get("cwd") or self.d.repo_root)
+        task = cwd / "handoff" / "tasks" / (job.get("task", "") + ".md")
+        if task.is_file():
+            body = task.read_text(encoding="utf-8", errors="replace")
+            # The lease lines change on every claim by the watcher itself.
+            keep = [ln for ln in body.splitlines() if not ln.startswith(
+                ("Owner:", "Conversation:", "Lease-until:", "Updated:", "Queue", "Last commit:"))]
+            h.update("\n".join(keep).encode("utf-8"))
+        if self.d.has_git:
+            rc, out, _ = self.d._default_git("log", "--format=%H %s", "-30", cwd=cwd)
+            if rc == 0:                                      # the watcher's own claim commits are not work
+                h.update("\n".join(ln for ln in out.splitlines()
+                                   if " claim " not in ln).encode("utf-8"))
+            rc, out, _ = self.d._default_git("status", "--porcelain", "-uall", cwd=cwd)
+            for line in out.splitlines() if rc == 0 else []:
+                path = cwd / line[3:].strip().strip('"')
+                if path == task or ".local" in path.parts:
+                    continue
+                try:
+                    h.update(("%s %s" % (line, path.stat().st_mtime_ns)).encode("utf-8"))
+                except OSError:
+                    h.update(line.encode("utf-8"))
+        return h.hexdigest()
+
+    def log_size(self, job):
+        total = 0
+        for p in (job.get("log"), "%s.err" % job.get("log")):
+            try:
+                total += Path(p).stat().st_size
+            except OSError:
+                pass
+        return total
+
+    def start_record(self, job, now):
+        job["born"] = self.procs.born(job.get("pid"))
+        job.setdefault("rounds", 0)
+        job.setdefault("strikes", 0)
+        job.pop("waiting", None)
+        job["progress_at"] = job["started_at"] = _iso(now)
+        job["start_work"] = job["work"] = self.work_signature(job)
+        job["log_size"] = self.log_size(job)
+        job["cpu"] = 0.0
+        job.update(flat=0, check_at=job["progress_at"], check_work=job["work"], check_size=job["log_size"])
+
+    def progressed(self, job, now):
+        work, size, cpu = self.work_signature(job), self.log_size(job), self.procs.cpu_seconds(job.get("pid"))
+        busy = cpu - float(job.get("cpu") or 0) >= self.cpu_seconds
+        if work != job.get("work") or size != job.get("log_size") or busy:
+            job.update(work=work, log_size=size, cpu=cpu, progress_at=_iso(now))
+            return True
+        return False
+
+    def stalled(self, job, now):
+        spec = self.d.registry.get(job["agent"]) or {}
+        limit = float(spec.get("stall_minutes", self.stall_minutes))
+        if self.start_stall and job.get("progress_at") == job.get("started_at"):
+            limit = min(limit, self.start_stall)    # taken and never moved: do not wait out a quiet AI's limit
+        since = _t(job.get("progress_at") or job.get("at"))
+        return bool(since and now - since >= dt.timedelta(minutes=limit))
+
+    def looping(self, job, now):
+        """Why a busy-looking job is going nowhere, else None. Only output counts here, not CPU: a job
+        waiting on a long test or training run writes little and is left alone."""
+        if self.token_budget and _tokens(job.get("log")) > self.token_budget:
+            return "over the budget of %d output tokens" % self.token_budget
+        since = _t(job.get("check_at"))
+        if not since or now - since < dt.timedelta(minutes=self.checkpoint_minutes):
+            return None
+        work, size = self.work_signature(job), self.log_size(job)
+        flat = work == job.get("check_work") and size > int(job.get("check_size") or 0)
+        job.update(flat=int(job.get("flat") or 0) + 1 if flat else 0,
+                   check_at=_iso(now), check_work=work, check_size=size)
+        if job["flat"] >= self.max_flat:
+            return "%d checkpoints of talk with no commit or file change" % job["flat"]
+        return None
+
+    # ---- quota --------------------------------------------------------------------
+    @property
+    def burn(self):
+        return BurnRate(self.d.state.setdefault("burn", {}), self.window_minutes)
+
+    def near_limit(self, agent, quotas, now):
+        """The reset time when this AI is about to run out, else None."""
+        q = (quotas or {}).get(agent)
+        if not q:
+            return None
+        waits = self.burn.runs_out(agent, q, now, self.margin_minutes, self.floor_percent)
+        if not waits:
+            return None
+        resets = [r for r in waits if r]
+        return max(resets) if resets else now + dt.timedelta(minutes=self.d.registry.unknown_retry_minutes)
+
+    def pushed_done(self, task, job):
+        """Status: done and the worktree's newest commit is on origin (the Last commit line may be empty)."""
+        if task.status != "done" or not (self.d.has_git and job.get("cwd")):
+            return False
+        rc, head, _ = self.d._default_git("rev-parse", "HEAD", cwd=job["cwd"])
+        return rc == 0 and bool(L.on_origin(head.strip(), job.get("branch") or task.branch,
+                                            git=lambda *a: self.d._default_git(*a, cwd=job["cwd"])[0]))
+
+    # ---- WIP ----------------------------------------------------------------------
+    def save_wip(self, job):
+        """Backup commit of tracked edits before another AI takes the folder. Untracked files stay on disk."""
+        cwd = job.get("cwd")
+        if not (self.d.has_git and cwd) or is_protected_branch(job.get("branch", "")):
+            return
+        self.d._default_git("add", "-u", "--", ".", ":(exclude)reports", cwd=cwd)
+        rc, _, _ = self.d._default_git("commit", "-m", "WIP: %s stopped early, saved by ai_watch (%s)"
+                                       % (job.get("agent"), job.get("task")), cwd=cwd)
+        if rc == 0:
+            pushed = self.d._default_git("push", "-u", "origin", "HEAD", cwd=cwd)[0] == 0
+            self.d.event("WIP_SAVED %s (%s)" % (job.get("task"), "pushed" if pushed else "local only"))
+
+    # ---- tasks that other programs started (handoff.py send) ------------------------
+    def inbox(self):
+        return Path(self.d.repo_root) / ".local" / "ai_watch" / "inbox"
+
+    def hand_in(self, job):
+        """Called by the sender process: the watcher adopts the job on its next pass (no state.json race)."""
+        job["born"] = self.procs.born(job.get("pid"))
+        self.inbox().mkdir(parents=True, exist_ok=True)
+        (self.inbox() / (job["task"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
+
+    def request(self, job):
+        """A send for a task another AI still holds: the watcher keeps it until that AI lets go or hits its limit."""
+        job.update(after=True, pid=None)
+        self.inbox().mkdir(parents=True, exist_ok=True)
+        (self.inbox() / (job["task"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
+
+    def _take_when_free(self, name, job, now, quotas):
+        d = self.d
+        path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if not path.is_file():
+            d.state["auto_jobs"].pop(name, None)
+            return []
+        task = L.Task(name, path.read_text(encoding="utf-8"))
+        owner = d.registry.resolve(task.owner)
+        if task.live(now) and owner and owner != job["agent"]:
+            if not d.owner_stopped(task, owner, quotas, now):
+                return []             # never two writers on one branch
+            d.event("OWNER_STOPPED %s: %s is at its limit; %s takes over" % (name, owner, job["agent"]))
+            self.save_wip(dict(job, agent=owner))
+        job.pop("after", None)
+        job["agent"], wanted = owner or job["agent"], job["agent"]
+        return self._start_next(name, job, wanted, now, quotas, "TAKEOVER")
+
+    def adopt(self, jobs, now):
+        for f in sorted(self.inbox().glob("*.json")) if self.inbox().is_dir() else []:
+            try:
+                job = json.loads(f.read_text(encoding="utf-8"))
+                born = job.get("born")
+                if not job.get("after"):
+                    self.start_record(job, now)
+                    job["born"] = born
+                jobs[job["task"]] = job
+                self.d.event("TRACK %s (%s)" % (job["task"], job["agent"]))
+            except (OSError, ValueError, KeyError) as e:
+                self.d.event("TRACK_ERROR %s %r" % (f.name, e))
+            f.unlink(missing_ok=True)
+
+    # ---- one pass -------------------------------------------------------------------
+    def check(self, now, quotas=None):
+        d = self.d
+        jobs = d.state.setdefault("auto_jobs", {})
+        self.adopt(jobs, now)
+        self.burn.note(quotas, now)
+        actions = []
+        for name, job in list(jobs.items()):
+            job.setdefault("task", name)
+            if job.get("after"):
+                actions += self._take_when_free(name, job, now, quotas)
+                continue
+            if job.get("waiting"):
+                if job.get("not_before") and now < _t(job["not_before"]):
+                    continue
+                actions += self._start_next(name, job, job.get("next") or job["agent"], now, quotas, "WAKE")
+                continue
+            popen = d._procs.get(name)
+            if self.procs.alive(job, popen):
+                actions += self._check_running(name, job, popen, now, quotas)
+            else:
+                rc = popen.poll() if popen is not None and hasattr(popen, "poll") else job.get("rc")
+                actions += self._check_ended(name, job, rc, now, quotas)
+        return actions
+
+    def _check_running(self, name, job, popen, now, quotas):
+        d, agent = self.d, job["agent"]
+        reset = self.near_limit(agent, quotas, now)
+        if reset:
+            if not self.procs.stop(job, popen):
+                return []
+            d.state.setdefault("limited", {})[agent] = _iso(reset)
+            d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
+            self.save_wip(job)
+            return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")
+        why = self.looping(job, now)
+        if not why and (self.progressed(job, now) or not self.stalled(job, now)):
+            return []
+        if not self.procs.stop(job, popen):
+            return []
+        if why:
+            d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
+            self.save_wip(job)
+            job["tier"] = "hard"
+            return self._again(name, job, now, quotas, False)
+        d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
+        return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
+
+    def _check_ended(self, name, job, rc, now, quotas):
+        d, agent = self.d, job["agent"]
+        d._procs.pop(name, None)
+        jobs = d.state["auto_jobs"]
+        path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if not path.is_file():                              # removed = finished (handoff.py done)
+            jobs.pop(name, None)
+            d.event("AUTO_DONE %s (%s): task file is gone" % (name, agent))
+            return []
+        task = L.Task(name, path.read_text(encoding="utf-8"))
+        if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or self.pushed_done(task, job):
+            jobs.pop(name, None)
+            d.failover.record_success(agent, name)
+            d.event("AUTO_DONE %s (%s)" % (name, agent))
+            return []
+        if task.status == "blocked":
+            jobs.pop(name, None)
+            d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
+            return [("blocked", name, agent, job.get("tier"))]
+        worked = self.work_signature(job) != job.get("start_work")
+        log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
+        output = err
+        if rc not in (0, None):
+            output += "\n" + log
+        elif not worked:
+            output += "\n" + log[-600:]
+        kind = d.failover.classify(agent, rc, output)
+        res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
+                                        is_available_fn=lambda a, t: self._free(a, job, t, quotas))
+        if kind == "limit":
+            d.event("LIMIT_HIT %s: %s" % (name, agent))
+            self.save_wip(job)
+            return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
+        lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
+        error = lines[-1][-300:] if rc not in (0, None) and lines else ""
+        job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
+        job["error"] = error
+        if error and job["same_error"] >= self.max_same_error:
+            d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
+            job["tier"], res, worked = "hard", None, False
+        return self._again(name, job, now, quotas, worked, res)
+
+    def _again(self, name, job, now, quotas, worked, res=None):
+        """Not finished: same AI after real progress, another AI after an empty round."""
+        job["rounds"] = int(job.get("rounds") or 0) + 1
+        job["strikes"] = 0 if worked else int(job.get("strikes") or 0) + 1
+        if job["strikes"] >= self.max_no_progress or job["rounds"] > self.max_rounds:
+            return self._give_up(name, job, now)
+        agent = job["agent"]
+        if job["strikes"] and job["strikes"] >= self.max_no_progress - 1:
+            job["tier"] = "hard"         # last try before giving up: the strongest model of the next AI
+        retry = bool(res and res.get("action") == "retry")
+        if worked and not retry and not (res and res.get("paused")):
+            return self._start_next(name, job, agent, now, quotas, "RESEND")
+        target = agent if retry else self._other(job, now, quotas)
+        if target == agent and job["strikes"] > 1:   # the first retry is at once; do not spin after that
+            wait = self.backoff_seconds * 2 ** (job["strikes"] - 2)
+            job.update(waiting=True, pid=None, next=agent, not_before=_iso(now + dt.timedelta(seconds=wait)))
+            self.d.event("BACKOFF %s: %s again in %ds" % (name, agent, wait))
+            return []
+        return self._start_next(name, job, target, now, quotas, "RETRY" if retry else "FAILOVER")
+
+    def _give_up(self, name, job, now):
+        self.d.state["auto_jobs"].pop(name, None)
+        why = "ai_watch gave up after %d round(s), %d without progress" % (job["rounds"], job["strikes"])
+        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            task = L.Task(name, text)
+            if self.d.registry.resolve(task.owner) == job["agent"]:
+                text = L.release(text, now, done=False)
+            text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
+            path.write_bytes(text.encode("utf-8"))
+        self.d.event("GIVE_UP %s: %s" % (name, why))
+        return [("gave_up", name, job["agent"], job.get("tier"))]
+
+    def _free(self, agent, job, now, quotas):
+        mine = sum(1 for j in self.d.state["auto_jobs"].values()
+                   if j is not job and j.get("agent") == agent and not j.get("waiting"))
+        return self.d._is_ready(agent, now, quotas) and mine < self.d.registry.max_parallel(agent)
+
+    def _other(self, job, now, quotas, role=""):
+        for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
+            if self.d.registry.takes(a, role) and self._free(a, job, now, quotas):
+                return a
+        return job["agent"]
+
+    def _start_next(self, name, job, agent, now, quotas, tag):
+        d = self.d
+        jobs = d.state["auto_jobs"]
+        wt = Path(job.get("cwd") or d.repo_root)
+        path = wt / "handoff" / "tasks" / (name + ".md")
+        role = L.Task(name, path.read_text(encoding="utf-8")).f.get("Role") if path.is_file() else ""
+        # the agent already on the job may go on; a different one must be allowed the task's role
+        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role)):
+            agent = self._other(job, now, quotas, role)
+        if not path.is_file():
+            jobs.pop(name, None)
+            return []
+        if not self._free(agent, job, now, quotas):
+            if not job.get("waiting"):
+                d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
+            job.update(waiting=True, pid=None, next=agent)
+            return []
+        job.pop("not_before", None)
+        d._requeue_task(path, job["agent"], tag.lower(), now)
+        task = L.Task(name, path.read_text(encoding="utf-8"))
+        if d.is_done(task):
+            jobs.pop(name, None)
+            return []
+        old = job["agent"]
+        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error") if k in job}
+        proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
+                                cwd=wt, branch=job.get("branch") or task.branch)
+        if not proc:
+            job.update(waiting=True, pid=None, next=self._other(job, now, quotas))
+            job["strikes"] = int(job.get("strikes") or 0) + 1
+            if job["strikes"] >= self.max_no_progress:
+                job.setdefault("rounds", 0)
+                return self._give_up(name, job, now)
+            jobs[name] = job
+            return []
+        jobs[name].update(keep)
+        d.event("%s %s: %s -> %s" % (tag, name, old, agent))
+        return [(tag.lower(), name, agent, jobs[name]["tier"])]

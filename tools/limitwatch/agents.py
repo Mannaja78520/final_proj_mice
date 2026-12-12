@@ -51,6 +51,11 @@ class AgentRegistry:
         order = self.cfg.get("fallback_order") or list(self.agents.keys())
         return [aid for aid in order if aid in self.agents and aid not in skip]
 
+    def takes(self, agent_id, role=""):
+        """False when this agent is kept for a few roles (`auto_roles`) and the task has none of them."""
+        allowed = (self.agents.get(agent_id) or {}).get("auto_roles")
+        return allowed is None or (role or "").strip().lower() in allowed
+
     def prefer_order(self, tier=None, exclude=()):
         """Preferred AI order for a tier (config `tier_prefer`), falling back to `fallback_order`."""
         skip = set(exclude)
@@ -93,6 +98,8 @@ class AgentRegistry:
             "work_model": models.get("work", ""),
             "cheap_model": models.get("cheap", ""),
             "cli": spec.get("cli", ""),
+            # the wrappers run from this code, not from the task branch: an old branch's copy broke every send
+            "tools": Path(__file__).resolve().parent.parent.as_posix(),
         }
         fill.update(values)
         raw = spec.get(section, {}).get("argv", [])

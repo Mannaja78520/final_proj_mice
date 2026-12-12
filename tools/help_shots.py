@@ -62,8 +62,8 @@ class HelpShooter:
                 if not login.ok:
                     raise RuntimeError("Demo Hub login failed")
             context.add_init_script(
-                f"localStorage.setItem('mice.lang', {json.dumps(lang)});"
-                f"localStorage.setItem('mice_theme', {json.dumps(THEMES[mode])});"
+                f"localStorage.setItem('MICE.lang', {json.dumps(lang)});"
+                f"localStorage.setItem('MICE_theme', {json.dumps(THEMES[mode])});"
                 "document.addEventListener('DOMContentLoaded', () => {"
                 "const style = document.createElement('style');"
                 "style.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';"

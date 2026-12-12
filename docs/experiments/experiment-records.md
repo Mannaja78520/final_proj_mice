@@ -3062,3 +3062,394 @@ Setup: this PC, live GitHub and git, one run each. Full `handoff.py board`: 9.9 
 Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a header the new check refuses ("-" counted as bad in that run); `this checkpoint` as Last commit was a common cause. Verdict: the check will turn old branches red when they next run QC; `handoff.py sync <task>` fixes the program-owned lines, unknown fields are moved by hand.
 
 After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.
+
+## 2026-12-11 Full access mark reaches the commands of all three AIs
+
+Setup: Prasan app `Chat.send`, real CLIs (Claude haiku, Codex default, agy default), cwd a MICE worktree; each AI ran `git_guard.full_access()` once with Full access and once without.
+Raw: claude True / False, codex True / False, gemini True / False.
+Verdict: the named Windows job is inherited by the tools' shell commands; sessions without Full access are not marked. Not tested: the installed Gemini hook itself with the new code (it updates only after merge). No paper comparison.
+## 2026-12-11 RL for three untrained songs (lab videos; claude, PC)
+Task `rl-songs-1211`, branch `claude/rl-songs-1211`. Simulation only: nothing was run on the real robot. Songs: Entaneer the First, La Phu Phing, Mor Chor Ramluek (never trained before). come_and_cheer and witsawa were not retrained.
+
+Setup:
+- PC laptop, NVIDIA GeForce RTX 5070 Ti Laptop GPU, CUDA. One GPU job at a time under `.local/perf/BENCH_LOCK` (`tools/bench_lock.timing_lock` through `.local/rl_songs_1211/gpu_run.py`).
+- Code: origin/main 4548dc25, `tools/rl_compare` (`run.py`, `to_sequence.py`), config `config/rl_compare.json` (4096 envs, PPO, hybrid = rl + planner_music, shared smoother).
+- Pose: YOLO (CPU) + MediaPipe pose at 30 FPS (`.local/rl_songs_1211/lab_extract.py`), retarget by Studio's VideoSubjectTracker/vidFitFrames/vidBuild run headless (`.local/cheer_rig_1029_30fps/retarget_30fps.cjs --dir --name --anchor`), anchor 0.5.
+- Scenario `servo_5mm` only. Overrides on every run: `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, `data.sourceDir=<take>`, `repoSummary=<private run dir>/rl_compare_results.md` (so the tracked `docs/experiments/rl_compare_results.md` was not overwritten).
+- Budget (user): one camera per song, contenders rl + hybrid + rl_smooth, at most 3 rounds of training per song, stop when gain < 2%, GPU cap 8 h.
+- Song clock: song_s = camera_s + shift. Shift from `_out/rl-video-1203/voice-isolated/alignment-candidates.json` (`camera_to_reference_audio`, `music_time_minus_video_candidate_seconds`). Align score < 0.3 = weak: whole clip kept and camera audio used as music.
+
+Camera choice: probe of 3 windows (25/50/75 % of the song) x 4 s at 5 FPS. Columns: frames / frames with more than one person / arm cover (share of frames with arm visibility >= 0.6).
+
+| song | stairs | garden | sotus_wall | glass_wall | picked |
+|---|---|---|---|---|---|
+| Entaneer the First | 64/55/1.00 | 63/57/1.00 | 64/1/0.83 | 63/0/1.00 | glass_wall |
+| La Phu Phing | 63/0/0.95 | 63/7/0.98 | 64/0/0.61 | 62/0/0.97 | glass_wall |
+| Mor Chor Ramluek, take 2118 | 63/61/1.00 | 63/43/0.95 | 64/7/1.00 | 62/42/1.00 | sotus_wall (fewest extra people; 3 s pilot: both arms seen 26/31 frames) |
+| Mor Chor Ramluek, take 2122 | all cameras had more than one person, clip short | | | | not used |
+
+Song shift (align score, runner-up): Entaneer glass -2.098 s (0.436, 0.179); La Phu glass -9.612 s (0.134, weak); Mor Chor 2118 sotus 14.128 s (0.186, weak).
+
+Retarget: keys / song range s / valid frames / uncertain frames / achieved error mean, worst deg.
+- Entaneer: 1224 / 2.068-191.71 / 5595 / 92 / 13.6, 126.2 (waist 30-150, shrug 80-99.9, checks clean).
+- La Phu: 1769 / 0-203.49 / 5868 / 133 / 12.73, 168.6.
+- Mor Chor: 1831 / 0-222.11 / 6723 / 22 / 12.93, 173.4.
+
+Training (boneMusicDeg per PPO round; train seconds per round):
+- Entaneer r1, 20 rounds, totalTrainS 4906, wall 6084 s: 10.44 9.36 9.00 8.86 8.69 8.80 8.88 8.68 8.70 8.78 8.68 8.74 8.76 8.87 8.73 8.72 8.73 8.80 8.74 8.83; s/round 276 263 270 272 264 267 267 262 267 269 225 229 222 220 217 217 229 224 226 220. Flat after round 5, so the other songs got 10 rounds.
+- La Phu r1, 10 rounds, totalTrainS 2259: 19.22 15.74 14.51 13.85 13.74 13.29 13.20 13.13 12.93 12.69; s/round 224 223 226 226 226 226 227 225 228 228.
+- La Phu r2 (resume from round 10 weights + optimizer, target 20): round 11 12.63 (239.4 s), round 12 12.54 (231.4 s). The process ended after round 12 (10:18) with no error in the log and no reboot; most likely the detached job ended with the session (not proven). Gain rounds 10->12 = 1.2 %, below the 2 % rule, so training stopped there (coordinator decision 2026-12-11). Round 2 has no summary, board or compare; the delivered La Phu set is round 1.
+- Mor Chor r1, 10 rounds, totalTrainS 2278: 16.34 13.38 12.61 12.15 12.15 11.69 11.71 11.81 11.27 11.30; s/round 236 226 227 225 224 231 228 229 226 226.
+- GPU time used: about 4.6 h of the 8 h cap.
+
+All contenders (from `summary.json`; P95 = boneMusicWorstP95Deg, limit % = frames at a joint limit, Studio flags = flagged frames at 5 mm):
+
+`entaneer_the_first_glass_30fps`, song 189.64 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 52.77 | 133.62 | 0.188 | 10.10 | 24.92 | 1.131 | 37747 | 385 | 71.8 | 7.90 | 0 | 3 |
+| planner_music | 51.76 | 129.87 | 0.197 | 11.80 | 13.08 | 1.069 | 27758 | 387 | 71.2 | 18.97 | 0 | 0 |
+| rl | 8.83 | 40.39 | 0.982 | 7.70 | -0.04 | 1.000 | 19699 | 399 | 46.1 | 16.57 | 0 | 0 |
+| hybrid | 8.83 | 40.39 | 0.982 | 7.70 | -0.04 | 1.000 | 19699 | 399 | 46.1 | 16.57 | 0 | 0 |
+| planner_shape_smooth | 52.71 | 133.49 | 0.189 | 10.20 | 24.92 | 1.131 | 27478 | 400 | 70.5 | -3.04 | 5 | 18 |
+| planner_music_smooth | 51.73 | 129.87 | 0.197 | 11.87 | 13.08 | 1.069 | 26274 | 400 | 70.6 | 18.57 | 0 | 0 |
+| rl_smooth | 9.02 | 40.54 | 0.982 | 7.84 | -0.00 | 1.000 | 24056 | 400 | 43.1 | 16.86 | 0 | 0 |
+| hybrid_smooth | 9.02 | 40.54 | 0.982 | 7.84 | -0.00 | 1.000 | 24056 | 400 | 43.1 | 16.86 | 0 | 0 |
+
+`la_phu_phing_glass_30fps`, song 203.49 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 67.20 | 137.53 | 0.012 | 10.13 | 54.91 | 1.270 | 47645 | 375 | 77.9 | 9.08 | 0 | 8 |
+| planner_music | 64.01 | 129.13 | 0.032 | 14.80 | 16.03 | 1.079 | 28900 | 378 | 79.9 | 17.22 | 0 | 0 |
+| rl | 12.69 | 64.83 | 0.981 | 11.00 | -0.45 | 1.000 | 24771 | 400 | 57.5 | 21.36 | 0 | 0 |
+| hybrid | 12.64 | 63.60 | 0.981 | 10.98 | -0.45 | 1.000 | 24892 | 400 | 57.4 | -4.98 | 4 | 3 |
+| planner_shape_smooth | 67.17 | 137.76 | 0.011 | 10.34 | 54.83 | 1.270 | 32643 | 400 | 75.4 | -14.32 | 60 | 96 |
+| planner_music_smooth | 63.98 | 129.09 | 0.033 | 14.87 | 16.03 | 1.079 | 28800 | 400 | 79.5 | 17.14 | 0 | 0 |
+| rl_smooth | 12.91 | 64.63 | 0.980 | 11.17 | -0.45 | 1.000 | 28587 | 400 | 53.5 | 21.70 | 0 | 0 |
+| hybrid_smooth | 12.86 | 63.57 | 0.980 | 11.16 | -0.45 | 1.000 | 28776 | 400 | 53.5 | -4.43 | 5 | 3 |
+
+`mor_chor_ramluek_sotus_30fps`, song 222.11 s:
+
+| contender | boneMusicDeg | P95 | liftCorr | boneShape | driftEndS | lengthRatio | jerkRms | peakDps | limit% | minGap mm | collision frames | Studio flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_shape | 62.82 | 138.90 | -0.001 | 10.20 | 44.57 | 1.201 | 45825 | 386 | 68.4 | 4.27 | 1 | 8 |
+| planner_music | 56.63 | 132.17 | 0.149 | 13.02 | 18.85 | 1.085 | 30592 | 386 | 65.8 | 18.50 | 0 | 0 |
+| rl | 11.30 | 52.73 | 0.975 | 9.79 | -0.15 | 1.000 | 21734 | 400 | 53.9 | 22.46 | 0 | 0 |
+| hybrid | 11.27 | 52.79 | 0.974 | 9.78 | -0.15 | 1.000 | 22132 | 400 | 53.9 | 22.46 | 0 | 0 |
+| planner_shape_smooth | 62.82 | 138.93 | -0.001 | 10.35 | 44.57 | 1.201 | 31138 | 400 | 66.0 | -11.06 | 62 | 65 |
+| planner_music_smooth | 56.66 | 132.26 | 0.148 | 13.08 | 18.85 | 1.085 | 29232 | 400 | 64.4 | 5.74 | 0 | 0 |
+| rl_smooth | 11.43 | 52.74 | 0.974 | 9.91 | -0.15 | 1.000 | 24277 | 400 | 51.1 | 23.65 | 0 | 0 |
+| hybrid_smooth | 11.41 | 52.74 | 0.973 | 9.89 | -0.15 | 1.000 | 24590 | 400 | 51.2 | 23.65 | 0 | 0 |
+
+Versus the dancer (`compare_reach.py`; "follow" = when the dancer lifts > 30 deg, robot is > 15 deg up):
+
+| song | dancer top L/R deg | robot top L/R deg | planner_music | rl | hybrid | rl_smooth | hybrid_smooth |
+|---|---|---|---|---|---|---|---|
+| Entaneer | 73.3/77.9 | 38.7/38.2 | 56.1 deg, liftCorr 0.197, follow 36 % | 19.4, 0.982, 99 % | 19.4, 0.982, 99 % | 19.6, 0.982, 98 % | 19.6, 0.982, 98 % |
+| La Phu | 80.9/80.5 | 38.7/38.2 | 68.0, 0.032, 33 % | 18.8, 0.981, 98 % | 18.8, 0.981, 98 % (gap -5.0 mm) | 19.1, 0.980, 98 % | 19.1, 0.980, 98 % (gap -4.4 mm) |
+| Mor Chor | 76.6/80.2 | 38.7/38.2 | 59.6, 0.149, 50 % | 18.4, 0.975, 99 % | 18.4, 0.974, 99 % | 18.6, 0.974, 99 % | 18.6, 0.973, 99 % |
+
+Board files (`tools.rl_compare.to_sequence`, caps 120/240/0 deg/s, BoardClock replay + Studio check at 5 mm; refuses the write when the motion touches):
+- Entaneer hybrid: boneMusic 9.22, P95 40.69, drift 0, jerk 24032, gap 16.5 mm, 0 collision frames, 189.64 s, 982 keys, refine 0, Studio 0 flags / 4742 frames. 15 files per speed, largest 7356 / 9398 / 10587 B (en120/en240/en000).
+- La Phu hybrid: REFUSED: boneMusic 16.13, P95 75.67, jerk 28800, gap -7.09 mm, 15 collision frames, lengthened 11, 1196 keys, refine 4, Studio 13 flags (0.52 s) / 5102 frames. Used rl instead: boneMusic 13.52, P95 64.73, drift -0.45, jerk 28551, gap 21.41 mm, 0 collision frames, 203.48 s, 1186 keys, Studio 0 / 5087 frames; largest 8211 / 10679 / 13208 B.
+- Mor Chor hybrid: boneMusic 12.81, P95 53.86, drift -0.15, jerk 24625, gap 23.65 mm, 0 collision frames, 222.12 s, lengthened 1, 1261 keys, Studio 0 / 5554 frames; largest 9799 / 11367 / 13743 B.
+
+Board replay of every speed (`.local/cheer_rig_1029_30fps/check_pass.py`, board clock from `tools/nong_sim/board_clock.py`): moves / curved / board s / min gap mm / frames < 5 mm / Studio flags / music deg / jerk.
+- en120 982/292/336.3/14.0/0/2 ("the hands are too close to each other" x2)/52.2/5353; en240 982/476/226.4/16.1/0/0/49.9/13822; en000 982/693/189.6/16.5/0/0/9.2/24032.
+- lp120 1186/254/407.6/19.5/0/0/62.1/5678; lp240 1186/532/253.7/21.4/0/0/64.2/15554; lp000 1186/850/203.5/21.4/0/0/13.5/28551.
+- mc120 1261/311/408.3/23.1/0/0/55.7/6005; mc240 1261/612/264.3/23.5/0/0/58.8/15276; mc000 1261/978/222.1/23.6/0/0/12.8/24625.
+
+Music for the board: en cut from the reference MP3 (from -0.03 s, 3,035,783 B); lp and mc cut from the camera audio because alignment is weak (3,256,118 B and 3,553,287 B).
+
+Failures and notes:
+- La Phu hybrid touches (above); rl used.
+- La Phu r2 process ended after round 12 (above).
+- Retarget log says "yaml skipped: cleanName is not defined" for all three: known and harmless, RL reads the JSON.
+- The planner is far off on lab video (52-68 deg vs dancer, liftCorr -0.001 to 0.20), against 28-37 deg on the YouTube songs. Not investigated.
+- Board files over 8 KB have never been tried on the old firmware (old firmware hung on 30 KB, passed 2 KB, 2026-10-28).
+- Robot reach top is about 38-39 deg while dancers reach 73-81 deg, so a big part of the "vs dancer" error is the robot's limit, not the policy.
+
+Compared with the 2026-10-30 final (come_and_cheer, witsawa): rl vs dancer 15.2-16.6 deg, follow 98-100 %. New songs: 18.4-19.4 deg, follow 98-99 %. Verdict: usable boards for all three songs, collision-free at 5 mm in simulation; about 3 deg further from the dancer than the older songs; not tested on the robot.
+
+Raw files (private, not in git): `E:/final_proj/mice/mice_system/.local/rl_songs_1211/` (`*_raw.json`, `*.json`, `*_analysis.json`, `*_summary.json`, `*_retarget.log`, `probe_*.json`, `extract_*.log`, `pipeline_*_r1.log`, `pipeline_la_phu_phing_glass_30fps_r2.log`, `r1/<song>/servo_5mm/` with `summary.json`, `*_score.json`, `*_studio.json`, `rl/training.json`, `rl/round_NN`, `r1/<song>_compare.txt`, `r2/la_phu_phing_glass_30fps/servo_5mm/rl/round_11..12`). Robot set: `E:/final_proj/mice/mice_system/.local/robot_1211/` (135 YAML + 3 MP3, `README_TH.md`). Results page: `results/rl-songs-1211/index.html`.
+
+## 2026-12-11 Nong Studio over-acceleration tick & Entaneer video-following candidates
+
+- Setup: Nong Studio `over_accel.js` (per-motion `allow_over_accel: true`, soft rig `RIG.servoAccel` vs hard servo speed `RIG.servoMaxDps`; real servo angular acceleration spec explicitly `null`/unknown — not published by PDI-1181MG/MG90S/TianKongRC 35kg datasheets and not bench-measured). Archived Entaneer rig, 1058 moves, 190.56 s board clock, headless CPU MuJoCo (`tools.nong_sim.play`, 1 robot, lag 1.00x, under `.local/perf/BENCH_LOCK`).
+- `candidate_91` (tick YES): unticked rejected (`soft_accel`), ticked allowed in sim (`allowed_soft_over`, `hardAccelUnknown=true`), real-module gate prompts user-present confirm (1/1 blocked on cancel). Full-song analytic hard violations: 0; local max hard speed 55.68%; local max soft accel 104.48% (`R_SH_R` step 1091); event right upper-arm / elbow 122.39 / 151.46 deg (archive 95.30 / 134.78 deg). Studio collisions 0/111. Full-song MuJoCo: 0 hits, 0 near misses, 0.00 s behind music (0 steps lengthened), worst follow 15.27 deg (`R_SH_R`, archive 14.98 deg).
+- `candidate_full` (tick YES): unticked rejected (`soft_accel`), ticked allowed in sim (`allowed_soft_over`), real-module gate prompts user-present confirm (1/1 blocked on cancel). Full-song analytic hard violations: 0; local max hard speed 57.31%; local max soft accel 107.56% (`R_SH_R` step 1091); event right upper-arm / elbow 124.52 / 152.98 deg. Studio collisions 0/111. Full-song MuJoCo: 0 hits, 0 near misses, 0.00 s behind music (0 steps lengthened), worst follow 15.83 deg (`R_SH_R`).
+- Safety argument: Hobby servo datasheets do not publish angular acceleration limits and none is bench-measured, while printed shoulder gears have low fatigue SF (~1.19 at hold, A26-74). Treating the unknown hard acceleration limit as "no extra confirm on a real module" would be unsafe; Studio therefore allows soft over-accel without extra confirm in preview/export, but requires explicit user-present confirmation on a real module whenever hard accel is unknown (or exceeded) or hard speed is exceeded.
+- Verdict: PASS for simulation/Studio data (`check_over_accel` 25/25 + 3/3 sabotages caught); real hardware NOT run. Private receipts: `_out/rl-video-1203/voice-isolated/entaneer-over-accel-20261211/{validation-summary.json,candidate_91-studio-export.yaml,candidate_full-studio-export.yaml,candidate_91-mujoco.json,candidate_full-mujoco.json}`.
+
+## 2026-12-11 Claude usage reader (AI Watch)
+
+- Setup: laptop, `claude -p /usage --output-format json --no-session-persistence`, one run.
+- Raw: 0 input / 0 output / 0 cache tokens, total_cost_usd 0, 660 ms; 5h 39% used, week 72% used (same minute the desktop app showed 71%).
+- Verdict: usable as the quota source. Fakes cover parsing; the live read was run by hand once for the new reader (5h 39% used, week 72%).
+
+## 2026-12-11 AI Watch dispatch to three real AIs (task ai-watch-completion-1211)
+
+- Setup: laptop, throwaway git repos with a bare origin, one task each, all three started at once through `LeaseDispatcher._dispatch_task`, tier simple. Task: write one file, mark Status: done, commit, push.
+- Before the fix: Claude did not start (`FileNotFoundError`: `claude.exe` is in `~/.local/bin`, not on PATH); Codex and Gemini ran. The old `gemini` CLI used by limit hand-over exited 41 (no login).
+- After the fix: Claude 22 s, Codex 32 s, Gemini 33 s; result on origin and Status done for all three (n = 1 each).
+- Verdict: parallel start and follow-to-done work for a trivial task. Not measured: a long task, a real usage limit, a real stall.
+
+## 2026-12-11 AI Watch split, burn-rate hand-off, free Claude quota (task ai-watch-split-1211)
+
+- Free quota read: `claude -p /usage --output-format json` (Claude Code 2.1.329) reported turns 0, API time 0 ms, cost 0, about 5 s. First read: session 44% used, week 73% used. Run through Git Bash it is rewritten to a path and becomes a paid model call (cost 0.072 USD once).
+- All three readers at 14:55: Claude 5h 46% / week 26% left, Codex 5h 98% / week 0%, Gemini week 51% / 5h 97%.
+- Real split trial 1 failed twice: Claude's JSON list had a missing comma; Gemini (agy plan mode) could not read a task file outside its folder. Codex was at its weekly limit. Fixed: objects are read one by one, and planning runs beside the task file.
+- Real split trial 2, this repo, dry run: Claude Opus planned 4 parts in 30 s. Two parts were only tests or only a change log, so the prompt now forbids that.
+- Real split trial 3, throwaway repo: plan by Claude in 14 s (2 parts, second after first); Gemini (simple) did part 1, merged at 46 s; part 2 started only after the merge and was merged at 133 s; main held greet.py and main.py (n = 1).
+- Real failure 2026-12-11 14:24 (rl-songs-1211): the Gemini send ran the wrapper from the task branch (old copy), which passed `--model gemini-4-neon-medium --effort low`; agy refused to start in the first second and the lease stayed until 15:08. Fixed: wrappers run from the watcher's code, and a job that never moved is stopped after 8 minutes.
+- Not measured: a real usage limit, a long task, a real looping AI. The burn-rate margin (8 min), checkpoint (20 min, 2 flat) and token budget (200000 output) are first choices, not tuned.
+
+## 2026-12-11 Rule-file trim and auto-compact trial (claude sonnet, PC, Claude Code 2.1.329)
+Rule-file bytes before -> after: CLAUDE.md 22433 -> 20398, AGENTS.md 33708 -> 22249, GEMINI.md 24514 -> 21062, AI_RULES.md 20817 -> 19315. Old parts kept in `docs/ai_rules/archive/2026-12-11/`.
+Load cost (one `claude -p` request, input tokens, empty folder = 5413 subtracted): CLAUDE.md 8757 -> 7946 (-9.3%), AGENTS.md 12643 -> 8507 (-33%; Claude as a stand-in reader for Codex). A first AGENTS run printed 27836 (two iterations summed) and was redone.
+Quality: 25 rule questions, old vs new file, read by hand: 24/24 old rules answered the same for both files (question 19 is the new compact rule). Not run on Codex or Gemini themselves.
+Compaction trial (one headless session, 10 planted constants in 10 files, 11 requests; `before` no setting, `after` project settings.json env window 200000 + pct 50 = 100k trigger): peak context 156837 -> 83330, input tokens incl. the compaction call 895847 -> 611358 (-31.8%), recall 10/10 -> 10/10, 1 compaction, list-price cost USD 0.709 -> 0.744 (+5%, short run: the cache is rewritten once and few requests follow).
+Replay of this PC's transcripts since 2026-12-10 (1807 requests, estimate not measurement): trigger 200k: raw input tokens -31%, price-weighted (cache read 0.1, write 2, output 5) -6%, 30 compactions; trigger 150k: raw -39%, weighted +17% (worse), 95 compactions; trigger 100k: raw -6% (thrash).
+Repo setting chosen: window 400000 x 50% = 200k. Docs (code.claude.com env-vars): on native 1M models PCT_OVERRIDE alone makes the window 1M, so 50% alone would compact at 500k, later than now.
+Not measured: Haiku as `qc-runner` (left on Sonnet); the 200k trigger on a real long thread.
+
+## 2026-12-11 Lab: real nong #67 read-only check before motion (task lab-day-1211)
+
+- Setup: laptop hotspot `manny`, nong 192.168.137.75, fw 1.0.0, 15:10 +0700, no motion command sent. Raw (local): `.local/lab_1211/readonly_start.txt`.
+- Numbers: ping 20/20, 6-173 ms (average 35); RSSI -35 to -38 dBm; heap 151216 / min 140104; loop avg 2003 us, max 31176 us (23 s window right after power-on); speed_dps 120, music_dps 0.
+- Discrepancy: board reports `PACE NORMAL cap=190 deg/s` (safe_dps 190). The firmware default `NONG_SAFE_DPS` and the lab-day text say 60. Cause not confirmed (a saved `CFG safe_dps` on the board is likely). Setting not changed.
+- Verdict: board reachable and idle at neutral pose. Tests set their own move time and start far below 190 deg/s.
+
+## 2026-12-11 One copy of the rules per session (claude sonnet, PC, replica tree)
+Setup: temp folder with parent/, parent/mice_system/, a worktree under it; one `claude -p` run each that reads one file (2 turns), input tokens as reported. old = parent CLAUDE.md imports AGENTS.md, no exclude. new = parent CLAUDE.md has the 6 hard rules + imports mice_system/CLAUDE.md, `claudeMdExcludes` drops worktree copies.
+Parent-folder session: 36994 -> 29561 (-20%). Worktree session: 45146 -> 29526 (-35%). Both new runs answered the CHECKLIST rule and the experiment-data rule; the old worktree run did not know the CHECKLIST rule.
+One run each, sonnet only. The per-user `~/.claude/settings.json` change (compaction + exclude) was made; backup `settings.json.bak-2026-12-11`. The review, stall, one-file handoff and end-of-session rules are not measured (they add about 800 bytes per load).
+
+## 2026-12-11 Video-to-dance waist drift (come_and_cheer) and four-view waist
+
+Setup: single-view source = YouTube I0lCxX8373M fit (come_and_cheer_left_v5 / center_v5); four-view source = come_and_cheer/20261107_4view (front, rear, side_a, side_b; a different performance by the user's team), song 5.5-163 s at 6 fps, MediaPipe pose_landmarker_full, 945 frames. Scripts and raw files (local, not in git): .local/lab_1211/yaw4_capture.py, yaw4_fuse.py, yaw4_obs.npz, yaw4_fused.npz, yaw4_report.json, yaw4_before_after.png.
+
+Cause: the heading integrator in video_body_motion.js summed hip-yaw steps. Single-view fits: waist used drifted from 6 to -160 deg (left) and -220 deg (center) while the dancer's hips stayed within 45 deg of the camera in 86% / 80% of frames. Played robot file: waist command at limit 30 from about 44 s.
+Code fix (heading held within 10 deg of observed hips): replayed median error 123-136 deg -> 7-8 deg. check_video_group PASS 61/0; with the limit set to 1000 deg it FAILS 59/2 (sabotage), then restored.
+
+Four-view fusion (weighted agreeing group, 35 deg, 5-frame median): camera directions measured front 0, rear 161.5, side_a -85.9, side_b 65.0 deg. Detection front 945, rear 931, side_a 945, side_b 945 of 945. At least 2 views agree 100%, at least 3 99.9%.
+Per view median error / share within 30 deg: front 5.0/0.999, rear 8.0/0.917, side_a 5.5/0.999, side_b 5.2/0.998.
+Leave-one-view-out median error: front 6.5, rear 9.8, side_a 7.2, side_b 6.5 deg.
+
+| waist command | played file (single view) | four-view file |
+| --- | --- | --- |
+| median (90 = forward) | 30.2 | 84.1 |
+| share at limit | 77.6% | 0% |
+| max step between poses | 30.0 deg | 22.3 deg |
+| median difference to four-view turn | 50.1 deg | 0 by construction (not a validation) |
+
+Verdict: four-view waist file ccl_4view_p060.yaml replaces only the waist number of the played file (447 poses); arms are still from the single YouTube view. Compared with the leave-one-out numbers, not with a hardware angle measurement (the board reports commanded angles only).
+
+### 2026-12-11 follow-up: robot playback, timing, and match with the reference dancer (nong #67)
+
+Playback time. File ccl_v5_p060.yaml: sum of T 134.9 s + waits 24.5 s = 159.4 s planned (song audio 168.3 s). Measured on the robot at PACE MUSIC 60: 386 s. Model (firmware safeDuration, cosine ease, pi/2 x delta / 60) gives 384.1 s with 336 of 447 poses stretched, so the cap explains the extra time. Earlier lab 2026-10-28 table above: cap 270 gave 163.4 s.
+
+Reboot. 16:32:55 +07 sent MOVE ccl_4view_p060.yaml (30734 B, uploaded and read back identical just before): no reply in 8 s; PERF? afterwards boots=2 reset=WATCHDOG up_s=215 at 16:36:37 (boot about 16:33:02); heap_min 72836; board came back at neutral. The same-size ccl_v5_p060.yaml (30717 B) had played, with loop_max_us=1300451 at start. Compare the 2026-10-28 MOVE crash above (reset=CRASH, before streaming). Cause NOT known. Not resent.
+
+Offline retime (not played): limiting each pose to what 60 deg/s can reach in its T gives 159.4 s; difference to the full poses mean 7.7 deg, 95th percentile 39.4, max 105; total joint travel kept 58%.
+
+Match with the reference (YouTube I0lCxX8373M, front-left large dancer picked by image position): arm height correlation best r 0.65 at -0.17 s (5-35 s r 0.91, 35-65 s 0.69, 65-95 s 0.59, 95-125 s 0.04 at 0 shift, 125-163 s 0.59). Chest turn: when the four-view turn is over 25 deg the reference turns the same way in 7% of 41 frames, so the 07/11 performance turns mostly the opposite way (frames at 70 s and 75 s checked by eye). Verdict: ccl_4view_p060.yaml is an experiment only, not the dance file. Waist taken from the single YouTube view per frame (ccl_yt_p060.yaml, 885/1010 frames) still jumps up to 78 deg between poses and reaches 30 and 150: also experiment only, not played.
+
+### 2026-12-11 watchdog reboot on MOVE: evidence (nong #67, no motion in these checks)
+
+Setup: board on WiFi, `/moves` holds 125 files. `GET /api/download` timed 7 times each (median).
+
+| File | bytes | position in folder | download s |
+| --- | --- | --- | --- |
+| LhongMarePing.show.yaml | 3824 | 1 | 0.152 |
+| bench-check.yaml | 231 | 2 | 0.157 |
+| ccl_v5_p060.yaml (played 386 s) | 30717 | 4 | 0.365 |
+| R000_12/13/14.yaml | 2084/2067/1839 | 122-124 | 0.204-0.216 |
+| ccl_4view_p060.yaml (reboot) | 30734 | 125 | 0.512-0.578 |
+
+- Board after the event: `boots=2 reset=WATCHDOG`, then stable (up_s=1035 and more), joints at neutral.
+- MOVE of ccl_v5 (position 4) stalled loop() 1.30 s. The same firmware reopens the file for every 512 bytes (about 60 opens for 30 KB), inside the async_tcp task, which has a 5 s task watchdog.
+- Verdict: LIKELY, NOT CONFIRMED. Opening a file late in a large folder is slower, so the scan of the same size file can pass 5 s. Confirm with `.local/lab_1211/scan_test.py` (comment-padded files, no pose, nothing moves); it needs a new login.
+- Workaround prepared: 15 chained files of about 2 KB (as on 2026-10-28). Permanent fix (open the file once per scan) needs a firmware change and flash; not done.
+
+### 2026-12-11 four-view waist file held to its planned 159.4 s (model, not played)
+
+Rate-limited retime at the firmware cosine cap (`NongMath.safeDuration`). Song audio 168.3 s.
+
+| cap deg/s | joint travel kept | mean joint diff deg | 95th | max |
+| --- | --- | --- | --- | --- |
+| 60 | 57.8% | 7.7 | 39.4 | 105 |
+| 90 | 70.1% | 5.7 | 34.0 | 92 |
+| 120 | 78.1% | 4.4 | 28.6 | 80 |
+| 150 | 84.4% | 3.3 | 24.1 | 74 |
+| 180 | 89.5% | 2.4 | 19.3 | 71 |
+| 190 | 90.9% | 2.2 | 18.0 | 69 |
+
+- Without shrinking, the same file takes (model) 383.8 s at 60, 285.3 at 90, 238.5 at 120, 189.9 at 190.
+- Proposed: ramp 60, 90, 120 deg/s, section by section, stop at any anomaly; 120 the highest for now (waist speed at higher caps was never tested: on 2026-10-28 the waist sat on its limit).
+- Caveat: waist follows the team's 07/11 performance, which turns mirrored against the YouTube clip (user accepts). Arms are still from the front camera only.
+
+### 2026-12-11 first motion checks (nong #67, real robot)
+
+Each of the 10 joints moved +10 and -10 deg from neutral and back: all replied OK and returned (commanded angles, heap_min 72496). Sequence `bench-check` ran OK in about 4 s.
+
+### 2026-12-11 watchdog cause confirmed by a no-motion scan test (nong #67)
+
+Setup: a new file (only `- wait: 10` plus comment padding) at position 126 of `/moves`, sent with MOVE; no servo motion; board not rebooted (boots stayed 2).
+
+| file size | MOVE reply s | loop lock_max s |
+| --- | --- | --- |
+| 2 KB | 0.50 | 0.41 |
+| 8 KB | 1.54-2.26 | 1.45-1.48 |
+| 16 KB | 2.93-5.06 | 2.86 |
+
+Verdict: CONFIRMED. About 180 ms per KB at that position, so a 30 KB file needs about 5.4 s and passes the 5 s task watchdog. Workaround used: 15 chained files of about 2 KB in `/data`. Permanent firmware fix not made.
+
+### 2026-12-11 four-view dance played at six pace caps (nong #67, real robot)
+
+Setup: 447 poses, 15 chained files in `/data`, `pace: music N` and `speed: 38` in every file; waist from the four-view fusion, arms from the single front view; no audio played with the robot. Planned 159.4 s, song 168.3 s. Raw (local, not git): `.local/lab_1211/play_d4_<cap>.txt`, `small_moves.jsonl`.
+
+| cap deg/s | wall s | files seen | lock_max us | loop_max us | heap_min | boots | travel kept (model) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 60 | 162.3 | 15 | 138310 | 140039 | 68508 | 2 | 57.8% |
+| 90 | 162.8 | 15 | 138681 | 141079 | 68472 | 2 | 70.1% |
+| 120 | 162.2 | 15 | 139946 | 142073 | 68472 | 2 | 78.1% |
+| 150 | 162.4 | 15 | 138415 | 140039 | 54880 | 2 | 84.4% |
+| 190 | 161.8 | 15 | 140232 | 143069 | 54880 | 2 | 90.9% |
+| 270 | 176.2 | 15 | 140056 | 142039 | 54880 | 2 | 96.9% (mean diff 0.8, p95 4.6, max 48 deg) |
+
+Verdict: all six runs ended with no reboot. Collision, noise and look were not observed by the AI; waiting for the person's report. 190 is the highest tested cap that ends inside the song; 270 ends 7.9 s after it (cause of the longer time not measured). Chaining adds about 3 s over the planned time.
+
+### 2026-12-11 four-view dance at 190 deg/s with music, gap taken out (nong #67, real robot)
+
+Setup: 15 chained files, 150 ms taken from the longest move of each later file (2.1 s total); music `come_and_cheer.mp3` (158.42 s) from the laptop, started 0.75 s after MOVE. Planned 159.4 s. Raw (local): `.local/lab_1211/play_d4_190_song.txt`.
+
+Result: wall 160.3 s (161.8 s without the correction), 15/15 files, boots 2 to 2, lock_max_us 138859, loop_max_us 141039, heap_min 54880. Verdict: no reboot; about 1 s over plan. Sound/motion match was not measured and not yet confirmed by a person.
+
+End pose (user order): every later set ends with a 3.0 s move to standing neutral. Studio collision check of the straight path from the end pose [75.1,127.8,85.2,70.7,80.5,53.6,99.8,67.7,94,91.5]: 0 hits in 401 steps at 10 mm clearance (stricter than the 5 mm rule). Model only; not yet played on the robot.
+
+### 2026-12-11 songs and dances on the robot SD (nong #67, old firmware 1.0.0)
+
+Setup: HTTP upload/download over the hotspot; no arm motion in this block. Scripts and log (local): `.local/lab_1211/upload_sd.py`, `trim_sd.py`, `end_sets.py`, `upload_sd.txt`.
+
+| test | raw result | verdict |
+|---|---|---|
+| `/api/files?dir=/moves` with about 435 files | board rebooted twice (boots 2 to 4, reset=WATCHDOG) | never list a folder this big; 235 just-uploaded copies deleted (originals on PC), about 200 files remain |
+| upload `en.mp3` (3035783 bytes) | replied OK, SD held 2294784 bytes; second upload matched | always compare the size after upload |
+| `PLAY test_tone.wav`, `PLAY come_and_cheer.mp3` for 12 s | OK, status `playing:true` | robot speaker path works; hearing it not confirmed by a person |
+
+Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending with a 3.0 s move to neutral (collision steps to neutral: 0 of 401 for all five); `/data/D4_00.yaml` now cues `come_and_cheer.mp3` on the robot.
+
+`LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
+
+## 2026-12-11 RL in simulation for three untrained cheer clips (`9xOEOfDo7NA`, `hgB_vo7PEdw`, `YJwyYWiMWHI`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs3-1211`.
+- Clips: `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์ / `blood_entaneer_center_candidate_30fps`, 83.25 s, 2496 frames, `arm_ok` 0.800), `hgB_vo7PEdw` (เชียร์เรามาเชียร์ / `cheer_rao_ma_cheer_center_candidate_30fps`, 90.42 s, 2711 frames, `arm_ok` 0.799), `YJwyYWiMWHI` (Entaneer the Great / `entaneer_great_center_candidate_30fps`, 90.26 s, 2706 frames, `arm_ok` 0.765).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/*_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/*.mp4` (no download needed; reused existing 30 fps retargets with 0 retarget hits).
+- Settings (same as `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds per clip, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs3_1211/r1/` (`summary.json`, `experiments.jsonl`, `*_compare.txt`, `*_check_pass.txt`, `*_board_hybrid.log`, `index.html`). Total training wall time: 6273.2 s (~1.74 h of 8 h cap).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์) | 1735.1 | 43.41 / 45.65 (22%) | 13.24 / 18.45 | 11.90 / 17.11 | 13.91 / 19.09 | 12.58 / 17.75 | 0.973 / 94% | 26914 / 15.7 | 0 / 0 |
+| `hgB_vo7PEdw` (เชียร์เรามาเชียร์) | 2542.0 | 47.54 / 49.85 (18%) | 14.52 / 21.33 | 14.49 / 21.30 | 14.90 / 21.74 | 14.87 / 21.71 | 0.979 / 96% | 26307 / 12.1 | 0 / 0 |
+| `YJwyYWiMWHI` (Entaneer the Great) | 1996.1 | 45.49 / 46.52 (8%) | 15.72 / 21.12 | 14.65 / 20.04 | 16.38 / 21.73 | 15.31 / 20.66 | 0.983 / 98% | 30991 / 19.3 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` | `be` / 407 / 14 | 177.6 / 14.2 mm / 0 / 0 | 107.6 / 15.7 mm / 0 / 0 | 83.2 / 17.6 mm / 0 / 0 / 13.2 / 33405 | 4359 |
+| `hgB_vo7PEdw` | `cr` / 436 / 15 | 184.0 / 8.9 mm / 0 / 4 (forearm close) | 114.3 / 11.5 mm / 0 / 0 | 90.4 / 15.1 mm / 0 / 0 / 15.1 / 30210 | 4773 |
+| `YJwyYWiMWHI` | `eg` / 445 / 15 | 208.4 / 12.8 mm / 0 / 0 | 124.3 / 13.2 mm / 0 / 0 | 90.3 / 15.3 mm / 0 / 0 / 16.5 / 38605 | 4750 |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. All three clips cut music-clock bone error by 68-73% vs `planner_music` (43.4-47.5 deg down to 11.9-14.7 deg `hybrid`), lift follow rises from 8-22% to 94-98%, and all `cap 0` and `cap 240` board sets pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags; largest YAML is 4.8 KB (well under the 8 KB old-firmware caution threshold).
+- Stop rule: last-round PPO gains were <= 2.0% on all three clips (`9xOEOfDo7NA` r9->r10 13.48->13.24 = -1.8%; `hgB_vo7PEdw` r9->r10 14.81->14.52 = -2.0%; `YJwyYWiMWHI` r6->r10 15.84->15.72 = -0.8%), so training stopped at r1 (no r2).
+- Caveats: (1) `rl_playlist_1030` references are `center_candidate` (`anchorX=0.5`, multi-person `max_people` 6-10) with unaudited dancer identity; (2) `cr120_` had 4 Studio `left forearm is too close to the opposite arm` flags at 8.9 mm approx gap (0 frames < 5 mm; `cr240_` and `cr000_` have 0 flags); (3) simulation only — never played on the real robot, not human-visual certified.
+
+### 2026-12-11 playing from the robot SD with the robot speaker (nong #67, real robot, firmware 1.0.0)
+
+Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.txt`. Song `wc.mp3` 86.05 s.
+
+| run | wall s | files (folder) | loop_max_us | boots | note |
+|---|---|---|---|---|---|
+| wc120 (RL, cap 120) | 212.1 | 14 (`/moves`, about 200 files) | 1263554 | 4 to 4 | ends long after the song; user heard the speaker stutter and saw motion after the song |
+| wc_fit (same motion resampled to the song clock, 400 ms steps, cap 190) | 90.3 | 9 (`/data`) | 162431 | 4 to 4 | 215 moves, Studio check at 5 mm gap: 0 collisions |
+
+No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.39 s from `/moves`, 0.16 to 0.20 s from `/data`.
+Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
+Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
+
+### 2026-12-11 shoulder hex screw clearance and bearing fit (CAD only, SolidWorks)
+
+Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Shoulder_Robot\nong_assembly_one_piece_M4_shoulder_A1201.SLDASM` (`nong_shoulder_assembly_head_A1201`), read-only via `win32com` (`SldWorks.Application`), face tessellation + `Transform2` ray checks in current pose (CAD only, never tried on real parts).
+
+| fastener | raw measurement (mm) | verdict |
+|---|---|---|
+| M3x25 `socket head cap screw_am-9` (shoulder upright) | straight axis clear >= 180; 2.5 mm L-key (long arm 56-80, short 18-20, assumed) turns 360 deg, height needed up to ~80 (long arm down) or ~20 (short arm down); thread engagement ~4, no heatfit insert modelled; mirror hole at head-frame x=+39 has no screw | fits L-key from above; add M3 shim washer 3x4x0.5 (head dia 5.5 touches 673ZZ outer ring OD 6, inner ring ~3.8 approx) |
+| 6x tilted M3x16 (`am-1`..`am-6` into head part) | head clearance above seated head 12.5-17.8; straight insertion needs ~16 back-off; tool path blocked by `nong_body_middle_bar_v2` (~31-36) and `body_bearing_holder` (~43) | 4 of 6 do not fit straight (use M3x12 or cavity >= 17 mm); tighten before attaching middle bar and bearing holder |
+
+## 2026-12-12 RL in simulation for Entaneer the First (`ctfNcvYev_U`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs4-1212`.
+- Clip: `ctfNcvYev_U` (Entaneer the First / `entaneer_first_center_candidate_30fps`, 179.75 s, 5388 frames, `arm_ok` 0.830, 1314 keys, 0 retarget hits).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/entaneer_first_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/ctfNcvYev_U.mp4`.
+- Settings (same as `rl-songs3-1211` / `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs4_1212/r1/` (`entaneer_first_center_candidate_30fps/servo_5mm/summary.json`, `experiments.jsonl`, `entaneer_first_center_candidate_30fps_compare.txt`, `entaneer_first_center_candidate_30fps_check_pass.txt`, `entaneer_first_center_candidate_30fps_board_hybrid.log`, `index.html`). Wall time: `1613.4 s` (`summary.json` `record.wallS`, PPO train `1302.6 s`, full RL+video `1894 s`).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` (Entaneer the First) | 1613.4 | 50.46 / 52.23 (37%) | 9.29 / 16.18 | 9.22 / 16.11 | 9.44 / 16.34 | 9.38 / 16.27 | 0.988 / 99% | 20984 / 21.4 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` | `ef` / 989 / 15 | 321.7 / 22.4 mm / 0 / 0 | 213.1 / 18.6 mm / 0 / 0 | 179.8 / 18.7 mm / 0 / 0 / 10.6 / 22619 | 6806 (`ef120_`) / 8812 (`ef240_`) / 10670 (`ef000_`) |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. Cuts music-clock bone error by 81.7% vs `planner_music` (50.46 deg down to 9.22 deg `hybrid`), lift follow rises from 37% to 99% (`liftCorr` 0.254 -> 0.988), and all three board sets (`ef120_`, `ef240_`, `ef000_`) pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags (min approx gap 18.6-22.4 mm).
+- Stop rule: last-round PPO gain was -0.43% (`r9->r10` 9.33->9.29 deg, < 2%), so training stopped at r1 (no r2).
+- Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
+
+
+
+### 2026-12-12: blocked task handoff regression
+- Setup: isolated Windows worktree, fake task files and fake AI watcher; no hardware.
+- Changed QC: 890 passed, 0 failed, 74.6 seconds.
+- Sabotage: 2/2 initial mutations caught and restored green; blocked-only fallback mutation caught 1/1, restore reported red. Scoped rerun: 79 passed, 0 failed, 14.8 seconds.
+- Verdict: cases catch the three simulated regressions; the restore-red result was not reproduced on scoped rerun. Logs: qc/last_run.log (local, overwritten on next QC).
+
+- Follow-up: blocked-only fallback sabotage repeated 1/1 caught; restored and green.
+- Prasan separate checkout, temporary test projects: Python unittest 39 passed in 23.227 seconds; node --check web/app.js exit 0. No browser or real-machine end-to-end test run.
+- Prasan follow-up (2026-12-12, `codex/prasan-wait-state` `22c7711`, PR #5): Python unittest 39 passed in 53.779s; `node --check web/app.js` exit 0; headless Edge (Playwright, temporary server/project) verified queue rendered `กำลังทำ · รอคนตอบ` and `ติดรอ` with 0 console/page errors. No real-machine end-to-end test run.
+
+### 2026-12-12 Prasan coordinator context handoff and overflow integration tests
+
+- Setup: C:/Users/manma/.codex/worktrees/prasan-context-handoff/prasan on branch codex/preserve-context (7b0bb74), fake-provider unittest runs on Windows Python 3.12 (no live AI CLIs).
+- Focused handoff + Runner integration suite (python -m unittest tests.test_handoff_context -v on d7720b4): 7/7 passed in 0.154 s (covers build_handoff, rollover, failover, rollover+failover without double-wrapping pending_instruction, stored transcript resume without session, and ContextOverflow preserving disk transcript and session).
+- Full Prasan suite (python -m unittest discover -s tests -v on 7b0bb74 after updating test_context_rollover_and_direct_reply for JSON handoff): 46/46 passed in 27.095 s.
+- Verdict: PASS on full Prasan unit + integration suite against fake providers; PR Mannaja78520/prasan#7 marked ready for review.
+### 2026-12-12: Prasan local rule payload
+- Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
+- Python unittest: 41 passed, 0 failed in 22.973 s.
+- Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
+- Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.
+
+
+### 2026-12-12: AI Watch Codex quota freshness
+- Setup: detached Windows verification worktree with fake Codex rollout data. No live watcher state or hardware exercised.
+- Pre-merge changed QC (aeb7061f): 569 passed, 0 failed in 126.1 s. Merged tree (f628987e): 572 passed, 0 failed in 123.4 s.
+- Sabotage on aeb7061f: 2/2 mutations caught. Reverting quota selection failed the newest-observation assertion. Reverting limit filtering failed the quoted-tool-output and replayed-or-superseded-limit assertions. Both restored green.
+- GitHub quick QC passed on f628987e. Its Windows shard reported 200 passed, 3 failed in 61.4 s, all in Studio logged-out settings. The prior run on identical code passed Windows.
+- Verdict: local scoped checks passed. Raw local merged QC log: `%TEMP%/mice-ai-watch-quota-1212-verify-aeb7061f/qc/last_run.log`. [Windows CI run and artifact](https://github.com/Mannaja78520/final_proj_mice/actions/runs/48934710605).

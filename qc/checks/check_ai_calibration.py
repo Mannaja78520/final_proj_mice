@@ -57,7 +57,8 @@ def _write_gemini_transcript(path, steps):
 def run(t):
     import handoff_live as HL
     from limitwatch.calibration import QuotaCalibrator
-    from limitwatch.quota import AgentQuota, QuotaBucket
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.quota import AgentQuota, QuotaBucket, QuotaReader
     from limitwatch.watcher import Watcher
 
     cfg_src = F.CODE / "config" / "ai_calibration.default.json"
@@ -136,6 +137,28 @@ def run(t):
         t.eq(st2["fits"]["claude"]["5h"]["tokens_per_percent"], 250000, "claude 5h snapshot fit (250k / 1%)")
         t.eq(st2["fits"]["gemini"]["5h"]["tokens_per_percent"], 250000, "gemini 5h snapshot fit (500k / 2%)")
         t.ok((root / ".local" / "ai_watch" / "calibration.json").is_file(), "gitignored calibration state written")
+
+        hist = cal.state_path.with_name("quota_history.jsonl")
+        rows = [json.loads(x) for x in hist.read_text(encoding="utf-8").splitlines()] if hist.is_file() else []
+        used = [r["buckets"]["5h"]["used_percent"] for r in rows if r["ai"] == "claude"]
+        t.eq(used, [10.0, 11.0], "quota history keeps every claude reading in order (append-only)")
+
+        # claude_usage: the official `claude -p /usage` text gives 5h and week, with no model call
+        seen = []
+        text = ("Current session: 39% used \u00b7 resets Dec 11, 3:40pm (Asia/Bangkok)\n"
+                "Current week (all models): 72% used \u00b7 resets Dec 15, 8pm (Asia/Bangkok)\n")
+
+        def fake_run(argv, timeout):
+            seen.append(argv)
+            return 0, text, ""
+
+        agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+        got = QuotaReader(AgentRegistry(agents), run_fn=fake_run, home=home).read("claude", clock[0])
+        left = {b.window: b.left_percent for b in got.buckets}
+        t.eq(left, {"5h": 61.0, "week": 28.0}, "claude /usage text parses into 5h and week left percent")
+        t.ok(seen and "/usage" in seen[0] and "--no-session-persistence" in seen[0],
+             "claude quota is asked with /usage and leaves no session behind", str(seen))
+        t.ok(all(b.reset_at for b in got.buckets), "claude /usage reset times parse")
 
         # 4. Watcher.tick() updates calibration without starting real watcher
         cal.state_path.unlink()

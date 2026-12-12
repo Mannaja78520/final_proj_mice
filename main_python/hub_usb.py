@@ -298,6 +298,12 @@ def _usb_cmd_once(port, cmd, bus_id=0, wait=2.0, client=True):
     # busy, or it would hold open a cable an outside tool is waiting for.
     if client:
         _usb_touch[port] = time.time()   # a client is working on this cable
+    # A module resets its passwords only for a person holding its USB cable
+    # (firmware main.cpp). This cable is also driven from web pages, so the hub
+    # never passes that order on; the module ignores CR, hence the strip.
+    if any(x.strip().upper() == "FACTORY LOGIN" for x in cmd.replace("\r", "").split("\n")):
+        raise PermissionError("a password reset is done on the hub PC with Reset All Passwords, "
+                              "not through the hub")
     up = cmd.strip().upper()
     if any(up.startswith(k) for k in _IDENTITY_CHANGING):
         _usb_ident.pop(port, None)   # re-probe rather than repeat a stale answer

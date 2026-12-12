@@ -199,17 +199,17 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         rc, out = _call(handoff, "send", "t", "--dry-run")
         t.ok(rc != 0 and "HANDS_OFF" in out, "send refuses when live check says another AI holds a lease", out)
 
-        # Remove the other branch so task is free, mark claude limited in watcher state, test send --dry-run
+        # Remove the other branch so task is free, mark codex (first for hard work) limited in watcher state, test send --dry-run
         _git(repo, "branch", "-D", "other-branch")
         state_dir = repo / "_out" / "ai_watch"
         state_dir.mkdir(parents=True)
         until = (now + datetime.timedelta(hours=1)).astimezone(datetime.timezone.utc).isoformat()
         (state_dir / "state.json").write_text(json.dumps({
             "availability": {
-                "claude": {"status": "unavailable", "unavailable_until": until, "reason": "usage limit"},
-                "codex": {"status": "available", "unavailable_until": None, "reason": "ok"},
+                "codex": {"status": "unavailable", "unavailable_until": until, "reason": "usage limit"},
+                "gemini": {"status": "available", "unavailable_until": None, "reason": "ok"},
             },
-            "limited": {"claude": until},
+            "limited": {"codex": until},
         }), encoding="utf-8")
 
         popen_calls = []
@@ -222,7 +222,7 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         with redirect_stdout(out_buf):
             handoff.send_cmd(["t", "--tier", "hard", "--dry-run"], popen_fn=fake_popen, quota_reader=False)
         send_out = out_buf.getvalue()
-        t.ok("skipped claude" in send_out and "chosen codex (tier hard)" in send_out and "argv:" in send_out,
+        t.ok("skipped codex" in send_out and "chosen gemini (tier hard)" in send_out and "argv:" in send_out,
              "send --dry-run skips limited AI and prints chosen AI + argv", send_out)
         t.eq(popen_calls, [], "send --dry-run starts nothing")
         t.eq(L.Task("t", tfile.read_text(encoding="utf-8")).owner, "", "send --dry-run claims nothing")
@@ -230,7 +230,7 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
         # Verify board ends with AI status lines (fake gh so no network)
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
         rc, board_out = _call(handoff, "board")
-        t.ok(rc == 0 and "claude | limited until" in board_out and "codex | free" in board_out and "gemini | unknown" in board_out,
+        t.ok(rc == 0 and "codex | limited until" in board_out and "gemini | free" in board_out and "claude | unknown" in board_out,
              "board ends with AI status lines from saved watcher state", board_out[-300:])
     finally:
         HL.run = old_run

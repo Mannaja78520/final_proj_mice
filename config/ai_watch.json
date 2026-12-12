@@ -1,6 +1,7 @@
 {
  "_why": "AI usage-limit watcher (tools/ai_watch.py, user 2026-10-29): watch every AI worker, read the reset time from its limit message, send the continue command resume_delay_seconds after the reset; a weekly limit or a reset further away than handoff_if_reset_over_hours hands the unfinished work to the next AI in handoff_order. Add a provider = add one entry under providers; no code edit.",
  "poll_seconds": 180,
+ "job_poll_seconds": 60,
  "control": {
   "_why": "User 2026-10-29: no logon start, it costs RAM and heat while gaming or when no AI runs. install only puts these shortcuts on the desktop and removes the old logon entry; the user turns the watcher on and off. poll_seconds was 30: 180 cuts the log scans 6x, and a due resume still fires on time because the loop wakes at the next due job. stop_check_seconds = how often the sleeping loop looks for the OFF flag (one file stat).",
   "priority": "idle",
@@ -138,35 +139,32 @@
     "[Pp]er day",
     "weekly"
    ],
-   "_why_stdin": "The prompt goes on stdin (gemini appends -p to it): gemini is a .cmd shim, and cmd.exe mangles quotes, % and & inside a long -p argument.",
    "resume": {
     "argv": [
-     "gemini",
-     "-r",
-     "latest",
-     "-m",
-     "gemini-3.8-flash-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "simple",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "start": {
     "argv": [
-     "gemini",
-     "-m",
-     "gemini-3.8-flash-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "simple",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "scope": "small",
-   "_why_scope": "Regular Gemini models (flash) do ONLY small safe steps, HANDOFF notes and tracking, never long edits or hard fixes (user 2026-11-27)."
+   "_why_scope": "Regular Gemini models (flash) do ONLY small safe steps, HANDOFF notes and tracking, never long edits or hard fixes (user 2026-11-27). Runs through gemini_dispatch.py (agy): the old gemini CLI has no login on the PC (exit 41, 2026-12-11)."
   },
   "claude": {
    "_why": "Claude Code resumes by itself after a short limit; only a weekly or far-away reset needs a handoff. Only the <synthetic> assistant line is the real notice: the same words also appear quoted inside tool results.",
@@ -197,7 +195,7 @@
      "glob": "{out}/logs/gemini_argon-*.log"
     }
    ],
-   "_why": "Gemini 4 Argon (id from `agy models`: gemini-4-argon-low/medium/high) is a FULL fallback (user 2026-11-27): when Claude and Codex are both limited it may do hard and long work, same handoff rules. Not run on the PC yet: the `gemini` CLI must accept this model id.",
+   "_why": "Full-scope Gemini fallback: when Claude and Codex are both limited it may do hard and long work (user 2026-11-27). The Argon model id was removed from `agy models` (2026-12-11), so this runs the hard tier of config/ai_model_tiers.json.",
    "limit_patterns": [
     "RESOURCE_EXHAUSTED",
     "[Qq]uota exceeded",
@@ -209,30 +207,27 @@
     "[Pp]er day",
     "weekly"
    ],
-   "_why_stdin": "The prompt goes on stdin (gemini appends -p to it): gemini is a .cmd shim, and cmd.exe mangles quotes, % and & inside a long -p argument.",
    "resume": {
     "argv": [
-     "gemini",
-     "-r",
-     "latest",
-     "-m",
-     "gemini-4-argon-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "hard",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },
    "start": {
     "argv": [
-     "gemini",
-     "-m",
-     "gemini-4-argon-high",
-     "--approval-mode",
-     "yolo",
-     "-p",
-     "Do what the text above says."
+     "python",
+     "{tools}/gemini_dispatch.py",
+     "--tier",
+     "hard",
+     "--cwd",
+     "{cwd}",
+     "-"
     ],
     "stdin": "{prompt}"
    },

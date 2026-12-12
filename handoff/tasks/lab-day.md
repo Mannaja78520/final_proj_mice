@@ -1,9 +1,9 @@
 # Lab day: every test that needs a board, the robot or a person
 
 Owner:
-Updated: 2026-10-23 03:28 (Bangkok)
+Updated: 2026-12-11 04:25 +0700
 Branch: main
-Last commit: see git log
+Last commit: -
 Plan: A47-13 (this list), and the ids on each line
 
 ## Goal
@@ -22,6 +22,24 @@ nothing - waiting for the lab.
 - The gachapon and the lift have NO encoder (user 2026-10-22, A47-12). The lift starts with
   `LIFT_HAS_ENCODER 0` (firmware/config/esp32_hardware_lift_module.h): GOTO reaches only the
   bottom and top stage. "CFG encoder 1" turns it back on if one is fitted.
+
+## Experiment queue by safety (user 2026-12-11: many experiments, not always at the PC)
+
+Login after a board or laptop restart: `.local/lab_1211/robot_login.py` (the person runs `setup` once).
+
+### A. No motion: an AI may run these alone
+- Connectivity and health log: ping, RSSI, heap_min, boots, loop_max over a long idle run.
+- File scan and download timing by size and folder position (done for MOVE, 2026-12-11).
+- Read-only checks of board settings (PACE?, PERF?, safe_dps 190 against the documented 60: find the cause).
+- RL songs in simulation: every clip now has a run (2026-12-12 audit: come_and_cheer, witsawa, 9xOEOfDo7NA, hgB_vo7PEdw, YJwyYWiMWHI, ctfNcvYev_U, entaneer_the_first, la_phu_phing, mor_chor_ramluek). Nothing left to run in simulation; only optional extra rounds (gain was under 2 % each time) and other cameras/takes of the lab videos.
+- Firmware fix for the long MOVE scan: write, build, test in QEMU. Flashing waits for the person.
+
+### B. Arm motion, servo power or flashing: only with the person at the robot who says go
+- Four-view dance again with the song; the RL songs on the real robot (start at cap 60; files over 8 KB must be split first).
+  RL real-robot list (all simulation-only so far, never played): en/lp/mc at 120 deg/s first (rl-songs-1211), be/cr/eg board sets cap 240 then 0 (rl-songs3-1211; cr120 has 4 Studio forearm flags), ef (rl-songs4-1212); audit dancer identity on the `center_candidate` references before any robot test.
+- A45-11 palm flip, A46-2 saved motions and gestures, A26-99 LhongMarePing, A48-6 rig poses,
+  A26-71 shrug, A26-92 RELAX (arms drop), A48-23 speed with music, A48-24 servo delay filming.
+- Any flash or OTA.
 
 ## Next (in this order on the day)
 
@@ -101,3 +119,19 @@ nothing - waiting for the lab.
 
 ## Blocked
 - Boards, the robot and a person: the user's lab time.
+
+### From cleaned-up merged tasks (2026-12-11)
+- [ ] (ai-calibration-1211) After Codex weekly reset (2026-12-11 19:09 +0700): run fixed task set on gpt-6-luna / gpt-6.1-terra / gpt-6.2-sol low (stop <20% weekly).
+- [ ] (camcaps-1202) Lab with Logitech BRIO + volunteers (1-15 m, spoof, lighting) via Desktop `MICE Lab Test` -> `[1]`.
+- [ ] (chat-panel-spike-1210) Decide next spike step (`agy --input-format stream-json` or Desktop DB bridge).
+- [ ] (fast-lane-qc-1203) NUC: `git_guard.py install`, `gemini_guard.py install`; measure camera GPU decode on NUC + network camera before enabling.
+- [ ] (friend-update-1201) PC: measure Photobooth camera collision (`pc:` watcher vs booth `getUserMedia`).
+- [ ] (installer-e2e-1203) NUC: run `Update MICE.bat` to pull onto `C:\Mice\mice_system`.
+- [ ] (job-scheduler-1125) PC measurement: `python tools/perf_load.py` before/after with all apps running.
+- [ ] (lab-noncam-1202) PC: `python tools/lab_noncam.py --ready`; build firmware (`nong`, `gacha`); put dance file on robot SD.
+- [ ] (nuc-no-gpu-1201) PC: `bench --force` (verify CUDA GPU.0 beam 5); MSI Cubi: first Thai Voice load auto-bench (internet + 8 GB free).
+- [ ] (scale-ids-1121) Measure real relay-hop delay, MAX485 32-node limit, WiFi join storm; gateway 2nd UART; command-by-path (`usb:COM:>12>7`).
+- [ ] (speed-up-code-1201) Re-measure hub lists with real boards and Voice `/ask` + `/transcribe` under load.
+- [ ] (vm-shortcut-check-1205) Fresh quick VM check of merged Winget and shortcut changes.
+- [ ] (voice-user-clips-1106) Person listens to `.local/voice_source/spark_test/` (`spark_*.wav` vs `edge_*.wav`) and checks clip purity.
+- [ ] (password-reset-1211) Flash one board with the new firmware, close the hub, run `python tools/reset_passwords.py --board COMx`; check admin/admin123 login and the hotspot password.

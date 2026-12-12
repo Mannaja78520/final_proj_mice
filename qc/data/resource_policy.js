@@ -16,7 +16,7 @@ function context(hints, denied) {
   ok(strong.MICEResources.display().id==='fast','capable browser selects the higher display preset');
   ok(context({},true).MICEResources.display().id==='light','missing browser hints and denied storage have a usable fallback');
   weak.MICEResources.setMode('fast');ok(weak.MICEResources.display().id==='fast','explicit display override works even when storage is denied');
-  weak.events.storage({key:'mice_display_mode',newValue:null});ok(weak.MICEResources.mode==='auto','clearing browser preferences restores automatic display');
+  weak.events.storage({key:'MICE_display_mode',newValue:null});ok(weak.MICEResources.mode==='auto','clearing browser preferences restores automatic display');
   const renderer={setPixelRatio(v){this.ratio=v;}};weak.MICEResources.applyRenderer(renderer,3);
   ok(renderer.ratio===1,'high screen density is capped on weaker clients');
   const absent=context({},true);delete absent.MICEResourceRegistry;
@@ -27,7 +27,7 @@ function context(hints, denied) {
   vm.runInContext(fs.readFileSync('main_python/web/home/parts/settings.js','utf8'),weak);
   weak.MICEResources.setMode('fast');
   ok(controlsById.resourceDisplay.value==='fast','actual settings selector follows policy changes');
-  weak.events.storage({key:'mice_display_mode',newValue:null});
+  weak.events.storage({key:'MICE_display_mode',newValue:null});
   ok(controlsById.resourceDisplay.value==='auto'&&controlsById.resourceMode.value==='fast',
     'cross-tab reset updates only the actual display selector and preserves unsaved Hub edits');
   // Execute actual Studio tick: render throttling cannot throttle playback/control.

@@ -29,6 +29,7 @@ def _load(name):
 def build_cmd(provider, question, cwd):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
     prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files. "
+    prompt += "In a review report only findings you are over 80% sure of, merge repeats, and say approve when the diff is clean. "
     prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
     if provider == "codex":
         mod = _load("codex_dispatch")

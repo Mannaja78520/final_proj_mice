@@ -95,7 +95,7 @@ class HelpApps {
 
   async language() {
     var saved;
-    try { saved = localStorage.getItem("mice.lang"); } catch (e) {}
+    try { saved = (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")); } catch (e) {}
     if (!saved) {
       try {
         var response = await fetch("/lang/index.json");

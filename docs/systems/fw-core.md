@@ -13,7 +13,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 
 ## Rules and traps
 
-- One command in, ONE reply line out, written in one call (`mice::writeOnce`).
+- One command in, ONE reply line out, written in one call (`MICE::writeOnce`).
   `Serial.println` splits it and a WiFi log line lands in the middle.
 - `loop()` waits on the router lock before every servo frame. Anything slow
   under that lock freezes the arm; `PERF?` names the holder (`lock_by`).
@@ -93,8 +93,8 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `firmware/src/modules/Module.h`
 - `firmware/src/modules/ModuleFactory.cpp`
 - `firmware/src/modules/ModuleFactory.h`
-- `firmware/src/sim/MiceSim.cpp`
-- `firmware/src/sim/MiceSim.h`
+- `firmware/src/sim/MICESim.cpp`
+- `firmware/src/sim/MICESim.h`
 - `firmware/test/esp32_sketches/README`
 - `firmware/test/esp32_sketches/WHY.md`
 - `firmware/test/esp32_sketches/check_i2c.cpp`
@@ -120,7 +120,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - [fw-cam](fw-cam.md)
 - [bench](bench.md)
 
-## Checks that test it (85)
+## Checks that test it (86)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -177,6 +177,7 @@ WiFi and the board's web portal, SD, OTA, and `PERF?`.
 - `check_offset`
 - `check_one_player`
 - `check_ota`
+- `check_password_reset`
 - `check_peerpass`
 - `check_perf`
 - `check_ping_queue`

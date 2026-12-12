@@ -122,8 +122,8 @@ class Watcher:
         now = now or self.now()
         if any(j["status"] in ("pending", "running") for j in self.state.get("jobs", [])):
             return True
-        if self.dispatcher and self.dispatcher.running_jobs():
-            return True
+        if self.dispatcher and (self.state.get("auto_jobs") or any(self.dispatcher.completion.inbox().glob("*.json"))):
+            return True              # a job stays ours until its task is done, even while every AI is limited
         if self.dispatcher:
             entries = self.dispatcher.discover_tasks(now)
         else:
@@ -245,9 +245,17 @@ class Watcher:
                     return True
             tasks = brief.find_tasks(repo, self.cfg["handoff_task_glob"], hit.source,
                                      hit.provider, self.cfg["task_scope_hours"])
+            if not tasks:
+                self.event("  no runnable tasks to hand off")
+                return True
             goal = {"id": uuid.uuid4().hex[:6], "repo": repo, "tasks": tasks, "from": hit.provider,
                     "rounds": 0, "last_text": brief.last_words(hit.source), "reset": _iso(reset)}
             self.state["goals"][goal["id"]] = goal
+        goal["tasks"] = brief.open_tasks(goal["tasks"])
+        if not goal["tasks"]:
+            goal["finished"] = "waiting"
+            self.event("  no runnable tasks to hand off")
+            return True
         tried = {hit.provider, goal["from"]}
         worker = next((w for w in self.cfg["handoff_order"]
                        if w not in tried and self._free(w, now)), None)
@@ -273,8 +281,9 @@ class Watcher:
         return t.astimezone().strftime("%Y-%m-%d %H:%M") if t else "unknown"
 
     def _job(self, kind, provider, cmd, cwd, session, prompt, due):
-        fill = {"cwd": cwd or self.repo_root, "session": session, "prompt": prompt}
-        fmt = lambda s: re.sub(r"\{(cwd|session|prompt)\}", lambda m: fill[m.group(1)], s)
+        fill = {"cwd": cwd or self.repo_root, "session": session, "prompt": prompt,
+                "tools": str(Path(__file__).resolve().parent.parent)}
+        fmt = lambda s: re.sub(r"\{(cwd|session|prompt|tools)\}", lambda m: fill[m.group(1)], s)
         return {"id": "%s-%s" % (self.now().astimezone().strftime("%m%d%H%M"), uuid.uuid4().hex[:4]),
                 "kind": kind, "provider": provider, "status": "pending",
                 "due": _iso(due), "due_local": self._local(due), "session": session,
@@ -390,7 +399,7 @@ class Watcher:
             self.event("GOAL STOP %s: %d rounds" % (g["repo"], g["rounds"]))
             return
         g["rounds"] += 1
-        names = ", ".join(os.path.relpath(t, g["repo"]) for t in g["tasks"]) or "the same tasks"
+        names = ", ".join(os.path.relpath(t, g["repo"]) for t in left)
         prompt = self.cfg["prompts"]["handoff_round"].format(tasks=names)
         p = self.providers[job["provider"]]
         fresh = self.cfg.get("fresh_resume", False)

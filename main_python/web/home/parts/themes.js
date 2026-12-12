@@ -9,7 +9,7 @@ class ThemeGallery {
     if (window.MICETheme) MICETheme.onChange(() => this.paint());
     this.load();
   }
-  lang() { try { return localStorage.getItem('mice.lang') || 'en'; } catch (e) { return 'en'; } }
+  lang() { try { return (localStorage.getItem('MICE.lang') || localStorage.getItem('mice.lang')) || 'en'; } catch (e) { return 'en'; } }
   noteOf(t) { const n = t.note; return (n && typeof n === 'object') ? (n[this.lang()] || n.en || '') : (n || ''); }
   label(t) { const n = t.name || {}; return n[this.lang()] || n.en || t.id; }
   // Colours of a theme read from its own stylesheet block: the picture on the card is the
