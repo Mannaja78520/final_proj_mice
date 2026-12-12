@@ -5,11 +5,11 @@ Owner: gemini
 Tier: normal
 Queue-reason: PC OpenBLAS MemoryError on heavy voice QC checks; slot test passed
 Queue: auto
-Conversation: auto-202612121243
-Lease-until: 2026-12-12 20:28 +0700
+Conversation: 0f7d29e4-b824-447e-b3a5-40865b28a1f5
+Lease-until: 2026-12-12 20:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 19:43 +0700
+Updated: 2026-12-12 19:45 +0700
 Branch: gemini/voice-local-slots-1212
 Last commit: -
 Plan: -
