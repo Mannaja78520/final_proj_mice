@@ -340,12 +340,20 @@ def live_copies(name, copies, now):
 
 def truth(root, name, agent, now):
     """The task text `check` / `claim` must judge: another AI's live lease from anywhere, else the newest copy."""
-    fetch(root)
+    error = fetch(root)
+    if error:
+        raise RuntimeError("live task state unavailable: git fetch failed: %s" % error)
     copies = task_copies(root, now, refs(root, now)).get(name)
     if not copies:
-        return None
-    others = [c for owner, c in live_copies(name, copies, now).items() if owner != agent]
-    return (others[0] if others else newest(copies))["text"]
+        raise RuntimeError("live task state unavailable: task not found on the board")
+    latest, unsure = resolve_copy(name, copies)
+    if unsure:
+        raise RuntimeError("live task state ambiguous: %s" % unsure)
+    live = live_copies(name, copies, now)
+    if len(live) > 1:
+        raise RuntimeError("live task state ambiguous: multiple live leases")
+    others = [c for owner, c in live.items() if owner != agent]
+    return (others[0] if others else latest)["text"]
 
 
 # ---- collect and render --------------------------------------------------

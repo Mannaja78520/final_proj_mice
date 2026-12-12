@@ -110,6 +110,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
   - *Numbers:* test_handoff_context 7/7 passed in 0.154s (fake providers); full suite 42/43 passed (1 legacy test_app.py assertion failure); see docs/experiments/experiment-records.md.
   - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
+- Pause task claims when live state is uncertain — `coordination`
+  - *Problem:* Task checks could trust stale or conflicting branch data.
+  - *Method:* Pause task decisions when fetch fails, task copies conflict, live leases clash, or the task is blocked or waiting.
+  - *By:* 2026-12-12 23:10 codex - Pause task claims when live state is uncertain
 - Stop stale worktrees from downgrading git and Gemini guards — `coordination`
   - *Problem:* Stale checkouts and linked worktrees overwrote installed git and Gemini guards with older copies and wrote temporary worktree paths into Gemini hooks.json.
   - *Method:* Prefer origin/main guard bytes when HEAD is behind origin/main with no local guard edits, and resolve linked worktrees to the main checkout in gemini_guard.main_root().
