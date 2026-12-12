@@ -3463,3 +3463,8 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 ### 2026-12-12: Board merged-PR history accounting
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
+
+### 2026-12-12: Prasan Local AI (Ollama, OpenAI-compatible, parallel queue, per-project model)
+- Setup: Windows PC, isolated `Mannaja78520/prasan` worktree (`gemini/prasan-local-ai-1212` from `0a127e4`), fake Ollama and fake OpenAI-compatible HTTP servers, monkeypatched `free_memory_gb` for memory-guard queue tests. No live Ollama or external OpenAI-compatible GPU inference exercised.
+- `python -m unittest discover -s tests -v`: 52 passed, 0 failed in 24.107 s (before `srv.server_close` cleanup); `python -m unittest tests.test_app.LocalAITest -v`: 9 passed, 0 failed in 8.126 s; `node --check web/app.js`: exit 0.
+- Verdict: config persistence, API key masking (`has_key`), SSE streaming, per-project model selection, and parallel/memory-aware queuing pass against fake servers.
