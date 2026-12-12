@@ -5,10 +5,10 @@ Queue-reason: failover
 Queue: auto
 Conversation: auto-202612120152
 Lease-until: 2026-12-12 09:37 +0700
-Status: doing
-Updated: 2026-12-12 08:52 +0700
+Status: blocked
+Updated: 2026-12-12 09:01 +0700
 Branch: claude/mice-ids-1210
-Last commit: 8798bfe3
+Last commit: this checkpoint
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -39,7 +39,7 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Blocked pending the user choice for phase 2b; lease released; no source changes.
+Record resume blocked on the explicit phase 2b choice; no source changes.
 ## File status
 Baseline for this resume: c2ec9d1d.
 
@@ -61,6 +61,7 @@ Baseline for this resume: c2ec9d1d.
 - `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
 
 ## Done
+- 2026-12-12: resumed at newer head d02357ff; no implementation authorized because phase 2b still awaits the user choice. Worktree clean; PC Assistant ensure passed.
 - 2026-12-12: verified current branch and clean worktree, ran PC Assistant ensure, asked the advisor once, and pushed handoff checkpoint 63b09b22. No source changes.
 - Pushed resume checkpoint 557d17bc, verified merge evidence, and released the lease. This resume changed handoff metadata only.
 - Reconciled local and remote handoffs, verified merge evidence, and pushed checkpoint 541249aa. This resume changed task metadata only.
