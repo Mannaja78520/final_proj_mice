@@ -1,32 +1,36 @@
 # Use current Codex quota and ignore stale limit notices
 
-Owner: codex
-Updated: 2026-12-12 12:06 +0700
+Owner:
+Updated: 2026-12-12 12:15 +0700
 Conversation: codex dispatch
-Lease-until: 2026-12-12 12:51 +0700
-Status: doing
+Lease-until:
+Status: done
 Branch: codex/ai-watch-quota-1212
-Last commit: 46622dcf
+Last commit: 7dc4736c
 Plan: -
 
 ## Goal
 Fix AI Watch displaying stale Codex quota and treating old or quoted limit text as a fresh limit. Keep live watcher state and other agents' edits untouched.
 
 ## Doing now
-Finish sabotage checks and run changed-file QC against the merged tree. PR #453 is in draft.
+
+- None. Local verification is complete.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 60763c54
+Baseline: e75d23b4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Rebuilt via `tools/changelog.py build` | modified | `changelog.py check` ok | aeb7061f |
+| `docs/CHANGELOG.md` | Rebuilt with the latest upstream entries | modified | changelog check passed | 7dc4736c |
 | `docs/changelog/entries/2026-12-12-codex-quota-freshness.md` | Updated Problem/Method and added Gemini `By:` line | added | `changelog.py check` ok | aeb7061f |
-| `qc/checks/check_ai_failover.py` | Cross-session Codex quota freshness regression | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
-| `qc/checks/check_ai_watch.py` | Quoted tool output, forked-rollout replay, and superseded-hit regressions | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
-| `tools/limitwatch/quota.py` | Select newest `rate_limits` observation time across recent sessions; stop at latest per file | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
-| `tools/limitwatch/sources.py` | Require `event_msg` (`error`/`task_complete`), ignore replayed forked-turn `turn_id`s and superseded hits before `task_started` | modified | `check_ai_failover`+`check_ai_watch` 133/0 (fakes) | aeb7061f |
+| `qc/checks/check_ai_failover.py` | Cross-session Codex quota freshness regression | modified | Scoped QC 572/0 and sabotage caught (fakes) | aeb7061f |
+| `qc/checks/check_ai_watch.py` | Quoted tool output, forked-rollout replay, and superseded-hit regressions | modified | Scoped QC 572/0 and sabotage caught (fakes) | aeb7061f |
+| `tools/limitwatch/quota.py` | Select newest `rate_limits` observation time across recent sessions; stop at latest per file | modified | Scoped QC 572/0 and sabotage caught (fakes) | aeb7061f |
+| `tools/limitwatch/sources.py` | Require `event_msg` (`error`/`task_complete`), ignore replayed forked-turn `turn_id`s and superseded hits before `task_started` | modified | Scoped QC 572/0 and sabotage caught (fakes) | aeb7061f |
+
+| `docs/experiments/experiment-records.md` | Recorded QC, sabotage, and CI evidence | modified | Results transcribed from QC output | this checkpoint |
+| `handoff/tasks/ai-watch-quota-1212.md` | Recorded delivery and released lease | added | Reviewed against branch diff | this checkpoint |
 
 ## Facts found
 - 2026-12-12 10:25 board showed Codex 39% and limited; user reports 42% at 10:24 while board showed 8%.
@@ -40,9 +44,15 @@ Baseline: 60763c54
 - Added regressions in `qc/checks/check_ai_failover.py` and `qc/checks/check_ai_watch.py` (`133 passed, 0 failed` on fakes).
 - Updated `docs/changelog/entries/2026-12-12-codex-quota-freshness.md` and rebuilt `docs/CHANGELOG.md` (`changelog ok`).
 
+- Pushed the fix and opened PR #453. Merged upstream documentation changes twice and regenerated the changelog.
+- Changed QC on f628987e passed 572 assertions in 123.4 s. Latest upstream merge changed no QC checks or limitwatch code.
+- Both sabotage checks detected reverted behavior and passed again after restoration.
+- GitHub Windows CI had three Studio assertions fail on an earlier checkpoint after passing with identical task code. Final checkpoint CI will determine merge eligibility.
+
 ## Next
-1. Finish `--changed --quiet` QC and run `tools/sabotage.py` proofs for `check_ai_failover` and `check_ai_watch`.
-2. Commit owned files, push `codex/ai-watch-quota-1212`, open PR with `auto-merge` label, release lease.
+
+- GitHub auto-merge after required checks pass.
 
 ## Blocked
-- Nothing.
+
+- None for local delivery. GitHub checks govern merge.

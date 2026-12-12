@@ -3445,3 +3445,11 @@ Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Sho
 - Python unittest: 41 passed, 0 failed in 22.973 s.
 - Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
 - Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.
+
+
+### 2026-12-12: AI Watch Codex quota freshness
+- Setup: detached Windows verification worktree with fake Codex rollout data. No live watcher state or hardware exercised.
+- Pre-merge changed QC (aeb7061f): 569 passed, 0 failed in 126.1 s. Merged tree (f628987e): 572 passed, 0 failed in 123.4 s.
+- Sabotage on aeb7061f: 2/2 mutations caught. Reverting quota selection failed the newest-observation assertion. Reverting limit filtering failed the quoted-tool-output and replayed-or-superseded-limit assertions. Both restored green.
+- GitHub quick QC passed on f628987e. Its Windows shard reported 200 passed, 3 failed in 61.4 s, all in Studio logged-out settings. The prior run on identical code passed Windows.
+- Verdict: local scoped checks passed. Raw local merged QC log: `%TEMP%/mice-ai-watch-quota-1212-verify-aeb7061f/qc/last_run.log`. [Windows CI run and artifact](https://github.com/Mannaja78520/final_proj_mice/actions/runs/48934710605).
