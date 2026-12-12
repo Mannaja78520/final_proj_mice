@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Challenge important assumptions proactively — `agents`
+  - *Problem:* Agents could wait to be prompted before questioning important assumptions.
+  - *Method:* Require proactive, evidence-based challenge and focused questions for consequential user choices.
+  - *By:* 2026-12-12 19:08 codex - Challenge important assumptions proactively → 2026-12-12 19:18 gemini - Stage changelog entry, verify changed QC, and open PR
 - Rename tools/install_mice.py to tools/install_MICE.py — `installer`
   - *Problem:* `tools/install_mice.py` still used lowercase `mice` after the Phase 2b uppercase `MICE` rename.
   - *Method:* Renamed `tools/install_mice.py` to `tools/install_MICE.py` via case-safe `git mv` and updated installer scripts, docs, systems registry, and installer/uninstall QC checks.
