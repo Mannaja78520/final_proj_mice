@@ -3488,3 +3488,4 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 
 - 2026-12-12: handoff-fail-closed-1212 isolated worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 787 passed, 0 failed, 71.1 s. Fake offline fetch and conflicting task copies; verdict PASS; live multi-agent dispatch not tested.
 - 2026-12-12: offline truth sabotage, isolated Python 3.12 with fake fetch="offline" and zero task copies: HEAD version accepted 1/1; patched version rejected 1/1. Verdict: regression distinguishes the failure.
+- 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.

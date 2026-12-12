@@ -72,7 +72,16 @@ def _untrusted_truth(t, HL, now):
             t.ok('fetch failed' in str(exc), 'fetch failure blocks task decisions', str(exc))
         else:
             t.ok(False, 'fetch failure blocks task decisions', 'no error')
-    with patch.object(HL, 'fetch', return_value=''), patch.object(HL, 'refs', return_value=[]), \
+    with patch.object(HL, 'fetch', return_value=''), \
+         patch.object(HL, 'merged_prs', return_value=(set(), set(), 'offline')):
+        try:
+            HL.truth(Path('.'), 't', 'codex', now)
+        except RuntimeError as exc:
+            t.ok('GitHub not read' in str(exc), 'GitHub failure blocks task decisions', str(exc))
+        else:
+            t.ok(False, 'GitHub failure blocks task decisions', 'no error')
+    with patch.object(HL, 'fetch', return_value=''), patch.object(HL, 'merged_prs', return_value=(set(), set(), '')), \
+         patch.object(HL, 'refs', return_value=[]), \
          patch.object(HL, 'task_copies', return_value={'t': [copy, dict(copy, text=text.replace('Owner: ', 'Owner: other'))]}):
         try:
             HL.truth(Path('.'), 't', 'codex', now)

@@ -343,12 +343,18 @@ def truth(root, name, agent, now):
     error = fetch(root)
     if error:
         raise RuntimeError("live task state unavailable: git fetch failed: %s" % error)
+    merged_branches, _, error = merged_prs(root)
+    if error:
+        raise RuntimeError("live task state unavailable: GitHub not read: %s" % error)
     copies = task_copies(root, now, refs(root, now)).get(name)
     if not copies:
         raise RuntimeError("live task state unavailable: task not found on the board")
     latest, unsure = resolve_copy(name, copies)
     if unsure:
         raise RuntimeError("live task state ambiguous: %s" % unsure)
+    task_branch = L.Task(name, latest["text"]).branch
+    if task_branch and task_branch not in ("main", "master") and task_branch in merged_branches:
+        raise RuntimeError("task branch already merged: %s" % task_branch)
     live = live_copies(name, copies, now)
     if len(live) > 1:
         raise RuntimeError("live task state ambiguous: multiple live leases")

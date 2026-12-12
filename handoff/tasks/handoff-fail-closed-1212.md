@@ -14,7 +14,7 @@ Plan: -
 User confirmed: if the live board cannot be trusted, pause new task dispatch and explain why.
 
 ## Doing now
-Implemented fail-closed task truth and blocked/waiting verdict; preparing checked commit and PR.
+Added GitHub availability and merged-branch checks; changed QC 788/0, preparing PR.
 
 ## File status
 Baseline: edf377cf.
@@ -22,14 +22,14 @@ Baseline: edf377cf.
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/handoff-fail-closed-1212.md` | Record scope and decision | added | not run | uncommitted |
-| `tools/handoff_live.py` | Refuse untrusted truth | modified | changed QC 787/0 | uncommitted |
-| `tools/handoff.py` | Report uncertainty without traceback | modified | changed QC 787/0 | uncommitted |
-| `tools/handoff_lease.py` | Block waiting/blocked claims | modified | changed QC 787/0 | uncommitted |
-| `qc/checks/check_handoff_live.py` | Failed fetch and conflicting copy checks | modified | changed QC 787/0 | uncommitted |
-| `qc/checks/check_handoff_lease.py` | Blocked/waiting checks and isolated fixture | modified | changed QC 787/0 | uncommitted |
-| `qc/checks/check_handoff_fields.py` | Isolated no-remote fixture | modified | changed QC 787/0 | uncommitted |
-| `docs/changelog/entries/2026-12-12-handoff-uncertain-board.md` | Changelog | added | changed QC 787/0 | uncommitted |
-| `docs/CHANGELOG.md` | Built changelog | modified | changed QC 787/0 | uncommitted |
+| `tools/handoff_live.py` | Refuse untrusted truth | modified | changed QC 788/0 | uncommitted |
+| `tools/handoff.py` | Report uncertainty without traceback | modified | changed QC 788/0 | uncommitted |
+| `tools/handoff_lease.py` | Block waiting/blocked claims | modified | changed QC 788/0 | uncommitted |
+| `qc/checks/check_handoff_live.py` | Failed fetch and conflicting copy checks | modified | changed QC 788/0 | uncommitted |
+| `qc/checks/check_handoff_lease.py` | Blocked/waiting checks and isolated fixture | modified | changed QC 788/0 | uncommitted |
+| `qc/checks/check_handoff_fields.py` | Isolated no-remote fixture | modified | changed QC 788/0 | uncommitted |
+| `docs/changelog/entries/2026-12-12-handoff-uncertain-board.md` | Changelog | added | changed QC 788/0 | uncommitted |
+| `docs/CHANGELOG.md` | Built changelog | modified | changed QC 788/0 | uncommitted |
 | `docs/experiments/experiment-records.md` | QC evidence | modified | pending QC | uncommitted |
 
 ## Facts found

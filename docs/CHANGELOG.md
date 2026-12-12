@@ -112,7 +112,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
 - Pause task claims when live state is uncertain — `coordination`
   - *Problem:* Task checks could trust stale or conflicting branch data.
-  - *Method:* Pause task decisions when fetch fails, task copies conflict, live leases clash, or the task is blocked or waiting.
+  - *Method:* Pause task decisions when Git or GitHub cannot be read, task copies conflict, a branch is merged, live leases clash, or the task is blocked or waiting.
   - *By:* 2026-12-12 23:10 codex - Pause task claims when live state is uncertain
 - Stop stale worktrees from downgrading git and Gemini guards — `coordination`
   - *Problem:* Stale checkouts and linked worktrees overwrote installed git and Gemini guards with older copies and wrote temporary worktree paths into Gemini hooks.json.
