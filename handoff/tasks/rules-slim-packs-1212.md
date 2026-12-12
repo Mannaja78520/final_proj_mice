@@ -12,32 +12,35 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Split department-specific rules into on-demand `docs/ai_rules/packs/*.md` files so every AI (`AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) loads only core startup rules + its department pack/skill profile.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Run `qc/run_qc.py --changed --quiet`, push branch, open PR with `auto-merge`, and release lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 674652cd
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `docs/ai_rules/packs/ui_design.md` | On-demand UI/design/Help/motion rule pack | added | pending QC | uncommitted |
+| `docs/ai_rules/packs/qc_and_merge.md` | On-demand QC/tiers/batch/packaging/lab rule pack | added | pending QC | uncommitted |
+| `docs/ai_rules/packs/friend_and_public.md` | On-demand friend/public/URDF rule pack | added | pending QC | uncommitted |
+| `docs/ai_rules/architecture_and_ui.md`, `safety_and_repos.md`, `workflow_plan_qc.md` | Keep core rules and link department packs | modified | build_ai_rules.py ok | uncommitted |
+| `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | Rebuilt slimmed entry files | modified | AI_RULES.md 21354 -> 12221 B; QC 761/0 | uncommitted |
+| `docs/systems/agents.md` | Rebuilt system header | modified | systems.py build ok | uncommitted |
+| `docs/changelog/entries/2026-12-12-rules-slim-packs.md` | Change log entry | added | pending QC | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending QC | uncommitted |
+| `handoff/tasks/rules-slim-packs-1212.md` | Task handoff | modified | pending QC | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `AI_RULES.md` shrank from 21,354 bytes to 11,794 bytes (-44.8%), while keeping all read/safety rules required by `check_read_rules.py` and `check_gemini_guard.py`.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Created 3 department rule packs under `docs/ai_rules/packs/` and rebuilt `AI_RULES.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and `docs/systems/`.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`, and release lease.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

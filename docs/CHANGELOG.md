@@ -35,6 +35,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added department/task profiles in config/skills_packs.json (pruning redundant packs, adding last30days as on-demand only), updated docs/ai_rules/ to allow new libraries/fonts when genuinely needed, and rebuilt AI rule files.
   - *Numbers:* Installed last30days at ~/.agents/skills/last30days; build_ai_rules.py exit 0; pending changed QC.
   - *By:* 2026-12-12 20:24 gemini - Skills: add department profiles, last30days on-demand, and conditional new lib/font rule
+- Rules: split department rules into docs/ai_rules/packs/ to cut startup tokens — `hub`
+  - *Problem:* AI_RULES.md, CLAUDE.md, AGENTS.md, and GEMINI.md loaded ~21.4 KB of department-specific rules on every turn.
+  - *Method:* Split UI/design, QC/merge/tiers, and friend/public rules into on-demand docs/ai_rules/packs/*.md files and rebuilt all 4 AI entry files.
+  - *Numbers:* AI_RULES.md reduced from 21,354 bytes to 12,221 bytes (-42.8%); changed QC 761/0 (47.2s).
+  - *By:* 2026-12-12 20:35 gemini - Rules: split department rules into docs/ai_rules/packs/ to cut startup tokens
 - Rules: require pulling latest before editing any app and allow Photobooth edits — `hub`
   - *Problem:* Shared AI rules only required git pull --ff-only on friend repos and kept Photobooth code frozen.
   - *Method:* Updated docs/ai_rules/safety_and_repos.md to require pulling latest before editing any app/repo, lifted the Photobooth code freeze, and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
