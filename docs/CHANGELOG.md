@@ -42,6 +42,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
   - *Numbers:* test_handoff_context 7/7 passed in 0.154s (fake providers); full suite 42/43 passed (1 legacy test_app.py assertion failure); see docs/experiments/experiment-records.md.
   - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
+- Stop stale worktrees from downgrading git and Gemini guards — `coordination`
+  - *Problem:* Stale checkouts and linked worktrees overwrote installed git and Gemini guards with older copies and wrote temporary worktree paths into Gemini hooks.json.
+  - *Method:* Prefer origin/main guard bytes when HEAD is behind origin/main with no local guard edits, and resolve linked worktrees to the main checkout in gemini_guard.main_root().
+  - *Numbers:* check_git_guard + check_gemini_guard 95/0; sabotage 1/1 and 2/2 caught (see docs/experiments/experiment-records.md).
+  - *By:* 2026-12-12 19:22 gemini - Stop stale worktrees from downgrading git and Gemini guards
 - Read the latest Codex quota observation — `tools`
   - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
   - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.

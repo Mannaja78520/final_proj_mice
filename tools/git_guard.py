@@ -140,23 +140,43 @@ def _ours(hook):
     return hook.is_file() and MARK in hook.read_text(encoding="utf-8", errors="replace")
 
 
-def state(d):
+def source_bytes(repo=None):
+    """Bytes to install: prefer origin/main when this checkout is behind it on this file and has no local edits."""
+    here = Path(__file__).resolve()
+    top = Path(repo) if repo else here.parent.parent
+    rel = "tools/git_guard.py"
+    local_file = top / rel if repo and (top / rel).is_file() else here
+    local = local_file.read_bytes()
+    if not (top / ".git").exists():
+        return local
+    dirty = git("diff", "--name-only", "HEAD", "--", rel, cwd=top)
+    ahead = git("log", "-1", "--format=%H", "origin/main..HEAD", "--", rel, cwd=top)
+    behind = git("log", "-1", "--format=%H", "HEAD..origin/main", "--", rel, cwd=top)
+    if behind and not dirty and not ahead:
+        r = subprocess.run(["git", "-C", str(top), "show", "origin/main:" + rel], capture_output=True)
+        if r.returncode == 0 and r.stdout:
+            return r.stdout
+    return local
+
+
+def state(d, repo=None):
     got = [_ours(d / h) for h in HOOKS]
     if not any(got):
         return "not installed"
     body = d / "mice_git_guard.py"
     missing = [h for h in HOOKS if not (d / h).is_file()]
-    return "installed" if not missing and body.is_file() and body.read_bytes() == Path(__file__).read_bytes() else "old"
+    same = body.is_file() and body.read_bytes().replace(b"\r\n", b"\n") == source_bytes(repo).replace(b"\r\n", b"\n")
+    return "installed" if not missing and same else "old"
 
 
-def install(d):
+def install(d, repo=None):
     """Never replaces somebody else's hook."""
     d.mkdir(parents=True, exist_ok=True)
     theirs = [h for h in HOOKS if (d / h).is_file() and not _ours(d / h)]
     if len(theirs) == len(HOOKS):
         return "other hooks are already there; left alone: %s" % d
     tmp = d / ("mice_git_guard.%d.tmp" % os.getpid())       # a push may be reading it right now
-    tmp.write_bytes(Path(__file__).read_bytes())
+    tmp.write_bytes(source_bytes(repo))
     os.replace(tmp, d / "mice_git_guard.py")
     for h in HOOKS:
         if h not in theirs:
