@@ -12,32 +12,31 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Verify apps/faces 4-language UI across en/th/zh/ja with agent-browser and add missing apps/faces/lang/en.json parity.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Run `qc/run_qc.py --changed --quiet`, push branch, open PR with `auto-merge`, and release lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: b553385a
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/faces/lang/en.json` | Add English source pack for 4-language parity | added | agent-browser 4/4; pending changed QC | uncommitted |
+| `docs/changelog/entries/2026-12-12-faces-lang.md` | Change log entry | added | pending changed QC | uncommitted |
+| `docs/CHANGELOG.md` | Built change log | modified | pending changed QC | uncommitted |
+| `handoff/tasks/faces-lang-1212.md` | Task handoff | modified | pending changed QC | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `apps/faces/index.html` loads `/mice.css` (with `prefers-reduced-motion:reduce`) and `/mice.js` (with `mice-lang.js`), and `apps/faces/lang/` previously had only `th.json`, `zh.json`, `ja.json`.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Tested `apps/faces` live in `agent-browser` across `en`, `th`, `zh`, `ja` at `1280x800` and `390x844`: `h2` translated (`Open it` / `เปิด` / `打开` / `開く`) with `desk_ok=true`, `mob_ok=true` for all 4.
+- `python qc/run_qc.py --quiet check_language check_lang_shared`: 42 passed, 0 failed in 6.8s.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`, and release lease.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
