@@ -191,7 +191,32 @@ def _read(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def install(home, root):
+def source_bytes(repo=None):
+    """Bytes to install: prefer origin/main when this checkout is behind it on this file and has no local edits."""
+    here = Path(__file__).resolve()
+    top = Path(repo) if repo else here.parent.parent
+    rel = "tools/gemini_guard.py"
+    local_file = top / rel if repo and (top / rel).is_file() else here
+    local = local_file.read_bytes()
+    if not (top / ".git").exists():
+        return local
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    def _git(*args):
+        r = subprocess.run(["git", "-C", str(top), *args], capture_output=True, creationflags=flags)
+        return r.stdout if r.returncode == 0 else b""
+
+    dirty = _git("diff", "--name-only", "HEAD", "--", rel).strip()
+    ahead = _git("log", "-1", "--format=%H", "origin/main..HEAD", "--", rel).strip()
+    behind = _git("log", "-1", "--format=%H", "HEAD..origin/main", "--", rel).strip()
+    if behind and not dirty and not ahead:
+        data = _git("show", "origin/main:" + rel)
+        if data:
+            return data
+    return local
+
+
+def install(home, root, repo=None):
     """Adds our entry to hooks.json and keeps every other one."""
     if not home.is_dir():
         return "Gemini is not on this PC"
@@ -200,7 +225,9 @@ def install(home, root):
         all_hooks = _read(book)
     except ValueError:
         return "hooks.json cannot be read; left alone: %s" % book
-    copy.write_bytes(Path(__file__).read_bytes())
+    tmp_copy = copy.with_suffix(".%d.tmp" % os.getpid())
+    tmp_copy.write_bytes(source_bytes(repo))
+    os.replace(tmp_copy, copy)
     all_hooks[NAME] = entry(copy, root)
     tmp = book.with_suffix(".%d.tmp" % os.getpid())
     tmp.write_text(json.dumps(all_hooks, indent=2), encoding="utf-8")
@@ -208,7 +235,7 @@ def install(home, root):
     return "installed"
 
 
-def state(home, root):
+def state(home, root, repo=None):
     if not home.is_dir():
         return "Gemini is not on this PC"
     try:
@@ -218,7 +245,9 @@ def state(home, root):
     copy = home / COPY
     if not mine:
         return "not installed"
-    same = copy.is_file() and copy.read_bytes() == Path(__file__).read_bytes() and mine == entry(copy, root)
+    same = (copy.is_file()
+            and copy.read_bytes().replace(b"\r\n", b"\n") == source_bytes(repo).replace(b"\r\n", b"\n")
+            and mine == entry(copy, root))
     return "installed" if same else "old"
 
 
@@ -282,7 +311,7 @@ def write_parent(root, create=False):
 
 def main_root():
     """The real checkout, also when this file runs from one of its worktrees."""
-    here = Path(__file__).resolve().parent.parent.as_posix()
+    here = main_checkout(Path(__file__).resolve().parent.parent).as_posix()
     return re.sub(r"/\.(claude/worktrees|staging)/.*$", "", here)
 
 

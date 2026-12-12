@@ -3464,6 +3464,19 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
 
+### 2026-12-12: Prasan project and runtime reconciliation
+
+Setup: Windows PC; a new isolated Prasan worktree from origin/main 47d0048, with three pre-existing local modifications applied using Git three-way merge; original checkout untouched. `python -m unittest discover -s tests`: 48 passed in 22.885 s; after two added assertions, 49 passed in 22.773 s (an intermediate fixture error, 49 run/1 error in 23.056 s, was corrected). User settings backup was verified with SHA-256 before adding MICE; Settings and read_queue returned 94 tasks, and the live Prasan UI displayed project MICE. These are local UI and fake-provider tests, not a real provider handoff.
+
+### 2026-12-12: Guard no-downgrade and linked worktree main_root
+
+Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary git repos and linked worktrees simulating stale checkouts behind `origin/main`.
+- Targeted QC (`check_git_guard`, `check_gemini_guard`): 95 passed, 0 failed in 16.0 s.
+- Changed QC (`python qc/run_qc.py --changed --quiet`): 357 passed, 0 failed in 84.6 s.
+- Sabotage proof (`tools/sabotage.py`): `check_git_guard` 1/1 caught (`stale worktree downgrades git guard`), `check_gemini_guard` 2/2 caught (`stale worktree downgrades gemini guard`, `main_root returns linked worktree path`), all restored green in 84 s.
+- Live install verification: `git_guard.py status` = `installed`, `gemini_guard.py status` = `installed`, `hooks.json` SessionStart root = `E:/final_proj/mice/mice_system` (previously pointed to temporary worktree `proactive-challenge-1212`).
+- Verdict: stale worktrees no longer downgrade guards or write temporary worktree paths into `hooks.json`; root checkout `E:/final_proj/mice/mice_system` itself was not modified from this worktree.
+
 ### 2026-12-12: Prasan Local AI (Ollama, OpenAI-compatible, parallel queue, per-project model)
 - Setup: Windows PC, isolated `Mannaja78520/prasan` worktree (`gemini/prasan-local-ai-1212` from `0a127e4`), fake Ollama and fake OpenAI-compatible HTTP servers, monkeypatched `free_memory_gb` for memory-guard queue tests. No live Ollama or external OpenAI-compatible GPU inference exercised.
 - `python -m unittest discover -s tests -v`: 52 passed, 0 failed in 24.107 s (before `srv.server_close` cleanup); `python -m unittest tests.test_app.LocalAITest -v`: 9 passed, 0 failed in 8.126 s; `node --check web/app.js`: exit 0.

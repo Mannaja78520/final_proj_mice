@@ -12,9 +12,58 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Reused the existing 30 fps pose reference (`entaneer_first_center_candidate_30fps`) with `tools.rl_compare.run` (`servo_5mm`, 10 PPO rounds), `to_sequence`, `check_pass.py`, and `compare_reach.py` under `BENCH_LOCK`.
   - *Numbers:* Music-clock bone error dropped 81.7% vs `planner_music` (`hybrid` 9.22 deg vs 50.46 deg, raw 16.11 vs 52.23 deg), lift follow 99% (`liftCorr` 0.988), 0 frames < 5 mm and 0 Studio flags on `ef120_`/`ef240_`/`ef000_` (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-12 01:02 gemini - RL in simulation for Entaneer the First (ctfNcvYev_U)
+- Prasan: 4-language UI (th/en/zh/ja) and reduced-motion CSS — `hub`
+  - *Problem:* Prasan web UI was Thai-only and had no reduced-motion transitions.
+  - *Method:* Added a 4-language selector (th/en/zh/ja) keeping chat messages in original text, and short CSS transitions with prefers-reduced-motion support.
+  - *Numbers:* test_lang_assets_and_reduced_motion_css 1/0 (0.586s), node --check web/lang.js exit 0.
+  - *By:* 2026-12-12 19:31 gemini - Prasan: 4-language UI (th/en/zh/ja) and reduced-motion CSS
 
 **Improved**
 
+- Voice: cross-app local AI slot and memory guard — `voice`
+  - *Problem:* Voice app called local Ollama without checking shared local AI concurrency or free RAM.
+  - *Method:* Added a shared localai_slots.json slot/memory guard in apps/voice/local_ai.py and wrapped local openai_think calls in apps/voice/providers.py.
+  - *Numbers:* check_local_ai_on_demand + check_local_ai_warm + check_changelog passed (27/0); sabotage.py 2/2 caught; full --changed QC hit PC OpenBLAS MemoryError on 2 heavy STT/helper checks (delegated to GitHub full-qc).
+  - *By:* 2026-12-12 19:39 gemini - Voice: cross-app local AI slot and memory guard
+- Wire web/UI/motion skills manifest (config/skills_packs.json) and CLIs into AI rules — `hub`
+  - *Problem:* Newly installed web/UI/motion skill packs and CLIs (impeccable, animation-performance, fix-layout-shift, review-animations, agent-browser, hyperframes) were not listed in MICE rules or a portable registry.
+  - *Method:* Added config/skills_packs.json manifest with install commands, wired the full web/motion skill set into docs/ai_rules/ and Prasan config/orchestrator.md, and installed/tested agent-browser and hyperframes CLIs.
+  - *Numbers:* agent-browser 0.45.0 live open/get/close ok; hyperframes v0.10.38 doctor ok.
+  - *By:* 2026-12-12 20:03 gemini - Wire web/UI/motion skills manifest (config/skills_packs.json) and CLIs into AI rules
+- Skills: add department profiles, last30days on-demand, and conditional new lib/font rule — `hub`
+  - *Problem:* Loading all skills on every turn wasted tokens and overlapped, and the rules banned any new library/font even when genuinely needed.
+  - *Method:* Added department/task profiles in config/skills_packs.json (pruning redundant packs, adding last30days as on-demand only), updated docs/ai_rules/ to allow new libraries/fonts when genuinely needed, and rebuilt AI rule files.
+  - *Numbers:* Installed last30days at ~/.agents/skills/last30days; build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 20:24 gemini - Skills: add department profiles, last30days on-demand, and conditional new lib/font rule
+- Rules: enforce 1-app-per-task and handoff.py split for multi-app work — `hub`
+  - *Problem:* AI_RULES.md did not forbid bundling multiple unrelated apps into one task or direct AIs to run tools/handoff.py split for multi-app work.
+  - *Method:* Added the 1-app-per-task and handoff.py split rule to docs/ai_rules/start_here.md and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
+  - *Numbers:* build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 22:01 gemini - Rules: enforce 1-app-per-task and handoff.py split for multi-app work
+- Rules: split department rules into docs/ai_rules/packs/ to cut startup tokens — `hub`
+  - *Problem:* AI_RULES.md, CLAUDE.md, AGENTS.md, and GEMINI.md loaded ~21.4 KB of department-specific rules on every turn.
+  - *Method:* Split UI/design, QC/merge/tiers, and friend/public rules into on-demand docs/ai_rules/packs/*.md files and rebuilt all 4 AI entry files.
+  - *Numbers:* AI_RULES.md reduced from 21,354 bytes to 12,221 bytes (-42.8%); changed QC 761/0 (47.2s).
+  - *By:* 2026-12-12 20:35 gemini - Rules: split department rules into docs/ai_rules/packs/ to cut startup tokens
+- Rules+Skills: add RL department pack/profile and DOM-first web check rule — `hub`
+  - *Problem:* RL/simulation tasks lacked a dedicated skill profile and rule pack, and web UI checks did not explicitly require DOM-first verification before screenshots.
+  - *Method:* Added docs/ai_rules/packs/rl_experiments.md + rl profile in config/skills_packs.json, and added the DOM-first (eval/get text/errors) check rule to docs/ai_rules/packs/ui_design.md.
+  - *Numbers:* build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 21:12 gemini - Rules+Skills: add RL department pack/profile and DOM-first web check rule
+- Rules: require pulling latest before editing any app and allow Photobooth edits — `hub`
+  - *Problem:* Shared AI rules only required git pull --ff-only on friend repos and kept Photobooth code frozen.
+  - *Method:* Updated docs/ai_rules/safety_and_repos.md to require pulling latest before editing any app/repo, lifted the Photobooth code freeze, and rebuilt AI_RULES.md/CLAUDE.md/AGENTS.md/GEMINI.md.
+  - *Numbers:* build_ai_rules.py exit 0; pending changed QC.
+  - *By:* 2026-12-12 20:16 gemini - Rules: require pulling latest before editing any app and allow Photobooth edits
+- Skills: install and register mujoco-playground-rl and mujoco-audit in rl profile — `rl`
+  - *Problem:* The rl profile in config/skills_packs.json only listed generic MICE skills without dedicated MuJoCo RL/audit packs.
+  - *Method:* Installed mujoco-playground-rl and mujoco-audit from google-deepmind/robotics-antigravity-plugin across Claude/Codex/Antigravity and registered them in config/skills_packs.json.
+  - *Numbers:* All 3 AI skill folders synced equally (37 shared skills + 4 Claude-only helpers); pending changed QC.
+  - *By:* 2026-12-12 21:36 gemini - Skills: install and register mujoco-playground-rl and mujoco-audit in rl profile
+- Challenge important assumptions proactively — `agents`
+  - *Problem:* Agents could wait to be prompted before questioning important assumptions.
+  - *Method:* Require proactive, evidence-based challenge and focused questions for consequential user choices.
+  - *By:* 2026-12-12 19:08 codex - Challenge important assumptions proactively → 2026-12-12 19:18 gemini - Stage changelog entry, verify changed QC, and open PR
 - Prasan: Ollama/OpenAI-compatible settings, per-project model, and parallel queue — `hub`
   - *Problem:* Prasan Local AI only supported Ollama with a single global model and had no memory-aware concurrency queue or OpenAI-compatible API settings.
   - *Method:* Added Ollama + OpenAI-compatible API configuration, per-project local model selection, and parallel slot/memory-aware queuing in Prasan.
@@ -26,6 +75,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-12 13:59 gemini - Rename tools/install_mice.py to tools/install_MICE.py
 - Rename shared web scripts and PlatformIO envs to MICE — `web`
   - *By:* 2026-12-12 13:29 gemini - Rename shared web scripts and PlatformIO envs to MICE
+- Faces: verify 4-language UI with agent-browser and add en.json parity — `faces`
+  - *Problem:* apps/faces/lang only shipped th/zh/ja packs without en.json parity and lacked a live 4-language browser check.
+  - *Method:* Added apps/faces/lang/en.json matching the existing source keys and verified all 4 languages (en/th/zh/ja) at 1280x800 and 390x844 using agent-browser.
+  - *Numbers:* check_language+check_lang_shared 42/0 (6.8s); agent-browser 4-language desk/mobile no-overflow 4/4.
+  - *By:* 2026-12-12 20:10 gemini - Faces: verify 4-language UI with agent-browser and add en.json parity
 
 **Fixed**
 
@@ -33,6 +87,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Work awaiting a person could be sent to another AI repeatedly.
   - *Method:* Preserve blocked status and filter waiting work from automatic handoffs.
   - *By:* 2026-12-12 09:34 codex - Stop sending work that awaits a person
+- Restore Prasan MICE project and coordinator safeguards — `coordination`
+  - *Problem:* Local Prasan lacked a selected MICE project and ran older code.
+  - *Method:* Restore the project and preserve local safeguards on the current Prasan release.
+  - *Numbers:* 49 unit tests passed; see experiment records.
+  - *By:* 2026-12-12 18:43 codex - Restore Prasan MICE project and coordinator safeguards
 - Deliver selected rules to local AI — `tools`
   - *Problem:* Prasan local AI did not receive selected or project rules.
   - *Method:* Include selected rules and bounded root project context in local requests.
@@ -42,6 +101,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Tracked raw pending instruction separately in Prasan core/orchestrator.py, added Runner integration tests in tests/test_handoff_context.py, and recorded results in docs/experiments/experiment-records.md.
   - *Numbers:* test_handoff_context 7/7 passed in 0.154s (fake providers); full suite 42/43 passed (1 legacy test_app.py assertion failure); see docs/experiments/experiment-records.md.
   - *By:* 2026-12-12 10:28 gemini - Prasan: preserve coordinator decisions across rollover and failover
+- Stop stale worktrees from downgrading git and Gemini guards — `coordination`
+  - *Problem:* Stale checkouts and linked worktrees overwrote installed git and Gemini guards with older copies and wrote temporary worktree paths into Gemini hooks.json.
+  - *Method:* Prefer origin/main guard bytes when HEAD is behind origin/main with no local guard edits, and resolve linked worktrees to the main checkout in gemini_guard.main_root().
+  - *Numbers:* check_git_guard + check_gemini_guard 95/0; sabotage 1/1 and 2/2 caught (see docs/experiments/experiment-records.md).
+  - *By:* 2026-12-12 19:22 gemini - Stop stale worktrees from downgrading git and Gemini guards
 - Read the latest Codex quota observation — `tools`
   - *Problem:* An old Codex quota record could override a newer observation, and quoted tool output or replayed/superseded forked-rollout errors could trigger fake next-day limits.
   - *Method:* Compare observation times across recent sessions (stopping at the latest record per rollout) and reject non-event, replayed forked-turn, and superseded Codex limit entries.

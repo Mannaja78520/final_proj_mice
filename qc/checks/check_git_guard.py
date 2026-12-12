@@ -136,6 +136,24 @@ def run(t):
         t.contains((other / "pre-push").read_text(), "theirs", "somebody else's hook is left alone")
         t.ok(_git(repo, "rev-parse", "HEAD").returncode == 0 and (other / "pre-commit").is_file(), "and the free hook names are used")
 
+        # a stale worktree behind origin/main never downgrades the installed guard
+        _git(repo, "checkout", "-q", "-f", "main")
+        _commit(repo, "guard v1", tools__git_guard_py="# v1-guard\n")
+        _git(repo, "push", "-q", "--no-verify", "origin", "main")
+        stale = tmp / "stale_wt"
+        _git(repo, "worktree", "add", "-q", "--detach", str(stale), "origin/main")
+        _commit(repo, "guard v2", tools__git_guard_py="# v2-guard\n")
+        _git(repo, "push", "-q", "--no-verify", "origin", "main")
+        stale_hooks = tmp / "stale_hooks"
+        G.install(stale_hooks, repo=stale)
+        t.contains((stale_hooks / "mice_git_guard.py").read_text(encoding="utf-8"), "# v2-guard",
+                   "a stale worktree installs origin/main's guard instead of downgrading to its own copy")
+        t.eq(G.state(stale_hooks, repo=stale), "installed", "and sees the origin/main guard as up to date")
+        (stale / "tools" / "git_guard.py").write_text("# local-v3-guard\n", encoding="utf-8")
+        G.install(stale_hooks, repo=stale)
+        t.contains((stale_hooks / "mice_git_guard.py").read_text(encoding="utf-8"), "# local-v3-guard",
+                   "while a local edit on the branch still wins when developing a newer guard")
+
     flow = (F.CODE / ".github" / "workflows" / "direct-push.yml").read_text(encoding="utf-8")
     t.ok("branches: [main]" in flow and "listPullRequestsAssociatedWithCommit" in flow and "pull_request" not in flow.split("permissions:")[0],
          "a commit that still reaches main without a pull request is reported on GitHub")
