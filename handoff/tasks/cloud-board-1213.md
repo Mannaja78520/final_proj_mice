@@ -1,14 +1,14 @@
 # Cloud work selection and live PR tracking
 
-Owner: codex
+Owner:
 Tier: normal
-Queue-reason: Repeated background test thread AttributeError; inspect before continuing
+Queue-reason: Repeated QC background thread AttributeError; investigate existing traceback before rerun
 Queue: auto
 Conversation: auto-202612131224
-Lease-until: 2026-12-13 20:09 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:24 +0700
+Updated: 2026-12-13 19:29 +0700
 Branch: codex/cloud-board-1213
 Last commit: e4254b5b
 Plan: -
