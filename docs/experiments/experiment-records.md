@@ -3507,3 +3507,7 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: b892eb34 quota dispatch, Windows Python 3.12, changed QC with simulated dispatch and watcher startup suppressed: 1191 passed, 0 assertion failures, 1 broken check in 94.9 s. `check_ai_failover` lost inherited `GIT_CONFIG_VALUE_0` after full environment restoration. Raw `.local/quota-policy-evidence/changed-final.log`. Verdict: gate failed; fix fixture environment handling.
 
 - 2026-12-13: 3f33cc46 quota dispatch, Windows Python 3.12, AI Watch startup suppressed, `python qc/run_qc.py --changed --quiet`: 1252 passed, 0 failed in 89.7 s. Independent two-process lock test: second process rejected while held and admitted after release (2/2). Raw `.local/quota-policy-evidence/changed-3f33cc46.log` and `.local/quota-policy-evidence/cross-process-lock.log`. Verdict PASS.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
+
+- 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.
