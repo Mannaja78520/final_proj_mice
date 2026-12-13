@@ -220,3 +220,9 @@ def run(t):
              "replacement excludes the same job and its lease once")
         alive.remove(proc.pid)
         t.ok(disp.has_capacity("codex", now, high, tier="simple"), "ended inbox process leaves only the live lease")
+        disp._quotas = high
+        t.ok(not disp.legacy_has_capacity("codex", now), "legacy handoff waits behind a live lease")
+        proc = popen([])
+        disp.state["jobs"] = [{"provider": "codex", "status": "running", "pid": proc.pid}]
+        t.ok(not disp.has_capacity("codex", now, high, exclude="running", tier="simple"),
+             "a running legacy handoff consumes capacity for board work")

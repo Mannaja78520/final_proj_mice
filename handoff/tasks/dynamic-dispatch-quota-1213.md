@@ -18,7 +18,7 @@ Plan: A53-2
 Reduce MICE-managed parallel work when provider quota is low; do not interpret a request to finish everything as permission to start everything simultaneously. Never start the stopped AI Watch.
 
 ## Doing now
-Limit the fixture environment edit to one key. Include existing legacy handoff workers in the same quota budget, then rerun verification.
+Run changed QC and targeted sabotage checks on the final policy. Verify the isolated MiceHub build, then open and follow the PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -55,6 +55,7 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 - AI Watch was explicitly stopped by user. `MICE_NO_AUTO_WATCH=1` suppresses `_maybe_start_watcher` for handoff commands; do not start watcher.
 
 ## Done
+- Made the fake watcher-start check restore only its own environment key. Added quota admission and accounting for legacy handoff jobs.
 - Added a shared local dispatch lock and accounted for launched manual jobs until adoption. Added fake checks for contention and effective request tier.
 - Fixed effective launch-tier admission and verified the original Codex route. Scoped QC 235/2 in 42.9 s; both failures were fake watcher-start assertions masked by MICE_NO_AUTO_WATCH=1.
 - Merged origin/main 901e8cf3 at bcd8430a, including the wait-for-worker-stop changes. Preserved both sets of experiment records and regenerated changelog.
@@ -65,4 +66,4 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 1. Run changed QC on the pushed source. Rebuild MiceHub from its spec in an isolated output folder. Open the PR and wait for GitHub checks.
 
 ## Blocked
-- Changed QC broken in check_ai_failover; no real AI Watch was started by this task.
+- Awaiting final verification. No real AI Watch was started by this task.

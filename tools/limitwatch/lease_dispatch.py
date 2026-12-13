@@ -181,6 +181,7 @@ class LeaseDispatcher:
         now = now or self.now()
         entries = self.discover_tasks(now, do_fetch=True)
         self._capacity_entries = entries
+        self._quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         if observe_only:
             self.state["baseline_at"] = _iso(now)
             self.state["seen_tasks"] = {
@@ -196,7 +197,6 @@ class LeaseDispatcher:
             self.event("BASELINE %d task(s) recorded; no reassign on first start" % len(entries))
             self.refresh_board(now, entries=entries)
             return []
-        self._quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         if self._unsure_reason:
             self.event("UNSURE skip tick: %s" % self._unsure_reason)
             return []
@@ -617,9 +617,21 @@ class LeaseDispatcher:
         quota = (quotas or {}).get(agent)
         budget = self.registry.quota_parallel(agent, quota, now)
         weight = self.registry.tier_weight(tier)
+        # A legacy handoff can cover several tasks and has no individual tier.
+        legacy = sum(job.get("status") == "running"
+                     and self.registry.resolve(job.get("provider")) == agent
+                     and bool(job.get("pid") and self.pid_alive_fn(job["pid"]))
+                     for job in self.state.get("jobs", []))
         load = sum(self.registry.tier_weight(current) for current in active.values())
+        load += legacy * self.registry.tier_weight(None)
         # One difficult task may run alone even when the remaining budget is small.
-        return budget > 0 and len(active) < self.registry.max_parallel(agent) and load + weight <= max(budget, weight)
+        return (budget > 0 and len(active) + legacy < self.registry.max_parallel(agent)
+                and load + weight <= max(budget, weight))
+
+    def legacy_has_capacity(self, provider, now):
+        agent = self.registry.resolve(provider)
+        return (not self._unsure_reason and bool(agent) and self._is_ready(agent, now, self._quotas)
+                and self.has_capacity(agent, now, self._quotas))
 
     def check_auto_jobs(self, now=None, quotas=None):
         """Follow every dispatched job until its task is done (limitwatch/completion.py)."""
@@ -647,6 +659,7 @@ class LeaseDispatcher:
             return []
         now = now or self.now()
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
+        self._quotas = quotas
         entries = self.discover_tasks(now)
         self._capacity_entries = entries
         actions = self.check_auto_jobs(now, quotas=quotas)

@@ -13,7 +13,6 @@ import sys
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
 import qc as F
 
@@ -288,6 +287,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
     origin = tmp / "origin.git"
     repo = tmp / "repo"
     old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
+    old_watch_setting = os.environ.get("MICE_NO_AUTO_WATCH")
     try:
         subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
         subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
@@ -311,10 +311,11 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         watch_starts = []
         handoff.ROOT, handoff.TASKS = repo, repo / "handoff" / "tasks"
         handoff._ensure_watcher = lambda root: watch_starts.append(str(root)) or True
+        os.environ.pop("MICE_NO_AUTO_WATCH", None)
 
         # yield releases lease, sets Queue: auto + Queue-reason, and triggers watcher ensure
         buf = io.StringIO()
-        with redirect_stdout(buf), patch.dict(os.environ, {"MICE_NO_AUTO_WATCH": "0"}):
+        with redirect_stdout(buf):
             handoff.yield_cmd(["work1", "--agent", "codex:1", "--reason", "low quota"])
         ytext = tfile.read_text(encoding="utf-8")
         ytask = L.Task("work1", ytext)
@@ -361,8 +362,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
              "send skips low-quota AI and follows tier prefer order", sout)
 
         # claim, queue, send (real) all ensure watcher is running
-        with patch.dict(os.environ, {"MICE_NO_AUTO_WATCH": "0"}):
-            handoff.cmd_queue("work1", "normal")
+        handoff.cmd_queue("work1", "normal")
         t.eq(len(watch_starts), 2, "queue ensures watcher is running")
 
         # ensure_running: respects auto_start=false and is idempotent when pid alive
@@ -391,6 +391,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         t.eq(len(started), 1, "second ensure_running does not start a second watcher")
     finally:
         handoff.ROOT, handoff.TASKS, handoff._ensure_watcher = old_h
+        if old_watch_setting is not None:
+            os.environ["MICE_NO_AUTO_WATCH"] = old_watch_setting
         shutil.rmtree(tmp, ignore_errors=True)
 
 
