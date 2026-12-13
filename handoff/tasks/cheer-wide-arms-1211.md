@@ -18,11 +18,11 @@ Records only (no code): why the played Come and Cheer motion did not open the ar
 - 2026-12-13 (user, project chat): resolve the experiment-records conflict without dropping data. Done by merging main (keep both sides).
 - 2026-12-13 (user, task thread): add a change-log entry so QC passes.
 - 2026-12-13 (user, project chat): Full QC fails on Linux shard 3 (`check_health_fast`, 2 tests); find the cause and fix it. The board reports this PR had no task file (this file).
-- Merging the PR or labelling it auto-merge was not asked; the PR stays draft.
+- 2026-12-13 (user, task thread): merge when sure; 2026-12-13 (user, project chat): merge main in after #487, run QC, continue when it passes.
 - Open: whether the user wants the robot play of `show_fcw` recorded here before merge (records say not yet played).
 
 ## Doing now
-Nothing running. Waiting for the user to watch `show_fcw` on the robot and for the health-cache race fix (PR #487) to land on main.
+Nothing running. 2026-12-13: PR #487 merged (c3ad25a), main merged into this branch; waiting for GitHub CI, then ready + auto-merge (user said merge when sure, 2026-12-13 thread). Robot play of `show_fcw` still to do.
 
 ## File status
 Baseline: 3d95a55 (branch head before 2026-12-13); main merged in at 45acf6d.
@@ -39,10 +39,10 @@ Baseline: 3d95a55 (branch head before 2026-12-13); main merged in at 45acf6d.
 
 ## Done
 - 2026-12-13: merged main, kept all experiment records; change-log added; `--changed` QC green on the cloud checkout.
+- 2026-12-13: PR #487 (race fix) merged; main `c3ad25a` merged in (7b7f3f0): 0 lines of the PR or main missing from the records; `--changed` 72/72, `check_health_fast` 3/3.
 
 ## Next
-1. After PR #487 merges to main, merge main into this branch and let Full QC run again.
-2. Play `show_fcw` on nong #67 and record what the user sees.
+1. Play `show_fcw` on nong #67 and record what the user sees.
 
 ## Blocked
 - Robot play needs the user and the robot.
