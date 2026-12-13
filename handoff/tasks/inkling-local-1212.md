@@ -21,7 +21,7 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Blocked: two configurations exit 3221226505 after conversation setup without producing a response. Investigate Windows crash, runtime/library compatibility and chat-template handling before another trial.
+Diagnose the two Windows fast-fail exits from existing logs, upstream reports and release asset metadata. Check a short, isolated raw-completion control only if it changes the diagnostic path.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -29,8 +29,10 @@ Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `handoff/tasks/inkling-local-1212.md` | Resume and record diagnosis | doing | not run | this checkpoint |
+| `docs/experiments/experiment-records.md` | Record bounded trials | done through trial 2 | raw trial logs linked | 516ecd9d |
+| `docs/CHANGELOG.md` | Evaluation entry | done | earlier changed QC | 03b93fcd |
+| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | Evaluation entry source | done | earlier changed QC | 03b93fcd |
 
 ## Facts found
 - D: has about 81 GiB free; E: about 28 GiB; GPU is RTX 5070 Ti Laptop 12 GiB; system RAM about 32 GiB.
@@ -57,5 +59,5 @@ Baseline: b7343453
 3. Evaluate Prasan tool calls and context, Thai and coding quality; report limits without changing production defaults.
 
 ## Blocked
-- Awaiting user decisions in the grilling round; do not run benchmarks or make runtime changes until shared understanding is confirmed.
-- Unattended `gemini:ai-watch` checked live board/task, respected the pause (no downloads, benchmarks, or runtime changes), set `Status: doing` and `Waiting-for:`, and released the lease so it is not re-dispatched until unblocked.
+
+- The prior pause was superseded by the user?s explicit unattended resume. No model answers have been collected yet.
