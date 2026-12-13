@@ -6,11 +6,11 @@ Tier: normal
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: doing
-Waiting-for: user review and merge of PR #495
+Status: blocked
+Waiting-for: person
 Updated: 2026-12-13 15:15 +0000
 Branch: claude/ui-pass-hub-1213
-Last commit: 7e2c0c83
+Last commit: 1ef35cb7
 Plan: -
 
 ## Goal
@@ -55,4 +55,5 @@ Baseline: 4ace240d
 3. Untested here: the Hub on the Windows PC, USB cables, real modules and other PCs on the network.
 
 ## Blocked
+- Waiting for the user to review and merge PR #495 (merging is the user's call).
 - nothing (browser question is not blocking the code)
