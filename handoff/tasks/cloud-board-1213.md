@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Checkpoint the first implementation of explicit repo/PR tracking, then implement work selection and prepare user-facing instructions. This is incomplete; do not mark ready or auto-merge.
+Stopped under the repeated-error rule; record the blocker and yield. Keep PR #485 draft.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -38,6 +38,7 @@ Baseline: 7390b168
 | `tools/handoff_live.py` | Exact PR lookup and fail-closed display | modified | changed QC 286/0 | e4254b5b |
 
 ## Decisions
+- User 2026-12-13: resume this task without restarting; push checkpoints and consult the advisor once if stuck.
 - User 2026-12-13: the user will send MICE PRs 479, 463, 443 and Photobooth PRs 1 and 2 to Claude; do not duplicate dispatch.
 - GitHub PR state does not prove the Cloud session started; never infer execution from PR alone.
 
@@ -58,7 +59,11 @@ Baseline: 7390b168
 4. Resume independent reviewer and token measurement task on PR #482 separately.
 
 ## Blocked
-- None. Draft remains incomplete.
+- Three QC runs recorded the same background-thread AttributeError; the project stall rule requires yield after the second occurrence. QC PASS does not establish a clean run. Individual run durations and exact tested SHAs are unknown; preserve existing logs.
+- Advisor consulted once on 2026-12-13; recommended yield, retain draft, trace the fake Process from the existing traceback, and make background-thread failures visible without weakening assertions.
+
+## Resume after yield
+- Locate the test supplying the fake Process from existing traceback; compare its contract with `main_python/children.py:94` and investigate thread lifecycle. Do not rerun the same failing QC unchanged. Then continue candidate selection and verification listed above.
 
 ## Checkpoint 2026-12-13 15:11
 - Commit e4254b5b implements exact repo/PR tracking in draft PR #485, live lookup 5/5, QC 286/0 and later 936/0; Windows PyInstaller build succeeded.
