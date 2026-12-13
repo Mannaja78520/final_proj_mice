@@ -3492,3 +3492,5 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.
 
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
+
+- 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
