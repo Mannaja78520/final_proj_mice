@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Preserve task decisions and their sources — `agents`
+  - *Problem:* Task handoffs could omit decisions already made in prior conversations.
+  - *Method:* Record requirements, decisions and their sources in each task before asking again.
+  - *By:* 2026-12-13 14:08 codex - Preserve task decisions and their sources
 - Inventory root checkout edits before reconciliation — `tooling`
   - *Problem:* Root checkout contains unclassified local edits.
   - *Method:* Inventory edits read-only and document a preservation plan.
