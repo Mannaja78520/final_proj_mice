@@ -5,23 +5,23 @@ Owner: codex
 Queue-reason: Changed QC failed twice on changelog detection; investigate entry tracking
 Queue: auto
 Conversation: auto-202612130712
-Lease-until: 2026-12-13 15:15 +0700
+Lease-until: 2026-12-13 15:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:30 +0700
+Updated: 2026-12-13 14:35 +0700
 Branch: codex/task-decisions-1213
-Last commit: 4a2cc7df
+Last commit: 07d94e65
 Plan: -
 
 ## Goal
 Preserve each task's agreed requirements, decisions, sources and unresolved questions; prevent repeated questions.
 
 ## Doing now
-Reconcile `origin/main` at `ede9b955` to clear PR 484's conflict; preserve local shared plan edits.
+Wait for PR 484 checks on the reconciled head; mark it ready and enable auto-merge once checks are green.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 901e8cf3
+Baseline: ede9b955
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -47,13 +47,15 @@ Baseline: 901e8cf3
 - User wants decisions attached to each task with sources; latest user instruction wins. Do not copy private chat text to public repo.
 - The 2026-12-13 changelog QC failure occurred while its new entry was untracked; commit `543d5487` tracked it. Current scoped check passes without a checker change.
 - The recovered Inkling source is a saved Gemini Work conversation from 2026-12-12 12:58 +0700; only a concise source pointer is recorded here, with no private transcript or conversation ID.
+- PR 484 conflict cleared by merging `origin/main` at `ede9b955` in `07d94e65`; scoped changelog QC passed (12 passed, 0 failed, 1.6 s). Latest board: PR mergeable, quick QC and Windows pass, Linux shards pending.
 
 ## Done
 - Created separate worktree from origin/main; located the original Inkling conversation. Added rule and template. The changelog entry was untracked during two earlier QC runs; after commit `543d5487`, `python qc/run_qc.py --quiet check_changelog` passed (12 passed, 0 failed, 4.2 s).
 - Recovered the user's model-cleanup decision from Gemini Work conversation “Why Not Grill Food” (2026-12-12); Inkling remains paused pending user grilling, per the task and conversation.
+- Merged fetched `origin/main` at `ede9b955`, kept all concurrent experiment records, rebuilt `docs/CHANGELOG.md`, restored local shared plan edits, and passed `python qc/run_qc.py --quiet check_changelog` (12 passed, 0 failed, 1.6 s).
 
 ## Next
-1. Merge the fetched main head, regenerate the changelog, resolve only overlapping records, then run scoped QC and update PR 484.
+1. Wait for PR 484 checks; mark ready and add `auto-merge` when green, then release the task after merge.
 2. Resume Inkling only after its blocked-for-user grilling is resolved.
 
 ## Blocked
