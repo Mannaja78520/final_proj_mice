@@ -32,6 +32,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Hardware list cache no longer reports a refresh done before it saved to disk — `hub`
+  - *Problem:* The hardware list cache (`DeviceCache`) marked a background refresh as done before it wrote its disk copy, so a new process right after could find no file and query again; Full QC linux shard 3 failed `check_health_fast` on PR #443.
+  - *Method:* Clear the busy flag only after the disk copy is written (also when the read fails), and write it to a temp file then rename so no reader sees half a file; `check_health_fast` gained a 40-round check for the race.
+  - *Numbers:* Repro on a Linux cloud clone: 63 of 200 refreshes had no file yet before, 0 of 300 after (`docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-13 08:24 claude - Hardware list cache no longer reports a refresh done before it saved to disk
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
