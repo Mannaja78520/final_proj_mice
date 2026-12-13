@@ -2,13 +2,13 @@
 
 Owner: codex
 Tier: normal
-Queue-reason: wake
+Queue-reason: resend
 Queue: auto
-Conversation: auto-202612131237
-Lease-until: 2026-12-13 20:26 +0700
+Conversation: auto-202612131244
+Lease-until: 2026-12-13 20:29 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:41 +0700
+Updated: 2026-12-13 19:44 +0700
 Branch: codex/cloud-board-1213
 Last commit: 2b0e2e3e
 Plan: -
