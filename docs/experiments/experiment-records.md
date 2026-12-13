@@ -3494,3 +3494,5 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
 
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
+
+- 2026-12-13: board-merged-status-1213 Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py check_handoff_live`: 31 passed, 0 failed, 2.7 s with the fix; same check on unfixed tools/handoff_live.py: 13 passed, 3 failed (merged task shown running/working, KeyError). Real-data replay of origin/main grill-one-round-1212 + PR #477 mergedAt 01:50:49Z: before, digest at 01:55Z listed it running; at 03:30Z STALE lease; after, listed only as merged. Verdict PASS; live `handoff.py board` not run (GitHub GraphQL unavailable here).

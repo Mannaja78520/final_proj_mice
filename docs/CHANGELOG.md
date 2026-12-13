@@ -13,6 +13,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* See docs/experiments/experiment-records.md.
   - *By:* 2026-12-13 09:08 codex - Inventory root checkout edits before reconciliation
 
+**Fixed**
+
+- Live board no longer shows a task as working after its PR merged — `tools`
+  - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
+  - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
+  - *Numbers:* check_handoff_live 31 passed with the fix, 3 failed without it; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-13 02:31 claude - Live board no longer shows a task as working after its PR merged
+
 ## 2026-12-12
 
 **New**
