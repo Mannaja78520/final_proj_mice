@@ -6,11 +6,11 @@ Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: doing
-Waiting-for: user review and merge of PR #493
+Status: blocked
+Waiting-for: person
 Updated: 2026-12-13 15:15 +0000
 Branch: claude/ui-pass-camera-1213
-Last commit: 5f687bb0
+Last commit: e15b827e
 Plan: -
 
 ## Goal
@@ -62,4 +62,5 @@ Baseline: 4ace240d
 2. Untested here: real camera board, USB webcam, old Android TV for watch.html.
 
 ## Blocked
+- Waiting for the user to review and merge PR #493 (merging is the user's call).
 - nothing
