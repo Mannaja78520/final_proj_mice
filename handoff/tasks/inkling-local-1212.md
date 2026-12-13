@@ -1,11 +1,11 @@
 # Evaluate Inkling local agents and model storage
 
-Owner:
-Conversation: agy dispatch
-Lease-until:
-Status: blocked
+Owner: codex:inkling
+Conversation: 01a26e31-fe3d-7460-807d-74fac07b322c
+Lease-until: 2026-12-13 15:35 +0700
+Status: doing
 Waiting-for: user
-Updated: 2026-12-12 19:18 +0700
+Updated: 2026-12-13 14:50 +0700
 Branch: codex/inkling-local-1212
 Last commit: 5a76b8c6
 Plan: -
