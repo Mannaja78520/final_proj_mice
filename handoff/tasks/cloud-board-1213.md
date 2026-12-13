@@ -1,14 +1,14 @@
 # Cloud work selection and live PR tracking
 
-Owner: codex
+Owner:
 Tier: normal
-Queue-reason: resend
+Queue-reason: Repeated QC background-thread exception; original traceback unconfirmed, isolated fix required before verification
 Queue: auto
 Conversation: auto-202612131244
-Lease-until: 2026-12-13 20:29 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:44 +0700
+Updated: 2026-12-13 19:47 +0700
 Branch: codex/cloud-board-1213
 Last commit: 2b0e2e3e
 Plan: -
