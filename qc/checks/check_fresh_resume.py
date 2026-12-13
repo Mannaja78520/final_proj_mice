@@ -123,6 +123,8 @@ def run(t):
         t.ok("t-done" not in names, f"DONE task must be skipped, got {names}")
         t.ok("t-live" not in names, f"live-lease task must be skipped, got {names}")
         t.ok(set(names) == {"t-claude", "t-codex", "t-gemini"}, f"expected 3 unfinished tasks, got {names}")
+        t.ok(("fresh_resume", "t-codex", "codex") in actions,
+             f"task without Tier uses the default tier for admission, got {actions}")
         t.ok(len(launched) == 3, f"expected 3 Popen launches, got {len(launched)}")
 
         for argv in launched:

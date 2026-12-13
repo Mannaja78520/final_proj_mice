@@ -18,7 +18,7 @@ Plan: -
 Reduce MICE-managed parallel work when provider quota is low; do not interpret a request to finish everything as permission to start everything simultaneously. Never start the stopped AI Watch.
 
 ## Doing now
-Fix launch-tier accounting, then verify quota capacity and run changed QC. Keep AI Watch off.
+Serialize local watcher and manual admission, count inbox jobs until adoption, and make the fake watcher-start check independent of the stopped-watcher environment.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -51,6 +51,7 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 - AI Watch was explicitly stopped by user. `MICE_NO_AUTO_WATCH=1` suppresses `_maybe_start_watcher` for handoff commands; do not start watcher.
 
 ## Done
+- Fixed effective launch-tier admission and verified the original Codex route. Scoped QC 235/2 in 42.9 s; both failures were fake watcher-start assertions masked by MICE_NO_AUTO_WATCH=1.
 - Merged origin/main 901e8cf3 at bcd8430a, including the wait-for-worker-stop changes. Preserved both sets of experiment records and regenerated changelog.
 - Built separate branch from fetched origin/main and pushed task-only checkpoint 88be79c8.
 - Implemented initial weighted quota policy and simulated tests locally. Work is not ready for delivery.
@@ -61,4 +62,4 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 3. Run changed QC green, complete change log, rebuild exe if config requires, commit/push and open PR.
 
 ## Blocked
-- QC RED: `check_fresh_resume` repeated failure. Prototype is on origin at ed0147cd.
+- Scoped QC red only on two fake watcher-start checks. Keep real watcher off.

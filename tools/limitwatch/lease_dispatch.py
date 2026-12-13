@@ -359,8 +359,10 @@ class LeaseDispatcher:
             return False
         if task.live(now) and not empty and not self._can_reassign_live(task, owner_agent, now):
             return False
+        tier = self.task_tier(task)
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
-                      if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, task.f.get("Tier")) and self.registry.takes(c, task.f.get("Role"))]
+                      if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
+                      and self.registry.takes(c, task.f.get("Role"))]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -392,7 +394,8 @@ class LeaseDispatcher:
         if not rec:
             return False
         orig = rec["original_agent"]
-        if self._busy(task.name) or not self._is_ready(orig, now, self._quotas) or not self.has_capacity(orig, now, self._quotas, task.name, task.f.get("Tier")):
+        if (self._busy(task.name) or not self._is_ready(orig, now, self._quotas)
+                or not self.has_capacity(orig, now, self._quotas, task.name, self.task_tier(task))):
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
@@ -469,11 +472,14 @@ class LeaseDispatcher:
                 continue
             owner_agent = self.registry.resolve(task.owner)
             role = task.f.get("Role")
-            if owner_agent and self.registry.takes(owner_agent, role) and self._is_ready(owner_agent, now, quotas) and self.has_capacity(owner_agent, now, quotas, task.name, task.f.get("Tier")):
+            tier = self.task_tier(task)
+            if (owner_agent and self.registry.takes(owner_agent, role) and self._is_ready(owner_agent, now, quotas)
+                    and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
                 target = owner_agent
             else:
                 cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, task.f.get("Tier")) and self.registry.takes(c, role)]
+                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
+                         and self.registry.takes(c, role)]
                 if not cands:
                     continue
                 target = cands[0]
@@ -484,7 +490,8 @@ class LeaseDispatcher:
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
-            self._start_tracked(target, task, prompt, wt_path, now, section=section)
+            if self._start_tracked(target, task, prompt, wt_path, now, section=section) is None:
+                continue
             actions.append(("fresh_resume", task.name, target))
             self.event("FRESH_RESUME %s -> %s" % (task.name, target))
         return actions
@@ -595,22 +602,23 @@ class LeaseDispatcher:
 
     def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None):
         """Account once for running tracked jobs and live leases; never stop existing work."""
-        seen, count, load = set(), 0, 0
+        active = {}
         for name, job in self.state.setdefault("auto_jobs", {}).items():
             if name == exclude or job.get("agent") != agent:
                 continue
             if self.completion.procs.alive(job, self._procs.get(name)):
-                seen.add(name); count += 1; load += self.registry.tier_weight(job.get("tier"))
+                active[name] = job.get("tier")
         for name, task, _ in self._capacity_entries:
-            if name == exclude or name in seen or self.registry.resolve(task.owner) != agent:
+            if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
             if task.status != "done" and task.live(now):
-                count += 1; load += self.registry.tier_weight(task.f.get("Tier"))
+                active[name] = task.f.get("Tier") or self.task_tier(task)
         quota = (quotas or {}).get(agent)
         budget = self.registry.quota_parallel(agent, quota, now)
         weight = self.registry.tier_weight(tier)
+        load = sum(self.registry.tier_weight(current) for current in active.values())
         # One difficult task may run alone even when the remaining budget is small.
-        return count < self.registry.max_parallel(agent) and load + weight <= max(budget, weight)
+        return budget > 0 and len(active) < self.registry.max_parallel(agent) and load + weight <= max(budget, weight)
 
     def check_auto_jobs(self, now=None, quotas=None):
         """Follow every dispatched job until its task is done (limitwatch/completion.py)."""
@@ -659,7 +667,7 @@ class LeaseDispatcher:
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
             free = [a for a in order if self.registry.takes(a, task.f.get("Role")) and self._is_ready(a, now, quotas)
-                    and self.has_capacity(a, now, quotas, task.name, task.f.get("Tier"))]
+                    and self.has_capacity(a, now, quotas, task.name, tier)]
             if not free:
                 continue
             wt_path, path, branch = self._resolve_task_target(task, copy)

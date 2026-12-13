@@ -398,7 +398,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     for aid in candidates:
         q = qreader.read(aid, now) if qreader else None
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
-        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, task.f.get("Tier")):
+        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier):
             why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
