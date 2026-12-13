@@ -8,7 +8,7 @@ Status: doing
 Waiting-for:
 Updated: 2026-12-13 21:08 +0700
 Branch: claude/lang-default-rollout-1213
-Last commit: 6b891e49
+Last commit: 3dcd1bcb
 Plan: -
 
 ## Goal
@@ -34,40 +34,40 @@ Baseline: 11d61cc6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/lang.json` | shipped starting language th, no app locked | added | check_lang_lock 25/0 | uncommitted |
-| `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | uncommitted |
-| `docs/LANGUAGES.md` | starting language and locked apps section | modified | read | uncommitted |
+| `config/lang.json` | shipped starting language th, no app locked | added | check_lang_lock 25/0 | 3dcd1bcb |
+| `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | 3dcd1bcb |
+| `docs/LANGUAGES.md` | starting language and locked apps section | modified | read | 3dcd1bcb |
 | `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | ca076a10 |
-| `docs/changelog/entries/2026-12-13-lang-default-lock.md` | entry for this change | added | check_changelog pass | uncommitted |
-| `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | - | uncommitted |
-| `docs/systems.json` | lang_settings.py, config/lang.json, check_lang_lock under shared-web | modified | check_systems pass | uncommitted |
-| `docs/systems/hub-auth.md` | regenerated | modified | check_systems pass | uncommitted |
-| `docs/systems/hub-web.md` | regenerated | modified | check_systems pass | uncommitted |
-| `docs/systems/qc.md` | regenerated | modified | check_systems pass | uncommitted |
-| `docs/systems/shared-web.md` | regenerated | modified | check_systems pass | uncommitted |
+| `docs/changelog/entries/2026-12-13-lang-default-lock.md` | entry for this change | added | check_changelog pass | 3dcd1bcb |
+| `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | not run | 3dcd1bcb |
+| `docs/systems.json` | lang_settings.py, config/lang.json, check_lang_lock under shared-web | modified | check_systems pass | 3dcd1bcb |
+| `docs/systems/hub-auth.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
+| `docs/systems/hub-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
+| `docs/systems/qc.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
+| `docs/systems/shared-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | 316f20ee |
 | `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | ca076a10 |
 | `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | ca076a10 |
-| `main_python/hub_api_peers.py` | GET/POST /api/lang/settings | modified | check_lang_lock 25/0 | uncommitted |
-| `main_python/hub_auth.py` | POST /api/lang/settings needs login | modified | check_lang_lock + check_hub_auth pass | uncommitted |
-| `main_python/lang_settings.py` | read, check, save the starting language and app locks | added | check_lang_lock 25/0 | uncommitted |
-| `main_python/main.py` | /lang/index.json default from settings, locked per page | modified | check_lang_lock + check_language pass | uncommitted |
-| `main_python/web/help.html` | rebuilt | modified | build_web | uncommitted |
-| `main_python/web/help/parts/hub.html` | one new Thai paragraph after the Language one | modified | check_app_help pass | uncommitted |
-| `main_python/web/home/index.template.html` | one part line | modified | build_web | uncommitted |
-| `main_python/web/home/parts/lang_settings.html` | Language card on the Settings tab | added | check_lang_lock (built page) | uncommitted |
-| `main_python/web/home/parts/lang_settings.js` | loads and saves the card | added | browser not run here | uncommitted |
-| `main_python/web/hub.html` | rebuilt | modified | build_web | uncommitted |
-| `qc/checks/check_lang_lock.py` | new check | added | 25/0, sabotage caught | uncommitted |
-| `qc/lib/qc.py` | start_hub uses a throwaway MICE_LANG_CONFIG | modified | check_test_isolation pass | uncommitted |
-| `shared/web/MICE-lang.js` | honours a lock, greys out the picker | modified | check_lang_lock + check_lang_shared pass | uncommitted |
-| `shared/web/lang/help/en.json` | 2 Help texts | modified | help_texts.py hub | uncommitted |
-| `shared/web/lang/help/ja.json` | 2 Help texts | modified | help_texts.py hub | uncommitted |
-| `shared/web/lang/help/zh.json` | 2 Help texts | modified | help_texts.py hub | uncommitted |
-| `shared/web/lang/ja.json` | 9 card texts | modified | check_language pass | uncommitted |
-| `shared/web/lang/th.json` | 9 card texts | modified | check_language pass | uncommitted |
-| `shared/web/lang/zh.json` | 9 card texts | modified | check_language pass | uncommitted |
-| `tools/web_build.json` | lang_settings.js in the home build | modified | build_web | uncommitted |
+| `main_python/hub_api_peers.py` | GET/POST /api/lang/settings | modified | check_lang_lock 25/0 | 3dcd1bcb |
+| `main_python/hub_auth.py` | POST /api/lang/settings needs login | modified | check_lang_lock + check_hub_auth pass | 3dcd1bcb |
+| `main_python/lang_settings.py` | read, check, save the starting language and app locks | added | check_lang_lock 25/0 | 3dcd1bcb |
+| `main_python/main.py` | /lang/index.json default from settings, locked per page | modified | check_lang_lock + check_language pass | 3dcd1bcb |
+| `main_python/web/help.html` | rebuilt | modified | build_web | 3dcd1bcb |
+| `main_python/web/help/parts/hub.html` | one new Thai paragraph after the Language one | modified | check_app_help pass | 3dcd1bcb |
+| `main_python/web/home/index.template.html` | one part line | modified | build_web | 3dcd1bcb |
+| `main_python/web/home/parts/lang_settings.html` | Language card on the Settings tab | added | check_lang_lock (built page) | 3dcd1bcb |
+| `main_python/web/home/parts/lang_settings.js` | loads and saves the card | added | browser not run here | 3dcd1bcb |
+| `main_python/web/hub.html` | rebuilt | modified | build_web | 3dcd1bcb |
+| `qc/checks/check_lang_lock.py` | new check | added | 25/0, sabotage caught | 3dcd1bcb |
+| `qc/lib/qc.py` | start_hub uses a throwaway MICE_LANG_CONFIG | modified | check_test_isolation pass | 3dcd1bcb |
+| `shared/web/MICE-lang.js` | honours a lock, greys out the picker | modified | check_lang_lock + check_lang_shared pass | 3dcd1bcb |
+| `shared/web/lang/help/en.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
+| `shared/web/lang/help/ja.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
+| `shared/web/lang/help/zh.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
+| `shared/web/lang/ja.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
+| `shared/web/lang/th.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
+| `shared/web/lang/zh.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
+| `tools/web_build.json` | lang_settings.js in the home build | modified | build_web | 3dcd1bcb |
 
 No edits yet.
 
