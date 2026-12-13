@@ -6,19 +6,19 @@ Tier: hard
 Queue-reason: Repeated fresh-resume QC failure; WIP local and uncommitted
 Queue: auto
 Conversation: auto-202612130643
-Lease-until: 2026-12-13 14:37 +0700
+Lease-until: 2026-12-13 14:43 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 13:52 +0700
+Updated: 2026-12-13 13:58 +0700
 Branch: codex/dynamic-dispatch-quota-1213
-Last commit: 784ff058
+Last commit: 3f33cc46
 Plan: A53-2
 
 ## Goal
 Reduce MICE-managed parallel work when provider quota is low; do not interpret a request to finish everything as permission to start everything simultaneously. Never start the stopped AI Watch.
 
 ## Doing now
-Run changed QC and targeted sabotage checks on the final policy. Verify the isolated MiceHub build, then open and follow the PR.
+Prove the lock and legacy-worker assertions catch regressions. Build MiceHub in isolated output using the checked source, then submit the PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -26,21 +26,21 @@ Baseline: 901e8cf3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | Quota bands and estimated tier weights | modified | QC red | uncommitted |
-| `docs/CHANGELOG.md` | Built changelog | modified | QC red | uncommitted |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-quota-aware-dispatch.md` | Changelog | added | QC red | uncommitted |
-| `docs/experiments/experiment-records.md` | Prior QC failure evidence | modified | raw log in Facts found | 784ff058 |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `qc/checks/check_ai_failover.py` | Explicit high-quota fixture | modified | QC red | uncommitted |
-| `qc/checks/check_auto_dispatch.py` | Fake quota and weighted examples | modified | QC red | uncommitted |
-| `qc/checks/check_fresh_resume.py` | High-quota fixture | modified | repeated failure | 784ff058 |
-| `tools/handoff.py` | Weighted capacity on send | modified | QC red | uncommitted |
-| `tools/limitwatch/agents.py` | Weight and quota calculation | modified | QC red | ed0147cd |
-| `tools/limitwatch/completion.py` | Weighted capacity on retry | modified | QC red | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | Weighted capacity on dispatcher paths | modified | QC red | uncommitted |
-| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/worktrees.py` | - | modified | not run | uncommitted |
+| `config/ai_agents.json` | Quota bands and estimated tier weights | modified | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
+| `docs/CHANGELOG.md` | Built changelog | modified | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
+| `docs/PLAN.html` | - | modified | Changed QC PASS 1252/0 (3f33cc46) | uncommitted |
+| `docs/changelog/entries/2026-12-13-quota-aware-dispatch.md` | Changelog | added | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
+| `docs/experiments/experiment-records.md` | Prior QC failure evidence | modified | Changed QC PASS 1252/0 (3f33cc46) | fd172d6e |
+| `docs/plan_state.js` | - | modified | Changed QC PASS 1252/0 (3f33cc46) | uncommitted |
+| `qc/checks/check_ai_failover.py` | Explicit high-quota fixture | modified | Changed QC PASS 1252/0 (3f33cc46) | 3f33cc46 |
+| `qc/checks/check_auto_dispatch.py` | Fake quota and weighted examples | modified | Changed QC PASS 1252/0 (3f33cc46) | 3f33cc46 |
+| `qc/checks/check_fresh_resume.py` | High-quota fixture | modified | Changed QC PASS 1252/0 (3f33cc46) | 784ff058 |
+| `tools/handoff.py` | Weighted capacity on send | modified | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
+| `tools/limitwatch/agents.py` | Weight and quota calculation | modified | Changed QC PASS 1252/0 (3f33cc46) | ed0147cd |
+| `tools/limitwatch/completion.py` | Weighted capacity on retry | modified | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
+| `tools/limitwatch/lease_dispatch.py` | Weighted capacity on dispatcher paths | modified | Changed QC PASS 1252/0 (3f33cc46) | 3f33cc46 |
+| `tools/limitwatch/watcher.py` | - | modified | Changed QC PASS 1252/0 (3f33cc46) | 3f33cc46 |
+| `tools/limitwatch/worktrees.py` | - | modified | Changed QC PASS 1252/0 (3f33cc46) | b892eb34 |
 
 QC generated other working-tree changes: apps/camera/index.html, apps/voice/index.html, apps/voice/index.legacy.html, main_python/web/help.html, main_python/web/hub.html, nong/main_python_set_nong/web/app.js, nong/main_python_set_nong/web/app.legacy.js, nong/main_python_set_nong/web/index.html. These are not owned and must not be staged or overwritten.
 
@@ -55,6 +55,7 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 - AI Watch was explicitly stopped by user. `MICE_NO_AUTO_WATCH=1` suppresses `_maybe_start_watcher` for handoff commands; do not start watcher.
 
 ## Done
+- Changed QC passed on 3f33cc46: 1252 assertions, 0 failures, 89.7 s. Independent Windows two-process lock test passed 2/2.
 - Made the fake watcher-start check restore only its own environment key. Added quota admission and accounting for legacy handoff jobs.
 - Added a shared local dispatch lock and accounted for launched manual jobs until adoption. Added fake checks for contention and effective request tier.
 - Fixed effective launch-tier admission and verified the original Codex route. Scoped QC 235/2 in 42.9 s; both failures were fake watcher-start assertions masked by MICE_NO_AUTO_WATCH=1.
@@ -66,4 +67,4 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 1. Run changed QC on the pushed source. Rebuild MiceHub from its spec in an isolated output folder. Open the PR and wait for GitHub checks.
 
 ## Blocked
-- Awaiting final verification. No real AI Watch was started by this task.
+- None. The remaining work is sabotage proof, package build and GitHub gates.
