@@ -4,7 +4,7 @@
 Owner: claude
 Conversation:
 Lease-until:
-Status: doing
+Status: done
 Waiting-for:
 Updated: 2026-12-13 02:32 +0000
 Branch: claude/board-merged-status-1213
@@ -15,7 +15,7 @@ Plan: -
 User 2026-12-13 (Thai): the live board shows a task as working although its PR merged (grill-one-round-1212 after PR #477). If confirmed, fix only the status display, test a merged-PR task and a truly running task, separate PR from origin/main with auto-merge. Do not open AI Watch and do not change claim/dispatch (another session owns it).
 
 ## Doing now
-Change `digest()` in tools/handoff_live.py so a task whose branch PR merged is not WORKING/running/STALE; add QC cases.
+Nothing: PR open with label auto-merge; GitHub quick-qc + full-qc decide the merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -42,9 +42,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Done
 - Bug confirmed with the real task file and PR #477 data.
+- Fix + QC cases committed; check_handoff_live 31/0 (13/3 on unfixed code); changed QC 276/0 (Linux cloud).
 
 ## Next
-1. QC `check_handoff_live`, changelog, open PR, label auto-merge when green.
+1. After merge: nothing. Not done here: lease claim/renew and live `handoff.py board` (need GitHub GraphQL, not available in this cloud session).
 
 ## Blocked
 - nothing. Not testable here: `handoff.py board` live run (this cloud session cannot call GitHub GraphQL).
