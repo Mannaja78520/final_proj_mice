@@ -4,12 +4,12 @@ Owner: codex
 Queue-reason: Two trials exited 3221226505; diagnose runtime and template before retry
 Queue: auto
 Conversation: codex dispatch
-Lease-until: 2026-12-13 20:12 +0700
+Lease-until: 2026-12-13 20:13 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:27 +0700
+Updated: 2026-12-13 19:28 +0700
 Branch: codex/inkling-local-1212
-Last commit: f5b2e71b
+Last commit: 2c7cd7ca
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Run trial 3 through a loopback llama-server using matching CUDA 12.4 release libraries and CPU expert placement. Use 2,048 context, 8 CPU threads, one slot, shared benchmark lock, 120 s startup and 90 s per request. Stop on raw-completion failure. If raw succeeds, test fixed coding, Thai context and a mock weather tool call.
+Run trial 4 with the same model, prompts, context, threads and loopback server. Keep experts for the first 16 layers on CPU and allow the rest on GPU. Cap reasoning at 24 tokens so chat can finish within 128 tokens. Bound startup to 120 s and requests to 150 s. Use the same raw prompt for the placement comparison. Stop if raw inference fails or the throughput gain is below 2%; finish the chat checks if possible.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -49,6 +49,7 @@ Baseline: b7343453
 - PC assistant explicitly stopped by user; ensure respected that.
 
 ## Done
+- Trial 3 started in 38.140 s under the shared lock. Raw generation worked (1.20 tok/s), coding and Thai context returned reasoning only, and mock weather produced the correct Bangkok tool call. Trial 3 process stopped and released the lock. Raw evidence in experiment records.
 - Trial 2 automatic GPU fitting also exited 3221226505 in 34.563 s, no answer; raw D:/local-ai/inkling-eval-1212/trial-20261213-02.log. Same error twice: yield.
 - Trial 1 forced 99 GPU layers exited 3221226505 in 115.610 s without an answer; 11,862 MiB VRAM observed. Cause unconfirmed; raw D:/local-ai/inkling-eval-1212/trial-20261213-01.log.
 - 2026-12-13: IQ4_NL download completed (17,627,940,768 bytes), SHA-256 cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4 matches Hugging Face metadata. `llama-bench --list-devices` using installed Ollama CUDA libraries detected CUDA0 RTX 5070 Ti Laptop, 12,199 MiB total / 11,042 MiB free. CUDA archive download paused; partial preserved.
