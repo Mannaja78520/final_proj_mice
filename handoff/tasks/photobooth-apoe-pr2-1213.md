@@ -3,10 +3,10 @@ Owner: codex
 Conversation: photobooth-apoe-pr2
 Lease-until:
 Status: doing
-Waiting-for: person
-Updated: 2026-12-13 19:44 +0700
+Waiting-for:
+Updated: 2026-12-13 20:55 +0700
 Branch: codex/photobooth-apoe-pr2-1213
-Last commit: 11d63c7d
+Last commit: a732a2dd
 Plan: -
 
 ## Goal
@@ -15,9 +15,10 @@ Resolve and push Photobooth-APOE PR 2 conflicts.
 ## Requirements and decisions
 - 2026-12-13 user: resolve, verify, and push existing PR branch; do not merge PR.
 - 2026-12-13 user (MICE chat, batch item 6): PR 2 quick-qc passed and it stays open; do not merge until the user orders it. The conflict-fix work counts as done.
+- 2026-12-13 20:54 +0700 user (MICE chat): the order to hold PR 2 is cancelled (supersedes the line above). Check the diff, test that existing features still work, fix, and merge per the plan and the Photobooth-APOE repo rules. Do not change, install or deploy anything on the NUC now.
 
 ## Doing now
-Nothing; waiting for the user's merge order on Photobooth-APOE PR 2.
+Nothing in this file; PR 2 testing and merge are being done in a separate Claude session (2026-12-13).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -41,7 +42,7 @@ Baseline: 11d61cc6
 - MICE PR 488 Full QC failed on this file: `Waiting-for` must be person, ci, quota, hardware or empty; set to `person` (claude, 2026-12-13).
 
 ## Next
-1. Wait for the user's order on Photobooth-APOE PR 2; do not merge it before that.
+1. Test PR 2's diff against existing features, fix, then merge per plan and the Photobooth-APOE rules (separate Claude session, 2026-12-13). No NUC changes.
 
 ## Blocked
 - Hub embedding, real booth and backend not tested.
