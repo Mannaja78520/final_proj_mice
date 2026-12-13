@@ -15,7 +15,7 @@ Plan: -
 Make every referenced skill accessible in a cloud GitHub checkout, with a loading guide and valid redistribution terms.
 
 ## Doing now
-Finish checkpoint for 22 verified MIT Emil skills, then verify additional upstream sources and cloud loading guidance.
+Bundle verified Apache agent-browser skill and add portable skill reading instructions to shared rules.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -64,6 +64,14 @@ Baseline: 3e84ba14
 | `docs/changelog/entries/2026-12-13-portable-motion-skills.md` | Changelog | staged | changed QC 72/0 | uncommitted |
 | `docs/CHANGELOG.md` | Generated changelog | staged | changed QC 72/0 | uncommitted |
 | `docs/experiments/experiment-records.md` | QC results | modified | not run | uncommitted |
+
+| `.agents/skills/agent-browser/SKILL.md` | Vendor Apache-2.0 skill | pending | not run | uncommitted |
+| `.agents/skills/AGENT-BROWSER-LICENSE` | Preserve upstream license | pending | not run | uncommitted |
+| `docs/ai_rules/architecture_and_ui.md` | Tell cloud agents how to load skills | pending | not run | uncommitted |
+| `AI_RULES.md` | Generated shared rules | pending | not run | uncommitted |
+| `AGENTS.md` | Generated Codex rules | pending | not run | uncommitted |
+| `CLAUDE.md` | Generated Claude rules | pending | not run | uncommitted |
+| `GEMINI.md` | Generated Gemini rules | pending | not run | uncommitted |
 
 ## Facts found
 - config/skills_packs.json profiles name 20 skills: 9 were in .agents/skills and 11 were absent before this change; these are not a count of all installed or used skills.
