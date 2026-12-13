@@ -2,12 +2,12 @@
 
 Owner: codex:cloud-board-1213
 Conversation: current
-Lease-until: 2026-12-13 15:42 +0700
+Lease-until: 2026-12-13 15:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 15:06 +0700
+Updated: 2026-12-13 15:09 +0700
 Branch: codex/cloud-board-1213
-Last commit: 1f5308c6
+Last commit: e4254b5b
 Plan: -
 
 ## Goal
@@ -17,19 +17,22 @@ Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Clo
 Checkpoint the first implementation of explicit repo/PR tracking, then implement work selection and prepare user-facing instructions. This is incomplete; do not mark ready or auto-merge.
 
 ## File status
-Baseline: ede9b955
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 7390b168
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/cloud_board.json` | Explicit five user-designated PRs | uncommitted | live read-only query 5/5 | uncommitted |
-| `tools/handoff_live.py` | Exact PR lookup and fail-closed display | uncommitted | changed QC 286/0 | uncommitted |
-| `qc/checks/check_handoff_live.py` | Cross-repo, CI and missing-data cases | uncommitted | changed QC 286/0 | uncommitted |
-| `docs/systems.json` | Assign config to agents | uncommitted | changed QC 286/0 | uncommitted |
-| `docs/systems/agents.md` | Generated system index | uncommitted | changed QC 286/0 | uncommitted |
-| `docs/CHANGELOG.md` | Generated change log | uncommitted | changed QC 286/0 | uncommitted |
-| `docs/changelog/entries/2026-12-13-cloud-pr-tracking.md` | Change log entry | uncommitted | changed QC 286/0 | uncommitted |
-| `docs/experiments/experiment-records.md` | QC and live lookup evidence | uncommitted | changed QC 286/0 | uncommitted |
-| `handoff/tasks/cloud-board-1213.md` | Current status and next step | uncommitted | not run after this edit | uncommitted |
+| `config/cloud_board.json` | Explicit five user-designated PRs | added | live read-only query 5/5 | e4254b5b |
+| `dist/MiceHub.exe` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Generated change log | modified | changed QC 286/0 | e4254b5b |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-cloud-pr-tracking.md` | Change log entry | added | changed QC 286/0 | e4254b5b |
+| `docs/experiments/experiment-records.md` | QC and live lookup evidence | modified | changed QC 286/0 | e4254b5b |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/systems.json` | Assign config to agents | modified | changed QC 286/0 | e4254b5b |
+| `docs/systems/agents.md` | Generated system index | modified | changed QC 286/0 | e4254b5b |
+| `qc/checks/check_handoff_live.py` | Cross-repo, CI and missing-data cases | modified | changed QC 286/0 | e4254b5b |
+| `tools/handoff_live.py` | Exact PR lookup and fail-closed display | modified | changed QC 286/0 | e4254b5b |
 
 ## Decisions
 - User 2026-12-13: the user will send MICE PRs 479, 463, 443 and Photobooth PRs 1 and 2 to Claude; do not duplicate dispatch.
@@ -53,3 +56,10 @@ Baseline: ede9b955
 
 ## Blocked
 - None. Draft remains incomplete.
+
+## Checkpoint 2026-12-13 15:11
+- Commit e4254b5b implements exact repo/PR tracking in draft PR #485, live lookup 5/5, QC 286/0 and later 936/0; Windows PyInstaller build succeeded.
+- A follow-up candidate selector was prototyped but removed before checkpoint: it lacked tests and could include protected docs/ai_rules paths. Implement a conservative selection and tests before enabling it.
+- Three changed-QC runs printed the same background thread exception in `main_python/children.py:94`: AttributeError, fake Process has no pid. Both runs reported QC PASS 936/0. Do not treat the thread exception as proof of a clean run; investigate under repo stall rule before continuing.
+- Required next: candidate selection, new PR association, four-language Help, full validation and handoff; reviewer/token task PR #482 remains separate.
+- Worktree has unstaged generated assets and `dist/MiceHub.exe` from QC/build; do not stage blindly. Exact tracking changes were pushed in e4254b5b.
