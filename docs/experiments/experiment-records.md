@@ -3463,3 +3463,9 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 ### 2026-12-12: Board merged-PR history accounting
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
+
+### 2026-12-13: Inkling local first load
+
+- Setup: Windows laptop, RTX 5070 Ti Laptop GPU 12,199 MiB, ~32 GiB RAM, llama.cpp b13171, IQ4_NL GGUF (SHA-256 cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4), context 4096, 128 output tokens, forced 99 GPU layers, fixed Python coding prompt. Shared BENCH_LOCK used.
+- Result: process exit 3221226505 after 115.610 s; no answer. GPU memory observed 11,862 MiB. Log reported automatic fitting could not adjust manually set GPU layers; it reached conversation setup before terminating. No tokens/s result. Raw: `D:/local-ai/inkling-eval-1212/trial-20261213-01.log`.
+- Verdict: forced configuration failed; cause not established. Try automatic fitting with identical prompt and limits. No paper comparison applies to failed inference.
