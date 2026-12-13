@@ -1,16 +1,16 @@
 # TV UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex:ai-watch
+Owner: claude
 Tier: simple
 Queue: auto
-Conversation: codex dispatch
-Lease-until: 2026-12-13 22:47 +0700
+Conversation: user takeover 2026-12-13 (Codex out of tokens)
+Lease-until: 2026-12-13 23:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 22:02 +0700
+Updated: 2026-12-13 15:07 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: 2e000ce7
+Last commit: 86e59796
 Plan: -
 
 ## Goal
@@ -22,9 +22,11 @@ Plan: -
 - 2026-12-13 claude: header Branch was gemini/ui-queue-batch1-1212 (PR #472, merged; it only queued the task), reset so sync writes this branch.
 - 2026-12-13 claude: one PR per app (scope rule 2026-12-12). No change to app.json language fields or shared/web/MICE-lang.js: those belong to the parallel lang-default-rollout-1213 thread.
 - 2026-12-13 Codex resume: Windows already has Edge and Chrome. Browser verification can proceed without installing a browser. The cloud install question remains unanswered.
+- 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
+- 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-Verify the pushed TV UI on Windows. Run changed QC when the active QC driver exits, then check four languages, two viewports and both themes in the installed browser.
+QC --changed after the takeover, push, watch CI.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
