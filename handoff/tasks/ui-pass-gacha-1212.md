@@ -1,26 +1,62 @@
 # Gacha UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner: claude
 Tier: simple
 Queue: auto
-Conversation: auto-202612121515
-Lease-until: 2026-12-12 23:03 +0700
+Conversation:
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 22:18 +0700
-Branch: gemini/ui-queue-batch1-1212
-Last commit: -
+Updated: 2026-12-13 14:03 +0000
+Branch: claude/ui-pass-gacha-1213
+Last commit: 11d61cc6
 Plan: -
 
 ## Goal
 4-language UI (`th`/`en`/`zh`/`ja` static + dynamic + Help 4 languages) and `impeccable`/`animation-performance` design pass on `apps/gacha/`.
 
+## Requirements and decisions
+- 2026-12-12 gemini (PR #472): queued this task: 4 languages static+dynamic, Help 4 languages, design/motion pass with themes.css tokens.
+- 2026-12-13 user (Claude project chat, main timeline): take ui-pass for Hub, TV, Camera, Gacha as separate task/branch/PR per repo rules; check board, GitHub, leases and finished work first; do not overwrite others' work; steps needing a real Windows PC, camera or robot are reported as untested.
+- 2026-12-13 claude: codex lease ended 2026-12-12 23:03 +0700 with no commit or branch on GitHub; header Branch was gemini/ui-queue-batch1-1212 (PR #472, merged; it only queued the task), reset so sync writes this branch.
+- 2026-12-13 claude: one PR per app (scope rule 2026-12-12). No change to app.json language fields or shared/web/MICE-lang.js: those belong to the parallel lang-default-rollout-1213 thread.
+- 2026-12-13 claude: Thai preset data (machine names, places, notes, event names in apps/gacha/presets) is the user's event data typed into tables, left as written.
+- Open: whether a browser may be installed in the cloud session for the 4-language scan and screenshots (asked the user 2026-12-13 20:55 +0700).
+
+## Doing now
+Run `python qc/run_qc.py --changed --quiet`, push, open draft PR.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 11d61cc6
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `apps/gacha/index.html` | Hall/phase/pocket/tuning colours use theme tokens | modified | not run | uncommitted |
+| `apps/gacha/lang/en.json` | +7 Thai preset/log texts in English | modified | not run | uncommitted |
+| `apps/gacha/lang/ja.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
+| `apps/gacha/lang/th.json` | +59 status and motion texts | modified | not run | uncommitted |
+| `apps/gacha/lang/zh.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
+| `apps/gacha/motion.js` | motion label goes through MICELang.say | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | change log entry | added | not run | uncommitted |
+
+## Facts found
+- Gacha statuses are written as textContent into .statline elements, so exact entries and {} patterns in apps/gacha/lang translate them (shared/web/MICE-lang.js:46).
+- GachaMotion.run labels ("Force drop", "Pocket test"...) were joined into "label: accepted…" lines, so the label never translated; motion.js now passes it through MICELang.say first (guarded for node QC).
+- Hall detected/clear, phase badge, pocket note and tuning row used fixed light colours (#16a34a, #94a3b8, #e0f2fe, #f8fafc...), unreadable in dark themes.
+- apps/gacha/lang/en.json maps Thai source texts to English; preset notice buttons and the empty log row were Thai-only.
+- Help th/en/zh/ja: same structure (5 h3, 19 li); no feature changed, so no Help edit.
+- shared/web/MICE.css:284 global prefers-reduced-motion rule already covers every app.
+
+## Done
+- 2026-12-13: translations, motion label, theme colours (see File status).
+
 ## Next
-1. Branch from `origin/main` (`git pull --ff-only` first). Read `docs/ai_rules/packs/ui_design.md` and `docs/systems/app-gacha.md`; load `web-ui` + `motion` profiles from `config/skills_packs.json`.
-2. Check all static/dynamic strings in `apps/gacha/` across `en`/`th`/`zh`/`ja` + Help 4 languages; fix missing translations and responsive/motion issues using `themes.css` tokens.
-3. Verify `1280x800` & `390x844`, Light & Dark, `prefers-reduced-motion`, console errors=0, before/after shots via `agent-browser` (`docs/experiments/experiment-records.md`).
-4. Add changelog entry, run `python qc/run_qc.py --changed --quiet`, open PR with `auto-merge`.
+1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark) if a browser is allowed.
+2. Left for a later pass: the board tuning panel labels (technician terms), the Google Sheet status line (built from several parts), and error chains from presets.js that join board replies.
+3. Untested here: real gacha machines and boards, a phone at 390x844, the Hub on the Windows PC.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing (browser question is not blocking the code)

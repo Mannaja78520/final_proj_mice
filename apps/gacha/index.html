@@ -436,11 +436,11 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
         statusHtml = '<span class="tech mini danger">' + this.esc(L.error) + '</span>';
       } else {
         const stText = L.state === 'idle' && L.motion_result && !['done', 'idle'].includes(L.motion_result) ? L.motion_result : (STATE[L.state] || L.state || 'ready');
-        const phaseBadge = L.phase ? '<span class="badge" style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-size:11px;margin-left:4px">' + this.esc(L.phase) + '</span>' : '';
+        const phaseBadge = L.phase ? '<span class="badge" style="background:var(--sunk);color:var(--txt);border:1px solid var(--line);padding:2px 6px;border-radius:4px;font-size:11px;margin-left:4px">' + this.esc(L.phase) + '</span>' : '';
         const hallBadge = L.at_hall 
-          ? '<span style="color:#16a34a;font-weight:bold;font-size:12px">🟢 Hall detected</span>' 
-          : '<span style="color:#94a3b8;font-size:12px">⚪ Hall clear</span>';
-        const pocketInfo = L.pos_known && L.pos !== undefined ? '<span style="font-size:12px;color:#475569"> (P' + (L.pos + 1) + '/' + (c.slots || 4) + ')</span>' : '';
+          ? '<span style="color:var(--ok);font-weight:bold;font-size:12px">🟢 Hall detected</span>' 
+          : '<span style="color:var(--mut);font-size:12px">⚪ Hall clear</span>';
+        const pocketInfo = L.pos_known && L.pos !== undefined ? '<span style="font-size:12px;color:var(--mut)"> (P' + (L.pos + 1) + '/' + (c.slots || 4) + ')</span>' : '';
         statusHtml = '<div><b>' + this.esc(stText) + '</b>' + phaseBadge + '</div><div>' + hallBadge + pocketInfo + (L.open === false ? ' <span class="mini danger">closed</span>' : '') + '</div>';
       }
 
@@ -464,7 +464,7 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
         '<button onclick="removeMachine(' + i + ')">remove</button></div></td></tr>';
 
       if (this.openTuning[i]) {
-        tr += '<tr style="background:#f8fafc"><td colspan="10" style="padding:12px 16px;border-bottom:2px solid #cbd5e1">' +
+        tr += '<tr style="background:var(--sunk)"><td colspan="10" style="padding:12px 16px;border-bottom:2px solid var(--line)">' +
           '<div style="font-weight:600;margin-bottom:8px">&#9881;&#65039; Tuning for ' + this.esc(m.label || m.id) + '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;font-size:13px">' +
           '<div><label style="display:block;margin-bottom:2px"><b>Pockets per dispense (drop):</b></label>' +
