@@ -69,6 +69,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Agents could wait to be prompted before questioning important assumptions.
   - *Method:* Require proactive, evidence-based challenge and focused questions for consequential user choices.
   - *By:* 2026-12-12 19:08 codex - Challenge important assumptions proactively → 2026-12-12 19:18 gemini - Stage changelog entry, verify changed QC, and open PR
+- Keep Prasan conversations and plans with their project — `coordination`
+  - *Problem:* Project conversations and coordinator plans could be missing or mixed, AI replies looked done without proof, and Prasan UI was Thai-only.
+  - *Method:* Scope conversations and plans to the selected project, infer legacy ownership only on unique session evidence, allow moving idle plans, require task-specific proof for Verified status tags, and add four-language UI with reduced-motion support.
+  - *By:* 2026-12-12 19:27 gemini - Keep Prasan conversations and plans with their project, add verified status tags and 4-language UI
 - Prasan: Ollama/OpenAI-compatible settings, per-project model, and parallel queue — `hub`
   - *Problem:* Prasan Local AI only supported Ollama with a single global model and had no memory-aware concurrency queue or OpenAI-compatible API settings.
   - *Method:* Added Ollama + OpenAI-compatible API configuration, per-project local model selection, and parallel slot/memory-aware queuing in Prasan.
