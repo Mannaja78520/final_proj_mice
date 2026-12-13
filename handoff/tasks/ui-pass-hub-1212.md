@@ -5,12 +5,12 @@ Owner: codex:ai-watch
 Tier: normal
 Queue: auto
 Conversation: codex dispatch
-Lease-until: 2026-12-13 22:42 +0700
+Lease-until: 2026-12-13 22:47 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 21:57 +0700
+Updated: 2026-12-13 22:02 +0700
 Branch: claude/ui-pass-hub-1213
-Last commit: 4ace240d
+Last commit: 0b8a1c11
 Plan: -
 
 ## Goal
@@ -32,12 +32,12 @@ Baseline: 4ace240d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-hub-ui-pass.md` | change log entry | added | not run | uncommitted |
-| `shared/web/lang/en.json` | +3 Guest theme names | modified | not run | uncommitted |
-| `shared/web/lang/ja.json` | +21 Hub texts | modified | not run | uncommitted |
-| `shared/web/lang/th.json` | +18 Hub texts | modified | not run | uncommitted |
-| `shared/web/lang/zh.json` | +21 Hub texts | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | 2bb530cb |
+| `docs/changelog/entries/2026-12-13-hub-ui-pass.md` | change log entry | added | not run | 2bb530cb |
+| `shared/web/lang/en.json` | +3 Guest theme names | modified | not run | 2bb530cb |
+| `shared/web/lang/ja.json` | +21 Hub texts | modified | not run | 2bb530cb |
+| `shared/web/lang/th.json` | +18 Hub texts | modified | not run | 2bb530cb |
+| `shared/web/lang/zh.json` | +21 Hub texts | modified | not run | 2bb530cb |
 
 ## Facts found
 - Static scan of main_python/web/home parts: 168 texts, missing were 5 status words, the Pair button and the 3 Guest theme options (Thai/English labels).
