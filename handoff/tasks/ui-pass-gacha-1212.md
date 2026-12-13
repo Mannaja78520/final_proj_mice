@@ -5,12 +5,12 @@ Owner: codex:ai-watch
 Tier: simple
 Queue: auto
 Conversation: codex dispatch
-Lease-until: 2026-12-13 22:42 +0700
+Lease-until: 2026-12-13 22:47 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 21:57 +0700
+Updated: 2026-12-13 22:02 +0700
 Branch: claude/ui-pass-gacha-1213
-Last commit: 11d61cc6
+Last commit: 297896f9
 Plan: -
 
 ## Goal
@@ -29,18 +29,18 @@ Verify the pushed Gacha changes on PR #494 with scoped QC and installed Edge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 11d61cc6
+Baseline: 4ace240d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/gacha/index.html` | Hall/phase/pocket/tuning colours use theme tokens | modified | not run | uncommitted |
-| `apps/gacha/lang/en.json` | +7 Thai preset/log texts in English | modified | not run | uncommitted |
-| `apps/gacha/lang/ja.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
-| `apps/gacha/lang/th.json` | +59 status and motion texts | modified | not run | uncommitted |
-| `apps/gacha/lang/zh.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
-| `apps/gacha/motion.js` | motion label goes through MICELang.say | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | change log entry | added | not run | uncommitted |
+| `apps/gacha/index.html` | Hall/phase/pocket/tuning colours use theme tokens | modified | not run | 027dd19d |
+| `apps/gacha/lang/en.json` | +7 Thai preset/log texts in English | modified | not run | 027dd19d |
+| `apps/gacha/lang/ja.json` | +66 status, motion and preset texts | modified | not run | 027dd19d |
+| `apps/gacha/lang/th.json` | +59 status and motion texts | modified | not run | 027dd19d |
+| `apps/gacha/lang/zh.json` | +66 status, motion and preset texts | modified | not run | 027dd19d |
+| `apps/gacha/motion.js` | motion label goes through MICELang.say | modified | not run | 027dd19d |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | 027dd19d |
+| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | change log entry | added | not run | 027dd19d |
 
 ## Facts found
 - Gacha statuses are written as textContent into .statline elements, so exact entries and {} patterns in apps/gacha/lang translate them (shared/web/MICE-lang.js:46).
