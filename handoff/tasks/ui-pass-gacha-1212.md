@@ -25,7 +25,7 @@ Plan: -
 - Open: whether a browser may be installed in the cloud session for the 4-language scan and screenshots (asked the user 2026-12-13 20:55 +0700).
 
 ## Doing now
-Run `python qc/run_qc.py --changed --quiet`, push, open draft PR.
+Verify the pushed Gacha changes on PR #494 with scoped QC and installed Edge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
