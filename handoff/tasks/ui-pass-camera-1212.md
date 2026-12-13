@@ -1,16 +1,16 @@
 # Camera UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
-Lease-until: 2026-12-13 23:35 +0700
+Lease-until:
 Status: doing
-Waiting-for:
-Updated: 2026-12-13 15:07 +0000
+Waiting-for: user review and merge of PR #493
+Updated: 2026-12-13 15:15 +0000
 Branch: claude/ui-pass-camera-1213
-Last commit: 8ad4f092
+Last commit: 5f687bb0
 Plan: -
 
 ## Goal
@@ -27,7 +27,7 @@ Plan: -
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-QC --changed after the takeover, push, watch CI.
+Nothing: the work is on PR #493, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
