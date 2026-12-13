@@ -18,7 +18,7 @@ Plan: A53-2
 Reduce MICE-managed parallel work when provider quota is low; do not interpret a request to finish everything as permission to start everything simultaneously. Never start the stopped AI Watch.
 
 ## Doing now
-Run changed QC against the pushed source checkpoint, then verify the package build and PR.
+Limit the fixture environment edit to one key. Include existing legacy handoff workers in the same quota budget, then rerun verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -45,6 +45,8 @@ Baseline: 901e8cf3
 QC generated other working-tree changes: apps/camera/index.html, apps/voice/index.html, apps/voice/index.legacy.html, main_python/web/help.html, main_python/web/hub.html, nong/main_python_set_nong/web/app.js, nong/main_python_set_nong/web/app.legacy.js, nong/main_python_set_nong/web/index.html. These are not owned and must not be staged or overwritten.
 
 ## Facts found
+- Changed QC on b892eb34: 1191 assertions passed, one broken check in 94.9 s. `patch.dict(os.environ)` clears and restores the entire environment, dropping an inherited empty Git config value on Windows. Restore only MICE_NO_AUTO_WATCH.
+- `Watcher._fire_due` still launches legacy handoff jobs in `state["jobs"]`; account for those workers in capacity and gate their admission using the latest board.
 - Fresh-resume trace on bcd8430a: 29 pass / 1 fail. Missing Tier was charged weight 3 despite effective simple tier; with an existing simple lease Codex rejected 1 + 3 against budget 3. Raw `.local/quota-policy-evidence/fresh-resume-trace.log`.
 - Changed QC: first run failed (summary unavailable); next 998/1 (unrelated watcher fixture failure); latest 1003/1. The `check_fresh_resume` assertion `codex must use codex_dispatch.py` failed twice (first and latest). Latest raw log `.local/quota-policy-evidence/changed-qc-red.log`. No root cause confirmed.
 - `fresh_resume_board` selects another provider when current capacity is full. Fixture includes an active Codex task and a later Codex task. Inspect `qc/checks/check_fresh_resume.py` and actual choices before deciding whether expected routing or implementation is wrong; preserve conservative accounting and do not suppress the check.
@@ -63,4 +65,4 @@ QC generated other working-tree changes: apps/camera/index.html, apps/voice/inde
 1. Run changed QC on the pushed source. Rebuild MiceHub from its spec in an isolated output folder. Open the PR and wait for GitHub checks.
 
 ## Blocked
-- Scoped QC red only on two fake watcher-start checks. Keep real watcher off.
+- Changed QC broken in check_ai_failover; no real AI Watch was started by this task.
