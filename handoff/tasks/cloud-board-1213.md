@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Resume reconciled against 62d8d2e1 and live board; yield until the separate isolated QC fix is available.
+Resume reconciled against 546d28c6 and live board; yield until the separate isolated QC fix is available.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -88,3 +88,8 @@ Baseline: 7390b168
 - Check returned NEWER_HEAD; fetched, pulled fast-forward (already current), then check returned CONTINUE. Live board showed PR #485 at 62d8d2e1, CI NONE, and no queued or active separate QC fix.
 - Same known thread failure remains unresolved; prior advisor consultation and stall rule require yield. Do not rerun unchanged QC or mark PR ready. Preserve all existing dirty generated files and binary.
 - Next: create the narrow QC fix in a separate task, branch and session; isolate fake child registration and surface background thread errors. Verify that fix before resuming candidate selection and changed QC.
+
+## Resume checkpoint 2026-12-13 20:36 +0700
+- Check returned NEWER_HEAD; fetched, pulled fast-forward (already current), then check returned CONTINUE. Live board showed PR #485 at 546d28c6, CI NONE; no isolated QC fix was listed as working or queued.
+- Prior repeated background-thread failure and stall rule still require yield; advisor was already consulted. Do not rerun unchanged QC or stage the existing unrelated dirty files.
+- Next: create the isolated QC task on its own branch and session, verify the fix, then resume this task.
