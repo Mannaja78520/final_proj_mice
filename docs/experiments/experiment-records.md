@@ -3464,6 +3464,55 @@ Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 
 
 Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
 
+### 2026-12-12: Prasan project and runtime reconciliation
+
+Setup: Windows PC; a new isolated Prasan worktree from origin/main 47d0048, with three pre-existing local modifications applied using Git three-way merge; original checkout untouched. `python -m unittest discover -s tests`: 48 passed in 22.885 s; after two added assertions, 49 passed in 22.773 s (an intermediate fixture error, 49 run/1 error in 23.056 s, was corrected). User settings backup was verified with SHA-256 before adding MICE; Settings and read_queue returned 94 tasks, and the live Prasan UI displayed project MICE. These are local UI and fake-provider tests, not a real provider handoff.
+
+### 2026-12-12: Guard no-downgrade and linked worktree main_root
+
+Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary git repos and linked worktrees simulating stale checkouts behind `origin/main`.
+- Targeted QC (`check_git_guard`, `check_gemini_guard`): 95 passed, 0 failed in 16.0 s.
+- Changed QC (`python qc/run_qc.py --changed --quiet`): 357 passed, 0 failed in 84.6 s.
+- Sabotage proof (`tools/sabotage.py`): `check_git_guard` 1/1 caught (`stale worktree downgrades git guard`), `check_gemini_guard` 2/2 caught (`stale worktree downgrades gemini guard`, `main_root returns linked worktree path`), all restored green in 84 s.
+- Live install verification: `git_guard.py status` = `installed`, `gemini_guard.py status` = `installed`, `hooks.json` SessionStart root = `E:/final_proj/mice/mice_system` (previously pointed to temporary worktree `proactive-challenge-1212`).
+- Verdict: stale worktrees no longer downgrade guards or write temporary worktree paths into `hooks.json`; root checkout `E:/final_proj/mice/mice_system` itself was not modified from this worktree.
+
+### 2026-12-12: Prasan Local AI (Ollama, OpenAI-compatible, parallel queue, per-project model)
+- Setup: Windows PC, isolated `Mannaja78520/prasan` worktree (`gemini/prasan-local-ai-1212` from `0a127e4`), fake Ollama and fake OpenAI-compatible HTTP servers, monkeypatched `free_memory_gb` for memory-guard queue tests. No live Ollama or external OpenAI-compatible GPU inference exercised.
+- `python -m unittest discover -s tests -v`: 52 passed, 0 failed in 24.107 s (before `srv.server_close` cleanup); `python -m unittest tests.test_app.LocalAITest -v`: 9 passed, 0 failed in 8.126 s; `node --check web/app.js`: exit 0.
+- Verdict: config persistence, API key masking (`has_key`), SSE streaming, per-project model selection, and parallel/memory-aware queuing pass against fake servers.
+
+- Merge follow-up (Windows, 2026-12-12): Prasan 10967b5, isolated checkout, fake providers; unit suite 64 passed, 0 failed in 30.394 s; node syntax checks passed for app.js and i18n.js. MICE 64ef985e, clean detached worktree; changed QC 72 passed, 0 failed in 21.3 s. Verdict: both scoped gates passed on the reconciled code. Raw MICE log: temporary mice-prasan-local-ai-1212-qc worktree, qc/last_run.log.
+
+- 2026-12-12: Prasan isolated checkout cbfab01 plus dependency guard; Python 3.12, `python -m unittest discover -s tests`: 65 tests, 0 failures, 29.880 s. Fake providers only; verdict PASS, real-provider dispatch not tested.
+
+- 2026-12-12: grill-one-round-1212 isolated MICE worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 783 passed, 0 failed, 53.4 s. Rule generation and consistency checks; verdict PASS.
+- 2026-12-12: handoff-fail-closed-1212 isolated worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 787 passed, 0 failed, 71.1 s. Fake offline fetch and conflicting task copies; verdict PASS; live multi-agent dispatch not tested.
+- 2026-12-12: offline truth sabotage, isolated Python 3.12 with fake fetch="offline" and zero task copies: HEAD version accepted 1/1; patched version rejected 1/1. Verdict: regression distinguishes the failure.
+- 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.
+
+- 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
+
+- 2026-12-13: quota-aware dispatch prototype, Windows isolated worktree, Python 3.12, fake agents. Changed QC first run failed (summary unavailable) (fresh-resume Codex route); second run: 998/1 failed (watcher single-start fixture); third: 1003/1 failed in 86.0 s (same fresh-resume route). Raw last log `.local/quota-policy-evidence/changed-qc-red.log`; verdict FAIL, implementation not delivered.
+
+- 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
+
+- 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).
+- 2026-12-13: board-merged-status-1213 Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py check_handoff_live`: 31 passed, 0 failed, 2.7 s with the fix; same check on unfixed tools/handoff_live.py: 13 passed, 3 failed (merged task shown running/working, KeyError). Real-data replay of origin/main grill-one-round-1212 + PR #477 mergedAt 01:50:49Z: before, digest at 01:55Z listed it running; at 03:30Z STALE lease; after, listed only as merged. Verdict PASS; live `handoff.py board` not run (GitHub GraphQL unavailable here).
+- 2026-12-13: board-merged-status-1213 same Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 276 passed, 0 failed, 19.4 s (first run 275/1: change-log entry not yet committed). Verdict PASS; Windows-only checks not run here.
+- 2026-12-13: board-merged-status-1213 after merging origin/main cc3faf7 (#480), Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 280 passed, 0 failed, 18.2 s. Verdict PASS.
+- 2026-12-13: task-decisions-1213 Windows worktree, Python 3.12; `python qc/run_qc.py --quiet check_changelog`: 12 passed, 0 failed, 4.2 s. Changelog entry was tracked in commit 543d5487 before this run. Verdict PASS; prior failures occurred while the entry was untracked. Raw log: `qc/last_run.log`.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, isolated fake agents. Fresh-resume trace on bcd8430a: 29 passed, 1 failed. After effective-tier fix, six scoped QC checks: 235 passed, 2 failed in 42.9 s. Both failures were fake watcher-start assertions under `MICE_NO_AUTO_WATCH=1`; fresh-resume passed. Raw: `.local/quota-policy-evidence/fresh-resume-trace.log` and `.local/quota-policy-evidence/effective-tier-qc.log`. Verdict: tier regression fixed; scoped gate still red.
+
+- 2026-12-13: b892eb34 quota dispatch, Windows Python 3.12, changed QC with simulated dispatch and watcher startup suppressed: 1191 passed, 0 assertion failures, 1 broken check in 94.9 s. `check_ai_failover` lost inherited `GIT_CONFIG_VALUE_0` after full environment restoration. Raw `.local/quota-policy-evidence/changed-final.log`. Verdict: gate failed; fix fixture environment handling.
+
+- 2026-12-13: 3f33cc46 quota dispatch, Windows Python 3.12, AI Watch startup suppressed, `python qc/run_qc.py --changed --quiet`: 1252 passed, 0 failed in 89.7 s. Independent two-process lock test: second process rejected while held and admitted after release (2/2). Raw `.local/quota-policy-evidence/changed-3f33cc46.log` and `.local/quota-policy-evidence/cross-process-lock.log`. Verdict PASS.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
+
+- 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.
+
 ### 2026-12-12: Prasan project isolation and worktree chats
 
 Setup: Windows PC; isolated Prasan worktree, temporary settings and fake AI providers; Python 3.12 and headless Edge. `python -m unittest discover -s tests`: 55 passed, 0 failed in 25.211 s. Four deliberately broken variants in independent temporary copies were caught: linked-worktree filtering, project isolation, fresh project context and active-project switching (4/4). Headless Edge at 1280x800 and 390x844 showed only the selected project plans, retained unassigned legacy plans, and produced 0 page errors. Read-only inspection of existing MICE chat metadata found 176 linked roots and 166 chats outside the main checkout (Claude 17, Codex 26, Gemini 123); content was not modified. Verdict: simulated project isolation verified; real AI handoff and multilingual UI not yet verified.

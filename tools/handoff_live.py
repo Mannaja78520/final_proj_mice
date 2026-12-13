@@ -102,7 +102,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
 }"""
@@ -340,12 +340,26 @@ def live_copies(name, copies, now):
 
 def truth(root, name, agent, now):
     """The task text `check` / `claim` must judge: another AI's live lease from anywhere, else the newest copy."""
-    fetch(root)
+    error = fetch(root)
+    if error:
+        raise RuntimeError("live task state unavailable: git fetch failed: %s" % error)
+    merged_branches, _, error = merged_prs(root)
+    if error:
+        raise RuntimeError("live task state unavailable: GitHub not read: %s" % error)
     copies = task_copies(root, now, refs(root, now)).get(name)
     if not copies:
-        return None
-    others = [c for owner, c in live_copies(name, copies, now).items() if owner != agent]
-    return (others[0] if others else newest(copies))["text"]
+        raise RuntimeError("live task state unavailable: task not found on the board")
+    latest, unsure = resolve_copy(name, copies)
+    if unsure:
+        raise RuntimeError("live task state ambiguous: %s" % unsure)
+    task_branch = L.Task(name, latest["text"]).branch
+    if task_branch and task_branch not in ("main", "master") and task_branch in merged_branches:
+        raise RuntimeError("task branch already merged: %s" % task_branch)
+    live = live_copies(name, copies, now)
+    if len(live) > 1:
+        raise RuntimeError("live task state ambiguous: multiple live leases")
+    others = [c for owner, c in live.items() if owner != agent]
+    return (others[0] if others else latest)["text"]
 
 
 # ---- collect and render --------------------------------------------------
@@ -509,25 +523,60 @@ def _ci_text(state, names):
     return "CI %s%s" % (state, " (%s)" % ", ".join(names[:3]) if names else "")
 
 
+def _merged_at(info):
+    """{head branch: newest mergedAt or None} for one repo's merged PRs, minus heads that also have an open PR."""
+    out = {}
+    for n in ((info or {}).get("merged") or {}).get("nodes") or []:
+        head = n.get("headRefName")
+        if not head:
+            continue
+        when = None
+        try:
+            when = datetime.datetime.fromisoformat((n.get("mergedAt") or "").replace("Z", "+00:00"))
+        except ValueError:
+            pass
+        if head not in out or (when and (out[head] is None or when > out[head])):
+            out[head] = when
+    for p in ((info or {}).get("open") or {}).get("nodes") or []:
+        out.pop(p.get("headRefName"), None)        # a new PR on the same branch name is live work again
+    return out
+
+
+def merged_task(task, copy, merged):
+    """Branch of a task whose PR already merged, else "". Display only: a merged task is not WORKING, running or STALE
+    (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
+    for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
+        if not branch or branch in ("main", "master") or branch not in merged:
+            continue
+        when, updated = merged[branch], _updated(copy["text"])
+        if when is None or updated is None or updated <= when:
+            return branch
+    return ""
+
+
 def digest(data):
     """The board sorted into lists; render() prints them all, brief() only counts and names."""
     now, repos = data["now"], data["repos"]
-    problems, working, queued, prs, summary, idle = [], [], [], [], [], []
+    problems, working, queued, prs, summary, idle, merged_rows = [], [], [], [], [], [], []
     running, red = [], []
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
+    merged = _merged_at(data["github"].get(repos[0])) if repos else {}
     for name, copies in sorted(data["copies"].items()):
         live = live_copies(name, copies, now)
         copy = list(live.values())[-1] if live else newest(copies)
         task = L.Task(name, copy["text"])
         tasks[name] = (task, copy)
-        if len(live) > 1:
+        done_branch = merged_task(task, copy, merged)
+        if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
         end = task.lease_end()
-        if live:
+        if done_branch:
+            merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+        elif live:
             working.append(row)
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
@@ -588,7 +637,7 @@ def digest(data):
     for name, count in data["unpushed"]:
         problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
     return {"problems": problems, "working": working, "queued": queued, "prs": prs, "summary": summary,
-            "idle": idle, "running": running, "red": red}
+            "idle": idle, "running": running, "red": red, "merged": merged_rows}
 
 
 def _short(items, keep=4):
@@ -637,6 +686,11 @@ def render(data, show_all=False):
     out.append("\n== IDLE: %d unfinished tasks with no live lease%s" % (len(idle), "" if show_all else " (--all lists them)"))
     if show_all:
         out += idle
+    if d["merged"]:
+        out.append("\n== MERGED: %d tasks whose PR merged but the task file is still open%s" % (
+            len(d["merged"]), "" if show_all else " (--all lists them)"))
+        if show_all:
+            out += d["merged"]
     ais = data.get("ais") or []
     if ais:
         out.append("\n== AIS (%d)" % len(ais))

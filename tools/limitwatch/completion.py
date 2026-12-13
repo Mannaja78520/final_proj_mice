@@ -261,6 +261,18 @@ class CompletionTracker:
     def inbox(self):
         return Path(self.d.repo_root) / ".local" / "ai_watch" / "inbox"
 
+    def incoming_jobs(self):
+        """Actual launches still in the inbox reserve capacity before watcher adoption."""
+        jobs = {}
+        for path in self.inbox().glob("*.json"):
+            try:
+                job = json.loads(path.read_text(encoding="utf-8"))
+                if not job.get("after") and job.get("pid"):
+                    jobs[job["task"]] = job
+            except (OSError, ValueError, KeyError, AttributeError):
+                continue    # a published lease still accounts for an unreadable inbox item
+        return jobs
+
     def hand_in(self, job):
         """Called by the sender process: the watcher adopts the job on its next pass (no state.json race)."""
         job["born"] = self.procs.born(job.get("pid"))
@@ -281,10 +293,10 @@ class CompletionTracker:
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
         owner = d.registry.resolve(task.owner)
-        if task.live(now) and owner and owner != job["agent"]:
+        if task.owner:
             if not d.owner_stopped(task, owner, quotas, now):
-                return []             # never two writers on one branch
-            d.event("OWNER_STOPPED %s: %s is at its limit; %s takes over" % (name, owner, job["agent"]))
+                return []             # quota or lease expiry does not prove termination
+            d.event("OWNER_STOPPED %s: %s stopped; %s takes over" % (name, owner, job["agent"]))
             self.save_wip(dict(job, agent=owner))
         job.pop("after", None)
         job["agent"], wanted = owner or job["agent"], job["agent"]
@@ -429,9 +441,8 @@ class CompletionTracker:
         return [("gave_up", name, job["agent"], job.get("tier"))]
 
     def _free(self, agent, job, now, quotas):
-        mine = sum(1 for j in self.d.state["auto_jobs"].values()
-                   if j is not job and j.get("agent") == agent and not j.get("waiting"))
-        return self.d._is_ready(agent, now, quotas) and mine < self.d.registry.max_parallel(agent)
+        return (self.d._is_ready(agent, now, quotas)
+                and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
 
     def _other(self, job, now, quotas, role=""):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
