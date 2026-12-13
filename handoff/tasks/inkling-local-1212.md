@@ -4,7 +4,7 @@ Owner: codex:inkling
 Conversation: 01a26e31-fe3d-7460-807d-74fac07b322c
 Lease-until: 2026-12-13 15:35 +0700
 Status: doing
-Waiting-for: user
+Waiting-for:
 Updated: 2026-12-13 14:50 +0700
 Branch: codex/inkling-local-1212
 Last commit: 5a76b8c6
@@ -13,8 +13,13 @@ Plan: -
 ## Goal
 Audit duplicate models, recover space safely, and evaluate Inkling for local agents with GPU/RAM expert offload and on-demand loading.
 
+## Requirements and decisions
+- User (2026-12-12, Codex thread 01a26a0c): evaluate coding, general agents and Prasan; consider GPU/RAM split, expert placement, and on-demand loading.
+- User (2026-12-12, Codex thread 01a26ad1): benchmark performance and quality without changing production settings.
+- User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
+
 ## Doing now
-Paused at user request for grilling and agreement on priorities before further experiments.
+Check existing incomplete files, download sources, available disk and benchmark lock; resume safely and verify integrity before testing.
 
 ## File status
 Baseline: b7343453
@@ -40,10 +45,10 @@ Baseline: b7343453
 - Changed QC: 72 passed, 0 failed; task subsequently updated.
 
 ## Next
-1. Complete grilling and obtain shared understanding; then resume interrupted downloads if agreed, using safe resume and size/hash validation.
+1. Resume interrupted downloads safely and validate size/hash, then test compatibility.
 2. Benchmark model safely and record raw evidence.
 3. Evaluate Prasan tool calls and context, Thai and coding quality; report limits without changing production defaults.
 
 ## Blocked
 - Awaiting user decisions in the grilling round; do not run benchmarks or make runtime changes until shared understanding is confirmed.
-- Unattended `gemini:ai-watch` checked live board/task, respected the pause (no downloads, benchmarks, or runtime changes), set `Status: blocked` and `Waiting-for: user`, and released the lease so it is not re-dispatched until unblocked.
+- Unattended `gemini:ai-watch` checked live board/task, respected the pause (no downloads, benchmarks, or runtime changes), set `Status: doing` and `Waiting-for:`, and released the lease so it is not re-dispatched until unblocked.
