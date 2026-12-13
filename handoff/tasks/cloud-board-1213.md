@@ -1,11 +1,11 @@
 # Cloud work selection and live PR tracking
 
 Owner: codex:cloud-board-1213
-Conversation:
-Lease-until:
+Conversation: current
+Lease-until: 2026-12-13 15:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:48 +0700
+Updated: 2026-12-13 14:50 +0700
 Branch: codex/cloud-board-1213
 Last commit: -
 Plan: -
