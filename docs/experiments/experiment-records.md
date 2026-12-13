@@ -3494,3 +3494,5 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
 
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
+
+- 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).

@@ -295,6 +295,11 @@ def run(t):
         t.ok(got == [] and not w.d._procs, "owner holds a live lease and is not at a limit: wait", repr(got))
         w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=3)).isoformat()}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=31))
+        t.ok(got == [] and not w.d._procs,
+             "quota exhaustion alone does not prove the owner stopped", repr(got))
+        # Keep takeover/WIP coverage using simulated trusted stop evidence.
+        w.d.owner_stopped = lambda *args: True
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=32))
         subjects = _git(w.repo, "log", "--format=%s", "-6")
         t.ok(got and got[0][0] == "takeover" and got[0][2] == "codex" and "WIP: gemini" in subjects,
              "owner hit its limit mid-task: its edit is saved and the receiver takes over", repr((got, subjects, w.events[-4:])))
