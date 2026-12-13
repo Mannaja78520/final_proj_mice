@@ -5,19 +5,19 @@ Tier: normal
 Queue-reason: resend
 Queue: auto
 Conversation: auto-202612131254
-Lease-until: 2026-12-13 20:39 +0700
+Lease-until: 2026-12-13 20:41 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:54 +0700
+Updated: 2026-12-13 19:56 +0700
 Branch: codex/cloud-board-1213
-Last commit: 6ae6b63b
+Last commit: 50c0c4ef
 Plan: -
 
 ## Goal
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Resume reconciled against 6ae6b63b and live board; yield for the separate isolated QC fix before further verification.
+Resume reconciled against 50c0c4ef and live board; yield for the separate isolated QC fix before further verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -78,3 +78,8 @@ Baseline: 7390b168
 - Three changed-QC runs printed the same background thread exception in `main_python/children.py:94`: AttributeError, fake Process has no pid. Both runs reported QC PASS 936/0. Do not treat the thread exception as proof of a clean run; investigate under repo stall rule before continuing.
 - Required next: candidate selection, new PR association, four-language Help, full validation and handoff; reviewer/token task PR #482 remains separate.
 - Worktree has unstaged generated assets and `dist/MiceHub.exe` from QC/build; do not stage blindly. Exact tracking changes were pushed in e4254b5b.
+
+## Resume checkpoint 2026-12-13 19:56 +0700
+- User requested continuation; check returned NEWER_HEAD, fetched and pulled fast-forward (already up to date). Live board showed PR #485 at 50c0c4ef, CI NONE, and no separate QC fix task in working or queued rows.
+- Repeated QC thread failure remains unresolved; existing advisor advice and stall rule require a separate narrow QC task and session. Do not rerun unchanged QC or mark PR ready. Existing dirty generated files and binary remain untouched; ownership uncertain.
+- Next: create/split the separate QC task on its own branch and session, isolate fake child registration and surface background-thread errors, then verify before resuming this task.
