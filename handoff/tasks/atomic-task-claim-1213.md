@@ -2,11 +2,11 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:atomic-claim
-Conversation:
-Lease-until:
+Conversation: 01a26d11
+Lease-until: 2026-12-13 09:56 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 09:09 +0700
+Updated: 2026-12-13 09:11 +0700
 Branch: codex/atomic-task-claim-1213
 Last commit: -
 Plan: -
