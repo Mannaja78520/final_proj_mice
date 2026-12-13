@@ -28,10 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
-- Remove the finished Prasan Help recovery task (#486) — `coordination`
-  - *Problem:* After PR #479 merged, its task file still said "doing" with an ended lease, so the board showed a stale task another AI could redo.
-  - *Method:* Removed handoff/tasks/prasan-help-463-1213.md with tools/handoff.py done; the PR #463 task file is kept because its Next section holds follow-up work.
-  - *By:* 2026-12-13 08:24 claude - Remove the finished Prasan Help recovery task
+- Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
+  - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
+  - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
+  - *By:* 2026-12-13 08:24 claude - Remove the finished Prasan Help recovery task → 2026-12-13 08:40 claude - Move #463 follow-ups to new task files and remove its task file
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
