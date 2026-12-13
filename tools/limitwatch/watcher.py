@@ -27,6 +27,7 @@ from .pinger import AgentPinger
 from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
+from .worktrees import dispatch_lock
 
 UTC = dt.timezone.utc
 
@@ -164,7 +165,11 @@ class Watcher:
 
     # ---- one pass --------------------------------------------------------------
     def tick(self):
-        self.out.mkdir(parents=True, exist_ok=True)
+        with dispatch_lock(self.out) as acquired:
+            if acquired:
+                self._tick()
+
+    def _tick(self):
         now = self.now()
         oldest = now - dt.timedelta(hours=self.cfg["ignore_hits_older_than_hours"])
         for src in self.sources:
@@ -173,7 +178,6 @@ class Watcher:
                     continue
                 self.state["seen"][hit.key] = _iso(now)
                 self.on_hit(hit, now)
-        self._fire_due(now)
         self._check_running(now)
         if self.pinger:
             self.pinger.tick(now)
@@ -185,6 +189,7 @@ class Watcher:
                 self.dispatcher.auto_dispatch(now)
         elif first_start:
             self.state["baseline_at"] = _iso(now)
+        self._fire_due(now)
         if self.calibrator:
             qmap = self.quota_reader.read_all(now) if self.quota_reader else None
             self.calibrator.collect(qmap)
@@ -300,6 +305,8 @@ class Watcher:
                 # dispatcher must select current board work instead of replaying them.
                 job["status"] = "skipped"
                 self.event("SKIP %s: legacy resume requires board dispatch" % job["id"])
+                continue
+            if self.dispatcher and not self.dispatcher.legacy_has_capacity(job["provider"], now):
                 continue
             g = job.get("guard")
             if g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64 \

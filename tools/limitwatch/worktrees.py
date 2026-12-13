@@ -4,6 +4,9 @@ Keeps watcher pid/state/log anchored at the repository's main worktree regardles
 which worktree starts it, and resolves or creates the dedicated worktree for each
 task branch while refusing to run jobs on main.
 """
+from contextlib import contextmanager
+import errno
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -71,6 +74,29 @@ def main_worktree(path, run_fn=None):
     p = Path(path).resolve()
     entries = list_worktrees(p, run_fn=run_fn)
     return entries[0]["path"].resolve() if entries else p
+
+
+@contextmanager
+def dispatch_lock(out_dir):
+    """Serialize local dispatch decisions until their worker state is published."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Keep the file in place so every process locks the same file. Closing releases the lock.
+    with (out_dir / "dispatch.lock").open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            yield False
+        else:
+            yield True
 
 
 def worktree_for_branch(root, branch, run_fn=None):
