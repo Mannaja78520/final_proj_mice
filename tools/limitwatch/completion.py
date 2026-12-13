@@ -429,9 +429,8 @@ class CompletionTracker:
         return [("gave_up", name, job["agent"], job.get("tier"))]
 
     def _free(self, agent, job, now, quotas):
-        mine = sum(1 for j in self.d.state["auto_jobs"].values()
-                   if j is not job and j.get("agent") == agent and not j.get("waiting"))
-        return self.d._is_ready(agent, now, quotas) and mine < self.d.registry.max_parallel(agent)
+        return (self.d._is_ready(agent, now, quotas)
+                and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
 
     def _other(self, job, now, quotas, role=""):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):

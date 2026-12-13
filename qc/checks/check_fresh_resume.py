@@ -71,6 +71,7 @@ def run(t):
     from limitwatch.reset_time import ResetClock
     from limitwatch.pinger import AgentPinger
     from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.quota import AgentQuota, QuotaBucket
 
     cfg = F.agents_any_work()
     t.ok(cfg.get("fresh_resume") is True, "config/ai_agents.json must set fresh_resume: true")
@@ -86,7 +87,7 @@ def run(t):
             _task_text(owner="claude:1", status="done", last_commit="dddd1111"), encoding="utf-8"
         )
         (tasks_dir / "t-live.md").write_text(
-            _task_text(owner="codex:2", lease="2026-12-02 12:30 +0700", last_commit="bbbb2222"), encoding="utf-8"
+            _task_text(owner="codex:2", lease="2026-12-02 12:30 +0700", last_commit="bbbb2222").replace("Status:", "Tier: simple\nStatus:"), encoding="utf-8"
         )
         (tasks_dir / "t-claude.md").write_text(
             _task_text(owner="claude:3", lease="2026-12-02 11:00 +0700", last_commit="cccc3333"), encoding="utf-8"
@@ -109,8 +110,12 @@ def run(t):
         pinger = AgentPinger(reg, ResetClock({}), root, state, now=clock, popen_fn=lambda *a, **kw: FakeProc(0, "ok\n", ""))
         pinger.tick(now)
 
+        class FullQuota:
+            def read_all(self, at):
+                return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", 90)], observed_at=at) for aid in reg.agents}
+
         disp = LeaseDispatcher(
-            reg, pinger, root, state, now=clock,
+            reg, pinger, root, state, now=clock, quota_reader=FullQuota(),
             popen_fn=fake_popen, git_fn=_make_git({"dddd1111"}),
         )
         actions = disp.fresh_resume_board(now)

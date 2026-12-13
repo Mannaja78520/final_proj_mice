@@ -440,6 +440,7 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
 
 
 def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now):
+    from limitwatch.quota import AgentQuota, QuotaBucket
     """Round 2: one watcher per repo in main worktree, cross-branch/worktree discovery, per-branch worktree exec, never main."""
     from limitwatch.worktrees import main_worktree, worktree_for_branch
 
@@ -545,7 +546,11 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             launched.append({"argv": list(argv), "cwd": kw.get("cwd", ""), "proc": p})
             return p
 
-        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now,
+        class FullQuota:
+            def read_all(self, at):
+                return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", 90)], observed_at=at) for aid in reg.agents}
+
+        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now, quota_reader=FullQuota(),
                                popen_fn=fake_popen, event_fn=events.append,
                                pid_alive_fn=lambda pid: any(x["proc"].pid == pid and x["proc"]._alive for x in launched))
         t.eq(disp.repo_root.resolve(), main_repo.resolve(),

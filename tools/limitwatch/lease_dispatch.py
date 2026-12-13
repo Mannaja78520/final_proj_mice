@@ -94,6 +94,7 @@ class LeaseDispatcher:
         self.state.setdefault("status_asked", {})
         self.completion = CompletionTracker(self)
         self._quotas = None
+        self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
         p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -179,6 +180,7 @@ class LeaseDispatcher:
     def tick(self, now=None, observe_only=False):
         now = now or self.now()
         entries = self.discover_tasks(now, do_fetch=True)
+        self._capacity_entries = entries
         if observe_only:
             self.state["baseline_at"] = _iso(now)
             self.state["seen_tasks"] = {
@@ -354,7 +356,7 @@ class LeaseDispatcher:
         if task.live(now) and not empty and not self._can_reassign_live(task, owner_agent, now):
             return False
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
-                      if self._is_ready(c, now, self._quotas) and self.registry.takes(c, task.f.get("Role"))]
+                      if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, task.f.get("Tier")) and self.registry.takes(c, task.f.get("Role"))]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -386,7 +388,7 @@ class LeaseDispatcher:
         if not rec:
             return False
         orig = rec["original_agent"]
-        if self._busy(task.name) or not self._is_ready(orig, now, self._quotas):
+        if self._busy(task.name) or not self._is_ready(orig, now, self._quotas) or not self.has_capacity(orig, now, self._quotas, task.name, task.f.get("Tier")):
             return False
         if task.live(now):
             return False  # Rule 3: never return while a live lease exists
@@ -453,6 +455,8 @@ class LeaseDispatcher:
         if self._unsure_reason or not entries:
             return []
         actions = []
+        self._capacity_entries = entries
+        quotas = self.quota_reader.read_all(now) if self.quota_reader else None
         for _, task, copy in entries:
             if copy.get("unsure") or self.is_done(task, copy) or task.live(now):
                 continue
@@ -461,11 +465,11 @@ class LeaseDispatcher:
                 continue
             owner_agent = self.registry.resolve(task.owner)
             role = task.f.get("Role")
-            if owner_agent and self.registry.takes(owner_agent, role) and self.pinger.is_available(owner_agent, now):
+            if owner_agent and self.registry.takes(owner_agent, role) and self._is_ready(owner_agent, now, quotas) and self.has_capacity(owner_agent, now, quotas, task.name, task.f.get("Tier")):
                 target = owner_agent
             else:
                 cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
-                         if self.pinger.is_available(c, now) and self.registry.takes(c, role)]
+                         if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, task.f.get("Tier")) and self.registry.takes(c, role)]
                 if not cands:
                     continue
                 target = cands[0]
@@ -568,20 +572,41 @@ class LeaseDispatcher:
         self._track(task, agent, tier, proc, log, cwd, task.branch, now, self.state["auto_jobs"])
         return proc
 
-    def running_jobs(self, entries=(), now=None):
+    def running_jobs(self, entries=(), now=None, exclude=None):
         """Count active tracked jobs and other live task leases once per task."""
         now = now or self.now()
         counts = {}
         tracked = set()
         for name, job in self.state.setdefault("auto_jobs", {}).items():
+            if name == exclude:
+                continue
             if self.completion.procs.alive(job, self._procs.get(name)):
                 counts[job["agent"]] = counts.get(job["agent"], 0) + 1
                 tracked.add(name)
         for name, task, _copy in entries:
             agent = self.registry.resolve(task.owner)
-            if name not in tracked and agent and task.status != "done" and task.live(now):
+            if name != exclude and name not in tracked and agent and task.status != "done" and task.live(now):
                 counts[agent] = counts.get(agent, 0) + 1
         return counts
+
+    def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None):
+        """Account once for running tracked jobs and live leases; never stop existing work."""
+        seen, count, load = set(), 0, 0
+        for name, job in self.state.setdefault("auto_jobs", {}).items():
+            if name == exclude or job.get("agent") != agent:
+                continue
+            if self.completion.procs.alive(job, self._procs.get(name)):
+                seen.add(name); count += 1; load += self.registry.tier_weight(job.get("tier"))
+        for name, task, _ in self._capacity_entries:
+            if name == exclude or name in seen or self.registry.resolve(task.owner) != agent:
+                continue
+            if task.status != "done" and task.live(now):
+                count += 1; load += self.registry.tier_weight(task.f.get("Tier"))
+        quota = (quotas or {}).get(agent)
+        budget = self.registry.quota_parallel(agent, quota, now)
+        weight = self.registry.tier_weight(tier)
+        # One difficult task may run alone even when the remaining budget is small.
+        return count < self.registry.max_parallel(agent) and load + weight <= max(budget, weight)
 
     def check_auto_jobs(self, now=None, quotas=None):
         """Follow every dispatched job until its task is done (limitwatch/completion.py)."""
@@ -609,8 +634,9 @@ class LeaseDispatcher:
             return []
         now = now or self.now()
         quotas = self.quota_reader.read_all(now) if self.quota_reader else None
-        actions = self.check_auto_jobs(now, quotas=quotas)   # tracked jobs go on even when GitHub is unread
         entries = self.discover_tasks(now)
+        self._capacity_entries = entries
+        actions = self.check_auto_jobs(now, quotas=quotas)
         if self._unsure_reason:
             self.event("UNSURE skip auto_dispatch: %s" % self._unsure_reason)
             return actions
@@ -629,7 +655,7 @@ class LeaseDispatcher:
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
             free = [a for a in order if self.registry.takes(a, task.f.get("Role")) and self._is_ready(a, now, quotas)
-                    and counts.get(a, 0) < self.registry.max_parallel(a)]
+                    and self.has_capacity(a, now, quotas, task.name, task.f.get("Tier"))]
             if not free:
                 continue
             wt_path, path, branch = self._resolve_task_target(task, copy)

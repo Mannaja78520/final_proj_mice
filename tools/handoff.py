@@ -360,8 +360,11 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     state = live.load_watch_state(ROOT)
     finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state,
                              now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
+    entries = finder.discover_tasks(now)
+    if finder._unsure_reason:
+        sys.exit("refused: live task state unavailable: %s" % finder._unsure_reason)
     if finder.has_git:                       # the task file may live only on its own branch
-        for name, found, copy in finder.discover_tasks(now):
+        for name, found, copy in entries:
             if name == a.name and found.branch:
                 wt, wt_path, _ = finder._resolve_task_target(found, copy)
                 if wt_path:
@@ -380,6 +383,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
+    dispatcher._capacity_entries = entries
     tier = a.tier or dispatcher.task_tier(task)
     owner_id = registry.resolve(task.owner)
     if a.agent:
@@ -394,6 +398,8 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     for aid in candidates:
         q = qreader.read(aid, now) if qreader else None
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
+        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, task.f.get("Tier")):
+            why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
             break
