@@ -5,19 +5,19 @@ Tier: normal
 Queue-reason: resend
 Queue: auto
 Conversation: auto-202612131250
-Lease-until: 2026-12-13 20:35 +0700
+Lease-until: 2026-12-13 20:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:50 +0700
+Updated: 2026-12-13 19:54 +0700
 Branch: codex/cloud-board-1213
-Last commit: 2b0e2e3e
+Last commit: 6ae6b63b
 Plan: -
 
 ## Goal
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Trace complete; yield for a separate isolated QC fix before further verification.
+Resume reconciled against 6ae6b63b and live board; yield for the separate isolated QC fix before further verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -68,6 +68,7 @@ Baseline: 7390b168
 - Advisor consulted once on 2026-12-13; recommended yield, retain draft, trace the fake Process from the existing traceback, and make background-thread failures visible without weakening assertions.
 
 ## Resume after yield
+- 2026-12-13 19:53: live board showed PR #485 at 6ae6b63b, CI NONE; the QC fix still has no separate task. Existing dirty generated files remain untouched. Advisor already consulted once in the prior round.
 - Create a separate narrow QC task for isolating fake process registration and making background thread errors observable; verify it before rerunning changed QC. Preserve this draft PR and unrelated dirty files.
 - Locate the test supplying the fake Process from existing traceback; compare its contract with `main_python/children.py:94` and investigate thread lifecycle. Do not rerun the same failing QC unchanged. Then continue candidate selection and verification listed above.
 
