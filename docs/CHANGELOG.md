@@ -28,6 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Cameras: the watch window now speaks your language, and four more camera messages are translated — `camera`
+  - *Problem:* apps/camera/watch.html loaded no language script, so its words stayed English in every language although apps/camera/lang already had them; 5 card texts (picture saved / not saved, cable-only tip, picture alt text) had no th/zh/ja entry.
+  - *Method:* watch.html loads /MICE-lang.js (plain ES5, so old TV browsers still work); added the 5 texts to th/zh/ja and one Help sentence in 4 languages.
+  - *By:* 2026-12-13 20:57 claude - Cameras: the watch window now speaks your language, and four more camera messages are translated
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
