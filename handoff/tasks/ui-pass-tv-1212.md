@@ -8,9 +8,9 @@ Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
 Status: blocked
 Waiting-for: person
-Updated: 2026-12-13 15:15 +0000
+Updated: 2026-12-13 15:16 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: 1c3ad940
+Last commit: 2f1ce02e
 Plan: -
 
 ## Goal
@@ -60,4 +60,3 @@ Baseline: 11d61cc6
 
 ## Blocked
 - Waiting for the user to review and merge PR #491 (merging is the user's call).
-- nothing (browser question is not blocking the code)
