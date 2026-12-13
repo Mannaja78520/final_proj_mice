@@ -1,14 +1,14 @@
 # Cloud work selection and live PR tracking
 
-Owner: codex
+Owner:
 Tier: normal
-Queue-reason: resend
-Queue: auto
+Queue-reason: Waiting for isolated QC fix on codex/qc-child-thread-1214
+Queue: manual
 Conversation: auto-202612131659
-Lease-until: 2026-12-14 00:44 +0700
-Status: doing
-Waiting-for:
-Updated: 2026-12-13 23:59 +0700
+Lease-until:
+Status: blocked
+Waiting-for: qc-child-thread-1214
+Updated: 2026-12-14 00:04 +0700
 Branch: codex/cloud-board-1213
 Last commit: 62d8d2e1
 Plan: -
@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Resume reconciled against c4676d1f and live board; yield until the separate isolated QC fix is available.
+Waiting for the separate isolated QC fix before resuming candidate selection.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -108,3 +108,8 @@ Baseline: 7390b168
 - Check returned NEWER_HEAD, fetched and pulled fast-forward; check then returned CONTINUE. Live board showed PR #485 at c4676d1f, CI NONE, and no isolated QC fix working or queued.
 - Repeated thread failure remains unresolved; previous advisor advice and stall rule require yield. Existing unrelated generated changes remain untouched.
 - Next: create and verify the isolated QC fix in its own task, branch and session, then resume candidate selection.
+
+## Resume checkpoint 2026-12-14 00:04 +0700
+- Checked lease and live board; fetched and fast-forward pull was already current. Advisor consulted once.
+- Created and pushed separate QC task on `codex/qc-child-thread-1214`, commit `7e8f08a6`, based on `origin/main` 4ace240d. Fresh session must claim and complete it.
+- Existing unrelated dirty generated files remain untouched. Do not rerun unchanged QC or mark PR ready. Resume after the fix is verified and available.
