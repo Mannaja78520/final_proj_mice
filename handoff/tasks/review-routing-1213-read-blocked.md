@@ -2,11 +2,11 @@
 
 Owner: codex
 Conversation: auto-202612130658
-Lease-until: 2026-12-13 14:43 +0700
+Lease-until: 2026-12-13 14:45 +0700
 Status: doing
 Queue: auto
 Tier: simple
-Updated: 2026-12-13 13:58 +0700
+Updated: 2026-12-13 14:00 +0700
 Branch: claude/review-routing-1213-read-blocked
 Last commit: -
 
