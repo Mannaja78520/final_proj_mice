@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Resume after yield: inspect the fake process and thread cleanup contract without rerunning unchanged QC; identify a safe isolated fix.
+Trace complete; yield for a separate isolated QC fix before further verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -51,6 +51,9 @@ Baseline: 7390b168
 
 - Likely source: qc/checks/check_voice_helper.py:79 defines Process without pid; _check_expired_start passes it to VoiceHelper, which adopts it in shared children.CHILDREN at main_python/voice_helper.py:165. stop_all starts threads that call Windows 	askkill with proc.pid at main_python/children.py:94. The original traceback was not found in searched logs; this remains a hypothesis.
 
+- Confirmed 2026-12-13: _check_expired_start leaves its replacement fake process alive; VoiceHelper.start adopts it into global children.CHILDREN, and stop_all calls kill_tree in threads. The fake has no pid. This matches the recorded exception, but the original traceback remains unavailable. A fake PID would risk targeting a real process; isolate the registry instead.
+- Resume worktree contains additional generated changes beyond the file table (apps, web assets and system headers); ownership is uncertain. Preserve them and reconcile before staging.
+
 ## Done
 - Created worktree from fetched main, implemented and tested first tracking slice.
 
@@ -65,6 +68,7 @@ Baseline: 7390b168
 - Advisor consulted once on 2026-12-13; recommended yield, retain draft, trace the fake Process from the existing traceback, and make background-thread failures visible without weakening assertions.
 
 ## Resume after yield
+- Create a separate narrow QC task for isolating fake process registration and making background thread errors observable; verify it before rerunning changed QC. Preserve this draft PR and unrelated dirty files.
 - Locate the test supplying the fake Process from existing traceback; compare its contract with `main_python/children.py:94` and investigate thread lifecycle. Do not rerun the same failing QC unchanged. Then continue candidate selection and verification listed above.
 
 ## Checkpoint 2026-12-13 15:11
