@@ -261,6 +261,18 @@ class CompletionTracker:
     def inbox(self):
         return Path(self.d.repo_root) / ".local" / "ai_watch" / "inbox"
 
+    def incoming_jobs(self):
+        """Actual launches still in the inbox reserve capacity before watcher adoption."""
+        jobs = {}
+        for path in self.inbox().glob("*.json"):
+            try:
+                job = json.loads(path.read_text(encoding="utf-8"))
+                if not job.get("after") and job.get("pid"):
+                    jobs[job["task"]] = job
+            except (OSError, ValueError, KeyError, AttributeError):
+                continue    # a published lease still accounts for an unreadable inbox item
+        return jobs
+
     def hand_in(self, job):
         """Called by the sender process: the watcher adopts the job on its next pass (no state.json race)."""
         job["born"] = self.procs.born(job.get("pid"))

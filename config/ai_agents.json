@@ -53,7 +53,15 @@
  "auto_dispatch": true,
  "_auto_dispatch_why": "User 2026-12-02: an AI back from its limit, or with nothing running, takes the next unclaimed task by itself (tier from the task's Tier: line); nobody has to ask.",
  "max_parallel": 3,
- "quota_parallel": {"unknown": 1, "max_age_minutes": 30, "tier_weights": {"simple": 1, "normal": 2, "hard": 3}, "bands": [{"below_percent": 25, "max_parallel": 1}, {"below_percent": 50, "max_parallel": 2}]},
+ "quota_parallel": {
+  "unknown": 1,
+  "max_age_minutes": 30,
+  "tier_weights": {"simple": 1, "normal": 2, "hard": 3},
+  "bands": [
+   {"below_percent": 25, "max_parallel": 1},
+   {"below_percent": 50, "max_parallel": 2}
+  ]
+ },
  "default_tier": "simple",
  "tiers": [
   "simple",

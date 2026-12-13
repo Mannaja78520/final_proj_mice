@@ -334,6 +334,25 @@ def yield_cmd(argv):
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     import argparse
+    from limitwatch.worktrees import dispatch_lock, main_worktree
+
+    ap = argparse.ArgumentParser(prog="handoff.py send")
+    ap.add_argument("name")
+    ap.add_argument("--tier", default=None)
+    ap.add_argument("--agent", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    if args.dry_run:
+        return _send(args, popen_fn, git_fn, quota_reader)
+
+    with dispatch_lock(main_worktree(ROOT) / "_out" / "ai_watch") as acquired:
+        if not acquired:
+            sys.exit("not sent: another dispatch is in progress")
+        _send(args, popen_fn, git_fn, quota_reader)
+
+
+def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
     L = _lease()
     live = _live()
@@ -342,13 +361,6 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.quota import QuotaReader
-
-    ap = argparse.ArgumentParser(prog="handoff.py send")
-    ap.add_argument("name")
-    ap.add_argument("--tier", default=None)
-    ap.add_argument("--agent", default="")
-    ap.add_argument("--dry-run", action="store_true")
-    a = ap.parse_args(argv)
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)

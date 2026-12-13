@@ -44,6 +44,7 @@ def run(t):
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.reset_time import ResetClock
+    from limitwatch.worktrees import dispatch_lock
 
     cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
     t.ok(cfg.get("auto_dispatch") is True, "auto-dispatch is on in config/ai_agents.json", repr(cfg.get("auto_dispatch")))
@@ -202,3 +203,20 @@ def run(t):
         t.ok(not disp.has_capacity("codex", now, high, tier="hard"), "hard work consumes more of shared budget")
         t.ok(not disp.has_capacity("codex", now, low, tier="simple"), "low quota waits for the active task")
         t.ok(not disp.has_capacity("codex", now, high, tier="unknown"), "unknown tier uses conservative weight")
+
+        out = root / "_out" / "ai_watch"
+        with dispatch_lock(out) as acquired:
+            t.ok(acquired, "first dispatcher can reserve admission")
+            with dispatch_lock(out) as competing:
+                t.ok(not competing, "another dispatcher cannot reserve before publication")
+        with dispatch_lock(out) as acquired:
+            t.ok(acquired, "admission opens when the first dispatcher exits")
+
+        proc = popen([])
+        disp.completion.hand_in({"task": "running", "agent": "codex", "tier": "hard", "pid": proc.pid})
+        t.ok(not disp.has_capacity("codex", now, high, tier="simple"),
+             "unadopted manual launch is charged at its requested tier")
+        t.ok(disp.has_capacity("codex", now, high, exclude="running", tier="hard"),
+             "replacement excludes the same job and its lease once")
+        alive.remove(proc.pid)
+        t.ok(disp.has_capacity("codex", now, high, tier="simple"), "ended inbox process leaves only the live lease")

@@ -603,7 +603,8 @@ class LeaseDispatcher:
     def has_capacity(self, agent, now, quotas=None, exclude=None, tier=None):
         """Account once for running tracked jobs and live leases; never stop existing work."""
         active = {}
-        for name, job in self.state.setdefault("auto_jobs", {}).items():
+        jobs = self.state["auto_jobs"] | self.completion.incoming_jobs()
+        for name, job in jobs.items():
             if name == exclude or job.get("agent") != agent:
                 continue
             if self.completion.procs.alive(job, self._procs.get(name)):

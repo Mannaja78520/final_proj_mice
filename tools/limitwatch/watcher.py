@@ -27,6 +27,7 @@ from .pinger import AgentPinger
 from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
+from .worktrees import dispatch_lock
 
 UTC = dt.timezone.utc
 
@@ -164,7 +165,11 @@ class Watcher:
 
     # ---- one pass --------------------------------------------------------------
     def tick(self):
-        self.out.mkdir(parents=True, exist_ok=True)
+        with dispatch_lock(self.out) as acquired:
+            if acquired:
+                self._tick()
+
+    def _tick(self):
         now = self.now()
         oldest = now - dt.timedelta(hours=self.cfg["ignore_hits_older_than_hours"])
         for src in self.sources:

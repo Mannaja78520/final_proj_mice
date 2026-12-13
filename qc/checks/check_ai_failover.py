@@ -13,6 +13,7 @@ import sys
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -313,7 +314,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
 
         # yield releases lease, sets Queue: auto + Queue-reason, and triggers watcher ensure
         buf = io.StringIO()
-        with redirect_stdout(buf):
+        with redirect_stdout(buf), patch.dict(os.environ, {"MICE_NO_AUTO_WATCH": "0"}):
             handoff.yield_cmd(["work1", "--agent", "codex:1", "--reason", "low quota"])
         ytext = tfile.read_text(encoding="utf-8")
         ytask = L.Task("work1", ytext)
@@ -360,7 +361,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
              "send skips low-quota AI and follows tier prefer order", sout)
 
         # claim, queue, send (real) all ensure watcher is running
-        handoff.cmd_queue("work1", "normal")
+        with patch.dict(os.environ, {"MICE_NO_AUTO_WATCH": "0"}):
+            handoff.cmd_queue("work1", "normal")
         t.eq(len(watch_starts), 2, "queue ensures watcher is running")
 
         # ensure_running: respects auto_start=false and is idempotent when pid alive
