@@ -5,19 +5,19 @@ Owner: codex
 Queue-reason: Changed QC failed twice on changelog detection; investigate entry tracking
 Queue: auto
 Conversation: auto-202612130712
-Lease-until: 2026-12-13 14:57 +0700
+Lease-until: 2026-12-13 15:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:12 +0700
+Updated: 2026-12-13 14:26 +0700
 Branch: codex/task-decisions-1213
-Last commit: -
+Last commit: 041d6302
 Plan: -
 
 ## Goal
 Preserve each task's agreed requirements, decisions, sources and unresolved questions; prevent repeated questions.
 
 ## Doing now
-Blocked: changed QC twice reports missing changelog although entry and built page exist; diagnose changed-file detection before rerunning.
+Commit the sourced Inkling decision summary and QC evidence; preserve the unrelated worktree edits.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -25,25 +25,36 @@ Baseline: 901e8cf3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/task-decisions-1213.md` | Track task | uncommitted | QC failed | this checkpoint |
-| `handoff/TEMPLATE.md` | Decision record | uncommitted | QC failed | uncommitted |
-| `docs/ai_rules/start_here.md` | Decision handoff rule | uncommitted | QC failed | uncommitted |
-| `AI_RULES.md` | Generated rules | uncommitted | QC failed | uncommitted |
-| `AGENTS.md` | Generated rules | uncommitted | QC failed | uncommitted |
-| `CLAUDE.md` | Generated rules | uncommitted | QC failed | uncommitted |
-| `GEMINI.md` | Generated rules | uncommitted | QC failed | uncommitted |
-| `docs/changelog/entries/2026-12-13-task-decisions.md` | Changelog entry | uncommitted | QC failed | uncommitted |
-| `docs/CHANGELOG.md` | Built changelog | uncommitted | QC failed | uncommitted |
+| `AGENTS.md` | Generated rules | modified | QC failed | 543d5487 |
+| `AI_RULES.md` | Generated rules | modified | QC failed | 543d5487 |
+| `CLAUDE.md` | Generated rules | modified | QC failed | 543d5487 |
+| `GEMINI.md` | Generated rules | modified | QC failed | 543d5487 |
+| `docs/CHANGELOG.md` | Built changelog | modified | QC failed | 543d5487 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/ai_rules/start_here.md` | Decision handoff rule | modified | QC failed | 543d5487 |
+| `docs/changelog/entries/2026-12-13-task-decisions.md` | Changelog entry | added | QC failed | 543d5487 |
+| `docs/experiments/experiment-records.md` | Record scoped changelog QC | modified | 12 passed, 0 failed (4.2s) | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `handoff/TEMPLATE.md` | Decision record | modified | QC failed | 543d5487 |
+
+## Requirements and decisions
+- User (2026-12-13, current request): continue from task state; use live board and lease checks; commit and push each step; finish with `Status: done` or `Status: blocked`.
+- User (2026-12-13, current request): recover Gemini decisions and record sourced summaries; do Inkling work separately.
+- User (2026-12-12, Gemini Work conversation “Why Not Grill Food”): inspect actual model usage and last-use purpose before cleanup; remove only models confirmed to be unused. User asked to finish grilling unresolved board topics before proceeding with Inkling cleanup/evaluation.
+- Unresolved: the Inkling task remains paused for user grilling; no later approval to delete models, resume downloads, or benchmark was found in the source conversation or task history.
 
 ## Facts found
 - User wants decisions attached to each task with sources; latest user instruction wins. Do not copy private chat text to public repo.
+- The 2026-12-13 changelog QC failure occurred while its new entry was untracked; commit `543d5487` tracked it. Current scoped check passes without a checker change.
+- The recovered Inkling source is a saved Gemini Work conversation from 2026-12-12 12:58 +0700; only a concise source pointer is recorded here, with no private transcript or conversation ID.
 
 ## Done
-- Created separate worktree from origin/main; located the original Inkling conversation. Added rule and template. QC twice failed the changelog detection (806 passed, 1 failed); the entry was untracked during both runs.
+- Created separate worktree from origin/main; located the original Inkling conversation. Added rule and template. The changelog entry was untracked during two earlier QC runs; after commit `543d5487`, `python qc/run_qc.py --quiet check_changelog` passed (12 passed, 0 failed, 4.2 s).
+- Recovered the user's model-cleanup decision from Gemini Work conversation “Why Not Grill Food” (2026-12-12); Inkling remains paused pending user grilling, per the task and conversation.
 
 ## Next
-1. Inspect changelog check and staged-file detection; fix QC without bypassing. Then review, push and ready the PR.
-2. Recover Gemini conversation and record verified decisions in each relevant task; resume Inkling separately.
+1. Record QC evidence, review the existing PR, push this checkpoint, and ready/label the PR if its current state permits.
+2. Resume Inkling only after its blocked-for-user grilling is resolved.
 
 ## Blocked
-- QC failed twice with the same changelog error; yield per stall rule.
+- Inkling cleanup and benchmarking remain blocked on user grilling and agreement; preserve incomplete downloads and protected models.
