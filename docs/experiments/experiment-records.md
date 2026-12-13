@@ -3496,3 +3496,5 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
 
 - 2026-12-13: portable-skills-1213 isolated Windows worktree, Python, changed QC after adding 22 upstream MIT skill entry points: 72 passed, 0 failed in 22.9s; verdict PASS. Raw log qc/last_run.log.
+
+- 2026-12-13: portable-skills-1213 isolated Windows worktree, Python, changed QC after browser skill and rule generation: 792 passed, 0 failed in 64.4s; verdict PASS. Raw log qc/last_run.log.

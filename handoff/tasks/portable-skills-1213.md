@@ -15,7 +15,7 @@ Plan: -
 Make every referenced skill accessible in a cloud GitHub checkout, with a loading guide and valid redistribution terms.
 
 ## Doing now
-Bundle verified Apache agent-browser skill and add portable skill reading instructions to shared rules.
+Finalize verified 23-skill portable bundle and hand off remaining sources for a follow-up.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -65,13 +65,13 @@ Baseline: 3e84ba14
 | `docs/CHANGELOG.md` | Generated changelog | staged | changed QC 72/0 | uncommitted |
 | `docs/experiments/experiment-records.md` | QC results | modified | not run | uncommitted |
 
-| `.agents/skills/agent-browser/SKILL.md` | Vendor Apache-2.0 skill | pending | not run | uncommitted |
-| `.agents/skills/AGENT-BROWSER-LICENSE` | Preserve upstream license | pending | not run | uncommitted |
-| `docs/ai_rules/architecture_and_ui.md` | Tell cloud agents how to load skills | pending | not run | uncommitted |
-| `AI_RULES.md` | Generated shared rules | pending | not run | uncommitted |
-| `AGENTS.md` | Generated Codex rules | pending | not run | uncommitted |
-| `CLAUDE.md` | Generated Claude rules | pending | not run | uncommitted |
-| `GEMINI.md` | Generated Gemini rules | pending | not run | uncommitted |
+| `.agents/skills/agent-browser/SKILL.md` | Vendor Apache-2.0 skill | staged | changed QC 792/0 | uncommitted |
+| `.agents/skills/AGENT-BROWSER-LICENSE` | Preserve upstream license | staged | changed QC 792/0 | uncommitted |
+| `docs/ai_rules/architecture_and_ui.md` | Tell cloud agents how to load skills | staged | changed QC 792/0 | uncommitted |
+| `AI_RULES.md` | Generated shared rules | staged | changed QC 792/0 | uncommitted |
+| `AGENTS.md` | Generated Codex rules | staged | changed QC 792/0 | uncommitted |
+| `CLAUDE.md` | Generated Claude rules | staged | changed QC 792/0 | uncommitted |
+| `GEMINI.md` | Generated Gemini rules | staged | changed QC 792/0 | uncommitted |
 
 ## Facts found
 - config/skills_packs.json profiles name 20 skills: 9 were in .agents/skills and 11 were absent before this change; these are not a count of all installed or used skills.
@@ -82,7 +82,7 @@ Baseline: 3e84ba14
 - Branch created and task claimed; changed QC passed 72/0 before claim.
 
 ## Next
-1. Continue sourcing remaining referenced skills; agent-browser local file matches Vercel upstream Git blob f2e2ce9e and upstream license is Apache-2.0. Some skill origins or plugin redistribution rights remain unverified.
+1. Open PR for this verified bundle; make a follow-up task to inventory and source remaining profile, installed and plugin skills, preserving license and references.
 
 ## Blocked
-- No confirmed sources yet for some local skill variants; do not redistribute them without license evidence.
+- Not all 37 installed skills or plugin skills are included; some origins or redistribution rights remain unverified. Skill bundles do not install CLIs.
