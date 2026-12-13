@@ -1,13 +1,13 @@
 # Evaluate Inkling local agents and model storage
 
-Owner:
+Owner: codex
 Queue-reason: Two trials exited 3221226505; diagnose runtime and template before retry
 Queue: auto
-Conversation: 01a26e31-fe3d-7460-807d-74fac07b322c
-Lease-until:
+Conversation: codex dispatch
+Lease-until: 2026-12-13 20:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 15:13 +0700
+Updated: 2026-12-13 19:24 +0700
 Branch: codex/inkling-local-1212
 Last commit: 25fa1d28
 Plan: -
