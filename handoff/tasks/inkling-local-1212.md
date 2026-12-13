@@ -19,7 +19,7 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Check existing incomplete files, download sources, available disk and benchmark lock; resume safely and verify integrity before testing.
+Run a bounded first inference and timing measurement under the shared benchmark lock: IQ4_NL, 4096 context, GPU/RAM split, one short fixed prompt; stop on OOM, failure or 10 minutes. Hypothesis: the model loads and generates using GPU plus RAM. Keep raw output on D:.
 
 ## File status
 Baseline: b7343453
@@ -41,6 +41,7 @@ Baseline: b7343453
 - PC assistant explicitly stopped by user; ensure respected that.
 
 ## Done
+- 2026-12-13: IQ4_NL download completed (17,627,940,768 bytes), SHA-256 cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4 matches Hugging Face metadata. `llama-bench --list-devices` using installed Ollama CUDA libraries detected CUDA0 RTX 5070 Ti Laptop, 12,199 MiB total / 11,042 MiB free. CUDA archive download paused; partial preserved.
 - Checked live board, storage, configuration, task history, and source file hashes. Created isolated worktree.
 - Changed QC: 72 passed, 0 failed; task subsequently updated.
 
