@@ -234,8 +234,13 @@ def _generated(s, code, reg, mine):
         lines = ["", "", "## Files", "", "Everything matching:", ""]
         lines += ["- `%s`" % p for p in s["files"]]
     else:
-        lines = ["", "", "## Files (%d)" % len(mine), ""]
-        lines += ["- `%s`%s" % (f, _purpose(f, code)) for f in mine] or ["- (none yet)"]
+        # "unlisted" folders gain a file per task: naming each one made every
+        # new task put this page out of date and made parallel PRs conflict
+        hide = s.get("unlisted") or []
+        shown = [f for f in mine if not f.startswith(tuple(hide))]
+        lines = ["", "", "## Files (%d)" % len(shown), ""]
+        lines += ["- `%s`%s" % (f, _purpose(f, code)) for f in shown] or ["- (none yet)"]
+        lines += ["- `%s` - owned, files not listed one by one" % p for p in hide]
     lines += ["", "## Depends on", ""]
     lines += ["- [%s](%s.md)" % (d, d) for d in s.get("depends") or []] or ["- nothing"]
     lines += ["", "## Used by", ""]

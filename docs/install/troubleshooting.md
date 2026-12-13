@@ -18,4 +18,4 @@ window nobody answered) are fixed that way. It continues where it stopped and sk
 | It stops at the same place twice | Send the log file to the maintainer: `C:\MICE\MICE_system\.local\logs\install.log`. |
 
 Wrong kind of PC chosen? See [Choose your kind of PC](choose-your-pc.md#change-the-kind-later).
-Every option the installer understands: `python tools/install_mice.py --help` and [docs/INSTALL.md](../INSTALL.md).
+Every option the installer understands: `python tools/install_MICE.py --help` and [docs/INSTALL.md](../INSTALL.md).

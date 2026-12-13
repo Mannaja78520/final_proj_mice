@@ -46,7 +46,7 @@ def _fn(src, name):
 
 def run(t):
     hub = (F.HUB / "web" / "hub.html").read_text(encoding="utf-8")
-    css = (F.CODE / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (F.CODE / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
 
     # ---- pinned by ID, not by name or address ------------------------
     for fn in ("pinnedIds", "isPinned", "togglePin", "pinnedFirst"):

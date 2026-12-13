@@ -7,12 +7,15 @@ docs/ai_rules/ rebuilds every rule file, and one that edits a built rule file by
     python tools/git_guard.py status       installed / old / not installed
     python tools/git_guard.py remove       take it out again
 
+A push from a Full access turn of the user's desk app is not judged (full_access below).
+
 2026-12-03: three commits went straight to main with one or two checks run. One broke
 every batch land until #343, one turned CI red for everybody. A rule in a text file did
 not stop it; git does. The hook is a COPY in the shared .git folder, so worktrees on old
 commits are guarded too. A commit whose title starts with "WIP" (or the tools' own "handoff", "claim", "batch", "Merge") may be
 pushed to a branch without an entry (CI still asks for it). It only reads git, so it adds well under a second to a push.
 """
+import ctypes
 import os
 import re
 import subprocess
@@ -20,6 +23,7 @@ import sys
 from pathlib import Path
 
 MARK = "# mice git guard"
+FULL_JOB = "Local\\ai-full-access"
 MAIN = ("refs/heads/main", "refs/heads/master")
 # Same list as EXEMPT in qc/checks/check_changelog.py (check_git_guard compares them).
 EXEMPT = ("docs/changelog/", "docs/CHANGELOG.md", "docs/systems/", "docs/PLAN.html", "docs/BRIDGE.md",
@@ -71,7 +75,30 @@ def judge(line):
             "or start the commit title with WIP for a checkpoint.")
 
 
+def full_access():
+    """True inside a Full access turn of the desk app: it runs that turn in a named Windows job, which every process the
+    turn starts is in too. The user ordered (2026-12-11) that this guard stands aside there, and only there. A variable
+    or a file cannot pass for it; a program that sets out to make the same job can."""
+    if os.name != "nt":
+        return False
+    k = ctypes.WinDLL("kernel32")
+    k.OpenJobObjectW.restype = k.GetCurrentProcess.restype = ctypes.c_void_p
+    k.OpenJobObjectW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+    k.IsProcessInJob.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    job = k.OpenJobObjectW(4, False, FULL_JOB)
+    if not job:
+        return False
+    inside = ctypes.c_int()
+    ok = k.IsProcessInJob(k.GetCurrentProcess(), job, ctypes.byref(inside))
+    k.CloseHandle(job)
+    return bool(ok and inside.value)
+
+
 def pre_push(stdin):
+    if full_access():
+        print("mice git guard: Full access turn of the desk app, push not judged", file=sys.stderr)
+        return 0
     why = [w for w in (judge(x) for x in stdin.read().splitlines()) if w]
     if not why:
         return 0
@@ -113,23 +140,43 @@ def _ours(hook):
     return hook.is_file() and MARK in hook.read_text(encoding="utf-8", errors="replace")
 
 
-def state(d):
+def source_bytes(repo=None):
+    """Bytes to install: prefer origin/main when this checkout is behind it on this file and has no local edits."""
+    here = Path(__file__).resolve()
+    top = Path(repo) if repo else here.parent.parent
+    rel = "tools/git_guard.py"
+    local_file = top / rel if repo and (top / rel).is_file() else here
+    local = local_file.read_bytes()
+    if not (top / ".git").exists():
+        return local
+    dirty = git("diff", "--name-only", "HEAD", "--", rel, cwd=top)
+    ahead = git("log", "-1", "--format=%H", "origin/main..HEAD", "--", rel, cwd=top)
+    behind = git("log", "-1", "--format=%H", "HEAD..origin/main", "--", rel, cwd=top)
+    if behind and not dirty and not ahead:
+        r = subprocess.run(["git", "-C", str(top), "show", "origin/main:" + rel], capture_output=True)
+        if r.returncode == 0 and r.stdout:
+            return r.stdout
+    return local
+
+
+def state(d, repo=None):
     got = [_ours(d / h) for h in HOOKS]
     if not any(got):
         return "not installed"
     body = d / "mice_git_guard.py"
     missing = [h for h in HOOKS if not (d / h).is_file()]
-    return "installed" if not missing and body.is_file() and body.read_bytes() == Path(__file__).read_bytes() else "old"
+    same = body.is_file() and body.read_bytes().replace(b"\r\n", b"\n") == source_bytes(repo).replace(b"\r\n", b"\n")
+    return "installed" if not missing and same else "old"
 
 
-def install(d):
+def install(d, repo=None):
     """Never replaces somebody else's hook."""
     d.mkdir(parents=True, exist_ok=True)
     theirs = [h for h in HOOKS if (d / h).is_file() and not _ours(d / h)]
     if len(theirs) == len(HOOKS):
         return "other hooks are already there; left alone: %s" % d
     tmp = d / ("mice_git_guard.%d.tmp" % os.getpid())       # a push may be reading it right now
-    tmp.write_bytes(Path(__file__).read_bytes())
+    tmp.write_bytes(source_bytes(repo))
     os.replace(tmp, d / "mice_git_guard.py")
     for h in HOOKS:
         if h not in theirs:

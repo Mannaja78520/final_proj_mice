@@ -10,7 +10,7 @@ TITLE = "Hub home loads its bundled fonts before drawing text"
 def run(t):
     base, _ = F.start_hub()
     code, html = F.get(base + "/")
-    script = '<script src="/mice-font.js"></script>'
+    script = '<script src="/MICE-font.js"></script>'
     t.ok(code == 200 and script in html.split("</head>", 1)[0],
          "Hub home loads the bundled font in its head")
     if script not in html or not browser.available():

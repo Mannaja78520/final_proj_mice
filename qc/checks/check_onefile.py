@@ -39,8 +39,8 @@ def run(t):
     beside, bundled = box / "beside", box / "bundled"
     for d in (beside / "shared" / "web", bundled / "shared" / "web"):
         d.mkdir(parents=True)
-    (beside / "shared" / "web" / "mice.css").write_text("beside", encoding="utf-8")
-    (bundled / "shared" / "web" / "mice.css").write_text("bundled", encoding="utf-8")
+    (beside / "shared" / "web" / "MICE.css").write_text("beside", encoding="utf-8")
+    (bundled / "shared" / "web" / "MICE.css").write_text("bundled", encoding="utf-8")
     (bundled / "shared" / "web" / "only.css").write_text("bundled", encoding="utf-8")
 
     (bundled / "docs/shots").mkdir(parents=True)
@@ -51,7 +51,7 @@ def run(t):
     was = main._ROOTS
     main._ROOTS = [beside, bundled]
     try:
-        got = main.asset("shared", "web", "mice.css")
+        got = main.asset("shared", "web", "MICE.css")
         t.eq(got.read_text(encoding="utf-8"), "beside",
              "a file placed next to the exe is used instead of the bundled one")
         got = main.asset("shared", "web", "only.css")
@@ -95,7 +95,7 @@ def run(t):
                    "%sis a folder the hub can write to" % name)
 
     # ---- and the build really carries what the hub serves -----------
-    spec = F.CODE / "MiceHub.spec"
+    spec = F.CODE / "MICEHub.spec"
     if not t.ok(spec.exists(), "there is a build recipe for the one-file app",
                 "expected %s" % spec):
         return
@@ -127,19 +127,19 @@ def run(t):
     # That does two kinds of damage, both seen on 2026-08-21: the exe ships
     # with no web pages and no registries (it starts, says "registries
     # unavailable: No module named 'registry'" and answers 500 on every page),
-    # and PyInstaller REWRITES MiceHub.spec with a generated stub, destroying
+    # and PyInstaller REWRITES MICEHub.spec with a generated stub, destroying
     # the curated one — so the next build from "the spec" is broken too. The
-    # rule cost three builds and a `git checkout -- MiceHub.spec`.
+    # rule cost three builds and a `git checkout -- MICEHub.spec`.
     rules = (F.CODE / "CLAUDE.md").read_text(encoding="utf-8", errors="replace")
     builds = [ln for ln in rules.splitlines() if "PyInstaller" in ln]
     t.ok(builds, "the project rules say how to build the app")
     bad = [ln for ln in builds if "main_python/main.py" in ln]
     t.ok(not bad,
          "and never by naming the script instead of the spec",
-         "this line rebuilds a broken exe AND overwrites MiceHub.spec: %s"
+         "this line rebuilds a broken exe AND overwrites MICEHub.spec: %s"
          % (bad[0].strip()[:120] if bad else ""))
-    t.ok(any("MiceHub.spec" in ln for ln in builds),
-         "the documented command runs MiceHub.spec")
+    t.ok(any("micehub.spec" in ln.lower() for ln in builds),
+         "the documented command runs MICEHub.spec")
     joined = " ".join(listed).replace("\\", "/")
     for folder in ("docs/shots", "main_python/web", "shared/web",
                    "nong/main_python_set_nong/web", "firmware/config"):

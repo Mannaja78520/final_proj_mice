@@ -965,7 +965,7 @@ class Launchers(Step):
     def update_bat(self):
         c = self.ctx
         supervisor = c.ours / "main_python" / "supervisor.py"
-        install = c.ours / "tools" / "install_mice.py"
+        install = c.ours / "tools" / "install_MICE.py"
         ports = c.port_args()
         stop = " ".join([f'"{c.venv_python}" "{supervisor}" --stop', *ports])
         reopen = " ".join([f'start "" "{c.venv_pythonw}" "{supervisor}" --open-page', *ports])

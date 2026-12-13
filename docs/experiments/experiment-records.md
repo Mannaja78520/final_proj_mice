@@ -2652,7 +2652,7 @@ Verdict: works on the laptop. Not tested: a real second device, the NUC, real ca
 
 
 Final code (2026-12-04, 11 apps, Reconize left out because a full QC was using the PC; it passed 6 of 6 on 2026-12-03): 72 of 76 ways; the 4 were Voice answering 401 to its own model warm-up for a person not signed in, which is its rule, and the checker now says so. One app by itself (`--alone`, 6 apps) opened with its page.
-Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/mice-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
+Ten screens asking the hub without a pause for 15 s (2026-12-04, 12 addresses in turn, Photobooth APOE and All-Jao up, a full QC of another branch running on the PC, 0 errors), p50 / p95 ms: before single-flight probing `/api/partners` 1376 / 1421; after it 411 / 527. `/` 11 / 155, `/guest/` 13 / 20, `/api/apps` 132 / 175, `/studio/` 14 / 23, `/app/voice/` 81 / 97, `/MICE-ui.js` 11 / 18. Reading this PC's app list only when its file changed: `/api/apps` p50 176 to 132. What is left of `/api/apps` (about 4 ms of work a call) is reading the app.json files, kept per request on purpose. Compressed download: hub page 72 KB, visitor screen 3 KB.
 Not the hub: a browser process that has just started sometimes held a page 9-13 s on this laptop; the hub answered other callers in under 0.3 s meanwhile. First read as Windows' proxy search (two quick runs with `--no-proxy-server`), which was WRONG: it came back with that flag. An Edge trace of a 9.66 s start (2026-12-04 07:00) shows one layout waiting 9.42 s in `FontDataManager::onMatchFamilyStyle` for "Segoe UI Emoji": Windows handing over the emoji font. It comes and goes: 6 slow starts in about 20 at 02:30-07:00, then 0 in 86 in a row. Not fixable in a page; what the page did wrong was to show "could not load" afterwards, because its own 8 s timeout fired before it read the answer that had arrived. Fixed in `Mice.Api` (`check_ways_in`).
 Verdict: works on the laptop. Not tested: a real second device, the NUC, real cameras in the booth (Edge's fake camera), hardware.
 
@@ -3063,6 +3063,11 @@ Header audit: 98 task-file copies on unmerged local/remote branches, 80 had a he
 
 After PR #411 (run 48616117013, 2026-12-11, one run): `check_firmware_build` 11.7 s (was 58-67), shard 1 job 177 s = 56 setup + 121 QC step (before 229, 209, 167), workflow wall 210 s (median of green runs before: 213), machine time 1406 s (before 1262-1332). Verdict: shard 1 is faster; the whole run is not measurably faster from one sample, because shard 2 (204 s, 81 s setup) was the longest job this time.
 
+## 2026-12-11 Full access mark reaches the commands of all three AIs
+
+Setup: Prasan app `Chat.send`, real CLIs (Claude haiku, Codex default, agy default), cwd a MICE worktree; each AI ran `git_guard.full_access()` once with Full access and once without.
+Raw: claude True / False, codex True / False, gemini True / False.
+Verdict: the named Windows job is inherited by the tools' shell commands; sessions without Full access are not marked. Not tested: the installed Gemini hook itself with the new code (it updates only after merge). No paper comparison.
 ## 2026-12-11 RL for three untrained songs (lab videos; claude, PC)
 Task `rl-songs-1211`, branch `claude/rl-songs-1211`. Simulation only: nothing was run on the real robot. Songs: Entaneer the First, La Phu Phing, Mor Chor Ramluek (never trained before). come_and_cheer and witsawa were not retrained.
 
@@ -3339,6 +3344,36 @@ Added: songs in `/music`; 120 deg/s sets for 5 songs in `/moves`, each ending wi
 
 `LhongMarePing.show.yaml` already on SD (3824 bytes, 57 poses, pose time 93 s, ends at neutral): Studio model check of each move (101 samples) finds contact in 37 of 57 moves at 10 mm gap, 27 at 5 mm, 16 at 0 mm. Model only. Verdict: do not play until fixed or checked by a person.
 
+## 2026-12-11 RL in simulation for three untrained cheer clips (`9xOEOfDo7NA`, `hgB_vo7PEdw`, `YJwyYWiMWHI`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs3-1211`.
+- Clips: `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์ / `blood_entaneer_center_candidate_30fps`, 83.25 s, 2496 frames, `arm_ok` 0.800), `hgB_vo7PEdw` (เชียร์เรามาเชียร์ / `cheer_rao_ma_cheer_center_candidate_30fps`, 90.42 s, 2711 frames, `arm_ok` 0.799), `YJwyYWiMWHI` (Entaneer the Great / `entaneer_great_center_candidate_30fps`, 90.26 s, 2706 frames, `arm_ok` 0.765).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/*_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/*.mp4` (no download needed; reused existing 30 fps retargets with 0 retarget hits).
+- Settings (same as `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds per clip, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs3_1211/r1/` (`summary.json`, `experiments.jsonl`, `*_compare.txt`, `*_check_pass.txt`, `*_board_hybrid.log`, `index.html`). Total training wall time: 6273.2 s (~1.74 h of 8 h cap).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` (เลือดเอ็นทาเนียร์) | 1735.1 | 43.41 / 45.65 (22%) | 13.24 / 18.45 | 11.90 / 17.11 | 13.91 / 19.09 | 12.58 / 17.75 | 0.973 / 94% | 26914 / 15.7 | 0 / 0 |
+| `hgB_vo7PEdw` (เชียร์เรามาเชียร์) | 2542.0 | 47.54 / 49.85 (18%) | 14.52 / 21.33 | 14.49 / 21.30 | 14.90 / 21.74 | 14.87 / 21.71 | 0.979 / 96% | 26307 / 12.1 | 0 / 0 |
+| `YJwyYWiMWHI` (Entaneer the Great) | 1996.1 | 45.49 / 46.52 (8%) | 15.72 / 21.12 | 14.65 / 20.04 | 16.38 / 21.73 | 15.31 / 20.66 | 0.983 / 98% | 30991 / 19.3 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `9xOEOfDo7NA` | `be` / 407 / 14 | 177.6 / 14.2 mm / 0 / 0 | 107.6 / 15.7 mm / 0 / 0 | 83.2 / 17.6 mm / 0 / 0 / 13.2 / 33405 | 4359 |
+| `hgB_vo7PEdw` | `cr` / 436 / 15 | 184.0 / 8.9 mm / 0 / 4 (forearm close) | 114.3 / 11.5 mm / 0 / 0 | 90.4 / 15.1 mm / 0 / 0 / 15.1 / 30210 | 4773 |
+| `YJwyYWiMWHI` | `eg` / 445 / 15 | 208.4 / 12.8 mm / 0 / 0 | 124.3 / 13.2 mm / 0 / 0 | 90.3 / 15.3 mm / 0 / 0 / 16.5 / 38605 | 4750 |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. All three clips cut music-clock bone error by 68-73% vs `planner_music` (43.4-47.5 deg down to 11.9-14.7 deg `hybrid`), lift follow rises from 8-22% to 94-98%, and all `cap 0` and `cap 240` board sets pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags; largest YAML is 4.8 KB (well under the 8 KB old-firmware caution threshold).
+- Stop rule: last-round PPO gains were <= 2.0% on all three clips (`9xOEOfDo7NA` r9->r10 13.48->13.24 = -1.8%; `hgB_vo7PEdw` r9->r10 14.81->14.52 = -2.0%; `YJwyYWiMWHI` r6->r10 15.84->15.72 = -0.8%), so training stopped at r1 (no r2).
+- Caveats: (1) `rl_playlist_1030` references are `center_candidate` (`anchorX=0.5`, multi-person `max_people` 6-10) with unaudited dancer identity; (2) `cr120_` had 4 Studio `left forearm is too close to the opposite arm` flags at 8.9 mm approx gap (0 frames < 5 mm; `cr240_` and `cr000_` have 0 flags); (3) simulation only — never played on the real robot, not human-visual certified.
+
 ### 2026-12-11 playing from the robot SD with the robot speaker (nong #67, real robot, firmware 1.0.0)
 
 Raw (local): `.local/lab_1211/play_wc120_sd.txt`, `play_wc_fit.txt`, `stutter.txt`. Song `wc.mp3` 86.05 s.
@@ -3415,3 +3450,129 @@ Files (all in `.local/`, PC only): sources `robot_1211/music/{en,fc}.mp3` (fc = 
 Smooth shows (`show_{fcw,en,lp,mc}_s.yaml`, pass lines) are on the SD root, read back identical, and NOT yet played. Next: play `/show_lp_s.yaml` with `python measure.py /show_lp_s.yaml` (use `MSYS_NO_PATHCONV=1` in Git Bash), compare with `/show_lp.yaml` (207 s, worst loop 170 ms, 35 samples over 60 ms, no stall). Stop on reboot, collision, stall over 250 ms. Never list `/moves` or `/music` while a show plays. If clean, use the `_s` files as default for all four.
 
 Open items: user must listen for distortion at -11 and -9; lp has 9.45 s of silence at the start (offer to cut); LhongMarePing still collides in Studio (do not play); PR 442 (audio buffer, draft) waits for the user's audio confirmation; PR 443 (records, draft). Login helper: user runs `robot_login.py`; AI never types the password.
+
+### 2026-12-11 shoulder hex screw clearance and bearing fit (CAD only, SolidWorks)
+
+Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Shoulder_Robot\nong_assembly_one_piece_M4_shoulder_A1201.SLDASM` (`nong_shoulder_assembly_head_A1201`), read-only via `win32com` (`SldWorks.Application`), face tessellation + `Transform2` ray checks in current pose (CAD only, never tried on real parts).
+
+| fastener | raw measurement (mm) | verdict |
+|---|---|---|
+| M3x25 `socket head cap screw_am-9` (shoulder upright) | straight axis clear >= 180; 2.5 mm L-key (long arm 56-80, short 18-20, assumed) turns 360 deg, height needed up to ~80 (long arm down) or ~20 (short arm down); thread engagement ~4, no heatfit insert modelled; mirror hole at head-frame x=+39 has no screw | fits L-key from above; add M3 shim washer 3x4x0.5 (head dia 5.5 touches 673ZZ outer ring OD 6, inner ring ~3.8 approx) |
+| 6x tilted M3x16 (`am-1`..`am-6` into head part) | head clearance above seated head 12.5-17.8; straight insertion needs ~16 back-off; tool path blocked by `nong_body_middle_bar_v2` (~31-36) and `body_bearing_holder` (~43) | 4 of 6 do not fit straight (use M3x12 or cavity >= 17 mm); tighten before attaching middle bar and bearing holder |
+
+## 2026-12-12 RL in simulation for Entaneer the First (`ctfNcvYev_U`)
+
+### Setup
+- Scope: simulation only (never played on the real robot). Task `rl-songs4-1212`.
+- Clip: `ctfNcvYev_U` (Entaneer the First / `entaneer_first_center_candidate_30fps`, 179.75 s, 5388 frames, `arm_ok` 0.830, 1314 keys, 0 retarget hits).
+- Pose/video inputs (local, private, not git): `MAIN/.local/rl_playlist_1030/references/entaneer_first_center_candidate_30fps.{json,_analysis.json}` and `MAIN/.local/rl_playlist_1030/sources/ctfNcvYev_U.mp4`.
+- Settings (same as `rl-songs3-1211` / `rl-songs-1211`): `tools.rl_compare.run` on `servo_5mm`, `reach.dancerTopPct=95`, `reach.marginDeg=2`, `rl.reward.lift=0.3`, `rl.reward.smooth=0.5`, 10 PPO rounds, `rl + hybrid + rl_smooth + hybrid_smooth`, RTX 5070 Ti Laptop GPU under `MAIN/.local/perf/BENCH_LOCK`.
+- Raw outputs (local, private, not git): `MAIN/.local/rl_songs4_1212/r1/` (`entaneer_first_center_candidate_30fps/servo_5mm/summary.json`, `experiments.jsonl`, `entaneer_first_center_candidate_30fps_compare.txt`, `entaneer_first_center_candidate_30fps_check_pass.txt`, `entaneer_first_center_candidate_30fps_board_hybrid.log`, `index.html`). Wall time: `1613.4 s` (`summary.json` `record.wallS`, PPO train `1302.6 s`, full RL+video `1894 s`).
+
+### Raw numbers (r1, 10 PPO rounds, `servo_5mm`)
+
+| clip | wall s | planner_music bone / raw deg | rl bone / raw deg | hybrid bone / raw deg | rl_smooth bone / raw deg | hybrid_smooth bone / raw deg | rl liftCorr / lift >15 deg | rl jerk / min gap mm | Studio flags (rl / hybrid) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` (Entaneer the First) | 1613.4 | 50.46 / 52.23 (37%) | 9.29 / 16.18 | 9.22 / 16.11 | 9.44 / 16.34 | 9.38 / 16.27 | 0.988 / 99% | 20984 / 21.4 | 0 / 0 |
+
+### Board export (`to_sequence`, `hybrid`) and PASS replay (`check_pass.py`)
+
+| clip | prefix / keys / files | cap 120: board s / min gap / <5 mm / Studio | cap 240: board s / min gap / <5 mm / Studio | cap 0: board s / min gap / <5 mm / Studio / music deg / jerk | largest YAML bytes |
+| --- | --- | --- | --- | --- | --- |
+| `ctfNcvYev_U` | `ef` / 989 / 15 | 321.7 / 22.4 mm / 0 / 0 | 213.1 / 18.6 mm / 0 / 0 | 179.8 / 18.7 mm / 0 / 0 / 10.6 / 22619 | 6806 (`ef120_`) / 8812 (`ef240_`) / 10670 (`ef000_`) |
+
+### Verdict and caveats
+- Verdict: PASS in simulation. Cuts music-clock bone error by 81.7% vs `planner_music` (50.46 deg down to 9.22 deg `hybrid`), lift follow rises from 37% to 99% (`liftCorr` 0.254 -> 0.988), and all three board sets (`ef120_`, `ef240_`, `ef000_`) pass `check_pass.py` with 0 frames < 5 mm and 0 Studio flags (min approx gap 18.6-22.4 mm).
+- Stop rule: last-round PPO gain was -0.43% (`r9->r10` 9.33->9.29 deg, < 2%), so training stopped at r1 (no r2).
+- Caveats: (1) source is YouTube `ctfNcvYev_U` (`rl_playlist_1030`, `center_candidate`, `anchorX=0.5`, multi-person `max_people=10`) with unaudited dancer identity; (2) because the clip is ~180 s (989 keys across 15 chained files), largest YAML size is 8812 B (`ef240_`) and 10670 B (`ef000_`), exceeding the 8 KB old-firmware caution threshold (`ef120_` is 6806 B, under 8 KB); (3) simulation only — never played on the real robot, not human-visual certified.
+
+
+
+### 2026-12-12: blocked task handoff regression
+- Setup: isolated Windows worktree, fake task files and fake AI watcher; no hardware.
+- Changed QC: 890 passed, 0 failed, 74.6 seconds.
+- Sabotage: 2/2 initial mutations caught and restored green; blocked-only fallback mutation caught 1/1, restore reported red. Scoped rerun: 79 passed, 0 failed, 14.8 seconds.
+- Verdict: cases catch the three simulated regressions; the restore-red result was not reproduced on scoped rerun. Logs: qc/last_run.log (local, overwritten on next QC).
+
+- Follow-up: blocked-only fallback sabotage repeated 1/1 caught; restored and green.
+- Prasan separate checkout, temporary test projects: Python unittest 39 passed in 23.227 seconds; node --check web/app.js exit 0. No browser or real-machine end-to-end test run.
+- Prasan follow-up (2026-12-12, `codex/prasan-wait-state` `22c7711`, PR #5): Python unittest 39 passed in 53.779s; `node --check web/app.js` exit 0; headless Edge (Playwright, temporary server/project) verified queue rendered `กำลังทำ · รอคนตอบ` and `ติดรอ` with 0 console/page errors. No real-machine end-to-end test run.
+
+### 2026-12-12 Prasan coordinator context handoff and overflow integration tests
+
+- Setup: C:/Users/manma/.codex/worktrees/prasan-context-handoff/prasan on branch codex/preserve-context (7b0bb74), fake-provider unittest runs on Windows Python 3.12 (no live AI CLIs).
+- Focused handoff + Runner integration suite (python -m unittest tests.test_handoff_context -v on d7720b4): 7/7 passed in 0.154 s (covers build_handoff, rollover, failover, rollover+failover without double-wrapping pending_instruction, stored transcript resume without session, and ContextOverflow preserving disk transcript and session).
+- Full Prasan suite (python -m unittest discover -s tests -v on 7b0bb74 after updating test_context_rollover_and_direct_reply for JSON handoff): 46/46 passed in 27.095 s.
+- Verdict: PASS on full Prasan unit + integration suite against fake providers; PR Mannaja78520/prasan#7 marked ready for review.
+### 2026-12-12: Prasan local rule payload
+- Setup: Windows, isolated Prasan worktree, fake Ollama loopback server/free port; no real model or hardware.
+- Python unittest: 41 passed, 0 failed in 22.973 s.
+- Mutation deleting local system block: 1 failing test caught it; after restoration targeted test 1 passed in 1.648 s. Raw test output available in session; no durable raw file.
+- Verdict: selected and root project rule bytes reach fake Ollama; model adherence and context capacity unmeasured.
+
+
+### 2026-12-12: AI Watch Codex quota freshness
+- Setup: detached Windows verification worktree with fake Codex rollout data. No live watcher state or hardware exercised.
+- Pre-merge changed QC (aeb7061f): 569 passed, 0 failed in 126.1 s. Merged tree (f628987e): 572 passed, 0 failed in 123.4 s.
+- Sabotage on aeb7061f: 2/2 mutations caught. Reverting quota selection failed the newest-observation assertion. Reverting limit filtering failed the quoted-tool-output and replayed-or-superseded-limit assertions. Both restored green.
+- GitHub quick QC passed on f628987e. Its Windows shard reported 200 passed, 3 failed in 61.4 s, all in Studio logged-out settings. The prior run on identical code passed Windows.
+- Verdict: local scoped checks passed. Raw local merged QC log: `%TEMP%/mice-ai-watch-quota-1212-verify-aeb7061f/qc/last_run.log`. [Windows CI run and artifact](https://github.com/Mannaja78520/final_proj_mice/actions/runs/48934710605).
+
+### 2026-12-12: AI dispatch active-load accounting
+
+Setup: Windows PC, isolated task worktree, simulated processes and leases; `python qc/run_qc.py --changed --quiet`. First run: 577 passed, 5 failed in 111.7 s (completed lease and unfilled changelog). Second: 582 passed, 1 failed in 103.7 s (new changelog entry was untracked). Verdict: behavioral checks passed; stage the new changelog and rerun. No real AI dispatch was tested.
+
+Follow-up: changed QC 583/0 in 101.4 s, then 584/0 in 101.3 s and 584/0 in 97.8 s after the dispatch test was strengthened. Sabotage on the first selection test was silent because simple-tier preference already chose Gemini; after switching to normal tier, 2/2 deliberate breaks were caught. All checks used fake tasks and processes; no live dispatch measured.
+
+### 2026-12-12: Board merged-PR history accounting
+
+Setup: Windows PC, temporary Git repo with origin/main ref, one simulated merged PR commit, one later local-only commit, and an unknown SHA. Changed QC: 262 passed, 0 failed in 50.6 s. Sabotage: removing merged-history exclusions was caught 1/1; restored check green. Verdict: test confirms merged history is excluded while later and unknown work remain visible; no live GitHub merge was performed in the test.
+
+### 2026-12-12: Prasan project and runtime reconciliation
+
+Setup: Windows PC; a new isolated Prasan worktree from origin/main 47d0048, with three pre-existing local modifications applied using Git three-way merge; original checkout untouched. `python -m unittest discover -s tests`: 48 passed in 22.885 s; after two added assertions, 49 passed in 22.773 s (an intermediate fixture error, 49 run/1 error in 23.056 s, was corrected). User settings backup was verified with SHA-256 before adding MICE; Settings and read_queue returned 94 tasks, and the live Prasan UI displayed project MICE. These are local UI and fake-provider tests, not a real provider handoff.
+
+### 2026-12-12: Guard no-downgrade and linked worktree main_root
+
+Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary git repos and linked worktrees simulating stale checkouts behind `origin/main`.
+- Targeted QC (`check_git_guard`, `check_gemini_guard`): 95 passed, 0 failed in 16.0 s.
+- Changed QC (`python qc/run_qc.py --changed --quiet`): 357 passed, 0 failed in 84.6 s.
+- Sabotage proof (`tools/sabotage.py`): `check_git_guard` 1/1 caught (`stale worktree downgrades git guard`), `check_gemini_guard` 2/2 caught (`stale worktree downgrades gemini guard`, `main_root returns linked worktree path`), all restored green in 84 s.
+- Live install verification: `git_guard.py status` = `installed`, `gemini_guard.py status` = `installed`, `hooks.json` SessionStart root = `E:/final_proj/mice/mice_system` (previously pointed to temporary worktree `proactive-challenge-1212`).
+- Verdict: stale worktrees no longer downgrade guards or write temporary worktree paths into `hooks.json`; root checkout `E:/final_proj/mice/mice_system` itself was not modified from this worktree.
+
+### 2026-12-12: Prasan Local AI (Ollama, OpenAI-compatible, parallel queue, per-project model)
+- Setup: Windows PC, isolated `Mannaja78520/prasan` worktree (`gemini/prasan-local-ai-1212` from `0a127e4`), fake Ollama and fake OpenAI-compatible HTTP servers, monkeypatched `free_memory_gb` for memory-guard queue tests. No live Ollama or external OpenAI-compatible GPU inference exercised.
+- `python -m unittest discover -s tests -v`: 52 passed, 0 failed in 24.107 s (before `srv.server_close` cleanup); `python -m unittest tests.test_app.LocalAITest -v`: 9 passed, 0 failed in 8.126 s; `node --check web/app.js`: exit 0.
+- Verdict: config persistence, API key masking (`has_key`), SSE streaming, per-project model selection, and parallel/memory-aware queuing pass against fake servers.
+
+- Merge follow-up (Windows, 2026-12-12): Prasan 10967b5, isolated checkout, fake providers; unit suite 64 passed, 0 failed in 30.394 s; node syntax checks passed for app.js and i18n.js. MICE 64ef985e, clean detached worktree; changed QC 72 passed, 0 failed in 21.3 s. Verdict: both scoped gates passed on the reconciled code. Raw MICE log: temporary mice-prasan-local-ai-1212-qc worktree, qc/last_run.log.
+
+- 2026-12-12: Prasan isolated checkout cbfab01 plus dependency guard; Python 3.12, `python -m unittest discover -s tests`: 65 tests, 0 failures, 29.880 s. Fake providers only; verdict PASS, real-provider dispatch not tested.
+
+- 2026-12-12: grill-one-round-1212 isolated MICE worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 783 passed, 0 failed, 53.4 s. Rule generation and consistency checks; verdict PASS.
+- 2026-12-12: handoff-fail-closed-1212 isolated worktree; Python 3.12; `python qc/run_qc.py --changed --quiet`: 787 passed, 0 failed, 71.1 s. Fake offline fetch and conflicting task copies; verdict PASS; live multi-agent dispatch not tested.
+- 2026-12-12: offline truth sabotage, isolated Python 3.12 with fake fetch="offline" and zero task copies: HEAD version accepted 1/1; patched version rejected 1/1. Verdict: regression distinguishes the failure.
+- 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.
+
+- 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
+
+- 2026-12-13: quota-aware dispatch prototype, Windows isolated worktree, Python 3.12, fake agents. Changed QC first run failed (summary unavailable) (fresh-resume Codex route); second run: 998/1 failed (watcher single-start fixture); third: 1003/1 failed in 86.0 s (same fresh-resume route). Raw last log `.local/quota-policy-evidence/changed-qc-red.log`; verdict FAIL, implementation not delivered.
+
+- 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
+
+- 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).
+- 2026-12-13: board-merged-status-1213 Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py check_handoff_live`: 31 passed, 0 failed, 2.7 s with the fix; same check on unfixed tools/handoff_live.py: 13 passed, 3 failed (merged task shown running/working, KeyError). Real-data replay of origin/main grill-one-round-1212 + PR #477 mergedAt 01:50:49Z: before, digest at 01:55Z listed it running; at 03:30Z STALE lease; after, listed only as merged. Verdict PASS; live `handoff.py board` not run (GitHub GraphQL unavailable here).
+- 2026-12-13: board-merged-status-1213 same Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 276 passed, 0 failed, 19.4 s (first run 275/1: change-log entry not yet committed). Verdict PASS; Windows-only checks not run here.
+- 2026-12-13: board-merged-status-1213 after merging origin/main cc3faf7 (#480), Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 280 passed, 0 failed, 18.2 s. Verdict PASS.
+- 2026-12-13: task-decisions-1213 Windows worktree, Python 3.12; `python qc/run_qc.py --quiet check_changelog`: 12 passed, 0 failed, 4.2 s. Changelog entry was tracked in commit 543d5487 before this run. Verdict PASS; prior failures occurred while the entry was untracked. Raw log: `qc/last_run.log`.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, isolated fake agents. Fresh-resume trace on bcd8430a: 29 passed, 1 failed. After effective-tier fix, six scoped QC checks: 235 passed, 2 failed in 42.9 s. Both failures were fake watcher-start assertions under `MICE_NO_AUTO_WATCH=1`; fresh-resume passed. Raw: `.local/quota-policy-evidence/fresh-resume-trace.log` and `.local/quota-policy-evidence/effective-tier-qc.log`. Verdict: tier regression fixed; scoped gate still red.
+
+- 2026-12-13: b892eb34 quota dispatch, Windows Python 3.12, changed QC with simulated dispatch and watcher startup suppressed: 1191 passed, 0 assertion failures, 1 broken check in 94.9 s. `check_ai_failover` lost inherited `GIT_CONFIG_VALUE_0` after full environment restoration. Raw `.local/quota-policy-evidence/changed-final.log`. Verdict: gate failed; fix fixture environment handling.
+
+- 2026-12-13: 3f33cc46 quota dispatch, Windows Python 3.12, AI Watch startup suppressed, `python qc/run_qc.py --changed --quiet`: 1252 passed, 0 failed in 89.7 s. Independent two-process lock test: second process rejected while held and admitted after release (2/2). Raw `.local/quota-policy-evidence/changed-3f33cc46.log` and `.local/quota-policy-evidence/cross-process-lock.log`. Verdict PASS.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
+
+- 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.

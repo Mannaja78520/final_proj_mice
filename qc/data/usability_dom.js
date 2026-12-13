@@ -19,7 +19,7 @@ function context(){
  localStorage:{getItem(){return null;},setItem(){}},onTab(){},addEventListener(){},
  document:{getElementById:el,querySelectorAll(){return[];},querySelector(){return null;},createElement(){return new Element();},addEventListener(){},hidden:false,readyState:"loading",documentElement:new Element(),body:new Element()},
  fetch:async()=>{throw Error('offline fixture');}};
- c.window=c;c.esc=String;c.$=el;c.el=el;c.timers=timers;c.MICE={App:class{},Api:{}};vm.createContext(c);vm.runInContext(read('shared/web/mice-ui.js'),c);return c;
+ c.window=c;c.esc=String;c.$=el;c.el=el;c.timers=timers;c.MICE={App:class{},Api:{}};vm.createContext(c);vm.runInContext(read('shared/web/MICE-ui.js'),c);return c;
 }
 function loadClass(c,file,name,end){const s=read(file),a=s.indexOf('class '+name),b=s.indexOf(end,a);if(a<0||b<0)throw Error('class boundary missing '+name);vm.runInContext(s.slice(a,b)+'\nthis.TestClass='+name,c);const obj=Object.create(c.TestClass.prototype);obj.$=c.el;obj.esc=s=>String(s??'');return obj;}
 const response=(data,ok=true)=>({ok,status:ok?200:503,json:async()=>data,text:async()=>typeof data==='string'?data:JSON.stringify(data)});

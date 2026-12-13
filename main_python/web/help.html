@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/mice.css">
 <link rel="stylesheet" href="/img-dark.css">
 <script src="/mice.js"></script>
-<script src="/mice-ui.js"></script>
+<script src="/MICE-ui.js"></script>
 <style>
 .mechanism-figure{margin:var(--sp-4) 0;overflow-x:auto}
   .mechanism-figure svg{display:block;width:100%;height:auto;min-width:480px}
@@ -659,7 +659,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <p class="tech">Technical: <code>MiceHub.exe --stop</code> (or <code>python main.py --stop</code>) asks the running hub to quit; <code>POST /api/quit</code> works only from the hub’s own PC. Keep helpers running across hub restarts with <code>"stopWithHub": false</code> in <code>config/children.json</code>.</p></div>
   <div class="f"><h3>Rebuilding or stopping MICE Hub<span class="tag t-new">new</span></h3>
     <p>To rebuild the single-file executable from source:
-       <code>python -m PyInstaller --clean MiceHub.spec</code></p>
+       <code>python -m PyInstaller --clean MICEHub.spec</code></p>
     <p><code>MiceHub.exe</code> is automatically stopped before building to avoid
        <code>PermissionError: [WinError 5] Access is denied</code>. You can also stop running instances manually with:
        <code>taskkill /F /IM MiceHub.exe</code> (or <code>python main.py --kill</code>).</p></div>
@@ -1366,7 +1366,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <p>The build now carries a receipt (a checksum for every source file that went into it),
        and the running hub compares it against the tree beside it. If they differ, a caution
        banner names the files that changed and the command that rebuilds it:
-       <code>python -m PyInstaller --clean MiceHub.spec</code>. If <code>MiceHub.exe</code> is running,
+       <code>python -m PyInstaller --clean MICEHub.spec</code>. If <code>MiceHub.exe</code> is running,
        the build automatically closes it to avoid Windows file locks (or you can run
        <code>taskkill /F /IM MiceHub.exe</code>). On a PC that has only the
        program and no source &mdash; a venue laptop &mdash; there is nothing to compare, so

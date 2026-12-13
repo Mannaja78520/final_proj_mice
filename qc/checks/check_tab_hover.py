@@ -15,7 +15,7 @@ SLOW = False
 
 
 def run(t):
-    css = (Path(F.CODE) / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (Path(F.CODE) / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     t.ok("button:hover:not(:disabled){border-color:var(--acc);background:var(--acc-soft)}" in css,
          "the general button hover rule is still the reason this check exists")
     m = re.search(r"\.tab\.on:hover:not\(:disabled\)\{([^}]*)\}", css)

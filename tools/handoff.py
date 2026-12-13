@@ -111,7 +111,8 @@ def cmd_new(name, title):
     text = re.sub(r"^# .*$", "# " + title, text, count=1, flags=re.M)
     L = _lease()
     import handoff_fields
-    for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"), ("Updated", now()),
+    for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"),
+                       ("Waiting-for", ""), ("Updated", now()),
                        ("Branch", handoff_fields.current_branch(ROOT) or "main"), ("Last commit", "-"), ("Plan", "-")):
         text = L.set_field(text, key, value)
     TASKS.mkdir(parents=True, exist_ok=True)
@@ -190,7 +191,11 @@ def _truth(path, agent, now):
     """The task as it stands NOW anywhere (other branches and checkouts too), not only in this checkout."""
     L = _lease()
     local = path.read_text(encoding="utf-8")
-    return L.Task(path.stem, _live().truth(ROOT, path.stem, agent, now) or local)
+    try:
+        current = _live().truth(ROOT, path.stem, agent, now)
+    except RuntimeError as e:
+        sys.exit("UNSURE - %s" % e)
+    return L.Task(path.stem, current or local)
 
 
 def board_cmd(argv):
@@ -329,6 +334,25 @@ def yield_cmd(argv):
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     import argparse
+    from limitwatch.worktrees import dispatch_lock, main_worktree
+
+    ap = argparse.ArgumentParser(prog="handoff.py send")
+    ap.add_argument("name")
+    ap.add_argument("--tier", default=None)
+    ap.add_argument("--agent", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    if args.dry_run:
+        return _send(args, popen_fn, git_fn, quota_reader)
+
+    with dispatch_lock(main_worktree(ROOT) / "_out" / "ai_watch") as acquired:
+        if not acquired:
+            sys.exit("not sent: another dispatch is in progress")
+        _send(args, popen_fn, git_fn, quota_reader)
+
+
+def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
     L = _lease()
     live = _live()
@@ -337,13 +361,6 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.quota import QuotaReader
-
-    ap = argparse.ArgumentParser(prog="handoff.py send")
-    ap.add_argument("name")
-    ap.add_argument("--tier", default=None)
-    ap.add_argument("--agent", default="")
-    ap.add_argument("--dry-run", action="store_true")
-    a = ap.parse_args(argv)
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)
@@ -355,8 +372,11 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     state = live.load_watch_state(ROOT)
     finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state,
                              now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
+    entries = finder.discover_tasks(now)
+    if finder._unsure_reason:
+        sys.exit("refused: live task state unavailable: %s" % finder._unsure_reason)
     if finder.has_git:                       # the task file may live only on its own branch
-        for name, found, copy in finder.discover_tasks(now):
+        for name, found, copy in entries:
             if name == a.name and found.branch:
                 wt, wt_path, _ = finder._resolve_task_target(found, copy)
                 if wt_path:
@@ -375,6 +395,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
+    dispatcher._capacity_entries = entries
     tier = a.tier or dispatcher.task_tier(task)
     owner_id = registry.resolve(task.owner)
     if a.agent:
@@ -389,6 +410,8 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     for aid in candidates:
         q = qreader.read(aid, now) if qreader else None
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
+        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier):
+            why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
             break

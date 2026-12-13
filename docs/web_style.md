@@ -10,7 +10,7 @@ this file, then only the page you change. Do not open other pages to copy from.
 |---|---|---|
 | `themes.css` + `mice.css` | colours (one block per theme), then shape, type and components. Served together as `/mice.css`. | every page, the board's site too (compiled into flash) |
 | `mice.js` | theme picker, login (`MICELogin`), technical switch (`MICEAdv`), link state (`MICELink`) | every page, the board's site too |
-| `mice-ui.js` | the page parts as classes: `Mice.Api`, `Mice.Status`, `Mice.TopBar`, `Mice.Partner` | hub pages only (not in flash: mice_nong is near its OTA slot) |
+| `MICE-ui.js` | the page parts as classes: `Mice.Api`, `Mice.Status`, `Mice.TopBar`, `Mice.Partner` | hub pages only (not in flash: mice_nong is near its OTA slot) |
 
 A new colour is a token in `themes.css`. A component used on three or more
 pages goes in `mice.css`; a one-off stays in its page.
@@ -24,7 +24,7 @@ pages goes in `mice.css`; a one-off stays in its page.
 <title>Thing — MICE</title>
 <link rel="stylesheet" href="/mice.css">
 <script src="/mice.js"></script>
-<script src="/mice-ui.js"></script>
+<script src="/MICE-ui.js"></script>
 <body class="page">
 <header class="topbar">
   <h1>🧩 Thing</h1>
@@ -95,7 +95,7 @@ A new area is a new part file plus one line (template or `web_build.json`).
 ## The board's own site (A41-5)
 
 `firmware/src/web/WebUI.h` is served from the board's flash, and also whole by
-the hub at `/mod?dev=...`. mice-ui.js does not fit in flash, so its head is
+the hub at `/mod?dev=...`. MICE-ui.js does not fit in flash, so its head is
 the same markup written out: `<header class="topbar">`, then `#hubBack`
 (`class="topbar-home"`, "← Hub", hidden until showHubLink knows where the hub
 is), the name, `#hnow` (what it is doing, in words), its own button, the

@@ -4,7 +4,7 @@
 ships): Studio died on `RIG.extraClearanceMm ?? 0` (77 such spots), Home on
 `replaceChildren`, and a blank page said nothing. Now the built scripts are
 lowered at build time (tools/web_compat.py), the missing features are filled
-in (mice-ui.js), and a page that still cannot start says so in one sentence.
+in (MICE-ui.js), and a page that still cannot start says so in one sentence.
 
 Proof, on the real pages: every inline script and every shared script parses
 for an old browser (no `?.` / `??`); in a real Chromium with those features
@@ -27,7 +27,7 @@ PAGES = ["main_python/web/hub.html", "main_python/web/help.html", "main_python/w
          "apps/voice/index.legacy.html", "apps/camera/index.html", "apps/faces/index.html",
          "apps/gacha/index.html", "apps/tv/index.html", "apps/all-jao/index.html",
          "apps/photobooth/index.html", "nong/main_python_set_nong/web/index.html"]
-SCRIPTS = ["nong/main_python_set_nong/web/app.legacy.js", "shared/web/mice.js", "shared/web/mice-ui.js",
+SCRIPTS = ["nong/main_python_set_nong/web/app.legacy.js", "shared/web/MICE.js", "shared/web/MICE-ui.js",
            "shared/web/cast.js", "shared/web/resources.js", "apps/gacha/motion.js",
            "apps/gacha/presets.js", "apps/all-jao/link.js"]
 

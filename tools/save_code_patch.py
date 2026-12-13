@@ -27,7 +27,7 @@ SNAP = Snapshots(
     root=ROOT,
     patterns=["main_python/*.py", "main_python/web/*", "shared/web/*",
               "qc/*.py", "qc/checks/*.py", "qc/lib/*.py", "qc/data/*.json",
-              "tools/*.py", "promote.py", "MiceHub.spec"],
+              "tools/*.py", "promote.py", "MICEHub.spec"],
     patches=ROOT / "patches_code",
     index=ROOT / "PATCHES.md",
     what="project code",

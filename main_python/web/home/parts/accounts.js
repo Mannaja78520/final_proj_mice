@@ -69,7 +69,7 @@ async function userAction(path, name, body){
   if (body['new'] === '') return;
   const r = await MICE.Api.post(path, Object.assign({user: name}, body));
   uSay().from(r, 'saved');
-  // your own new password comes with a recovery code, shown once (mice-password.js)
+  // your own new password comes with a recovery code, shown once (MICE-password.js)
   if (r.ok && r.data && r.data.recoveryCode) {
     document.dispatchEvent(new CustomEvent('mice-recovery-code', {detail: {code: r.data.recoveryCode}}));
   }

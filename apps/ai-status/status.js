@@ -47,7 +47,7 @@ class AiWorkPage {
   }
 
   render() {
-    // mice-lang.js may load after the first list: the person's pick is already stored
+    // MICE-lang.js may load after the first list: the person's pick is already stored
     let selected = "th";
     try { selected = window.MICELang ? window.MICELang.current() : (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || "th"; } catch (e) { /* private mode */ }
     const ageFormat = new Intl.RelativeTimeFormat(selected === "off" ? "en" : selected);

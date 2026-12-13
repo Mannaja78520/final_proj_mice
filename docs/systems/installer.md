@@ -1,6 +1,6 @@
 # installer
 
-One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words.
+One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_MICE.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). Safe to re-run; plain Thai/English words.
 
 ## Rules and traps
 
@@ -26,8 +26,8 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `tools/deploy_vm/guest.py` - Talks to the Windows inside the test VM: copy a file in or out, start one phase of guest.ps1, wait for its ans  [Guest]
 - `tools/deploy_vm/session.py` - One deploy test from start to end: room on the PC, a copy of the clean Windows, the steps of the chosen level,  [Host, DeployTest]
 - `tools/deploy_vm/vbox.py` - VirtualBox for the deploy test: find the clean Windows, make a throw-away copy of it, delete the copy.  [Problem, VBox]
-- `tools/install_mice.py` - Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
-- `tools/installer/__init__.py` - The one-command installer (install.ps1 -> tools/install_mice.py). See docs/INSTALL.md.
+- `tools/install_MICE.py` - Install or repair MICE on this PC (what install.ps1 calls after it has a Python and the code).
+- `tools/installer/__init__.py` - The one-command installer (install.ps1 -> tools/install_MICE.py). See docs/INSTALL.md.
 - `tools/installer/addons.py` - Which optional add-ons (config/install_optional.json) get installed (user 2026-12-02: the step should ASK).  [AddonPicker]
 - `tools/installer/apoe.py` - Adapt the verified APOE checkout for a separate MICE installation.  [ApoeAdapter]
 - `tools/installer/context.py` - What every step shares: the folder, the options, the words, and the way it talks to the PC.  [Abort, Skip, Messenger, Options, Context]
@@ -50,7 +50,7 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 
 - [full-test](full-test.md)
 
-## Checks that test it (33)
+## Checks that test it (34)
 
 - `check_ai_jobs`
 - `check_ai_model_tiers`
@@ -66,6 +66,7 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `check_hub_lifecycle`
 - `check_installer`
 - `check_light_lane`
+- `check_local_ai_on_demand`
 - `check_ollama_igpu_choice`
 - `check_onefile`
 - `check_page_version`
@@ -86,4 +87,4 @@ One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap
 - `check_ui_states`
 - `check_uninstall`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_ai_model_tiers check_amp_kind check_cam_lab check_cam_uvc check_deploy_qc check_face_openvino check_faces_loopback check_full_test check_gemini_guard check_handoff_live check_hub_lifecycle check_installer check_light_lane check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_polite check_promote_pipeline check_rc_watchdog check_rebrand check_requirements_lock check_resource_policy check_stale_build check_stt_openvino check_systems check_themes check_tools_list check_ui_states check_uninstall`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_ai_model_tiers check_amp_kind check_cam_lab check_cam_uvc check_deploy_qc check_face_openvino check_faces_loopback check_full_test check_gemini_guard check_handoff_live check_hub_lifecycle check_installer check_light_lane check_local_ai_on_demand check_ollama_igpu_choice check_onefile check_page_version check_panel check_partner_launch check_pc_assistant_ensure check_polite check_promote_pipeline check_rc_watchdog check_rebrand check_requirements_lock check_resource_policy check_stale_build check_stt_openvino check_systems check_themes check_tools_list check_ui_states check_uninstall`

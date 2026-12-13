@@ -297,7 +297,7 @@ def run(t):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(F.CODE / rel, dest)
         sources = {"main_python/web/hub.html": "old hub",
-                   "shared/web/mice.css": "old style",
+                   "shared/web/MICE.css": "old style",
                    "nong/main_python_set_nong/web/index.html": "old studio",
                    "firmware/src/web/WebUI.h": "old module"}
         for rel, text in sources.items():
@@ -351,8 +351,8 @@ def run(t):
             folders = sorted((box / history).iterdir())
             t.eq((folders[-1] / saved).read_text(encoding="utf-8"), "draft " + source,
                  "%s latest snapshot contains STAGING bytes" % history)
-            shared = "shared/web/mice.css" if history == "patches_code" else "shared/mice.css"
-            t.eq((folders[-1] / shared).read_text(encoding="utf-8"), "draft shared/web/mice.css",
+            shared = "shared/web/MICE.css" if history == "patches_code" else "shared/MICE.css"
+            t.eq((folders[-1] / shared).read_text(encoding="utf-8"), "draft shared/web/MICE.css",
                  "%s also preserves the draft shared stylesheet" % history)
             index = (box / history).parent / "PATCHES.md"
             staged_index = stage / index.relative_to(box)

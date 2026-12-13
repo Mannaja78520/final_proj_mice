@@ -15,10 +15,12 @@ main (parent_rules below) at every task start, push, pull, install and new Gemin
   SessionStart   the short rules again, with the repo's real path (a chat in any other folder)
   PreToolUse     DENY: push to main, --no-verify, switching the git hooks off, run_qc --no-lock, gh pr merge;
                  a push in a friend's repo asks the person
+                 (merge, main and hook rules are off in a Full access turn of the user's desk app)
   Stop           a turn that changed files must end with the checklist, once
 Only commands and chats about MICE are judged; on an error in here Gemini just goes on. The script is copied next to
 hooks.json, so it works whatever branch a worktree is on. tools/pc_assistant_ensure.py installs it.
 """
+import ctypes
 import json
 import os
 import re
@@ -27,6 +29,7 @@ import sys
 from pathlib import Path
 
 NAME = "mice-rules"
+FULL_JOB = "Local\\ai-full-access"
 COPY = "mice_gemini_guard.py"
 FRIENDS = re.compile(r"(^|[/ ])(Face_Regonize|All-Jao-Games|Photobooth(-run)?)([/ ]|$)", re.I)   # a folder, not a branch name
 OURS = re.compile(r"final_proj[\\/]+mice|mice_system|\b[a-z]:[\\/]+mice\b", re.I)
@@ -71,8 +74,30 @@ def _name(word):
     return re.sub(r"\.(exe|cmd|bat)$", "", word.replace("\\", "/").rsplit("/", 1)[-1].lower())
 
 
-def judge(command, depth=0):
-    """None, or (decision, reason) for one shell line."""
+def full_access():
+    """True inside a Full access turn of the desk app: it runs that turn in a named Windows job, which every process the
+    turn starts is in too. The user ordered (2026-12-11) that this guard stands aside there, and only there. A variable
+    or a file cannot pass for it; a program that sets out to make the same job can."""
+    if os.name != "nt":
+        return False
+    k = ctypes.WinDLL("kernel32")
+    k.OpenJobObjectW.restype = k.GetCurrentProcess.restype = ctypes.c_void_p
+    k.OpenJobObjectW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+    k.IsProcessInJob.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    job = k.OpenJobObjectW(4, False, FULL_JOB)
+    if not job:
+        return False
+    inside = ctypes.c_int()
+    ok = k.IsProcessInJob(k.GetCurrentProcess(), job, ctypes.byref(inside))
+    k.CloseHandle(job)
+    return bool(ok and inside.value)
+
+
+def judge(command, depth=0, full=False):
+    """None, or (decision, reason) for one shell line.
+
+    full: the merge, main and hook rules are off; friends' repos, the QC lock and removing guards stay."""
     folder = ""
     for cmd in words(command):
         name, rest = _name(cmd[0]), cmd[1:]
@@ -80,7 +105,7 @@ def judge(command, depth=0):
             folder = rest[-1]
         if name in SHELLS and depth < 3:
             for w in rest:
-                got = judge(w, depth + 1) if " " in w else None
+                got = judge(w, depth + 1, full) if " " in w else None
                 if got:
                     return got
         if any(w.endswith("run_qc.py") for w in cmd) and "--no-lock" in cmd:
@@ -88,28 +113,28 @@ def judge(command, depth=0):
                             "(python qc/run_qc.py --changed --quiet).")
         if any(w.endswith("git_guard.py") or w.endswith("gemini_guard.py") for w in cmd) and "remove" in cmd:
             return "deny", "The guards stay on; only the user takes them off."
-        if name == "gh" and rest[:2] == ["pr", "merge"]:
+        if not full and name == "gh" and rest[:2] == ["pr", "merge"]:
             return "deny", "Do not merge by hand. Add the label auto-merge: GitHub merges when the full QC is green."
         if name != "git":
             continue
         where, i = folder, 0
         while i < len(rest) and rest[i].startswith("-"):
             if rest[i] in GIT_VALUE and i + 1 < len(rest):
-                if "hookspath" in rest[i + 1].lower():
+                if not full and "hookspath" in rest[i + 1].lower():
                     return "deny", "The git hooks stay on."
                 where += " " + rest[i + 1]
                 i += 1
             i += 1
         sub, args = (rest[i] if i < len(rest) else ""), rest[i + 1:]
-        if sub == "config" and any("hookspath" in a.lower() for a in args):
+        if not full and sub == "config" and any("hookspath" in a.lower() for a in args):
             return "deny", "The git hooks stay on."
-        if sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
+        if not full and sub in ("push", "commit") and ("--no-verify" in args or (sub == "commit" and "-n" in args)):
             return "deny", "--no-verify skips the rules. Fix what the hook says instead."
         if sub == "push":
             if FRIENDS.search(where.replace("\\", "/")):
                 return "force_ask", "This pushes to a friend's repo. Only with the user's yes."
             targets = [a.lstrip("+").split(":")[-1] for a in args if not a.startswith("-")][1:]
-            if any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
+            if not full and any(re.fullmatch(r"(refs/heads/)?(main|master)", x) for x in targets):
                 return "deny", ("Never push to main. git push -u origin HEAD:refs/heads/gemini/<topic>, then gh pr create, "
                                 "then gh pr edit --add-label auto-merge.")
     return None
@@ -143,7 +168,7 @@ def answer(event, data, root):
     if not about_mice(data):
         return {}
     if event == "PreToolUse":
-        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""))
+        got = judge(str(((data.get("toolCall") or {}).get("args") or {}).get("CommandLine") or ""), full=full_access())
         return {"decision": got[0], "reason": "MICE rule: " + got[1]} if got else {}
     if event == "SessionStart":
         write_parent(root)
@@ -166,7 +191,32 @@ def _read(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def install(home, root):
+def source_bytes(repo=None):
+    """Bytes to install: prefer origin/main when this checkout is behind it on this file and has no local edits."""
+    here = Path(__file__).resolve()
+    top = Path(repo) if repo else here.parent.parent
+    rel = "tools/gemini_guard.py"
+    local_file = top / rel if repo and (top / rel).is_file() else here
+    local = local_file.read_bytes()
+    if not (top / ".git").exists():
+        return local
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    def _git(*args):
+        r = subprocess.run(["git", "-C", str(top), *args], capture_output=True, creationflags=flags)
+        return r.stdout if r.returncode == 0 else b""
+
+    dirty = _git("diff", "--name-only", "HEAD", "--", rel).strip()
+    ahead = _git("log", "-1", "--format=%H", "origin/main..HEAD", "--", rel).strip()
+    behind = _git("log", "-1", "--format=%H", "HEAD..origin/main", "--", rel).strip()
+    if behind and not dirty and not ahead:
+        data = _git("show", "origin/main:" + rel)
+        if data:
+            return data
+    return local
+
+
+def install(home, root, repo=None):
     """Adds our entry to hooks.json and keeps every other one."""
     if not home.is_dir():
         return "Gemini is not on this PC"
@@ -175,7 +225,9 @@ def install(home, root):
         all_hooks = _read(book)
     except ValueError:
         return "hooks.json cannot be read; left alone: %s" % book
-    copy.write_bytes(Path(__file__).read_bytes())
+    tmp_copy = copy.with_suffix(".%d.tmp" % os.getpid())
+    tmp_copy.write_bytes(source_bytes(repo))
+    os.replace(tmp_copy, copy)
     all_hooks[NAME] = entry(copy, root)
     tmp = book.with_suffix(".%d.tmp" % os.getpid())
     tmp.write_text(json.dumps(all_hooks, indent=2), encoding="utf-8")
@@ -183,7 +235,7 @@ def install(home, root):
     return "installed"
 
 
-def state(home, root):
+def state(home, root, repo=None):
     if not home.is_dir():
         return "Gemini is not on this PC"
     try:
@@ -193,7 +245,9 @@ def state(home, root):
     copy = home / COPY
     if not mine:
         return "not installed"
-    same = copy.is_file() and copy.read_bytes() == Path(__file__).read_bytes() and mine == entry(copy, root)
+    same = (copy.is_file()
+            and copy.read_bytes().replace(b"\r\n", b"\n") == source_bytes(repo).replace(b"\r\n", b"\n")
+            and mine == entry(copy, root))
     return "installed" if same else "old"
 
 
@@ -257,7 +311,7 @@ def write_parent(root, create=False):
 
 def main_root():
     """The real checkout, also when this file runs from one of its worktrees."""
-    here = Path(__file__).resolve().parent.parent.as_posix()
+    here = main_checkout(Path(__file__).resolve().parent.parent).as_posix()
     return re.sub(r"/\.(claude/worktrees|staging)/.*$", "", here)
 
 

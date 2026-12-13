@@ -197,7 +197,7 @@ def run(t):
          "putting the file back needs no restart - it is read per request")
 
     # ---- one list, not two --------------------------------------------
-    js = (F.CODE / "shared/web/mice.js").read_text(encoding="utf-8")
+    js = (F.CODE / "shared/web/MICE.js").read_text(encoding="utf-8")
     t.contains(js, "window.MICEGate", "the gate is in the shared script")
     t.contains(js, '"/api/access"',
                "and it asks the hub for the list rather than carrying a copy")
@@ -213,7 +213,7 @@ def run(t):
                "and when the hub cannot be reached the page gates nothing")
 
     # ---- the box is a real component, in the shared stylesheet ---------
-    css = (F.CODE / "shared/web/mice.css").read_text(encoding="utf-8")
+    css = (F.CODE / "shared/web/MICE.css").read_text(encoding="utf-8")
     t.contains(css, ".mg-gate", "the sign-in box is one shared component")
     block = css[css.find(".mg-gate"):]
     block = block[:block.find("\n\n") if "\n\n" in block else len(block)]

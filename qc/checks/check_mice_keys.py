@@ -74,7 +74,7 @@ def run(t):
     if not node:
         t.ok(True, "node is not installed; the key move is not run here")
         return
-    r = subprocess.run([node, "-e", MIGRATE_JS, str(root / "shared/web/mice.js")],
+    r = subprocess.run([node, "-e", MIGRATE_JS, str(root / "shared/web/MICE.js")],
                        capture_output=True, text=True, encoding="utf-8", timeout=30)
     try:
         got = json.loads(r.stdout.strip().splitlines()[-1])

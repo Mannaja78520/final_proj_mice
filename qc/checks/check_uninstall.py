@@ -88,7 +88,7 @@ class Lab:
         ours = root / "mice_system"
         (ours / "tools").mkdir(parents=True)
         (ours / "config").mkdir()
-        (ours / "tools" / "install_mice.py").write_text("x")
+        (ours / "tools" / "install_MICE.py").write_text("x")
         (ours / "config" / "install.json").write_text('{ "ourFolder": "mice_system", "friendApps": [{"folder": "Friend_App"}], "ollama": {"folder": ".local/ollama"} }')
         (ours / "show.json").write_text("factory")
         git = ["git", "-c", "user.name=qc", "-c", "user.email=qc@example.invalid", "-c", "commit.gpgsign=false", "-C", str(ours)]
@@ -200,7 +200,7 @@ def windows_runs(t, box):
         saved = {p.relative_to(next(lab.docs.iterdir())).as_posix(): p.read_text() for p in lab.docs.rglob("*") if p.is_file()} if any(lab.docs.iterdir()) else {}
         t.ok(saved.get("mice_system/show.json") == "my own show" and "mice_system/โชว์.json" in saved and saved.get("Friend_App/storage/face.db") == "faces"
              and "mice_system/.local/local_ai.json" in saved, "the person's own work is copied to Documents first (changed files, new files, a friend app's data)", repr(sorted(saved)))
-        t.ok(not any("venv" in k or "node_modules" in k or "install_mice.py" in k or "photo" in k or "install_hardware" in k for k in saved),
+        t.ok(not any("venv" in k or "node_modules" in k or "install_MICE.py" in k or "photo" in k or "install_hardware" in k for k in saved),
              "the copy leaves out what can be downloaded again", repr(sorted(saved)))
         rep, out = lab.uninstall(root)
         t.ok(rep["result"] == "none", "running it again says there is nothing to remove", repr(rep) + out)
@@ -236,7 +236,7 @@ def windows_runs(t, box):
         lab.procs.append(holder)
         holder.stdout.readline()
         rep, out = lab.uninstall(lock)
-        t.ok(rep["result"] == "nobackup" and (ours / "tools" / "install_mice.py").exists(), "a file of the person that cannot be copied stops the removal before anything is deleted",
+        t.ok(rep["result"] == "nobackup" and (ours / "tools" / "install_MICE.py").exists(), "a file of the person that cannot be copied stops the removal before anything is deleted",
              repr(rep) + out)
         holder.kill()
         holder.wait()

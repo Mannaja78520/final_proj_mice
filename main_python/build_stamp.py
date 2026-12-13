@@ -148,7 +148,7 @@ def source_root(start=None):
     """
     here = Path(start or sys.executable).resolve().parent
     for d in (here, *list(here.parents)[:3]):
-        if (d / "MiceHub.spec").is_file() and (d / "main_python" / "main.py").is_file():
+        if ((d / "MICEHub.spec").is_file() or (d / "MiceHub.spec").is_file()) and (d / "main_python" / "main.py").is_file():
             return d
     return None
 
@@ -194,7 +194,7 @@ def state(ttl=30.0, now=None):
 # The one way to rebuild. Written here so the banner, the diagnostics bundle
 # and CLAUDE.md cannot each carry a different command - a bare --onefile line
 # built a hub with no web pages and overwrote the spec while doing it.
-REBUILD = "python -m PyInstaller --clean MiceHub.spec"
+REBUILD = "python -m PyInstaller --clean MICEHub.spec"
 
 
 def why(st):

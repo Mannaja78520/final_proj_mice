@@ -25,7 +25,7 @@ function setAuthed(v){
   if (window.MICEGate) MICEGate.apply(authed);
 }
 
-// Calls to the hub go through MICE.Api (shared/web/mice-ui.js): it never
+// Calls to the hub go through MICE.Api (shared/web/MICE-ui.js): it never
 // throws, so there is no empty catch, and its `says` is already in words.
 async function refreshAuth(){
   const a = await MICE.Api.get('/api/whoami');
@@ -67,7 +67,7 @@ async function doLogin(ev){
   if (a.ok){
     $('loginPass').value = '';
     setAuthed(true);
-    // lets mice-password.js offer "choose your own password" on the shipped one
+    // lets MICE-password.js offer "choose your own password" on the shipped one
     document.dispatchEvent(new CustomEvent('mice-login', {detail: {user: who}}));
     scan(true);                       // the page can do more now — show it
     pairPaint();                      // ...including pairing this PC

@@ -121,7 +121,7 @@ try {
                 $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Select-Object -Skip ([int]$start))
                 $a.took = @($tail | Where-Object { $_ -match '\((\w+) took (\d+) s\)' } | ForEach-Object { $null = $_ -match '\((\w+) took (\d+) s\)'; "$($Matches[1]) $($Matches[2])" })
                 $a.warnings = @($tail | Where-Object { $_ -match '^\d\d:\d\d:\d\d   ! ' } | ForEach-Object { $_.Substring(9).Trim() })
-            } else { Bad 'the installer never started its own log (stopped before tools\install_mice.py)' }
+            } else { Bad 'the installer never started its own log (stopped before tools\install_MICE.py)' }
         }
         'check' {
             # what a person sees after the install: the hub answers, named shortcuts are present, it starts by itself, the voice packages load

@@ -1,6 +1,6 @@
 """requirements.lock: the exact package versions we tested, so every PC gets the same ones.
 
-    python tools/install_mice.py ... installs the pins below (PythonEnv step)
+    python tools/install_MICE.py ... installs the pins below (PythonEnv step)
     python tools/installer/lockfile.py freeze [--python <venv python>]   write requirements.lock from a PC that works
     python tools/installer/lockfile.py check  [--python <venv python>]   does THIS PC match the lock? (exit 1 if not)
     python tools/installer/lockfile.py verify                            static: every requirement is pinned (QC)
