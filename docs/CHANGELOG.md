@@ -20,6 +20,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Queued work could fill fixed concurrency caps even when provider quota was low.
   - *Method:* Limit managed dispatch using configurable task weights and fresh provider quota. Use conservative capacity for stale or missing quota. Serialize local automatic and manual dispatch so they cannot reserve the same capacity.
   - *By:* 2026-12-13 09:16 codex - Adjust AI dispatch concurrency to available quota
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 
 **Fixed**
 
