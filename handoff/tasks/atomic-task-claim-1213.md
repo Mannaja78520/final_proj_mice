@@ -23,7 +23,9 @@ Baseline: 4e1a9a72. No code edits yet.
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/atomic-task-claim-1213.md` | Task and findings | added | pending | this checkpoint |
-| `docs/experiments/experiment-records.md` | Git local race baseline | modified | pending | uncommitted |
+| `docs/experiments/experiment-records.md` | Git local race baseline | modified | changed QC 72/0 before raw link | uncommitted |
+| `docs/experiments/2026-12-13_atomic_claim/race-output.txt` | Raw race output | added | pending | uncommitted |
+| `docs/systems/rl-compare.md` | Generated system inventory | modified | pending | uncommitted |
 | `docs/changelog/entries/2026-12-13-atomic-claim-race-baseline.md` | Race baseline changelog | added | pending | uncommitted |
 | `docs/CHANGELOG.md` | Generated changelog | modified | pending | uncommitted |
 
