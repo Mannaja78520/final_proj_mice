@@ -5,19 +5,19 @@ Owner: codex
 Queue-reason: Changed QC failed twice on changelog detection; investigate entry tracking
 Queue: auto
 Conversation: auto-202612130712
-Lease-until: 2026-12-13 15:11 +0700
+Lease-until: 2026-12-13 15:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:26 +0700
+Updated: 2026-12-13 14:30 +0700
 Branch: codex/task-decisions-1213
-Last commit: 041d6302
+Last commit: 4a2cc7df
 Plan: -
 
 ## Goal
 Preserve each task's agreed requirements, decisions, sources and unresolved questions; prevent repeated questions.
 
 ## Doing now
-Commit the sourced Inkling decision summary and QC evidence; preserve the unrelated worktree edits.
+Reconcile `origin/main` at `ede9b955` to clear PR 484's conflict; preserve local shared plan edits.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -33,7 +33,7 @@ Baseline: 901e8cf3
 | `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/ai_rules/start_here.md` | Decision handoff rule | modified | QC failed | 543d5487 |
 | `docs/changelog/entries/2026-12-13-task-decisions.md` | Changelog entry | added | QC failed | 543d5487 |
-| `docs/experiments/experiment-records.md` | Record scoped changelog QC | modified | 12 passed, 0 failed (4.2s) | uncommitted |
+| `docs/experiments/experiment-records.md` | Record scoped changelog QC | modified | 12 passed, 0 failed (4.2s) | 4a2cc7df |
 | `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `handoff/TEMPLATE.md` | Decision record | modified | QC failed | 543d5487 |
 
@@ -53,7 +53,7 @@ Baseline: 901e8cf3
 - Recovered the user's model-cleanup decision from Gemini Work conversation “Why Not Grill Food” (2026-12-12); Inkling remains paused pending user grilling, per the task and conversation.
 
 ## Next
-1. Record QC evidence, review the existing PR, push this checkpoint, and ready/label the PR if its current state permits.
+1. Merge the fetched main head, regenerate the changelog, resolve only overlapping records, then run scoped QC and update PR 484.
 2. Resume Inkling only after its blocked-for-user grilling is resolved.
 
 ## Blocked
