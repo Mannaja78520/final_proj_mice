@@ -12,32 +12,30 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Make every referenced skill accessible in a cloud GitHub checkout, with a loading guide and valid redistribution terms.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Inventory profile skills, verify source licenses, then make safe skills available and document loading; retain restrictions for unverified sources.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 3e84ba14
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `handoff/tasks/portable-skills-1213.md` | Track inventory and progress | modified | changed QC pending | uncommitted |
 
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- config/skills_packs.json profiles name 20 skills: 9 exist in .agents/skills and 11 do not.
+- Verified GitHub licenses: emilkowalski/skills MIT, vercel-labs/agent-browser Apache-2.0, pbakaus/impeccable Apache-2.0, google-deepmind/robotics-antigravity-plugin Apache-2.0, mvanhorn/last30days-skill MIT. Local files lack per-folder licenses; verify provenance before copying.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Branch created and task claimed; changed QC passed 72/0 before claim.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Verify upstream source/version and licenses, then stage redistributable content and portable loading guidance.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- No confirmed sources yet for some local skill variants; do not redistribute them without license evidence.
