@@ -1129,6 +1129,15 @@
   "เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้ากิจกรรม หรือกด": "で来場者が来場者向けページで見るアプリを選びます。または",
   "แสดงทุกแอปบนหน้ากิจกรรม": "すべてのアプリを来場者向けページに出す",
   "แสดงใน Hub · หน้ากิจกรรม": "ハブに表示中・来場者向けページ",
-  "แสดง {} บนหน้ากิจกรรม": "{}を来場者向けページに出す"
+  "แสดง {} บนหน้ากิจกรรม": "{}を来場者向けページに出す",
+  "🌐 Language": "🌐 言語",
+  "A picked language is shared by every app on this PC. A locked app always shows its own language and ignores the shared pick.": "選んだ言語はこのPCのすべてのアプリで共有されます。ロックされたアプリは常に自分の言語で表示され、共有の選択には従いません。",
+  "Starting language": "開始時の言語",
+  "Save language": "言語を保存",
+  "Follows the hub": "Hub に従う",
+  "This app's language is set in Hub Settings": "このアプリの言語は Hub の設定で決められています",
+  "Saved. Pages opened from now on use it.": "保存しました。これから開くページで使われます。",
+  "Could not read the language settings: {}": "言語設定を読み込めません: {}",
+  "Not saved: {}": "保存されていません: {}"
  }
 }

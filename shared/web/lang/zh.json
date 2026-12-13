@@ -1129,6 +1129,15 @@
   "เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้ากิจกรรม หรือกด": "选择来宾在活动页面上看到的应用，或按",
   "แสดงทุกแอปบนหน้ากิจกรรม": "在活动页面上显示所有应用",
   "แสดงใน Hub · หน้ากิจกรรม": "在 Hub 中显示 · 活动页面",
-  "แสดง {} บนหน้ากิจกรรม": "在来宾活动页面上显示 {}"
+  "แสดง {} บนหน้ากิจกรรม": "在来宾活动页面上显示 {}",
+  "🌐 Language": "🌐 语言",
+  "A picked language is shared by every app on this PC. A locked app always shows its own language and ignores the shared pick.": "此电脑上的所有应用共用所选语言。已锁定的应用始终显示其自身语言，不跟随共用的选择。",
+  "Starting language": "起始语言",
+  "Save language": "保存语言",
+  "Follows the hub": "跟随 Hub",
+  "This app's language is set in Hub Settings": "此应用的语言在 Hub 设置中设定",
+  "Saved. Pages opened from now on use it.": "已保存。之后打开的页面将使用此设置。",
+  "Could not read the language settings: {}": "无法读取语言设置：{}",
+  "Not saved: {}": "未保存：{}"
  }
 }
