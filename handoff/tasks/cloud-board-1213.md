@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Stopped under the repeated-error rule; record the blocker and yield. Keep PR #485 draft.
+Trace the existing background-thread failure and identify its fake Process; do not rerun unchanged QC. Keep PR #485 draft.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -37,7 +37,7 @@ Baseline: 7390b168
 | `qc/checks/check_handoff_live.py` | Cross-repo, CI and missing-data cases | modified | changed QC 286/0 | e4254b5b |
 | `tools/handoff_live.py` | Exact PR lookup and fail-closed display | modified | changed QC 286/0 | e4254b5b |
 
-## Decisions
+## Requirements and decisions
 - User 2026-12-13: resume this task without restarting; push checkpoints and consult the advisor once if stuck.
 - User 2026-12-13: the user will send MICE PRs 479, 463, 443 and Photobooth PRs 1 and 2 to Claude; do not duplicate dispatch.
 - GitHub PR state does not prove the Cloud session started; never infer execution from PR alone.
