@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Inventory edits read-only and document a preservation plan.
   - *Numbers:* See docs/experiments/experiment-records.md.
   - *By:* 2026-12-13 09:08 codex - Inventory root checkout edits before reconciliation
+- Make motion skills available in cloud checkouts — `tooling`
+  - *Problem:* Cloud checkouts could not read motion skills installed only on a PC.
+  - *Method:* Bundle upstream MIT motion skills and their license with a checkout loading guide.
+  - *Numbers:* 22 upstream skill entry points are available in the checkout.
+  - *By:* 2026-12-13 09:36 codex - Make motion skills available in cloud checkouts
 
 ## 2026-12-12
 
