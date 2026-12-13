@@ -114,9 +114,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.seq-pill:hover {
+.seq-pill:focus-visible, .mode-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.seq-pill:hover:not(:disabled) {
   border-color: var(--acc);
   background: var(--acc-soft);
   color: var(--acc);
@@ -169,14 +170,14 @@
   font-weight: 600;
   border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
   padding: 6px 14px;
 }
 .mode-btn.active {
   background: var(--card);
   color: var(--txt);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .mode-btn:hover:not(.active) {
   color: var(--txt);
@@ -263,7 +264,7 @@ body.mode-tech .tv-grid {
 
     <div class="now-playing-box">
       <div class="mini" style="color:var(--mut); margin-bottom:2px;">NOW PLAYING</div>
-      <div class="now-playing-title" id="nowSeq">Connecting…</div>
+      <div class="now-playing-title" id="nowSeq" role="status" aria-live="polite">Connecting…</div>
       <div class="progress-bar-bg">
         <div class="progress-bar-fill" id="playProgress"></div>
       </div>

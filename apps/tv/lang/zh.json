@@ -27,6 +27,20 @@
   "NO ROBOT": "没有机器人",
   "Waiting for Nong": "正在等待 Nong",
   "Choose a robot first": "请先选择机器人",
-  "Connecting…": "正在连接…"
+  "Connecting…": "正在连接…",
+  "Loading sequences…": "正在加载表演序列…",
+  "Refreshing…": "正在刷新…",
+  "Updated {}": "已更新 {}",
+  "Could not reach the hub. Try again in a moment.": "无法连接 Hub，请稍后再试。",
+  "No sequences found": "还没有表演序列",
+  "ENTERING": "进入动作中",
+  "PLAYING": "播放中",
+  "ERROR": "出错",
+  "Active Move": "当前动作",
+  "Module list unavailable": "无法读取机器人列表",
+  "Robot did not answer": "机器人没有响应",
+  "Selected module is not Nong": "所选设备不是 Nong",
+  "Choose a sequence first": "请先选择表演序列",
+  "Saved HOME requested": "已发送回到初始姿势"
  }
 }

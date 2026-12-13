@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- TV remote: status words now follow your language, calmer hover and keyboard focus — `tv`
+  - *Problem:* 14 TV status texts (loading, refresh, PLAYING/ENTERING/ERROR, robot errors) stayed English in th/zh/ja, and the show name area changed without being translated.
+  - *Method:* added th/zh/ja entries in apps/tv/lang, made the now-playing line a live status so the shared "Starting {}…" pattern applies, and limited hover transitions to colours with a visible keyboard focus ring.
+  - *By:* 2026-12-13 20:54 claude - TV remote: status words now follow your language, calmer hover and keyboard focus
 - Preserve task decisions and their sources — `agents`
   - *Problem:* Task handoffs could omit decisions already made in prior conversations.
   - *Method:* Record requirements, decisions and their sources in each task before asking again.
