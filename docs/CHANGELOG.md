@@ -13,6 +13,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* See docs/experiments/experiment-records.md.
   - *By:* 2026-12-13 09:08 codex - Inventory root checkout edits before reconciliation
 
+**Fixed**
+
+- Wait for proof before quota handoff — `tooling`
+  - *Problem:* Quota exhaustion could trigger a task takeover while its previous worker still runs.
+  - *Method:* Wait for a verifiable stop before reassigning an owned task.
+  - *Numbers:* See the watcher regression checks and experiment records.
+  - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+
 ## 2026-12-12
 
 **New**

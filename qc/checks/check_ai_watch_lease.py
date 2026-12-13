@@ -201,6 +201,21 @@ def _check_reassign_and_return(t, reg, ResetClock):
         disp = LeaseDispatcher(reg, pinger, tmp, state, now=clk, popen_fn=disp_popen, git_fn=git,
                                session_alive_fn=lambda cid: False, event_fn=events.append)
 
+        # A limit, an expired lease, or an unknown process is not proof of exit.
+        pinger.tick()
+        held = L.Task("demo", task_path.read_text(encoding="utf-8"))
+        t.ok(disp.tick() == [] and not dispatched,
+             "quota limit does not take over an owned task", repr(events[-2:]))
+        t.ok(not disp.owner_stopped(held, "claude", {}, clk() + dt.timedelta(hours=2)),
+             "expired lease and quota state do not prove worker termination", "")
+        ok, why = disp._claim_and_push(task_path, "codex:ai-watch", "test", clk(), force_release_limited=True)
+        t.ok(not ok and "unverified" in why and not dispatched,
+             "forced quota claim also fails closed without stop proof", why)
+
+        # Exercise the existing claim/push/return paths under a simulated future
+        # trusted stop-proof provider; production currently has no such provider.
+        disp.owner_stopped = lambda *args: True
+
         # 1. Refused push must roll back task file and NOT dispatch
         pinger.tick()
         actions = disp.tick()
@@ -524,11 +539,11 @@ def _check_safe_start(t, reg, ResetClock):
              "stale worktree checkout does not resurrect task deleted on main",
              repr(w.state.get("seen_tasks")))
 
-        # Second tick: only real-lapsed is reassigned; git-merged, pr-merged, deleted-on-main, held-task stay untouched
+        # Second tick: an expired lease is not proof its worker has stopped.
         w.tick()
         reassigned = [e for e in events if e.startswith("REASSIGN ")]
-        t.ok(len(reassigned) == 1 and "REASSIGN real-lapsed:" in reassigned[0],
-             "second tick reassigns only real-lapsed; merged and newly-held tasks stay untouched",
+        t.ok(not reassigned and not launched,
+             "second tick does not reassign expired owned tasks without stop proof",
              repr(reassigned))
     finally:
         try:

@@ -252,6 +252,8 @@ class LeaseDispatcher:
     def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
+            return False, "owner termination is unverified"
         done = self.is_done(task) if task.status == "done" else None
         if done:
             return False, "already done on origin"
@@ -338,16 +340,18 @@ class LeaseDispatcher:
         return bool(job) and bool(job.get("waiting") or self.completion.procs.alive(job, self._procs.get(name)))
 
     def owner_stopped(self, task, owner, quotas, now):
-        """Proof the owner cannot be writing: its limit was seen, or a fresh quota read is empty."""
-        held, self._quotas = self._quotas, quotas
-        try:
-            return self._can_reassign_live(task, owner, now) or self._out_of_quota(task, owner, now)
-        finally:
-            self._quotas = held
+        """No current source proves a task's former worker and its children have stopped.
+
+        A quota or lease expiry is not process-liveness evidence. Until a trusted
+        source is available, require an explicit owner release before takeover.
+        """
+        return False
 
     def _try_reassign(self, task, copy, owner_agent, now):
         if self._busy(task.name):
             return False             # the completion tracker owns this job
+        if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
+            return False
         empty = self._out_of_quota(task, owner_agent, now)
         if self.pinger.is_available(owner_agent, now) and not empty:
             return False

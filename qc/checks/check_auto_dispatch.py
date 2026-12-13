@@ -62,7 +62,8 @@ def run(t):
         root = Path(tmp)
         tasks = root / "handoff" / "tasks"
         tasks.mkdir(parents=True)
-        (tasks / "a-hard.md").write_text(_task(owner="codex:old", lease="2026-12-02 18:00 +0700", tier="hard"), encoding="utf-8")
+        (tasks / "a-expired.md").write_text(_task(owner="codex:old", lease="2026-12-02 18:00 +0700", tier="hard"), encoding="utf-8")
+        (tasks / "a-hard.md").write_text(_task(tier="hard"), encoding="utf-8")
         (tasks / "b-simple.md").write_text(_task(tier="simple"), encoding="utf-8")
         (tasks / "c-done.md").write_text(_task(owner="codex:1", status="done", last="dddd1111"), encoding="utf-8")
         (tasks / "d-live.md").write_text(_task(owner="gemini:2", lease="2026-12-02 23:00 +0700"), encoding="utf-8")
@@ -92,6 +93,8 @@ def run(t):
 
         later = reset + dt.timedelta(minutes=1)          # Codex's limit resets; nobody types anything
         got = disp.auto_dispatch(later)
+        t.ok("Owner: codex:old" in (tasks / "a-expired.md").read_text(encoding="utf-8"),
+             "expired owned task waits when worker termination is unverified", repr(got))
         t.ok(got == [("auto_dispatch", "a-hard", "codex", "hard")], "reset: Codex takes the next task by itself", repr(got))
         t.ok(launched and "codex_dispatch.py" in " ".join(launched[-1]) and launched[-1][launched[-1].index("--tier") + 1] == "hard",
              "the task's Tier: hard reaches codex_dispatch --tier", repr(launched[-1:]))
