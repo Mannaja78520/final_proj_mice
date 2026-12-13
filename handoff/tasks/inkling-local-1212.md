@@ -1,13 +1,13 @@
 # Evaluate Inkling local agents and model storage
 
-Owner: codex
+Owner:
 Queue-reason:
 Queue:
 Conversation: codex dispatch
-Lease-until: 2026-12-13 20:17 +0700
-Status: doing
+Lease-until:
+Status: done
 Waiting-for:
-Updated: 2026-12-13 19:32 +0700
+Updated: 2026-12-13 19:35 +0700
 Branch: codex/inkling-local-1212
 Last commit: a009b5dd
 Plan: -
