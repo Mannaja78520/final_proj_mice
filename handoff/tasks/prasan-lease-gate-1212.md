@@ -2,12 +2,12 @@
 
 Owner: codex
 Conversation: 01a26ad1
-Lease-until: 2026-12-12 23:51 +0700
+Lease-until: 2026-12-13 09:44 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-12 23:06 +0700
+Updated: 2026-12-13 08:59 +0700
 Branch: codex/prasan-lease-gate-1212
-Last commit: -
+Last commit: 1fb2900b
 Plan: -
 
 ## Goal
@@ -17,13 +17,13 @@ Prevent duplicate or stale Prasan dispatch; use the shared live board and lease 
 Investigate a safe shared-board dispatch contract. Implement and test fail-closed checks in isolated Prasan checkout.
 
 ## File status
-Baseline: MICE edf377cf, Prasan 5f28c59.
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: edf377cf
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/prasan-lease-gate-1212.md` | Task and user decisions | added | not run | uncommitted |
-| `prasan:core/orchestrator.py` | Enforce live task lease at worker dispatch | pending | not run | uncommitted |
-| `prasan:tests/test_app.py` | Verify stale and concurrent cases | pending | not run | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 
 ## Facts found
 - User decisions: pause new dispatch if board unreadable; only lease holder dispatches; do not duplicate if old process alive; create and lease task for new work; ordinary questions remain available.
