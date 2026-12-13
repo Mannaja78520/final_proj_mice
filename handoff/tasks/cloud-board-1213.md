@@ -17,7 +17,7 @@ Plan: -
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Diagnostic trace complete; retain draft PR and yield pending an isolated fix and verification.
+Resume after yield: inspect the fake process and thread cleanup contract without rerunning unchanged QC; identify a safe isolated fix.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
