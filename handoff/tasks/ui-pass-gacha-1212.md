@@ -8,9 +8,9 @@ Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until: 2026-12-13 23:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 15:07 +0000
+Updated: 2026-12-13 15:10 +0000
 Branch: claude/ui-pass-gacha-1213
-Last commit: 12a43e9f
+Last commit: 4bffd42c
 Plan: -
 
 ## Goal
@@ -26,7 +26,7 @@ Plan: -
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-QC --changed after the takeover, push, watch CI.
+QC --changed, push, watch CI.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -34,14 +34,14 @@ Baseline: 4ace240d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/gacha/index.html` | Hall/phase/pocket/tuning colours use theme tokens | modified | not run | 027dd19d |
+| `apps/gacha/index.html` | Hall/phase/pocket/tuning colours use theme tokens | modified | not run | uncommitted |
 | `apps/gacha/lang/en.json` | +7 Thai preset/log texts in English | modified | not run | 027dd19d |
-| `apps/gacha/lang/ja.json` | +66 status, motion and preset texts | modified | not run | 027dd19d |
-| `apps/gacha/lang/th.json` | +59 status and motion texts | modified | not run | 027dd19d |
-| `apps/gacha/lang/zh.json` | +66 status, motion and preset texts | modified | not run | 027dd19d |
+| `apps/gacha/lang/ja.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
+| `apps/gacha/lang/th.json` | +59 status and motion texts | modified | not run | uncommitted |
+| `apps/gacha/lang/zh.json` | +66 status, motion and preset texts | modified | not run | uncommitted |
 | `apps/gacha/motion.js` | motion label goes through MICELang.say | modified | not run | 027dd19d |
-| `docs/CHANGELOG.md` | rebuilt | modified | not run | 027dd19d |
-| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | change log entry | added | not run | 027dd19d |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | change log entry | added | not run | uncommitted |
 
 ## Facts found
 - Gacha statuses are written as textContent into .statline elements, so exact entries and {} patterns in apps/gacha/lang translate them (shared/web/MICE-lang.js:46).
@@ -53,10 +53,11 @@ Baseline: 4ace240d
 
 ## Done
 - 2026-12-13: translations, motion label, theme colours (see File status).
+- 2026-12-13 (after takeover): machine row buttons and the tuning panel in th/zh/ja (32 texts each); Force Drop, Drain, Estimate and Test 1 Pocket buttons moved from fixed light colours to --warn/--acc/danger so dark themes stay readable. "Tuning for <name>" became "Tuning: <name>" so the word can be translated.
 
 ## Next
 1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark) if a browser is allowed.
-2. Left for a later pass: the board tuning panel labels (technician terms), the Google Sheet status line (built from several parts), and error chains from presets.js that join board replies.
+2. Left for a later pass: the Google Sheet status line (built from several parts), and error chains from presets.js that join board replies.
 3. Untested here: real gacha machines and boards, a phone at 390x844, the Hub on the Windows PC.
 
 ## Blocked
