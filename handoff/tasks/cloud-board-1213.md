@@ -1,11 +1,11 @@
 # Cloud work selection and live PR tracking
 
-Owner:
+Owner: codex
 Tier: normal
-Queue-reason: Repeated QC background-thread failure requires a separate isolated fix; prior advisor consulted.
+Queue-reason: resend
 Queue: auto
-Conversation: auto-202612131333
-Lease-until:
+Conversation: auto-202612131337
+Lease-until: 2026-12-13 21:22 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-13 20:37 +0700
