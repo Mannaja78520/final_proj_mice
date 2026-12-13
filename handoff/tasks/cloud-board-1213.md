@@ -1,14 +1,14 @@
 # Cloud work selection and live PR tracking
 
-Owner: codex
+Owner:
 Tier: normal
-Queue-reason: wake
+Queue-reason: Repeated QC thread failure requires isolated fix in separate task and session; prior advisor consulted
 Queue: auto
 Conversation: auto-202612131655
-Lease-until: 2026-12-14 00:40 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 23:55 +0700
+Updated: 2026-12-13 23:59 +0700
 Branch: codex/cloud-board-1213
 Last commit: 62d8d2e1
 Plan: -
