@@ -1,14 +1,15 @@
 # review-routing-1213-read-blocked
 
 Owner: codex
-Conversation: auto-202612130658
-Lease-until: 2026-12-13 14:45 +0700
+Queue-reason: resend
+Conversation: auto-202612130702
+Lease-until: 2026-12-13 14:47 +0700
 Status: doing
 Queue: auto
 Tier: simple
-Updated: 2026-12-13 14:01 +0700
+Updated: 2026-12-13 14:02 +0700
 Branch: claude/review-routing-1213-read-blocked
-Last commit: -
+Last commit: f422d334
 
 ## Goal
 Provide the task file and the code it names as attachments or pasted text. The local file reader failed on both attempts, so I couldn’t verify a PR split or review the diff.
