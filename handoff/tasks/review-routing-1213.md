@@ -1,11 +1,11 @@
 # Dynamic independent review and context cost
 
-Owner: codex:review-routing-1213
+Owner:
 Conversation: current
-Lease-until: 2026-12-13 14:47 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:02 +0700
+Updated: 2026-12-13 14:04 +0700
 Branch: codex/review-routing-1213
 Last commit: -
 Plan: -
