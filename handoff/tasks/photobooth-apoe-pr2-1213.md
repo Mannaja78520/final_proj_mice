@@ -1,10 +1,10 @@
 # Resolve Photobooth APOE PR 2 conflicts
 Owner: codex
-Conversation:
-Lease-until:
+Conversation: photobooth-apoe-pr2
+Lease-until: 2026-12-13 19:45 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 18:59 +0700
+Updated: 2026-12-13 19:00 +0700
 Branch: codex/photobooth-apoe-pr2-1213
 Last commit: -
 Plan: -
