@@ -5,7 +5,7 @@ Owner:
 Conversation:
 Lease-until:
 Status: doing
-Waiting-for: person
+Waiting-for:
 Updated: 2026-12-13 20:51 +0700
 Branch: claude/lang-default-rollout-1213
 Last commit: ca076a10
@@ -21,10 +21,12 @@ Bring the 4-language UI (th/en/zh/ja) to the remaining MICE and partner apps, wi
 - 2026-12-13 (user, project chat 08:36Z): handle the task-file cleanup fully; this file was split out so the follow-up stays open.
 - 2026-12-13 (user, project chat 13:48Z): take this task on its own task/branch/PR per repo rules; check board, history, lease and finished work first; do not overwrite others' work; never touch Photobooth-APOE; Windows/camera/robot steps are listed as untested.
 - 2026-12-13 (claude, audit): the "shared Hub default with per-app overrides" wording comes from an AI Next line in prasan-project-context-1212, not from a user message found in the repo. The user's own rule (2026-12-10, shared/web/MICE-lang.js, check_lang_shared) is ONE choice for every app.
-- Open (asked user 2026-12-13): (1) keep one shared choice as today, or add a per-app fixed language (e.g. TV pinned to one language for an event) that ignores the shared pick; (2) should the starting language for a new browser live in a Hub setting (config file) instead of only the MICE_LANG env (default th); (3) still keep Photobooth out (hold from 2026-12-12).
+- 2026-12-13 (user, project chat 13:54Z, answer "ข้อ 3"): add a Hub setting for the starting language AND a per-app language lock (e.g. TV pinned to Japanese for an event). This changes the 2026-12-10 rule: one shared pick still applies to every app that is not locked; a locked app always shows its locked language.
+- 2026-12-13 (claude, assumption): Photobooth stays out (hold from 2026-12-12 not lifted in a user message found); only apps with an apps/<id>/lang/ folder can be locked, which leaves Photobooth out by data.
+- 2026-12-13 (UI-pass thread): it owns apps/{tv,camera,gacha} lang/help/index and existing Hub/Help parts; this task adds only new part files plus one template line and one JS list entry.
 
 ## Doing now
-Waiting for the user's answers above; nothing being edited.
+Building the Hub language setting + per-app lock: new main_python/lang_settings.py, config/lang.json, /api/lang/settings (POST gated), /lang/index.json default + locked, MICE-lang.js honours a lock, new Hub card part + Help part, check_lang_lock, changelog.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -58,4 +60,4 @@ No edits yet.
 2. Not split per app: every non-Photobooth app already has the four packs; remaining text gaps are the ui-pass tasks' job.
 
 ## Blocked
-- The user's answers to the open questions (person).
+- Nothing.
