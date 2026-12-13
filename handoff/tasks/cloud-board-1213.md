@@ -1,11 +1,14 @@
 # Cloud work selection and live PR tracking
 
-Owner: codex:cloud-board-1213
+Owner:
+Tier: normal
+Queue-reason: Repeated background test thread AttributeError; inspect before continuing
+Queue: auto
 Conversation: current
-Lease-until: 2026-12-13 15:54 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 15:09 +0700
+Updated: 2026-12-13 15:13 +0700
 Branch: codex/cloud-board-1213
 Last commit: e4254b5b
 Plan: -
