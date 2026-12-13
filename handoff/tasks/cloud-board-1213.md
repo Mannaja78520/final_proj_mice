@@ -93,3 +93,8 @@ Baseline: 7390b168
 - Check returned NEWER_HEAD; fetched, pulled fast-forward (already current), then check returned CONTINUE. Live board showed PR #485 at 546d28c6, CI NONE; no isolated QC fix was listed as working or queued.
 - Prior repeated background-thread failure and stall rule still require yield; advisor was already consulted. Do not rerun unchanged QC or stage the existing unrelated dirty files.
 - Next: create the isolated QC task on its own branch and session, verify the fix, then resume this task.
+
+## Resume checkpoint 2026-12-13 20:54 +0700
+- Check returned NEWER_HEAD; fetched, pulled fast-forward, and check returned CONTINUE. Live board showed PR #485 at 588a3a95, CI NONE, with no separate QC fix listed as working or queued.
+- Repeated QC thread failure remains unresolved. Prior advisor consultation and stall rule require yield; do not rerun unchanged QC or stage the existing dirty generated files.
+- Next: create the isolated QC task on its own branch and session, verify the fix, then resume this task.
