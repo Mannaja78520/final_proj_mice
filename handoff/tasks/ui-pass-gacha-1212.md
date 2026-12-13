@@ -6,11 +6,11 @@ Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: doing
-Waiting-for: user review and merge of PR #494
+Status: blocked
+Waiting-for: person
 Updated: 2026-12-13 15:15 +0000
 Branch: claude/ui-pass-gacha-1213
-Last commit: f6131509
+Last commit: 2f7642ed
 Plan: -
 
 ## Goal
@@ -61,4 +61,5 @@ Baseline: 4ace240d
 3. Untested here: real gacha machines and boards, a phone at 390x844, the Hub on the Windows PC.
 
 ## Blocked
+- Waiting for the user to review and merge PR #494 (merging is the user's call).
 - nothing (browser question is not blocking the code)
