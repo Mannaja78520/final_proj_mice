@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 02:30 +0000
+Updated: 2026-12-13 02:32 +0000
 Branch: claude/board-merged-status-1213
-Last commit: -
+Last commit: 52f2b432
 Plan: -
 
 ## Goal
@@ -19,11 +19,15 @@ Change `digest()` in tools/handoff_live.py so a task whose branch PR merged is n
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 3e84ba14
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt by changelog.py | modified | changelog build ok | 52f2b432 |
+| `docs/changelog/entries/2026-12-13-board-merged-not-working.md` | change log entry | added | changed QC | 52f2b432 |
+| `docs/experiments/experiment-records.md` | QC + replay record | modified | n/a | 52f2b432 |
+| `qc/checks/check_handoff_live.py` | merged-task vs running-task cases | modified | check_handoff_live 31/0 (Linux cloud, simulated); 13/3 on unfixed code | 52f2b432 |
+| `tools/handoff_live.py` | digest(): merged-PR task not WORKING/running/STALE; mergedAt in query | modified | check_handoff_live 31/0; real-data replay of #477 | 52f2b432 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
