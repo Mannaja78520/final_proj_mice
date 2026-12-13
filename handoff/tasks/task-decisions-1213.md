@@ -2,11 +2,11 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Conversation:
-Lease-until:
+Conversation: 01a26e31-fe3d-7460-807d-74fac07b322c
+Lease-until: 2026-12-13 14:51 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:04 +0700
+Updated: 2026-12-13 14:06 +0700
 Branch: codex/task-decisions-1213
 Last commit: -
 Plan: -
