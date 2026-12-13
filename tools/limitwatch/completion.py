@@ -281,10 +281,10 @@ class CompletionTracker:
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
         owner = d.registry.resolve(task.owner)
-        if task.live(now) and owner and owner != job["agent"]:
+        if task.owner:
             if not d.owner_stopped(task, owner, quotas, now):
-                return []             # never two writers on one branch
-            d.event("OWNER_STOPPED %s: %s is at its limit; %s takes over" % (name, owner, job["agent"]))
+                return []             # quota or lease expiry does not prove termination
+            d.event("OWNER_STOPPED %s: %s stopped; %s takes over" % (name, owner, job["agent"]))
             self.save_wip(dict(job, agent=owner))
         job.pop("after", None)
         job["agent"], wanted = owner or job["agent"], job["agent"]

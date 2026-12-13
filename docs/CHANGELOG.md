@@ -15,6 +15,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Wait for proof before quota handoff — `tooling`
+  - *Problem:* Quota exhaustion could trigger a task takeover while its previous worker still runs.
+  - *Method:* Wait for a verifiable stop before reassigning an owned task.
+  - *Numbers:* See the watcher regression checks and experiment records.
+  - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
