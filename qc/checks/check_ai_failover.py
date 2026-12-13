@@ -561,7 +561,12 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
         w = Watcher(wcfg, expected_out, main_repo, now=lambda: now, home=str(tmp), dispatcher=disp)
         t.eq(w.has_active_work(now), True, "watcher sees queued work on other branches/worktrees")
 
-        # tick() catches just-lapsed task-lapsed on claude/task-lapsed and creates a worktree for it
+        # Expiry is not proof that the old worker has stopped.
+        tick_acts = disp.tick(now)
+        t.ok(("reassign", "task-lapsed") not in tick_acts and not launched,
+             "expired owned task waits without stop proof", str(tick_acts))
+        # Exercise worktree creation using a simulated trusted proof source.
+        disp.owner_stopped = lambda *args: True
         tick_acts = disp.tick(now)
         t.ok(("reassign", "task-lapsed") in tick_acts,
              "watcher sees and reassigns just-lapsed task from branch without existing worktree", str(tick_acts))
