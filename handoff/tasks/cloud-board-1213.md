@@ -5,19 +5,19 @@ Tier: normal
 Queue-reason: wake
 Queue: auto
 Conversation: auto-202612131237
-Lease-until: 2026-12-13 20:22 +0700
+Lease-until: 2026-12-13 20:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:37 +0700
+Updated: 2026-12-13 19:41 +0700
 Branch: codex/cloud-board-1213
-Last commit: e4254b5b
+Last commit: 2b0e2e3e
 Plan: -
 
 ## Goal
 Select Cloud-suitable work, track exact GitHub PRs across repos, and prepare Cloud handoffs. Keep independent AI review and token measurement as separate work.
 
 ## Doing now
-Trace the existing background-thread failure and identify its fake Process; do not rerun unchanged QC. Keep PR #485 draft.
+Diagnostic trace complete; retain draft PR and yield pending an isolated fix and verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -48,6 +48,8 @@ Baseline: 7390b168
 - Read-only live lookup returned 5/5 known PRs on 2026-12-13. Changed QC 286 passed, 0 failed, 78.1 s.
 - QC and systems build touched generated assets and system headers; compare staged/unstaged changes before committing, do not include unrelated outputs blindly.
 - PR #485 is draft. User wants selection and tracking, not merely tracking. No automatic candidate selection or multi-AI review has been implemented.
+
+- Likely source: qc/checks/check_voice_helper.py:79 defines Process without pid; _check_expired_start passes it to VoiceHelper, which adopts it in shared children.CHILDREN at main_python/voice_helper.py:165. stop_all starts threads that call Windows 	askkill with proc.pid at main_python/children.py:94. The original traceback was not found in searched logs; this remains a hypothesis.
 
 ## Done
 - Created worktree from fetched main, implemented and tested first tracking slice.
