@@ -3512,3 +3512,10 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
 
 - 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.
+
+## 2026-12-13: Cloud board exact PR lookup
+
+Setup: Windows, worktree codex/cloud-board-1213, Python 3.12, mocked GitHub test data in qc/checks/check_handoff_live.py; real read-only GitHub GraphQL query for the five user-selected repository/PR pairs.
+Result: changed QC 285 passed, 0 failed, 81.6 s before the final CI-blocker assertion; live query returned 5/5 PR identities with no GraphQL error. CI and commit details are time-sensitive.
+Verdict: exact repo/number lookup worked on this sample; the final diff requires a fresh QC and full GitHub CI. Cloud agent execution and completion cannot be inferred from a PR alone.
+- Windows exe rebuild: `python -m PyInstaller --clean MiceHub.spec` completed successfully in the isolated cloud-board worktree; no launch or UI verification.

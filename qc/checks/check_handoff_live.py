@@ -60,8 +60,33 @@ def run(t):
     _merged_pr_commit_accounting(t, HL)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
+    _cloud_tracking(t, HL)
     _untrusted_truth(t, HL, now)
     _branch_lease_and_send(t, handoff, L, HL, now)
+
+
+def _cloud_tracking(t, HL):
+    items = [{"repo": "owner/one", "pr": 1}, {"repo": "owner/two", "pr": 1}]
+    prs = {("owner/one", 1): {"state": "MERGED", "mergedAt": "2026-01-01T00:00:00Z", "headRefOid": "abc"},
+           ("owner/two", 1): {"state": "CLOSED", "headRefOid": "def"}}
+    rows = HL.cloud_rows(items, prs, "")
+    t.ok("MERGED" in rows[0] and "CLOSED without merge" in rows[1], "cloud tracks exact repo plus number", str(rows))
+    rows = HL.cloud_rows(items, prs, "offline")
+    t.ok(all("UNKNOWN" in row for row in rows), "cloud lookup failure is unknown", str(rows))
+    rows = HL.cloud_rows(items, {("owner/one", 1): {"state": "MERGED"}}, "")
+    t.ok(all("UNKNOWN" in row for row in rows), "missing merge timestamp or PR is unknown", str(rows))
+    open_pr = {"state": "OPEN", "isDraft": True, "mergeable": "CONFLICTING", "headRefOid": "abc",
+               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                   {"name": "build", "conclusion": "FAILURE"}]}}}}]}}
+    row = HL.cloud_rows(items[:1], {("owner/one", 1): open_pr}, "")[0]
+    t.ok("CI RED" in row and "draft" in row and "conflict" in row, "cloud shows current PR CI and blockers", row)
+    out = '{"data":{"p0":{"pullRequest":{"number":1,"state":"MERGED"}}}}'
+    with patch.object(HL, "run", return_value=(0, out, "")):
+        result, error = HL.cloud_github(Path('.'), items[:1])
+        t.ok(not error and result[("owner/one", 1)]["state"] == "MERGED", "exact cloud PR lookup reads GraphQL result", str(result))
+    with patch.object(HL, "run", return_value=(0, '{"errors":[{}],"data":{}}', "")):
+        result, error = HL.cloud_github(Path('.'), items[:1])
+        t.ok(bool(error) and not result, "partial GraphQL errors fail closed", str(result))
 
 
 def _untrusted_truth(t, HL, now):
