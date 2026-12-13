@@ -1,8 +1,8 @@
 # review-routing-1213-read-blocked
 
-Owner:
-Conversation:
-Lease-until:
+Owner: codex
+Conversation: auto-202612130658
+Lease-until: 2026-12-13 14:43 +0700
 Status: doing
 Queue: auto
 Tier: simple
