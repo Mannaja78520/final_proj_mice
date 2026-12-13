@@ -1,15 +1,15 @@
 # Evaluate Inkling local agents and model storage
 
 Owner: codex
-Queue-reason: Two trials exited 3221226505; diagnose runtime and template before retry
-Queue: auto
+Queue-reason:
+Queue:
 Conversation: codex dispatch
-Lease-until: 2026-12-13 20:13 +0700
+Lease-until: 2026-12-13 20:17 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:28 +0700
+Updated: 2026-12-13 19:32 +0700
 Branch: codex/inkling-local-1212
-Last commit: 2c7cd7ca
+Last commit: a009b5dd
 Plan: -
 
 ## Goal
@@ -21,19 +21,21 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Run trial 4 with the same model, prompts, context, threads and loopback server. Keep experts for the first 16 layers on CPU and allow the rest on GPU. Cap reasoning at 24 tokens so chat can finish within 128 tokens. Bound startup to 120 s and requests to 150 s. Use the same raw prompt for the placement comparison. Stop if raw inference fails or the throughput gain is below 2%; finish the chat checks if possible.
+
+Evaluation finished. No further model runs queued.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+
 Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | Evaluation entry | modified | earlier changed QC | 03b93fcd |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | Evaluation entry source | added | earlier changed QC | 03b93fcd |
-| `docs/experiments/experiment-records.md` | Record bounded trials | modified | raw trial logs linked | 516ecd9d |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | Evaluation entry | done | Earlier changed QC | 03b93fcd |
+| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | Evaluation entry source | done | Earlier changed QC | 03b93fcd |
+| `docs/experiments/experiment-records.md` | Four trials, results, and limitations | done | Raw logs and scoring cross-checked | this checkpoint |
+| `handoff/tasks/inkling-local-1212.md` | Final evaluation and handoff | done | Exact owned diff checked | this checkpoint |
+
+The existing worktree changes to Plan files and built web files are outside this checkpoint.
 
 ## Facts found
 - Trials 1 and 2 used Ollama CUDA libraries. The official b13171 CUDA 12.4 dependency archive was verified against the GitHub release digest (SHA-256 8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6) and extracted into the isolated runtime. Microsoft identifies 0xC0000409 as a fast-fail exception. Upstream llama.cpp issue #32707 reports a similar IQ4_NL crash on another GPU, but does not establish the cause here. No matching Windows Event ID 1000 entry was found in the preceding 3 hours.
@@ -49,6 +51,8 @@ Baseline: b7343453
 - PC assistant explicitly stopped by user; ensure respected that.
 
 ## Done
+- Trial 4 started in 31.422 s and raised matched raw decode from 1.20 to 2.70 tok/s. Coding passed 4/4 assertions, Thai recall passed, and the mock weather call passed. Both trial processes exited and released the shared lock.
+- Evaluated the installed Prasan request path. It sends only the newest user message to Ollama and supplies no tools, so the loopback checks do not establish Prasan integration. Leave production settings alone.
 - Trial 3 started in 38.140 s under the shared lock. Raw generation worked (1.20 tok/s), coding and Thai context returned reasoning only, and mock weather produced the correct Bangkok tool call. Trial 3 process stopped and released the lock. Raw evidence in experiment records.
 - Trial 2 automatic GPU fitting also exited 3221226505 in 34.563 s, no answer; raw D:/local-ai/inkling-eval-1212/trial-20261213-02.log. Same error twice: yield.
 - Trial 1 forced 99 GPU layers exited 3221226505 in 115.610 s without an answer; 11,862 MiB VRAM observed. Cause unconfirmed; raw D:/local-ai/inkling-eval-1212/trial-20261213-01.log.
@@ -57,10 +61,9 @@ Baseline: b7343453
 - Changed QC: 72 passed, 0 failed; task subsequently updated.
 
 ## Next
-1. Investigate repeated Windows exit 3221226505 using preserved logs and runtime compatibility; follow stall rule before further trials.
-2. Benchmark model safely and record raw evidence.
-3. Evaluate Prasan tool calls and context, Thai and coding quality; report limits without changing production defaults.
+
+No further evaluation requested. Keep the logs and verified model. The PR is a draft. The current main branch conflicts in the generated changelog and shared experiment records. Resolve those conflicts before any future merge.
 
 ## Blocked
 
-- The prior pause was superseded by the user?s explicit unattended resume. No model answers have been collected yet.
+No blocker for the requested evaluation and WIP push. End-to-end Prasan testing needs a checkout or isolated adapter that sends chat history and tool definitions to a compatible endpoint.
