@@ -1,11 +1,11 @@
 # Inventory root checkout edits before safe reconciliation
 
-Owner: codex:reconcile
+Owner:
 Conversation: root-ownership-audit-1213
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 09:06 +0700
+Updated: 2026-12-13 09:09 +0700
 Branch: codex/root-ownership-audit-1213
 Last commit: -
 Plan: -
