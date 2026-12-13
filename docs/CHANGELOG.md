@@ -28,6 +28,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Prasan recovers interrupted plans without a second agent — `coordination`
+  - *Problem:* After Prasan closed mid-plan, an AI turn could keep running while continuing the plan started a second agent on the same work.
+  - *Method:* Prasan PR 14 keeps each turn's process id and start time in the plan; block continue while it runs, Stop ends only it, and the coordinator is told which tasks were cut off.
+  - *Numbers:* Prasan tests 70/71 on a Linux clone (1 Windows-only, same on main), 2/2 sabotages caught; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-13 13:56 claude - Prasan recovers interrupted plans without a second agent
 - Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
   - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
   - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
