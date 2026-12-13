@@ -1,39 +1,42 @@
 # Resolve Photobooth APOE PR 2 conflicts
 Owner: codex
 Conversation: photobooth-apoe-pr2
-Lease-until: 2026-12-13 19:45 +0700
+Lease-until:
 Status: doing
-Waiting-for:
-Updated: 2026-12-13 19:00 +0700
+Waiting-for: GitHub quick-qc
+Updated: 2026-12-13 19:05 +0700
 Branch: codex/photobooth-apoe-pr2-1213
-Last commit: -
+Last commit: 20b24661
 Plan: -
 
 ## Goal
-Resolve and push Photobooth-APOE PR #2.
+Resolve and push Photobooth-APOE PR 2 conflicts.
 
 ## Requirements and decisions
-- 2026-12-13 user: preserve both sides, resolve conflict, verify and push the existing PR branch.
+- 2026-12-13 user: resolve, verify, and push existing PR branch; do not merge PR.
 
 ## Doing now
-Merge current origin/main into the PR branch in a separate checkout; preserve changelog entries and both imports.
+Record test evidence and leave PR ready for GitHub quick-qc.
 
 ## File status
-Baseline: 11d61cc6 (MICE); friend PR head 332d82bf, main ccc5e03d.
+Baseline: MICE 11d61cc6; friend PR 332d82bf and main ccc5e03d.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/photobooth-apoe-pr2-1213.md` | Task handoff | doing | changed QC running | uncommitted |
+| `handoff/tasks/photobooth-apoe-pr2-1213.md` | Handoff and test results | doing | changed QC pending | uncommitted |
+| `docs/experiments/experiment-records.md` | Test evidence | doing | changed QC pending | uncommitted |
 
 ## Facts found
-- Friend PR #2 has conflicts in CHANGELOG.md and BoothShell.tsx; main adds CODE_MAP.md.
-- Friend checkout is separate; no friend source belongs in MICE public repo.
+- User supplied verified Git bundle with merge 8bf799f; both parents match fetched PR and main.
+- Friend PR diff contains CHANGELOG.md, CODE_MAP.md, BoothShell.tsx and useActivityToolbarTheme.ts.
 
 ## Done
-- Fetched current heads and created separate checkouts.
+- Pushed 8bf799f to friend PR branch; GitHub reports mergeable and quick-qc queued.
+- Windows Node 24.19.0: typecheck, lint, 426/426 tests in 39 files, build passed; browser preview home shown without backend.
+- MICE changed QC 72/72 passed; recorded evidence in experiment records.
 
 ## Next
-1. Resolve merge, update code map, test, and push PR branch.
+1. Check GitHub quick-qc and arrange review; do not merge PR.
 
 ## Blocked
-- Nothing.
+- Hub embedding, real booth and backend not tested.
