@@ -4,12 +4,12 @@ Owner: codex
 Queue-reason: Two trials exited 3221226505; diagnose runtime and template before retry
 Queue: auto
 Conversation: codex dispatch
-Lease-until: 2026-12-13 20:09 +0700
+Lease-until: 2026-12-13 20:12 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 19:24 +0700
+Updated: 2026-12-13 19:27 +0700
 Branch: codex/inkling-local-1212
-Last commit: 25fa1d28
+Last commit: f5b2e71b
 Plan: -
 
 ## Goal
@@ -21,7 +21,7 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Diagnose the two Windows fast-fail exits from existing logs, upstream reports and release asset metadata. Check a short, isolated raw-completion control only if it changes the diagnostic path.
+Run trial 3 through a loopback llama-server using matching CUDA 12.4 release libraries and CPU expert placement. Use 2,048 context, 8 CPU threads, one slot, shared benchmark lock, 120 s startup and 90 s per request. Stop on raw-completion failure. If raw succeeds, test fixed coding, Thai context and a mock weather tool call.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -29,12 +29,14 @@ Baseline: b7343453
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/inkling-local-1212.md` | Resume and record diagnosis | doing | not run | this checkpoint |
-| `docs/experiments/experiment-records.md` | Record bounded trials | done through trial 2 | raw trial logs linked | 516ecd9d |
-| `docs/CHANGELOG.md` | Evaluation entry | done | earlier changed QC | 03b93fcd |
-| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | Evaluation entry source | done | earlier changed QC | 03b93fcd |
+| `docs/CHANGELOG.md` | Evaluation entry | modified | earlier changed QC | 03b93fcd |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | Evaluation entry source | added | earlier changed QC | 03b93fcd |
+| `docs/experiments/experiment-records.md` | Record bounded trials | modified | raw trial logs linked | 516ecd9d |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 
 ## Facts found
+- Trials 1 and 2 used Ollama CUDA libraries. The official b13171 CUDA 12.4 dependency archive was verified against the GitHub release digest (SHA-256 8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6) and extracted into the isolated runtime. Microsoft identifies 0xC0000409 as a fast-fail exception. Upstream llama.cpp issue #32707 reports a similar IQ4_NL crash on another GPU, but does not establish the cause here. No matching Windows Event ID 1000 entry was found in the preceding 3 hours.
 - D: has about 81 GiB free; E: about 28 GiB; GPU is RTX 5070 Ti Laptop 12 GiB; system RAM about 32 GiB.
 - SHA-256 of both source Q4 GGUF files matches the model digest in the respective Ollama manifests: Qwen 6c997b8af17debdfb01d890214400ccbab00db6acc0ba8da5de1cc906c4774d0, Typhoon ad2a57641a15f4d8511301c41a141926b94098668448299640b87b08d6cd5b5f. Modelfiles refer to source paths. Do not delete protected models.
 - Both Ollama blobs have now been independently SHA-256 checked and match their original files. Originals are referenced by Modelfiles, and models are protected by project rules.
