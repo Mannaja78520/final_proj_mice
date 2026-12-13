@@ -19,7 +19,7 @@ Audit duplicate models, recover space safely, and evaluate Inkling for local age
 - User (2026-12-13, current thread 01a26e31): permits completing downloads and using GPU/RAM; continue testing without repeating answered questions. Storage cleanup was already handled according to user; do not repeat it.
 
 ## Doing now
-Run trial 2 with automatic GPU fitting, same 4096 context, 128 token coding prompt and 10 minute limit under BENCH_LOCK. Hypothesis: automatic GPU/RAM placement avoids the prior failure. Stop if it also fails; retain raw output.
+Blocked: two configurations exit 3221226505 after conversation setup without producing a response. Investigate Windows crash, runtime/library compatibility and chat-template handling before another trial.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -43,13 +43,14 @@ Baseline: b7343453
 - PC assistant explicitly stopped by user; ensure respected that.
 
 ## Done
+- Trial 2 automatic GPU fitting also exited 3221226505 in 34.563 s, no answer; raw D:/local-ai/inkling-eval-1212/trial-20261213-02.log. Same error twice: yield.
 - Trial 1 forced 99 GPU layers exited 3221226505 in 115.610 s without an answer; 11,862 MiB VRAM observed. Cause unconfirmed; raw D:/local-ai/inkling-eval-1212/trial-20261213-01.log.
 - 2026-12-13: IQ4_NL download completed (17,627,940,768 bytes), SHA-256 cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4 matches Hugging Face metadata. `llama-bench --list-devices` using installed Ollama CUDA libraries detected CUDA0 RTX 5070 Ti Laptop, 12,199 MiB total / 11,042 MiB free. CUDA archive download paused; partial preserved.
 - Checked live board, storage, configuration, task history, and source file hashes. Created isolated worktree.
 - Changed QC: 72 passed, 0 failed; task subsequently updated.
 
 ## Next
-1. Resume interrupted downloads safely and validate size/hash, then test compatibility.
+1. Investigate repeated Windows exit 3221226505 using preserved logs and runtime compatibility; follow stall rule before further trials.
 2. Benchmark model safely and record raw evidence.
 3. Evaluate Prasan tool calls and context, Thai and coding quality; report limits without changing production defaults.
 
