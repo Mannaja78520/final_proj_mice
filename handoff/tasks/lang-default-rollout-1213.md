@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 21:08 +0700
+Updated: 2026-12-13 21:18 +0700
 Branch: claude/lang-default-rollout-1213
-Last commit: 3dcd1bcb
+Last commit: 81dffb04
 Plan: -
 
 ## Goal
@@ -26,20 +26,21 @@ Bring the 4-language UI (th/en/zh/ja) to the remaining MICE and partner apps, wi
 - 2026-12-13 (UI-pass thread): it owns apps/{tv,camera,gacha} lang/help/index and existing Hub/Help parts; this task adds only new part files plus one template line and one JS list entry.
 
 ## Doing now
-Built and pushed; waiting for CI on PR #490 and the user's go-ahead to mark it ready.
+CI green on PR #490; waiting for the user's go-ahead to mark it ready and auto-merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 11d61cc6
+Baseline: 4ace240d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `config/lang.json` | shipped starting language th, no app locked | added | check_lang_lock 25/0 | 3dcd1bcb |
 | `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | 3dcd1bcb |
+| `docs/HUB_API.md` | - | modified | not run | 81dffb04 |
 | `docs/LANGUAGES.md` | starting language and locked apps section | modified | read | 3dcd1bcb |
 | `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | ca076a10 |
 | `docs/changelog/entries/2026-12-13-lang-default-lock.md` | entry for this change | added | check_changelog pass | 3dcd1bcb |
-| `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | not run | 3dcd1bcb |
+| `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | not run | uncommitted |
 | `docs/systems.json` | lang_settings.py, config/lang.json, check_lang_lock under shared-web | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-auth.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
@@ -48,6 +49,7 @@ Baseline: 11d61cc6
 | `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | 316f20ee |
 | `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | ca076a10 |
 | `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | ca076a10 |
+| `main_python/api_index.json` | - | modified | not run | 81dffb04 |
 | `main_python/hub_api_peers.py` | GET/POST /api/lang/settings | modified | check_lang_lock 25/0 | 3dcd1bcb |
 | `main_python/hub_auth.py` | POST /api/lang/settings needs login | modified | check_lang_lock + check_hub_auth pass | 3dcd1bcb |
 | `main_python/lang_settings.py` | read, check, save the starting language and app locks | added | check_lang_lock 25/0 | 3dcd1bcb |
@@ -83,9 +85,10 @@ No edits yet.
 ## Done
 - 2026-12-13: board --all, REST PR/CI read, pack audit, check_lang_shared 7/0, questions recorded.
 - 2026-12-13: user chose option 3. Built it: main_python/lang_settings.py + config/lang.json (shipped default th, saved per PC in DATA/.local/lang_settings.json), GET/POST /api/lang/settings (POST needs login), /lang/index.json?page= answers `locked`, MICE-lang.js honours a lock and greys out the picker, Hub Settings "Language" card (new parts lang_settings.html/js), th/zh/ja strings, Help paragraph in help/parts/hub.html + en/zh/ja Help, docs/LANGUAGES.md, check_lang_lock (25/0, sabotage caught), QC start_hub uses a throwaway MICE_LANG_CONFIG.
+- 2026-12-13: merged origin/main 4ace240; CI found the new route missing from the API index (check_api_index), regenerated with tools/api_index.py. CI on 81dffb0: quick-qc, windows, linux 1-8 and full-qc all success.
 
 ## Next
-1. Watch CI on PR #490 (browser checks run there only). When green, mark ready and auto-merge per repo rules, after the user's go-ahead.
+1. CI is green on PR #490. Mark it ready and auto-merge per repo rules after the user's go-ahead; it also carries #486's commits (stacked), so #486 should merge first or together.
 2. On a real PC: open Hub Settings > Language, lock the TV to English, open the TV page and see the picker greyed out; then unlock. Check the TV browser (Chrome 75) too.
 3. The ui-pass-hub-1212 PR also edits help/parts/hub.html and the built hub.html/help.html: whichever lands second rebuilds with python tools/build_web.py.
 
