@@ -3492,3 +3492,5 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-12: handoff-fail-closed-1212 Python 3.12 changed QC with GitHub-offline fake: 788 passed, 0 failed in 64.6 s; verdict PASS, real concurrent dispatch not tested.
 
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
+
+- 2026-12-13 atomic task claim baseline: Windows Python temporary local bare Git repository, two independent clones, two simultaneous pushes creating the same branch, three rounds. Raw return codes: round 1 [1, 0]; round 2 [0, 1]; round 3 [0, 1]. One success per round. Verdict: local race supports atomic branch creation, not proof of GitHub behaviour, lease fencing, old-worker termination, renewal, recovery or network-partition safety.
