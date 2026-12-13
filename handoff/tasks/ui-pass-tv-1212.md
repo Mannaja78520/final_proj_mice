@@ -1,14 +1,14 @@
 # TV UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: codex:ai-watch
 Tier: simple
 Queue: auto
-Conversation:
-Lease-until:
+Conversation: codex dispatch
+Lease-until: 2026-12-13 22:42 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 20:55 +0700
+Updated: 2026-12-13 21:57 +0700
 Branch: claude/ui-pass-tv-1213
 Last commit: 11d61cc6
 Plan: -
