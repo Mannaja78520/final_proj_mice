@@ -59,5 +59,23 @@ def run(t):
         t.ok(rows == [GPU] and time.monotonic() - start < 0.2, "a new process starts from the disk copy",
              repr(rows))
         t.ok(len(calls) == 1, "disk copy avoids the query after a restart", "%d reads" % len(calls))
+    # Race found 2026-12-13 (Full QC linux 3): _busy cleared before the disk copy was
+    # written, so "refresh done" could still leave no file (about 1 in 4 runs here).
+    def short_read():
+        time.sleep(0.01)
+        return [GPU]
+
+    missing = 0
+    with tempfile.TemporaryDirectory() as work:
+        for i in range(40):
+            disk = Path(work) / ("devices%d.json" % i)
+            quick = hw.DeviceCache(short_read, disk, ttl=3600)
+            quick.rows(wait=False)
+            deadline = time.monotonic() + 5
+            while quick._busy and time.monotonic() < deadline:
+                time.sleep(0.0005)
+            missing += not disk.exists()
+    t.ok(missing == 0, "the disk copy is written before the refresh counts as done",
+         "%d of 40 refreshes had no file yet" % missing)
     t.ok(hw.load_vendors().get("inventoryCacheSeconds", 0) >= 60, "cache time comes from config/gpu_vendors.json",
          repr(hw.load_vendors().get("inventoryCacheSeconds")))
