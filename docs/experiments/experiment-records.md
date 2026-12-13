@@ -3493,6 +3493,8 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
 
+- 2026-12-13: quota-aware dispatch prototype, Windows isolated worktree, Python 3.12, fake agents. Changed QC first run failed (summary unavailable) (fresh-resume Codex route); second run: 998/1 failed (watcher single-start fixture); third: 1003/1 failed in 86.0 s (same fresh-resume route). Raw last log `.local/quota-policy-evidence/changed-qc-red.log`; verdict FAIL, implementation not delivered.
+
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
 
 - 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).
@@ -3500,3 +3502,13 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 - 2026-12-13: board-merged-status-1213 same Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 276 passed, 0 failed, 19.4 s (first run 275/1: change-log entry not yet committed). Verdict PASS; Windows-only checks not run here.
 - 2026-12-13: board-merged-status-1213 after merging origin/main cc3faf7 (#480), Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 280 passed, 0 failed, 18.2 s. Verdict PASS.
 - 2026-12-13: task-decisions-1213 Windows worktree, Python 3.12; `python qc/run_qc.py --quiet check_changelog`: 12 passed, 0 failed, 4.2 s. Changelog entry was tracked in commit 543d5487 before this run. Verdict PASS; prior failures occurred while the entry was untracked. Raw log: `qc/last_run.log`.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, isolated fake agents. Fresh-resume trace on bcd8430a: 29 passed, 1 failed. After effective-tier fix, six scoped QC checks: 235 passed, 2 failed in 42.9 s. Both failures were fake watcher-start assertions under `MICE_NO_AUTO_WATCH=1`; fresh-resume passed. Raw: `.local/quota-policy-evidence/fresh-resume-trace.log` and `.local/quota-policy-evidence/effective-tier-qc.log`. Verdict: tier regression fixed; scoped gate still red.
+
+- 2026-12-13: b892eb34 quota dispatch, Windows Python 3.12, changed QC with simulated dispatch and watcher startup suppressed: 1191 passed, 0 assertion failures, 1 broken check in 94.9 s. `check_ai_failover` lost inherited `GIT_CONFIG_VALUE_0` after full environment restoration. Raw `.local/quota-policy-evidence/changed-final.log`. Verdict: gate failed; fix fixture environment handling.
+
+- 2026-12-13: 3f33cc46 quota dispatch, Windows Python 3.12, AI Watch startup suppressed, `python qc/run_qc.py --changed --quiet`: 1252 passed, 0 failed in 89.7 s. Independent two-process lock test: second process rejected while held and admitted after release (2/2). Raw `.local/quota-policy-evidence/changed-3f33cc46.log` and `.local/quota-policy-evidence/cross-process-lock.log`. Verdict PASS.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
+
+- 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.
