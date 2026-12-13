@@ -14,6 +14,9 @@ Plan: <plan ids, e.g. A45-11>
 ## Goal
 <the user's ask, in their words if possible>
 
+## Requirements and decisions
+- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+
 ## Doing now
 <written and pushed BEFORE each step: what you are about to do, the files, the approach>
 
