@@ -19,6 +19,7 @@ import sys
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import qc as F
 
@@ -57,7 +58,41 @@ def run(t):
     _repo_list_and_edit(t, handoff, HL)
     _merged_pr_commit_accounting(t, HL)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
+    _untrusted_truth(t, HL, now)
     _branch_lease_and_send(t, handoff, L, HL, now)
+
+
+def _untrusted_truth(t, HL, now):
+    text = BASE % L_stamp(now)
+    copy = {"text": text, "source": "main", "branch": "main"}
+    with patch.object(HL, "fetch", return_value="offline"):
+        try:
+            HL.truth(Path('.'), 't', 'codex', now)
+        except RuntimeError as exc:
+            t.ok('fetch failed' in str(exc), 'fetch failure blocks task decisions', str(exc))
+        else:
+            t.ok(False, 'fetch failure blocks task decisions', 'no error')
+    with patch.object(HL, 'fetch', return_value=''), \
+         patch.object(HL, 'merged_prs', return_value=(set(), set(), 'offline')):
+        try:
+            HL.truth(Path('.'), 't', 'codex', now)
+        except RuntimeError as exc:
+            t.ok('GitHub not read' in str(exc), 'GitHub failure blocks task decisions', str(exc))
+        else:
+            t.ok(False, 'GitHub failure blocks task decisions', 'no error')
+    with patch.object(HL, 'fetch', return_value=''), patch.object(HL, 'merged_prs', return_value=(set(), set(), '')), \
+         patch.object(HL, 'refs', return_value=[]), \
+         patch.object(HL, 'task_copies', return_value={'t': [copy, dict(copy, text=text.replace('Owner: ', 'Owner: other'))]}):
+        try:
+            HL.truth(Path('.'), 't', 'codex', now)
+        except RuntimeError as exc:
+            t.ok('ambiguous' in str(exc), 'conflicting latest copies block task decisions', str(exc))
+        else:
+            t.ok(False, 'conflicting latest copies block task decisions', 'no error')
+
+
+def L_stamp(now):
+    return now.strftime('%Y-%m-%d %H:%M %z')
 
 
 def _merged_pr_commit_accounting(t, HL):

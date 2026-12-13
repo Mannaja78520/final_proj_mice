@@ -14,7 +14,7 @@ Plan: -
 User explicitly ordered a shared rule: investigate existing answers and ask all necessary known decisions together in the first round, then act without asking again where authorized.
 
 ## Doing now
-Shared rule and four generated entry files pass QC; preparing PR.
+Reconcile origin/main experiment records, verify changed QC, and open PR.
 
 ## File status
 Baseline: edf377cf.
@@ -40,7 +40,7 @@ Baseline: edf377cf.
 - Gemini rule-pack split landed in PR #469; four packs exist and build_ai_rules.py --check passed before this edit.
 
 ## Next
-1. Modify source part, build generated rule files, verify and open PR.
+1. Finish merge, run changed QC, push and open PR with auto-merge.
 
 ## Blocked
-- Nothing.
+- Prior QC failed live handoff quota check; retry passed 783/0 before main merge. Unrelated pre-existing worktree modifications are excluded.

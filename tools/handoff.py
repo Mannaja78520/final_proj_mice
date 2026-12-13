@@ -191,7 +191,11 @@ def _truth(path, agent, now):
     """The task as it stands NOW anywhere (other branches and checkouts too), not only in this checkout."""
     L = _lease()
     local = path.read_text(encoding="utf-8")
-    return L.Task(path.stem, _live().truth(ROOT, path.stem, agent, now) or local)
+    try:
+        current = _live().truth(ROOT, path.stem, agent, now)
+    except RuntimeError as e:
+        sys.exit("UNSURE - %s" % e)
+    return L.Task(path.stem, current or local)
 
 
 def board_cmd(argv):
