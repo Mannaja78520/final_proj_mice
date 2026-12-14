@@ -20,7 +20,7 @@ Enable independent review by available AI providers dynamically with minimal nec
 - 2026-12-14, user (Claude Duet chat): "handle everything as you see fit, check whether it was done before, old tasks included". Decided: cloud builds part `pick` (PR #500); this plan PR goes ready with `auto-merge`. Parts `context`, `usage`, `measure` are not queued yet.
 
 ## Doing now
-Part `pick` is PR #500. This plan PR merges as the task record; parts `context`, `usage` and `measure` come next.
+Part `pick` merged 2026-12-14 as PR #500 (1f07492); this plan merged as PR #482. Parts `context`, `usage` and `measure` come next.
 
 ## Split plan
 Part `pick` was built in the cloud as PR #500. The others are not created yet: `handoff.py split --plan` pushes one branch per part with `Queue: auto`, which starts work on the PC watcher:
@@ -49,11 +49,12 @@ Baseline: 901e8cf3 (main ab9b602f merged in 2026-12-14)
 - `handoff.py check/claim` read the live board through GitHub GraphQL, which the cloud cannot reach; lease was written by `tools/handoff_lease.py claim` directly.
 
 ## Done
+- 2026-12-14: part `pick` merged as PR #500 (reviewer of another vendor than `Written-by:`; mock-data cases in check_ai_failover). Not tried with real AI Watch on the PC.
 - 2026-12-13: read live board and origin/main paths; isolated worktree from origin/main.
 - 2026-12-14 cloud: merged main `ab9b602f` (clean, no conflict); rechecked PR state via GitHub REST; rewrote stale notes; wrote the split plan from the code.
 
 ## Next
-1. Land PR #500 (part `pick`). Then queue or build `context`, `usage`, `measure` (JSON above, without `pick`).
+1. Queue or build `context`, `usage`, `measure` (JSON above, without `pick`). A reviewer task now writes `Written-by: <author agent>` so it goes to another vendor.
 2. Stale part branch `claude/review-routing-1213-read-blocked`: no open PR, holds only its own blocker note; left in place.
 3. Merge this parent PR when the plan is agreed; mark this task done in the PR that lands the last part.
 
