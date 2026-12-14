@@ -14,15 +14,37 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- A review task goes to an AI from another company than the one that wrote the work — `tools`
+  - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
+  - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
+  - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
   - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
 
+**Fixed**
+
+- TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
+  - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
+  - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
+  - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+
 ## 2026-12-13
+
+**New**
+
+- Hub Settings now sets the starting language and can lock an app to one language (#490) — `hub`
+  - *Problem:* Every app followed one shared language pick, so one app could not stay in another language for an event.
+  - *Method:* A Language card on the Hub's Settings tab sets the starting language and locks chosen apps; locked pages grey out their picker (check_lang_lock).
+  - *By:* 2026-12-13 14:03 claude - Hub Settings now sets the starting language and can lock an app to one language
 
 **Improved**
 
+- TV remote: status words now follow your language, calmer hover and keyboard focus — `tv`
+  - *Problem:* 14 TV status texts (loading, refresh, PLAYING/ENTERING/ERROR, robot errors) stayed English in th/zh/ja, and the show name area changed without being translated.
+  - *Method:* added th/zh/ja entries in apps/tv/lang, made the now-playing line a live status so the shared "Starting {}…" pattern applies, and limited hover transitions to colours with a visible keyboard focus ring.
+  - *By:* 2026-12-13 20:54 claude - TV remote: status words now follow your language, calmer hover and keyboard focus
 - Preserve task decisions and their sources — `agents`
   - *Problem:* Task handoffs could omit decisions already made in prior conversations.
   - *Method:* Record requirements, decisions and their sources in each task before asking again.
@@ -44,6 +66,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Local Inkling compatibility was unmeasured.
   - *Method:* Record isolated model evaluation and its limitations.
   - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
