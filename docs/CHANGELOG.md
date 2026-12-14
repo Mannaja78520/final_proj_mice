@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**New**
+
+- Add non-browser QC check for Hub Video API — `qc`
+  - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
+  - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
+  - *Numbers:* -
+  - *By:* 2026-12-14 13:32 gemini - Add non-browser QC check for Hub Video API
+
 **Improved**
 
 - A review task goes to an AI from another company than the one that wrote the work — `tools`
