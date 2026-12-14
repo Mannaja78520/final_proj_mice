@@ -1,11 +1,11 @@
 # Use scoped permissions for Gemini CLI dispatch
 
-Owner: codex
+Owner:
 Conversation: codex desktop
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-14 11:45 +0700
+Updated: 2026-12-14 11:51 +0700
 Branch: codex/gemini-cli-permissions-1214
 Last commit: -
 Plan: -
