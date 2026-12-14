@@ -12324,13 +12324,16 @@ function vidLanOffer(host) {
   $("vidLanBox").hidden = !vidLanPending;
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
-// Each ask takes a number; only the newest one draws the list. The hub answers
-// asks in parallel, so a list read before a Remove could arrive after it and
-// bring the removed device back (flaky Full QC, 2026-12-14).
-let vidLanAsk = 0;
+// The hub answers asks in parallel, so a list read sent before a Remove, or
+// while it was on its way, could be answered with the old list and bring the
+// removed device back (flaky Full QC, 2026-12-14). So a read waits for a change
+// in flight, and each ask takes a number: only the newest one draws the list.
+let vidLanAsk = 0, vidLanBusy = Promise.resolve();
 async function vidLanChange(body) {
   const mine = ++vidLanAsk;
-  const a = await MICE.Api.post("/api/video/lan", body);
+  const ask = MICE.Api.post("/api/video/lan", body);
+  vidLanBusy = ask;
+  const a = await ask;
   if (!a.ok) { vidSay(a.needLogin ? VID_LOGIN : a.says, true); return false; }
   if (mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
   return true;
@@ -12349,6 +12352,7 @@ async function vidLanAddNow() {
   if (await vidLanChange({ add: box.value.trim() })) { box.value = ""; vidSay("Allowed. Videos from that device can now be fetched."); }
 }
 async function vidLanLoad() {
+  await vidLanBusy;
   const mine = ++vidLanAsk;
   const a = await MICE.Api.get("/api/video/lan");
   if (a.ok && mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);

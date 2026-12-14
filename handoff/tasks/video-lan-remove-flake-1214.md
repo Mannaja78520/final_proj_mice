@@ -46,6 +46,8 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - qc/checks/check_video_page.py LAN_DRIVER: sets `det.open = true` AND dispatches `toggle` -> `vidLanLoad()` runs twice (native toggle is async); the list is already drawn by the Allow answer, so Remove is pressed while both GETs are in flight.
 - nong/main_python_set_nong/web/app_parts/video_page.js vidLanLoad/vidLanChange: every answer redraws `#vidLanItems`; the hub is a ThreadingHTTPServer, so a GET answered (or delivered) after the POST remove redraws the removed device. Same race for a person who opens the list and presses Remove at once.
 
+- First fix (number each ask, newest draws) was NOT enough: CI run 49221770649 linux (8) showed list '192.168.77.5 Remove' and status unchanged after Remove, so the POST answer was dropped because the native toggle's list read started AFTER the click (higher number) and was answered with the old list. Second fix: a list read waits for a change in flight. Node simulation of the race (random server delays, 400 runs): old code 69/400 brought the device back, fixed 0/400.
+
 ## Done
 - Page fix + stronger check + changelog. Local `run_qc.py --changed`: 1218 passed; the 19 failures are all "no headless browser in this cloud session" (no Chrome here), so the browser half is verified on GitHub CI only.
 

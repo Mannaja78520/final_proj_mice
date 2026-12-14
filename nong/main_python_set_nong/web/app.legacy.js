@@ -12198,10 +12198,12 @@ function vidLanOffer(host) {
   $("vidLanBox").hidden = !vidLanPending;
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
-let vidLanAsk = 0;
+let vidLanAsk = 0, vidLanBusy = Promise.resolve();
 async function vidLanChange(body) {
   const mine = ++vidLanAsk;
-  const a = await MICE.Api.post("/api/video/lan", body);
+  const ask = MICE.Api.post("/api/video/lan", body);
+  vidLanBusy = ask;
+  const a = await ask;
   if (!a.ok) {
     vidSay(a.needLogin ? VID_LOGIN : a.says, true);
     return false;
@@ -12226,6 +12228,7 @@ async function vidLanAddNow() {
   }
 }
 async function vidLanLoad() {
+  await vidLanBusy;
   const mine = ++vidLanAsk;
   const a = await MICE.Api.get("/api/video/lan");
   if (a.ok && mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
