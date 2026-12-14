@@ -1,12 +1,12 @@
 # Lift: 2-panel 3-wire MOSFET RGB without SD card
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Conversation: 16af5607-9490-4210-8d14-be64bbcef74f
-Lease-until: 2026-12-14 20:00 +0700
+Owner: gemini:245ad1af
+Conversation: 245ad1af-df00-4a22-a61d-bfadb8bb1bee
+Lease-until: 2026-12-15 00:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-14 19:25 +0700
+Updated: 2026-12-14 23:46 +0700
 Branch: gemini/lift-rgb-mosfet-1214
 Last commit: 8f93b9bb
 Plan: -
