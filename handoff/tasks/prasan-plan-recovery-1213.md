@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for: hardware
-Updated: 2026-12-14 05:26 +0000
+Updated: 2026-12-14 05:27 +0000
 Branch: claude/prasan-plan-recovery-1213
-Last commit: 46d0d524
+Last commit: d5b596df
 Plan: -
 
 ## Goal
@@ -28,7 +28,7 @@ Nothing running. Waiting for the Windows PC test (Next 2).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 0844a3bc
+Baseline: ae93ea7d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -43,13 +43,13 @@ Baseline: 0844a3bc
 - core/server.py uses the currently selected project on every coordinator turn; switching projects mid-run can route later work to the wrong folder.
 
 ## Done
-- 2026-12-14: PR #486 merged and the bot deleted its branch, which closed #492 unmerged. Merged origin/main 0844a3b into this branch (conflicts: task file kept this branch's full version over main's stub; CHANGELOG.md rebuilt; experiment-records.md kept every line of both sides) and opened a new PR into main.
+- 2026-12-14: PR #486 merged and the bot deleted its branch, which closed #492 unmerged. Merged origin/main 0844a3b into this branch (conflicts: task file kept this branch's full version over main's stub; CHANGELOG.md rebuilt; experiment-records.md kept every line of both sides) and opened PR #499 into main to replace #492; merged main again at ae93ea7 (experiment-records.md kept both sides).
 - 2026-12-14 04:31Z: user marked Prasan PR #14 ready and added auto-merge; Windows CI passed and it merged (squash). Live Prasan picks it up after a pull + restart on the PC.
 - 2026-12-13: Prasan draft PR #14 (branch claude/prasan-plan-recovery-1213, files core/procs.py new, core/orchestrator.py, core/server.py, web/app.js, web/i18n.js, README.md, tests). Linux: 70/71 (1 Windows-only error, same on main), sabotage 2/2. Changelog entry + experiment record here.
 - 2026-12-13: board --all (GitHub NOT READ, checked by REST): no branch, PR or lease for this task in MICE or Prasan; claim refused (UNSURE, GitHub not readable), so Owner set with take. Task file still only on PR #486 branch, so this branch starts from it.
 
 ## Next
-1. The new PR into main (replacing #492) merges once CI is green (ready + auto-merge per the user's 2026-12-14 05:25Z word).
+1. PR #499 (replacing #492) merges once CI is green (ready + auto-merge per the user's 2026-12-14 05:25Z word).
 2. On the Windows PC (untested): kill Prasan mid-plan while a real AI turn runs, restart, check the plan shows the PID, Continue is refused, Stop ends only that process, and Continue then tells the coordinator the cut-off task.
 
 ## Blocked
