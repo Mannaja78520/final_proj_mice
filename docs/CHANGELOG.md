@@ -5,8 +5,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**New**
+
+- Add QC check for AI dispatchers — `qc`
+  - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
+  - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
+  - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+
 **Improved**
 
+- A review task goes to an AI from another company than the one that wrote the work — `tools`
+  - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
+  - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
+  - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
@@ -22,8 +33,23 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
   - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+- Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW — `agents`
+  - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
+  - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
+  - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
+- Auto-reload AI Watch when code changes and guard watchdog start — `agents`
+  - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
+  - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
+  - *By:* 2026-12-14 12:45 gemini - Auto-reload AI Watch when code changes and guard watchdog start
 
 ## 2026-12-13
+
+**New**
+
+- Hub Settings now sets the starting language and can lock an app to one language (#490) — `hub`
+  - *Problem:* Every app followed one shared language pick, so one app could not stay in another language for an event.
+  - *Method:* A Language card on the Hub's Settings tab sets the starting language and locks chosen apps; locked pages grey out their picker (check_lang_lock).
+  - *By:* 2026-12-13 14:03 claude - Hub Settings now sets the starting language and can lock an app to one language
 
 **Improved**
 
@@ -52,6 +78,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Local Inkling compatibility was unmeasured.
   - *Method:* Record isolated model evaluation and its limitations.
   - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.

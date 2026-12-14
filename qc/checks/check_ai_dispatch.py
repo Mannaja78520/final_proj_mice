@@ -1,0 +1,207 @@
+"""QC checks for tools/codex_dispatch.py and tools/gemini_dispatch.py in isolated temp dirs."""
+import importlib.util
+import io
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from unittest import mock
+
+import qc as F
+
+AREA = "tools"
+TITLE = "codex_dispatch and gemini_dispatch isolate DB flips, backups, and CLI args"
+
+
+def _load_mod(name, rel_path):
+    path = F.CODE / rel_path
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _init_fake_codex_db(codex_dir, target_cwd, other_cwd, rollout_target, rollout_other):
+    codex_dir.mkdir(parents=True, exist_ok=True)
+    db_path = codex_dir / "state_5.sqlite"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute(
+        "CREATE TABLE threads ("
+        "id TEXT PRIMARY KEY, cwd TEXT, source TEXT, thread_source TEXT, "
+        "originator TEXT, created_at INTEGER, rollout_path TEXT, title TEXT)"
+    )
+    now = int(time.time())
+    conn.execute(
+        "INSERT INTO threads VALUES (?, ?, 'exec', 'user', 'codex_cli_rs', ?, ?, ?)",
+        ("other-tid-1", str(other_cwd), now, str(rollout_other), "Other task"),
+    )
+    conn.execute(
+        "INSERT INTO threads VALUES (?, ?, 'vscode', 'user', 'codex_work_desktop', ?, ?, ?)",
+        ("existing-vscode-1", str(target_cwd), now - 100, str(rollout_other), "Existing"),
+    )
+    conn.commit()
+    conn.close()
+
+    rollout_line = json.dumps({"payload": {"source": "exec", "originator": "codex_cli_rs"}})
+    rollout_target.write_text(rollout_line + "\n{\"msg\":\"hi\"}\n", encoding="utf-8")
+    rollout_other.write_text(rollout_line + "\n", encoding="utf-8")
+    (codex_dir / "session_index.jsonl").write_text("", encoding="utf-8")
+    return db_path
+
+
+def _check_codex_dispatch(t):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tmp_home = root / "home"
+        codex_dir = tmp_home / ".codex"
+        target_cwd = root / "work_target"
+        other_cwd = root / "work_other"
+        target_cwd.mkdir()
+        other_cwd.mkdir()
+        rollout_target = root / "rollout_target.jsonl"
+        rollout_other = root / "rollout_other.jsonl"
+        log_path = root / "logs" / "codex.log"
+
+        db_path = _init_fake_codex_db(codex_dir, target_cwd, other_cwd, rollout_target, rollout_other)
+
+        fake_codex = root / "fake_codex.py"
+        fake_codex.write_text(
+            "import sqlite3, sys, time\n"
+            "db, cwd, rollout = sys.argv[1], sys.argv[2], sys.argv[3]\n"
+            "conn = sqlite3.connect(db)\n"
+            "conn.execute(\"INSERT INTO threads VALUES (?, ?, 'exec', 'user', 'codex_cli_rs', ?, ?, ?)\",\n"
+            "             ('target-tid-1', cwd, int(time.time()), rollout, 'Target task'))\n"
+            "conn.commit()\n"
+            "conn.close()\n"
+            "print('fake codex ran')\n",
+            encoding="utf-8",
+        )
+
+        driver = root / "run_codex_dispatch.py"
+        driver.write_text(
+            "import subprocess, sys\n"
+            "from unittest import mock\n"
+            "args = list(sys.argv)\n"
+            "sys.path.insert(0, args[1])\n"
+            "import codex_dispatch\n"
+            "real_popen = subprocess.Popen\n"
+            "def fake_popen(cmd, **kw):\n"
+            "    return real_popen([sys.executable, args[2], args[3], args[4], args[5]],\n"
+            "                      stdout=kw.get('stdout'), stderr=kw.get('stderr'))\n"
+            "with mock.patch.object(codex_dispatch, 'codex_js', return_value='fake.js'), \\\n"
+            "     mock.patch.object(codex_dispatch.subprocess, 'Popen', side_effect=fake_popen), \\\n"
+            "     mock.patch.object(sys, 'argv', ['codex_dispatch.py', '--cwd', args[4], '--log', args[6], 'do task']):\n"
+            "    raise SystemExit(codex_dispatch.main())\n",
+            encoding="utf-8",
+        )
+
+        env = dict(os.environ, HOME=str(tmp_home), USERPROFILE=str(tmp_home))
+        res = subprocess.run(
+            [
+                sys.executable, str(driver),
+                str(F.CODE / "tools"), str(fake_codex), str(db_path),
+                str(target_cwd), str(rollout_target), str(log_path),
+            ],
+            env=env, capture_output=True, text=True, timeout=30,
+        )
+        t.ok(res.returncode == 0, "codex_dispatch exits 0 with fake SQLite and temp HOME", res.stderr)
+
+        backups = list((codex_dir / "backups_visible").glob("state_5.*.sqlite"))
+        t.ok(len(backups) == 1, "codex_dispatch creates a SQLite backup in ~/.codex/backups_visible", str(backups))
+
+        conn = sqlite3.connect(str(db_path))
+        rows = dict((r[0], (r[1], r[2])) for r in conn.execute("SELECT id, source, originator FROM threads").fetchall())
+        conn.close()
+
+        t.eq(rows.get("target-tid-1"), ("vscode", "codex_work_desktop"),
+             "target task row is flipped to vscode/codex_work_desktop")
+        t.eq(rows.get("other-tid-1"), ("exec", "codex_cli_rs"),
+             "unrelated task row in state_5.sqlite is untouched")
+        t.eq(rows.get("existing-vscode-1"), ("vscode", "codex_work_desktop"),
+             "already-visible row remains unchanged")
+
+        idx_text = (codex_dir / "session_index.jsonl").read_text(encoding="utf-8")
+        t.ok("target-tid-1" in idx_text and "other-tid-1" not in idx_text,
+             "session_index.jsonl records only the target thread")
+
+        patched = json.loads(rollout_target.read_text(encoding="utf-8").splitlines()[0])
+        t.eq(patched["payload"]["source"], "vscode", "rollout file source is patched to vscode")
+        t.ok((root / "rollout_target.jsonl.bak").is_file(), "rollout file backup .bak is created")
+        other_rollout = json.loads(rollout_other.read_text(encoding="utf-8").splitlines()[0])
+        t.eq(other_rollout["payload"]["source"], "exec", "unrelated rollout file is untouched")
+
+
+def _check_gemini_dispatch(t):
+    gemini = _load_mod("mice_gemini_dispatch_qc", "tools/gemini_dispatch.py")
+
+    try:
+        gemini.resolve_model_effort(tier="nonexistent")
+        t.ok(False, "resolve_model_effort rejects unknown tier")
+    except ValueError:
+        t.ok(True, "resolve_model_effort rejects unknown tier")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        cwd = root / "wt"
+        cwd.mkdir()
+        log_file = root / "gem.log"
+
+        captured_cmds = []
+
+        def fake_run_ok(cmd, **kw):
+            captured_cmds.append(list(cmd))
+            if kw.get("stdout"):
+                kw["stdout"].write("ok output\n")
+                kw["stdout"].close()
+            if kw.get("stderr"):
+                kw["stderr"].write("warn stderr\n")
+                kw["stderr"].close()
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "--log", str(log_file),
+                 "--tier", "simple", 'Say "hello"',
+             ]):
+            try:
+                gemini.main()
+                rc = 0
+            except SystemExit as e:
+                rc = e.code
+
+        t.eq(rc, 0, "gemini_dispatch exits 0 when agy succeeds")
+        t.eq(log_file.read_text(encoding="utf-8"), "ok output\n", "gemini_dispatch writes stdout to --log")
+        t.eq((root / "gem.log.err").read_text(encoding="utf-8"), "warn stderr\n",
+             "gemini_dispatch writes stderr to --log.err")
+        t.ok(len(captured_cmds) == 1 and '"' not in captured_cmds[0][-1] and "'hello'" in captured_cmds[0][-1],
+             "gemini_dispatch replaces double quotes with single quotes in prompt")
+
+        def fake_run_fail(cmd, **kw):
+            captured_cmds.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 3)
+
+        fake_stdin = mock.MagicMock()
+        fake_stdin.buffer = io.BytesIO(b"line one\n  line two\n")
+        with mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_fail), \
+             mock.patch.object(gemini.sys, "stdin", fake_stdin), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "-",
+             ]):
+            try:
+                gemini.main()
+                rc_fail = 0
+            except SystemExit as e:
+                rc_fail = e.code
+        t.eq(rc_fail, 3, "gemini_dispatch propagates non-zero exit code from agy")
+        t.ok(len(captured_cmds) == 2 and "line one line two" in captured_cmds[-1][-1],
+             "stdin prompt mode reads and normalizes whitespace")
+
+
+def run(t):
+    _check_codex_dispatch(t)
+    _check_gemini_dispatch(t)
