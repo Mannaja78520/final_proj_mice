@@ -4,9 +4,9 @@ Owner: claude-cloud:theme-builder-1214
 Conversation: Claude Duet thread cmsg_01RsbDF9jYG35hdfAtqcvJDhY9qBjUKaGVDyH5fzqVk7Pm
 Lease-until: 2026-12-14 16:00 +0700
 Status: doing
-Updated: 2026-12-14 12:52 +0700
+Updated: 2026-12-14 13:20 +0700
 Branch: claude/theme-builder-1214
-Last commit: acc6c48c
+Last commit: af9a5dda
 Plan: web-design-skills-1210
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-14 (Thai, via coordinator): send this task to the cloud: improve th
 - Open (user): should 'follow hub theme' for friend apps (APOE, All-Jao) default OFF as the plan notes say? Plan notes say yes; no change asked.
 
 ## Doing now
-2026-12-14: draft PR #501 open. Full QC run 1 (dd7ce9ce): linux 2 failed installing apt packages (packages.microsoft.com 403, before any test); linux 3 check_visual_language found the preview word Start untranslated in th/zh/ja, fixed in acc6c48c. Waiting for Full QC on the new head.
+2026-12-14: draft PR #501 open. Full QC run 1 (dd7ce9ce): linux 2 apt 403 before tests; linux 3 found preview word Start untranslated, fixed in acc6c48c. Merged main af9a5dda (#490, #491, #482, #500). Full QC run 2: linux 2 check_keyboard_only flagged More colours (summary inside the closed theme maker); the check exempted every summary, fixed to exempt only the summary of its own details. Waiting for Full QC on the new head.
 
 ## File status
 Baseline: ab9b602f (origin/main 2026-12-14)
@@ -38,6 +38,7 @@ Baseline: ab9b602f (origin/main 2026-12-14)
 | `qc/checks/check_theme_packs.py` | maker pack installs, Change replaces, floors match, node logic | committed | 23/0, sabotage 1/1 | branch |
 | `docs/changelog/entries/2026-12-14-theme-maker.md`, `docs/CHANGELOG.md` | entry + build | committed | not run | branch |
 | `docs/systems/hub-themes.md` | traps | committed | systems.py build | branch |
+| `qc/checks/check_keyboard_only.py` | closed-details skip: only a summary's own details exempts it | committed | node fake-DOM test 7/7; browser run in CI | branch |
 | `docs/experiments/experiment-records.md` | 2026-12-14 record | committed | - | 9a4a63dc |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
