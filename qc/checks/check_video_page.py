@@ -372,6 +372,12 @@ async function run(){
   rep("hasRemove", !!rm);
   if (rm) rm.click();
   rep("removed", await until(() => document.getElementById("vidLanItems").textContent.includes("No device"), 8000));
+  // what the page showed, so a failure says why (flaky CI, 2026-12-14)
+  rep("list", document.getElementById("vidLanItems").textContent.slice(0, 80));
+  rep("stat", (document.getElementById("vidStat").textContent + " " + document.getElementById("vidStatTech").textContent).slice(0, 160));
+  // a list read sent before the Remove must not bring the device back (flaky CI, 2026-12-14)
+  await wait(1500);
+  rep("stays", !document.getElementById("vidLanItems").textContent.includes("192.168.77.5"));
   rep("end", 1);
 }
 run().catch(e => rep("ERR", e)).then(() => qcMark("VL~done"));
@@ -392,6 +398,7 @@ def _lan_page_half(t, base, refuse, hub_api_studio):
     t.ok(v["offered"] == "true" and v["says"] == "true", "a refused LAN link names the device and offers Allow this device", v)
     t.ok(v["allowed"] == "true" and v["listed"] == "true", "one press allows it and it shows in the list", v)
     t.ok(v["hasRemove"] == "true" and v["removed"] == "true", "Remove takes the device off the list", v)
+    t.ok(v["stays"] == "true", "and an older list read does not bring it back", v)
 
 
 def _page_half(t, base, link, links, main):
