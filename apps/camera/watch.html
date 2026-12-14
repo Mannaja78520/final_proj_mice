@@ -24,6 +24,9 @@ html,body{height:100%;margin:0;background:#000;color:#fff}
   <img id="v" alt="live camera view">
 </div>
 <div id="say" aria-live="polite">connecting…</div>
+<!-- The chosen language (UI pass 2026-12-13): this window loads no MICE-ui.js, so it never
+     translated although apps/camera/lang already held its words. MICE-lang.js is plain ES5. -->
+<script src="/MICE-lang.js"></script>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
