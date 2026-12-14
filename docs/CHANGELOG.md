@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Isolate fake child processes in check_voice_helper from global children.CHILDREN — `qc`
+  - *Problem:* qc/checks/check_voice_helper.py:_check_expired_start registered fake Process objects (with no pid) into global main_python.children.CHILDREN, causing background-thread errors during later cleanup in shared QC workers.
+  - *Method:* Swapped children.CHILDREN with an isolated Children() instance inside a try/finally block in _check_expired_start and asserted no fake process leaks into the global registry.
+  - *By:* 2026-12-15 01:48 gemini - Isolate fake child processes in check_voice_helper from global children.CHILDREN
 - Stop rc_watchdog from respawning ai_watch every 3 minutes when idle — `tools`
   - *Problem:* rc_watchdog.ps1 checked .local/ai_watch/watcher.pid instead of _out/ai_watch/watcher.pid and launched ai_watch.py whenever stale handoff/tasks/*.md files had non-empty Doing now, causing an infinite 3-minute start/auto-stop respawn loop with background console flashes.
   - *Method:* Check both _out/ai_watch/watcher.pid and .local/ai_watch/watcher.pid in rc_watchdog.ps1, gate ai_watch startup on ActiveAiWork (live future Lease-until, Queue: auto, or pending/running ai_watch jobs), and set ProcessWindowStyle::Hidden.
