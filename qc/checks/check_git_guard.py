@@ -25,7 +25,7 @@ SLOW = False
 
 def _git(cwd, *a, ok=True):
     r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace")
+                       text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if ok and r.returncode:
         raise AssertionError("git %s: %s" % (" ".join(a), r.stderr))
     return r
@@ -54,7 +54,7 @@ def _in_full_job(job_name, argv, cwd=None, data=b""):
     job = k.CreateJobObjectW(None, job_name)
     try:
         child = subprocess.Popen([sys.executable, "-c", wait, *argv], cwd=cwd, stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not k.AssignProcessToJobObject(job, int(child._handle)):
             raise AssertionError("could not put the child in the job")
         out, err = child.communicate(data, timeout=60)

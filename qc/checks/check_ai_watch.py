@@ -150,13 +150,13 @@ def _on_off(t, ai_watch):
              "install puts the ON and OFF shortcuts on the desktop", "made %s want %s" % (made, names))
         t.ok(not (out / "watcher.pid").exists(), "install starts nothing", str(list(out.glob("*"))))
         launch = subprocess.run([sys.executable, str(tmp / "app" / "launch.py")] + common + ["status"],
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok("AI Watch: OFF" in launch.stdout, "a shortcut's words reach the watcher through the launcher",
              launch.stdout[-300:] + launch.stderr[-300:])
 
         cli = [sys.executable, str(F.CODE / "tools" / "ai_watch.py")] + common
         sh = lambda *a: subprocess.run(cli + list(a), capture_output=True, text=True, timeout=90,
-                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         sh("start")
         sh("start")
         w = Watcher(cfg, out, str(tmp))
@@ -242,7 +242,7 @@ def run(t):
         (repo / "HANDOFF.md").write_text("rules\n", encoding="utf-8")
         task = repo / "handoff" / "tasks" / "cad-wall.md"
         task.write_text("# cad wall\nOwner: claude:x\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         clock = [dt.datetime(2026, 10, 29, 3, 23, tzinfo=BKK)]
         w = Watcher(_cfg(tmp), tmp / "out", repo, now=lambda: clock[0], home=str(home))
 

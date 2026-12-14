@@ -5,19 +5,66 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**New**
+
+- Make your own theme on the Settings page (#501) — `hub`
+  - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
+  - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
+  - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Add non-browser QC check for Hub Video API — `qc`
+  - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
+  - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
+  - *Numbers:* -
+  - *By:* 2026-12-14 13:32 gemini - Add non-browser QC check for Hub Video API
+- Add QC check for handoff split_cmd and planner — `qc`
+  - *Problem:* `Planner.create` always branched from `origin/main` instead of the parent task branch, and `handoff.py split_cmd` had 0% QC coverage.
+  - *Method:* Pass the parent task branch as `base` from `split_cmd` into `Planner.create` (falling back to `origin/main`), and add `qc/checks/check_handoff_split.py` with a temp bare-origin git repo and fake 3-part planner.
+  - *By:* 2026-12-14 13:34 gemini - Add QC check for handoff split_cmd and planner
+- Add QC check for AI dispatchers — `qc`
+  - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
+  - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
+  - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+- Bounded reviewer brief and per-round token usage logging — `tools`
+  - *Problem:* Reviewer tasks received full handoff prompts without a bounded diff brief, and dispatched runs did not record per-round token usage.
+  - *Method:* Added `build_review_brief` in `tools/limitwatch/brief.py` (wired into `lease_dispatch.py` for `Role: reviewer`) and `parse_token_usage`/`record_run_usage` in `tools/limitwatch/jobs.py` (wired into `completion.py`).
+  - *By:* 2026-12-14 14:52 gemini - Bounded reviewer brief and per-round token usage logging
+
 **Improved**
 
+- Close the finished video-lan-remove-flake-1214 task — `qc`
+  - *By:* 2026-12-14 07:08 claude - Close the finished video-lan-remove-flake-1214 task
 - A review task goes to an AI from another company than the one that wrote the work — `tools`
   - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
   - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
   - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
+- Suppress Windows console window flashes in tools and qc subprocesses — `tools`
+  - *Problem:* Non-interactive subprocess calls in tools/ and qc/ lacked CREATE_NO_WINDOW on Windows, flashing console windows when run from background scripts or AI agents.
+  - *Method:* Added creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) to 311 non-interactive subprocess calls across 146 files in tools/ and qc/, leaving interactive foreground CLI calls untouched.
+  - *By:* 2026-12-14 13:41 gemini - Suppress Windows console window flashes in tools and qc subprocesses
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
   - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+- Add Challenge unclear or risky asks first to ai_brief and dispatch prompts — `tools`
+  - *Problem:* workers and cheap models defaulted to passive agreement without challenging unclear or risky instructions.
+  - *Method:* added 'Challenge unclear or risky asks first.' to docs/ai_rules/brief_style.md (tools/ai_brief.txt) and config/ai_agents.json (fresh_resume, unattended) without moving the top 6 rules.
+  - *By:* 2026-12-14 14:53 gemini - Add Challenge unclear or risky asks first to ai_brief and dispatch prompts
+- Auto-merge rules now have a test that runs the real workflow script — `tools`
+  - *Problem:* the rules that decide which PR merges itself (label, who added it, draft, fork, base, quick-qc and full-qc green on the newest commit) were only checked as text, so a broken rule could merge a PR nobody meant to merge.
+  - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
+  - *Numbers:* 73 checks pass; breaking the rules one at a time (13 edits) makes the check fail 12 times. The 13th, the sweep's own label filter, is also covered by the label re-check, so removing it alone changes nothing.
+  - *By:* 2026-12-14 13:18 claude - Auto-merge rules now have a test that runs the real workflow script
+- ai_advisor --raw for plan/split + Claude tier_effort — `tools`
+  - *Problem:* codex.plan and gemini.plan routed through ai_advisor.py injected the 25-line advisor wrapper into JSON split plans, and Claude tier_dispatch did not pass --effort.
+  - *Method:* added --raw and --lines to tools/ai_advisor.py, wired --raw into codex.plan/gemini.plan, and added tier_efforts (low/medium/medium) to claude in config/ai_agents.json and tools/limitwatch/agents.py.
+  - *By:* 2026-12-14 14:46 gemini - ai_advisor --raw for plan/split + Claude tier_effort
 
 **Fixed**
 
+- Video page: a removed network device stays removed (#502) — `studio`
+  - *Problem:* opening the allowed-device list and pressing Remove at once could bring the device back, because an older list answer arrived last (Full QC failed at random).
+  - *Method:* only the newest list answer is drawn; the QC check also waits and checks the device stays gone.
+  - *By:* 2026-12-14 05:37 claude - Video page: a removed network device stays removed
 - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
@@ -26,6 +73,23 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* children.kill_tree raised AttributeError when a process object lacked pid, and Windows-only paths (kill_tree with a real process + installer --dry-run) had no dedicated QC check.
   - *Method:* Guarded proc.pid in main_python/children.py kill_tree and added qc/checks/check_windows_paths.py (registered in windowsOnly).
   - *By:* 2026-12-14 13:33 gemini - Guard children.kill_tree against missing pid and add Windows paths QC check
+- App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set — `tools`
+  - *Problem:* the 2026-12-11 `publish_split.py --update` deleted every file the split repo had added itself; it wiped the full AI rule set (user-requested PR #1) from 5 app repos, and it pushed straight to their main.
+  - *Method:* the build writes the full shared rules + AI_RULES.md and a .mice-split.json record of its files; a sync changes or deletes only files that record says it wrote and nobody edited, keeps the rest, and opens a draft PR on a new branch.
+  - *By:* 2026-12-14 05:19 claude - App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set
+- Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW — `agents`
+  - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
+  - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
+  - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
+- Hide leftover terminal spawns in watchdog and QC ensure — `tooling`
+  - *Problem:* `rc_watchdog.ps1` started `ai_watch.py` via `Start-Process python -WindowStyle Hidden` and `rc_watchdog_install.ps1` `-Script` tasks ran `powershell.exe` directly, flashing console windows; killed `check_pc_assistant_ensure.py` runs could also leave `MiceEnsureQC*` tasks behind.
+  - *Method:* Use `ProcessStartInfo` with `CreateNoWindow = $true` in `rc_watchdog.ps1`, wrap `-Script` scheduled tasks with `pythonw.exe` + `CREATE_NO_WINDOW` in `rc_watchdog_install.ps1`, and sweep dead-PID `MiceEnsureQC*` tasks in `check_pc_assistant_ensure.py`.
+  - *By:* 2026-12-14 17:29 gemini - Hide leftover terminal spawns in watchdog and QC ensure
+- Close merged task files and audit pushed Codex branches — `handoff`
+  - *Problem:* Stale task files from already-merged PRs cluttered the board, and 3 pushed Codex branches needed inspection.
+  - *Method:* Removed 5 fully merged task files (`ui-pass-tv-1212`, `prasan-context-1212`, `prasan-local-rules`, `task-decisions-1213`, `voice-local-slots-1212`), marked `checkout-guard-1212` done, and audited the 3 pushed Codex branches and PR #517/#497.
+  - *Numbers:* -
+  - *By:* 2026-12-14 14:51 gemini - Close merged task files and audit pushed Codex branches
 - Auto-reload AI Watch when code changes and guard watchdog start — `agents`
   - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
   - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
@@ -84,6 +148,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Prasan recovers interrupted plans without a second agent — `coordination`
+  - *Problem:* After Prasan closed mid-plan, an AI turn could keep running while continuing the plan started a second agent on the same work.
+  - *Method:* Prasan PR 14 keeps each turn's process id and start time in the plan; block continue while it runs, Stop ends only it, and the coordinator is told which tasks were cut off.
+  - *Numbers:* Prasan tests 70/71 on a Linux clone (1 Windows-only, same on main), 2/2 sabotages caught; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-13 13:56 claude - Prasan recovers interrupted plans without a second agent
 - Hub: 18 more messages and the Guest theme names follow your language — `hub`
   - *Problem:* 13 Hub messages (pick a cable, could not check modules, tick the modules first, looking for other PCs, pin titles...), 5 short status words, the Pair button and the Guest theme options (Night, Christmas, Light) had no th/zh/ja or en entry.
   - *Method:* added them to shared/web/lang (where the Hub's texts live); no page change, so open PR #326 (Hub UI tidy) is not touched.

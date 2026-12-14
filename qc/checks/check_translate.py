@@ -69,7 +69,7 @@ def run(t):
         [sys.executable, str(F.CODE / "apps" / "voice" / "service.py"),
          "--config", str(cfg), "--faq", str(faq), "--port", str(PORT)],
         stdout=svc_log, stderr=subprocess.STDOUT,
-        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        env=dict(os.environ, PYTHONUNBUFFERED="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         deadline = time.time() + 60   # a condition wait: 15 s was too short in the full gate on the PC (green alone in 21 s)
         up = False

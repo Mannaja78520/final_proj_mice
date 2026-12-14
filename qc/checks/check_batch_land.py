@@ -21,7 +21,7 @@ QC = "import sys,os\nsys.exit(1 if os.path.exists('bad.txt') or (os.path.exists(
 
 
 def _git(cwd, *a):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, capture_output=True, text=True, check=True)
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _repo(tmp, specs):

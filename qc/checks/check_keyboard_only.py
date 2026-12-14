@@ -60,9 +60,14 @@ function visible(el){
   // so the contents are one keypress away, not unreachable. Chrome still
   // reports a box for them, and el.focus() quietly does nothing, which read
   // as a control with no focus ring.
+  // Only the summary of THAT details is exempt: a summary nested inside an
+  // outer details that is still closed is hidden too (the hub's theme maker
+  // has "More colours" inside "Make your own theme").
   for (var p = el.parentElement; p; p = p.parentElement){
-    if (p.tagName === 'DETAILS' && !p.open
-        && !(el.closest && el.closest('summary'))) return false;
+    if (p.tagName === 'DETAILS' && !p.open){
+      var own = el.closest && el.closest('summary');
+      if (!(own && own.parentElement === p)) return false;
+    }
   }
   return true;
 }

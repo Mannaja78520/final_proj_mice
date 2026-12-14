@@ -93,7 +93,7 @@ def run(t):
              "%s: a Chrome 75 browser is sent a script it can parse" % path, len(old))
         t.ok(not all(web_compat.parses_for_old(x, node) for x in body(new)),
              "%s: a modern browser keeps the readable original" % path, len(new))
-    out = subprocess.run([node, "-e", BROWSER, base], capture_output=True, text=True, timeout=90)
+    out = subprocess.run([node, "-e", BROWSER, base], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if not out.stdout.strip():
         if "Cannot find module" in out.stderr:
             t.ok(True, "playwright not available: browser part not run", out.stderr[-200:])

@@ -38,7 +38,7 @@ PROBE = (
 def _ask_another_process():
     r = subprocess.run(
         [sys.executable, "-c", PROBE % (F.QC / "lib", F.QC)],
-        capture_output=True, text=True, timeout=120, cwd=str(F.CODE))
+        capture_output=True, text=True, timeout=120, cwd=str(F.CODE), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0:
         return None
     parts = (r.stdout or "").strip().splitlines()

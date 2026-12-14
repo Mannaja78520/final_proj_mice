@@ -77,6 +77,7 @@ def run(t):
              "only pictures a pack names are served", "")
         c["mode"] = "purple"
         t.ok(refused(T2, pack(c)) != "", "mode must be light or dark")
+        builder_pack(t, T2, TP)
         T2.remove("qcpack")
         t.ok("qcpack" not in [x["id"] for x in T2.all()], "an installed pack can be removed", "")
         try:
@@ -86,3 +87,72 @@ def run(t):
         t.ok(gone and "cloudy" in {c["id"] for c in T.all()}, "a built-in pack cannot be removed", "")
     finally:
         shutil.rmtree(box, ignore_errors=True)
+
+
+def builder_pack(t, T2, TP):
+    """The theme maker (web-design-skills-1210) saves a bare theme.json through install(),
+    and Change saves again under the same id. Its readability lines in themes.js must use
+    the same floors as theme_packs.py, or the page says "readable" and the save is refused."""
+    import re
+    made = json.loads(json.dumps(GOOD))
+    made.update({"id": "my-theme", "name": {"en": "Show night", "th": "\u0e04\u0e37\u0e19\u0e42\u0e0a\u0e27\u0e4c"},
+                 "note": "", "author": "theme maker", "version": 1})
+    t.eq(refused(T2, json.dumps(made).encode("utf-8")), "", "a theme.json from the theme maker installs")
+    made["colors"]["acc"] = "#7a1f5c"
+    t.eq(refused(T2, json.dumps(made).encode("utf-8")), "", "saving the same id again (Change) is accepted")
+    got = [c for c in T2.all() if c["id"] == "my-theme"]
+    t.ok(len(got) == 1 and got[0]["colors"]["acc"] == "#7a1f5c", "Change replaces the theme, not a second copy",
+         [c["id"] for c in T2.all()])
+    T2.remove("my-theme")
+    js = (F.CODE / "main_python" / "web" / "home" / "parts" / "themes.js").read_text(encoding="utf-8")
+    m = re.search(r"FLOORS\(\)\s*\{\s*return\s*\{([^}]*)\}", js)
+    floors = dict((k, float(v)) for k, v in re.findall(r"(\w+):\s*([\d.]+)", m.group(1))) if m else {}
+    want = {"text": TP.MIN_TEXT, "muted": TP.MIN_MUTED, "accent": TP.MIN_ACCENT, "onAccent": TP.MIN_ON_ACC, "state": 3.0}
+    t.eq(floors, want, "the theme maker's readability floors match theme_packs.py")
+    maker_logic(t)
+
+
+# Runs the ThemeBuilder class from themes.js with no page: the colours it works out by itself
+# must pass its own readability lines (or a person who changes only the four main colours is
+# told "fix the lines marked" for colours they never touched), and a new theme's id must never
+# be the id of a built-in or another installed theme (saving would replace it without asking).
+MAKER_JS = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+const TB = eval('(' + src.slice(src.indexOf('class ThemeBuilder'),
+                                src.indexOf("document.addEventListener('DOMContentLoaded'")) + ')');
+const out = {derived: [], ids: {}};
+const starts = [['#f6f7fb', '#ffffff', '#1f2937', '#4338ca'], ['#18191d', '#23252b', '#e7e9ee', '#8ab4ff'],
+                ['#fff7e6', '#ffffff', '#2b2118', '#9a3412'], ['#0e1424', '#172036', '#e8f0ff', '#5eead4']];
+starts.forEach(s => {
+  const b = Object.create(TB.prototype);
+  b.colors = {bg: s[0], card: s[1], txt: s[2], acc: s[3], ok: '#15803d', warn: '#b45309', err: '#b91c1c'};
+  b.touched = {}; b.baseMode = 'light'; b.derive();
+  out.derived.push(b.checks().filter(c => c.got < c.need).map(c => c.words));
+});
+const y = Object.create(TB.prototype);
+y.gallery = {list: [{id: 'indigo'}, {id: 'show-night'}, {id: 'my-theme'}]}; y.editId = '';
+['Show Night', 'Indigo', 'Party 2026!', 'x'].forEach(n => { out.ids[n] = y.idFor(n); });
+y.editId = 'show-night'; out.ids.edit = y.idFor('Other name');
+console.log(JSON.stringify(out));
+"""
+
+
+def maker_logic(t):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        t.ok(True, "node is not installed; the theme maker's own colours are not checked here")
+        return
+    js = F.CODE / "main_python" / "web" / "home" / "parts" / "themes.js"
+    r = subprocess.run([node, "-e", MAKER_JS, str(js)], capture_output=True, text=True, timeout=60)
+    try:
+        got = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        t.ok(False, "the theme maker's script runs", (r.stdout + r.stderr)[-400:])
+        return
+    t.eq(got["derived"], [[], [], [], []], "colours the theme maker works out by itself pass its own checks")
+    ids = got["ids"]
+    t.eq([ids["Show Night"], ids["Indigo"], ids["Party 2026!"], ids["x"], ids["edit"]],
+         ["show-night-2", "indigo-2", "party-2026", "my-theme-2", "show-night"],
+         "a new theme never takes the id of another theme; Change keeps its own")

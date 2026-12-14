@@ -19,13 +19,13 @@ SKIP = {".git", ".core", "__pycache__", "qc", "docs", "node_modules"}
 
 
 def run(*cmd, cwd=None):
-    subprocess.run(cmd, cwd=cwd, check=True)
+    subprocess.run(cmd, cwd=cwd, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def fetch_core(lock):
     """Sparse, shallow clone of the core at the pinned commit (once)."""
     if (CORE / ".git").exists():
-        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=CORE, capture_output=True, text=True).stdout.strip()
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=CORE, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
         if head == lock["ref"]:
             return
         shutil.rmtree(CORE, ignore_errors=True)
@@ -49,7 +49,7 @@ def main(argv):
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
     if "--update-core" in argv:
         out = subprocess.run(["git", "ls-remote", "https://github.com/%s.git" % lock["repo"], "refs/heads/main"],
-                             capture_output=True, text=True, check=True).stdout.split()
+                             capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
         lock["ref"] = out[0]
         LOCK.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
         print("core pinned to", lock["ref"])

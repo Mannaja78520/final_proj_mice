@@ -202,7 +202,7 @@ def _the_page(t):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "view.mjs"
         f.write_text(_HARNESS % json.dumps(src), encoding="utf-8")
-        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     line = [x for x in (r.stdout or "").splitlines() if x.startswith("{")]
     if not line:
         return t.ok(False, "the page's camera view code runs",

@@ -15,7 +15,7 @@ global.window = {};
 require('./docs/ref_sources.js');
 console.log(JSON.stringify(window.REF_SOURCES));
 """
-res = subprocess.run(['node', '-e', node_src_cmd], capture_output=True, text=True, encoding='utf-8', cwd='.')
+res = subprocess.run(['node', '-e', node_src_cmd], capture_output=True, text=True, encoding='utf-8', cwd='.', creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 if res.returncode != 0:
     raise RuntimeError(f"Failed to load ref_sources.js: {res.stderr}")
 sources = json.loads(res.stdout)

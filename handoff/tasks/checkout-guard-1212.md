@@ -6,7 +6,7 @@ Queue-reason: wake
 Queue: auto
 Conversation: auto-202612121230
 Lease-until: 2026-12-12 20:15 +0700
-Status: doing
+Status: done
 Waiting-for:
 Updated: 2026-12-12 19:30 +0700
 Branch: codex/checkout-guard-1212
@@ -17,7 +17,7 @@ Plan: -
 User: continue all pending work, inspect old logs and tasks, and fix the stale checkout and guard without losing prior work.
 
 ## Doing now
-Opened PR for guard no-downgrade + linked worktree `main_root` fix (plus Prasan recovery record) with `auto-merge`. Root checkout `E:/final_proj/mice/mice_system` reconciliation is left untouched from this worktree per worktree-only safety.
+Done: PR #460 (`codex/checkout-guard-1212`) merged into `origin/main` (`1ba7969c`). Root checkout `E:/final_proj/mice/mice_system` reconciliation remains deferred to a separate user-approved root-checkout session per worktree-only safety.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
