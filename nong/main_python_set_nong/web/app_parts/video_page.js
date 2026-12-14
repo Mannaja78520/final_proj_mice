@@ -295,10 +295,15 @@ function vidLanOffer(host) {
   $("vidLanBox").hidden = !vidLanPending;
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
+// Each ask takes a number; only the newest one draws the list. The hub answers
+// asks in parallel, so a list read before a Remove could arrive after it and
+// bring the removed device back (flaky Full QC, 2026-12-14).
+let vidLanAsk = 0;
 async function vidLanChange(body) {
+  const mine = ++vidLanAsk;
   const a = await MICE.Api.post("/api/video/lan", body);
   if (!a.ok) { vidSay(a.needLogin ? VID_LOGIN : a.says, true); return false; }
-  vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
   return true;
 }
 async function vidLanAllow() {
@@ -315,8 +320,9 @@ async function vidLanAddNow() {
   if (await vidLanChange({ add: box.value.trim() })) { box.value = ""; vidSay("Allowed. Videos from that device can now be fetched."); }
 }
 async function vidLanLoad() {
+  const mine = ++vidLanAsk;
   const a = await MICE.Api.get("/api/video/lan");
-  if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (a.ok && mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
   const box = $("vidLanItems");
