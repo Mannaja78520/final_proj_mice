@@ -207,6 +207,7 @@ class ThemeSettings {
       row.className = 'row';
       row.setAttribute('data-theme-app', a.id);
       const name = document.createElement('span');
+      name.id = 'themeAppLbl_' + String(a.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
       name.textContent = a.name;
       name.style.minWidth = '140px';
       const followLbl = document.createElement('label');
@@ -216,7 +217,7 @@ class ThemeSettings {
       followLbl.appendChild(chk);
       followLbl.appendChild(document.createTextNode(' Follow Hub theme'));
       const sel = document.createElement('select');
-      sel.setAttribute('aria-label', a.name + ' theme');
+      sel.setAttribute('aria-labelledby', name.id);
       this.fillSelect(sel, entry.theme || this.state.default || 'indigo');
       sel.disabled = chk.checked;
       chk.onchange = () => { sel.disabled = chk.checked; };
