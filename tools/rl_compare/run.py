@@ -75,7 +75,7 @@ class Case:
         poses = self.out / f"{name}_poses.json"
         verdict = self.out / f"{name}_studio.json"
         save_json(poses, np.round(q[::2], 2).tolist())
-        subprocess.run(["node", str(HERE / "studio_eval.cjs"), str(poses), str(verdict), str(self.extra)], check=True)
+        subprocess.run(["node", str(HERE / "studio_eval.cjs"), str(poses), str(verdict), str(self.extra)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         poses.unlink()
         v = json.loads(verdict.read_text(encoding="utf-8"))
         flags = np.array(v.pop("flags"), bool)
@@ -207,7 +207,7 @@ class Case:
         listing = folder / "clips.txt"
         listing.write_text("".join(f"file '{c.resolve().as_posix()}'\n" for c in clips), encoding="utf-8")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
-                        "-c", "copy", str(self.out / "rl_progress.mp4")], check=True)
+                        "-c", "copy", str(self.out / "rl_progress.mp4")], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         listing.unlink()
 
     def summary(self):
@@ -250,7 +250,7 @@ class Experiment:
 
     def record(self, started):
         """What a later reader (or a thesis) needs to repeat this run exactly."""
-        git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
         import cv2
         return {"startedUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
                 "wallS": time.time() - started, "gitCommit": git("rev-parse", "HEAD"),
@@ -258,7 +258,7 @@ class Experiment:
                 "config": self.cfg, "quick": self.quick, "device": self.device, "gpu": self.gpu,
                 "cpu": platform.processor(), "os": platform.platform(), "python": platform.python_version(),
                 "torch": torch.__version__, "cuda": torch.version.cuda, "opencv": cv2.__version__,
-                "node": subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip(),
+                "node": subprocess.run(["node", "--version"], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip(),
                 "studioGapMm": self.facts.clear_mm, "safeDpsFirmware": self.facts.safe_dps}
 
     def make(self, device):

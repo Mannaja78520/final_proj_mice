@@ -188,7 +188,7 @@ def run(t):
                     "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10",
                     "-f", "lavfi", "-i", "sine=frequency=440", "-t", "4",
                     "-c:v", "libvpx", "-b:v", "200k", "-c:a", "libvorbis", "-shortest",
-                    str(web / "clip.webm")], check=True, timeout=120)
+                    str(web / "clip.webm")], check=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     (web / "page.html").write_text("<html><body>a page, not a video</body></html>")
     clip = (web / "clip.webm").read_bytes()
     srv, local = _serve(web)

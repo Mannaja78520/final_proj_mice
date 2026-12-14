@@ -91,7 +91,7 @@ def run(t):
     proc = subprocess.Popen(
         [sys.executable, str(svc_py), "--config", str(cfg),
          "--faq", str(faq), "--port", str(PORT)],
-        stdout=svc_log, stderr=subprocess.STDOUT, env=env)
+        stdout=svc_log, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         # READY, not "15 seconds": the helper imports its stack and preloads before it answers, which took
         # longer than 15 s when sixteen checks started at once (QC 2026-11-27). Wait while the process is

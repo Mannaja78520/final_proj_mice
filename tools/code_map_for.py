@@ -17,7 +17,7 @@ SKIP = ("node_modules/", "dist/", "build/", ".venv/", "vendor/", "__pycache__/")
 
 
 def tracked(repo):
-    out = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     return sorted(f for f in out.splitlines() if f.endswith(EXT) and not f.startswith(SKIP) and "/node_modules/" not in f)
 
 

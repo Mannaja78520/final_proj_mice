@@ -37,7 +37,7 @@ ALIASES = {
 def run(t):
     root = Path(F.CODE)
     files = subprocess.run(["git", "ls-files", "*.js", "*.mjs", "*.html", "*.py", "*.json", "*.css"],
-                           cwd=root, capture_output=True, text=True).stdout.split("\n")
+                           cwd=root, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     stale = []
     for name in files:
         if not name or name.startswith(SKIP) or "/patches/" in name:
@@ -51,7 +51,7 @@ def run(t):
     # JPEG markers, never by the boundary text, so changing it breaks no reader.
     fw_old = re.compile(r"\bmice::|namespace mice\b|\bmicesim\b|\bMiceSim\b|boundary=mice\b")
     fw = subprocess.run(["git", "ls-files", "firmware/src", "main_python/*.py", "qc/lib"],
-                        cwd=root, capture_output=True, text=True).stdout.split("\n")
+                        cwd=root, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     fw_stale = ["%s:%d" % (name, n) for name in fw if name.endswith((".cpp", ".h", ".py"))
                 for n, line in enumerate((root / name).read_text(encoding="utf-8", errors="replace").splitlines(), 1)
                 if fw_old.search(line)]
