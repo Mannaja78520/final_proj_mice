@@ -29,6 +29,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Video page: a removed network device stays removed — `studio`
+  - *Problem:* opening the allowed-device list and pressing Remove at once could bring the device back, because an older list answer arrived last (Full QC failed at random).
+  - *Method:* only the newest list answer is drawn; the QC check also waits and checks the device stays gone.
+  - *By:* 2026-12-14 05:37 claude - Video page: a removed network device stays removed
 - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
