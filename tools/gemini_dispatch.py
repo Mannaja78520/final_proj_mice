@@ -4,8 +4,9 @@
     python tools/gemini_dispatch.py --tier hard --cwd E:/work/worktree --log .local/gemini-x.log "Read CLAUDE.md ..."
     python tools/gemini_dispatch.py --tier simple --cwd E:/work/worktree --log .local/gemini-x.log "Check log ..."
 
-Measured 2026-12-02: headless `agy -p` in its DEFAULT mode with --add-dir <worktree> edits files and runs commands
-(plan mode cannot: "a tool required the command permission"; `--mode auto` is not available for this account).
+Headless jobs use accept-edits mode; unapproved commands fail closed. Set the
+session-only MICE_GEMINI_SETTINGS to an absolute JSON file containing the
+permissions needed by the task. Do not grant a blanket command permission.
   --project mice   the conversation is saved in the agy project "mice"; `agy conversations list`, `agy -r <id>` or
                    `agy --continue` resume it (the Gemini counterpart of the Codex app list)
   --add-dir <cwd>  scopes the workspace to the task worktree
@@ -15,6 +16,7 @@ Run it detached. Standard library only. Safety rules stay in the prompt text (CL
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -55,14 +57,20 @@ def main():
     ap.add_argument("--project", default="mice")
     ap.add_argument("prompt")
     a = ap.parse_args()
+    settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
+    if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
+        ap.error("MICE_GEMINI_SETTINGS must name an existing absolute settings file")
     if a.prompt == "-":                      # long hand-over briefs come on stdin
         a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     # no --log: the caller already captures this process (the watcher's own job log)
     out, err = (open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")) if a.log else (None, None)
-    cmd = ["agy", "--dangerously-skip-permissions", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort, "-p",
+    cmd = ["agy", "--mode", "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
+    if settings:
+        cmd.extend(["--settings", settings])
+    cmd += ["-p",
            RULES + a.prompt.replace('"', "'")]
-    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)
+    raise SystemExit(subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, shell=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode)
 
 
 if __name__ == "__main__":
