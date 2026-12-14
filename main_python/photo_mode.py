@@ -36,16 +36,10 @@ except Exception:                                        # noqa: BLE001
     _friend_api = None
 
 
-def _load_jsonc(path):
-    p = Path(path)
-    if _registry is not None:
-        return _registry.load(p, {})
-    if not p.is_file():
-        return {}
-    raw = p.read_text(encoding="utf-8")
-    cleaned = re.sub(r'(^|\s)//.*$', "", raw, flags=re.M)
-    cleaned = re.sub(r",(\s*[}\]])", r"\1", cleaned)
-    return json.loads(cleaned)
+try:
+    from main_python.app_modes import load_jsonc as _load_jsonc
+except ImportError:
+    from app_modes import load_jsonc as _load_jsonc
 
 
 @dataclass(frozen=True)

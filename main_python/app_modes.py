@@ -25,16 +25,36 @@ except Exception:                                        # noqa: BLE001
     _registry = None
 
 
-def _load_jsonc(path):
+def strip_jsonc(text):
+    """Strip // line comments (outside strings) and trailing commas from JSONC."""
+    out = []
+    for line in text.splitlines():
+        in_str, esc, cut = False, False, None
+        for i, ch in enumerate(line):
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = not in_str
+            elif not in_str and ch == "/" and line[i:i + 2] == "//":
+                cut = i
+                break
+        out.append(line[:cut] if cut is not None else line)
+    return re.sub(r",(\s*[}\]])", r"\1", "\n".join(out))
+
+
+def load_jsonc(path):
+    """Read a JSONC config file via tools.registry when available, with a string-safe fallback."""
     p = Path(path)
-    if _registry is not None:
-        return _registry.load(p, {})
     if not p.is_file():
         return {}
-    raw = p.read_text(encoding="utf-8")
-    cleaned = re.sub(r'(^|\s)//.*$', "", raw, flags=re.M)
-    cleaned = re.sub(r",(\s*[}\]])", r"\1", cleaned)
-    return json.loads(cleaned)
+    if _registry is not None:
+        return _registry.load(p, {}) or {}
+    return json.loads(strip_jsonc(p.read_text(encoding="utf-8")))
+
+
+_load_jsonc = load_jsonc
 
 
 @dataclass(frozen=True)

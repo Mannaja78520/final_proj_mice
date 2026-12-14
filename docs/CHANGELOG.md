@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Fast-forwarded E:/final_proj/prasan to 9f986a0 (preserving local edits in stash) and ran a 9-test benchmark against live llama-server (RTX 5070 Ti 12 GB + 32 GB RAM) and Prasan LocalAI/Chat.
   - *Numbers:* 7.7s warm load, 8.8 GB VRAM, 18.0-23.8 tok/s warm; Prasan e2e PASS (4.49s, single-turn), coding 5/5 (8.66s), JSON planning PASS (8.82s), code review PASS (11.42s), tool abstain PASS (3.07s); multi-turn Thai recall hit repetition loop at temp 0.1; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-15 00:46 gemini - Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix
+- Deduplicate shared JSONC and path-expansion helpers — `tools`
+  - *Problem:* Four modules in main_python duplicated _load_jsonc (three with regex-only fallback) and three modules in tools/limitwatch duplicated home-directory ~ expansion.
+  - *Method:* Centralized string-safe load_jsonc in main_python/app_modes.py (reused by photo_mode, cam_caps, cam_liveness) and expand_home in tools/limitwatch/quota.py (reused by calibration and watcher).
+  - *By:* 2026-12-15 00:04 gemini - Deduplicate shared JSONC and path-expansion helpers
 
 ## 2026-12-14
 
@@ -172,6 +176,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Queued work could fill fixed concurrency caps even when provider quota was low.
   - *Method:* Limit managed dispatch using configurable task weights and fresh provider quota. Use conservative capacity for stale or missing quota. Serialize local automatic and manual dispatch so they cannot reserve the same capacity.
   - *By:* 2026-12-13 09:16 codex - Adjust AI dispatch concurrency to available quota
+- Make motion skills available in cloud checkouts — `tooling`
+  - *Problem:* Cloud checkouts could not read motion skills installed only on a PC.
+  - *Method:* Bundle upstream MIT motion skills and their license with a checkout loading guide.
+  - *Numbers:* 22 upstream skill entry points are available in the checkout.
+  - *By:* 2026-12-13 09:36 codex - Make motion skills available in cloud checkouts
 - Record Photobooth APOE conflict resolution checks — `qc`
   - *Method:* Preserved both sides of the Photobooth APOE PR 2 merge and verified the supplied commit.
   - *Numbers:* Frontend tests 426 passed in 39 files; typecheck, lint and build passed.

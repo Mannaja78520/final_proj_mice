@@ -157,6 +157,15 @@ class AgentQuota:
         return lines
 
 
+def expand_home(path_str, home):
+    """Expand a leading '~' against an explicit home directory."""
+    if not path_str:
+        return ""
+    if path_str.startswith("~"):
+        return home + path_str[1:]
+    return path_str
+
+
 class QuotaReader:
     def __init__(self, registry, run_fn=None, home=None, now=None):
         self.registry = registry
@@ -174,11 +183,7 @@ class QuotaReader:
             return 1, "", str(e)
 
     def _expand(self, path_str):
-        if not path_str:
-            return ""
-        if path_str.startswith("~"):
-            return self.home + path_str[1:]
-        return path_str
+        return expand_home(path_str, self.home)
 
     def read_all(self, now=None):
         now = now or self.now()
