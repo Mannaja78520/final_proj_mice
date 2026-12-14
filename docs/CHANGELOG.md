@@ -11,6 +11,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
   - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
   - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Add non-browser QC check for Hub Video API — `qc`
+  - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
+  - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
+  - *Numbers:* -
+  - *By:* 2026-12-14 13:32 gemini - Add non-browser QC check for Hub Video API
 - Add QC check for handoff split_cmd and planner — `qc`
   - *Problem:* `Planner.create` always branched from `origin/main` instead of the parent task branch, and `handoff.py split_cmd` had 0% QC coverage.
   - *Method:* Pass the parent task branch as `base` from `split_cmd` into `Planner.create` (falling back to `origin/main`), and add `qc/checks/check_handoff_split.py` with a temp bare-origin git repo and fake 3-part planner.
@@ -34,6 +39,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
   - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+- Auto-merge rules now have a test that runs the real workflow script — `tools`
+  - *Problem:* the rules that decide which PR merges itself (label, who added it, draft, fork, base, quick-qc and full-qc green on the newest commit) were only checked as text, so a broken rule could merge a PR nobody meant to merge.
+  - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
+  - *Numbers:* 73 checks pass; breaking the rules one at a time (13 edits) makes the check fail 12 times. The 13th, the sweep's own label filter, is also covered by the label re-check, so removing it alone changes nothing.
+  - *By:* 2026-12-14 13:18 claude - Auto-merge rules now have a test that runs the real workflow script
 
 **Fixed**
 
@@ -45,6 +55,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
   - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+- Guard children.kill_tree against missing pid and add Windows paths QC check — `tooling`
+  - *Problem:* children.kill_tree raised AttributeError when a process object lacked pid, and Windows-only paths (kill_tree with a real process + installer --dry-run) had no dedicated QC check.
+  - *Method:* Guarded proc.pid in main_python/children.py kill_tree and added qc/checks/check_windows_paths.py (registered in windowsOnly).
+  - *By:* 2026-12-14 13:33 gemini - Guard children.kill_tree against missing pid and add Windows paths QC check
 - App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set — `tools`
   - *Problem:* the 2026-12-11 `publish_split.py --update` deleted every file the split repo had added itself; it wiped the full AI rule set (user-requested PR #1) from 5 app repos, and it pushed straight to their main.
   - *Method:* the build writes the full shared rules + AI_RULES.md and a .mice-split.json record of its files; a sync changes or deletes only files that record says it wrote and nobody edited, keeps the rest, and opens a draft PR on a new branch.

@@ -257,7 +257,7 @@
                "tools/build_ai_rules.py", "docs/ai_rules/", "config/ai_model_tiers.json", "config/skills_packs.json",
                "docs/systems.json", "config/layout.json", "tools/layout.py", "tools/tidy_pc.py", "docs/LAYOUT.md",
                "tools/handoff.py", "tools/handoff_live.py", "tools/handoff_fields.py", "config/handoff_fields.json", "config/board_repos.json", "tools/memory.py", "tools/codex_dispatch.py", "HANDOFF.md", "handoff/"],
-     "checks": ["check_auto_merge_sweep", "check_handoff_live", "check_handoff_fields", "check_ai_failover", "check_end_guard"],
+     "checks": ["check_auto_merge_sweep", "check_auto_merge_rules", "check_handoff_live", "check_handoff_fields", "check_ai_failover", "check_end_guard"],
      "depends": []},
 
     {"id": "bench", "summary": "Scripts for real boards on the bench.",
@@ -273,7 +273,7 @@
     {"id": "installer", "summary": "One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_MICE.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words.",
      "files": ["install.ps1", "uninstall.ps1", "tools/deploy_qc.py", "tools/deploy_vm/*", "config/deploy_qc.json", "docs/deploy_test.md", "tools/install_MICE.py", "tools/installer/*", "config/install.json", "config/install_text.json", "config/install_profiles.json", "config/install_optional.json", "docs/install/*"],
      "names": ["install_MICE", "Installer", "MICE_ROOT", "MICE_ARGS", "MICE_PROFILE", "optionalSteps", "install_profiles"],
-     "checks": ["check_installer", "check_requirements_lock", "check_uninstall", "check_deploy_qc"], "depends": ["hub-extensions"]},
+     "checks": ["check_installer", "check_requirements_lock", "check_uninstall", "check_deploy_qc", "check_windows_paths"], "depends": ["hub-extensions"]},
 
     {"id": "full-test", "summary": "One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (processor and graphics apart), full QC, the secret face zip (path, env or file window; sha256 checked, unpacked safely), a few Drive event videos, every app on every chip (run_all.py) with a report and charts; skips the speed tests when another program uses the graphics chip above 20 %, and says plainly what it left out.",
      "files": ["test.ps1", "tools/full_test.py", "tools/fulltest/*", "config/full_test.json", "docs/FULL_TEST.md"],
