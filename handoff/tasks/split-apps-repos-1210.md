@@ -1,12 +1,12 @@
 # Split apps into own repos
 
 Owner: gemini
-Queue-reason: resend
+Queue-reason: failover
 Queue: auto
-Conversation: auto-202612140530
-Lease-until: 2026-12-14 13:15 +0700
+Conversation: auto-202612140532
+Lease-until: 2026-12-14 13:17 +0700
 Status: doing
-Updated: 2026-12-14 12:30 +0700
+Updated: 2026-12-14 12:32 +0700
 Branch: claude/split-sync-safe-1214
 Last commit: this checkpoint
 Plan: split-1210
