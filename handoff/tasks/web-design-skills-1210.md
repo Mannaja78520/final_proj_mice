@@ -4,9 +4,9 @@ Owner: claude-cloud:theme-builder-1214
 Conversation: Claude Duet thread cmsg_01RsbDF9jYG35hdfAtqcvJDhY9qBjUKaGVDyH5fzqVk7Pm
 Lease-until: 2026-12-14 16:00 +0700
 Status: doing
-Updated: 2026-12-14 12:40 +0700
+Updated: 2026-12-14 12:52 +0700
 Branch: claude/theme-builder-1214
-Last commit: 9a4a63dc
+Last commit: acc6c48c
 Plan: web-design-skills-1210
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-14 (Thai, via coordinator): send this task to the cloud: improve th
 - Open (user): should 'follow hub theme' for friend apps (APOE, All-Jao) default OFF as the plan notes say? Plan notes say yes; no change asked.
 
 ## Doing now
-2026-12-14: theme maker code, texts, Help and checks pushed. Opening the draft PR and waiting for GitHub CI (browser checks run there, not in the cloud box).
+2026-12-14: draft PR #501 open. Full QC run 1 (dd7ce9ce): linux 2 failed installing apt packages (packages.microsoft.com 403, before any test); linux 3 check_visual_language found the preview word Start untranslated in th/zh/ja, fixed in acc6c48c. Waiting for Full QC on the new head.
 
 ## File status
 Baseline: ab9b602f (origin/main 2026-12-14)
@@ -34,7 +34,7 @@ Baseline: ab9b602f (origin/main 2026-12-14)
 | `main_python/web/home/style.css` | maker and preview styles (tokens only) | committed | no browser | 2a90e743 |
 | `main_python/web/hub.html` | built by tools/build_web.py | committed | build ok | 2a90e743 |
 | `main_python/web/help/parts/hub.html`, `main_python/web/help.html` | Help card 1++ Theme maker (Thai) | committed | build ok | branch |
-| `shared/web/lang/{th,zh,ja}.json`, `shared/web/lang/help/{en,zh,ja}.json` | 46 hub texts, 3 Help texts | committed | lang.py: zh/ja 1173/1173 | branch |
+| `shared/web/lang/{th,zh,ja}.json`, `shared/web/lang/help/{en,zh,ja}.json` | 47 hub texts (Start added after CI), 3 Help texts | committed | lang.py: zh/ja 1173/1173 | branch |
 | `qc/checks/check_theme_packs.py` | maker pack installs, Change replaces, floors match, node logic | committed | 23/0, sabotage 1/1 | branch |
 | `docs/changelog/entries/2026-12-14-theme-maker.md`, `docs/CHANGELOG.md` | entry + build | committed | not run | branch |
 | `docs/systems/hub-themes.md` | traps | committed | systems.py build | branch |
