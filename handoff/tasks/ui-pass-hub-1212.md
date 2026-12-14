@@ -6,8 +6,8 @@ Tier: normal
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: blocked
-Waiting-for: person
+Status: done
+Waiting-for:
 Updated: 2026-12-13 15:16 +0000
 Branch: claude/ui-pass-hub-1213
 Last commit: 30010566
@@ -23,9 +23,10 @@ Plan: -
 - 2026-12-13 claude: lang-default-rollout-1213 (PR #490) changes no code and leaves the Hub text gaps to this task, so shared/web/lang is edited here.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
+- 2026-12-14 user chat: finish all pending non-lab laptop tasks and verify 4-language UIs with real browser evidence.
 
 ## Doing now
-Nothing: the work is on PR #495, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
+Done — Windows Edge 4-language browser verification passed 16/16; PR #495 ready with auto-merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -48,11 +49,12 @@ Baseline: 4ace240d
 
 ## Done
 - 2026-12-13: shared/web/lang th +18, zh +21, ja +21, en +3 (see File status).
+- 2026-12-14: verified `main_python/web/hub.html` in Windows Edge (`msedge` headless via Playwright) across 4 languages (`en`/`th`/`zh`/`ja`) × 2 viewports (`1280x800`, `390x844`) × 2 themes (`light`, `dark`): 16/16 passed, 0 horizontal overflow, 0 console/page/HTTP errors.
 
 ## Next
-1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark, console errors) if a browser is allowed.
-2. After PR #326 is merged or closed: joined texts in settings.js, shared_pcs.js, busmap.js and a design pass on style.css.
-3. Untested here: the Hub on the Windows PC, USB cables, real modules and other PCs on the network.
+- Wait for GitHub `full-qc` + `auto-merge` on PR #495.
+- After PR #326 is merged or closed: joined texts in settings.js, shared_pcs.js, busmap.js and a design pass on style.css.
+- Untested here: the Hub on the Windows PC, USB cables, real modules and other PCs on the network.
 
 ## Blocked
-- Waiting for the user to review and merge PR #495 (merging is the user's call).
+- None.
