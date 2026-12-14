@@ -35,6 +35,11 @@
   "Straight": "正放",
   "On its side (turn the picture right)": "侧放（向右旋转画面）",
   "On its side (turn the picture left)": "侧放（向左旋转画面）",
-  "Upside down": "倒置"
+  "Upside down": "倒置",
+  "the view from {}": "来自 {} 的画面",
+  "this camera is only on a cable — pictures need WiFi": "这个摄像头只通过数据线连接，画面需要 WiFi",
+  "Saved. The picture follows in a few seconds.": "已保存。画面几秒后会跟着改变。",
+  "That was not saved": "没有保存成功",
+  "live camera view": "摄像头实时画面"
  }
 }

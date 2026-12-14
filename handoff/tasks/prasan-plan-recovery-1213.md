@@ -18,6 +18,7 @@ On Prasan startup, running plans become stopped and waiting/running tasks become
 ## Requirements and decisions
 - 2026-12-12 (prasan-project-context-1212, Next): interrupted-plan recovery without duplicating active agents is separate follow-up work.
 - 2026-12-13 (user, project chat 08:36Z): handle the task-file cleanup fully; this file was split out so the follow-up stays open.
+- 2026-12-14 (user, project chat 05:25Z): handle all the work as you see fit and check whether it was already done. So a new PR replaces #492, and it gets ready + auto-merge once CI is green.
 - 2026-12-13 (user, project chat 13:48Z): take this task on its own task, branch and PR per repo rules; check board, GitHub, task history and leases first; do not overwrite others' work; list steps that need a real Windows PC as untested.
 - 2026-12-13 (claude, AI decision, open to user change): a restart decides an agent is gone by the OS process recorded when its turn started (PID + process start time, so a reused PID is not mistaken). Not a lease or heartbeat: Prasan's CLI turns write none, and anything the app writes stops with the app, so it cannot show whether the child still runs.
 - 2026-12-13 (claude, AI decision): while that process is still alive the plan cannot be continued (no second agent on the same work); the person waits or presses Stop, which ends only that recorded process. On continue, the coordinator is told which tasks were cut off so it can delegate them again.
@@ -46,12 +47,13 @@ Baseline: 11d61cc6
 - core/server.py uses the currently selected project on every coordinator turn; switching projects mid-run can route later work to the wrong folder.
 
 ## Done
+- 2026-12-14: PR #486 merged and the bot deleted its branch, which closed #492 unmerged. Merged origin/main 0844a3b into this branch (conflicts: task file kept this branch's full version over main's stub; CHANGELOG.md rebuilt; experiment-records.md kept every line of both sides) and opened a new PR into main.
 - 2026-12-14 04:31Z: user marked Prasan PR #14 ready and added auto-merge; Windows CI passed and it merged (squash). Live Prasan picks it up after a pull + restart on the PC.
 - 2026-12-13: Prasan draft PR #14 (branch claude/prasan-plan-recovery-1213, files core/procs.py new, core/orchestrator.py, core/server.py, web/app.js, web/i18n.js, README.md, tests). Linux: 70/71 (1 Windows-only error, same on main), sabotage 2/2. Changelog entry + experiment record here.
 - 2026-12-13: board --all (GitHub NOT READ, checked by REST): no branch, PR or lease for this task in MICE or Prasan; claim refused (UNSURE, GitHub not readable), so Owner set with take. Task file still only on PR #486 branch, so this branch starts from it.
 
 ## Next
-1. After PR #486 merges, this PR (#492) moves onto main; mark it ready and add auto-merge only on the user's word.
+1. The new PR into main (replacing #492) merges once CI is green (ready + auto-merge per the user's 2026-12-14 05:25Z word).
 2. On the Windows PC (untested): kill Prasan mid-plan while a real AI turn runs, restart, check the plan shows the PID, Continue is refused, Stop ends only that process, and Continue then tells the coordinator the cut-off task.
 
 ## Blocked
