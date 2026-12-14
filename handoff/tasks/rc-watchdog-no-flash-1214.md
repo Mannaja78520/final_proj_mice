@@ -4,29 +4,32 @@
 Owner: gemini
 Conversation: 621105b9-b7ae-4322-bb99-c1d1e3925b92
 Lease-until: 2026-12-14 14:02 +0700
-Status: doing
+Status: done
 Waiting-for:
-Updated: 2026-12-14 13:17 +0700
+Updated: 2026-12-14 13:19 +0700
 Branch: gemini/rc-watchdog-no-flash-1214
-Last commit: bb80bdad
+Last commit: 5f940b52
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Prevent MICE PC Assistant Watchdog from flashing a PowerShell window every 3 minutes on Windows 11 without disabling the watchdog.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-14, user chat: keep the 3-minute watchdog enabled, but stop PowerShell from popping up.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Done — `pythonw.exe` + `CREATE_NO_WINDOW` (0x08000000) wired into `tools/rc_watchdog_install.ps1` and applied to the live Scheduled Task.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: bb80bdad
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-14-rc-watchdog-no-flash-1214.md` | - | added | not run | uncommitted |
+| `qc/checks/check_rc_watchdog.py` | - | modified | not run | uncommitted |
+| `tools/rc_watchdog_install.ps1` | - | modified | not run | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -37,10 +40,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- 2026-12-14: Updated `tools/rc_watchdog_install.ps1` to prefer `pythonw.exe` with `CREATE_NO_WINDOW` (`0x08000000`), updated `qc/checks/check_rc_watchdog.py`, and updated the live `MICE PC Assistant Watchdog` Scheduled Task (verified `LastTaskResult: 0`).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+- Wait for GitHub `full-qc` + `auto-merge`.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- None.
