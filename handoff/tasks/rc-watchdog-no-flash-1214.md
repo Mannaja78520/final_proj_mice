@@ -1,9 +1,9 @@
 # Run rc_watchdog via pythonw CREATE_NO_WINDOW so PowerShell never flashes
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: gemini
+Conversation: 621105b9-b7ae-4322-bb99-c1d1e3925b92
+Lease-until: 2026-12-14 14:02 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-14 13:17 +0700
