@@ -1,10 +1,12 @@
 # Split apps into own repos
 
-Owner:
-Conversation: agy dispatch
-Lease-until:
+Owner: gemini
+Queue-reason: resend
+Queue: auto
+Conversation: auto-202612140530
+Lease-until: 2026-12-14 13:15 +0700
 Status: doing
-Updated: 2026-12-14 12:29 +0700
+Updated: 2026-12-14 12:30 +0700
 Branch: claude/split-sync-safe-1214
 Last commit: this checkpoint
 Plan: split-1210
