@@ -113,10 +113,8 @@ class Watcher:
             f.write(line + "\n")
 
     def _expand(self, s):
-        s = s.replace("{out}", str(self.out)).replace("{repo}", self.repo_root)
-        if s.startswith("~"):
-            s = self.home + s[1:]
-        return s
+        from .quota import expand_home
+        return expand_home(s.replace("{out}", str(self.out)).replace("{repo}", self.repo_root), self.home)
 
     def has_active_work(self, now=None):
         """True when there is a live lease, a queued task, or a pending/running job on any branch/worktree."""
