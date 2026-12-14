@@ -181,10 +181,10 @@ def run(t):
             src.write_text('#include "core/BusAddr.h"\n#include <cstdio>\nint main(){\n' + body + '}\n')
             exe = Path(d) / "p"
             r = subprocess.run([gxx, "-std=c++17", "-I", str(F.FIRMWARE / "src"), str(src), "-o", str(exe)],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             t.ok(r.returncode == 0, "BusAddr.h compiles on the host", r.stderr[-300:])
             if r.returncode == 0:
-                lines = subprocess.run([str(exe)], capture_output=True, text=True).stdout.split("\n")
+                lines = subprocess.run([str(exe)], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
                 want = [str(bus_sim.fnv(c, s)) for c, s in vec]
                 t.ok(lines[:4] == want, "C++ hash == Python hash on 4 vectors", "%s vs %s" % (lines[:4], want))
                 t.ok(lines[4] == "1 5 28 -1 3", "parseRange and pingSlot (id outside range = -1)", lines[4])

@@ -117,7 +117,7 @@ def run(t):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "early_hear.mjs"
         f.write_text(_HARNESS % json.dumps(src), encoding="utf-8")
-        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     line = [x for x in (r.stdout or "").splitlines() if x.startswith("{")]
     if not t.ok(line, "the page's recorder and loop run",
                 "node said: %s %s" % (r.stdout[-200:], r.stderr[-600:])):

@@ -45,7 +45,7 @@ class FakeProc:
 
 
 def _git(cwd, *args):
-    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.stdout.strip()
 
 
@@ -306,8 +306,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
     old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
     old_watch_setting = os.environ.get("MICE_NO_AUTO_WATCH")
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(repo, "config", "user.email", "qc@example.com")
         _git(repo, "config", "user.name", "QC")
         _git(repo, "checkout", "-b", "main")
@@ -470,8 +470,8 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     main_repo = tmp / "main_repo"
     wt_a = tmp / "wt_task_a"
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(main_repo, "config", "user.email", "qc@example.com")
         _git(main_repo, "config", "user.name", "QC")
         _git(main_repo, "checkout", "-b", "main")
@@ -622,7 +622,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     finally:
         # Remove linked worktrees before rmtree so Windows git handles release cleanly
         try:
-            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True)
+            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except Exception:
             pass
         shutil.rmtree(tmp, ignore_errors=True)

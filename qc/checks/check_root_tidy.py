@@ -25,7 +25,7 @@ def _tracked(name):
     """True when git tracks at least one file under this root entry."""
     import subprocess
     r = subprocess.run(["git", "ls-files", "--", name], cwd=str(F.CODE),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return bool(r.stdout.strip())
 
 

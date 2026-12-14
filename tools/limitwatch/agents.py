@@ -115,6 +115,8 @@ class AgentRegistry:
             "tools": Path(__file__).resolve().parent.parent.as_posix(),
         }
         fill.update(values)
+        if "tier_effort" not in fill:
+            fill["tier_effort"] = self.tier_effort(agent_id, fill.get("tier", ""))
         raw = spec.get(section, {}).get("argv", [])
         return [PLACEHOLDER.sub(lambda m: str(fill.get(m.group(1), m.group(0))), part) for part in raw]
 
@@ -179,6 +181,11 @@ class AgentRegistry:
         """Model for a tier where the CLI takes --model (Claude); codex/gemini read --tier themselves."""
         spec = self.agents.get(agent_id) or {}
         return (spec.get("tier_models") or {}).get(tier) or spec.get("models", {}).get("work", "")
+
+    def tier_effort(self, agent_id, tier):
+        """Effort level for a tier when configured under tier_efforts (Claude)."""
+        spec = self.agents.get(agent_id) or {}
+        return (spec.get("tier_efforts") or {}).get(tier) or ""
 
     @property
     def fresh_resume(self):

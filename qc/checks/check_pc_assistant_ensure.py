@@ -42,16 +42,29 @@ def run(t):
           "--task-name", name, "--script", str(dummy), "--home", str(F.CODE)]
 
     def ensure(*extra):
-        r = subprocess.run(py + list(extra), capture_output=True, text=True, timeout=120)
+        r = subprocess.run(py + list(extra), capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode, r.stdout.strip()
 
     def triggers():
         r = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "(Get-ScheduledTask -TaskName '%s' -ErrorAction SilentlyContinue).Triggers | "
                             "ForEach-Object { $_.CimClass.CimClassName }" % name],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.stdout.split()
 
+    def _sweep_stale_qc_tasks():
+        ps = (
+            "Get-ScheduledTask -TaskName 'MiceEnsureQC*' -ErrorAction SilentlyContinue | ForEach-Object { "
+            "$n = $_.TaskName; "
+            "if ($n -match '^MiceEnsureQC(\\d+)$') { "
+            "$p = [int]$Matches[1]; "
+            "if ($p -ne %d -and -not (Get-Process -Id $p -ErrorAction SilentlyContinue)) { "
+            "Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue } } }" % os.getpid()
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    _sweep_stale_qc_tasks()
     uninst = F.CODE / "tools" / "rc_watchdog_uninstall.ps1"
     try:
         rc, out = ensure("--status")
@@ -74,7 +87,7 @@ def run(t):
             shutil.copy2(F.CODE / rel, gone / rel)
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         str(gone / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", name,
-                        "-Script", str(dummy)], capture_output=True, text=True, timeout=90)
+                        "-Script", str(dummy)], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         shutil.rmtree(gone)
         rc, out = ensure("--status")
         t.ok("broken" in out, "status says broken when the task's folder is gone", out)
@@ -85,7 +98,7 @@ def run(t):
 
         # the user pressed Stop: no AI may turn it on again
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(uninst),
-                        "-TaskName", name], capture_output=True, text=True, timeout=60)
+                        "-TaskName", name], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         rc, out = ensure("--off")
         t.ok(rc == 0 and (root / ".local" / "pc_assistant_off.json").exists(), "Stop writes the off flag", out)
         rc, out = ensure()
@@ -96,7 +109,8 @@ def run(t):
         t.ok("Turned on" in out, "Start clears the flag and the next ensure installs it", out)
     finally:
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(uninst),
-                        "-TaskName", name], capture_output=True, text=True, timeout=60)
+                        "-TaskName", name], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        _sweep_stale_qc_tasks()
     t.ok(not triggers(), "the throwaway task is gone again")
 
     # a REAL start (root is the tool's own tree) also installs the guards: that step must not change which folder the
@@ -111,7 +125,7 @@ def run(t):
 
     # the AIs are told, and the launchers say it in plain words
     hint = subprocess.run([sys.executable, str(F.CODE / "tools" / "resume_hint.py")], capture_output=True,
-                          text=True, timeout=60, encoding="utf-8", errors="replace").stdout
+                          text=True, timeout=60, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     t.ok("pc_assistant_ensure.py" in hint and "FIRST message" in hint,
          "a new session is told to run the ensure step and that the first message after a restart means continue", hint[:120])
     handoff = (F.CODE / "HANDOFF.md").read_text(encoding="utf-8")

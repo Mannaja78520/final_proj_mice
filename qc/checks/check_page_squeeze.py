@@ -70,7 +70,7 @@ def run(t):
             "const o=[W.plain('Failed to fetch').says,W.plain('x is undefined').says,"
             "W.plain('the arm is not powered').says,W.plain(new Error('timed out: /a')).says];"
             "console.log(JSON.stringify(o))" % js)
-    out = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30).stdout
+    out = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     import json
     got = json.loads(out or "[]")
     t.ok(len(got) == 4 and "hub did not answer" in got[0] and "went wrong" in got[1]

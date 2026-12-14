@@ -42,11 +42,11 @@ def run(t):
         src.write_bytes(code.encode("utf-8"))
         built = subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                                 "-I", str(F.FIRMWARE / "config"), str(src), "-o", str(exe)],
-                               capture_output=True, text=True, timeout=90)
+                               capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not t.eq(built.returncode, 0, "actual Lift header/methods compile against fake IO"):
             t.ok(False, "native compiler diagnostic", built.stderr[-3000:])
             return
-        ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15)
+        ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for line in ran.stdout.splitlines():
         if line.startswith(("CPP_PASS ", "CPP_FAIL ")):
             t.ok(line.startswith("CPP_PASS "), line[9:])

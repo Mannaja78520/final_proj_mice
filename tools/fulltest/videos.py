@@ -34,7 +34,7 @@ class DriveVideos:
 
     @staticmethod
     def pip_gdown():
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "gdown"], check=True, timeout=600)
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "gdown"], check=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     # ---- the job ---------------------------------------------------------------------------------
     def run(self, folder):

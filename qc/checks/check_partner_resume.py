@@ -49,9 +49,9 @@ def _kill(proc):
     if proc is None:
         return
     if sys.platform == "win32":
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     else:                                 # the shell's child, then the shell
-        subprocess.run(["pkill", "-KILL", "-P", str(proc.pid)], capture_output=True)
+        subprocess.run(["pkill", "-KILL", "-P", str(proc.pid)], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         proc.kill()
     proc.wait(10)
 
@@ -71,7 +71,7 @@ def run(t):
     try:
         # Their backend, started by them - not by a hub.
         backend = subprocess.Popen(parts[0][1], shell=sys.platform != "win32", cwd=str(tmp),
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok(_up(back), "their backend runs on its own")
         PL.start(pid, entry)
         t.ok(_up(page), "the hub starts their page")

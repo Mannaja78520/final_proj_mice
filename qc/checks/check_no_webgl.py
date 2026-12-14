@@ -41,7 +41,7 @@ def run(t):
         t.ok(True, "node not installed: no-WebGL check not run", "")
         return
     base, _main = F.start_hub()
-    out = subprocess.run([node, "-e", SCRIPT, base], capture_output=True, text=True, timeout=90)
+    out = subprocess.run([node, "-e", SCRIPT, base], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if not out.stdout.strip():
         t.ok(True, "playwright not available: no-WebGL check not run", out.stderr[-200:])
         return

@@ -40,7 +40,7 @@ def decide(box, **kw):
     path.write_text(json.dumps(inp), encoding="utf-8")
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         str(F.CODE / "tools" / "rc_watchdog.ps1"), "-DecideJson", str(path)],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         return json.loads(r.stdout)
     except ValueError:
@@ -129,7 +129,7 @@ def run(t):
     # stopping: only the session it manages, and a dry run says so
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         str(F.CODE / "tools" / "rc_watchdog.ps1"), "-StopSession", "-DryRun"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.stdout.strip().startswith(("would stop pid", "nothing to stop")), "-StopSession -DryRun only says what it would do", r.stdout[:100] + r.stderr[:100])
 
     # an always-on PC (per-PC opt-in): survives a restart and opens the Claude app; off unless asked
@@ -154,15 +154,15 @@ def run(t):
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                             str(always / "tools" / "rc_watchdog_install.ps1"), "-NoStart", "-TaskName", qname,
-                            "-Script", str(always / "none.ps1")], capture_output=True, text=True, timeout=90)
+                            "-Script", str(always / "none.ps1")], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         kinds = subprocess.run(["powershell", "-NoProfile", "-Command",
                                 "(Get-ScheduledTask -TaskName '%s').Triggers | ForEach-Object { $_.CimClass.CimClassName }" % qname],
-                               capture_output=True, text=True, timeout=60).stdout
+                               capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
         t.ok("MSFT_TaskLogonTrigger" in kinds, "an opted-in PC gets a logon trigger", (kinds + r.stdout + r.stderr)[-300:])
     finally:
         subprocess.run(["powershell", "-NoProfile", "-Command",
                         "Unregister-ScheduledTask -TaskName '%s' -Confirm:$false -ErrorAction SilentlyContinue" % qname],
-                       capture_output=True, timeout=60)
+                       capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     # the Scheduled Task, under a throwaway name and a harmless script
     name = "MiceRcWatchdogQC%d" % os.getpid()
@@ -175,13 +175,13 @@ def run(t):
     try:
         for _ in range(2):                                       # twice: safe to repeat
             r = subprocess.run(ps + [str(inst), "-TaskName", name, "-Script", str(dummy)],
-                               capture_output=True, text=True, timeout=90)
+                               capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok("installed" in r.stdout, "the task installs, also when it already exists", (r.stdout + r.stderr)[-200:])
         info = subprocess.run(["powershell", "-NoProfile", "-Command",
                                "$t = Get-ScheduledTask -TaskName '%s'; "
                                "'{0} {1} {2} {3}' -f $t.Settings.Priority, $t.Settings.Hidden, $t.Principal.RunLevel, "
                                "(($t.Triggers | ForEach-Object { $_.CimClass.CimClassName }) -join ',')" % name],
-                              capture_output=True, text=True, timeout=60).stdout.split()
+                              capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
         t.ok(info[:3] == ["7", "True", "Limited"],
              "it is low priority, hidden and needs no admin", repr(info))
         kinds = info[3] if len(info) > 3 else ""
@@ -192,8 +192,8 @@ def run(t):
             time.sleep(0.5)
         t.ok(marker.exists(), "the task really runs its script")
     finally:
-        r1 = subprocess.run(ps + [str(uninst), "-TaskName", name], capture_output=True, text=True, timeout=60)
-        r2 = subprocess.run(ps + [str(uninst), "-TaskName", name], capture_output=True, text=True, timeout=60)
+        r1 = subprocess.run(ps + [str(uninst), "-TaskName", name], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        r2 = subprocess.run(ps + [str(uninst), "-TaskName", name], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok("removed" in r1.stdout and "not installed" in r2.stdout,
          "uninstall removes it, and running it again is harmless", (r1.stdout + r2.stdout)[-160:])
 
@@ -203,10 +203,13 @@ def run(t):
     stop = (ldir / "Stop PC Assistant.bat").read_text(encoding="utf-8") if (ldir / "Stop PC Assistant.bat").is_file() else ""
     t.ok("rc_watchdog_install.ps1" in start and "rc_watchdog.ps1" in start and "%~dp0" in start,
          "Start PC Assistant turns on the check and starts the assistant, from its own folder", start[:80])
+    inst_txt = inst.read_text(encoding="utf-8")
+    t.ok("pythonw.exe" in inst_txt and "0x08000000" in inst_txt,
+         "rc_watchdog_install.ps1 prefers pythonw.exe with CREATE_NO_WINDOW so PowerShell never flashes", "")
     t.ok("rc_watchdog_uninstall.ps1" in stop and "-StopSession" in stop and ":\\" not in start + stop,
          "Stop PC Assistant turns the check off and stops only that session; no hardcoded drive paths", stop[:80])
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0, "the launchers are generated from data and current", r.stdout[-120:])
 
     # per-PC gitignored override (.local/rc_watchdog.local.json) switches permissionMode without dirtying config/
@@ -216,7 +219,7 @@ def run(t):
         loc_cfg.parent.mkdir(parents=True, exist_ok=True)
         loc_cfg.write_text(json.dumps({"permissionMode": "default"}), encoding="utf-8")
         r_cfg = subprocess.run(ps + [str(F.CODE / "tools" / "rc_watchdog.ps1"), "-PrintConfig"],
-                               capture_output=True, text=True, timeout=60)
+                               capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         parsed = json.loads(r_cfg.stdout) if r_cfg.returncode == 0 and r_cfg.stdout.strip() else {}
         args = parsed.get("args") or []
         idx = args.index("--permission-mode") if "--permission-mode" in args else -1

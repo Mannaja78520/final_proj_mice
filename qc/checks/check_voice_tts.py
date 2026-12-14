@@ -52,7 +52,7 @@ def boot_helper(cfg, tmp):
          "--config", str(cfg), "--faq", str(tmp / "qa.json"),
          "--port", str(PORT)],
         stdout=log, stderr=subprocess.STDOUT,
-        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        env=dict(os.environ, PYTHONUNBUFFERED="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     # ready, not "15 seconds": see check_voice.py (the helper is slow to import when many checks start together)
     deadline = time.time() + 120
     while time.time() < deadline and proc.poll() is None:
@@ -96,7 +96,7 @@ def engine_probe(tmp):
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
              "-File", str(F.CODE / "apps" / "voice" / "tts.ps1"),
              "-Text", "ok", "-Out", str(out)],
-            capture_output=True, timeout=90)
+            capture_output=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):
         return False
     ok = (r.returncode == 0 and out.exists()

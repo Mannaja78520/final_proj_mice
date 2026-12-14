@@ -150,9 +150,9 @@ class Sampler:
     def start(self):
         self._procs = [
             subprocess.Popen(["typeperf", r"\Energy Meter(RAPL_Package0_PKG)\Power", "-si", "1"],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True),
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)),
             subprocess.Popen(["nvidia-smi", "--query-gpu=power.draw,memory.used,utilization.gpu", "--format=csv,noheader,nounits", "-lms", "500"],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)]
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))]
         for p, fn in zip(self._procs, (self._read_pkg, self._read_gpu)):
             threading.Thread(target=fn, args=(p,), daemon=True).start()
 
@@ -303,9 +303,9 @@ def load_test(cfg, scenario, seconds=60, hz=10.0):
         me = [sys.executable, str(Path(__file__).resolve())]
         env = dict(os.environ)
         for kind in spec["gen"]:
-            gens.append(subprocess.Popen(me + ["gen", kind], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            gens.append(subprocess.Popen(me + ["gen", kind], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
         for _ in range(spec["cpu"]):
-            gens.append(subprocess.Popen(me + ["gen", "cpu"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            gens.append(subprocess.Popen(me + ["gen", "cpu"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
         try:
             for g in gens:
                 try:
@@ -493,7 +493,7 @@ def available_engines():
     """Engines this PC can try: onnxruntime CPU always, CUDA when the NVIDIA card answers, OpenVINO devices that are not NVIDIA."""
     out = ["ort_cpu"]
     try:
-        subprocess.run(["nvidia-smi", "-L"], check=True, capture_output=True, timeout=15)
+        subprocess.run(["nvidia-smi", "-L"], check=True, capture_output=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         out.insert(0, "ort_cuda")
     except Exception:                                            # noqa: BLE001
         pass
@@ -517,7 +517,7 @@ def foreign_gpu_pct(seconds=8):
 def sub(*args):
     """One step of `auto` as its own process (clean memory numbers, own lock turn)."""
     subprocess.run([sys.executable, str(Path(__file__).resolve())] + [str(x) for x in args], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def auto(seconds=40, reuse=False):
