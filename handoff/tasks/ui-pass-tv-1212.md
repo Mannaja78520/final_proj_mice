@@ -6,11 +6,11 @@ Tier: simple
 Queue: auto
 Conversation: user handoff 2026-12-14 (TV #491 Refresh + accessibility)
 Lease-until:
-Status: blocked
-Waiting-for: person
-Updated: 2026-12-14 05:04 +0000
+Status: done
+Waiting-for:
+Updated: 2026-12-14 05:26 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: 2d0e7211
+Last commit: 5285cd4e
 Plan: -
 
 ## Goal
@@ -24,45 +24,28 @@ Plan: -
 - 2026-12-13 Codex resume: Windows already has Edge and Chrome. Browser verification can proceed without installing a browser. The cloud install question remains unanswered.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
 - 2026-12-14 user (Claude project chat, main timeline, 11:56 +0700): fix the Refresh message that wrongly reports success and check Gemini's accessibility notes before #491 goes for review again; screenshots in 4 languages and real browser/device checks stay on the user's laptop.
+- 2026-12-14 user (Claude project chat, main timeline, 12:25 +0700): handle every task as Claude sees fit; so #491 is marked ready with label auto-merge (repo merge rule).
 - 2026-12-13 user (same message as the takeover): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-Nothing: round 2 is on PR #491; waiting for the user's review and merge. Not run here: browser screenshots in 4 languages, a real TV or phone browser, a screen reader, real Nong.
+Done: PR #491 marked ready with label auto-merge; GitHub merges it when quick-qc and full-qc are green. Not run here: browser screenshots in 4 languages, a screen reader, a real TV or phone browser, real Nong.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 11d61cc6
+Baseline: 0844a3bc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | uncommitted |
-| `AI_RULES.md` | - | modified | not run | uncommitted |
-| `CLAUDE.md` | - | modified | not run | uncommitted |
-| `GEMINI.md` | - | modified | not run | uncommitted |
 | `apps/tv/index.html` | hover transitions colour-only, focus ring, now-playing line role=status | modified | not run | 2d0e7211 |
 | `apps/tv/lang/ja.json` | +14 status/error texts | modified | not run | 2d0e7211 |
 | `apps/tv/lang/th.json` | +14 status/error texts | modified | not run | 2d0e7211 |
 | `apps/tv/lang/zh.json` | +14 status/error texts | modified | not run | 2d0e7211 |
-| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
-| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-come-and-cheer-arms-records.md` | - | added | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-device-cache-disk-race.md` | - | added | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | 2d0e7211 |
 | `docs/changelog/entries/2026-12-13-tv-ui-pass.md` | change log entry | added | not run | 5ac7e49e |
-| `docs/changelog/entries/2026-12-14-cloud-freshness.md` | - | added | not run | uncommitted |
-| `docs/changelog/entries/2026-12-14-tv-refresh-honest.md` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-14-tv-refresh-honest.md` | - | added | not run | 2d0e7211 |
 | `docs/systems/hub-modules.md` | - | modified | not run | 2d0e7211 |
 | `docs/systems/hub-show.md` | - | modified | not run | 2d0e7211 |
 | `docs/systems/hub-studio.md` | - | modified | not run | 2d0e7211 |
-| `handoff/tasks/cheer-wide-arms-1211.md` | - | added | not run | uncommitted |
-| `handoff/tasks/cloud-freshness-rule-1214.md` | - | added | not run | uncommitted |
-| `handoff/tasks/lang-default-rollout-1213.md` | - | added | not run | uncommitted |
-| `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | uncommitted |
-| `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | uncommitted |
-| `main_python/resource_hardware.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_health_fast.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_press_feedback.py` | - | modified | not run | 2d0e7211 |
 
 ## Facts found
@@ -85,4 +68,4 @@ Baseline: 11d61cc6
 2. Untested here: real TV/phone browser, real Nong.
 
 ## Blocked
-- Waiting for the user to review and merge PR #491 (merging is the user's call).
+- None.
