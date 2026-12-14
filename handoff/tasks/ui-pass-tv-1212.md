@@ -1,16 +1,16 @@
 # TV UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: simple
 Queue: auto
-Conversation: user takeover 2026-12-13 (Codex out of tokens)
-Lease-until:
-Status: blocked
-Waiting-for: person
-Updated: 2026-12-13 15:16 +0000
+Conversation: user handoff 2026-12-14 (TV #491 Refresh + accessibility)
+Lease-until: 2026-12-14 06:02 +0000
+Status: doing
+Waiting-for:
+Updated: 2026-12-14 05:02 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: 2f1ce02e
+Last commit: ce8a45cb
 Plan: -
 
 ## Goal
@@ -23,10 +23,11 @@ Plan: -
 - 2026-12-13 claude: one PR per app (scope rule 2026-12-12). No change to app.json language fields or shared/web/MICE-lang.js: those belong to the parallel lang-default-rollout-1213 thread.
 - 2026-12-13 Codex resume: Windows already has Edge and Chrome. Browser verification can proceed without installing a browser. The cloud install question remains unanswered.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
-- 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
+- 2026-12-14 user (Claude project chat, main timeline, 11:56 +0700): fix the Refresh message that wrongly reports success and check Gemini's accessibility notes before #491 goes for review again; screenshots in 4 languages and real browser/device checks stay on the user's laptop.
+- 2026-12-13 user (same message as the takeover): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-Nothing: the work is on PR #491, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
+Refresh fix and accessibility pass on apps/tv/index.html (round 2).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -59,4 +60,3 @@ Baseline: 11d61cc6
 2. Untested here: real TV/phone browser, real Nong.
 
 ## Blocked
-- Waiting for the user to review and merge PR #491 (merging is the user's call).
