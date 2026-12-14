@@ -16,6 +16,7 @@ class SDStore {
 public:
     bool begin();
     bool available() const { return ok_; }
+    bool hasSdCard() const { return ok_ && fs_ == &SD; }
 
     void lock();
     // non-blocking variant for callers that can just skip a pass (audio decode)
@@ -45,6 +46,7 @@ public:
 
 private:
     bool ok_ = false;
+    fs::FS* fs_ = nullptr;
     SemaphoreHandle_t mtx_ = nullptr;
     File wtx_;
     String wtxPath_;      // where the finished file belongs

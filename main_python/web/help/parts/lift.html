@@ -16,10 +16,12 @@
   <div class="f"><h3>Works without an encoder<span class="tag t-opt">optional</span></h3>
     <p><code>CFG encoder 0</code> and the lift runs limit-switch to limit-switch: endpoint
        stages only, open-loop speed mapping, and the web UI hides what no longer applies.</p></div>
-  <div class="f"><h3>RGB strip</h3>
-    <p><code>RGB r g b</code>, <code>RGB BRIGHT</code>, and effects
+  <div class="f"><h3>RGB panels (dual 3-wire MOSFET)</h3>
+    <p><code>RGB r g b</code> sets both panels to the same colour, <code>RGB 1 r g b</code> /
+       <code>RGB 2 r g b</code> control each panel independently, <code>RGB SYNC on|off</code>
+       toggles sync, plus <code>RGB BRIGHT</code> and effects
        <code>solid rainbow chase breathe off</code>. A dedicated hub page adds a mode that
-       follows the PC speaker.</p></div>
+       follows the PC speaker. Sequences are stored on internal flash (no SD card required).</p></div>
   <div class="f"><h3>Speaker</h3>
     <p><code>PLAY &lt;file&gt;</code> plays mp3/wav from <code>/music</code>,
        <code>PLAY STOP</code> ends it, <code>VOL 0–100</code> sets level.

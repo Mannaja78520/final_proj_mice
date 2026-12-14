@@ -4,6 +4,9 @@
 #include <SPI.h>
 #include <YAMLDuino.h>
 #include <config.h>
+#if MICE_HAS_LIFT && !MICE_HAS_NONG
+#include <LittleFS.h>
+#endif
 
 bool SDStore::begin() {
     mtx_ = xSemaphoreCreateRecursiveMutex();
@@ -16,6 +19,19 @@ bool SDStore::begin() {
     // that were never about the camera.
     if (hw.pins.sdCs < 0 || hw.pins.sdSck < 0 ||
         hw.pins.sdMiso < 0 || hw.pins.sdMosi < 0) {
+#if MICE_HAS_LIFT && !MICE_HAS_NONG
+        if (LittleFS.begin(true)) {
+            fs_ = &LittleFS;
+            ok_ = true;
+            const char* dirs[] = {"/music", "/moves", "/data"};
+            for (auto d : dirs) {
+                if (!fs_->exists(d)) fs_->mkdir(d);
+            }
+            LOGF(sd, "no SD card; using internal LittleFS (%u KB)",
+                 (unsigned)(LittleFS.totalBytes() / 1024));
+            return true;
+        }
+#endif
         LOGF(sd, "no SPI card on this board (pins disabled)");
         ok_ = false;
         return false;
@@ -26,9 +42,10 @@ bool SDStore::begin() {
         LOGF(sd, "no card found, SD features disabled");
         return false;
     }
+    fs_ = &SD;
     const char* dirs[] = {"/music", "/moves", "/data"};
     for (auto d : dirs) {
-        if (!SD.exists(d)) SD.mkdir(d);
+        if (!fs_->exists(d)) fs_->mkdir(d);
     }
     LOGF(sd, "ok, %llu MB", (unsigned long long)(SD.cardSize() / (1024ULL * 1024ULL)));
     return true;
@@ -58,9 +75,9 @@ bool SDStore::parseYaml(const String& text, JsonDocument& doc) {
 }
 
 bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
-    if (!ok_) return false;
+    if (!ok_ || !fs_) return false;
     lock();
-    File f = SD.open(path, FILE_READ);
+    File f = fs_->open(path, FILE_READ);
     if (!f) {
         unlock();
         return false;
@@ -76,9 +93,9 @@ bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
 }
 
 bool SDStore::saveText(const char* path, const String& text) {
-    if (!ok_) return false;
+    if (!ok_ || !fs_) return false;
     lock();
-    File f = SD.open(path, FILE_WRITE);
+    File f = fs_->open(path, FILE_WRITE);
     bool ok = false;
     if (f) {
         ok = f.print(text) == text.length();
@@ -90,9 +107,9 @@ bool SDStore::saveText(const char* path, const String& text) {
 
 String SDStore::listJson(const char* dirPath) {
     String out = "[";
-    if (!ok_) return out + "]";
+    if (!ok_ || !fs_) return out + "]";
     lock();
-    File dir = SD.open(dirPath);
+    File dir = fs_->open(dirPath);
     if (dir && dir.isDirectory()) {
         bool first = true;
         File f;
@@ -117,9 +134,9 @@ String SDStore::listJson(const char* dirPath) {
 }
 
 bool SDStore::remove(const char* path) {
-    if (!ok_) return false;
+    if (!ok_ || !fs_) return false;
     lock();
-    bool ok = SD.remove(path);
+    bool ok = fs_->remove(path);
     unlock();
     return ok;
 }
@@ -136,13 +153,13 @@ bool SDStore::remove(const char* path) {
 // With a .part file, an interrupted upload leaves the old sequence untouched
 // and only a stray temporary behind.
 bool SDStore::openWrite(const char* path) {
-    if (!ok_) return false;
+    if (!ok_ || !fs_) return false;
     lock();
-    if (wtx_) { wtx_.close(); SD.remove(wtxTmp_.c_str()); }   // abort previous
+    if (wtx_) { wtx_.close(); fs_->remove(wtxTmp_.c_str()); }   // abort previous
     wtxPath_ = path;
     wtxTmp_ = wtxPath_ + ".part";
-    SD.remove(wtxTmp_.c_str());          // a leftover from a dead upload
-    wtx_ = SD.open(wtxTmp_.c_str(), FILE_WRITE);
+    fs_->remove(wtxTmp_.c_str());          // a leftover from a dead upload
+    wtx_ = fs_->open(wtxTmp_.c_str(), FILE_WRITE);
     if (!wtx_) { wtxPath_ = ""; wtxTmp_ = ""; }
     unlock();
     return (bool)wtx_;
@@ -163,12 +180,16 @@ bool SDStore::closeWrite(bool keep) {
     bool ok = true;
     if (!keep) {
         // aborted: the old file was never touched, so only the temp goes
-        SD.remove(wtxTmp_.c_str());
-    } else {
+        fs_->remove(wtxTmp_.c_str());
+    } else if (hasSdCard()) {
         // the whole file arrived — NOW replace the old one
         SD.remove(wtxPath_.c_str());
         ok = SD.rename(wtxTmp_.c_str(), wtxPath_.c_str());
         if (!ok) SD.remove(wtxTmp_.c_str());   // do not leave a half-named file
+    } else {
+        fs_->remove(wtxPath_.c_str());
+        ok = fs_->rename(wtxTmp_.c_str(), wtxPath_.c_str());
+        if (!ok) fs_->remove(wtxTmp_.c_str());
     }
     wtxPath_ = "";
     wtxTmp_ = "";
@@ -177,9 +198,9 @@ bool SDStore::closeWrite(bool keep) {
 }
 
 int SDStore::readChunk(const char* path, uint32_t offset, uint8_t* buf, size_t len) {
-    if (!ok_) return -1;
+    if (!ok_ || !fs_) return -1;
     lock();
-    File f = SD.open(path, FILE_READ);
+    File f = fs_->open(path, FILE_READ);
     if (!f) { unlock(); return -1; }
     int n = 0;
     if (f.seek(offset)) n = f.read(buf, len);

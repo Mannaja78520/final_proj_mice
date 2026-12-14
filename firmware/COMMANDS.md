@@ -460,7 +460,9 @@ web UI shows only the endpoint stage buttons. `SPEED <v> MS` still works
 | `SPEED?` | mode, pwm, m/s, time per stage | check the current speed setting |
 | `TIME?` | `EST 2.5 s (500 mm @ 200 mm/s)` | estimated time for one full stage |
 | `TIME? <stage>` | `EST 5.0 s (1000 mm to stage 2 @ 200 mm/s)` | estimated time from the current position to `<stage>` |
-| `RGB <r> <g> <b> [bright]` | `OK rgb set` | 0-255 each |
+| `RGB <r> <g> <b> [bright]` | `OK rgb set` | 0-255 each; sets both panels to the same colour and enables sync |
+| `RGB 1\|2 <r> <g> <b>` / `RGB1 <r> <g> <b>` / `RGB2 <r> <g> <b>` | `OK rgb1 set` / `OK rgb2 set` | set panel 1 or panel 2 independently (disables sync) |
+| `RGB SYNC [on\|off]` | `OK sync=on` | sync both panels to the same colour or allow independent colours |
 | `RGB BRIGHT <0-255>` | `OK bright=128` | |
 | `RGB EFFECT <name>` | `OK effect=rainbow` | `solid rainbow chase breathe off` |
 | `PLAY <file> [LOOP]` | `OK playing /music/a.mp3` / `OK looping /music/a.mp3` | mp3/wav from SD; `PLAY a.mp3` looks in `/music`. `LOOP` repeats the track until `PLAY STOP`, `MOVE STOP`, or the show ends. `LOOP` is taken off the END, so a file name may still contain spaces. The lap is not seamless: the file is reopened, so there is a brief gap |
@@ -474,17 +476,14 @@ web UI shows only the endpoint stage buttons. `SPEED <v> MS` still works
 | `STREAM TEST` | `OK test tone 440 Hz 3 s through the stream path` | a tone made on the board, played through the same ring and feed as live sound; stops by itself |
 | `STREAM?` | `{"on":true,"fill":22,"underruns":0,"max_gap_ms":9,…}` | is it playing, and is it breaking up |
 
-### The light strip's data pin — `PIN rgb_data`
+### Dual 3-wire MOSFET RGB panels — `PIN rgb1_r..rgb2_b`
 
-Every pin is set from the board's page and kept in NVS. The strip's was the one
-exception: FastLED takes it as a *template* parameter, so it was fixed when the
-firmware was built. Since 2026-09-08 the firmware carries one instantiation per
-allowed pin, generated from `config/rgb_pins.json`, and `PIN rgb_data <gpio>`
-picks between them — a pin outside that list is refused, because a strip wired
-there would never blink.
-
-Adding a pin to the list is one line in that file and costs a few hundred bytes
-of flash. Lift builds only; a nong has no strip.
+Lift drives two independent 3-wire (R, G, B) MOSFET RGB panels via 6 LEDC PWM
+channels (`rgb1_r`, `rgb1_g`, `rgb1_b` default `13, 25, 26`; `rgb2_r`, `rgb2_g`,
+`rgb2_b` default `18, 19, 23`). All 6 pins are configurable from the board's
+**Hardware pins** page and stored in NVS. Lift disables the SPI microSD card
+(`sd_cs = -1`), freeing GPIOs 18, 19, 23 and storing sequences on internal
+LittleFS flash instead.
 
 ### Live audio from the PC — `STREAM`
 
