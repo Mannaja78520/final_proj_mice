@@ -78,7 +78,7 @@
                "main_python/app_modes.py", "config/app_modes.json"],
      "names": ["/api/apps", "/api/ai-status", "/api/access", "/api/partners", "/api/voice", "/api/all-jao", "/api/reconize",
                "/api/web-apps", "WebApps", "web_apps.json", "AppModesRegistry", "app_modes.json"],
-     "checks": ["check_ai_status", "check_web_apps", "check_app_modes"],
+     "checks": ["check_ai_status", "check_web_apps", "check_app_modes", "check_lab_test_api"],
      "depends": []},
 
     {"id": "hub-support", "summary": "Self-update, the diagnostics text and problem reports.",
