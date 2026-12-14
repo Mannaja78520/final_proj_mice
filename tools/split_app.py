@@ -136,7 +136,11 @@ def build(app_id, out):
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """SHA-256 of a file; text files normalise CRLF->LF so Windows and Linux syncs hash the same."""
+    data = Path(path).read_bytes()
+    if b"\x00" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def built_files(out):

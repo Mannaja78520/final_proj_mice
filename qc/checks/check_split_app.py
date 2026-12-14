@@ -60,6 +60,9 @@ def sync(t, split_app, built):
     (repo / "docs" / "ai_rules").mkdir(parents=True, exist_ok=True)
     (repo / "docs" / "ai_rules" / "local.md").write_text("repo's own rule\n", encoding="utf-8")
     (repo / "README.md").write_text("edited in the repo\n", encoding="utf-8")
+    for crlf_name in ("index.html", "CLAUDE.md"):          # Windows autocrlf checkout must hash equal to LF manifest
+        raw = (repo / crlf_name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        (repo / crlf_name).write_bytes(raw)
     fresh = box / "fresh"
     shutil.copytree(built, fresh, ignore=shutil.ignore_patterns(".git"))
     (fresh / "index.html").write_text("new app page from MICE\n", encoding="utf-8")
@@ -69,6 +72,7 @@ def sync(t, split_app, built):
     t.ok("docs/ai_rules/local.md" in plan["keep_own"], "sync keeps a file the repo added itself", str(plan["keep_own"]))
     t.ok(plan["keep_edited"] == ["README.md"], "sync keeps a file edited in the repo and lists it", str(plan["keep_edited"]))
     t.ok(plan["change"] == ["index.html"] and plan["delete"] == ["CHANGELOG.md"], "sync changes and removes only its own untouched files", str(plan))
+    t.ok("CLAUDE.md" not in plan["change"] and "CLAUDE.md" not in plan["keep_edited"], "CRLF checkout of unchanged text file stays untouched", str(plan))
     publish_split.apply_plan(repo, fresh, plan)
     t.ok((repo / "docs" / "ai_rules" / "local.md").exists() and (repo / "README.md").read_text(encoding="utf-8") == "edited in the repo\n"
          and not (repo / "CHANGELOG.md").exists(), "after the sync the repo's own work is still there")
