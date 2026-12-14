@@ -28,6 +28,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Reviewer tasks received full handoff prompts without a bounded diff brief, and dispatched runs did not record per-round token usage.
   - *Method:* Added `build_review_brief` in `tools/limitwatch/brief.py` (wired into `lease_dispatch.py` for `Role: reviewer`) and `parse_token_usage`/`record_run_usage` in `tools/limitwatch/jobs.py` (wired into `completion.py`).
   - *By:* 2026-12-14 14:52 gemini - Bounded reviewer brief and per-round token usage logging
+- handoff.py brief + architect tier — `tools`
+  - *Problem:* new sessions spent turns reading multiple files to recover task context, and heavy architectural planning lacked a dedicated Carbon-medium tier.
+  - *Method:* added tools/handoff_brief.py (handoff.py brief <task>, auto-written on send) and added the on-demand architect tier in config/ai_model_tiers.json.
+  - *By:* 2026-12-14 14:02 gemini - handoff.py brief + architect tier
 
 **Improved**
 
