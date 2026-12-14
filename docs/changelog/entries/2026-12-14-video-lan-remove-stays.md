@@ -1,7 +1,7 @@
 ---
 date: 2026-12-14
 kind: fixed
-prs: -
+prs: 502
 area: studio
 title: Video page: a removed network device stays removed
 ---

@@ -487,6 +487,7 @@ class LeaseDispatcher:
             rel = "handoff/tasks/%s.md" % task.name
             prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
                 board_line=board_line, agent=target, head=task.last_commit or "HEAD",
+                brief_cwd=wt_path,
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
@@ -502,9 +503,20 @@ class LeaseDispatcher:
     # next unclaimed task (board order), on the tier its task file names. The claim
     # (lease + push) comes first, so a task is never started twice.
 
-    def task_prompt(self, key, row, **values):
-        """The configured prompt, plus the role text when the task file has a Role: line."""
-        return self.roles.add_to(self.registry.prompt(key, **values), row)
+    def task_prompt(self, key, row, brief_cwd=None, **values):
+        """The configured prompt, plus the role text and minimal review brief for reviewers."""
+        prompt = self.roles.add_to(self.registry.prompt(key, **values), row)
+        if (row.f.get("Role") or "").strip().lower() == "reviewer":
+            target_repo = brief_cwd or getattr(self, "repo_root", None)
+            if target_repo:
+                from .brief import build_review_brief
+                task_file = values.get("task_file") or ("handoff/tasks/%s.md" % row.name)
+                brief = build_review_brief(target_repo, task_file)
+                if hasattr(self, "event"):
+                    self.event("REVIEW_BRIEF %s: %d chars (%d files, truncated=%s)" % (
+                        row.name, brief["chars"], len(brief["files"]), brief["truncated"]))
+                prompt = "%s\n\n%s" % (prompt, brief["text"])
+        return prompt
 
     def task_tier(self, task):
         tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
@@ -547,7 +559,7 @@ class LeaseDispatcher:
             return None
         prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
             board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
-            agent=target, head=task.last_commit or "HEAD",
+            agent=target, head=task.last_commit or "HEAD", brief_cwd=job_cwd,
         )
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
@@ -695,6 +707,8 @@ class LeaseDispatcher:
             if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
                 if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:
                     self._default_git("merge", "--abort", cwd=wt_path)
+                    self.event("MERGE_CONFLICT %s: origin/main merge failed; skipped dispatch" % task.name)
+                    continue
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))

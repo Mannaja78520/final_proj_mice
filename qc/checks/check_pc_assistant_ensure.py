@@ -52,6 +52,19 @@ def run(t):
                            capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.stdout.split()
 
+    def _sweep_stale_qc_tasks():
+        ps = (
+            "Get-ScheduledTask -TaskName 'MiceEnsureQC*' -ErrorAction SilentlyContinue | ForEach-Object { "
+            "$n = $_.TaskName; "
+            "if ($n -match '^MiceEnsureQC(\\d+)$') { "
+            "$p = [int]$Matches[1]; "
+            "if ($p -ne %d -and -not (Get-Process -Id $p -ErrorAction SilentlyContinue)) { "
+            "Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue } } }" % os.getpid()
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    _sweep_stale_qc_tasks()
     uninst = F.CODE / "tools" / "rc_watchdog_uninstall.ps1"
     try:
         rc, out = ensure("--status")
@@ -97,6 +110,7 @@ def run(t):
     finally:
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(uninst),
                         "-TaskName", name], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        _sweep_stale_qc_tasks()
     t.ok(not triggers(), "the throwaway task is gone again")
 
     # a REAL start (root is the tool's own tree) also installs the guards: that step must not change which folder the

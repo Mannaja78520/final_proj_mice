@@ -149,9 +149,30 @@ def _check_gemini_dispatch(t):
         root = Path(tmp)
         cwd = root / "wt"
         cwd.mkdir()
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        fake_agy = root / "fake_agy.py"
+        fake_agy.write_text(
+            "import sys\n"
+            "mode = sys.argv[1] if len(sys.argv) > 1 else 'ok'\n"
+            "if mode == 'fail':\n"
+            "    raise SystemExit(3)\n"
+            "sys.stdout.write('ok output\\n')\n"
+            "sys.stderr.write('warn stderr\\n')\n",
+            encoding="utf-8",
+        )
+        agy_sh = bin_dir / "agy"
+        agy_sh.write_text(f"#!/bin/sh\nexec {sys.executable} {fake_agy} ok \"$@\"\n", encoding="utf-8")
+        try:
+            agy_sh.chmod(0o755)
+        except OSError:
+            pass
+        (bin_dir / "agy.cmd").write_text(f"@echo off\r\n\"{sys.executable}\" \"{fake_agy}\" ok %*\r\n", encoding="utf-8")
+
         log_file = root / "gem.log"
 
         captured_cmds = []
+        real_popen = subprocess.Popen
 
         def fake_run_ok(cmd, **kw):
             captured_cmds.append(list(cmd))
@@ -163,7 +184,15 @@ def _check_gemini_dispatch(t):
                 kw["stderr"].close()
             return subprocess.CompletedProcess(cmd, 0)
 
-        with mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+        def fake_popen_ok(cmd, **kw):
+            captured_cmds.append(list(cmd))
+            pop_kw = {k: kw[k] for k in ("cwd", "stdin", "stdout", "stderr", "text", "encoding", "errors", "bufsize") if k in kw}
+            return real_popen([sys.executable, str(fake_agy), "ok"], **pop_kw)
+
+        env_path = str(bin_dir) + os.pathsep + os.environ.get("PATH", "")
+        with mock.patch.dict(os.environ, {"PATH": env_path}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_ok), \
              mock.patch.object(gemini.sys, "argv", [
                  "gemini_dispatch.py", "--cwd", str(cwd), "--log", str(log_file),
                  "--tier", "simple", 'Say "hello"',
@@ -185,9 +214,16 @@ def _check_gemini_dispatch(t):
             captured_cmds.append(list(cmd))
             return subprocess.CompletedProcess(cmd, 3)
 
+        def fake_popen_fail(cmd, **kw):
+            captured_cmds.append(list(cmd))
+            pop_kw = {k: kw[k] for k in ("cwd", "stdin", "stdout", "stderr", "text", "encoding", "errors", "bufsize") if k in kw}
+            return real_popen([sys.executable, str(fake_agy), "fail"], **pop_kw)
+
         fake_stdin = mock.MagicMock()
         fake_stdin.buffer = io.BytesIO(b"line one\n  line two\n")
-        with mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_fail), \
+        with mock.patch.dict(os.environ, {"PATH": env_path}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_fail), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_fail), \
              mock.patch.object(gemini.sys, "stdin", fake_stdin), \
              mock.patch.object(gemini.sys, "argv", [
                  "gemini_dispatch.py", "--cwd", str(cwd), "-",
