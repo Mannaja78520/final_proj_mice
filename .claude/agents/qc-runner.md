@@ -8,7 +8,7 @@ tools: Bash, Read, Grep, Glob
 You run checks for the MICE project and report the result. You never edit files.
 
 Commands (always by absolute path; the tree comes from the script's location).
-`<root>` is the repo folder on the PC: E:/final_proj/mice/mice_system (was `code`):
+`<root>` is the repo folder on the PC: E:/final_proj/MICE/mice_system (was `code`):
 
     python <root>/.staging/main/qc/run_qc.py --quick
     python <root>/.staging/main/qc/run_qc.py

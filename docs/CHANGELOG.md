@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Update MICE folder path casing and reorganized D:/E: workspace paths — `tools`
+  - *Problem:* Hardcoded paths used lowercase `final_proj/mice` and scattered `D:\`/`E:\` folders after renaming to `E:\final_proj\MICE` and reorganizing MICE/VM/AI directories.
+  - *Method:* Updated active rule files, configs, docs, and helper tool paths to `E:\final_proj\MICE` and the new `D:\Projects\MICE` / `D:\AI` hierarchy, and rebuilt `AI_RULES.md`, `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`.
+  - *By:* 2026-12-15 03:47 gemini - Update MICE folder path casing and reorganized D:/E: workspace paths
 - Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix — `tools`
   - *Problem:* Inkling-2-Mini IQ4_NL had not been tested end-to-end with updated Prasan (OpenAI-compatible provider) or benchmarked across coding, planning, tool calling, code review, and Thai voice/multi-turn roles.
   - *Method:* Fast-forwarded E:/final_proj/prasan to 9f986a0 (preserving local edits in stash) and ran a 9-test benchmark against live llama-server (RTX 5070 Ti 12 GB + 32 GB RAM) and Prasan LocalAI/Chat.
