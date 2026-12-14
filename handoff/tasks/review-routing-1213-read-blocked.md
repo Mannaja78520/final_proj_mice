@@ -1,15 +1,16 @@
 # review-routing-1213-read-blocked
 
-Owner: gemini:ai-watch
-Queue-reason: resend
+Owner:
+Queue-reason:
 Conversation: agy dispatch
-Lease-until: 2026-12-14 14:52 +0700
-Status: doing
-Queue: auto
+Lease-until:
+Status: blocked
+Waiting-for: user to attach/paste handoff/tasks/review-routing-1213.md and named code, or authorize read-only access to parent checkout / PR #482
+Queue:
 Tier: simple
-Updated: 2026-12-14 14:07 +0700
+Updated: 2026-12-14 14:11 +0700
 Branch: claude/review-routing-1213-read-blocked
-Last commit: ea4e8440
+Last commit: 69affb8b
 
 ## Goal
 Provide the task file and the code it names as attachments or pasted text. The local file reader failed on both attempts, so I couldn’t verify a PR split or review the diff.
@@ -28,8 +29,9 @@ Only these files:
 - Current lease check after fetch returned `CONTINUE - your own lease`; board lists the task active on this checkout.
 - Codex advisor confirmed to stop because the child task restricts sources and says to request the missing task and code. Advisor returned the two allowed user-provided/authorized routes; no source review occurred.
 - No source files edited. Parent task explicitly limits edits to `handoff/tasks/review-routing-1213.md`, so only this recovery record changed.
+- 2026-12-14 14:12 +0700 (`gemini:ai-watch`): verified `handoff/tasks/review-routing-1213.md` absent in this worktree and no `origin/claude/review-routing-1213` remote branch exists; marked `Status: blocked`, added `Waiting-for`, and cleared `Queue: auto` to stop unattended re-dispatch loop until user provides the missing task/code or authorizes parent checkout / PR #482 access.
 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| `handoff/tasks/review-routing-1213-read-blocked.md` | Record missing parent task and next action | uncommitted | `rg --files` confirmed absent; advisor confirms stop | pending |
+| `handoff/tasks/review-routing-1213-read-blocked.md` | Record missing parent task blocker, set `Status: blocked` + `Waiting-for`, clear `Queue: auto` | done | `python qc/run_qc.py --changed --quiet` | this checkpoint |
