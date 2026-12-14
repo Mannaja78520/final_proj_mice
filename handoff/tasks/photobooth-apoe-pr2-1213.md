@@ -4,9 +4,9 @@ Conversation: photobooth-apoe-pr2
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 20:55 +0700
+Updated: 2026-12-14 11:58 +0700
 Branch: codex/photobooth-apoe-pr2-1213
-Last commit: a732a2dd
+Last commit: 9e3f9aad
 Plan: -
 
 ## Goal
@@ -22,7 +22,7 @@ Nothing in this file; PR 2 testing and merge are being done in a separate Claude
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 11d61cc6
+Baseline: 4d611cf9
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -40,6 +40,7 @@ Baseline: 11d61cc6
 - MICE changed QC 72/72 passed; recorded evidence in experiment records.
 - GitHub quick-qc on PR 2 passed (user report 2026-12-13).
 - MICE PR 488 Full QC failed on this file: `Waiting-for` must be person, ci, quota, hardware or empty; set to `person` (claude, 2026-12-13).
+- 2026-12-14 claude: PR 488 conflicted with main 4d611cf9 (CHANGELOG and experiment records, both sides appended); merged main in (9e3f9aa), kept both, rebuilt CHANGELOG.
 
 ## Next
 1. Test PR 2's diff against existing features, fix, then merge per plan and the Photobooth-APOE rules (separate Claude session, 2026-12-13). No NUC changes.
