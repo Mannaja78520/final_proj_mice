@@ -1,14 +1,14 @@
 # TV UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Tier: simple
 Queue: auto
-Conversation: user takeover 2026-12-13 (Codex out of tokens)
-Lease-until:
+Conversation: auto-202612140532
+Lease-until: 2026-12-14 13:17 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 15:16 +0000
+Updated: 2026-12-14 12:32 +0700
 Branch: claude/ui-pass-tv-1213
 Last commit: 2f1ce02e
 Plan: -
