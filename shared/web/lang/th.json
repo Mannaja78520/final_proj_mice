@@ -972,6 +972,24 @@
   "This app's language is set in Hub Settings": "ภาษาของแอปนี้ตั้งไว้ในหน้าตั้งค่าของ Hub",
   "Saved. Pages opened from now on use it.": "บันทึกแล้ว หน้าที่เปิดหลังจากนี้จะใช้ค่านี้",
   "Could not read the language settings: {}": "อ่านค่าภาษาไม่ได้: {}",
-  "Not saved: {}": "ยังไม่ได้บันทึก: {}"
+  "Not saved: {}": "ยังไม่ได้บันทึก: {}",
+  "Pick a cable first.": "เลือกสายก่อน",
+  "Could not start.": "เริ่มไม่ได้",
+  "The hub did not answer.": "Hub ไม่ตอบ",
+  "Could not check modules. Press Look again to retry.": "ตรวจโมดูลไม่ได้ กด ดูอีกครั้ง เพื่อลองใหม่",
+  "Not set up yet": "ยังไม่ได้ตั้งค่า",
+  "Some modules could not be checked. Press Refresh to try again.": "ตรวจบางโมดูลไม่ได้ กด รีเฟรช เพื่อลองใหม่",
+  "Tick the modules you want first.": "ติ๊กเลือกโมดูลที่ต้องการก่อน",
+  "Type a name in the group box above first, then press this again.": "พิมพ์ชื่อในช่องกลุ่มด้านบนก่อน แล้วกดปุ่มนี้อีกครั้ง",
+  "Tick the modules you want to unlink first.": "ติ๊กเลือกโมดูลที่จะเลิกเชื่อมก่อน",
+  "Looking for other PCs on this network…": "กำลังหาเครื่อง PC อื่นในเครือข่ายนี้…",
+  "Show in the list": "แสดงในรายการ",
+  "Pinned — click to unpin. Pinned modules are listed first, on this computer only.": "ปักหมุดแล้ว คลิกเพื่อเลิกปักหมุด โมดูลที่ปักหมุดจะอยู่บนสุด เฉพาะในคอมพิวเตอร์เครื่องนี้",
+  "the hub stopped answering while it was writing. Leave the board alone and check the hub is still running.": "Hub หยุดตอบระหว่างเขียน อย่าแตะบอร์ด และตรวจว่า Hub ยังทำงานอยู่",
+  "starting…": "กำลังเริ่ม…",
+  "✓ done": "✓ เสร็จแล้ว",
+  "counting what is connected…": "กำลังนับสิ่งที่เชื่อมต่ออยู่…",
+  "Looking for other PCs…": "กำลังหาเครื่อง PC อื่น…",
+  "Pair": "จับคู่"
  }
 }

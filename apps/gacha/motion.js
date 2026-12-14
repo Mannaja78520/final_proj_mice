@@ -19,6 +19,9 @@ class GachaMotion {
     const m = this.machine(i);
     if (!m || this.jobs.has(m.id)) return;
     const id = m.id;
+    // The label is shown in the chosen language (UI pass 2026-12-13); the status line's
+    // {} patterns then translate the words around it.
+    if (typeof window !== "undefined" && window.MICELang && window.MICELang.say) label = window.MICELang.say(label);
     this.jobs.set(id, cmd);
     try {
       const a = await this.post({machine: id, cmd});

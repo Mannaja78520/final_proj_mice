@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-14 12:03 +0700
+Updated: 2026-12-14 12:27 +0700
 Branch: claude/lang-default-rollout-1213
-Last commit: 2969c572
+Last commit: 64da40fe
 Plan: -
 
 ## Goal
@@ -30,32 +30,45 @@ CI green on PR #490; waiting for the user's go-ahead to mark it ready and auto-m
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 4ace240d
+Baseline: 52c0c8a4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | uncommitted |
-| `AI_RULES.md` | - | modified | not run | uncommitted |
-| `CLAUDE.md` | - | modified | not run | uncommitted |
-| `GEMINI.md` | - | modified | not run | uncommitted |
+| `apps/camera/help/en.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/ja.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/th.html` | - | modified | not run | uncommitted |
+| `apps/camera/help/zh.html` | - | modified | not run | uncommitted |
+| `apps/camera/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/camera/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/camera/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/camera/watch.html` | - | modified | not run | uncommitted |
+| `apps/gacha/index.html` | - | modified | not run | uncommitted |
+| `apps/gacha/lang/en.json` | - | modified | not run | uncommitted |
+| `apps/gacha/lang/ja.json` | - | modified | not run | uncommitted |
+| `apps/gacha/lang/th.json` | - | modified | not run | uncommitted |
+| `apps/gacha/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/gacha/motion.js` | - | modified | not run | uncommitted |
 | `config/lang.json` | shipped starting language th, no app locked | added | check_lang_lock 25/0 | 3dcd1bcb |
 | `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | uncommitted |
 | `docs/HUB_API.md` | - | modified | not run | 81dffb04 |
 | `docs/LANGUAGES.md` | starting language and locked apps section | modified | read | 3dcd1bcb |
-| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | ca076a10 |
+| `docs/changelog/entries/2026-12-13-camera-ui-pass.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-gacha-ui-pass.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-hub-ui-pass.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-inkling-evaluation.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2026-12-13-lang-default-lock.md` | entry for this change | added | check_changelog pass | 3dcd1bcb |
-| `docs/changelog/entries/2026-12-14-cloud-freshness.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-photobooth-apoe-pr2-checks.md` | - | added | not run | uncommitted |
 | `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | not run | uncommitted |
 | `docs/systems.json` | lang_settings.py, config/lang.json, check_lang_lock under shared-web | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-auth.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/qc.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/shared-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
-| `handoff/tasks/cloud-freshness-rule-1214.md` | - | added | not run | uncommitted |
-| `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | 316f20ee |
-| `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | ca076a10 |
-| `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | ca076a10 |
+| `handoff/tasks/inkling-local-1212.md` | - | added | not run | uncommitted |
+| `handoff/tasks/photobooth-apoe-pr2-1213.md` | - | added | not run | uncommitted |
+| `handoff/tasks/ui-pass-camera-1212.md` | - | modified | not run | uncommitted |
+| `handoff/tasks/ui-pass-gacha-1212.md` | - | modified | not run | uncommitted |
+| `handoff/tasks/ui-pass-hub-1212.md` | - | modified | not run | uncommitted |
 | `main_python/api_index.json` | - | modified | not run | 81dffb04 |
 | `main_python/hub_api_peers.py` | GET/POST /api/lang/settings | modified | check_lang_lock 25/0 | 3dcd1bcb |
 | `main_python/hub_auth.py` | POST /api/lang/settings needs login | modified | check_lang_lock + check_hub_auth pass | 3dcd1bcb |
@@ -70,12 +83,13 @@ Baseline: 4ace240d
 | `qc/checks/check_lang_lock.py` | new check | added | 25/0, sabotage caught | 3dcd1bcb |
 | `qc/lib/qc.py` | start_hub uses a throwaway MICE_LANG_CONFIG | modified | check_test_isolation pass | 3dcd1bcb |
 | `shared/web/MICE-lang.js` | honours a lock, greys out the picker | modified | check_lang_lock + check_lang_shared pass | 3dcd1bcb |
+| `shared/web/lang/en.json` | - | modified | not run | uncommitted |
 | `shared/web/lang/help/en.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
 | `shared/web/lang/help/ja.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
 | `shared/web/lang/help/zh.json` | 2 Help texts | modified | help_texts.py hub | 3dcd1bcb |
-| `shared/web/lang/ja.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
-| `shared/web/lang/th.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
-| `shared/web/lang/zh.json` | 9 card texts | modified | check_language pass | 3dcd1bcb |
+| `shared/web/lang/ja.json` | 9 card texts | modified | check_language pass | uncommitted |
+| `shared/web/lang/th.json` | 9 card texts | modified | check_language pass | uncommitted |
+| `shared/web/lang/zh.json` | 9 card texts | modified | check_language pass | uncommitted |
 | `tools/web_build.json` | lang_settings.js in the home build | modified | build_web | 3dcd1bcb |
 
 No edits yet.

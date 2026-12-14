@@ -1138,6 +1138,27 @@
   "This app's language is set in Hub Settings": "このアプリの言語は Hub の設定で決められています",
   "Saved. Pages opened from now on use it.": "保存しました。これから開くページで使われます。",
   "Could not read the language settings: {}": "言語設定を読み込めません: {}",
-  "Not saved: {}": "保存されていません: {}"
+  "Not saved: {}": "保存されていません: {}",
+  "Pick a cable first.": "先にケーブルを選んでください。",
+  "Could not start.": "開始できませんでした。",
+  "The hub did not answer.": "Hub が応答しませんでした。",
+  "Could not check modules. Press Look again to retry.": "モジュールを確認できませんでした。「もう一度見る」を押してやり直してください。",
+  "Not set up yet": "未設定",
+  "Some modules could not be checked. Press Refresh to try again.": "一部のモジュールを確認できませんでした。「更新」を押してやり直してください。",
+  "Tick the modules you want first.": "先に使いたいモジュールにチェックを入れてください。",
+  "Type a name in the group box above first, then press this again.": "先に上のグループ欄に名前を入力してから、もう一度押してください。",
+  "Tick the modules you want to unlink first.": "先に連携を解除するモジュールにチェックを入れてください。",
+  "Looking for other PCs on this network…": "このネットワーク上の他の PC を探しています…",
+  "Show in the list": "一覧に表示",
+  "Pinned — click to unpin. Pinned modules are listed first, on this computer only.": "ピン留め中です。クリックで解除します。ピン留めしたモジュールは、このコンピューターでだけ先頭に表示されます。",
+  "the hub stopped answering while it was writing. Leave the board alone and check the hub is still running.": "書き込み中に Hub が応答しなくなりました。ボードには触れず、Hub がまだ動いているか確認してください。",
+  "starting…": "開始中…",
+  "✓ done": "✓ 完了",
+  "counting what is connected…": "接続中の機器を数えています…",
+  "Looking for other PCs…": "他の PC を探しています…",
+  "Pair": "ペアリング",
+  "กลางคืน / Night": "夜",
+  "คริสต์มาส / Christmas": "クリスマス",
+  "สว่าง / Light": "ライト"
  }
 }

@@ -33,6 +33,13 @@
   "▸ Deploy ▸ Authorize (ถ้าขึ้นเตือน กด Advanced ▸ Go to … เพราะเป็นสคริปต์ของคุณเอง)": "▸ Deploy ▸ Authorize (if a warning appears, press Advanced ▸ Go to … because it is your own script)",
   "Deploy ▸ New deployment ▸ ⚙ เลือก Web app, Execute as:": "Deploy ▸ New deployment ▸ ⚙ choose Web app, Execute as:",
   "เปิดชีตของคุณ แล้ววางลิงก์ชีตในช่อง": "Open your sheet, then paste the sheet's link in the box",
-  "มาวางในช่อง": "and paste it in the box"
+  "มาวางในช่อง": "and paste it in the box",
+  "ลองบันทึกและเปิดงานอีกครั้ง": "Save and start the event again",
+  "ไปหน้าแจกรางวัล": "Go to Give a prize",
+  "💾 บันทึกทุกตารางและเริ่มงานทันที": "💾 Save every table and start the event now",
+  "🛠️ ดู/แก้ตารางเครื่องและของรางวัล": "🛠️ View or edit the machines and prizes",
+  "📋 ดู/แก้ตารางกฎสิทธิ์": "📋 View or edit the rules",
+  "ยังไม่มีประวัติการจ่ายรางวัล": "No prizes given yet",
+  "นำเข้าพรีเซต: {} เรียบร้อย!": "Preset loaded: {}"
  }
 }
