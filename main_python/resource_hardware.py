@@ -65,15 +65,24 @@ class DeviceCache:
             pass
 
     def _refresh(self):
-        rows = self.read()
-        with self._lock:
-            self._rows, self._at, self._busy = rows, self.clock(), False
+        # _busy clears only after the disk copy is written: a caller that waits for the
+        # refresh, or a new process right after it, must find the file (Full QC linux 3,
+        # 2026-12-13). Written to a temp file and renamed so no reader sees half a file.
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps({"at": self._at, "rows": rows}), encoding="utf-8")
-        except OSError:
-            pass
-        return rows
+            rows = self.read()
+            with self._lock:
+                self._rows, self._at = rows, self.clock()
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.path.with_name(self.path.name + ".tmp")
+                tmp.write_text(json.dumps({"at": self._at, "rows": rows}), encoding="utf-8")
+                os.replace(tmp, self.path)
+            except OSError:
+                pass
+            return rows
+        finally:
+            with self._lock:
+                self._busy = False
 
     def rows(self, wait=True):
         with self._lock:
