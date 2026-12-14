@@ -272,8 +272,21 @@ bool LiftModule::handleCommand(String argv[], int argc, String& reply) {
         reply = "EST " + String(dist / v, 1) + " s (" + what + " @ " + String(v, 0) + " mm/s)";
         return true;
     }
-    if (cmd == "RGB") {
-        if (argc < 2) { reply = "ERR usage: RGB r g b | RGB EFFECT <name> | RGB BRIGHT <n>"; return true; }
+    if (cmd == "RGB" || cmd == "RGB1" || cmd == "RGB2") {
+        if (cmd == "RGB1" || cmd == "RGB2") {
+            uint8_t panel = (cmd == "RGB2") ? 2 : 1;
+            if (argc < 4) { reply = "ERR usage: " + cmd + " <r> <g> <b>"; return true; }
+            rgb_.setPanelColor(panel,
+                               (uint8_t)constrain(argv[1].toInt(), 0, 255),
+                               (uint8_t)constrain(argv[2].toInt(), 0, 255),
+                               (uint8_t)constrain(argv[3].toInt(), 0, 255));
+            reply = "OK rgb" + String(panel) + " set";
+            return true;
+        }
+        if (argc < 2) {
+            reply = "ERR usage: RGB r g b | RGB 1|2 r g b | RGB SYNC [on|off] | RGB EFFECT <name> | RGB BRIGHT <n>";
+            return true;
+        }
         String sub = argv[1];
         sub.toUpperCase();
         if (sub == "EFFECT") {
@@ -288,6 +301,25 @@ bool LiftModule::handleCommand(String argv[], int argc, String& reply) {
             if (argc < 3) { reply = "ERR usage: RGB BRIGHT <0-255>"; return true; }
             rgb_.setBrightness((uint8_t)constrain(argv[2].toInt(), 0, 255));
             reply = "OK bright=" + String(rgb_.brightness());
+            return true;
+        }
+        if (sub == "SYNC") {
+            bool on = true;
+            if (argc >= 3) {
+                String v = argv[2]; v.toUpperCase();
+                on = (v == "1" || v == "ON" || v == "TRUE");
+            }
+            rgb_.setSync(on);
+            reply = String("OK sync=") + (rgb_.sync() ? "on" : "off");
+            return true;
+        }
+        if ((sub == "1" || sub == "2") && argc >= 5) {
+            uint8_t panel = (sub == "2") ? 2 : 1;
+            rgb_.setPanelColor(panel,
+                               (uint8_t)constrain(argv[2].toInt(), 0, 255),
+                               (uint8_t)constrain(argv[3].toInt(), 0, 255),
+                               (uint8_t)constrain(argv[4].toInt(), 0, 255));
+            reply = "OK rgb" + String(panel) + " set";
             return true;
         }
         if (argc < 4) { reply = "ERR usage: RGB <r> <g> <b> [bright]"; return true; }
@@ -426,6 +458,10 @@ void LiftModule::status(JsonObject o) {
     rgb["r"] = rgb_.r();
     rgb["g"] = rgb_.g();
     rgb["b"] = rgb_.b();
+    rgb["r2"] = rgb_.r2();
+    rgb["g2"] = rgb_.g2();
+    rgb["b2"] = rgb_.b2();
+    rgb["sync"] = rgb_.sync();
     rgb["bright"] = rgb_.brightness();
     rgb["effect"] = rgb_.effect();
     JsonObject audio = o["audio"].to<JsonObject>();

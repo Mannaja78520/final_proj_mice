@@ -75,6 +75,7 @@ void AudioPlayer::applyPins() {
 // Open the file and start the decoder. The caller owns the SD lock, so this can
 // serve both a fresh PLAY and a repeat lap without either taking it twice.
 bool AudioPlayer::openTrack_(const String& path) {
+    if (!sd_ || !sd_->hasSdCard()) return false;
     file_ = new AudioFileSourceSD(path.c_str());
     if (!file_->isOpen()) {
         cleanup(); // under the lock: destructor may still touch the SPI bus

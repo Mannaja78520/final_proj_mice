@@ -4,16 +4,19 @@
     // ================= LIFT hardware module =================
     // Everything specific to the "lift" module type: motor driver, encoder,
     // limit switches, rack & pinion geometry, motion defaults, AND the
-    // lift-only peripherals — the WS2812 RGB strip and the I2S speaker (AMP)
-    // (nong boards have neither; only RS485 + SD are shared, in esp32_hardware.h).
+    // lift-only peripherals — dual 3-wire MOSFET RGB panels and the I2S speaker (AMP).
+    // Lift has no microSD card (SD pins disabled on mice_lift, freeing GPIO 18, 19, 23).
     // Pins here are the compile-time DEFAULTS — each board overrides them at
     // runtime from its own NVS pin map (Hardware pins on the website /
     // PIN command). Included by esp32_hardware.h (one binary, all types).
 
-    // WS2812B RGB strip (data pin fixed at compile time by FastLED — the one
-    // pin that CANNOT be reassigned from the web)
-    #define RGB_LED_PIN      13
-    #define RGB_MAX_LEDS     120   // compile-time buffer, actual count set in module.yaml
+    // Dual 3-wire (R, G, B) MOSFET RGB panels (6 LEDC PWM outputs)
+    #define RGB1_R_PIN       13
+    #define RGB1_G_PIN       25
+    #define RGB1_B_PIN       26
+    #define RGB2_R_PIN       18
+    #define RGB2_G_PIN       19
+    #define RGB2_B_PIN       23
     #define RGB_DEFAULT_LEDS 30
 
     // Speaker pins. GPIO2 also drives the onboard LED on most boards.
