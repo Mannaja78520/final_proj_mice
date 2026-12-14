@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Make your own theme on the Settings page (#501) — `hub`
+  - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
+  - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
+  - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
 - Add QC check for AI dispatchers — `qc`
   - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
   - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
