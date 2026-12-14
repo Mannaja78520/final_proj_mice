@@ -4,9 +4,9 @@ Owner: claude-cloud:theme-builder-1214
 Conversation: Claude Duet thread cmsg_01RsbDF9jYG35hdfAtqcvJDhY9qBjUKaGVDyH5fzqVk7Pm
 Lease-until: 2026-12-14 16:00 +0700
 Status: doing
-Updated: 2026-12-14 12:25 +0700
+Updated: 2026-12-14 12:40 +0700
 Branch: claude/theme-builder-1214
-Last commit: this checkpoint
+Last commit: 9a4a63dc
 Plan: web-design-skills-1210
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-14 (Thai, via coordinator): send this task to the cloud: improve th
 - Open (user): should 'follow hub theme' for friend apps (APOE, All-Jao) default OFF as the plan notes say? Plan notes say yes; no change asked.
 
 ## Doing now
-2026-12-14: building the theme builder in `main_python/web/home/parts/themes.js` (new ThemeBuilder class beside ThemeGallery), its markup in `parts/settings.html`, styles in `home/style.css`, Thai/zh/ja texts, Help. Save goes through the existing `/api/themes/install` (bare theme.json, contrast checked by `theme_packs.py`), so no backend change.
+2026-12-14: theme maker code, texts, Help and checks pushed. Opening the draft PR and waiting for GitHub CI (browser checks run there, not in the cloud box).
 
 ## File status
 Baseline: ab9b602f (origin/main 2026-12-14)
@@ -29,6 +29,16 @@ Baseline: ab9b602f (origin/main 2026-12-14)
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/web-design-skills-1210.md` | claim, decisions, plan | written | not run | this checkpoint |
+| `main_python/web/home/parts/themes.js` | ThemeBuilder class; gallery reads all colours, Change button, refreshCss waits for the new sheet | committed | check_theme_packs 23/0 + node logic test; no browser | 2a90e743 |
+| `main_python/web/home/parts/settings.html` | Make your own theme markup | committed | no browser | 2a90e743 |
+| `main_python/web/home/style.css` | maker and preview styles (tokens only) | committed | no browser | 2a90e743 |
+| `main_python/web/hub.html` | built by tools/build_web.py | committed | build ok | 2a90e743 |
+| `main_python/web/help/parts/hub.html`, `main_python/web/help.html` | Help card 1++ Theme maker (Thai) | committed | build ok | branch |
+| `shared/web/lang/{th,zh,ja}.json`, `shared/web/lang/help/{en,zh,ja}.json` | 46 hub texts, 3 Help texts | committed | lang.py: zh/ja 1173/1173 | branch |
+| `qc/checks/check_theme_packs.py` | maker pack installs, Change replaces, floors match, node logic | committed | 23/0, sabotage 1/1 | branch |
+| `docs/changelog/entries/2026-12-14-theme-maker.md`, `docs/CHANGELOG.md` | entry + build | committed | not run | branch |
+| `docs/systems/hub-themes.md` | traps | committed | systems.py build | branch |
+| `docs/experiments/experiment-records.md` | 2026-12-14 record | committed | - | 9a4a63dc |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -36,16 +46,22 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Theme choice is per browser (localStorage `MICE_theme`, shared/web/MICE.js MICEThemeManager). There is no hub-wide default theme yet; that is what 'default/event theme' + linking needs (server state like #490's language lock).
+- `/api/themes/install` takes a bare theme.json (not only a zip) and replaces an installed pack with the same id (theme_packs.py install). The maker uses that; no backend change.
+- Built-in CSS themes (indigo, midnight, carnival, daylight) define all 16 colours in shared/web/themes.css, so the maker can start from any theme.
+- Cloud box: no Edge/Playwright browser, so 9 browser checks crash here (environment, not this change).
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Part 1: ai-status design pass, PR #390 (2026-12-10).
+- 2026-12-14: theme maker on branch claude/theme-builder-1214 (draft PR): four colours on top, all 16 under More colours, live preview with real parts, five readability lines with theme_packs.py floors, Save via /api/themes/install, Change on installed themes, Start again. Verified: check_theme_packs 23/0, node logic test 16/16, QC --changed 2835/9 (9 = no browser here).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Laptop (user): open Settings > Make your own theme in Chrome 93+ at 1280 and 390, light and dark: preview follows the colours, a ✗ line blocks Save, Save + Use it now switches every app, Change replaces, phone has no sideways scroll, page console clean. Then `python qc/run_qc.py --changed --quiet` on the PC (browser checks).
+2. After #490 lands: hub default theme + event theme (applies for one event session, then reverts) + per-app 'follow hub theme' switch (ours ON, APOE/All-Jao OFF), same mechanism as linked language. Own task/PR (split per app if needed).
+3. Optional: download a made theme as a .micetheme file to share it.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Linked themes wait on PR #490 (language lock mechanism). Real browser check waits on the laptop.
 
 
 ## Plan notes (user 2026-12-10, paused until split-apps PR 388 lands)
