@@ -3615,6 +3615,13 @@ Follow-up (`prasan` commits `38ba2dc`, `1e472f3`, `8787926`, PR #9): added evide
 - Verdict: partial placement was 2.25x as fast on the matched eight-token raw generation test, with one sample per setting. Chat elapsed times also improved, but reasoning budget and answer lengths changed, so they do not isolate the effect of placement. Starting the server on demand costs 31?38 seconds in these runs. Both servers shut down and released the shared lock. No idle eviction policy or repeated cold/warm distribution was tested. Coding, Thai recall and tool results are smoke checks, and do not establish general agent quality. The installed Prasan local adapter at the inspected checkout sends only the latest user text to Ollama /api/chat and omits tool definitions. The isolated llama-server endpoint used /v1/chat/completions. End-to-end Prasan integration was not exercised. Keep production defaults for this setup.
 - Raw trial 4: `D:/local-ai/inkling-eval-1212/trial-20261213-04-server.log`, `D:/local-ai/inkling-eval-1212/trial-20261213-04-results.jsonl`, `D:/local-ai/inkling-eval-1212/trial-20261213-04-score.txt`. Both result files are UTF-16 with a BOM from PowerShell Tee-Object.
 
+## 2026-12-13: Cloud board exact PR lookup
+
+Setup: Windows, worktree codex/cloud-board-1213, Python 3.12, mocked GitHub test data in qc/checks/check_handoff_live.py; real read-only GitHub GraphQL query for the five user-selected repository/PR pairs.
+Result: changed QC 285 passed, 0 failed, 81.6 s before the final CI-blocker assertion; live query returned 5/5 PR identities with no GraphQL error. CI and commit details are time-sensitive.
+Verdict: exact repo/number lookup worked on this sample; the final diff requires a fresh QC and full GitHub CI. Cloud agent execution and completion cannot be inferred from a PR alone.
+- Windows exe rebuild: `python -m PyInstaller --clean MiceHub.spec` completed successfully in the isolated cloud-board worktree; no launch or UI verification.
+
 ### 2026-12-11 audio-buffer firmware flashed over WiFi (nong #67, real robot)
 
 Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c736) sent with `POST /api/ota` on hotspot manny; MAX98357A I2S amp; DMA buffers 48 (about 140 ms). Raw (local): `.local/lab_1211/flash.py`, `backup_pre_flash/`, `stutter.txt`, `play_wc_fit_newfw.txt`.

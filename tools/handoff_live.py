@@ -28,6 +28,7 @@ from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
+CLOUD_CONFIG = "config/cloud_board.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
 RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
 RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
@@ -144,6 +145,59 @@ def github(root, repos):
     if not data:
         return {}, (err.strip().splitlines() or ["gh gave no answer (rc %s)" % rc])[0][:160]
     return {s: data.get("r%d" % i) for i, s in enumerate(repos)}, ""
+
+
+def cloud_github(root, items):
+    """Fetch explicitly linked PRs by repository and number, including closed or old PRs."""
+    queries, keys = [], []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            continue
+        owner, name = repo.split("/")
+        i = len(keys)
+        keys.append((repo.lower(), number))
+        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefOid mergedAt commits(last: 1) { nodes { commit { %s } } } } }' %
+                       (i, json.dumps(owner), json.dumps(name), number, _CHECKS))
+    if not queries:
+        return {}, ""
+    rc, out, err = run(["gh", "api", "graphql", "-F", "query=@-"], root, ("query {\n%s\n}" % "\n".join(queries)).encode())
+    try:
+        payload = json.loads(out)
+        if rc or payload.get("errors") or not isinstance(payload.get("data"), dict):
+            raise ValueError("incomplete GitHub response")
+        data = payload["data"]
+        return {key: (data.get("p%d" % i) or {}).get("pullRequest") for i, key in enumerate(keys)}, ""
+    except (ValueError, TypeError, AttributeError):
+        return {}, (err.strip().splitlines() or ["GitHub cloud PR lookup failed"])[0][:160]
+
+
+def cloud_rows(items, prs, error):
+    """Render exact linked PR status; missing data never means completion."""
+    rows = []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            rows.append("INVALID cloud tracking entry")
+            continue
+        label = "%s#%d" % (repo, number)
+        pr = None if error else prs.get((repo.lower(), number))
+        if not pr:
+            rows.append("%s | UNKNOWN (GitHub lookup unavailable or PR inaccessible)" % label)
+            continue
+        state = pr.get("state")
+        if state == "MERGED" and pr.get("mergedAt"):
+            result = "MERGED"
+        elif state == "CLOSED":
+            result = "CLOSED without merge"
+        elif state == "OPEN":
+            commits = (pr.get("commits") or {}).get("nodes") or []
+            ci, _ = ci_state((commits[-1].get("commit") or {}) if commits else {})
+            result = "OPEN | CI %s%s%s" % (ci, " | draft" if pr.get("isDraft") else "", " | conflict" if pr.get("mergeable") == "CONFLICTING" else "")
+        else:
+            result = "UNKNOWN (incomplete PR state)"
+        rows.append("%s | %s | head %s | %s" % (label, result, (pr.get("headRefOid") or "?")[:12], item.get("note", "")))
+    return rows
 
 
 def origin_slug(root):
@@ -489,11 +543,14 @@ def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
+    data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
     with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
         hub = pool.submit(github, root, repos)
         ais = pool.submit(ai_statuses, root, now)
         data["github"], data["github_error"] = hub.result()
         data["ais"] = ais.result()
+    data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
     merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
     branches = refs(root, now, merged)
@@ -678,6 +735,10 @@ def render(data, show_all=False):
         out.append("WARNING git fetch failed (%s): branch data may be OLD" % data["fetch_error"])
     if data["github_error"]:
         out.append("WARNING GitHub not read (%s): do NOT report any PR or CI status" % data["github_error"])
+    tracked = cloud_rows(data.get("cloud_items", []), data.get("cloud_prs", {}), data.get("cloud_error", "") or data.get("github_error", ""))
+    if tracked:
+        out.append("\n== CLOUD PR TRACKING (%d)" % len(tracked))
+        out += tracked
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):

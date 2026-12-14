@@ -1060,7 +1060,8 @@
         "tools/codex_dispatch.py",
         "HANDOFF.md",
         "handoff/",
-        "tools/handoff_brief.py"
+        "tools/handoff_brief.py",
+        "config/cloud_board.json"
       ],
       "checks": [
         "check_auto_merge_sweep",
