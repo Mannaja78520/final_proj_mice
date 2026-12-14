@@ -4,8 +4,11 @@ Every job writes stdout+stderr to its own log under _out/ai_watch/logs, named
 <provider>-<job id>.log, which is also what the text_log source watches. The
 child is detached from the watcher, so a watcher restart never kills a worker.
 """
+import datetime as dt
+import json
 import os
 import subprocess
+from pathlib import Path
 
 from .pinger import _resolve_exe
 
@@ -86,3 +89,151 @@ def session_running(session):
         except Exception:
             continue
     return False
+
+
+def _read_text(path):
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _usage_row(provider, source, inp, cached, out):
+    return {
+        "provider": provider,
+        "status": "reported",
+        "source": source,
+        "input_tokens": int(inp),
+        "cached_input_tokens": int(cached),
+        "output_tokens": int(out),
+    }
+
+
+def _unreported_usage(provider):
+    return {
+        "provider": provider,
+        "status": "unreported",
+        "source": "unreported",
+        "input_tokens": "unreported",
+        "cached_input_tokens": "unreported",
+        "output_tokens": "unreported",
+    }
+
+
+def _parse_claude_usage(provider, raw):
+    seen = {}
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "result" and isinstance(row.get("usage"), dict):
+            u = row["usage"]
+            cached = int(u.get("cache_read_input_tokens", 0) or 0) + int(u.get("cache_creation_input_tokens", 0) or 0)
+            return _usage_row(provider, "claude_stream_json",
+                              u.get("input_tokens", 0) or 0, cached, u.get("output_tokens", 0) or 0)
+        msg = row.get("message") if row.get("type") == "assistant" else None
+        if isinstance(msg, dict) and msg.get("id") and isinstance(msg.get("usage"), dict):
+            seen[msg["id"]] = msg["usage"]
+    if seen:
+        inp = sum(int(u.get("input_tokens", 0) or 0) for u in seen.values())
+        cached = sum(int(u.get("cache_read_input_tokens", 0) or 0) + int(u.get("cache_creation_input_tokens", 0) or 0)
+                     for u in seen.values())
+        out = sum(int(u.get("output_tokens", 0) or 0) for u in seen.values())
+        return _usage_row(provider, "claude_stream_json", inp, cached, out)
+    return None
+
+
+def _parse_codex_usage(provider, raw, rollout_path=None):
+    inp = cached = out = 0
+    found = False
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "turn.completed" and isinstance(row.get("usage"), dict):
+            u = row["usage"]
+            inp += int(u.get("input_tokens", 0) or 0)
+            cached += int(u.get("cached_input_tokens", 0) or 0)
+            out += int(u.get("output_tokens", 0) or 0)
+            found = True
+    if found:
+        return _usage_row(provider, "codex_exec_json", inp, cached, out)
+    rollout_raw = _read_text(rollout_path)
+    last_total = None
+    for line in rollout_raw.splitlines():
+        if '"token_count"' not in line:
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        payload = row.get("payload") or {}
+        if row.get("type") == "event_msg" and payload.get("type") == "token_count":
+            total = (payload.get("info") or {}).get("total_token_usage")
+            if isinstance(total, dict):
+                last_total = total
+    if last_total:
+        return _usage_row(provider, "codex_rollout",
+                          last_total.get("input_tokens", 0) or 0,
+                          last_total.get("cached_input_tokens", 0) or 0,
+                          last_total.get("output_tokens", 0) or 0)
+    return None
+
+
+def _parse_agy_usage(provider, raw):
+    for candidate in ([raw.strip()] + raw.splitlines()):
+        s = candidate.strip()
+        if not s.startswith("{"):
+            continue
+        try:
+            row = json.loads(s)
+        except ValueError:
+            continue
+        u = row.get("usage") if isinstance(row, dict) else None
+        if isinstance(u, dict) and ("input_tokens" in u or "output_tokens" in u):
+            cached = u.get("cache_read_tokens", u.get("cached_input_tokens", 0)) or 0
+            return _usage_row(provider, "agy_json",
+                              u.get("input_tokens", 0) or 0, cached, u.get("output_tokens", 0) or 0)
+    return None
+
+
+def parse_token_usage(provider, log_path=None, rollout_path=None, text=None):
+    """Extract per-round token counts from CLI output when reported; never guess."""
+    raw = text if text is not None else _read_text(log_path)
+    p = (provider or "").strip().lower()
+    parsed = None
+    if p in ("claude",):
+        parsed = _parse_claude_usage(provider, raw)
+    elif p in ("codex", "gpt"):
+        parsed = _parse_codex_usage(provider, raw, rollout_path=rollout_path)
+    elif p in ("gemini", "agy"):
+        parsed = _parse_agy_usage(provider, raw)
+    return parsed or _unreported_usage(provider)
+
+
+def record_run_usage(record_path, job, usage, now=None):
+    """Append one structured per-round token usage record as JSONL."""
+    ts = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    entry = {
+        "ts": ts,
+        "task": job.get("task", ""),
+        "agent": job.get("agent", ""),
+        "tier": job.get("tier", ""),
+        "rc": job.get("rc"),
+        "usage": usage,
+    }
+    p = Path(record_path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry

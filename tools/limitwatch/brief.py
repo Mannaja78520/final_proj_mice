@@ -13,9 +13,13 @@ import re
 import subprocess
 import time
 
+from pathlib import Path
+
 TASK_REF = re.compile(r"handoff[/\\]+tasks[/\\]+([\w.\-]+\.md)")
 STOPPED = re.compile(r"(?im)^(?:Status|State):[ \t]*(?:done|blocked)\b|^Waiting-for:[ \t]*person\b")
 TAIL = 400_000  # bytes of a transcript read for task names / last words
+DEFAULT_REVIEW_MAX_CHARS = 24_000
+RULES_POINTERS = ("AI_RULES.md", "HANDOFF.md")
 
 
 def repo_of(cwd, fallback):
@@ -84,3 +88,89 @@ def snapshot(repo, tasks):
         r = subprocess.run(["git", "-C", repo] + args, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         h.update(r.stdout.encode())
     return h.hexdigest()
+
+
+def _git_output(repo, *args):
+    r = subprocess.run(
+        ["git", "-C", str(repo)] + list(args),
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return r.stdout if r.returncode == 0 else ""
+
+
+def _truncate_lines(text, budget, label):
+    """Clip text at a line boundary so it fits inside `budget` characters."""
+    if budget <= 0:
+        return "", bool(text)
+    if len(text) <= budget:
+        return text, False
+    marker = "\n[%s truncated: %d chars omitted]" % (label, max(0, len(text) - budget))
+    keep = max(0, budget - len(marker))
+    if keep <= 0:
+        return marker[:budget], True
+    cut = text[:keep]
+    nl = cut.rfind("\n")
+    if nl > keep // 2:
+        cut = cut[:nl]
+    return cut + "\n[%s truncated: %d chars omitted]" % (label, len(text) - len(cut)), True
+
+
+def _diff_files_from_text(diff_text):
+    files = []
+    for line in (diff_text or "").splitlines():
+        if line.startswith("+++ b/"):
+            name = line[6:].strip()
+            if name and name != "/dev/null" and name not in files:
+                files.append(name)
+    return files
+
+
+def build_review_brief(repo, task_file, base_ref="origin/main", max_chars=DEFAULT_REVIEW_MAX_CHARS,
+                       diff_text=None, changed_files=None):
+    """Build a bounded reviewer brief: rules pointers, task file, changed-file list, and diff only."""
+    repo_path = Path(repo)
+    rel_task = str(task_file).replace("\\", "/")
+    task_path = repo_path / task_file if not os.path.isabs(str(task_file)) else Path(task_file)
+    task_body = _read(str(task_path)).strip()
+
+    if diff_text is None:
+        diff_range = "%s...HEAD" % base_ref
+        diff_text = _git_output(repo_path, "diff", diff_range)
+        if not diff_text.strip():
+            diff_text = _git_output(repo_path, "diff", "HEAD~1..HEAD")
+        if changed_files is None:
+            names_out = _git_output(repo_path, "diff", "--name-only", diff_range)
+            if not names_out.strip():
+                names_out = _git_output(repo_path, "diff", "--name-only", "HEAD~1..HEAD")
+            changed_files = [ln.strip() for ln in names_out.splitlines() if ln.strip()]
+    elif changed_files is None:
+        changed_files = _diff_files_from_text(diff_text)
+
+    files_list = list(dict.fromkeys(str(f).replace("\\", "/") for f in (changed_files or []) if str(f).strip()))
+    files_block = "\n".join("- %s" % f for f in files_list) if files_list else "- (none)"
+    header = (
+        "Rules pointers: %s\n"
+        "Task file: %s\n"
+        "Changed files (%d):\n%s\n"
+    ) % (", ".join(RULES_POINTERS), rel_task, len(files_list), files_block)
+
+    cap = max(200, int(max_chars))
+    remaining = max(0, cap - len(header) - 48)
+    task_budget = min(len(task_body), max(400, remaining // 3))
+    clipped_task, task_cut = _truncate_lines(task_body, task_budget, "task")
+    task_section = "\n## Task\n%s\n" % (clipped_task or "(missing)")
+
+    diff_budget = max(0, cap - len(header) - len(task_section) - len("\n## Diff\n"))
+    clipped_diff, diff_cut = _truncate_lines((diff_text or "").strip(), diff_budget, "diff")
+    diff_section = "\n## Diff\n%s" % (clipped_diff or "(empty)")
+
+    text = (header + task_section + diff_section)[:cap]
+    return {
+        "text": text,
+        "chars": len(text),
+        "max_chars": cap,
+        "truncated": bool(task_cut or diff_cut),
+        "files": files_list,
+        "task_file": rel_task,
+    }
