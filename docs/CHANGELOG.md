@@ -55,6 +55,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Clear the busy flag only after the disk copy is written (also when the read fails), and write it to a temp file then rename so no reader sees half a file; `check_health_fast` gained a 40-round check for the race.
   - *Numbers:* Repro on a Linux cloud clone: 63 of 200 refreshes had no file yet before, 0 of 300 after (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-13 08:24 claude - Hardware list cache no longer reports a refresh done before it saved to disk
+- Cameras: the watch window now speaks your language, and four more camera messages are translated — `camera`
+  - *Problem:* apps/camera/watch.html loaded no language script, so its words stayed English in every language although apps/camera/lang already had them; 5 card texts (picture saved / not saved, cable-only tip, picture alt text) had no th/zh/ja entry.
+  - *Method:* watch.html loads /MICE-lang.js (plain ES5, so old TV browsers still work); added the 5 texts to th/zh/ja and one Help sentence in 4 languages.
+  - *By:* 2026-12-13 20:57 claude - Cameras: the watch window now speaks your language, and four more camera messages are translated
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
