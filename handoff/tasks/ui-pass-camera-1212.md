@@ -6,8 +6,8 @@ Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: blocked
-Waiting-for: person
+Status: done
+Waiting-for:
 Updated: 2026-12-13 15:16 +0000
 Branch: claude/ui-pass-camera-1213
 Last commit: fc516ab3
@@ -25,9 +25,10 @@ Plan: -
 - 2026-12-13 user (Codex dispatch): resume unattended, commit and push each step, and close as done or blocked. Windows Edge is available for isolated checks.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
+- 2026-12-14 user chat: finish all pending non-lab laptop tasks and verify 4-language UIs with real browser evidence.
 
 ## Doing now
-Nothing: the work is on PR #493, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
+Done — Windows Edge 4-language browser verification passed 32/32; PR #493 ready with auto-merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -56,10 +57,11 @@ Baseline: 4ace240d
 ## Done
 - 2026-12-13: Camera changes pushed in 9081d1e0 and draft PR #493 opened. Prior cloud QC reported 906 passes and two unavailable browser checks.
 - 2026-12-13: watch window language, 5 texts, Help sentence (see File status).
+- 2026-12-14: verified `apps/camera/index.html` and `apps/camera/watch.html` in Windows Edge (`msedge` headless via Playwright) across 4 languages (`en`/`th`/`zh`/`ja`) × 2 viewports (`1280x800`, `390x844`) × 2 themes (`light`, `dark`): 32/32 passed, 0 horizontal overflow, 0 console/page/HTTP errors.
 
 ## Next
-1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark) if a browser is allowed.
-2. Untested here: real camera board, USB webcam, old Android TV for watch.html.
+- Wait for GitHub `full-qc` + `auto-merge` on PR #493.
+- Untested here: real camera board, USB webcam, old Android TV for watch.html.
 
 ## Blocked
-- Waiting for the user to review and merge PR #493 (merging is the user's call).
+- None.
