@@ -3621,6 +3621,42 @@ Setup: Windows, worktree codex/cloud-board-1213, Python 3.12, mocked GitHub test
 Result: changed QC 285 passed, 0 failed, 81.6 s before the final CI-blocker assertion; live query returned 5/5 PR identities with no GraphQL error. CI and commit details are time-sensitive.
 Verdict: exact repo/number lookup worked on this sample; the final diff requires a fresh QC and full GitHub CI. Cloud agent execution and completion cannot be inferred from a PR alone.
 - Windows exe rebuild: `python -m PyInstaller --clean MiceHub.spec` completed successfully in the isolated cloud-board worktree; no launch or UI verification.
+
+### 2026-12-11 audio-buffer firmware flashed over WiFi (nong #67, real robot)
+
+Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c736) sent with `POST /api/ota` on hotspot manny; MAX98357A I2S amp; DMA buffers 48 (about 140 ms). Raw (local): `.local/lab_1211/flash.py`, `backup_pre_flash/`, `stutter.txt`, `play_wc_fit_newfw.txt`.
+
+| step | result |
+|---|---|
+| upload and reboot | accepted, 19.1 s; running app1; answered 6 s after the reply; `nong_cal.yaml`, `module.yaml`, neutral and amp unchanged; boots 4 to 5 |
+| no motion, song only | loop_max 33 ms |
+| no motion, song + file reads | loop_max 31 to 42 ms |
+| `wc_fit` (215 moves, song 86.05 s) | wall 92.0 s, 9 files, ended neutral, boots 5 to 5, loop_max 216,660 us, lock_max 214,741 us, heap_min 67,692 |
+
+Verdict: stalls with no motion are far below the 140 ms buffer. During the dance the worst single stall (217 ms) is above it, cause not yet located; whether the speaker still stutters is not yet confirmed by a person. Automatic rollback and the QEMU boot test were not run.
+
+### 2026-12-11 where the loop stalls during a dance file (nong #67, new audio-buffer firmware, arm still)
+
+Method: sequences of neutral poses only (the arm does not move; joints checked every sample) playing `wc.mp3`, `PERF?` read every 0.5 s. Raw (local): `.local/lab_1211/nomo.txt`, `nomo_one.txt`.
+
+| layout | MOVE (before the song) | worst stall while the song plays | other stalls |
+|---|---|---|---|
+| 6 chained files of 25 moves in `/data` (about 110 files) | 489 ms | 372 ms at each file change | 110 to 150 ms every 3 to 4 s (next 512-byte block of the file) |
+| one file of 215 moves in the SD root | 278 ms | 64 ms | one more sample at 61 ms |
+
+Cause (from code and the numbers): each 512-byte block opens the file by path again (`SDStore::readChunk`), and a file change indexes the new file the same way, so a folder with many files makes every open slow.
+Fix without firmware: one file per song in the SD root (`/show_wc|fc|en|lp|mc.yaml`, same moves as the checked chains, 14.7 to 37.8 KB, read back byte for byte). Verdict: 64 ms is below the 140 ms buffer; not yet repeated with the arm moving.
+
+### 2026-12-11 one file per song, arm moving (nong #67, real robot)
+
+Raw (local): `.local/lab_1211/play_show_wc.txt`, `play_show_fc.txt`.
+
+| file | wall s (song s) | worst stall while the song plays | samples over 60 ms | MOVE (before the song) | boots | heap_min | end |
+|---|---|---|---|---|---|---|---|
+| `/show_wc.yaml` | 92 (86.05) | 78 ms | 8 | 371 ms | 5 to 5 | 67672 | neutral |
+| `/show_fc.yaml` | 164 (159.49) | 66 ms | 9 | 654 ms | 5 to 5 | 60496 | neutral |
+
+Verdict: every stall during the song is below the 140 ms buffer. Whether the speaker now sounds smooth is waiting for the user's report.
 - 2026-12-13: handoff-fail-closed-1212 close-out check after PR #476 merged (c86e5e37), Linux cloud clone of main 11d61cc (not the PC), Python 3.13, TZ Asia/Bangkok. `python qc/run_qc.py --quiet handoff_live handoff_lease handoff_fields`: 86 passed, 0 failed in 2.7 s. Sabotage in the same clone (fetch-error guard in `tools/handoff_live.py` truth() disabled, then restored): `handoff_live` 30 passed, 1 failed ("fetch failure blocks task decisions"), so the regression still catches it. Live `handoff.py check handoff-fail-closed-1212` here printed `UNSURE - live task state unavailable: GitHub not read` (cloud gh has no GraphQL), i.e. the guard refuses as designed. Verdict: PASS on fakes; real multi-agent dispatch on the PC not tested. Close-out branch `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed in 11.2 s. 2026-12-14 after merging main 4d611cf: `--changed` 813 passed, 0 failed in 23.8 s.
 
 - 2026-12-13: lang-default-rollout-1213, Hub starting language and per-app language lock (PR #490), Linux cloud clone (not the PC), Python 3.13. New `check_lang_lock`: 25 passed, 0 failed, 1.1 s. Sabotage: dropping `/api/lang/settings` from the login gate and the `locked` read in MICE-lang.js turned it red (23 passed, 2 failed); restored green. `check_lang_lock check_lang_shared check_language check_hub_auth check_app_help check_systems check_test_isolation check_changelog`: 364 passed, 0 failed, 20.5 s. `python qc/run_qc.py --changed --quiet`: 4513 passed, 23 failed, 187 s; 19 are browser checks that crashed because headless Edge is not installed here, and the other 4 (`check_alone_apps`, `check_cam_lab`, `check_extensions`, `check_old_browser`) fail the same way on the branch before this change in this cloud clone. Not tested: a real browser on the Hub PC or the TV (Chrome 75), the alone apps in their own repos, and the NUC. Verdict: PASS for non-browser checks; browser checks left to CI.
