@@ -17,9 +17,19 @@ if (Test-Path $localCfg) {
 if (-not $TaskName) { $TaskName = $cfg.taskName }
 $every = [int]$cfg.everyMinutes
 
-# what the task runs: the hidden-window wrapper (or a test script)
+# what the task runs: pythonw.exe + CREATE_NO_WINDOW (no console created at all), else hidden VBS wrapper, or a test script
 if ($Script) { $exe = "powershell.exe"; $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Script`"" }
-else { $exe = "wscript.exe"; $arg = "//B //Nologo `"" + (Join-Path $PSScriptRoot "rc_watchdog_run.vbs") + "`"" }
+else {
+    $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
+    $ps1 = Join-Path $PSScriptRoot "rc_watchdog.ps1"
+    if ($pyw) {
+        $exe = $pyw.Source
+        $arg = "-c `"import subprocess,sys; subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',sys.argv[1]], creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)`" `"$ps1`""
+    } else {
+        $exe = "wscript.exe"
+        $arg = "//B //Nologo `"" + (Join-Path $PSScriptRoot "rc_watchdog_run.vbs") + "`""
+    }
+}
 
 $action = New-ScheduledTaskAction -Execute $exe -Argument $arg -WorkingDirectory $Repo
 # NO logon trigger on purpose (user 2026-11-27): a restart or shutdown removes the check, the user starts it again by hand.

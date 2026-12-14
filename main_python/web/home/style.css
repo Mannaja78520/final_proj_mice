@@ -222,3 +222,30 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 .themePrev .pDot{position:absolute;bottom:12px;width:10px;height:10px;border-radius:50%}
 .themePrev .pDot:nth-of-type(1){right:48px}.themePrev .pDot:nth-of-type(2){right:32px}.themePrev .pDot:nth-of-type(3){right:16px}
 .themeName{font-weight:600;display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+
+/* ---- Theme maker (Settings). The preview sets the colour tokens on ITSELF, so the real parts
+   inside it (.card, buttons) wear the new theme while the rest of the page keeps its own. ---- */
+.themeMake{margin-top:var(--sp-4)}
+.tbGrid{display:grid;gap:var(--sp-4);grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:var(--sp-3)}
+@media (max-width:700px){.tbGrid{grid-template-columns:minmax(0,1fr)}}
+.tbField{display:flex;flex-direction:column;gap:var(--sp-1);margin-bottom:var(--sp-3);font-weight:600}
+.tbColors{display:grid;gap:var(--sp-2)}
+.tbColor{display:grid;grid-template-columns:56px minmax(0,1fr) 96px;gap:var(--sp-2);align-items:center}
+.tbHex{font-family:var(--mono);width:100%;min-width:0}
+.tbMoreBox{margin-top:var(--sp-3)}
+.tbMoreBox>summary{cursor:pointer;font-weight:600;min-height:38px;align-content:center}
+.tbPrev{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:var(--r-md);
+        padding:var(--sp-4);pointer-events:none;align-self:start;min-width:0}
+.tbPrevTitle{font-size:20px;font-weight:700}
+.tbPrevCard{margin:var(--sp-3) 0}
+.tbPrevSunk{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);
+            padding:var(--sp-2);margin-bottom:var(--sp-2)}
+.tbPrevLink{color:var(--acc);text-decoration:underline}
+.tbDot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.tbDot.ok{background:var(--ok)}.tbDot.warn{background:var(--warn)}.tbDot.err{background:var(--err)}
+.tbChecks{list-style:none;padding:0;margin:var(--sp-3) 0;display:grid;gap:var(--sp-1)}
+.tbChecks li{display:flex;gap:var(--sp-2);align-items:baseline;flex-wrap:wrap}
+.tbChecks li.ok .tbMark{color:var(--ok)}
+.tbChecks li.bad{color:var(--err);font-weight:600}
+.tbUse{display:flex;gap:var(--sp-1);align-items:center}
+@media (pointer:coarse){.tbMoreBox>summary{min-height:44px}}
