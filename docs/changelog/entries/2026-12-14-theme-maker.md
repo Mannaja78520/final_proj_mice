@@ -1,7 +1,7 @@
 ---
 date: 2026-12-14
 kind: new
-prs: -
+prs: 501
 area: hub
 title: Make your own theme on the Settings page
 ---
