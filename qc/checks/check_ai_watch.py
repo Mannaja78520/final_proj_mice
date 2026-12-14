@@ -402,6 +402,17 @@ def run(t):
                  "pinger resolves ~/.local/bin/<cmd>.exe on Windows")
         t.eq(_resolve_exe("nonexistent_cli_xyz_999", home=tmp), None,
              "pinger returns None for missing CLI so mocked popen_fn keeps original argv")
+        t.ok(r".local\ai_watch\stop" in ps1 and "watcher.pid" in ps1,
+             "rc_watchdog.ps1 checks .local\\ai_watch\\stop and skips start when watcher.pid is alive")
+        td = tmp / "code_watch"
+        (td / "limitwatch").mkdir(parents=True)
+        (td / "ai_watch.py").write_text("v = 1\n", encoding="utf-8")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 1\n", encoding="utf-8")
+        base_m = ai_watch.code_mtimes(td)
+        t.ok(not ai_watch.code_changed(base_m, td), "unchanged watcher code does not trigger reload")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 2\n", encoding="utf-8")
+        os.utime(td / "limitwatch" / "lease_dispatch.py", (time.time() + 2, time.time() + 2))
+        t.ok(ai_watch.code_changed(base_m, td), "updated limitwatch module triggers watcher reload")
 
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()

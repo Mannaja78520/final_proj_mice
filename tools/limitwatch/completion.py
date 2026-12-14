@@ -446,9 +446,9 @@ class CompletionTracker:
         return (self.d._is_ready(agent, now, quotas)
                 and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
 
-    def _other(self, job, now, quotas, role=""):
+    def _other(self, job, now, quotas, role="", wrote=""):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
-            if self.d.registry.takes(a, role) and self._free(a, job, now, quotas):
+            if self.d.registry.takes(a, role, wrote) and self._free(a, job, now, quotas):
                 return a
         return job["agent"]
 
@@ -457,10 +457,11 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        role = L.Task(name, path.read_text(encoding="utf-8")).f.get("Role") if path.is_file() else ""
+        fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+        role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
         # the agent already on the job may go on; a different one must be allowed the task's role
-        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role)):
-            agent = self._other(job, now, quotas, role)
+        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
+            agent = self._other(job, now, quotas, role, wrote)
         if not path.is_file():
             jobs.pop(name, None)
             return []
