@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
+  - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
+  - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
+  - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
 - App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set — `tools`
   - *Problem:* the 2026-12-11 `publish_split.py --update` deleted every file the split repo had added itself; it wiped the full AI rule set (user-requested PR #1) from 5 app repos, and it pushed straight to their main.
   - *Method:* the build writes the full shared rules + AI_RULES.md and a .mice-split.json record of its files; a sync changes or deletes only files that record says it wrote and nobody edited, keeps the rest, and opens a draft PR on a new branch.
@@ -23,6 +27,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- TV remote: status words now follow your language, calmer hover and keyboard focus — `tv`
+  - *Problem:* 14 TV status texts (loading, refresh, PLAYING/ENTERING/ERROR, robot errors) stayed English in th/zh/ja, and the show name area changed without being translated.
+  - *Method:* added th/zh/ja entries in apps/tv/lang, made the now-playing line a live status so the shared "Starting {}…" pattern applies, and limited hover transitions to colours with a visible keyboard focus ring.
+  - *By:* 2026-12-13 20:54 claude - TV remote: status words now follow your language, calmer hover and keyboard focus
 - Preserve task decisions and their sources — `agents`
   - *Problem:* Task handoffs could omit decisions already made in prior conversations.
   - *Method:* Record requirements, decisions and their sources in each task before asking again.
@@ -40,6 +48,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Preserved both sides of the Photobooth APOE PR 2 merge and verified the supplied commit.
   - *Numbers:* Frontend tests 426 passed in 39 files; typecheck, lint and build passed.
   - *By:* 2026-12-13 19:05 codex - Record Photobooth APOE conflict resolution checks
+- Record Inkling local evaluation — `agents`
+  - *Problem:* Local Inkling compatibility was unmeasured.
+  - *Method:* Record isolated model evaluation and its limitations.
+  - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
@@ -53,10 +69,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Hub: 18 more messages and the Guest theme names follow your language — `hub`
+  - *Problem:* 13 Hub messages (pick a cable, could not check modules, tick the modules first, looking for other PCs, pin titles...), 5 short status words, the Pair button and the Guest theme options (Night, Christmas, Light) had no th/zh/ja or en entry.
+  - *Method:* added them to shared/web/lang (where the Hub's texts live); no page change, so open PR #326 (Hub UI tidy) is not touched.
+  - *By:* 2026-12-13 22:00 claude - Hub: 18 more messages and the Guest theme names follow your language
 - Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
   - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
   - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
   - *By:* 2026-12-13 08:24 claude - Remove the finished Prasan Help recovery task → 2026-12-13 08:40 claude - Move #463 follow-ups to new task files and remove its task file
+- Gacha: status messages, preset buttons and motion tests now follow your language, and dark themes stay readable — `gacha`
+  - *Problem:* about 60 gacha status texts (saved, asking, machines answering, board done...) had no th/zh/ja entry; the preset notice buttons and the empty prize log were Thai only; motion test labels never translated; the machine buttons (Force Drop, Drain, Test, Tune) and the tuning panel were English only; Hall, phase and tuning rows and the machine test buttons used fixed light colours that were unreadable in dark themes.
+  - *Method:* added the texts and {} patterns to apps/gacha/lang (th/zh/ja, plus en/zh/ja for the Thai texts); motion.js translates its label with MICELang.say; the machine buttons and tuning panel texts are in th/zh/ja too; the fixed colours now use themes.css tokens (--ok, --mut, --sunk, --line, --txt, --warn, --acc) and Force Drop uses the danger button.
+  - *By:* 2026-12-13 21:40 claude - Gacha: status messages, preset buttons and motion tests now follow your language, and dark themes stay readable
 - Hardware list cache no longer reports a refresh done before it saved to disk — `hub`
   - *Problem:* The hardware list cache (`DeviceCache`) marked a background refresh as done before it wrote its disk copy, so a new process right after could find no file and query again; Full QC linux shard 3 failed `check_health_fast` on PR #443.
   - *Method:* Clear the busy flag only after the disk copy is written (also when the read fails), and write it to a temp file then rename so no reader sees half a file; `check_health_fast` gained a 40-round check for the race.
