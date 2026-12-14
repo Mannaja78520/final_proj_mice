@@ -206,6 +206,9 @@ def run(t):
     inst_txt = inst.read_text(encoding="utf-8")
     t.ok("pythonw.exe" in inst_txt and "0x08000000" in inst_txt,
          "rc_watchdog_install.ps1 prefers pythonw.exe with CREATE_NO_WINDOW so PowerShell never flashes", "")
+    wd_txt = (F.CODE / "tools" / "rc_watchdog.ps1").read_text(encoding="utf-8")
+    t.ok("_out\\ai_watch\\watcher.pid" in wd_txt and "$snap.ActiveAiWork" in wd_txt and "$snap.DoingTasks -gt 0" not in wd_txt,
+         "rc_watchdog.ps1 checks _out/ai_watch/watcher.pid and only starts ai_watch on live leases/queued work", "")
     t.ok("rc_watchdog_uninstall.ps1" in stop and "-StopSession" in stop and ":\\" not in start + stop,
          "Stop PC Assistant turns the check off and stops only that session; no hardcoded drive paths", stop[:80])
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],

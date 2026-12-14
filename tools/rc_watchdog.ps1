@@ -215,14 +215,39 @@ function Get-Snapshot($cfg) {
     $hb = Join-Path $LocalDir "rc_heartbeat.json"
     if (Test-Path $hb) { $hbAge = ((Get-Date) - (Get-Item $hb).LastWriteTime).TotalMinutes }
     $doing = 0
+    $activeAiWork = $false
+    $nowDt = Get-Date
+    if (Test-Path $awState) {
+        try {
+            $awObj = Get-Content -Raw -Path $awState | ConvertFrom-Json
+            foreach ($j in @($awObj.jobs)) {
+                if ($j.status -in @("pending", "running")) { $activeAiWork = $true; break }
+            }
+            if (-not $activeAiWork -and $awObj.auto_jobs) {
+                foreach ($p in $awObj.auto_jobs.PSObject.Properties) {
+                    if ($p.Value.status -in @("pending", "running")) { $activeAiWork = $true; break }
+                }
+            }
+        } catch {}
+    }
     foreach ($f in @(Get-ChildItem (Join-Path $Repo "handoff\tasks") -Filter *.md -ErrorAction SilentlyContinue)) {
         $t = Get-Content -Raw -Path $f.FullName -ErrorAction SilentlyContinue
         if ($t -match '(?ms)^##\s+Doing now\s*\r?\n+([^\r\n]+)') {
             if ($Matches[1] -notmatch '^(paused|nothing|none|done|-|n/a)') { $doing++ }
         }
+        if (-not $activeAiWork) {
+            if ($t -match '(?m)^Queue:\s*auto\b') {
+                $activeAiWork = $true
+            } elseif ($t -match '(?m)^Lease-until:\s*([^\r\n]+)') {
+                try {
+                    if ([DateTimeOffset]::Parse($Matches[1].Trim()) -gt $nowDt) { $activeAiWork = $true }
+                } catch {}
+            }
+        }
     }
     return @{
         BootEpochNow = $bootEpoch; LogonEpochNow = $logonEpoch; Install = $install; ShutdownRecent = $shutdown
+        ActiveAiWork = $activeAiWork
         HeartbeatAgeMinutes = $hbAge; DoingTasks = $doing; ClaudeLimitedUntil = $limitedUntil
         Config = $cfg; Now = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); LogonAgeSeconds = $logon
         ProfileDir = $profileDir; Procs = $procs; Connections = $conns; ExeExists = (Test-Path $exe)
@@ -275,15 +300,16 @@ try {
         exit 0
     }
     $awStop = (Test-Path (Join-Path $Repo "_out\ai_watch\stop")) -or (Test-Path (Join-Path $Repo ".local\ai_watch\stop"))
-    $awPidFile = Join-Path $Repo ".local\ai_watch\watcher.pid"
     $awRunning = $false
-    if (Test-Path $awPidFile) {
-        try {
-            $awPid = [int](Get-Content -Raw -Path $awPidFile).Trim()
-            if ($awPid -gt 0 -and (Get-Process -Id $awPid -ErrorAction SilentlyContinue)) { $awRunning = $true }
-        } catch {}
+    foreach ($awPidFile in @((Join-Path $Repo "_out\ai_watch\watcher.pid"), (Join-Path $Repo ".local\ai_watch\watcher.pid"))) {
+        if (Test-Path $awPidFile) {
+            try {
+                $awPid = [int](Get-Content -Raw -Path $awPidFile).Trim()
+                if ($awPid -gt 0 -and (Get-Process -Id $awPid -ErrorAction SilentlyContinue)) { $awRunning = $true; break }
+            } catch {}
+        }
     }
-    if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
+    if ($snap.ActiveAiWork -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
             $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
@@ -292,6 +318,7 @@ try {
             $psi.WorkingDirectory = $Repo
             $psi.UseShellExecute = $false
             $psi.CreateNoWindow = $true
+            $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
             [System.Diagnostics.Process]::Start($psi) | Out-Null
         } catch {}
     }
