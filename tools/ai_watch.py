@@ -110,6 +110,9 @@ def wake_in(w):
         wait = min(wait, w.cfg.get("job_poll_seconds", 60))    # quota speed needs fresh readings
         if j.get("not_before"):
             wait = min(wait, max(2, (dt.datetime.fromisoformat(j["not_before"]) - now).total_seconds()))
+    disp = getattr(w, "dispatcher", None)
+    if disp and disp.completion.incoming_jobs():
+        wait = min(wait, 5)
     return wait
 
 

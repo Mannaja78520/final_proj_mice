@@ -98,6 +98,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
   - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
   - *By:* 2026-12-14 12:45 gemini - Auto-reload AI Watch when code changes and guard watchdog start
+- ai_watch: fix rc=None/worked limit detection and loop guards — `tools`
+  - *Problem:* detached send jobs (rc=None) and worked+limit logs skipped failover/same_error guards, task.md chatter reset strikes, CPU-only loops hid stalls, and merge conflicts still dispatched stale After: tasks.
+  - *Method:* added code_signature (excluding task.md), stopped CPU-only progress_at resets, always scanned trailing log for limits, shortened wake_in for inbox, and skipped After: dispatch on merge conflict.
+  - *By:* 2026-12-14 14:03 gemini - ai_watch: fix rc=None/worked limit detection and loop guards
 
 ## 2026-12-13
 
