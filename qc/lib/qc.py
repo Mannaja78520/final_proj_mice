@@ -301,6 +301,8 @@ def start_hub(fake=True):
     # language the real hub on this PC starts in
     os.environ["MICE_LANG_CONFIG"] = str(Path(tempfile.gettempdir())
                                          / ("mice_qc_lang_%d_%d.json" % (os.getpid(), time.time_ns())))
+    os.environ["MICE_THEME_CONFIG"] = str(Path(tempfile.gettempdir())
+                                          / ("mice_qc_theme_%d_%d.json" % (os.getpid(), time.time_ns())))
     # A hub in QC never starts a real voice helper (A55-1): a check that points
     # the helper at a dead port expects "not running", not a model loading.
     # The apps on this PC find each other through files in one temp folder. A QC hub that shared it

@@ -1023,6 +1023,13 @@
    "file": "hub_api_themes.py"
   },
   {
+   "path": "/api/themes/settings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_themes.py"
+  },
+  {
    "path": "/api/upload/cancel",
    "method": "POST",
    "what": "",
