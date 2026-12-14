@@ -20,4 +20,5 @@ function showSaveState() {
   headStat[kind](says, tech);
 }
 showSaveState();
-setInterval(showSaveState, 1000);
+setInterval(function () { if (!document.hidden) showSaveState(); }, 1000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) showSaveState(); });

@@ -8368,7 +8368,12 @@ function showSaveState() {
   headStat[kind](says, tech);
 }
 showSaveState();
-setInterval(showSaveState, 1e3);
+setInterval(function() {
+  if (!document.hidden) showSaveState();
+}, 1e3);
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden) showSaveState();
+});
 class TimelineUndo {
   constructor() {
     this.MAX = 60;

@@ -8617,7 +8617,8 @@ function showSaveState() {
   headStat[kind](says, tech);
 }
 showSaveState();
-setInterval(showSaveState, 1000);
+setInterval(function () { if (!document.hidden) showSaveState(); }, 1000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) showSaveState(); });
 // --- undo / redo for the timeline ---
 // Studio had no way back: one wrong tap on Delete lost a keyframe for good.
 // bumpKeys() (timeline.js) is the one place every edit passes, so this class
