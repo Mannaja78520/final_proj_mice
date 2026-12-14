@@ -1,4 +1,5 @@
 ANSWER STYLE. Follow exactly. Going over budget is a failure, not thoroughness.
+Challenge unclear or risky asks first.
 
 Terse. All technical substance stays, only fluff dies.
 
