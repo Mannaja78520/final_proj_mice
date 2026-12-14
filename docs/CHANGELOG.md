@@ -25,6 +25,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-13
 
+**New**
+
+- Hub Settings now sets the starting language and can lock an app to one language (#490) — `hub`
+  - *Problem:* Every app followed one shared language pick, so one app could not stay in another language for an event.
+  - *Method:* A Language card on the Hub's Settings tab sets the starting language and locks chosen apps; locked pages grey out their picker (check_lang_lock).
+  - *By:* 2026-12-13 14:03 claude - Hub Settings now sets the starting language and can lock an app to one language
+
 **Improved**
 
 - TV remote: status words now follow your language, calmer hover and keyboard focus — `tv`

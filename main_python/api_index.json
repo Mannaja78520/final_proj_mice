@@ -435,6 +435,13 @@
    "file": "hub_api_peers.py"
   },
   {
+   "path": "/api/lang/settings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_peers.py"
+  },
+  {
    "path": "/api/lifecycle",
    "method": "GET",
    "what": "",
