@@ -167,6 +167,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
   - *Numbers:* In simulation the wide-hold hand span went from 371 mm to 542 mm (clip 609 mm) and upper-arm error from 30.5 to 19.4 deg, 0 collisions; not yet played on the robot (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-13 08:07 claude - Records: why Come and Cheer arms did not open wide, show playback and arm jerk
+- Track Cloud work by repository and pull request — `agents`
+  - *Problem:* Cloud work on older or other repositories could not be reliably associated with its PR.
+  - *Method:* Query each explicitly tracked repository and PR number directly and show unknown when GitHub cannot confirm it.
+  - *By:* 2026-12-13 14:59 codex - Track Cloud work by repository and pull request
 
 **Fixed**
 
