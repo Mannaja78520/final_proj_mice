@@ -5,6 +5,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**New**
+
+- Make your own theme on the Settings page (#501) — `hub`
+  - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
+  - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
+  - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Add QC check for AI dispatchers — `qc`
+  - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
+  - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
+  - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+
 **Improved**
 
 - A review task goes to an AI from another company than the one that wrote the work — `tools`
@@ -22,6 +33,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
   - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+- Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW — `agents`
+  - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
+  - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
+  - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
 - Fix LabTestCatalog exe DATA layout and add QC check — `hub`
   - *Problem:* LabTestCatalog only read DATA/config/lab_tests.d and MiceHub.spec did not bundle tools/lab_noncam.py or tools/lab_tests, so installed exe users saw an empty Lab Test list and could not run noncam tests.
   - *Method:* Search both DATA and bundled _ROOTS/asset_root in LabTestCatalog, resolve Python/cwd safely when frozen, bundle lab_noncam.py and lab_tests in MiceHub.spec, and add qc/checks/check_lab_test_api.py.
