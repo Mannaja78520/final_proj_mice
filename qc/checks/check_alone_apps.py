@@ -85,7 +85,7 @@ def _up(port, wait=25):
 def _alone(env, app, port):
     return subprocess.Popen(
         [sys.executable, str(F.HUB / "main.py"), "--alone", app, "--port", str(port)],
-        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def run(t):
@@ -177,7 +177,7 @@ def run(t):
                 ("a made-up app", ["--alone", "nope"], "no app called"),
                 ("a bad port", ["--alone", "voice", "--port", "12"], "port")):
             r = subprocess.run([sys.executable, str(F.HUB / "main.py")] + args, env=env,
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             t.ok(r.returncode != 0 and needle in (r.stdout + r.stderr) and "Traceback" not in r.stderr,
                  what + " is refused in words", (r.stdout + r.stderr)[-200:])
     finally:
@@ -191,7 +191,7 @@ def run(t):
 
     # ---- double-click starters (non-engineers do not type flags) -----------
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0, "every app that runs alone has a double-click starter, and no stray one",
          r.stdout.strip())
 

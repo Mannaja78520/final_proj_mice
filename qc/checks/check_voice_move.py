@@ -142,7 +142,7 @@ def run(t):
         proc = subprocess.Popen(
             [sys.executable, str(F.CODE / "apps" / "voice" / "service.py"),
              "--config", str(cfg), "--faq", str(faq), "--port", port],
-            stdout=log, stderr=subprocess.STDOUT)
+            stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             deadline = time.time() + 15
             while time.time() < deadline:

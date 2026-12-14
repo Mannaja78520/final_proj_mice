@@ -101,7 +101,7 @@ console.log(JSON.stringify(out));
     with tempfile.TemporaryDirectory() as d:
         f = __import__("pathlib").Path(d) / "open_reconize.mjs"
         f.write_text(harness, encoding="utf-8")
-        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     got = (r.stdout or "").strip().splitlines()[-1:] or [""]
     try:
         pc, phone = json.loads(got[0])

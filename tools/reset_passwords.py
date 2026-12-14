@@ -60,7 +60,7 @@ def reset_app(target, folder, code=ROOT, out=print):
     try:
         res = subprocess.run([str(folder / target["python"])] + target["args"], cwd=str(folder),
                              input=piped, capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=180, env=dict(os.environ, PYTHONUTF8="1"))
+                             errors="replace", timeout=180, env=dict(os.environ, PYTHONUTF8="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as e:
         out("    could not run: %s" % e)
         return False

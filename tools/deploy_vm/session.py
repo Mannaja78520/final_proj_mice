@@ -37,7 +37,7 @@ class Host:
     def branch_head(self, repo, ref):
         """The commit a branch is on at GitHub: the raw file of a commit is never an old cached copy."""
         for wait in (5, 15, 0):                               # a dropped connection is not a missing branch (first real run, 2026-12-03)
-            p = subprocess.run(["git", "ls-remote", "https://github.com/%s.git" % repo, "refs/heads/" + ref], capture_output=True, text=True, timeout=60)
+            p = subprocess.run(["git", "ls-remote", "https://github.com/%s.git" % repo, "refs/heads/" + ref], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if p.returncode == 0:
                 break
             time.sleep(wait)

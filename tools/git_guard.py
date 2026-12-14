@@ -44,7 +44,7 @@ RULE_FILES = ("AI_RULES.md", "CLAUDE.md", "AGENTS.md", "GEMINI.md", "tools/ai_br
 
 def git(*args, cwd=None):
     r = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=cwd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
+                       encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -113,7 +113,7 @@ def tool(*args):
     if not top or not script.is_file():
         return None
     return subprocess.run([sys.executable, str(script), *args[1:]], cwd=top, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace").returncode
+                          encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
 
 
 def pre_commit():
@@ -153,7 +153,7 @@ def source_bytes(repo=None):
     ahead = git("log", "-1", "--format=%H", "origin/main..HEAD", "--", rel, cwd=top)
     behind = git("log", "-1", "--format=%H", "HEAD..origin/main", "--", rel, cwd=top)
     if behind and not dirty and not ahead:
-        r = subprocess.run(["git", "-C", str(top), "show", "origin/main:" + rel], capture_output=True)
+        r = subprocess.run(["git", "-C", str(top), "show", "origin/main:" + rel], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode == 0 and r.stdout:
             return r.stdout
     return local

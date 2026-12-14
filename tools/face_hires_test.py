@@ -57,7 +57,7 @@ class BenchLock:
     def _plan_camcaps_running(self):
         try:
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "plan.py"), "show"],
-                               capture_output=True, text=True, timeout=15)
+                               capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             for line in (r.stdout or "").splitlines():
                 if line.startswith("RUNNING:") and "camcaps" in line.lower():
                     return True
@@ -134,7 +134,7 @@ class JpegCodec:
         for i in range(0, len(frames), chunk_size):
             batch = frames[i:i + chunk_size]
             payload = b"".join(np.ascontiguousarray(f).tobytes() for f in batch)
-            proc = subprocess.run(cmd, input=payload, capture_output=True, check=True)
+            proc = subprocess.run(cmd, input=payload, capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             jpegs = self._split_jpegs(proc.stdout)
             if len(jpegs) != len(batch):
                 raise RuntimeError("ffmpeg mjpeg returned %d frames for %d inputs" % (len(jpegs), len(batch)))

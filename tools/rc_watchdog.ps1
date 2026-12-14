@@ -285,7 +285,13 @@ try {
     }
     if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
-            Start-Process -FilePath "python" -ArgumentList @((Join-Path $Repo "tools\ai_watch.py"), "start") -WorkingDirectory $Repo -WindowStyle Hidden | Out-Null
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = "python"
+            $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start"
+            $psi.WorkingDirectory = $Repo
+            $psi.UseShellExecute = $false
+            $psi.CreateNoWindow = $true
+            [System.Diagnostics.Process]::Start($psi) | Out-Null
         } catch {}
     }
     if ($d.Action -in @("restart", "launch")) {

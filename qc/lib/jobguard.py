@@ -237,7 +237,7 @@ def _list(image):
           ".ToUnixTimeSeconds(); c=$_.CommandLine} } | ConvertTo-Json -Compress" % image)
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         data = json.loads(r.stdout) if r.stdout.strip() else []
     except (OSError, subprocess.SubprocessError, ValueError):
         return []
@@ -276,7 +276,7 @@ def kill_stale(image="msedge.exe", **kw):
     for pid, _owner, _age in found:
         try:
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError):
             pass
     return found

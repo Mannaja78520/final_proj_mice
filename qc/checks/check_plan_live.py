@@ -67,7 +67,7 @@ def run(t):
     before = work.read_text(encoding="utf-8")
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "plan.py"),
                         "running", mark],
-                       capture_output=True, text=True, env=env)
+                       capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.eq(r.returncode, 0, "the tool runs from a staging tree without complaint")
     after = work.read_text(encoding="utf-8")
     t.ok(after != before, "and the real plan is what changed",
@@ -164,7 +164,7 @@ def run(t):
         for n in range(6):
             subprocess.run([sys.executable, str(F.CODE / "tools" / "plan.py"),
                             "running", "torn-read self-test %d" % n],
-                           capture_output=True, env=env, timeout=60)
+                           capture_output=True, env=env, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     finally:
         stop[0] = True
         th.join(timeout=3)
@@ -203,7 +203,7 @@ def run(t):
     tid = "Z9-%d" % (_os.getpid() % 1000)
     r = subprocess.run([sys.executable, str(tool), "add", tid, "qc self-test"],
                        capture_output=True, text=True, timeout=60,
-                       env=env)
+                       env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.eq(r.returncode, 0, "adding a task succeeds")
     t.contains(work.read_text(encoding="utf-8"), tid,
                "the task really lands in the page")
@@ -217,7 +217,7 @@ def run(t):
     # lines with one id makes the progress card count it twice.
     again = subprocess.run([sys.executable, str(tool), "add", tid, "again"],
                            capture_output=True, text=True, timeout=60,
-                           env=env)
+                           env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(again.returncode != 0, "adding the same id twice is refused",
          "it returned %d; a duplicated id is counted twice by the progress card"
          % again.returncode)
@@ -232,7 +232,7 @@ def run(t):
         bad = subprocess.run(
             [sys.executable, str(tool), "add", "Z8-%s" % word[:2], word,
              "the note", "after", "it"],
-            capture_output=True, text=True, timeout=60, env=env)
+            capture_output=True, text=True, timeout=60, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok(bad.returncode != 0,
              "a note beginning with %r is refused, not filed as todo" % word,
              bad.stdout + bad.stderr)
@@ -245,7 +245,7 @@ def run(t):
                  "the arm is doing the wrong thing when a show is done"):
         ok = subprocess.run(
             [sys.executable, str(tool), "add", "Z7-%d" % len(note), note],
-            capture_output=True, text=True, timeout=60, env=env)
+            capture_output=True, text=True, timeout=60, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.eq(ok.returncode, 0, "a quoted note starting %r is still fine"
              % note.split(" ", 1)[0])
 
@@ -280,7 +280,7 @@ def run(t):
     before_robot = (two / "docs" / "PLAN.html").read_text(encoding="utf-8")
     before_sys = (two / "docs" / "system_integral.html").read_text(encoding="utf-8")
     clash = subprocess.run([sys.executable, str(twotool), "done", "A1-1"],
-                           capture_output=True, text=True, timeout=60, env=clean)
+                           capture_output=True, text=True, timeout=60, env=clean, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     said = clash.stdout + clash.stderr
     t.ok(clash.returncode != 0,
          "an id BOTH plans carry is refused, not guessed",
@@ -296,7 +296,7 @@ def run(t):
                              ("A25-5", "PLAN.html", "system_integral.html")):
         untouched = (two / "docs" / other).read_text(encoding="utf-8")
         r2 = subprocess.run([sys.executable, str(twotool), "doing", tid],
-                            capture_output=True, text=True, timeout=60, env=clean)
+                            capture_output=True, text=True, timeout=60, env=clean, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.eq(r2.returncode, 0, "%s needs no --page, only one plan has it" % tid)
         t.contains((two / "docs" / page).read_text(encoding="utf-8"),
                    "%s: doing" % tid, "and it landed on the right page")
@@ -306,7 +306,7 @@ def run(t):
     # And naming the page always wins, even when both carry the id.
     named = subprocess.run(
         [sys.executable, str(twotool), "--page", "system", "done", "A1-1"],
-        capture_output=True, text=True, timeout=60, env=clean)
+        capture_output=True, text=True, timeout=60, env=clean, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(named.returncode == 0, "--page settles it",
          named.stdout + named.stderr)
     t.contains((two / "docs" / "system_integral.html").read_text(encoding="utf-8"),
