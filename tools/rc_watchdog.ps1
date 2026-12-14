@@ -286,7 +286,8 @@ try {
     if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = "python"
+            $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
+            $psi.FileName = if ($pyw) { $pyw.Source } else { "python" }
             $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start"
             $psi.WorkingDirectory = $Repo
             $psi.UseShellExecute = $false
@@ -300,7 +301,13 @@ try {
             Stop-Process -Id $d.Pid -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 3
         }
-        $p = Start-Process -FilePath $snap.ExePath -ArgumentList $cfg.args -WorkingDirectory $Repo -WindowStyle Hidden -PassThru
+        $psiHub = New-Object System.Diagnostics.ProcessStartInfo
+        $psiHub.FileName = $snap.ExePath
+        $psiHub.Arguments = (($cfg.args | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' ')
+        $psiHub.WorkingDirectory = $Repo
+        $psiHub.UseShellExecute = $false
+        $psiHub.CreateNoWindow = $true
+        $p = [System.Diagnostics.Process]::Start($psiHub)
         $d.State.pid = $p.Id
         Write-Log "$line; started pid $($p.Id)"
     } elseif ($d.Action -ne "ok" -or $d.State.unhealthy -gt 0) {

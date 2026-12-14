@@ -52,6 +52,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Lift used a 1-pin WS2812B strip and reserved 4 SD card pins (5, 18, 19, 23), leaving too few output pins for two 3-wire MOSFET RGB panels.
   - *Method:* Disabled SD on mice_lift (using LittleFS on internal flash for sequences) to free GPIO 18/19/23, replaced FastLED with 6-channel LEDC PWM (13/25/26 + 18/19/23), and added per-panel + sync controls in firmware and web UI.
   - *By:* 2026-12-14 19:12 gemini - Lift: dual 3-wire MOSFET RGB panels without SD card
+- Prefer pythonw for background ai_watch launch in rc_watchdog — `tools`
+  - *Problem:* rc_watchdog.ps1 launched ai_watch.py via console `python` instead of `pythonw.exe`.
+  - *Method:* Prefer `pythonw.exe` when available alongside `CreateNoWindow = $true`.
+  - *By:* 2026-12-14 19:34 gemini - Prefer pythonw for background ai_watch launch in rc_watchdog
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
@@ -96,6 +100,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* LabTestCatalog only read DATA/config/lab_tests.d and MiceHub.spec did not bundle tools/lab_noncam.py or tools/lab_tests, so installed exe users saw an empty Lab Test list and could not run noncam tests.
   - *Method:* Search both DATA and bundled _ROOTS/asset_root in LabTestCatalog, resolve Python/cwd safely when frozen, bundle lab_noncam.py and lab_tests in MiceHub.spec, and add qc/checks/check_lab_test_api.py.
   - *By:* 2026-12-14 13:33 gemini - Fix LabTestCatalog exe DATA layout and add QC check
+- Hide console window when watchdog launches Hub — `tools`
+  - *Problem:* `tools/rc_watchdog.ps1` launched Hub (`MiceHub.exe` / `python`) with `Start-Process -WindowStyle Hidden`, which still flashed a console window on Windows startup.
+  - *Method:* Replaced `Start-Process` with `System.Diagnostics.ProcessStartInfo` (`UseShellExecute = $false`, `CreateNoWindow = $true`).
+  - *By:* 2026-12-14 18:58 gemini - Hide console window when watchdog launches Hub
 - Hide leftover terminal spawns in watchdog and QC ensure — `tooling`
   - *Problem:* `rc_watchdog.ps1` started `ai_watch.py` via `Start-Process python -WindowStyle Hidden` and `rc_watchdog_install.ps1` `-Script` tasks ran `powershell.exe` directly, flashing console windows; killed `check_pc_assistant_ensure.py` runs could also leave `MiceEnsureQC*` tasks behind.
   - *Method:* Use `ProcessStartInfo` with `CreateNoWindow = $true` in `rc_watchdog.ps1`, wrap `-Script` scheduled tasks with `pythonw.exe` + `CREATE_NO_WINDOW` in `rc_watchdog_install.ps1`, and sweep dead-PID `MiceEnsureQC*` tasks in `check_pc_assistant_ensure.py`.
@@ -104,6 +112,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini dispatch bypassed the CLI permission checks for every job, and agy exited 0 when a headless command was auto-denied while backoff/wait kept the worker lease.
   - *Method:* Use accept-edits mode with optional session-scoped MICE_GEMINI_SETTINGS, stream agy output and return exit 1 on auto-denied tool errors, and release the task lease when completion enters backoff or wait.
   - *By:* 2026-12-14 11:45 codex - Keep Gemini dispatch permissions scoped
+- Wait for board reboot drop before polling PING in ota test — `bench`
+  - *Problem:* `tools/lab_tests/ota.py` polled `PING` immediately after `/api/flash` finished, catching the board 0.1 s before `ESP.restart()` and failing `slot flipped` / `rebooted exactly once`.
+  - *Method:* Wait for `PING` to fail or `boots` to increment before polling for post-reboot recovery.
+  - *By:* 2026-12-14 19:21 gemini - Wait for board reboot drop before polling PING in ota test
 - Mock agy executable in check_ai_dispatch for Linux CI — `qc`
   - *Problem:* check_ai_dispatch.py crashed on Linux CI when gemini_dispatch invoked agy via subprocess.Popen without an agy binary on PATH.
   - *Method:* Add a temp PATH stub for agy and mock subprocess.Popen alongside subprocess.run in qc/checks/check_ai_dispatch.py.
@@ -167,6 +179,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
   - *Numbers:* In simulation the wide-hold hand span went from 371 mm to 542 mm (clip 609 mm) and upper-arm error from 30.5 to 19.4 deg, 0 collisions; not yet played on the robot (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-13 08:07 claude - Records: why Come and Cheer arms did not open wide, show playback and arm jerk
+- Track Cloud work by repository and pull request — `agents`
+  - *Problem:* Cloud work on older or other repositories could not be reliably associated with its PR.
+  - *Method:* Query each explicitly tracked repository and PR number directly and show unknown when GitHub cannot confirm it.
+  - *By:* 2026-12-13 14:59 codex - Track Cloud work by repository and pull request
 
 **Fixed**
 
@@ -479,6 +495,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- The robot speaker keeps more sound in reserve so moves and web requests do not cut it — `nong`
+  - *Problem:* the speaker had only about 23 ms of sound buffered, so a busy loop cut the song.
+  - *Method:* 48 I2S DMA buffers instead of 8 (about 140 ms, 24 KB more RAM).
+  - *Numbers:* build only so far; not yet heard on a robot.
+  - *By:* 2026-12-11 19:10 claude - The robot speaker keeps more sound in reserve so moves and web requests do not cut it
 - Full QC on main no longer fails on generated plan data — `qc`
   - *Problem:* a test run rewrote a generated file, which then counted as a code change with no log entry.
   - *Method:* the generated plan data is not counted as code.
