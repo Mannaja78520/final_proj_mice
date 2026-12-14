@@ -89,6 +89,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* `rc_watchdog.ps1` started `ai_watch.py` via `Start-Process python -WindowStyle Hidden` and `rc_watchdog_install.ps1` `-Script` tasks ran `powershell.exe` directly, flashing console windows; killed `check_pc_assistant_ensure.py` runs could also leave `MiceEnsureQC*` tasks behind.
   - *Method:* Use `ProcessStartInfo` with `CreateNoWindow = $true` in `rc_watchdog.ps1`, wrap `-Script` scheduled tasks with `pythonw.exe` + `CREATE_NO_WINDOW` in `rc_watchdog_install.ps1`, and sweep dead-PID `MiceEnsureQC*` tasks in `check_pc_assistant_ensure.py`.
   - *By:* 2026-12-14 17:29 gemini - Hide leftover terminal spawns in watchdog and QC ensure
+- Mock agy executable in check_ai_dispatch for Linux CI — `qc`
+  - *Problem:* check_ai_dispatch.py crashed on Linux CI when gemini_dispatch invoked agy via subprocess.Popen without an agy binary on PATH.
+  - *Method:* Add a temp PATH stub for agy and mock subprocess.Popen alongside subprocess.run in qc/checks/check_ai_dispatch.py.
+  - *By:* 2026-12-14 14:42 gemini - Mock agy executable in check_ai_dispatch for Linux CI
 - Close merged task files and audit pushed Codex branches — `handoff`
   - *Problem:* Stale task files from already-merged PRs cluttered the board, and 3 pushed Codex branches needed inspection.
   - *Method:* Removed 5 fully merged task files (`ui-pass-tv-1212`, `prasan-context-1212`, `prasan-local-rules`, `task-decisions-1213`, `voice-local-slots-1212`), marked `checkout-guard-1212` done, and audited the 3 pushed Codex branches and PR #517/#497.
@@ -98,6 +102,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
   - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
   - *By:* 2026-12-14 12:45 gemini - Auto-reload AI Watch when code changes and guard watchdog start
+- ai_watch: fix rc=None/worked limit detection and loop guards — `tools`
+  - *Problem:* detached send jobs (rc=None) and worked+limit logs skipped failover/same_error guards, task.md chatter reset strikes, CPU-only loops hid stalls, and merge conflicts still dispatched stale After: tasks.
+  - *Method:* added code_signature (excluding task.md), stopped CPU-only progress_at resets, always scanned trailing log for limits, shortened wake_in for inbox, and skipped After: dispatch on merge conflict.
+  - *By:* 2026-12-14 14:03 gemini - ai_watch: fix rc=None/worked limit detection and loop guards
 
 ## 2026-12-13
 
