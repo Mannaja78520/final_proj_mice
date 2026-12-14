@@ -286,7 +286,8 @@ try {
     if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = "python"
+            $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
+            $psi.FileName = if ($pyw) { $pyw.Source } else { "python" }
             $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start"
             $psi.WorkingDirectory = $Repo
             $psi.UseShellExecute = $false
