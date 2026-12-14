@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix — `tools`
+  - *Problem:* Inkling-2-Mini IQ4_NL had not been tested end-to-end with updated Prasan (OpenAI-compatible provider) or benchmarked across coding, planning, tool calling, code review, and Thai voice/multi-turn roles.
+  - *Method:* Fast-forwarded E:/final_proj/prasan to 9f986a0 (preserving local edits in stash) and ran a 9-test benchmark against live llama-server (RTX 5070 Ti 12 GB + 32 GB RAM) and Prasan LocalAI/Chat.
+  - *Numbers:* 7.7s warm load, 8.8 GB VRAM, 18.0-23.8 tok/s warm; Prasan e2e PASS (4.49s, single-turn), coding 5/5 (8.66s), JSON planning PASS (8.82s), code review PASS (11.42s), tool abstain PASS (3.07s); multi-turn Thai recall hit repetition loop at temp 0.1; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-15 00:46 gemini - Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix
 - Deduplicate shared JSONC and path-expansion helpers — `tools`
   - *Problem:* Four modules in main_python duplicated _load_jsonc (three with regex-only fallback) and three modules in tools/limitwatch duplicated home-directory ~ expansion.
   - *Method:* Centralized string-safe load_jsonc in main_python/app_modes.py (reused by photo_mode, cam_caps, cam_liveness) and expand_home in tools/limitwatch/quota.py (reused by calibration and watcher).

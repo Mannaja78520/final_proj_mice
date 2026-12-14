@@ -3690,3 +3690,24 @@ Verdict: every stall during the song is below the 140 ms buffer. Whether the spe
 | after: loop_max_us / heap_min | 496093 / 140616 | - |
 
 Verdict: all checks passed
+
+
+### 2026-12-15: Inkling-2-Mini IQ4_NL + Prasan end-to-end & replacement capability matrix
+- Setup: Windows laptop (RTX 5070 Ti Laptop 12,227 MiB VRAM, 32 GiB RAM), `llama.cpp b13171` CUDA 12.4 (`D:/local-ai/inkling-eval-1212/runtime/llama-server.exe`), `Inkling-2-Mini-IQ4_NL.gguf` (17.6 GB), `-ngl 99 -ot "^blk\.([0-9]|1[0-5])\.ffn_.*_exps\.=CPU" --fit off -c 4096 -np 1 -t 8 --reasoning-budget 24`, updated `E:/final_proj/prasan` (`9f986a0`, `LocalAI(provider="openai")` + `Ollama` + `Chat.send` against isolated temp config).
+- Startup & resources: warm disk startup **7.724 s** (cold ~31.4 s in Trial 4); VRAM **8,809–8,853 MiB / 12,227 MiB**; RAM working set **9,539 MB idle -> 17,689 MB peak**.
+- Results (raw: `D:/local-ai/inkling-eval-1212/trial-20261215-05-prasan-e2e.jsonl`, `trial-20261215-05-server.log`):
+  - **Prasan e2e (`LocalAI(openai)` + `Chat.send`)**: **PASS** (4.485 s), discovered model via `/v1/models` and streamed Thai reply (`"2+2 เท่ากับ 4"`). Confirmed `prasan_local_keeps_history=False` because Prasan `core/chat.py:112` sends only `[system, latest_user_message]` with no tool loop.
+  - **Voice short Thai reply**: **PASS** (6.069 s, 18.02 tok/s) — natural Thai, but 6.1 s is too slow for real-time voice vs Typhoon 2.5 4B.
+  - **Multi-turn Thai recall (direct API, temp 0.1)**: **FAIL (0/3)** (9.511 s, 19.58 tok/s) — entered a Thai repetition loop in reasoning and returned empty `content`.
+  - **Coding (`merge_intervals`)**: **PASS (5/5 assertions)** (8.658 s, 23.07 tok/s).
+  - **Coding bugfix (`add_capped`)**: fixed both bugs (removed mutable default `items=[]`, changed `<=` to `<`) in 5.118 s (23.82 tok/s); harness failed only on passing `None` for `items`.
+  - **Tool call select (3 tools)**: **PARTIAL/FAIL** (5.186 s, 21.88 tok/s) — valid OpenAI tool JSON, but called `search_code("check_changelog")` to explore instead of `run_tests("check_changelog")`.
+  - **Tool call abstain (no tool needed)**: **PASS** (3.073 s, 0 tool calls).
+  - **Planning / JSON task split (3 tasks)**: **PASS** (8.817 s, 23.22 tok/s) — exact valid JSON array matching schema.
+  - **Code review (2 real bugs)**: **PASS** (11.415 s, 23.16 tok/s) — caught both file-handle leak and unsafe path concatenation.
+- Verdict: Works end-to-end with updated Prasan (`openai` provider) at 18–23.8 tok/s warm. **Can replace** offline/no-quota simple coding helpers, JSON task splitting/planning, basic code review, and single-turn Prasan local chat. **Cannot replace** live Voice think (6 s latency + 8.8 GB VRAM), autonomous multi-step coding agents (Prasan local adapter has no multi-turn history or tool execution loop; model also over-explores tool selection), or reliability-critical Thai multi-turn chat at low temperature (repetition loop risk observed). Keep production defaults unchanged.
+
+- Head-to-head vs `qwen2.5-coder:7b` (2026-12-15, same Windows laptop, baseline RAM 14.01/31.41 GiB, VRAM 6/12,227 MiB; raw: `D:/local-ai/inkling-eval-1212/trial-20261215-06-vs-qwen.jsonl`, `trial-20261215-06-server.log`):
+  - `qwen2.5-coder:7b` (Ollama): VRAM 5,057–5,061 MiB, RAM 13.9–14.12 GiB (**17.3–17.5 GiB free**), GPU burst **138.5–140.4 W** (92–95% util, 56–58°C), CPU 10–27%, speed **84–93 tok/s**. Scores: Multi-turn Thai history **PASS 4/4** (6.4s incl. load), Tool loop **FAIL (0 steps, raw JSON text)**, Orchestrator/router **FAIL** (assigned limited AI), Code review **FAIL** (1/2, missed off-by-one), Coding `parse_ranges` **PASS 5/5** (0.99s).
+  - `Inkling-2-Mini IQ4_NL` (`llama-server`, `--repeat-penalty 1.1`): VRAM 8,843 MiB, RAM **30.3–30.65 GiB / 31.41 GiB (only 0.76–1.10 GiB free)**, GPU **21.2–44.3 W** (0–33% util, 43–46°C), CPU **18.4–44.6%**, speed **21.3–23.2 tok/s**. Scores: Multi-turn Thai history **PASS 4/4** (12.9s; repeat-penalty 1.1 + temp 0.5 eliminated Thai loop), Tool loop **4/4 chained tool calls** (`search_code`->`search_code`->`read_file`->`run_tests(check_net)`, 20.2s; hit 4-step cap before final text), Orchestrator/router **PASS 4/4** (12.0s; obeyed quota limits & tiers), Code review **PASS 2/2** (11.1s), Coding `parse_ranges` **FAIL** (hit 260-token cap before closing fence).
+  - Resource verdict: Inkling is dramatically smarter than `qwen2.5-coder:7b` at orchestration/routing, multi-step tool loops, and code review, and draws lower peak GPU watts (21–44 W vs 140 W), **but** consumes ~16.6 GiB system RAM + 8.8 GiB VRAM (leaving <1.1 GiB RAM free on 32 GiB). Therefore Inkling **cannot** stay resident during heavy coding/QC/browsers/Hub; it must run **on-demand only** (load -> plan/route/review -> unload immediately before workers/QC start).
