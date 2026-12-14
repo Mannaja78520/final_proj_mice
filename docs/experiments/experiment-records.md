@@ -3687,3 +3687,19 @@ Verdict: every stall during the song is below the 140 ms buffer. Whether the spe
 | after: loop_max_us / heap_min | 496093 / 140616 | - |
 
 Verdict: all checks passed
+
+
+### 2026-12-15: Inkling-2-Mini IQ4_NL + Prasan end-to-end & replacement capability matrix
+- Setup: Windows laptop (RTX 5070 Ti Laptop 12,227 MiB VRAM, 32 GiB RAM), `llama.cpp b13171` CUDA 12.4 (`D:/local-ai/inkling-eval-1212/runtime/llama-server.exe`), `Inkling-2-Mini-IQ4_NL.gguf` (17.6 GB), `-ngl 99 -ot "^blk\.([0-9]|1[0-5])\.ffn_.*_exps\.=CPU" --fit off -c 4096 -np 1 -t 8 --reasoning-budget 24`, updated `E:/final_proj/prasan` (`9f986a0`, `LocalAI(provider="openai")` + `Ollama` + `Chat.send` against isolated temp config).
+- Startup & resources: warm disk startup **7.724 s** (cold ~31.4 s in Trial 4); VRAM **8,809–8,853 MiB / 12,227 MiB**; RAM working set **9,539 MB idle -> 17,689 MB peak**.
+- Results (raw: `D:/local-ai/inkling-eval-1212/trial-20261215-05-prasan-e2e.jsonl`, `trial-20261215-05-server.log`):
+  - **Prasan e2e (`LocalAI(openai)` + `Chat.send`)**: **PASS** (4.485 s), discovered model via `/v1/models` and streamed Thai reply (`"2+2 เท่ากับ 4"`). Confirmed `prasan_local_keeps_history=False` because Prasan `core/chat.py:112` sends only `[system, latest_user_message]` with no tool loop.
+  - **Voice short Thai reply**: **PASS** (6.069 s, 18.02 tok/s) — natural Thai, but 6.1 s is too slow for real-time voice vs Typhoon 2.5 4B.
+  - **Multi-turn Thai recall (direct API, temp 0.1)**: **FAIL (0/3)** (9.511 s, 19.58 tok/s) — entered a Thai repetition loop in reasoning and returned empty `content`.
+  - **Coding (`merge_intervals`)**: **PASS (5/5 assertions)** (8.658 s, 23.07 tok/s).
+  - **Coding bugfix (`add_capped`)**: fixed both bugs (removed mutable default `items=[]`, changed `<=` to `<`) in 5.118 s (23.82 tok/s); harness failed only on passing `None` for `items`.
+  - **Tool call select (3 tools)**: **PARTIAL/FAIL** (5.186 s, 21.88 tok/s) — valid OpenAI tool JSON, but called `search_code("check_changelog")` to explore instead of `run_tests("check_changelog")`.
+  - **Tool call abstain (no tool needed)**: **PASS** (3.073 s, 0 tool calls).
+  - **Planning / JSON task split (3 tasks)**: **PASS** (8.817 s, 23.22 tok/s) — exact valid JSON array matching schema.
+  - **Code review (2 real bugs)**: **PASS** (11.415 s, 23.16 tok/s) — caught both file-handle leak and unsafe path concatenation.
+- Verdict: Works end-to-end with updated Prasan (`openai` provider) at 18–23.8 tok/s warm. **Can replace** offline/no-quota simple coding helpers, JSON task splitting/planning, basic code review, and single-turn Prasan local chat. **Cannot replace** live Voice think (6 s latency + 8.8 GB VRAM), autonomous multi-step coding agents (Prasan local adapter has no multi-turn history or tool execution loop; model also over-explores tool selection), or reliability-critical Thai multi-turn chat at low temperature (repetition loop risk observed). Keep production defaults unchanged.
