@@ -1,9 +1,9 @@
 # Auto-reload ai_watch on code changes and prevent hidden console flashes
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: gemini
+Conversation: 621105b9-b7ae-4322-bb99-c1d1e3925b92
+Lease-until: 2026-12-14 13:29 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-14 12:44 +0700
