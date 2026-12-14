@@ -48,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Local Inkling compatibility was unmeasured.
   - *Method:* Record isolated model evaluation and its limitations.
   - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
