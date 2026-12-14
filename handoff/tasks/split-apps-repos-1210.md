@@ -1,10 +1,10 @@
 # Split apps into own repos
 
-Owner: claude:split-sync-1214
-Conversation: claude project thread cmsg_01RsbDF9jYG35hdfAtqcvJDh3asCSHnB2dQmNWcn2Q1PYN
-Lease-until: 2026-12-14 06:02 +0000
+Owner: gemini:ai-watch
+Conversation: agy dispatch
+Lease-until: 2026-12-14 13:05 +0700
 Status: doing
-Updated: 2026-12-14 05:17 +0000
+Updated: 2026-12-14 12:20 +0700
 Branch: claude/split-sync-safe-1214
 Last commit: 3dcd6e4
 Plan: split-1210
