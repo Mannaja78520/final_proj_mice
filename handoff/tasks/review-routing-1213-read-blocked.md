@@ -1,13 +1,13 @@
 # review-routing-1213-read-blocked
 
-Owner: codex
+Owner: gemini:ai-watch
 Queue-reason: resend
-Conversation: auto-202612130702
-Lease-until: 2026-12-13 14:50 +0700
-Status: blocked
+Conversation: agy dispatch
+Lease-until: 2026-12-14 14:52 +0700
+Status: doing
 Queue: auto
 Tier: simple
-Updated: 2026-12-13 14:05 +0700
+Updated: 2026-12-14 14:07 +0700
 Branch: claude/review-routing-1213-read-blocked
 Last commit: ea4e8440
 
