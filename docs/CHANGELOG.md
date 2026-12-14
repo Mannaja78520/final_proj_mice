@@ -44,6 +44,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
   - *Numbers:* 73 checks pass; breaking the rules one at a time (13 edits) makes the check fail 12 times. The 13th, the sweep's own label filter, is also covered by the label re-check, so removing it alone changes nothing.
   - *By:* 2026-12-14 13:18 claude - Auto-merge rules now have a test that runs the real workflow script
+- ai_advisor --raw for plan/split + Claude tier_effort — `tools`
+  - *Problem:* codex.plan and gemini.plan routed through ai_advisor.py injected the 25-line advisor wrapper into JSON split plans, and Claude tier_dispatch did not pass --effort.
+  - *Method:* added --raw and --lines to tools/ai_advisor.py, wired --raw into codex.plan/gemini.plan, and added tier_efforts (low/medium/medium) to claude in config/ai_agents.json and tools/limitwatch/agents.py.
+  - *By:* 2026-12-14 14:46 gemini - ai_advisor --raw for plan/split + Claude tier_effort
 
 **Fixed**
 

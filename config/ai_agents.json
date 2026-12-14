@@ -145,6 +145,11 @@
     "normal": "sonnet",
     "hard": "opus"
    },
+   "tier_efforts": {
+    "simple": "low",
+    "normal": "medium",
+    "hard": "medium"
+   },
    "usage": {
     "kind": "claude_usage",
     "argv": [
@@ -162,6 +167,8 @@
      "-p",
      "--model",
      "{tier_model}",
+     "--effort",
+     "{tier_effort}",
      "--output-format",
      "stream-json",
      "--verbose",
@@ -257,6 +264,7 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "codex",
+     "--raw",
      "--ask",
      "{prompt}"
     ]
@@ -348,6 +356,7 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "gemini",
+     "--raw",
      "--ask",
      "{prompt}"
     ]
