@@ -158,8 +158,7 @@
         "requirements.txt",
         "requirements.lock",
         "config/app_window.json",
-        "config/partners.json",
-        "main_python/lab_test_api.py"
+        "config/partners.json"
       ],
       "depends": [
         "hub-auth",
