@@ -178,6 +178,9 @@
   "เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้ากิจกรรม หรือกด": "to choose the apps visitors see on the activities page, or press",
   "แสดงทุกแอปบนหน้ากิจกรรม": "Show every app on the activities page",
   "แสดงใน Hub · หน้ากิจกรรม": "Shown in the Hub · Activities page",
-  "แสดง {} บนหน้ากิจกรรม": "Show {} on the activities page"
+  "แสดง {} บนหน้ากิจกรรม": "Show {} on the activities page",
+  "กลางคืน / Night": "Night",
+  "คริสต์มาส / Christmas": "Christmas",
+  "สว่าง / Light": "Light"
  }
 }

@@ -1129,6 +1129,27 @@
   "เพื่อเลือกแอปที่จะให้ผู้ร่วมงานเห็นบนหน้ากิจกรรม หรือกด": "选择来宾在活动页面上看到的应用，或按",
   "แสดงทุกแอปบนหน้ากิจกรรม": "在活动页面上显示所有应用",
   "แสดงใน Hub · หน้ากิจกรรม": "在 Hub 中显示 · 活动页面",
-  "แสดง {} บนหน้ากิจกรรม": "在来宾活动页面上显示 {}"
+  "แสดง {} บนหน้ากิจกรรม": "在来宾活动页面上显示 {}",
+  "Pick a cable first.": "请先选择一条线缆。",
+  "Could not start.": "无法启动。",
+  "The hub did not answer.": "Hub 没有响应。",
+  "Could not check modules. Press Look again to retry.": "无法检查模块。请按“再看一次”重试。",
+  "Not set up yet": "尚未设置",
+  "Some modules could not be checked. Press Refresh to try again.": "有些模块无法检查。请按“刷新”重试。",
+  "Tick the modules you want first.": "请先勾选需要的模块。",
+  "Type a name in the group box above first, then press this again.": "请先在上方的分组框中输入名称，然后再按一次。",
+  "Tick the modules you want to unlink first.": "请先勾选要取消关联的模块。",
+  "Looking for other PCs on this network…": "正在查找此网络中的其他电脑…",
+  "Show in the list": "在列表中显示",
+  "Pinned — click to unpin. Pinned modules are listed first, on this computer only.": "已置顶，点击取消置顶。置顶的模块排在最前面，只在这台电脑上有效。",
+  "the hub stopped answering while it was writing. Leave the board alone and check the hub is still running.": "Hub 在写入时停止响应。请不要动主板，并检查 Hub 是否仍在运行。",
+  "starting…": "正在启动…",
+  "✓ done": "✓ 完成",
+  "counting what is connected…": "正在统计已连接的设备…",
+  "Looking for other PCs…": "正在查找其他电脑…",
+  "Pair": "配对",
+  "กลางคืน / Night": "夜间",
+  "คริสต์มาส / Christmas": "圣诞",
+  "สว่าง / Light": "浅色"
  }
 }
