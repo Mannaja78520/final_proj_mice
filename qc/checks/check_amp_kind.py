@@ -221,11 +221,11 @@ def _board_answer(t, amps):
         exe = str(Path(tmp) / "amps")
         r = subprocess.run([cxx, "-std=c++17", "-I", tmp, "-I", str(F.generated()),
                             str(Path(tmp) / "main.cpp"), "-o", exe],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not t.ok(r.returncode == 0, "the generated amp table compiles",
                     (r.stderr or r.stdout)[-300:]):
             return None
-        out = subprocess.run([exe], capture_output=True, text=True, timeout=30).stdout
+        out = subprocess.run([exe], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     try:
         board = json.loads(out)
     except ValueError as e:

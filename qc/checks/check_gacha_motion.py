@@ -53,11 +53,11 @@ def run(t):
         src.write_bytes(code.encode("utf-8"))
         built = subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                                 "-I", str(root / "firmware/config"), "-I", str(root / "firmware/src"),
-                                str(src), "-o", str(exe)], capture_output=True, text=True, timeout=90)
+                                str(src), "-o", str(exe)], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not t.ok(built.returncode == 0, "actual gacha motion methods compile with fake IO",
                     (built.stderr or built.stdout)[-1600:]):
             return
-        ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15)
+        ran = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for line in ran.stdout.splitlines():
         if line.startswith(("CPP_PASS ", "CPP_FAIL ")):
             t.ok(line.startswith("CPP_PASS "), line[9:], "actual production C++ failed this invariant")

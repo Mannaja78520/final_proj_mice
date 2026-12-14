@@ -171,7 +171,7 @@ class RepoLayout:
             return False
         try:
             r = subprocess.run(["git", "-C", str(self.real), "check-ignore", "-q", name],
-                               capture_output=True, timeout=20)
+                               capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return r.returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False

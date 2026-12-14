@@ -26,7 +26,7 @@ def run(t):
     scratch, web = d / "scratch", d / "web"
     scratch.mkdir()
     web.mkdir()
-    gone = subprocess.Popen([sys.executable, "-c", "pass"])
+    gone = subprocess.Popen([sys.executable, "-c", "pass"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     gone.wait()
     live, dead = os.getpid(), gone.pid
 

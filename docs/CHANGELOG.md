@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
   - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
   - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
+- Suppress Windows console window flashes in tools and qc subprocesses — `tools`
+  - *Problem:* Non-interactive subprocess calls in tools/ and qc/ lacked CREATE_NO_WINDOW on Windows, flashing console windows when run from background scripts or AI agents.
+  - *Method:* Added creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) to 311 non-interactive subprocess calls across 146 files in tools/ and qc/, leaving interactive foreground CLI calls untouched.
+  - *By:* 2026-12-14 13:41 gemini - Suppress Windows console window flashes in tools and qc subprocesses
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.

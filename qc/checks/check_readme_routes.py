@@ -37,7 +37,7 @@ def run(t):
     try:
         real = subprocess.run(["git", "remote", "get-url", "origin"],
                               cwd=str(F.CODE), capture_output=True, text=True,
-                              timeout=30).stdout.strip()
+                              timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
     except Exception:                                         # noqa: BLE001
         real = ""
     if real:
@@ -61,7 +61,7 @@ def run(t):
     try:
         heads = subprocess.run(["git", "branch", "-a"], cwd=str(F.CODE),
                                capture_output=True, text=True,
-                               timeout=30).stdout
+                               timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     except Exception:                                         # noqa: BLE001
         heads = ""
     if heads:

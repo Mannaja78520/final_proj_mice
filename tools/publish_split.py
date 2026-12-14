@@ -21,7 +21,7 @@ import split_app  # noqa: E402
 
 
 def sh(*cmd, cwd=None, check=True):
-    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=check)
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=check, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def exists(full):

@@ -97,7 +97,7 @@ def run(t):
             return subprocess.run(
                 [sys.executable, os.path.join(box, "tools", "save_code_patch.py")]
                 + list(args), capture_output=True, text=True, encoding="utf-8",
-                errors="replace", cwd=box, timeout=120)
+                errors="replace", cwd=box, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
         r = cli("first snapshot")
         t.ok(r.returncode == 0, "the patcher saves from a bare tree",

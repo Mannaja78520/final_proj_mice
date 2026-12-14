@@ -52,13 +52,13 @@ class FaceOvAutoTest:
         if not self.friend_py.is_file():
             return False, "Face_Regonize venv not found"
         chk = subprocess.run([str(self.friend_py), "-c", "import openvino; print(openvino.__version__)"],
-                             capture_output=True, text=True, timeout=30)
+                             capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if chk.returncode == 0:
             return True, chk.stdout.strip()
         print("Installing %s into Face_Regonize venv..." % OPENVINO_PIN, flush=True)
         ins = subprocess.run(
             [str(self.friend_py), "-m", "pip", "install", "--disable-pip-version-check", "--quiet", OPENVINO_PIN],
-            capture_output=True, text=True, timeout=600,
+            capture_output=True, text=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
         if ins.returncode != 0:
             return False, (ins.stderr or ins.stdout).strip().splitlines()[-1] if (ins.stderr or ins.stdout) else "pip failed"
@@ -83,7 +83,7 @@ class FaceOvAutoTest:
         # Run the actual inference benchmark inside Face_Regonize's Python (which has insightface + openvino).
         script = str(Path(__file__).resolve())
         cmd = [str(self.friend_py), script, "--worker", "--root", str(self.root), "--friend", str(self.friend)]
-        res = subprocess.run(cmd, timeout=600)
+        res = subprocess.run(cmd, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return res.returncode
 
 

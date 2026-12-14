@@ -43,7 +43,7 @@ def boot_helper(cfg, tmp):
         [sys.executable, str(F.CODE / "apps" / "voice" / "service.py"),
          "--config", str(cfg), "--port", str(PORT)],
         stdout=log, stderr=subprocess.STDOUT,
-        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        env=dict(os.environ, PYTHONUNBUFFERED="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     deadline = time.time() + 15
     while time.time() < deadline:
         try:

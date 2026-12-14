@@ -29,7 +29,7 @@ RULES = {"slots": 2, "maxCheckSecs": 10, "maxTotalSecs": 20, "unknownSecs": 5,
 
 def _git(cwd, *a):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a],
-                          cwd=cwd, capture_output=True, text=True, check=True)
+                          cwd=cwd, capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def run(t):
@@ -49,7 +49,7 @@ def run(t):
     t.ok(why(["check_%d" % i for i in range(5)]), "a list that adds up to too long may not")
     t.ok(why([]) and why(["check_a"], rules=dict(RULES, slots=0)), "nothing selected, or 0 slots: the normal queue")
 
-    kid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    kid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     saved = os.environ.pop(runlock.OWNER_ENV, None)
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -119,6 +119,6 @@ def run(t):
     t.ok(set(rules["never"]) | set(rules["soloInOwnTree"]) <= have, "the light-lane lists name real checks",
          sorted((set(rules["never"]) | set(rules["soloInOwnTree"])) - have))
     out = subprocess.run([sys.executable, str(F.QC / "run_qc.py"), "--help"], capture_output=True, text=True,
-                         timeout=60, encoding="utf-8", errors="replace")
+                         timeout=60, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(out.returncode == 0 and "--changed" in out.stdout and "Building" not in out.stdout,
          "--help prints the help and starts nothing", out.stdout[-200:])
