@@ -7,8 +7,11 @@
    Nothing else: the hub lists the folder (/lang/index.json) and this file builds
    the picker from it. A text with no entry stays English, so a half-done
    language never breaks a page. Plain ES2015 on purpose: Chrome 75 (Android TV).
-   The pick is kept in this browser (localStorage "MICE.lang"); Thai is the
-   default; changing it reloads the page, which keeps this file simple. */
+   The pick is kept in this browser (localStorage "MICE.lang"); the Hub's Settings
+   chooses the default (Thai unless changed); changing it reloads the page, which keeps
+   this file simple. An app the Hub LOCKED to one language (user 2026-12-13, e.g. the TV
+   in Japanese for one event) always shows that language: its picker is shown but cannot
+   be changed, and it neither sends nor adopts the shared pick (main_python/lang_settings.py). */
 (function () {
   var KEY = "MICE.lang", DEFAULT = "th", SOURCE = "en";
   var ATTRS = ["placeholder", "title", "aria-label", "alt"];   // alt: drawn icons and QR codes (2026-11-23)
@@ -17,7 +20,9 @@
   var loaded = null;        // the language this page was translated into
 
   var fallback = DEFAULT;   // the hub's own default (index.json), until a person picks
+  var locked = null;        // the language the Hub locked this page's app to (index.json), or null
   function current() {
+    if (locked) return locked;
     try { return (localStorage.getItem("MICE.lang") || localStorage.getItem("mice.lang")) || fallback; } catch (e) { return fallback; }
   }
   function lookup(text) {
@@ -108,6 +113,10 @@
       if (langs[i].code === cur) o.selected = true;
       sel.appendChild(o);
     }
+    if (locked) {                 // set for this app in the Hub's Settings: shown, not changeable here
+      sel.disabled = true;
+      sel.title = "This app's language is set in Hub Settings";
+    }
     sel.onchange = function () {
       var at = Math.floor(Date.now() / 1000);
       try { localStorage.setItem(KEY, sel.value); localStorage.setItem(KEY + ".at", String(at)); } catch (e) { /* private mode */ }
@@ -139,6 +148,7 @@
   // ONE CHOICE FOR EVERY APP (user 2026-12-10): a pick is also sent to the program that serves this
   // page (/api/lang, kept in the peers folder every program on this PC reads), and a page that loads
   // adopts a newer pick made in another app or the hub. Each app keeps its own picker.
+  // Since 2026-12-13 (user) an app the Hub locked is the one exception (see `locked`).
   function shared(done) {
     get("/api/lang", function (r) {
       var at = r && r.at, mine = 0;
@@ -153,9 +163,10 @@
     shared(load);
   }
   function load() {
-    get("/lang/index.json", function (idx) {
+    get("/lang/index.json?page=" + encodeURIComponent(location.pathname), function (idx) {
       var langs = idx && idx.languages;
       if (idx && idx.default) fallback = idx.default;
+      if (idx && idx.locked) locked = idx.locked;
       picker(langs);
       var code = current();
       loaded = code;
@@ -197,7 +208,7 @@
     document.body.appendChild(d);
   }
   window.addEventListener("storage", function (e) {
-    if (e.key === KEY && e.newValue && e.newValue !== loaded) changedElsewhere(e.newValue);
+    if (e.key === KEY && e.newValue && e.newValue !== loaded && !locked) changedElsewhere(e.newValue);
   });
   // A link to another program (a partner app on its own address) carries the language, so an app
   // that reads ?lang= can follow the hub. Harmless to one that does not.

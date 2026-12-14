@@ -12,9 +12,24 @@ file.** No code change, no rebuild of the pages.
    pack never breaks a page; texts that are not in the pack stay as written.
 3. `python tools/lang.py list` shows how complete each pack is;
    `python tools/lang.py check` validates them (QC runs the same checks).
-4. Reload the hub page: the new language is in the picker. The choice is kept in
-   that browser. `MICE_LANG=<code>` (environment) sets which language a PC
-   offers first (default `th`; `off` shows the pages exactly as written, used by QC).
+4. Reload the hub page: the new language is in the picker. One pick is shared by the hub
+   and every app on the PC (`/api/lang`, user 2026-12-10).
+
+## Starting language and locked apps (user 2026-12-13)
+
+The Hub's **Settings** tab has a **Language** card (log in to change it):
+
+- **Starting language**: what a browser that never picked starts in. Shipped default in
+  `config/lang.json` (`th`); a change is kept on this PC in `DATA/.local/lang_settings.json`
+  (`MICE_LANG_CONFIG` moves it). `MICE_LANG=<code>` (environment) still wins
+  (`off` shows the pages exactly as written, used by QC).
+- **One line per app**: "Follows the hub" (the shared pick) or one language. A locked app
+  always shows that language and its picker is greyed out; every other app keeps following
+  the shared pick. Only apps with their own `lang/` folder are listed (Photobooth is not).
+
+`GET /api/lang/settings` reads it (open), `POST` changes it (login).
+`/lang/index.json?page=<address>` answers `locked` for a page of a locked app.
+Code: `main_python/lang_settings.py`; check: `check_lang_lock`.
 
 ## One file per language per app
 

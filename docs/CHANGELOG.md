@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- A review task goes to an AI from another company than the one that wrote the work — `tools`
+  - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
+  - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
+  - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
@@ -22,8 +26,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the 2026-12-11 `publish_split.py --update` deleted every file the split repo had added itself; it wiped the full AI rule set (user-requested PR #1) from 5 app repos, and it pushed straight to their main.
   - *Method:* the build writes the full shared rules + AI_RULES.md and a .mice-split.json record of its files; a sync changes or deletes only files that record says it wrote and nobody edited, keeps the rest, and opens a draft PR on a new branch.
   - *By:* 2026-12-14 05:19 claude - App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set
+- Auto-reload AI Watch when code changes and guard watchdog start — `agents`
+  - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
+  - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
+  - *By:* 2026-12-14 12:45 gemini - Auto-reload AI Watch when code changes and guard watchdog start
 
 ## 2026-12-13
+
+**New**
+
+- Hub Settings now sets the starting language and can lock an app to one language (#490) — `hub`
+  - *Problem:* Every app followed one shared language pick, so one app could not stay in another language for an event.
+  - *Method:* A Language card on the Hub's Settings tab sets the starting language and locks chosen apps; locked pages grey out their picker (check_lang_lock).
+  - *By:* 2026-12-13 14:03 claude - Hub Settings now sets the starting language and can lock an app to one language
 
 **Improved**
 

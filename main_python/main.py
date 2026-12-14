@@ -119,6 +119,7 @@ import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
 import lang_packs                                         # noqa: E402
+import lang_settings                                      # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
@@ -2371,19 +2372,14 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             folder = SHARED_WEB / "lang"
             name = path[len("/lang/"):-len(".json")]
             if name == "index":
-                langs = []
-                for f in sorted(folder.glob("*.json")):
-                    try:
-                        langs.append({"code": f.stem, "name": json.loads(
-                            f.read_text(encoding="utf-8")).get("name", f.stem)})
-                    except (OSError, ValueError):
-                        continue
-                # The page's language until someone picks one: this PC's own choice
-                # (env MICE_LANG, QC sets "en" so its English text matches stay put).
-                if not any(l["code"] == "en" for l in langs):
-                    langs.insert(0, {"code": "en", "name": "English"})
-                return self.send_json({"default": os.environ.get("MICE_LANG", "th"),
-                                       "languages": langs})
+                # The page's language until someone picks one, and the language its app
+                # is locked to, if any (Hub Settings, user 2026-12-13; lang_settings.py).
+                chosen = lang_settings.current(sys.modules[__name__])
+                page = (urllib.parse.parse_qs(url.query).get("page") or [""])[0]
+                app = lang_packs.app_for_page(registry.apps(), page) if (page and registry) else None
+                return self.send_json({"default": lang_settings.start_language(chosen),
+                                       "locked": lang_settings.locked_for(chosen, app),
+                                       "languages": lang_settings.languages(folder)})
             # The Help pages are written in Thai; their texts live in lang/help/<code>.json (keyed by the
             # Thai text) so the other pages do not download them.
             if name.startswith("help/"):
