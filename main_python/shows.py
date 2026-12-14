@@ -256,7 +256,7 @@ class Shows:
                 raise ValueError(
                     "this hub does not understand the repeat mode %r. Its "
                     "MiceHub.exe is older than the page that asked for it - "
-                    "rebuild it with: python -m PyInstaller --clean MiceHub.spec"
+                    "rebuild it with: python -m PyInstaller --clean MICEHub.spec"
                     % mode)
             try:
                 n = float(it.get("repeat") or 0)

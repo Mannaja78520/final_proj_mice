@@ -27,6 +27,7 @@ from .pinger import AgentPinger
 from .quota import QuotaReader
 from .reset_time import ResetClock
 from .sources import KINDS
+from .worktrees import dispatch_lock
 
 UTC = dt.timezone.utc
 
@@ -164,7 +165,11 @@ class Watcher:
 
     # ---- one pass --------------------------------------------------------------
     def tick(self):
-        self.out.mkdir(parents=True, exist_ok=True)
+        with dispatch_lock(self.out) as acquired:
+            if acquired:
+                self._tick()
+
+    def _tick(self):
         now = self.now()
         oldest = now - dt.timedelta(hours=self.cfg["ignore_hits_older_than_hours"])
         for src in self.sources:
@@ -173,7 +178,6 @@ class Watcher:
                     continue
                 self.state["seen"][hit.key] = _iso(now)
                 self.on_hit(hit, now)
-        self._fire_due(now)
         self._check_running(now)
         if self.pinger:
             self.pinger.tick(now)
@@ -185,6 +189,7 @@ class Watcher:
                 self.dispatcher.auto_dispatch(now)
         elif first_start:
             self.state["baseline_at"] = _iso(now)
+        self._fire_due(now)
         if self.calibrator:
             qmap = self.quota_reader.read_all(now) if self.quota_reader else None
             self.calibrator.collect(qmap)
@@ -245,9 +250,17 @@ class Watcher:
                     return True
             tasks = brief.find_tasks(repo, self.cfg["handoff_task_glob"], hit.source,
                                      hit.provider, self.cfg["task_scope_hours"])
+            if not tasks:
+                self.event("  no runnable tasks to hand off")
+                return True
             goal = {"id": uuid.uuid4().hex[:6], "repo": repo, "tasks": tasks, "from": hit.provider,
                     "rounds": 0, "last_text": brief.last_words(hit.source), "reset": _iso(reset)}
             self.state["goals"][goal["id"]] = goal
+        goal["tasks"] = brief.open_tasks(goal["tasks"])
+        if not goal["tasks"]:
+            goal["finished"] = "waiting"
+            self.event("  no runnable tasks to hand off")
+            return True
         tried = {hit.provider, goal["from"]}
         worker = next((w for w in self.cfg["handoff_order"]
                        if w not in tried and self._free(w, now)), None)
@@ -286,6 +299,14 @@ class Watcher:
     def _fire_due(self, now):
         for job in self.state["jobs"]:
             if job["status"] != "pending" or _t(job["due"]) > now:
+                continue
+            if job["kind"] == "resume" and self.dispatcher:
+                # Old session-based jobs have no reliable task identity. The lease
+                # dispatcher must select current board work instead of replaying them.
+                job["status"] = "skipped"
+                self.event("SKIP %s: legacy resume requires board dispatch" % job["id"])
+                continue
+            if self.dispatcher and not self.dispatcher.legacy_has_capacity(job["provider"], now):
                 continue
             g = job.get("guard")
             if g and os.path.exists(g["path"]) and os.path.getsize(g["path"]) > g["size"] + 64 \
@@ -391,7 +412,7 @@ class Watcher:
             self.event("GOAL STOP %s: %d rounds" % (g["repo"], g["rounds"]))
             return
         g["rounds"] += 1
-        names = ", ".join(os.path.relpath(t, g["repo"]) for t in g["tasks"]) or "the same tasks"
+        names = ", ".join(os.path.relpath(t, g["repo"]) for t in left)
         prompt = self.cfg["prompts"]["handoff_round"].format(tasks=names)
         p = self.providers[job["provider"]]
         fresh = self.cfg.get("fresh_resume", False)

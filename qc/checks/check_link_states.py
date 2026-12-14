@@ -33,7 +33,7 @@ AREA = "connection"
 SLOW = True
 TITLE = "one list of connection states, and every one says what to do next"
 
-SHARED = "shared/web/mice.js"
+SHARED = "shared/web/MICE.js"
 STUDIO = "nong/main_python_set_nong/web"
 
 

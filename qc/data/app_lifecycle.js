@@ -46,7 +46,7 @@ function context() {
   c.window = c; c.globalThis = c; c.el = el; c.timers = timers; c.storage = storage;
   c.fire = (name, event = {}) => (events.get(name) || []).forEach(fn => fn(event));
   vm.createContext(c);
-  vm.runInContext(read("shared/web/mice-ui.js"), c);
+  vm.runInContext(read("shared/web/MICE-ui.js"), c);
   return c;
 }
 
@@ -200,7 +200,7 @@ const machine = (id, label = id) => ({id, label, module: id, item: "gift", near:
     const c = context(); c.storage.set("MICE_theme", "first");
     c.document.styleSheets = [{cssRules: ["first", "second"].map(id => ({selectorText: ':root[data-theme="' + id + '"]',
       style: {getPropertyValue: key => key === "--theme-name" ? id : key === "--theme-note" ? id + " note" : ""}}))}];
-    const src = read("shared/web/mice.js"); vm.runInContext(src.slice(0, src.indexOf("/* ONE ANSWER")), c);
+    const src = read("shared/web/MICE.js"); vm.runInContext(src.slice(0, src.indexOf("/* ONE ANSWER")), c);
     const left = new Element(), right = new Element();
     const a = c.MICETheme.picker(left), b = c.MICETheme.picker(right);
     c.MICETheme.set("second");

@@ -140,6 +140,6 @@ def run(t):
     t.eq(got.get("checked"), "yes", "and it shows the state it is in")
 
     # One rule, in the shared sheet, so a new page cannot invent its own.
-    css = (F.CODE / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (F.CODE / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     t.contains(css, ".tech{display:none}", "the rule lives in the shared sheet")
     t.contains(css, "body.adv .tech", "with one switch that reveals it")

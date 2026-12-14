@@ -28,7 +28,7 @@ DESTRUCTIVE = ["unlinkSel", "removeUser"]
 
 
 def run(t):
-    css = (F.CODE / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (F.CODE / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     hub = (F.HUB / "web" / "hub.html").read_text(encoding="utf-8")
 
     # ---- the rule exists, and is built from the token ----------------

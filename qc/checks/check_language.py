@@ -2,7 +2,7 @@
 
 User 2026-11-21: Thai first, every language must work, adding one must be easy.
 shared/web/lang/<code>.json = {"name", "strings": {English text: translation}};
-/lang/index.json lists them; shared/web/mice-lang.js (loaded by mice-ui.js)
+/lang/index.json lists them; shared/web/MICE-lang.js (loaded by MICE-ui.js)
 builds the picker and swaps the texts. A text with no entry stays English.
 """
 import json
@@ -29,10 +29,10 @@ def run(t):
              "%s has a name and strings" % c, str(code))
     code, _ = F.get(base + "/lang/..%2Fmain.json")
     t.ok(code == 404, "a path trick is refused", str(code))
-    code, js = F.get(base + "/mice-lang.js")
+    code, js = F.get(base + "/MICE-lang.js")
     t.ok(code == 200 and "MICE.lang" in js, "the switch script is served")
-    code, ui = F.get(base + "/mice-ui.js")
-    t.ok('/mice-lang.js' in ui, "every page that loads mice-ui.js gets the switch")
+    code, ui = F.get(base + "/MICE-ui.js")
+    t.ok('/MICE-lang.js' in ui, "every page that loads MICE-ui.js gets the switch")
     t.ok("?." not in js and "??" not in js, "the switch is Chrome 75 safe")
     import os
     got = json.loads(F.get(base + "/lang/index.json")[1]).get("default")
@@ -105,7 +105,7 @@ def run(t):
         t.ok(r.returncode == 0, "an all-empty pack is valid", r.stdout)
         r = subprocess.run([sys.executable, str(tool), "missing", "zz"], capture_output=True, text=True, encoding="utf-8", timeout=30)
         t.ok(len(r.stdout.splitlines()) > 100, "missing lists what is still to translate")
-        js = (Path(F.CODE) / "shared/web/mice-lang.js").read_text(encoding="utf-8")
+        js = (Path(F.CODE) / "shared/web/MICE-lang.js").read_text(encoding="utf-8")
         t.ok("if (!dict[t]) return null" in js, "an empty entry keeps the page's own text")
         t.ok("if (dict[t] === t) return null" in js, "a text that translates to itself is not written back (observer loop)")
         code, hz = F.get(base + "/lang/help/zh.json")

@@ -1,9 +1,9 @@
 /* The hub's own-password dialogs: choose a password, keep a recovery code, use one.
  * =====================================================================================
  *
- * Served at /mice-password.js by the hub (the shared scripts route). NOT compiled
+ * Served at /MICE-password.js by the hub (the shared scripts route). NOT compiled
  * into a board's flash: a board has its own login, and this talks to the hub's
- * /api/recovery/* routes. mice-ui.js and MICELogin load it beside the login.
+ * /api/recovery/* routes. MICE-ui.js and MICELogin load it beside the login.
  *
  * Three things a person can meet (user 2026-11-27: plain words, skippable):
  *
@@ -14,7 +14,7 @@
  *      only a hash of it, so this is the only time it can be copied or printed.
  *   3. FORGOT PASSWORD on the login box: name + recovery code + new password.
  *
- * All text is plain English here; mice-lang.js translates it like the rest of
+ * All text is plain English here; MICE-lang.js translates it like the rest of
  * the page (entries in shared/web/lang/*.json). THIS FILE IS NOT THE LOCK: the
  * hub checks everything again (hub_auth.Auth, hub_recovery.Throttle).
  */

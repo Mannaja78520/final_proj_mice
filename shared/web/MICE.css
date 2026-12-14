@@ -228,7 +228,7 @@ body.page:has(.tabbed){max-width:1180px}
 /* THE HEAD OF EVERY PAGE (A41-2, 2026-10-14). Five app pages had five heads:
    the way back to the hub was "🏠 Hub" on the left, "Hub" on the left, a
    "👈 hub" link and "🏠 Hub" on the right. Now <header class="topbar"> and
-   Mice.TopBar (mice-ui.js) put "← Hub" first and the technical switch last;
+   Mice.TopBar (MICE-ui.js) put "← Hub" first and the technical switch last;
    the page writes only its title, status and own buttons in between. */
 /* The page frame for the hub's pages: one column, the hub's own width, so
    moving between Home and an app no longer changes how wide the page is

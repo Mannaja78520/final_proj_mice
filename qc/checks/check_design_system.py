@@ -7,7 +7,7 @@ none of them shared with anything. They had already drifted into three radius
 scales and four names for the same grey caption, and colours had been copied
 as raw hex that stayed behind whenever a token moved.
 
-`shared/web/mice.css` is now the only place those values exist. Nothing here
+`shared/web/MICE.css` is now the only place those values exist. Nothing here
 trusts a comment saying so:
 
   * exactly one file declares the tokens, and it is that one;
@@ -30,7 +30,7 @@ AREA = "design"
 TITLE = "one design system, one file, and every surface reads it"
 SLOW = False
 
-CSS = F.CODE / "shared" / "web" / "mice.css"
+CSS = F.CODE / "shared" / "web" / "MICE.css"
 
 # Every web surface a person looks at. style.css is Studio's own sheet: it does
 # not link anything itself, its page does.
@@ -78,7 +78,7 @@ REQUIRED_TOKENS = COLOUR_TOKENS + SHAPE_TOKENS
 
 
 def run(t):
-    if not t.ok(CSS.is_file(), "shared/web/mice.css exists",
+    if not t.ok(CSS.is_file(), "shared/web/MICE.css exists",
                 "the one design system is missing: %s" % CSS):
         return
     css = CSS.read_text(encoding="utf-8")
@@ -153,7 +153,7 @@ def run(t):
         # (themes.css then mice.css, since 2026-08-19). Rather than writing
         # that join a THIRD time here, this asserts what actually matters:
         # both files are in it, whole.
-        for part, name in ((themes, "themes.css"), (css, "mice.css")):
+        for part, name in ((themes, "themes.css"), (css, "MICE.css")):
             t.ok(part and part.strip() in body.group(1),
                  "the board's stylesheet carries all of %s" % name,
                  "rerun gen_tables.py - the board would render with half a "
@@ -173,7 +173,7 @@ def run(t):
 
     st, got = F.get(base + "/mice.css")
     t.eq(st, 200, "the hub serves /mice.css")
-    for part, name in ((themes, "themes.css"), (css, "mice.css")):
+    for part, name in ((themes, "themes.css"), (css, "MICE.css")):
         t.ok(part and part.strip() in got,
              "and serves all of %s in it" % name,
              "the hub answered %d bytes" % len(got))

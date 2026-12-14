@@ -1,6 +1,6 @@
 """The hub's own signs: a page never asks Windows for a font that is not already there.
 
-    python tools/build_page_font.py          rebuild shared/web/mice-font.js (downloads the source fonts once)
+    python tools/build_page_font.py          rebuild shared/web/MICE-font.js (downloads the source fonts once)
     python tools/build_page_font.py --check  which signs on our pages the file does not have yet (QC runs this)
 
 WHY (user 2026-12-04: "make it work and not slow"): a browser that has just started sometimes froze every hub
@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "shared" / "web" / "mice-font.js"
+OUT = ROOT / "shared" / "web" / "MICE-font.js"
 CACHE = ROOT / ".local" / "fonts"
 GOOGLE = "https://github.com/google/fonts/raw/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl/"
 OFL = "%s, SIL Open Font License 1.1 (openfontlicense.org); only the signs used here are kept."
@@ -191,7 +191,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     if ap.parse_args(argv).check:
         gone = missing()
-        print("not in mice-font.js: " + " ".join("U+%X" % c for c in sorted(gone)) if gone else "every sign is there")
+        print("not in MICE-font.js: " + " ".join("U+%X" % c for c in sorted(gone)) if gone else "every sign is there")
         return 1 if gone else 0
     build()
     return 0

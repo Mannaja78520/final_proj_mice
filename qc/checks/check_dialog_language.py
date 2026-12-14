@@ -2,7 +2,7 @@
 
 2026-11-23 case review: the page's own text is translated by watching the page, but a confirm()
 box is not in the page, so "x.yaml is already saved. Replace it?" stayed English (or Thai) for
-everyone. mice-lang.js now translates the text before it opens a dialog: whole text, else line by
+everyone. MICE-lang.js now translates the text before it opens a dialog: whole text, else line by
 line, and an entry with {} matches a line that names a file. The line breaks are kept.
 """
 import browser

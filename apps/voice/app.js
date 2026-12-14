@@ -47,7 +47,7 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
   }
 
 
-  // The head's one status line (MICE.Status, mice-ui.js); plain text where the
+  // The head's one status line (MICE.Status, MICE-ui.js); plain text where the
   // shared parts are not loaded (a check runs this class in node).
   say(msg, kind = "ready", tech = ""){
     const M = globalThis.MICE;

@@ -26,7 +26,7 @@ Generated from `docs/systems.json` by `tools/systems.py build`.
 | [hub-media](hub-media.md) | Camera relay, camera board pinouts, and audio streaming to boards. |
 | [hub-shows](hub-shows.md) | Saved shows: sequences played in series by name. |
 | [hub-web](hub-web.md) | The pages the hub serves: Home/Modules, help, login, and their patch snapshots. |
-| [shared-web](shared-web.md) | One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (mice-ui.js; guide docs/web_style.md). |
+| [shared-web](shared-web.md) | One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (MICE-ui.js; guide docs/web_style.md). |
 | [studio](studio.md) | Nong Studio: pose editor, timeline, 3D monitor. |
 | [motion-smooth](motion-smooth.md) | One smoothing stage for every move (A54-1): pass through keyframes instead of stopping on each. Python core, Studio's twin (nong/.../app_parts/motion_smooth.js, motion_smooth.json), the board's PASS (fw-nong), the tool for files made elsewhere. |
 | [nong-sim](nong-sim.md) | Optional MuJoCo world: any number of Nongs play Studio sequences with servo lag, gravity and the board's clock (tools/nong_sim, user 2026-10-27). Nothing else needs it. |
@@ -51,7 +51,7 @@ Generated from `docs/systems.json` by `tools/systems.py build`.
 | [agents](agents.md) | Plan, handoff and multi-AI tooling: plan.py, bridge, review panel, AI entry files. |
 | [bench](bench.md) | Scripts for real boards on the bench. |
 | [docs](docs.md) | Plan, references, thesis sources, architecture notes, panel reports. |
-| [installer](installer.md) | One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_mice.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words. |
+| [installer](installer.md) | One-command install on a new Windows PC (any GPU or none): install.ps1 bootstrap -> tools/install_MICE.py steps (hardware, Node, Python packages, Ollama + Thai model, hearing models, friend apps, shortcuts, keep-awake, auto-start). The person picks a kind of PC (nvidia, amd, intel-nuc, cpu; config/install_profiles.json) or takes the suggestion. Safe to re-run; plain Thai/English words. |
 | [full-test](full-test.md) | One-command full test of a PC (test.ps1 -> tools/full_test.py): hardware read (processor and graphics apart), full QC, the secret face zip (path, env or file window; sha256 checked, unpacked safely), a few Drive event videos, every app on every chip (run_all.py) with a report and charts; skips the speed tests when another program uses the graphics chip above 20 %, and says plainly what it left out. |
 | [hub-always-on](hub-always-on.md) | Supervisor that keeps the hub running for days: restarts a crash or hang, memory limit, one planned restart a day, rotating log, disk guard (old logs/temp only), one per PC, --stop/--status. |
 | [misc](misc.md) | One-off scripts and experiments kept for reference, and any loose file at the top of the tree. Move a file out of here when it becomes part of a system. |

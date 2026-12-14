@@ -4,7 +4,7 @@
 <title>Reconize — MICE</title>
 <link rel="stylesheet" href="/mice.css">
 <script src="/mice.js"></script>
-<script src="/mice-ui.js"></script>
+<script src="/MICE-ui.js"></script>
 <!--
   THE FACE APP, from our side. This page opens Reconize, says whether it is
   running, and polls the watcher to report if the rig is watching.
@@ -153,7 +153,7 @@ p.warn{color:var(--warn)}
 
 <script>
 // WHICH outside program this page is for. Asking, starting and opening it is
-// MICE.Partner (shared/web/mice-ui.js) - the same class as Photobooth and
+// MICE.Partner (shared/web/MICE-ui.js) - the same class as Photobooth and
 // All-Jao - and the addresses come from config/partners.json through the hub.
 const PARTNER = "reconize";
 const recon = new MICE.Partner(PARTNER, {status: new MICE.Status("stat"), name: "Reconize"});

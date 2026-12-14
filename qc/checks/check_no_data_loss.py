@@ -185,7 +185,7 @@ def run(t):
 
     # ...and the list is a list, not "skip everything": real source must move,
     # or the gate above would pass by doing nothing at all.
-    for rel in ("main_python/main.py", "shared/web/mice.css",
+    for rel in ("main_python/main.py", "shared/web/MICE.css",
                 "main_python/hub_auth.py", "firmware/src/core/Log.cpp"):
         t.ok(not promote.skip(Path(rel)),
              "promote still carries %s" % rel,

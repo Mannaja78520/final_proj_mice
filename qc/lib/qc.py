@@ -311,7 +311,7 @@ def start_hub(fake=True):
     os.environ["MICE_VOICE_AUTOSTART"] = "0"
     os.environ["MICE_STOP_SWEEP"] = "0"          # POST /api/quit must not end this PC's apps
     # QC pages are shown exactly as written ("off"): the checks look for the page's own words. The
-    # Thai default (mice-lang.js) has its own check, check_language.
+    # Thai default (MICE-lang.js) has its own check, check_language.
     os.environ["MICE_LANG"] = "off"
     if fake:
         sys.path.insert(0, str(QC / "lib"))

@@ -1,12 +1,14 @@
 # Rename mice identifiers to MICE (code, protocol, folders) with backward compatibility
 
-Owner: claude:mice-ids-1210
-Conversation: claude project thread "Rename mice identifiers to MICE" (coordinator spawn 2026-12-10)
-Lease-until:
-Status: doing
-Updated: 2026-12-10 16:46 +0700
-Branch: claude/mice-ids-1210
-Last commit: 571af636
+Owner: gemini
+Queue-reason: resend
+Queue: auto
+Conversation: auto-202612120651
+Lease-until: 2026-12-12 14:36 +0700
+Status: blocked
+Updated: 2026-12-12 13:59 +0700
+Branch: gemini/mice-ids-install-1212
+Last commit: ac1bb6a7
 Plan: follows mice-rebrand-1123 (visible text, done in #392)
 
 ## Goal
@@ -37,36 +39,48 @@ English words "mouse/mice" (animal) are not the brand and are not in scope.
 | H | Outward names | GitHub repo `final_proj_mice`, friend repo branches `add-mice-help` | Not in this task without a separate user yes (GitHub redirects, but friend clones and the NUC remote change). |
 
 ## Doing now
-Waiting: PR #400 (1a) and #405 (1b) are red only on `check_ota` (mice_nong OTA size), which is red on main for every PR; #397 (Gemini) fixes it. After #397 merges: merge main into both branches, push, auto-merge does the rest. Next: phase 2.
+Phase 2b complete (`tools/install_mice.py` -> `tools/install_MICE.py` on `gemini/mice-ids-install-1212`); waiting on Phase 3 coordinator clearance.
 
 ## File status
-Baseline: c2da1d39 (origin/main)
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: ac1bb6a7
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/mice-ids-1210.md` | task + design | done | n/a | this checkpoint |
+| `config/install.json` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `docs/CHANGELOG.md` | Rebuilt changelog | modified | 602/0 QC PASS | committed |
+| `docs/INSTALL.md` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `docs/changelog/entries/2026-12-12-mice-ids-install-1212.md` | New changelog entry | added | 602/0 QC PASS | committed |
+| `docs/install/choose-your-pc.md` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `docs/install/troubleshooting.md` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `docs/systems.json` | `install_mice` -> `install_MICE` | modified | 602/0 QC PASS | committed |
+| `docs/systems/README.md` | Rebuilt via `tools/systems.py` | modified | 602/0 QC PASS | committed |
+| `docs/systems/installer.md` | `install_mice.py` -> `install_MICE.py` + rebuilt | modified | 602/0 QC PASS | committed |
+| `install.ps1` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `qc/checks/check_installer.py` | `import install_MICE` | modified | 602/0 QC PASS | committed |
+| `qc/checks/check_uninstall.py` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `tools/deploy_vm/guest.ps1` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `tools/install_MICE.py` | Renamed from `tools/install_mice.py` + docstring | added | 602/0 QC PASS | committed |
+| `tools/install_mice.py` | Renamed to `tools/install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `tools/installer/__init__.py` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `tools/installer/lockfile.py` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `tools/installer/steps.py` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
+| `uninstall.ps1` | `install_mice.py` -> `install_MICE.py` | modified | 602/0 QC PASS | committed |
 
 ## Facts found
-- Local-only QC fails (not the rename): `check_health_fast` (timing, red on clean main on this PC); `check_visual_language` camera th/zh/ja (red on main); Help Thai in en/zh/ja appears only in worktrees under `E:\final_proj\mice` because the hub then finds the friend apps (All-Jao, Reconize) beside the repo and their Help quotes Thai game names; a worktree in TEMP or CI does not list them.
-- Sweep scripts: `$TEMP/mice_ids/rename1a.py`, `rename1b.py` (idempotent: they skip alias lines and fallback reads). Re-run after each rebase on main.
-- 970 tracked files mention mice; most are paths, `mice.css` (667) and history (patches/changelog).
-- `shared/web/mice.js` is embedded in firmware by `firmware/tools/gen_tables.py` -> `firmware/src/web/WebUI.h` (MiceJs/MiceCss tables): editing it means regenerating WebUI.h.
-- `main_python/main.py:3407` board probe already lowercases (`"mice" in ...lower()`): accepts MICE.
-- Friend repos: only Photobooth `frontend/src/features/booth/BackToActivities.tsx:37` fetches `${hub}/mice.css`. Face_Regonize and All-Jao-Games use no mice globals.
-- `firmware/src/core/PortWrite.h:39` `namespace mice`; `firmware/src/sim/MiceSim.*` `namespace micesim`; `firmware/src/core/WebPortal.cpp:1113` and `main_python/main.py:2139` `boundary=mice`.
-- `tools/codex_dispatch.py`, `tools/gemini_dispatch.py`: agent project name "mice" (`--project` default).
+- 2026-12-12: Full QC run 48943023098 passed on `windows`, `linux (1)`, `linux (4)`; failed on Linux case-sensitive paths (`shared/web/mice.js` in 6 checks, `shared/mice.css` in `check_dev_tools.py:354`), `MiceHub.spec` in `shows.py:259`/`build_stamp.py:151`, stale `docs/LAYOUT.md`, and `mice-ids-1210.md` >150 lines.
+- 2026-12-12: `tools/snapshot.py:139` preserves old archives by mapping `shared/mice.css` -> `shared/MICE.css` and `shared/mice.js` -> `shared/MICE.js` on restore.
+- 2026-12-12: Photobooth (`frontend/src/features/booth/BackToActivities.tsx:37`) fetches `${hub}/mice.css`; Hub keeps `/mice.css` and `/mice*.js` routes forever.
+- 2026-12-12: `.agents/skills/mice-*` is referenced in `docs/ai_rules/` (requires explicit user order to change), so left untouched.
 
 ## Done
-- Design and inventory (this file).
-- Phase 1a PR #400 (branch claude/mice-ids-1210): code names -> MICE, alias lines, `check_mice_ids` (sabotage 2/2).
-- Phase 1b PR #405 (branch claude/mice-keys-1210, stacked on 1a): browser keys -> MICE names, one-time copy in mice.js, fallback reads, `check_mice_keys` (sabotage 2/2). `--changed` 7960 passed, 5 failed, all also red on main or caused by this PC.
+- Phases 1a + 1b + 2a MERGED in PR #405 (2026-12-11, quick-qc + full-qc green): JS/Python code names (`window.MICE`, `MICETheme`, ... with aliases), browser storage keys (`MICE.lang`, `MICE_theme` ... with migration), firmware `namespace MICE`, `MICEsim`, `boundary=MICE`.
+- Phase 2b MERGED in PR #454 (2026-12-12, `ac1bb6a7`, quick-qc + full-qc run 48943955311 green): Renamed `shared/web/mice.css` -> `MICE.css`, `mice.js` -> `MICE.js`, `mice-{lang,password,ui}.js` -> `MICE-*` (legacy routes + snapshot restore aliases kept), `MiceHub.spec` -> `MICEHub.spec`, added `MICE_*` PlatformIO envs with `mice_*` `extends` aliases, regenerated `firmware/generated/MiceCss.h`, `docs/systems/`, `docs/LAYOUT.md`, and `docs/CHANGELOG.md`.
+- Phase 2b follow-up (`gemini/mice-ids-install-1212`): Renamed `tools/install_mice.py` -> `tools/install_MICE.py`, updated `install.ps1`, `uninstall.ps1`, `tools/installer/`, `tools/deploy_vm/guest.ps1`, `config/install.json`, `docs/INSTALL.md`, `docs/install/`, `docs/systems.json`, `qc/checks/check_{installer,uninstall}.py`, rebuilt `docs/systems/` and `docs/CHANGELOG.md`.
+- Kept on purpose: OTA boundaries `----miceota`/`----micehub`, mDNS `mice.local` (case-insensitive).
 
 ## Next
-1. Phase 1a PR: JS/Python identifiers + aliases + `check_mice_ids`.
-2. Phase 1b PR: category B storage keys with migrate-on-read.
-3. Phase 2 PRs: C (routes, boundary, mDNS case), D (pio envs), E (repo file names), firmware build `pio run` all envs.
-4. Phase 3: folder case rename on the laptop when the board shows no live lease and the coordinator says the laptop is free.
+1. Phase 3 LAST (laptop only, never NUC): case-only folder rename `E:\final_proj\mice` -> `MICE` once board shows no live lease and coordinator clears laptop.
 
 ## Blocked
-- Phase 1a WIP: `--changed` QC 7293 passed, 9 failed (qc/last_run.log): conversation scenarios, gacha empty log, usability_apps.js, first list language, board page shared wording (x2), system map, health snapshot. Likely old names inside firmware WebUI.h tests / systems headers. Fix before auto-merge label.
-- Phase 3 waits on: robot lab thread and app-split thread working on the laptop now.
+- Phase 3: coordinator clearance that laptop is free and authorization for outside-repo path/config edits.

@@ -26,10 +26,10 @@ ALIAS = re.compile(r"^if \(window\.MICE\w* && !window\.(\w+)\) window\.\1 = wind
 SKIP = ("firmware/", "handoff/", "reports/", "docs/changelog/", "docs/bridge_archive/",
         "docs/CHANGELOG.md", "docs/PLAN.html", "docs/plan_state.js", "qc/checks/check_mice_ids.py")
 ALIASES = {
-    "shared/web/mice.js": ("MiceThemeManager", "miceTheme", "miceLink", "miceAdv", "miceLogin", "miceGate"),
-    "shared/web/mice-ui.js": ("Mice",),
-    "shared/web/mice-password.js": ("micePassword",),
-    "shared/web/mice-lang.js": ("MiceLang",),
+    "shared/web/MICE.js": ("MiceThemeManager", "miceTheme", "miceLink", "miceAdv", "miceLogin", "miceGate"),
+    "shared/web/MICE-ui.js": ("Mice",),
+    "shared/web/MICE-password.js": ("micePassword",),
+    "shared/web/MICE-lang.js": ("MiceLang",),
     "shared/web/resources.js": ("MiceResources", "MiceResourceClient"),
 }
 

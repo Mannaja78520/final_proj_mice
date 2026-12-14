@@ -286,6 +286,7 @@ class QuotaReader:
             except OSError:
                 continue
         files.sort(reverse=True)
+        newest = None
         for mtime, path in files[:max_files]:
             try:
                 lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -306,8 +307,10 @@ class QuotaReader:
                 if not buckets:
                     continue
                 obs = _parse_iso(obj.get("timestamp")) or dt.datetime.fromtimestamp(mtime, tz=UTC)
-                return AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout")
-        return AgentQuota(agent_id, status="unknown", source="codex rollout")
+                if newest is None or obs > newest.observed_at:
+                    newest = AgentQuota(agent_id, status="ok", buckets=buckets, observed_at=obs, source="codex rollout")
+                break
+        return newest or AgentQuota(agent_id, status="unknown", source="codex rollout")
 
     def _codex_buckets(self, rl):
         buckets = []

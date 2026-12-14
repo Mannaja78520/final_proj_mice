@@ -1627,7 +1627,7 @@ def shared_css():
     """
     parts = []
     nl = chr(10).encode()
-    for name in ("themes.css", "mice.css"):
+    for name in ("themes.css", "MICE.css"):
         f = SHARED_WEB / name
         if f.is_file():
             parts.append(b"/* ---- " + name.encode() + b" ---- */" + nl)
@@ -2335,12 +2335,23 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         # shared script is a new file there and no code here. Only a bare
         # /<name>.js that EXISTS there: anything else falls through to Studio,
         # whose /app.js is served below.
+        if path in ("/mice.js", "/MICE.js"):
+            source = hub_api_resources.browser_bootstrap() + (SHARED_WEB / "MICE.js").read_bytes()
+            return self.send_bytes(source, "text/javascript; charset=utf-8")
+        _legacy_js = {
+            "/mice-ui.js": "MICE-ui.js",
+            "/mice-lang.js": "MICE-lang.js",
+            "/mice-password.js": "MICE-password.js",
+        }
+        if path in _legacy_js:
+            source = (SHARED_WEB / _legacy_js[path]).read_bytes()
+            if path == "/mice-ui.js" and ALONE[0]:
+                source = ALONE[0].way_back() + source
+            return self.send_bytes(source, "text/javascript; charset=utf-8")
         if (path.count("/") == 1 and path.endswith(".js")
                 and (SHARED_WEB / path[1:]).is_file()):
             source = (SHARED_WEB / path[1:]).read_bytes()
-            if path == "/mice.js":
-                source = hub_api_resources.browser_bootstrap() + source
-            if path == "/mice-ui.js" and ALONE[0]:
+            if path == "/MICE-ui.js" and ALONE[0]:
                 source = ALONE[0].way_back() + source
             return self.send_bytes(source, "text/javascript; charset=utf-8")
 
@@ -2398,7 +2409,7 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path == "/img-dark.css":       # dark-theme pictures (tools/make_dark_images.py); hub pages only, not the board flash
             f = SHARED_WEB / "img-dark.css"
             return self.send_bytes(f.read_bytes() if f.is_file() else b"", MIME[".css"])
-        if path == "/mice.css":
+        if path in ("/mice.css", "/MICE.css"):
             # One design system for every surface. This route must stay ABOVE
             # the studio fallback below, which would otherwise look for the
             # file in Studio's web folder and 404.
@@ -3434,7 +3445,7 @@ def main():
         print("  python main.py --kill")
         print("")
         print("Rebuild command:")
-        print("  python -m PyInstaller --clean MiceHub.spec")
+        print("  python -m PyInstaller --clean MICEHub.spec")
         print("  (Running instances will be terminated automatically during build)")
         return
     if "--stop" in sys.argv[1:]:

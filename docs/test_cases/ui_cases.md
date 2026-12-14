@@ -2,14 +2,14 @@
 
 Written 2026-11-22. Priorities: P1 = data loss, security, page dead, newcomer blocked; P2 = polish, edge, cosmetic.
 Surfaces (superset of the "14 pages"): Home, Tools, Modules, Firmware, Network, Settings, Problem reports (7 tabs of `/`, tab ids in `main_python/web/home/parts/tabs.js`), `/help`, `/rgb.html`, `/studio`, `/app/voice`, `/app/camera`, `/app/faces`, `/app/gacha`, `/app/tv`, `/app/all-jao`, `/app/photobooth` (served by `main.py` ~L2178 and ~L2291-2337; `all-jao`, `faces`, `photobooth` only list when `needs` partner is installed, `apps/*/app.json`).
-Conventions: PW = Playwright (`chromium`, `page.goto(BASE+path)`), BASE=http://localhost:8642. Login via `F.login(base)` style helper in `qc/lib` (POST `/api/login`). "Stub" = `page.route` fulfil. Language key `localStorage["mice.lang"]` (default th, `shared/web/mice-lang.js` L11); theme key `mice_theme` (`shared/web/mice.js` L19, ids indigo/midnight/carnival/daylight in `shared/web/themes.css`, daylight is the light one); hub tab key `hubTab`. Page reloads on language change (`mice-lang.js` L91). Existing QC overlap noted as (QC: check_x) so new work targets gaps.
+Conventions: PW = Playwright (`chromium`, `page.goto(BASE+path)`), BASE=http://localhost:8642. Login via `F.login(base)` style helper in `qc/lib` (POST `/api/login`). "Stub" = `page.route` fulfil. Language key `localStorage["mice.lang"]` (default th, `shared/web/MICE-lang.js` L11); theme key `mice_theme` (`shared/web/mice.js` L19, ids indigo/midnight/carnival/daylight in `shared/web/themes.css`, daylight is the light one); hub tab key `hubTab`. Page reloads on language change (`MICE-lang.js` L91). Existing QC overlap noted as (QC: check_x) so new work targets gaps.
 Plausibility column is folded into "how to automate" as a file cite.
 
 | ID | area | steps | expected | how to automate |
 |---|---|---|---|---|
 | UI-001 | All pages smoke P1 | For each URL in the surface list, goto, wait networkidle | HTTP 200, no `pageerror`, no console.error, title non-empty | PW loop; `page.on('pageerror')`; list from `apps/*/app.json` + `/api/apps` (main.py L2178) |
 | UI-002 | All pages P1 | Same loop, collect `requestfailed` and responses with status >=400 | none except allowed `/favicon.ico` (fixed, check_odd_input) | `page.on('response')` filter |
-| UI-003 | All pages P1 | Load each page with a 404 sub-resource blocked (`page.route('**/shared/web/mice-ui.js', abort)`) | page shows plain-words banner, not a blank page (`mice-ui.js` L59 banner) | route abort, assert visible text |
+| UI-003 | All pages P1 | Load each page with a 404 sub-resource blocked (`page.route('**/shared/web/MICE-ui.js', abort)`) | page shows plain-words banner, not a blank page (`MICE-ui.js` L59 banner) | route abort, assert visible text |
 | UI-004 | Routing P2 | goto `/app/nope`, `/app/voice/../../main.py`, `/app/voice/%2e%2e/%2e%2e/main.py` | 404 "no such app" / 403 "forbidden", never file bytes (main.py L2183-2192) | `request.get` assert status + body not containing `import` |
 | UI-005 | Routing P2 | goto `/studio` and `/studio/` and `/studio/app.js` | all 200; `/studio/../main.py` is refused (main.py L2337-2360) | `request.get` |
 | UI-006 | Tabs P1 | On `/` click each of the 7 `#tabs .tab` | only that tab's `[data-tab]` blocks visible, `.tab.on` moves, `hubTab` stored (`tabs.js` L12-22) | PW click loop, `locator('[data-tab]:visible')` |
@@ -50,8 +50,8 @@ Plausibility column is folded into "how to automate" as a file cite.
 | UI-041 | Theme P2 | Light theme, open every dialog/notice/toast | no white-on-white text | trigger notice; contrast check on `.notice` |
 | UI-042 | Theme P2 | `prefers-color-scheme: dark` emulation with no stored theme | default theme applies, no flash of wrong theme (grep shows no prefers-color-scheme use, so expected: ignored) document actual | `browser.newContext({colorScheme:'dark'})`, assert data-theme absent |
 | UI-043 | Theme P2 | Private mode / localStorage throws | pages still load, theme just not saved (`mice.js` L55 try/catch) | `addInitScript` override `Storage.prototype.setItem` to throw |
-| UI-044 | Lang P1 | For lang in th,en,zh,ja set `mice.lang`, reload each of 17 surfaces | `<html lang>` or picker value matches; no console error; picker option selected (`mice-lang.js` L80-90) | param loop; `select.lang-pick select` value |
-| UI-045 | Lang P1 | Switch language with the picker on Home | page reloads once, tab stays (hubTab survives, `mice-lang.js` L27 comment) | click selectOption, `waitForNavigation`, assert tab |
+| UI-044 | Lang P1 | For lang in th,en,zh,ja set `mice.lang`, reload each of 17 surfaces | `<html lang>` or picker value matches; no console error; picker option selected (`MICE-lang.js` L80-90) | param loop; `select.lang-pick select` value |
+| UI-045 | Lang P1 | Switch language with the picker on Home | page reloads once, tab stays (hubTab survives, `MICE-lang.js` L27 comment) | click selectOption, `waitForNavigation`, assert tab |
 | UI-046 | Lang P1 | th default for a fresh browser | first visit shows Thai (DEFAULT="th") | fresh context, text contains Thai range regex |
 | UI-047 | Lang P1 | Fetch `/lang/index.json`, then each `/lang/<code>.json` | 200, `name`, >50 strings; `/lang/..%2Fmain.json` refused (QC: check_language) | `request.get` loop |
 | UI-048 | Lang P2 | Count visible text nodes still English (not in the th/zh/ja maps) per page | list reported, threshold e.g. <15% on Home; regression snapshot | evaluate TreeWalker on text nodes, compare vs `lang/*.json` keys |
@@ -70,10 +70,10 @@ Plausibility column is folded into "how to automate" as a file cite.
 | UI-061 | Mobile P2 | Voice page at 390px: mic button, transcript area | usable, no overlap with header | screenshot + bounding box overlap |
 | UI-062 | Mobile P2 | Gacha page 390px with 6 machines | cards stack, tab row scrolls | stub `/api/gacha` |
 | UI-063 | Legacy P1 | Run `qc/checks/check_old_browser.py` list on all 11 PAGES + 8 SCRIPTS | no `?.`/`??` in inline or shared scripts | existing check; extend PAGES with new pages |
-| UI-064 | Legacy P1 | Chromium with `Element.prototype.replaceChildren`, `Promise.allSettled`, `Array.prototype.flat`, `Object.fromEntries`, `String.prototype.replaceAll`, `at()` deleted via `addInitScript`; load each page | page still boots (polyfills in `mice-ui.js`), no pageerror | extend BROWSER script in check_old_browser |
+| UI-064 | Legacy P1 | Chromium with `Element.prototype.replaceChildren`, `Promise.allSettled`, `Array.prototype.flat`, `Object.fromEntries`, `String.prototype.replaceAll`, `at()` deleted via `addInitScript`; load each page | page still boots (polyfills in `MICE-ui.js`), no pageerror | extend BROWSER script in check_old_browser |
 | UI-065 | Legacy P1 | Send UA `Chrome/75.0.3770.100 Android` to `/app/voice` | served `index.legacy.html` (`hub_legacy.pick`, main.py L2198) | `userAgent` context option; assert response contains legacy marker |
 | UI-066 | Legacy P1 | Chrome 75 UA to `/studio` | legacy `app.legacy.js` used, not `app.js`; Studio boots | route listener on script URLs |
-| UI-067 | Legacy P1 | Simulate startup syntax error by injecting bad script before app | plain-words banner shows (`mice-ui.js` L59) | `addInitScript` throw SyntaxError via `eval` / bad `<script>` |
+| UI-067 | Legacy P1 | Simulate startup syntax error by injecting bad script before app | plain-words banner shows (`MICE-ui.js` L59) | `addInitScript` throw SyntaxError via `eval` / bad `<script>` |
 | UI-068 | Legacy P2 | Remove `CSS.supports`, `IntersectionObserver`, `ResizeObserver`, `fetch` AbortController | Home and Help still load | init script deletes |
 | UI-069 | Legacy P2 | No CSS grid gap / `inset` / `aspect-ratio` support (cannot delete; grep CSS) | scan CSS for properties unsupported in 75 and list; manual check on real VM | grep `aspect-ratio|inset:|gap:` in flex; compare against caniuse data file |
 | UI-070 | Legacy P2 | No WebGL: launch with `--disable-gpu --disable-3d-apis` | Studio shows note instead of 3D, rest works (`scene.js` L4-15) | launch args; assert `noWebGL` note and Save button works |

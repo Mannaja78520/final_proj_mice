@@ -31,7 +31,7 @@ def run(t):
         return scope.decide(F.CODE, list(paths))
 
     t.eq(d("main_python/main.py")[0], "full", "the hub core runs the full suite")
-    t.eq(d("shared/web/mice.css")[0], "full", "the shared stylesheet runs the full suite")
+    t.eq(d("shared/web/MICE.css")[0], "full", "the shared stylesheet runs the full suite")
     t.eq(d("qc/lib/browser.py")[0], "full", "the QC library runs the full suite")
     got = d("apps/voice/app.js", "apps/faces/index.html")
     t.ok(got[0] == "full", "two systems at once run the full suite", got)

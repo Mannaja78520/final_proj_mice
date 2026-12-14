@@ -346,7 +346,7 @@ def _measure(t, base):
     # Touch targets are a media query away, and this browser never matches it.
     # So the rules are held to the stylesheet: every control kind a finger has
     # to hit must be sized for one somewhere in the coarse-pointer block.
-    css = (F.CODE / "shared" / "web" / "mice.css").read_text(encoding="utf-8")
+    css = (F.CODE / "shared" / "web" / "MICE.css").read_text(encoding="utf-8")
     coarse = ""
     for m in re.finditer(r"@media \(pointer:coarse\)\s*\{", css):
         depth, i = 1, m.end()

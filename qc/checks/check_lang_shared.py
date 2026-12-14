@@ -2,7 +2,7 @@
 
 Every program on a PC (the hub, each app run alone) reads one file in the peers folder through
 GET /api/lang; a picker's POST writes it; a page that loads adopts a pick newer than its own
-(shared/web/mice-lang.js). Alone apps keep their own picker, which writes the same file. This
+(shared/web/MICE-lang.js). Alone apps keep their own picker, which writes the same file. This
 check drives the real routes (a bad code is refused, the last pick wins, a guest may pick) and
 holds that the picker script sends the pick and reads the shared one. Break it by dropping the
 POST in the picker or the route's code check: it goes red.
@@ -28,6 +28,6 @@ def run(t):
     t.ok(not json.loads(b).get("ok"), "a bad language code is refused", b)
     s, b = F.get(base + "/api/lang")
     t.eq(json.loads(b).get("lang"), "ja", "a refused code does not change the choice")
-    js = (F.CODE / "shared" / "web" / "mice-lang.js").read_text(encoding="utf-8")
+    js = (F.CODE / "shared" / "web" / "MICE-lang.js").read_text(encoding="utf-8")
     t.ok('"/api/lang"' in js and '"POST"' in js, "the picker sends its pick to /api/lang")
     t.ok('get("/api/lang"' in js, "a loading page adopts a newer shared pick")

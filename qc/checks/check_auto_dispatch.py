@@ -44,6 +44,7 @@ def run(t):
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.reset_time import ResetClock
+    from limitwatch.worktrees import dispatch_lock
 
     cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
     t.ok(cfg.get("auto_dispatch") is True, "auto-dispatch is on in config/ai_agents.json", repr(cfg.get("auto_dispatch")))
@@ -52,6 +53,21 @@ def run(t):
         t.ok("--tier {tier}" in argv and "_dispatch.py" in argv, aid + " dispatches through its tool with --tier", argv)
     watcher = (F.CODE / "tools" / "limitwatch" / "watcher.py").read_text(encoding="utf-8")
     t.ok("self.dispatcher.auto_dispatch(now)" in watcher, "the watchdog tick runs auto-dispatch", "not wired")
+
+    from limitwatch.quota import AgentQuota, QuotaBucket
+    reg = AgentRegistry(cfg)
+    sample_now = dt.datetime(2026, 12, 2, 21, 40, tzinfo=BKK)
+    def sample(left, age=0):
+        return AgentQuota("codex", status="ok", buckets=[QuotaBucket("5h", left)],
+                          observed_at=sample_now - dt.timedelta(minutes=age))
+    max_cap = reg.max_parallel("codex")
+    for value, want in ((10, 1), (25, 2), (49, 2), (50, max_cap)):
+        t.eq(reg.quota_parallel("codex", sample(value), sample_now), min(max_cap, want),
+             "quota %s%% gives bounded capacity" % value)
+    t.eq(reg.quota_parallel("codex", sample(90, 31), sample_now), 1, "stale quota is conservative")
+    t.eq(reg.quota_parallel("codex", None, sample_now), 1, "unknown quota is conservative")
+    t.eq([reg.tier_weight(x) for x in ("simple", "normal", "hard", "unknown")], [1, 2, 3, 3],
+         "tier weights increase with difficulty; unknown tier is conservative")
 
     cfg = json.loads(json.dumps(cfg))
     cfg["agents"]["codex"]["max_parallel"] = 1
@@ -62,7 +78,8 @@ def run(t):
         root = Path(tmp)
         tasks = root / "handoff" / "tasks"
         tasks.mkdir(parents=True)
-        (tasks / "a-hard.md").write_text(_task(owner="codex:old", lease="2026-12-02 18:00 +0700", tier="hard"), encoding="utf-8")
+        (tasks / "a-expired.md").write_text(_task(owner="codex:old", lease="2026-12-02 18:00 +0700", tier="hard"), encoding="utf-8")
+        (tasks / "a-hard.md").write_text(_task(tier="hard"), encoding="utf-8")
         (tasks / "b-simple.md").write_text(_task(tier="simple"), encoding="utf-8")
         (tasks / "c-done.md").write_text(_task(owner="codex:1", status="done", last="dddd1111"), encoding="utf-8")
         (tasks / "d-live.md").write_text(_task(owner="gemini:2", lease="2026-12-02 23:00 +0700"), encoding="utf-8")
@@ -92,6 +109,8 @@ def run(t):
 
         later = reset + dt.timedelta(minutes=1)          # Codex's limit resets; nobody types anything
         got = disp.auto_dispatch(later)
+        t.ok("Owner: codex:old" in (tasks / "a-expired.md").read_text(encoding="utf-8"),
+             "expired owned task waits when worker termination is unverified", repr(got))
         t.ok(got == [("auto_dispatch", "a-hard", "codex", "hard")], "reset: Codex takes the next task by itself", repr(got))
         t.ok(launched and "codex_dispatch.py" in " ".join(launched[-1]) and launched[-1][launched[-1].index("--tier") + 1] == "hard",
              "the task's Tier: hard reaches codex_dispatch --tier", repr(launched[-1:]))
@@ -128,3 +147,82 @@ def run(t):
                               popen_fn=popen, git_fn=git, pid_alive_fn=lambda pid: False)
         (tasks / "g-new.md").write_text(_task(), encoding="utf-8")
         t.ok(off.auto_dispatch(later) == [], "auto_dispatch false: the switch turns it off", "")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "active.md").write_text(_task(owner="codex:outside", lease="2026-12-02 23:00 +0700", queue=""), encoding="utf-8")
+        (tasks / "queued.md").write_text(_task(tier="normal"), encoding="utf-8")
+        balanced = json.loads(json.dumps(cfg))
+        balanced["agents"]["codex"]["max_parallel"] = 2
+        reg = AgentRegistry(balanced)
+        state = {"limited": {}}
+        pinger = AgentPinger(reg, ResetClock({}), root, state)
+        disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
+                               pid_alive_fn=lambda pid: pid in alive)
+        t.eq(disp.auto_dispatch(now), [("auto_dispatch", "queued", "gemini", "normal")],
+             "new work goes to less occupied eligible AI, including an external live lease")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "active.md").write_text(_task(owner="codex:outside", lease="2026-12-02 23:00 +0700", queue=""), encoding="utf-8")
+        for name in ("queued-a", "queued-b"):
+            (tasks / (name + ".md")).write_text(_task(tier="normal"), encoding="utf-8")
+        class MixedQuota:
+            def read_all(self, at):
+                return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", left)], observed_at=at)
+                        for aid, left in (("codex", 10), ("gemini", 90), ("claude", 0))}
+        reg = AgentRegistry(cfg)
+        state = {"limited": {"claude": far.isoformat()}}
+        pinger = AgentPinger(reg, ResetClock({}), root, state)
+        disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
+                               quota_reader=MixedQuota(), pid_alive_fn=lambda pid: pid in alive)
+        got = disp.auto_dispatch(now)
+        t.eq([x[2] for x in got], ["gemini", "gemini"],
+             "low-quota busy Codex stays active while higher-quota Gemini takes queued work")
+        t.ok((tasks / "active.md").read_text(encoding="utf-8").find("codex:outside") >= 0,
+             "lower concurrency never stops the already active task")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        tasks = root / "handoff" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "running.md").write_text(_task(owner="codex:outside", lease="2026-12-02 23:00 +0700", tier="simple", queue=""), encoding="utf-8")
+        weighted_cfg = json.loads(json.dumps(cfg))
+        weighted_cfg["agents"]["codex"]["max_parallel"] = 3
+        reg = AgentRegistry(weighted_cfg)
+        pinger = AgentPinger(reg, ResetClock({}), root, {})
+        disp = LeaseDispatcher(reg, pinger, root, {}, popen_fn=popen, git_fn=git, pid_alive_fn=lambda pid: pid in alive)
+        disp._capacity_entries = disp.discover_tasks(now)
+        high = {"codex": sample(90)}
+        low = {"codex": sample(10)}
+        t.ok(disp.has_capacity("codex", now, high, tier="simple"), "high quota admits another easy task")
+        t.ok(not disp.has_capacity("codex", now, high, tier="hard"), "hard work consumes more of shared budget")
+        t.ok(not disp.has_capacity("codex", now, low, tier="simple"), "low quota waits for the active task")
+        t.ok(not disp.has_capacity("codex", now, high, tier="unknown"), "unknown tier uses conservative weight")
+
+        out = root / "_out" / "ai_watch"
+        with dispatch_lock(out) as acquired:
+            t.ok(acquired, "first dispatcher can reserve admission")
+            with dispatch_lock(out) as competing:
+                t.ok(not competing, "another dispatcher cannot reserve before publication")
+        with dispatch_lock(out) as acquired:
+            t.ok(acquired, "admission opens when the first dispatcher exits")
+
+        proc = popen([])
+        disp.completion.hand_in({"task": "running", "agent": "codex", "tier": "hard", "pid": proc.pid})
+        t.ok(not disp.has_capacity("codex", now, high, tier="simple"),
+             "unadopted manual launch is charged at its requested tier")
+        t.ok(disp.has_capacity("codex", now, high, exclude="running", tier="hard"),
+             "replacement excludes the same job and its lease once")
+        alive.remove(proc.pid)
+        t.ok(disp.has_capacity("codex", now, high, tier="simple"), "ended inbox process leaves only the live lease")
+        disp._quotas = high
+        t.ok(not disp.legacy_has_capacity("codex", now), "legacy handoff waits behind a live lease")
+        proc = popen([])
+        disp.state["jobs"] = [{"provider": "codex", "status": "running", "pid": proc.pid}]
+        t.ok(not disp.has_capacity("codex", now, high, exclude="running", tier="simple"),
+             "a running legacy handoff consumes capacity for board work")

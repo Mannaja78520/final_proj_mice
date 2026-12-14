@@ -60,8 +60,8 @@ def run(t):
         top = "\n".join((F.CODE / name).read_text(encoding="utf-8").splitlines()[:22])
         t.ok("Per-file handoff" in top and "## File status" in top,
              "%s requires per-file handoff at entry" % name, "the provider can miss the shared contract")
-    # lease fields (2026-12-02) are added by `handoff.py claim`: task files made before them stay valid
-    need = set(H.fields(template)) - {"Conversation", "Lease-until", "Status"}
+    # lease & waiting fields (2026-12-02 / 2026-12-12): task files made before them stay valid
+    need = set(H.fields(template)) - {"Conversation", "Lease-until", "Status", "Waiting-for"}
     t.ok({"Owner", "Updated", "Last commit"} <= need, "the template carries Owner, Updated, Last commit",
          "got %s" % sorted(need))
     t.ok("## Doing now" in H.TEMPLATE.read_text(encoding="utf-8"),

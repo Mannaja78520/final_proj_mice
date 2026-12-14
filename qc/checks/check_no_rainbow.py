@@ -1,7 +1,7 @@
 """The rainbow stays off, and the type colours keep their job.
 
 The owner's verdict, 2026-09-08: *remove the rainbow strip in the web all of it
-it not help*. Two rules were painting it in `shared/web/mice.css` - a
+it not help*. Two rules were painting it in `shared/web/MICE.css` - a
 four-colour gradient across the top edge of every page (`body` `border-image`)
 and a gradient underline under every `h1` (`h1::after`). Both are gone.
 
@@ -33,7 +33,7 @@ TITLE = "no decorative rainbow, and the type colours still mean something"
 ALLOWED = {"nong/main_python_set_nong/web/style.css": ["#sideDrag"]}
 
 WEB_FILES = [
-    "shared/web/mice.css",
+    "shared/web/MICE.css",
     "shared/web/themes.css",
     "main_python/web/hub.html",
     "main_python/web/rgb.html",
@@ -77,7 +77,7 @@ def run(t):
         encoding="utf-8", errors="replace")
     for name in ("--ty-nong", "--ty-lift", "--ty-cam"):
         t.contains(themes, name, "%s is still defined" % name)
-    css = (F.CODE / "shared" / "web" / "mice.css").read_text(
+    css = (F.CODE / "shared" / "web" / "MICE.css").read_text(
         encoding="utf-8", errors="replace")
     t.ok(re.search(r"\.mod\.[a-z]+\s*\{[^}]*--ty-|\.mod\b[^{]*\{[^}]*--ty-", css, re.S)
          or "--ty-" in css,
