@@ -138,7 +138,7 @@ def main():
             p.click("#tabBtnVideo")
             import subprocess
             mp4 = tmp / "t.mp4"
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10:duration=2", "-pix_fmt", "yuv420p", str(mp4)], check=False)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10:duration=2", "-pix_fmt", "yuv420p", str(mp4)], check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             vids = [mp4] if mp4.exists() else []
             rec("UI-110a", bool(vids), "an mp4 fixture exists", [v.name for v in vids[:2]])
             if vids:

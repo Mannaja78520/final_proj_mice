@@ -32,7 +32,7 @@ def _gen(box, d):
          "from pathlib import Path;g.CAM_BOARDS_JSON=Path(%r);"
          "g.gen_cam_boards(Path(%r), ('cam',))"
          % (str(F.FIRMWARE / "tools"), str(tmp), str(box))],
-        capture_output=True, text=True, timeout=90)
+        capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
