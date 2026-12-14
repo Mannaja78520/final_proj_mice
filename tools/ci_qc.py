@@ -21,7 +21,7 @@ START_SECS, RUN_SECS, EVERY = 300, 2400, 20
 
 
 def sh(*cmd):
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode, r.stdout
 
 
@@ -96,14 +96,14 @@ def main(argv):
     got = None
     if "--local" not in argv:
         # the speech checks that need a Windows voice run here meanwhile (pcOnly in qc/data/qc_speed.json)
-        here = subprocess.Popen([sys.executable, str(Path("qc") / "run_qc.py"), "--quiet", "--pc-only"])
+        here = subprocess.Popen([sys.executable, str(Path("qc") / "run_qc.py"), "--quiet", "--pc-only"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         got = RemoteQc(say=lambda m: print(m, flush=True)).verdict()
         if here.wait() and got:
             print("The checks that ran on this PC are red.", flush=True)
             got = False
     if got is None:
         print("Running the full QC on this PC.", flush=True)
-        return subprocess.run([sys.executable, str(Path("qc") / "run_qc.py"), "--quiet"]).returncode
+        return subprocess.run([sys.executable, str(Path("qc") / "run_qc.py"), "--quiet"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
     print("Full QC on GitHub: %s" % ("PASS" if got else "FAIL"), flush=True)
     return 0 if got else 1
 

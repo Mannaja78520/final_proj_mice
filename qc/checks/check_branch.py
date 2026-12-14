@@ -46,7 +46,7 @@ if __name__ == '__main__':
 
 def _git(repo, *args):
     return subprocess.run(["git", "-c", "core.autocrlf=false", "-C", str(repo)] + list(args), capture_output=True,
-                          text=True, check=True).stdout.strip()
+                          text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
 
 
 def run(t):
@@ -59,7 +59,7 @@ def run(t):
     B.load_promote = lambda main=None: (setattr(P, "MAIN", main), P)[1]
 
     repo = Path(tempfile.mkdtemp(prefix="qc_branch_"))
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for k, v in (("user.name", "qc"), ("user.email", "qc@x"), ("core.autocrlf", "true")):
         _git(repo, "config", k, v)
     files = {"app.js": b"one\ntwo\n", "other.js": b"x\n", "docs/PLAN.html": b"plan v1\n",

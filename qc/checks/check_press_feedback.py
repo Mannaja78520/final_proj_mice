@@ -83,7 +83,7 @@ def tv_refresh(t, tv):
     code = m.group(1).replace("const app = new TVRemoteApp();", "globalThis.app = new TVRemoteApp();")
     code = code.replace('document.addEventListener("DOMContentLoaded", () => app.init());', "")
     run = subprocess.run([node, "-e", TV_DRIVER % (json.dumps([[n, r] for n, r, _ in TV_CASES]), code)],
-                         capture_output=True, text=True, timeout=30)
+                         capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         got = json.loads(run.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):

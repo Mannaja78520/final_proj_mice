@@ -58,7 +58,7 @@ class Film:
 
     def __init__(self, path, w, h, fps, length, music=None, music_at=0.0, music_start=0.0):
         self.proc = subprocess.Popen(self.command(path, w, h, fps, length, music, music_at, music_start),
-                                     stdin=subprocess.PIPE)
+                                     stdin=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     @staticmethod
     def command(path, w, h, fps, length, music=None, music_at=0.0, music_start=0.0):

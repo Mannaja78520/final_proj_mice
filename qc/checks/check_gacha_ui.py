@@ -95,7 +95,7 @@ def run(t):
         base, main = F.start_hub()
         generated = Path(folder) / "generated"
         built = subprocess.run([sys.executable, str(F.FIRMWARE / "tools/gen_tables.py"), "--types", "gacha", "--out", str(generated)],
-                               capture_output=True, text=True, timeout=60)
+                               capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not t.ok(built.returncode == 0, "actual gacha-only module page generates", built.stderr[-500:]):
             return
         header = (generated / "web/ModuleUI.h").read_text(encoding="utf-8")

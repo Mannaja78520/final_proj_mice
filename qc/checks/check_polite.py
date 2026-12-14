@@ -133,7 +133,7 @@ def _governor_checks(t):
          "ok = jobguard.install(job_memory_gb=4.0); pids = jobguard.job_pids(); "
          "m = jobguard.job_current_memory_gb(); "
          "print(ok, os.getpid() in pids, round(m, 5) if m is not None else None)" % str(F.CODE / "qc" / "lib")],
-        capture_output=True, text=True, timeout=15)
+        capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(probe.returncode == 0 and probe.stdout.strip().startswith("True True ")
          and float(probe.stdout.strip().split()[2]) > 0,
          "jobguard.job_pids() and job_current_memory_gb() read live job processes and commit memory",
@@ -172,7 +172,7 @@ def _governor_checks(t):
     t.ok(got and got[0][1] == "done",
          "a check is not timed out for the seconds the run spent frozen", repr(got))
 
-    sleeper = subprocess.Popen([sys.executable, "-c", SLEEPER_SRC])
+    sleeper = subprocess.Popen([sys.executable, "-c", SLEEPER_SRC], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         time.sleep(0.5)
         t.ok(polite.freeze([sleeper.pid]) == 1, "freeze reaches the process (nothing is killed)")
@@ -235,7 +235,7 @@ def run(t):
     runner = box / "runner.py"
     runner.write_text("LIB = %r\nKID_PY = %r\n" % (str(F.QC / "lib"), str(wk)) + PS_RUNNER,
                       encoding="utf-8")
-    pr = subprocess.run([sys.executable, str(runner)], capture_output=True, text=True, timeout=90)
+    pr = subprocess.run([sys.executable, str(runner)], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     got = out.read_text(encoding="utf-8").strip() if out.exists() else ""
     t.ok(got == str(BELOW), "a process launched through PowerShell inside the polite job is BelowNormal",
          repr((got, pr.stderr[-300:])))
@@ -243,7 +243,7 @@ def run(t):
     # the job carries a CPU cap and a memory limit, and the cap can be changed while it runs
     job_py = box / "job.py"
     job_py.write_text(("LIB = %r" % str(F.QC / "lib")) + chr(10) + JOB_SRC, encoding="utf-8")
-    jr = subprocess.run([sys.executable, str(job_py)], capture_output=True, text=True, timeout=60)
+    jr = subprocess.run([sys.executable, str(job_py)], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(jr.stdout.split() == ["True", "True", "True", "True"],
          "the job object takes a CPU cap and a memory limit, the cap can be changed live, "
          "and it lists its processes", repr((jr.stdout, jr.stderr[-200:])))

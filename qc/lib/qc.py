@@ -123,7 +123,7 @@ def generated(rel=""):
     if not _generated_done[0]:
         import subprocess
         r = subprocess.run([sys.executable, str(FIRMWARE / "tools" / "gen_tables.py")],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode != 0:
             raise Failure("gen_tables.py failed: %s"
                           % ((r.stderr or r.stdout or "").strip()[-300:]))

@@ -42,7 +42,7 @@ def run(t):
         if agent:
             env["MICE_AGENT"] = agent
         r = subprocess.run([sys.executable, str(tool)] + list(args),
-                           capture_output=True, text=True, timeout=60, env=env)
+                           capture_output=True, text=True, timeout=60, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode, r.stdout + r.stderr
 
     def text():

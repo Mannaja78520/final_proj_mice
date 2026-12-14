@@ -477,6 +477,13 @@ def split_cmd(argv, run_fn=None):
     path = task_path(a.name)
     if not path.is_file():
         sys.exit("task not found: %s" % _shown(path))
+    task_text = path.read_text(encoding="utf-8")
+    parent_branch = fields(task_text).get("Branch", "").strip()
+    if not parent_branch or parent_branch == "-":
+        p = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT,
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        b = p.stdout.strip() if p.returncode == 0 else ""
+        parent_branch = b if b and b not in ("HEAD", "main", "master") else ""
     registry = AgentRegistry.load(live.agents_config_path(ROOT))
     planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
     try:
@@ -491,7 +498,7 @@ def split_cmd(argv, run_fn=None):
                                         " after %s" % ", ".join(p["after"]) if p.get("after") else "", p["goal"]))
         if a.dry_run:
             return
-        made = planner.create(a.name, parts)
+        made = planner.create(a.name, parts, base=parent_branch or None)
     except ValueError as e:
         sys.exit("not split: %s" % e)
     L = _lease()

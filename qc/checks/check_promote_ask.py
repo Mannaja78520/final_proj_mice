@@ -108,15 +108,15 @@ def run(t):
     import subprocess
     repo = Path(tempfile.mkdtemp(prefix="qc_promote_git_"))
     g = ["git", "-C", str(repo), "-c", "user.name=qc", "-c", "user.email=qc@x"]
-    subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    subprocess.run(["git", "-C", str(repo), "config", "user.name", "qc"], check=True)
-    subprocess.run(["git", "-C", str(repo), "config", "user.email", "qc@x"], check=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "qc"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "qc@x"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     # Both tracked, both then changed - main's real state: other sessions'
     # uncommitted edits sit beside the files a promote just copied.
     for name in ("landed.txt", "someone_else.txt"):
         (repo / name).write_text("baseline", encoding="utf-8")
-    subprocess.run(g + ["add", "."], check=True, capture_output=True)
-    subprocess.run(g + ["commit", "-q", "-m", "base"], check=True, capture_output=True)
+    subprocess.run(g + ["add", "."], check=True, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(g + ["commit", "-q", "-m", "base"], check=True, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     (repo / "landed.txt").write_text("promoted", encoding="utf-8")
     (repo / "someone_else.txt").write_text("another session's work", encoding="utf-8")
     (repo / ".gitignore").write_text("patches/\n", encoding="utf-8")
@@ -127,15 +127,15 @@ def run(t):
     sha = P.commit_copied([Path("landed.txt"), Path("patches/0001.txt")])
     t.ok(bool(sha), "a promote leaves a commit to roll back to", sha)
     shown = subprocess.run(g + ["show", "--name-only", "--format=", "HEAD"],
-                           capture_output=True, text=True).stdout.split()
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
     t.ok(shown == ["landed.txt"],
          "and it holds only the files it copied, never another session's work", shown)
     # a file deleted in main (a rename) is committed as a deletion, not an error
     # removed the way a rename removes it: already out of the index
-    subprocess.run(g + ["rm", "-q", "landed.txt"], check=True, capture_output=True)
+    subprocess.run(g + ["rm", "-q", "landed.txt"], check=True, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sha2 = P.commit_copied([Path("landed.txt")])
     gone = subprocess.run(g + ["show", "--name-status", "--format=", "HEAD"],
-                          capture_output=True, text=True).stdout.split()
+                          capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
     t.ok(bool(sha2) and gone[:2] == ["D", "landed.txt"],
          "a deleted file lands as a deletion in the commit", (sha2, gone))
     P.MAIN = main

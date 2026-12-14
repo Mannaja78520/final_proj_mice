@@ -43,7 +43,7 @@ extern "C" int mayjoin(const char* a, const char* b) { return wifilink::mayJoin(
 extern "C" int mayrule(int nameRule, const char* a, const char* b, int cc, int rc) { return wifilink::mayJoinRule(nameRule != 0, a, b, cc, rc) ? 1 : 0; }
 ''')
     subprocess.check_call(["g++", "-shared", "-fPIC", "-O1", "-I", str(d), str(d / "shim.cpp"),
-                           "-o", str(d / "shim.so")])
+                           "-o", str(d / "shim.so")], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lib = ctypes.CDLL(str(d / "shim.so"))
     lib.mayjoin.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
     lib.mayrule.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]

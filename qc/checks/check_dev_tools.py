@@ -68,7 +68,7 @@ def run(t):
                         "--spec", "-"],
                        input=spec, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=300,
-                       cwd=str(F.CODE))
+                       cwd=str(F.CODE), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = (r.stdout or "") + (r.stderr or "")
     t.eq(target.read_bytes(), before,
          "the file is byte-identical after a real sabotage run")
@@ -166,7 +166,7 @@ def run(t):
                         "running", thai],
                        capture_output=True, text=True, encoding="utf-8",
                        errors="replace",
-                       env=dict(os.environ, MICE_PLAN=str(work)))
+                       env=dict(os.environ, MICE_PLAN=str(work)), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.eq(r.returncode, 0, "the plan tool survives a Thai word")
     t.contains(work.read_text(encoding="utf-8"), thai,
                "and the Thai reaches the plan intact")
@@ -182,7 +182,7 @@ def run(t):
     said = subprocess.run([sys.executable, str(F.CODE / "tools" / "plan.py"), "show"],
                           capture_output=True, text=True, encoding="utf-8",
                           errors="replace",
-                          env=dict(os.environ, MICE_PLAN=str(work)))
+                          env=dict(os.environ, MICE_PLAN=str(work)), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     # The FIRST line only: it is the tool's own words. The lines under it echo
     # whatever the user typed, which is Thai a moment ago and must stay Thai -
     # asserting ASCII on those would demand the opposite of the fix above.
@@ -231,7 +231,7 @@ def run(t):
                                + list(args),
                                capture_output=True, text=True, encoding="utf-8",
                                errors="replace", env=env, timeout=300,
-                               cwd=str(box))
+                               cwd=str(box), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             out = (r.stdout or "") + (r.stderr or "")
             last = [l for l in out.splitlines() if l.strip()][-1:]
             return r.returncode, out, (last[0] if last else "")
@@ -313,7 +313,7 @@ def run(t):
         def invoke(tree, script, *args):
             return subprocess.run([sys.executable, str(tree / script), *args],
                                   cwd=str(tree), capture_output=True, text=True,
-                                  encoding="utf-8", errors="replace", timeout=120)
+                                  encoding="utf-8", errors="replace", timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
         r = invoke(box, "tools/handover.py", "save", "main first")
         t.ok(r.returncode == 0, "main checkpoint succeeds in a bare tree", r.stderr[-300:])

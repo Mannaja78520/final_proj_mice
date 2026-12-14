@@ -371,9 +371,17 @@ class CompletionTracker:
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
 
+    def _record_round_usage(self, job, rc, now):
+        from .jobs import parse_token_usage, record_run_usage
+        usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"))
+        rec_path = Path(self.d.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"
+        record_run_usage(rec_path, dict(job, rc=rc), usage, now=now)
+        job["last_usage"] = usage
+
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
         d._procs.pop(name, None)
+        self._record_round_usage(job, rc, now)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if not path.is_file():                              # removed = finished (handoff.py done)
