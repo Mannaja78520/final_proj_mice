@@ -144,6 +144,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Prasan recovers interrupted plans without a second agent — `coordination`
+  - *Problem:* After Prasan closed mid-plan, an AI turn could keep running while continuing the plan started a second agent on the same work.
+  - *Method:* Prasan PR 14 keeps each turn's process id and start time in the plan; block continue while it runs, Stop ends only it, and the coordinator is told which tasks were cut off.
+  - *Numbers:* Prasan tests 70/71 on a Linux clone (1 Windows-only, same on main), 2/2 sabotages caught; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-13 13:56 claude - Prasan recovers interrupted plans without a second agent
 - Hub: 18 more messages and the Guest theme names follow your language — `hub`
   - *Problem:* 13 Hub messages (pick a cable, could not check modules, tick the modules first, looking for other PCs, pin titles...), 5 short status words, the Pair button and the Guest theme options (Night, Christmas, Light) had no th/zh/ja or en entry.
   - *Method:* added them to shared/web/lang (where the Hub's texts live); no page change, so open PR #326 (Hub UI tidy) is not touched.
