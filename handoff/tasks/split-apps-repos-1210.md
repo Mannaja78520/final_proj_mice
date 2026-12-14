@@ -1,19 +1,24 @@
 # Split apps into own repos
 
-Owner: claude:split-1210
-Conversation: claude project thread "Split Nong Studio and apps into own repos"
-Lease-until:
+Owner: claude:split-sync-1214
+Conversation: claude project thread cmsg_01RsbDF9jYG35hdfAtqcvJDh3asCSHnB2dQmNWcn2Q1PYN
+Lease-until: 2026-12-14 06:02 +0000
 Status: doing
-Updated: 2026-12-10 09:05 +0000
-Branch: claude/project-thread-vms1kp
+Updated: 2026-12-14 05:17 +0000
+Branch: claude/split-sync-safe-1214
 Last commit: 3dcd6e4
 Plan: split-1210
 
 ## Goal
 User 2026-12-10: Nong Studio and every other app (voice, gacha, hub, ...) standalone, separate from the main hub page; separate repos OK. Every repo gets everything: AI rules, per-app code map (PR 384, tools/systems.py), lang, help, lock file, tests/QC. Each app works alone AND through the hub (cameras opened once, shared). Keep the main repo working; hub installs/updates all apps (installer clones the new repos). New repos public unless secrets. Merge to main when QC green. Do NOT deploy to the NUC. Laptop test only. Do not touch Photobooth code. Build on PR 384 after it merges (still open 2026-12-10).
 
+## Requirements and decisions
+- 2026-12-10 user (thread "Split Nong Studio and apps into own repos"): goal above. Laptop test only, never the NUC, never Photobooth code.
+- 2026-12-10 user (PR #1 in each of the 5 first split repos, requested by man): every split repo carries the FULL shared MICE rule set (CLAUDE.md/AGENTS.md/GEMINI.md = app rules on top + shared rules below, plus AI_RULES.md).
+- 2026-12-14 user (Claude project chat, coordinator relay): send this task to the cloud; the final laptop test step is the user's. Draft PR, no auto-merge, ask before ready.
+
 ## Doing now
-Design written (below), advisor (Opus) consulted. Next: wait for PR 384, then step 1.
+2026-12-14 claude:split-sync-1214: make `publish_split.py --update` safe (it wiped repo-own work on 2026-12-11) and make the build carry the full shared rule set, so a sync keeps what the user asked for.
 
 ## File status
 Baseline: a2f2c81
@@ -23,6 +28,9 @@ Baseline: a2f2c81
 | `handoff/tasks/split-apps-repos-1210.md` | design + plan | written | not run | this checkpoint |
 
 ## Facts found
+- 2026-12-14: 7 repos exist: mice-app-ai-status/-tv/-camera/-lab-test/-gacha (public), mice-app-faces/-voice (private). Every one is behind main: apps/<id> changed 1-3 times on main since its last sync (REST commits?path=apps/<id>).
+- 2026-12-14 DATA LOSS: in the 5 public repos, PR #1 (full shared rule set + AI_RULES.md, merged 2026-12-10 15:51Z) and the auto-merge workflow were wiped by the 2026-12-11 `publish_split.py --update` commit ("Update from final_proj_mice template", e.g. ai-status 0b40b0a: AGENTS.md -258, AI_RULES.md deleted, auto-merge.yml deleted). Cause: update() deletes every file of the repo and copies a fresh build; anything the repo owns that the build does not make is lost. faces/voice (split 2026-12-11) still have their own PR #1/#2 work.
+- update() also pushes straight to the split repo's `main`, against rule 11 of the repo's own rules.
 - Hub already loads external apps: `main_python/extensions.py` (`mice-app.json`, update = `git pull --ff-only`), `main_python/alone.py` (`--alone <id>`, `alonePort`, `caps`), `peers.py` (find neighbours by caps). So the split reuses these; no new loader.
 - `apps/studio` is only app.json + help + lang. Nong Studio's UI is inside `main_python/web` hub.html (built from parts/) + `hub_api_studio.py`; it is the hub's UI, not an app folder.
 - `apps/voice` and `apps/faces` use `sys.path.insert` into `main_python/` and `tools/` (voice/service.py:98-106, faces/look.py:31, rules.py:35, ov_session.py:39, service.py:112,184). Must be removed before they can leave.
