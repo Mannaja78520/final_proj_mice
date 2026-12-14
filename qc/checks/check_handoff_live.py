@@ -61,6 +61,7 @@ def run(t):
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
     _cloud_tracking(t, HL)
+    _cloud_candidates(t, HL, L, now)
     _untrusted_truth(t, HL, now)
     _branch_lease_and_send(t, handoff, L, HL, now)
 
@@ -87,6 +88,42 @@ def _cloud_tracking(t, HL):
     with patch.object(HL, "run", return_value=(0, '{"errors":[{}],"data":{}}', "")):
         result, error = HL.cloud_github(Path('.'), items[:1])
         t.ok(bool(error) and not result, "partial GraphQL errors fail closed", str(result))
+
+
+def _cloud_candidates(t, HL, L, now):
+    def mk(name, status="doing", branch="-", owner="", lease="", waiting="", extra="", nxt="1. Add unit test"):
+        txt = (
+            f"# Title {name}\n\n"
+            f"Owner: {owner}\nLease-until: {lease}\nStatus: {status}\n"
+            f"Waiting-for: {waiting}\nUpdated: {L.stamp(now)}\nBranch: {branch}\n\n"
+            f"## Goal\n{extra or 'Pure Python helper refactor'}\n\n"
+            f"## Next\n{nxt}\n"
+        )
+        return [{"source": "main", "branch": "main", "sha": "abc", "text": txt, "when": now}]
+
+    base = {
+        "now": now, "repos": ["o/r"], "fetch_error": "", "github_error": "", "cloud_error": "",
+        "github": {"o/r": {"open": {"nodes": [{"number": 9, "headRefName": "br/open", "headRefOid": "111", "title": "t", "updatedAt": "2026-12-14T00:00:00Z", "labels": {"nodes": []}, "commits": {"nodes": []}}]}, "merged": {"nodes": []}}},
+        "unpushed": [], "refs": {}, "ais": [],
+        "copies": {
+            "pure-soft": mk("pure-soft", branch="br/soft"),
+            "active-lease": mk("active-lease", owner="claude", lease=L.stamp(now + datetime.timedelta(minutes=30))),
+            "has-open-pr": mk("has-open-pr", branch="br/open"),
+            "touches-rules": mk("touches-rules", extra="Edit docs/ai_rules/start_here.md"),
+            "needs-lab": mk("needs-lab", extra="Verify on real robot COM21 bench"),
+            "is-blocked": mk("is-blocked", status="blocked"),
+            "no-next": mk("no-next", nxt="-"),
+        },
+    }
+    res = HL.cloud_candidates(base)
+    t.eq([c["task"] for c in res["eligible"]], ["pure-soft"], "only safe unassigned pure-software task is eligible")
+    t.ok("Add unit test" in res["eligible"][0]["brief"], "eligible candidate exposes actionable brief", str(res["eligible"]))
+    blocked_names = {b.split(" | ", 1)[0] for b in res["blocked"]}
+    for must_block in ("active-lease", "has-open-pr", "touches-rules", "needs-lab", "is-blocked"):
+        t.ok(must_block in blocked_names, f"{must_block} is excluded from Cloud candidates", str(res["blocked"]))
+    t.ok(any(u.startswith("no-next |") for u in res["unknown"]), "task without concrete Next is marked unknown", str(res["unknown"]))
+    off = HL.cloud_candidates(dict(base, github_error="offline"))
+    t.ok(not off["eligible"] and bool(off["unknown"]), "offline/stale board fails closed with zero eligible candidates", str(off))
 
 
 def _untrusted_truth(t, HL, now):

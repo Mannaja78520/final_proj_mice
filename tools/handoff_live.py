@@ -200,6 +200,80 @@ def cloud_rows(items, prs, error):
     return rows
 
 
+_DEFAULT_CLOUD_SELECTION = {
+    "max_candidates": 5,
+    "exclude_paths": ["docs/ai_rules/", "AI_RULES.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "tools/ai_brief.txt", "firmware/"],
+    "exclude_keywords": ["lab", "hardware", "robot", "hotspot", "bench", "com21", "solidwork", "urdf", "virtualbox", "pyinstaller", "micehub.exe", "windows-only", "servo", "esp32", "ota"],
+}
+
+
+def cloud_candidates(data, cfg=None):
+    """Conservatively select Cloud-suitable tasks with explicit eligible/blocked/unknown lists.
+
+    Never selects tasks when git/GitHub freshness is unavailable, when a task is already leased,
+    queued, merged, has an open PR, touches protected rule/firmware paths, or needs local PC/lab hardware.
+    """
+    sel = dict(_DEFAULT_CLOUD_SELECTION)
+    if isinstance(cfg, dict):
+        sel.update({k: v for k, v in cfg.items() if v is not None})
+    if data.get("fetch_error") or data.get("github_error") or data.get("cloud_error"):
+        reasons = [r for r in (data.get("fetch_error"), data.get("github_error"), data.get("cloud_error")) if r]
+        return {"eligible": [], "blocked": [], "unknown": ["freshness unavailable (%s)" % "; ".join(reasons)]}
+
+    now = data.get("now")
+    d = digest(data)
+    active_names = {r.split(" (", 1)[0].strip() for r in (d.get("running") or [])}
+    for row in d.get("queued") or []:
+        active_names.add(row.split(" | ", 1)[0].strip())
+    for row in d.get("merged") or []:
+        active_names.add(row.split(" | ", 1)[0].strip())
+    open_branches = set()
+    for repo_data in (data.get("github") or {}).values():
+        if not isinstance(repo_data, dict):
+            continue
+        for pr in ((repo_data.get("open") or {}).get("nodes") or []):
+            if pr.get("headRefName"):
+                open_branches.add(pr["headRefName"])
+
+    ex_paths = [p.lower() for p in sel.get("exclude_paths") or []]
+    ex_words = [w.lower() for w in sel.get("exclude_keywords") or []]
+    max_n = max(1, int(sel.get("max_candidates", 5)))
+    eligible, blocked, unknown = [], [], []
+
+    for name, copies in sorted((data.get("copies") or {}).items()):
+        if not copies:
+            continue
+        copy = newest(copies)
+        task = L.Task(name, copy["text"])
+        status = (task.f.get("Status") or "").strip().lower()
+        waiting = (task.f.get("Waiting-for") or "").strip()
+        branch = (task.f.get("Branch") or "").strip()
+        if status == "done" or name in active_names or (branch and branch in open_branches) or (copy.get("branch") and copy["branch"] in open_branches):
+            blocked.append("%s | already active, queued, merged, or has open PR" % name)
+            continue
+        if status == "blocked" or waiting:
+            blocked.append("%s | blocked or waiting-for (%s)" % (name, waiting or status))
+            continue
+        body_low = (name + "\n" + task.text).lower()
+        hit_path = next((p for p in ex_paths if p in body_low), None)
+        if hit_path:
+            blocked.append("%s | touches protected or firmware path (%s)" % (name, hit_path))
+            continue
+        hit_kw = next((w for w in ex_words if re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", body_low)), None)
+        if hit_kw:
+            blocked.append("%s | requires local PC or hardware (%s)" % (name, hit_kw))
+            continue
+        nxt = (L.next_step(task.text) or "").strip()
+        if not nxt or nxt.startswith("<") or nxt.lower() in ("nothing", "none", "-", "(no next)"):
+            unknown.append("%s | missing concrete Next step" % name)
+            continue
+        title = (task.text.splitlines()[0].lstrip("# ").strip() if task.text.splitlines() else name)
+        brief_txt = "Task %s (%s): %s%s" % (name, title, nxt[:120], (" [branch %s]" % branch) if branch and branch != "-" else "")
+        eligible.append({"task": name, "branch": branch, "title": title, "next": nxt[:120], "brief": brief_txt})
+
+    return {"eligible": eligible[:max_n], "blocked": blocked, "unknown": unknown}
+
+
 def origin_slug(root):
     """GitHub 'owner/name' for origin remote, or None for non-GitHub remotes (e.g. local bare test repos)."""
     rc, out, _ = run(["git", "remote", "get-url", "origin"], root)
@@ -545,6 +619,7 @@ def collect(root, now, brief=False):
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
     config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
     data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
+    data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
     with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
         hub = pool.submit(github, root, repos)
         ais = pool.submit(ai_statuses, root, now)
@@ -739,6 +814,12 @@ def render(data, show_all=False):
     if tracked:
         out.append("\n== CLOUD PR TRACKING (%d)" % len(tracked))
         out += tracked
+    cands = cloud_candidates(data, data.get("cloud_selection"))
+    if cands["eligible"] or cands["unknown"]:
+        out.append("\n== CLOUD CANDIDATES (eligible %d | blocked %d | unknown %d)" % (
+            len(cands["eligible"]), len(cands["blocked"]), len(cands["unknown"])))
+        out += [c["brief"] for c in cands["eligible"]]
+        out += ["UNKNOWN: " + u for u in cands["unknown"][:3]]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):
