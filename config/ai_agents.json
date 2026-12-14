@@ -74,7 +74,7 @@
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
   "fresh_resume": "Challenge unclear or risky asks first. Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
-  "unattended": "Challenge unclear or risky asks first. Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
+  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
   "split": "Read {task_file} and the code it names. Do not edit anything. Split the work into 1 to {max_parts} small parts, each finishable in one short session, parts that touch different files where possible. Each part becomes its own pull request, so it carries its own test, change-log entry and help text; never a part that is only tests, docs or change log. Answer with only a JSON list, one object per line, keys: slug (short-lowercase), goal, files (list), done (how to check), tier (simple, normal or hard), after (slugs of earlier parts it needs, usually empty)."
  },
  "agents": {
