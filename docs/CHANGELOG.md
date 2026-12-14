@@ -31,6 +31,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Close the finished video-lan-remove-flake-1214 task — `qc`
+  - *By:* 2026-12-14 07:08 claude - Close the finished video-lan-remove-flake-1214 task
 - A review task goes to an AI from another company than the one that wrote the work — `tools`
   - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
   - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
@@ -59,7 +61,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
-- Video page: a removed network device stays removed — `studio`
+- Video page: a removed network device stays removed (#502) — `studio`
   - *Problem:* opening the allowed-device list and pressing Remove at once could bring the device back, because an older list answer arrived last (Full QC failed at random).
   - *Method:* only the newest list answer is drawn; the QC check also waits and checks the device stays gone.
   - *By:* 2026-12-14 05:37 claude - Video page: a removed network device stays removed
