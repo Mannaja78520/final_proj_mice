@@ -24,13 +24,14 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (250)
+## Checks that test it (253)
 
 - `check_accounts`
 - `check_accounts_firmware`
 - `check_adapter_fast_fail`
 - `check_advanced`
 - `check_ai_completion`
+- `check_ai_dispatch`
 - `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_jobs`
@@ -279,4 +280,4 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_windows_paths`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches check_crash_gate`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches`
