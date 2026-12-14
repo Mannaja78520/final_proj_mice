@@ -1,16 +1,16 @@
 # TV UI: 4-language parity, Help, and reduced-motion design pass
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: simple
 Queue: auto
 Conversation: user handoff 2026-12-14 (TV #491 Refresh + accessibility)
-Lease-until: 2026-12-14 06:02 +0000
-Status: doing
-Waiting-for:
-Updated: 2026-12-14 05:02 +0000
+Lease-until:
+Status: blocked
+Waiting-for: person
+Updated: 2026-12-14 05:03 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: ce8a45cb
+Last commit: 7836370a
 Plan: -
 
 ## Goal
@@ -27,7 +27,7 @@ Plan: -
 - 2026-12-13 user (same message as the takeover): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
 
 ## Doing now
-Refresh fix and accessibility pass on apps/tv/index.html (round 2).
+Nothing: round 2 is on PR #491; waiting for the user's review and merge. Not run here: browser screenshots in 4 languages, a real TV or phone browser, a screen reader, real Nong.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -35,14 +35,20 @@ Baseline: 11d61cc6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/tv/index.html` | hover transitions colour-only, focus ring, now-playing line role=status | modified | not run | 5ac7e49e |
-| `apps/tv/lang/ja.json` | +14 status/error texts | modified | not run | 5ac7e49e |
-| `apps/tv/lang/th.json` | +14 status/error texts | modified | not run | 5ac7e49e |
-| `apps/tv/lang/zh.json` | +14 status/error texts | modified | not run | 5ac7e49e |
-| `docs/CHANGELOG.md` | rebuilt | modified | not run | 5ac7e49e |
+| `apps/tv/index.html` | hover transitions colour-only, focus ring, now-playing line role=status | modified | not run | uncommitted |
+| `apps/tv/lang/ja.json` | +14 status/error texts | modified | not run | uncommitted |
+| `apps/tv/lang/th.json` | +14 status/error texts | modified | not run | uncommitted |
+| `apps/tv/lang/zh.json` | +14 status/error texts | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-13-tv-ui-pass.md` | change log entry | added | not run | 5ac7e49e |
+| `docs/changelog/entries/2026-12-14-tv-refresh-honest.md` | - | added | not run | uncommitted |
+| `docs/systems/hub-modules.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-show.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-studio.md` | - | modified | not run | uncommitted |
+| `qc/checks/check_press_feedback.py` | - | modified | not run | uncommitted |
 
 ## Facts found
+- 2026-12-14: Gemini's accessibility notes for #491 are not on GitHub (no PR comment or review); the Gemini permissions task (#497 branch) says the laptop TV worktree is behind its remote and has staged and unstaged task-file changes. Those notes and changes were not seen here; this pass is Claude's own review.
 - shared/web/MICE-lang.js:23 lookup = exact text match; :222 pattern() with {} only runs for text inside .statline or [role=status], attributes, or MICELang.say.
 - apps/tv/index.html: refreshNote already role=status (so "Updated {}" works); nowSeq had no role, so "Starting {}…" never translated.
 - Most TV static labels are translated by shared/web/lang/<code>.json, not apps/tv/lang.
@@ -54,9 +60,11 @@ Baseline: 11d61cc6
 - 2026-12-13: translations + motion/focus edits (see File status).
 
 - 2026-12-13: reconciled 2e000ce7 with origin and found existing draft PR #491.
+- 2026-12-14: Refresh reports only what it saw (hub down, Nong silent, still checking); accessibility pass (live line written on change only, progressbar, aria-pressed, speech box label, joint bars hidden, Mute 32 px). check_press_feedback runs the TV script under node; it fails on the old code (3 Refresh cases + live line).
 
 ## Next
 1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark) if a browser is allowed.
 2. Untested here: real TV/phone browser, real Nong.
 
 ## Blocked
+- Waiting for the user to review and merge PR #491 (merging is the user's call).

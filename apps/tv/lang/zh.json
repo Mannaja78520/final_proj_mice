@@ -41,6 +41,9 @@
   "Robot did not answer": "机器人没有响应",
   "Selected module is not Nong": "所选设备不是 Nong",
   "Choose a sequence first": "请先选择表演序列",
-  "Saved HOME requested": "已发送回到初始姿势"
+  "Saved HOME requested": "已发送回到初始姿势",
+  "Still checking. Try again in a moment.": "仍在检查，请稍后再试。",
+  "The hub answered, but Nong did not. Check that Nong is on.": "Hub 有回应，但 Nong 没有回应。请检查 Nong 是否已开机。",
+  "Show progress": "演出进度"
  }
 }

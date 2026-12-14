@@ -41,6 +41,9 @@
   "Robot did not answer": "ロボットが応答しません",
   "Selected module is not Nong": "選択した機器は Nong ではありません",
   "Choose a sequence first": "先にシーケンスを選んでください",
-  "Saved HOME requested": "保存したホーム姿勢へ戻る指示を送りました"
+  "Saved HOME requested": "保存したホーム姿勢へ戻る指示を送りました",
+  "Still checking. Try again in a moment.": "まだ確認中です。少し待ってからもう一度お試しください。",
+  "The hub answered, but Nong did not. Check that Nong is on.": "Hub は応答しましたが、Nong が応答しません。Nong の電源を確認してください。",
+  "Show progress": "ショーの進行状況"
  }
 }
