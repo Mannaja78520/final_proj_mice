@@ -1,14 +1,15 @@
 # Split apps into own repos
 
-Owner: gemini
-Queue-reason: wake
-Queue: auto
+Owner:
+Queue-reason:
+Queue:
 Conversation: auto-202612140536
-Lease-until: 2026-12-14 13:21 +0700
-Status: doing
-Updated: 2026-12-14 12:36 +0700
+Lease-until:
+Status: blocked
+Waiting-for: user (review Draft PR #498, approve ready/merge and laptop test before --update --apply)
+Updated: 2026-12-14 12:41 +0700
 Branch: claude/split-sync-safe-1214
-Last commit: this checkpoint
+Last commit: adeb862b
 Plan: split-1210
 
 ## Goal
@@ -23,15 +24,16 @@ User 2026-12-10: Nong Studio and every other app (voice, gacha, hub, ...) standa
 Waiting on user review of Draft PR #498 (`claude/split-sync-safe-1214`, no auto-merge, ask before ready) and user's laptop test / approval before running `--update --apply` on the 7 split repos.
 
 ## File status
-Baseline: a2f2c81
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 8828b53c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/split-apps-repos-1210.md` | design + plan | written | not run | this checkpoint |
-| `tools/split_app.py` | full shared rules + AI_RULES.md; `.mice-split.json`; normalize CRLF/LF in `sha()` | done | check_split_app 34/34 + changed QC 247/247 (Win) | this checkpoint |
-| `tools/publish_split.py` | --update: plan_update keeps repo-own/edited files, draft PR on a branch, dry run prints plan | done | check_split_app 34/34; 7-repo dry run (Win, 0 deletes) | bf61824e |
-| `qc/checks/check_split_app.py` | holds rule set + sync keeps repo-own work + CRLF checkout tolerance | done | sabotage 3/3 caught; changed QC 247/247 (Win) | this checkpoint |
-| `docs/changelog/entries/2026-12-14-split-sync-safe.md`, `docs/CHANGELOG.md` | change log | done | changelog build | bf61824e |
+| `docs/CHANGELOG.md` | change log (built) | modified | changelog build + changed QC | bf61824e |
+| `docs/changelog/entries/2026-12-14-split-sync-safe.md` | change log entry | added | changelog build + changed QC | bf61824e |
+| `qc/checks/check_split_app.py` | holds rule set + sync keeps repo-own work + CRLF checkout tolerance | modified | sabotage 3/3 caught; changed QC 247/247 (Win) | f25ff8aa |
+| `tools/publish_split.py` | --update: plan_update keeps repo-own/edited files, draft PR on a branch, dry run prints plan | modified | check_split_app 34/34; 7-repo dry run (Win, 0 deletes) | bf61824e |
+| `tools/split_app.py` | full shared rules + AI_RULES.md; `.mice-split.json`; normalize CRLF/LF in `sha()` | modified | check_split_app 34/34 + changed QC 247/247 (Win) | f25ff8aa |
 
 ## Facts found
 - 2026-12-14: `tools/split_app.py:138` (`sha()`) previously hashed raw bytes, so Windows `core.autocrlf=true` clones hashed CRLF differently from Linux LF `.mice-split.json` (ai-status dry-run showed `first: 14` instead of `7`, and subsequent syncs would falsely mark untouched text files `keep_edited`). Fixed by normalizing `\r\n` -> `\n` for non-binary files (`b"\x00" not in data`).
