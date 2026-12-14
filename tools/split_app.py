@@ -129,13 +129,9 @@ def build(app_id, out):
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     subprocess.run(["git", "add", "-A"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     code_map_for.build(out, meta["name"])
-<<<<<<< HEAD
-    subprocess.run(["git", "add", "CODE_MAP.md"], cwd=out, check=True)     # written from the staged list, so staged after
-    write_manifest(out, app_id, core)
-    subprocess.run(["git", "add", SPLIT_MANIFEST], cwd=out, check=True)
-=======
     subprocess.run(["git", "add", "CODE_MAP.md"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))     # written from the staged list, so staged after
->>>>>>> origin/main
+    write_manifest(out, app_id, core)
+    subprocess.run(["git", "add", SPLIT_MANIFEST], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return out
 
 
