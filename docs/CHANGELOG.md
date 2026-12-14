@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**New**
+
+- Add QC check for AI dispatchers — `qc`
+  - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
+  - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
+  - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+
 **Improved**
 
 - A review task goes to an AI from another company than the one that wrote the work — `tools`
