@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**Improved**
+
+- Check cloud changes before resuming work — `agents`
+  - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
+  - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
+  - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+
 **Fixed**
 
 - Keep Gemini dispatch permissions scoped — `agents`
