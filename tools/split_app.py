@@ -44,15 +44,15 @@ def load_json(path):
 
 
 def tracked(prefix):
-    out = subprocess.run(["git", "-C", str(CODE), "ls-files", "-co", "--exclude-standard", prefix], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", str(CODE), "ls-files", "-co", "--exclude-standard", prefix], capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     return out.splitlines()
 
 
 def core_ref():
     """The commit the new repo's runtime is pinned to: this repo's origin/main (it must exist on GitHub)."""
-    subprocess.run(["git", "-C", str(CODE), "fetch", "-q", "origin", "main"], capture_output=True)
-    r = subprocess.run(["git", "-C", str(CODE), "rev-parse", "origin/main"], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else subprocess.check_output(["git", "-C", str(CODE), "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(["git", "-C", str(CODE), "fetch", "-q", "origin", "main"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    r = subprocess.run(["git", "-C", str(CODE), "rev-parse", "origin/main"], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return r.stdout.strip() if r.returncode == 0 else subprocess.check_output(["git", "-C", str(CODE), "rev-parse", "HEAD"], text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).strip()
 
 
 def copy_sources(entry, out):
@@ -126,12 +126,16 @@ def build(app_id, out):
     write(out / ".gitignore", ".core/\n__pycache__/\n*.local.json\n*.pyc\n*.db\n*.sqlite*\n*.npy\n*.onnx\n*.bin\n*.env\n")
     write(out / "CHANGELOG.md", "# Changelog\n\n- %s: split from %s (apps/%s) with its history in that repo.\n" % (date.today().isoformat(), core["repo"], app_id))
     write(out / "README.md", "# %s\n\n%s\n\nRun alone: `python run_alone.py` (fetches the pinned runtime once). Through the hub: the MICE installer clones this repo and the hub serves it.\nQC: `python qc/run_qc.py`. Rules for AIs: `CLAUDE.md`. Where things are: `CODE_MAP.md`.\n" % (meta["name"], meta.get("blurb", "")))
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True)
-    subprocess.run(["git", "add", "-A"], cwd=out, check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(["git", "add", "-A"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     code_map_for.build(out, meta["name"])
+<<<<<<< HEAD
     subprocess.run(["git", "add", "CODE_MAP.md"], cwd=out, check=True)     # written from the staged list, so staged after
     write_manifest(out, app_id, core)
     subprocess.run(["git", "add", SPLIT_MANIFEST], cwd=out, check=True)
+=======
+    subprocess.run(["git", "add", "CODE_MAP.md"], cwd=out, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))     # written from the staged list, so staged after
+>>>>>>> origin/main
     return out
 
 

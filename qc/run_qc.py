@@ -276,7 +276,7 @@ def _plan(msg):
     try:
         subprocess.run([sys.executable, str(CODE / "tools" / "plan.py"),
                         "running", msg],
-                       capture_output=True, timeout=20)
+                       capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                              # noqa: BLE001
         pass
 
@@ -482,7 +482,7 @@ def main(argv):
     # --no-build: promote.py has just built these assets itself.
     if not listing and "--no-build" not in argv:
         print('Building web assets before QC...', flush=True)
-        built = subprocess.run([sys.executable, str(CODE / 'tools/build_web.py'), str(CODE)])
+        built = subprocess.run([sys.executable, str(CODE / 'tools/build_web.py'), str(CODE)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if built.returncode:
             print('QC REFUSED: web build failed.', flush=True)
             RECEIPT.unlink(missing_ok=True)

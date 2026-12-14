@@ -266,7 +266,7 @@ def run(t):
         env={**os.environ,"MICE_RESOURCE_REGISTRY":str(bundle/"config/resource_policy.json"),
              "MICE_RESOURCE_SETTINGS":str(data_root/".local/resource_settings.json")}
         child=subprocess.run([sys.executable,"-I","-c",child_code,str(bundle)],cwd=folder,env=env,
-                             capture_output=True,text=True,encoding="utf-8",timeout=15)
+                             capture_output=True,text=True,encoding="utf-8",timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.eq(child.returncode,0,"isolated packaged-layout Voice imports only its shipped raw shared modules")
         if child.returncode==0:
             result=json.loads(child.stdout)
@@ -314,7 +314,7 @@ def run(t):
     t.ok(bool(node), "Node is available for actual client-policy fixtures")
     if node:
         ran = subprocess.run([node, str(F.CODE / "qc/data/resource_policy.js")], cwd=F.CODE,
-                             capture_output=True, text=True, encoding="utf-8", timeout=30)
+                             capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for line in ran.stdout.splitlines():
             if line.startswith(("PASS ", "FAIL ")):
                 t.ok(line.startswith("PASS "), line[5:])

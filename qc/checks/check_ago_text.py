@@ -30,7 +30,7 @@ def run(t):
         "\nconst now=Date.now();for(const s of %s){console.log(agoText(now-s*1000));}"
         % [c[0] for c in CASES])
     out = subprocess.run([node, "-e", script], capture_output=True, text=True,
-                         timeout=20).stdout.split("\n")
+                         timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     for (secs, want), got in zip(CASES, out):
         t.ok(got.strip() == want, "%d s ago reads '%s'" % (secs, want),
              "got '%s'" % got.strip())
@@ -52,7 +52,7 @@ console.log(openedText({key: 'chip/BBB', routes: [{dev: 'wifi:10.0.0.9'}]}));
 console.log(openedText({key: 'chip/CCC', routes: [{dev: 'usb:COM9'}]}) || 'none');
 """
     got = subprocess.run([node, "-e", script], capture_output=True, text=True,
-                         timeout=20).stdout.split("\n")
+                         timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     t.ok(got[0].startswith("last opened ") and "just now" in got[0],
          "a board opened now says so on its own row", repr(got[:1]))
     t.ok(got[1].startswith("last opened "),

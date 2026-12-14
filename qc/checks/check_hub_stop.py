@@ -52,7 +52,7 @@ def free_port():
 def pid_alive(pid):
     if os.name != "nt":
         return _alive(pid)
-    out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True).stdout
+    out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     return str(pid) in out.split()
 
 
@@ -91,9 +91,9 @@ def app_started_elsewhere(t):
             for folder, p in ((app, port), (other, free_port())):
                 (folder / "serve.py").write_text(serve, encoding="utf-8")
                 procs.append(subprocess.Popen([sys.executable, str(folder / "serve.py"), str(p)], cwd=tmp,
-                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
             (app / "worker.py").write_text("import time; time.sleep(60)", encoding="utf-8")
-            procs.append(subprocess.Popen([sys.executable, str(app / "worker.py")], cwd=tmp))   # no port at all
+            procs.append(subprocess.Popen([sys.executable, str(app / "worker.py")], cwd=tmp, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))   # no port at all
             end = time.time() + 15
             while port not in partner_stop.listeners() and time.time() < end:
                 time.sleep(0.2)

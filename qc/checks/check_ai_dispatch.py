@@ -107,7 +107,7 @@ def _check_codex_dispatch(t):
                 str(F.CODE / "tools"), str(fake_codex), str(db_path),
                 str(target_cwd), str(rollout_target), str(log_path),
             ],
-            env=env, capture_output=True, text=True, timeout=30,
+            env=env, capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
         )
         t.ok(res.returncode == 0, "codex_dispatch exits 0 with fake SQLite and temp HOME", res.stderr)
 

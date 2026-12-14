@@ -24,8 +24,8 @@ def run_page(base, cases, model=""):
         f = Path(d) / "cases.json"
         f.write_text(json.dumps(cases))
         env = dict(os.environ)
-        env.setdefault("NODE_PATH", subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip())
-        r = subprocess.run(["node", str(HERE / "urdf_page.js"), base, str(f), model], capture_output=True, text=True, env=env, timeout=120)
+        env.setdefault("NODE_PATH", subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip())
+        r = subprocess.run(["node", str(HERE / "urdf_page.js"), base, str(f), model], capture_output=True, text=True, env=env, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode:
         raise SystemExit("page script failed: " + r.stderr[-500:])
     return json.loads(r.stdout.strip().splitlines()[-1])
