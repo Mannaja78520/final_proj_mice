@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-14 13:18 +0700
+Updated: 2026-12-14 13:19 +0700
 Branch: claude/auto-merge-rules-test-1214
-Last commit: bb80bdad
+Last commit: 06de1351
 Plan: -
 
 ## Goal
@@ -28,13 +28,13 @@ Baseline: bb80bdad
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-14-auto-merge-rules-test.md` | - | added | not run | uncommitted |
-| `docs/systems.json` | - | modified | not run | uncommitted |
-| `docs/systems/agents.md` | - | modified | not run | uncommitted |
-| `docs/systems/motion-smooth.md` | - | modified | not run | uncommitted |
-| `docs/systems/qc.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_auto_merge_rules.py` | - | added | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 06de1351 |
+| `docs/changelog/entries/2026-12-14-auto-merge-rules-test.md` | - | added | not run | 06de1351 |
+| `docs/systems.json` | - | modified | not run | 06de1351 |
+| `docs/systems/agents.md` | - | modified | not run | 06de1351 |
+| `docs/systems/motion-smooth.md` | - | modified | not run | 06de1351 |
+| `docs/systems/qc.md` | - | modified | not run | 06de1351 |
+| `qc/checks/check_auto_merge_rules.py` | - | added | not run | 06de1351 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
