@@ -1194,6 +1194,7 @@
   "Fix the lines marked ✗ to save.": "✗ の行を直すと保存できます。",
   "Give the theme a name to save it.": "保存するにはテーマに名前を付けてください。",
   "Log in first to save a theme.": "テーマを保存するには先にログインしてください。",
-  "Saved. It is in the list above.": "保存しました。上の一覧にあります。"
+  "Saved. It is in the list above.": "保存しました。上の一覧にあります。",
+  "Start": "開始"
  }
 }

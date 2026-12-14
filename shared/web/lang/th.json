@@ -1025,6 +1025,7 @@
   "Fix the lines marked ✗ to save.": "แก้บรรทัดที่มีเครื่องหมาย ✗ ก่อนจึงจะบันทึกได้",
   "Give the theme a name to save it.": "ตั้งชื่อธีมก่อนจึงจะบันทึกได้",
   "Log in first to save a theme.": "ล็อกอินก่อนจึงจะบันทึกธีมได้",
-  "Saved. It is in the list above.": "บันทึกแล้ว อยู่ในรายการด้านบน"
+  "Saved. It is in the list above.": "บันทึกแล้ว อยู่ในรายการด้านบน",
+  "Start": "เริ่ม"
  }
 }

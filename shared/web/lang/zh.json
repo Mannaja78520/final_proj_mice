@@ -1194,6 +1194,7 @@
   "Fix the lines marked ✗ to save.": "先修正标有 ✗ 的项才能保存。",
   "Give the theme a name to save it.": "给主题起个名字才能保存。",
   "Log in first to save a theme.": "请先登录再保存主题。",
-  "Saved. It is in the list above.": "已保存，在上面的列表里。"
+  "Saved. It is in the list above.": "已保存，在上面的列表里。",
+  "Start": "开始"
  }
 }
