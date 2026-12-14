@@ -92,7 +92,7 @@ def run(t):
         r = subprocess.run([node, "-e", "global.window={};eval(require('fs')"
                             ".readFileSync(process.argv[1],'utf8'));"
                             "console.log(window.REF.length)", str(data)],
-                           capture_output=True, text=True, encoding="utf-8")
+                           capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok(r.returncode == 0, "docs/ref_data.js runs as JavaScript",
              (r.stderr or "").strip().splitlines()[:3])
 

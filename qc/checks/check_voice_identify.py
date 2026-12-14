@@ -149,7 +149,7 @@ def _helper(tmp, face_port):
     proc = subprocess.Popen(
         [sys.executable, "-u", str(F.CODE / "apps" / "voice" / "service.py"),
          "--config", str(cfg), "--faq", str(faq), "--port", str(port)],
-        stdout=log, stderr=subprocess.STDOUT, env=env)
+        stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     deadline = time.time() + 30
     while time.time() < deadline:
         try:
@@ -484,7 +484,7 @@ def _the_camera_logic(t):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "camera.mjs"
         f.write_text(_HARNESS % json.dumps(src), encoding="utf-8")
-        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120)
+        r = subprocess.run([node, str(f)], capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     line = [x for x in (r.stdout or "").splitlines() if x.startswith("{")]
     if not line:
         return t.ok(False, "the page's camera code runs",

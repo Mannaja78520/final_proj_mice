@@ -18,7 +18,7 @@ def run(t):
          str(order))
     t.ok(run_qc.longest_first(grp, {}) == grp, "no history leaves the order alone")
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "qc_live.py"), "--selftest"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0 and "LIVE QC PASS" in r.stdout, "live probe passes against local servers",
          r.stdout[-300:] + r.stderr[-300:])
     t.ok("not running" in r.stdout, "an app that is down is skipped, not failed")

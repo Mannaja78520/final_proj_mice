@@ -117,7 +117,7 @@ vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
 
 def check(source=None):
     source = source or Path(__file__).resolve().parents[2] / "apps/voice/app.js"
-    return subprocess.run(["node", "-e", SCRIPT, str(source)], capture_output=True, text=True, timeout=20)
+    return subprocess.run(["node", "-e", SCRIPT, str(source)], capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 def run(t):
     result = check()

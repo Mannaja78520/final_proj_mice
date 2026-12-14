@@ -128,7 +128,7 @@ def run(t):
     source=F.CODE/'nong/main_python_set_nong/web/app_parts/project_audio_digest.js'
     vectors=[b'',b'abc',bytes(range(256)),b'x'*55,b'x'*56,b'x'*63,b'x'*64,b'x'*65,raw]
     script=source.read_text(encoding='utf-8')+'\nconsole.log(JSON.stringify('+json.dumps([list(v) for v in vectors])+'.map(x=>StudioAudioDigest.portable(Uint8Array.from(x)))));'
-    result=subprocess.run(['node','-'],input=script,capture_output=True,text=True,encoding='utf-8')
+    result=subprocess.run(['node','-'],input=script,capture_output=True,text=True,encoding='utf-8', creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(result.returncode==0,'portable SHA-256 fallback executes',result.stderr[-500:])
     if result.returncode==0:t.eq(json.loads(result.stdout),[hashlib.sha256(v).hexdigest() for v in vectors],'LAN fallback matches independent SHA-256 vectors and actual WAV')
     paths=[F.STUDIO/'projects/qc_library_audio.json',F.STUDIO/'sequences/qc_library_audio.yaml']

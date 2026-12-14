@@ -46,7 +46,7 @@ TASK = ("# demo\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\nQueue:
 
 
 def _git(cwd, *args):
-    return subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
 
 
 class World:
@@ -338,7 +338,7 @@ def run(t):
         # a job that dies is noticed within seconds, not at the next 60 s pass
         import time
         import ai_watch
-        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
         class Sleeper:
             cfg = {"poll_seconds": 60, "job_poll_seconds": 60, "control": {"stop_check_seconds": 0.2}}

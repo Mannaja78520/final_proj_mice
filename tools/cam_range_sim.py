@@ -201,7 +201,7 @@ class BenchLockGuard:
 
     def _default_plan_runner(self, args):
         cmd = [sys.executable, str(self.root / "tools" / "plan.py")] + list(args)
-        r = subprocess.run(cmd, cwd=str(self.root), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(cmd, cwd=str(self.root), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode, (r.stdout or "") + (r.stderr or "")
 
     def _plan_is_busy(self):
