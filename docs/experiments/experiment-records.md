@@ -3623,3 +3623,25 @@ Follow-up (`prasan` commits `38ba2dc`, `1e472f3`, `8787926`, PR #9): added evide
 
 
 - 2026-12-14: video-lan-remove-flake-1214, flaky Full QC "Remove takes the device off the list" (`check_video_page`, Linux shard 8), PR #502. Before: failed on #458, #485, split-sync-safe-1214 and on the first fix (runs 49221057276, 49221770649): list still showed `192.168.77.5 Remove`, status line unchanged, so the remove answer was never drawn and a list read answered with the old list. Setup of the simulation: Node 22, Linux cloud clone (not the PC), a fake parallel server with random 0-40 ms delays before and after reading state, two list reads (dispatched toggle + native toggle one task later) and Remove clicked 0-3 ms after, 400 runs each. Old code: device came back in 69/400; fixed code (a read waits for a change in flight, only the newest ask draws): 0/400. CI on head 127790a: all 8 Linux shards, Windows, quick-qc and full-qc green, linux (8) rerun green (2/2). Verdict: race fixed; a real browser on the Hub PC was not tried.
+
+## 2026-12-14 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.9)
+- type: nong
+- hardware run through the hub, 27 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.9", "type": "nong", "percent": 0, "stage": "starting", "ok":  | PASS |
+| image written | 21 s  | PASS |
+| write seconds | 21.3 | - |
+| board came back after reboot | 0 s | PASS |
+| reboot seconds | 4.9 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 4 -> 5 | PASS |
+| after: loop_max_us / heap_min | 496093 / 140616 | - |
+
+Verdict: all checks passed

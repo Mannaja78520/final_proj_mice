@@ -104,6 +104,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini dispatch bypassed the CLI permission checks for every job, and agy exited 0 when a headless command was auto-denied while backoff/wait kept the worker lease.
   - *Method:* Use accept-edits mode with optional session-scoped MICE_GEMINI_SETTINGS, stream agy output and return exit 1 on auto-denied tool errors, and release the task lease when completion enters backoff or wait.
   - *By:* 2026-12-14 11:45 codex - Keep Gemini dispatch permissions scoped
+- Wait for board reboot drop before polling PING in ota test — `bench`
+  - *Problem:* `tools/lab_tests/ota.py` polled `PING` immediately after `/api/flash` finished, catching the board 0.1 s before `ESP.restart()` and failing `slot flipped` / `rebooted exactly once`.
+  - *Method:* Wait for `PING` to fail or `boots` to increment before polling for post-reboot recovery.
+  - *By:* 2026-12-14 19:21 gemini - Wait for board reboot drop before polling PING in ota test
 - Mock agy executable in check_ai_dispatch for Linux CI — `qc`
   - *Problem:* check_ai_dispatch.py crashed on Linux CI when gemini_dispatch invoked agy via subprocess.Popen without an agy binary on PATH.
   - *Method:* Add a temp PATH stub for agy and mock subprocess.Popen alongside subprocess.run in qc/checks/check_ai_dispatch.py.
