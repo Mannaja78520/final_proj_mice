@@ -362,7 +362,7 @@ class LeaseDispatcher:
         tier = self.task_tier(task)
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
-                      and self.registry.takes(c, task.f.get("Role"))]
+                      and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -471,15 +471,15 @@ class LeaseDispatcher:
             if not path:
                 continue
             owner_agent = self.registry.resolve(task.owner)
-            role = task.f.get("Role")
+            role, wrote = task.f.get("Role"), task.f.get("Written-by")
             tier = self.task_tier(task)
-            if (owner_agent and self.registry.takes(owner_agent, role) and self._is_ready(owner_agent, now, quotas)
+            if (owner_agent and self.registry.takes(owner_agent, role, wrote) and self._is_ready(owner_agent, now, quotas)
                     and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
                 target = owner_agent
             else:
                 cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
                          if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
-                         and self.registry.takes(c, role)]
+                         and self.registry.takes(c, role, wrote)]
                 if not cands:
                     continue
                 target = cands[0]
@@ -680,9 +680,13 @@ class LeaseDispatcher:
             tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
-            free = [a for a in order if self.registry.takes(a, task.f.get("Role")) and self._is_ready(a, now, quotas)
-                    and self.has_capacity(a, now, quotas, task.name, tier)]
+            free = [a for a in order if self.registry.takes(a, task.f.get("Role"), task.f.get("Written-by"))
+                    and self._is_ready(a, now, quotas) and self.has_capacity(a, now, quotas, task.name, tier)]
             if not free:
+                if (task.f.get("Role") or "").strip().lower() == "reviewer" and task.f.get("Written-by"):
+                    # never a pass: the review waits, and a person may hand the brief to Claude Duet instead
+                    self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
+                               "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
             wt_path, path, branch = self._resolve_task_target(task, copy)
             if not path:
