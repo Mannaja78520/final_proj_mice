@@ -186,7 +186,8 @@
         "shared/web/themes/**",
         "shared/web/MICE-theme-art.js",
         "main_python/web/home/parts/themes.js",
-        "main_python/theme_settings.py"
+        "main_python/theme_settings.py",
+        "config/themes.json"
       ],
       "names": [
         "/api/themes",
