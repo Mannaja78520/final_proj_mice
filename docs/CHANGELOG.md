@@ -33,6 +33,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Preserved both sides of the Photobooth APOE PR 2 merge and verified the supplied commit.
   - *Numbers:* Frontend tests 426 passed in 39 files; typecheck, lint and build passed.
   - *By:* 2026-12-13 19:05 codex - Record Photobooth APOE conflict resolution checks
+- Record Inkling local evaluation — `agents`
+  - *Problem:* Local Inkling compatibility was unmeasured.
+  - *Method:* Record isolated model evaluation and its limitations.
+  - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
@@ -46,6 +50,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Hub: 18 more messages and the Guest theme names follow your language — `hub`
+  - *Problem:* 13 Hub messages (pick a cable, could not check modules, tick the modules first, looking for other PCs, pin titles...), 5 short status words, the Pair button and the Guest theme options (Night, Christmas, Light) had no th/zh/ja or en entry.
+  - *Method:* added them to shared/web/lang (where the Hub's texts live); no page change, so open PR #326 (Hub UI tidy) is not touched.
+  - *By:* 2026-12-13 22:00 claude - Hub: 18 more messages and the Guest theme names follow your language
 - Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
   - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
   - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
