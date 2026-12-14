@@ -28,6 +28,7 @@ from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
+CLOUD_CONFIG = "config/cloud_board.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
 RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
 RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
@@ -102,7 +103,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
   open: pullRequests(states: OPEN, first: 30, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
-  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid } }
+  merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
 }"""
@@ -144,6 +145,59 @@ def github(root, repos):
     if not data:
         return {}, (err.strip().splitlines() or ["gh gave no answer (rc %s)" % rc])[0][:160]
     return {s: data.get("r%d" % i) for i, s in enumerate(repos)}, ""
+
+
+def cloud_github(root, items):
+    """Fetch explicitly linked PRs by repository and number, including closed or old PRs."""
+    queries, keys = [], []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            continue
+        owner, name = repo.split("/")
+        i = len(keys)
+        keys.append((repo.lower(), number))
+        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefOid mergedAt commits(last: 1) { nodes { commit { %s } } } } }' %
+                       (i, json.dumps(owner), json.dumps(name), number, _CHECKS))
+    if not queries:
+        return {}, ""
+    rc, out, err = run(["gh", "api", "graphql", "-F", "query=@-"], root, ("query {\n%s\n}" % "\n".join(queries)).encode())
+    try:
+        payload = json.loads(out)
+        if rc or payload.get("errors") or not isinstance(payload.get("data"), dict):
+            raise ValueError("incomplete GitHub response")
+        data = payload["data"]
+        return {key: (data.get("p%d" % i) or {}).get("pullRequest") for i, key in enumerate(keys)}, ""
+    except (ValueError, TypeError, AttributeError):
+        return {}, (err.strip().splitlines() or ["GitHub cloud PR lookup failed"])[0][:160]
+
+
+def cloud_rows(items, prs, error):
+    """Render exact linked PR status; missing data never means completion."""
+    rows = []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            rows.append("INVALID cloud tracking entry")
+            continue
+        label = "%s#%d" % (repo, number)
+        pr = None if error else prs.get((repo.lower(), number))
+        if not pr:
+            rows.append("%s | UNKNOWN (GitHub lookup unavailable or PR inaccessible)" % label)
+            continue
+        state = pr.get("state")
+        if state == "MERGED" and pr.get("mergedAt"):
+            result = "MERGED"
+        elif state == "CLOSED":
+            result = "CLOSED without merge"
+        elif state == "OPEN":
+            commits = (pr.get("commits") or {}).get("nodes") or []
+            ci, _ = ci_state((commits[-1].get("commit") or {}) if commits else {})
+            result = "OPEN | CI %s%s%s" % (ci, " | draft" if pr.get("isDraft") else "", " | conflict" if pr.get("mergeable") == "CONFLICTING" else "")
+        else:
+            result = "UNKNOWN (incomplete PR state)"
+        rows.append("%s | %s | head %s | %s" % (label, result, (pr.get("headRefOid") or "?")[:12], item.get("note", "")))
+    return rows
 
 
 def origin_slug(root):
@@ -489,11 +543,14 @@ def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
+    data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
     with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
         hub = pool.submit(github, root, repos)
         ais = pool.submit(ai_statuses, root, now)
         data["github"], data["github_error"] = hub.result()
         data["ais"] = ais.result()
+    data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
     merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
     branches = refs(root, now, merged)
@@ -523,25 +580,60 @@ def _ci_text(state, names):
     return "CI %s%s" % (state, " (%s)" % ", ".join(names[:3]) if names else "")
 
 
+def _merged_at(info):
+    """{head branch: newest mergedAt or None} for one repo's merged PRs, minus heads that also have an open PR."""
+    out = {}
+    for n in ((info or {}).get("merged") or {}).get("nodes") or []:
+        head = n.get("headRefName")
+        if not head:
+            continue
+        when = None
+        try:
+            when = datetime.datetime.fromisoformat((n.get("mergedAt") or "").replace("Z", "+00:00"))
+        except ValueError:
+            pass
+        if head not in out or (when and (out[head] is None or when > out[head])):
+            out[head] = when
+    for p in ((info or {}).get("open") or {}).get("nodes") or []:
+        out.pop(p.get("headRefName"), None)        # a new PR on the same branch name is live work again
+    return out
+
+
+def merged_task(task, copy, merged):
+    """Branch of a task whose PR already merged, else "". Display only: a merged task is not WORKING, running or STALE
+    (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
+    for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
+        if not branch or branch in ("main", "master") or branch not in merged:
+            continue
+        when, updated = merged[branch], _updated(copy["text"])
+        if when is None or updated is None or updated <= when:
+            return branch
+    return ""
+
+
 def digest(data):
     """The board sorted into lists; render() prints them all, brief() only counts and names."""
     now, repos = data["now"], data["repos"]
-    problems, working, queued, prs, summary, idle = [], [], [], [], [], []
+    problems, working, queued, prs, summary, idle, merged_rows = [], [], [], [], [], [], []
     running, red = [], []
     tasks = {}                      # name -> (Task, copy)
     by_branch = {}
+    merged = _merged_at(data["github"].get(repos[0])) if repos else {}
     for name, copies in sorted(data["copies"].items()):
         live = live_copies(name, copies, now)
         copy = list(live.values())[-1] if live else newest(copies)
         task = L.Task(name, copy["text"])
         tasks[name] = (task, copy)
-        if len(live) > 1:
+        done_branch = merged_task(task, copy, merged)
+        if len(live) > 1 and not done_branch:
             problems.append("CLASH task %s: live leases by %s" % (name, " and ".join(sorted(live))))
         for branch in {task.f.get("Branch", ""), copy["branch"]} - {"", "main"}:
             by_branch.setdefault(branch, []).append(name)
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
         end = task.lease_end()
-        if live:
+        if done_branch:
+            merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+        elif live:
             working.append(row)
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
         elif task.status != "done" and task.f.get("Queue", "").strip().lower() == "auto":
@@ -602,7 +694,7 @@ def digest(data):
     for name, count in data["unpushed"]:
         problems.append("NOT ON GITHUB: branch %s has %d commit(s) only on this PC" % (name, count))
     return {"problems": problems, "working": working, "queued": queued, "prs": prs, "summary": summary,
-            "idle": idle, "running": running, "red": red}
+            "idle": idle, "running": running, "red": red, "merged": merged_rows}
 
 
 def _short(items, keep=4):
@@ -643,6 +735,10 @@ def render(data, show_all=False):
         out.append("WARNING git fetch failed (%s): branch data may be OLD" % data["fetch_error"])
     if data["github_error"]:
         out.append("WARNING GitHub not read (%s): do NOT report any PR or CI status" % data["github_error"])
+    tracked = cloud_rows(data.get("cloud_items", []), data.get("cloud_prs", {}), data.get("cloud_error", "") or data.get("github_error", ""))
+    if tracked:
+        out.append("\n== CLOUD PR TRACKING (%d)" % len(tracked))
+        out += tracked
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):
@@ -651,6 +747,11 @@ def render(data, show_all=False):
     out.append("\n== IDLE: %d unfinished tasks with no live lease%s" % (len(idle), "" if show_all else " (--all lists them)"))
     if show_all:
         out += idle
+    if d["merged"]:
+        out.append("\n== MERGED: %d tasks whose PR merged but the task file is still open%s" % (
+            len(d["merged"]), "" if show_all else " (--all lists them)"))
+        if show_all:
+            out += d["merged"]
     ais = data.get("ais") or []
     if ais:
         out.append("\n== AIS (%d)" % len(ais))

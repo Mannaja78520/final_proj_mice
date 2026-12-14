@@ -64,7 +64,7 @@ def run(t):
 
     r = subprocess.run([sys.executable, str(gen), "--print"], cwd=str(F.CODE),
                        capture_output=True, text=True, encoding="utf-8",
-                       errors="replace")
+                       errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = r.stdout
     t.ok(r.returncode == 0, "it runs", r.stderr[:200])
     t.contains(out, "# MICE", "and produces a diary")

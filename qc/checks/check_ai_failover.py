@@ -45,7 +45,7 @@ class FakeProc:
 
 
 def _git(cwd, *args):
-    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.stdout.strip()
 
 
@@ -230,18 +230,35 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         held, started = (tasks / "t-norm.md").read_bytes(), len(procs)
         kept = json.loads(json.dumps(cfg))
         kept["agents"]["claude"]["auto_roles"] = ["reviewer"]
-        for role, want in (("", "gemini"), ("reviewer", "claude")):
+        # A reviewer of another vendor than the author (review-routing-1213): Written-by: names who wrote the work.
+        # None free -> no dispatch and a NO_INDEPENDENT_REVIEW event, never a pass.
+        usual = {"codex": 2, "claude": 75, "gemini": 90}
+        for role, wrote, left, want in (("", "", usual, "gemini"), ("reviewer", "", usual, "claude"),
+                                        ("reviewer", "codex:ai-watch", usual, "claude"),
+                                        ("reviewer", "claude", usual, "gemini"),
+                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90}, "codex"),
+                                        ("reviewer", "claude", {"codex": 2, "claude": 75, "gemini": 2}, None)):
+            extra = ("Role: %s\n" % role if role else "") + ("Written-by: %s\n" % wrote if wrote else "")
             (tasks / "t-norm.md").write_text(
                 BASE_TASK.format(owner="", lease="", status="doing", queue="auto", tier="normal",
                                  updated="2026-12-10 22:00 +0700")
-                .replace("Tier:", ("Role: %s\n" % role if role else "") + "Tier:", 1), encoding="utf-8")
-            kreg, kstate = AgentRegistry(kept), {}
+                .replace("Tier:", extra + "Tier:", 1), encoding="utf-8")
+            kreg, kstate, said = AgentRegistry(kept), {}, []
             kpinger = AgentPinger(kreg, ResetClock({}), root, kstate, now=lambda: now)
             kdisp = LeaseDispatcher(kreg, kpinger, root, kstate, now=lambda: now, popen_fn=fake_popen, git_fn=fake_git,
-                                    quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90}),
+                                    quota_reader=FakeQR(left), event_fn=said.append,
                                     failover=FailoverPolicy(kreg, kstate, clock=ResetClock({})))
-            t.eq(kdisp.auto_dispatch(now), [("auto_dispatch", "t-norm", want, "normal")],
-                 "a kept agent takes only its roles (role %r goes to %s)" % (role, want))
+            got = kdisp.auto_dispatch(now)
+            if want:
+                t.eq(got, [("auto_dispatch", "t-norm", want, "normal")],
+                     "role %r written by %r goes to %s" % (role, wrote, want))
+            else:
+                t.eq(got, [], "a Claude-written review waits when only Claude is free")
+                t.ok(any(s.startswith("NO_INDEPENDENT_REVIEW t-norm") and "Claude Duet" in s for s in said),
+                     "the wait says no independent reviewer is free", str(said))
+        t.ok(reg.same_vendor("claude:x", "claude") and not reg.same_vendor("codex", "gemini")
+             and not reg.same_vendor("claude", "") and not reg.same_vendor("nobody", "claude"),
+             "same_vendor matches owners by vendor; unknown or empty is never the same")
         (tasks / "t-norm.md").write_bytes(held)      # the cases below go on from the first dispatch
         del procs[started:]
 
@@ -287,9 +304,10 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
     origin = tmp / "origin.git"
     repo = tmp / "repo"
     old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
+    old_watch_setting = os.environ.get("MICE_NO_AUTO_WATCH")
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(repo, "config", "user.email", "qc@example.com")
         _git(repo, "config", "user.name", "QC")
         _git(repo, "checkout", "-b", "main")
@@ -310,6 +328,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         watch_starts = []
         handoff.ROOT, handoff.TASKS = repo, repo / "handoff" / "tasks"
         handoff._ensure_watcher = lambda root: watch_starts.append(str(root)) or True
+        os.environ.pop("MICE_NO_AUTO_WATCH", None)
 
         # yield releases lease, sets Queue: auto + Queue-reason, and triggers watcher ensure
         buf = io.StringIO()
@@ -389,6 +408,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         t.eq(len(started), 1, "second ensure_running does not start a second watcher")
     finally:
         handoff.ROOT, handoff.TASKS, handoff._ensure_watcher = old_h
+        if old_watch_setting is not None:
+            os.environ["MICE_NO_AUTO_WATCH"] = old_watch_setting
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -440,6 +461,7 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
 
 
 def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now):
+    from limitwatch.quota import AgentQuota, QuotaBucket
     """Round 2: one watcher per repo in main worktree, cross-branch/worktree discovery, per-branch worktree exec, never main."""
     from limitwatch.worktrees import main_worktree, worktree_for_branch
 
@@ -448,8 +470,8 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     main_repo = tmp / "main_repo"
     wt_a = tmp / "wt_task_a"
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(main_repo, "config", "user.email", "qc@example.com")
         _git(main_repo, "config", "user.name", "QC")
         _git(main_repo, "checkout", "-b", "main")
@@ -545,7 +567,11 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             launched.append({"argv": list(argv), "cwd": kw.get("cwd", ""), "proc": p})
             return p
 
-        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now,
+        class FullQuota:
+            def read_all(self, at):
+                return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", 90)], observed_at=at) for aid in reg.agents}
+
+        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now, quota_reader=FullQuota(),
                                popen_fn=fake_popen, event_fn=events.append,
                                pid_alive_fn=lambda pid: any(x["proc"].pid == pid and x["proc"]._alive for x in launched))
         t.eq(disp.repo_root.resolve(), main_repo.resolve(),
@@ -556,7 +582,12 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
         w = Watcher(wcfg, expected_out, main_repo, now=lambda: now, home=str(tmp), dispatcher=disp)
         t.eq(w.has_active_work(now), True, "watcher sees queued work on other branches/worktrees")
 
-        # tick() catches just-lapsed task-lapsed on claude/task-lapsed and creates a worktree for it
+        # Expiry is not proof that the old worker has stopped.
+        tick_acts = disp.tick(now)
+        t.ok(("reassign", "task-lapsed") not in tick_acts and not launched,
+             "expired owned task waits without stop proof", str(tick_acts))
+        # Exercise worktree creation using a simulated trusted proof source.
+        disp.owner_stopped = lambda *args: True
         tick_acts = disp.tick(now)
         t.ok(("reassign", "task-lapsed") in tick_acts,
              "watcher sees and reassigns just-lapsed task from branch without existing worktree", str(tick_acts))
@@ -591,7 +622,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     finally:
         # Remove linked worktrees before rmtree so Windows git handles release cleanly
         try:
-            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True)
+            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except Exception:
             pass
         shutil.rmtree(tmp, ignore_errors=True)

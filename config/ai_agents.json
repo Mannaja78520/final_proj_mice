@@ -53,6 +53,15 @@
  "auto_dispatch": true,
  "_auto_dispatch_why": "User 2026-12-02: an AI back from its limit, or with nothing running, takes the next unclaimed task by itself (tier from the task's Tier: line); nobody has to ask.",
  "max_parallel": 3,
+ "quota_parallel": {
+  "unknown": 1,
+  "max_age_minutes": 30,
+  "tier_weights": {"simple": 1, "normal": 2, "hard": 3},
+  "bands": [
+   {"below_percent": 25, "max_parallel": 1},
+   {"below_percent": 50, "max_parallel": 2}
+  ]
+ },
  "default_tier": "simple",
  "tiers": [
   "simple",
@@ -64,7 +73,7 @@
   "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
   "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
-  "fresh_resume": "Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
+  "fresh_resume": "Challenge unclear or risky asks first. Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
   "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
   "split": "Read {task_file} and the code it names. Do not edit anything. Split the work into 1 to {max_parts} small parts, each finishable in one short session, parts that touch different files where possible. Each part becomes its own pull request, so it carries its own test, change-log entry and help text; never a part that is only tests, docs or change log. Answer with only a JSON list, one object per line, keys: slug (short-lowercase), goal, files (list), done (how to check), tier (simple, normal or hard), after (slugs of earlier parts it needs, usually empty)."
  },
@@ -136,6 +145,11 @@
     "normal": "sonnet",
     "hard": "opus"
    },
+   "tier_efforts": {
+    "simple": "low",
+    "normal": "medium",
+    "hard": "medium"
+   },
    "usage": {
     "kind": "claude_usage",
     "argv": [
@@ -153,6 +167,8 @@
      "-p",
      "--model",
      "{tier_model}",
+     "--effort",
+     "{tier_effort}",
      "--output-format",
      "stream-json",
      "--verbose",
@@ -248,6 +264,7 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "codex",
+     "--raw",
      "--ask",
      "{prompt}"
     ]
@@ -339,6 +356,7 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "gemini",
+     "--raw",
      "--ask",
      "{prompt}"
     ]

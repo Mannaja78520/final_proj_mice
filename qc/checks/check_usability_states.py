@@ -13,7 +13,7 @@ def run(t):
         return
     for name in ("usability_hub.js", "usability_apps.js"):
         result = subprocess.run([node, str(F.CODE / "qc/data" / name)], cwd=F.CODE,
-                                capture_output=True, text=True, encoding="utf-8", timeout=30)
+                                capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for line in result.stdout.splitlines():
             if line.startswith(("PASS ", "FAIL ")):
                 t.ok(line.startswith("PASS "), line[5:])

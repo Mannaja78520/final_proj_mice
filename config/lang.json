@@ -1,0 +1,5 @@
+{
+  "_why": "Which language a page starts in (user 2026-12-13). default = a browser that never picked; apps = app id -> language that app is locked to (empty = it follows the Hub). The Hub's Settings card keeps a change per PC in .local/lang_settings.json; this file is only what a fresh PC starts with. Read by main_python/lang_settings.py.",
+  "default": "th",
+  "apps": {}
+}

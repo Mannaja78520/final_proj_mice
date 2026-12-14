@@ -1,0 +1,15 @@
+  <!-- LANGUAGE (user 2026-12-13): the language a new browser starts in, and apps locked to one
+       language for an event. Script: lang_settings.js; rule: main_python/lang_settings.py. -->
+  <div class="card" data-tab="settings" data-needs-login="settings" style="grid-column:1/-1">
+    <h2>🌐 Language</h2>
+    <p class="mini">A picked language is shared by every app on this PC. A locked app always shows its own language and ignores the shared pick.</p>
+    <div class="row">
+      <label>Starting language <select id="langDefault"></select></label>
+    </div>
+    <div id="langApps"></div>
+    <div class="row">
+      <button id="langSave" onclick="langSettings.save()">Save language</button>
+    </div>
+    <p class="mini" id="langStatus" role="status" aria-live="polite"></p>
+  </div>
+

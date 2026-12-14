@@ -16,6 +16,7 @@
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
     python tools/handoff.py board add|remove <owner/repo>   put a repo on the board or hide it (config/board_repos.json)
     python tools/handoff.py send <task> [--tier simple|normal|hard] [--agent ID] [--dry-run]   start the task on the first free AI
+    python tools/handoff.py brief <task> [--max-chars N]   compact task + memory + subsystem checks brief
     Leases and the resume rule: tools/handoff_lease.py. Live board: tools/handoff_live.py.
 
 WHY one file per task (user 2026-10-21): one shared handoff got conflicting
@@ -334,6 +335,25 @@ def yield_cmd(argv):
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     import argparse
+    from limitwatch.worktrees import dispatch_lock, main_worktree
+
+    ap = argparse.ArgumentParser(prog="handoff.py send")
+    ap.add_argument("name")
+    ap.add_argument("--tier", default=None)
+    ap.add_argument("--agent", default="")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    if args.dry_run:
+        return _send(args, popen_fn, git_fn, quota_reader)
+
+    with dispatch_lock(main_worktree(ROOT) / "_out" / "ai_watch") as acquired:
+        if not acquired:
+            sys.exit("not sent: another dispatch is in progress")
+        _send(args, popen_fn, git_fn, quota_reader)
+
+
+def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
     L = _lease()
     live = _live()
@@ -342,13 +362,6 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     from limitwatch.lease_dispatch import LeaseDispatcher
     from limitwatch.pinger import AgentPinger
     from limitwatch.quota import QuotaReader
-
-    ap = argparse.ArgumentParser(prog="handoff.py send")
-    ap.add_argument("name")
-    ap.add_argument("--tier", default=None)
-    ap.add_argument("--agent", default="")
-    ap.add_argument("--dry-run", action="store_true")
-    a = ap.parse_args(argv)
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)
@@ -360,8 +373,11 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     state = live.load_watch_state(ROOT)
     finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state,
                              now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
+    entries = finder.discover_tasks(now)
+    if finder._unsure_reason:
+        sys.exit("refused: live task state unavailable: %s" % finder._unsure_reason)
     if finder.has_git:                       # the task file may live only on its own branch
-        for name, found, copy in finder.discover_tasks(now):
+        for name, found, copy in entries:
             if name == a.name and found.branch:
                 wt, wt_path, _ = finder._resolve_task_target(found, copy)
                 if wt_path:
@@ -380,6 +396,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     dispatcher = LeaseDispatcher(registry, pinger, ROOT, state, now=lambda: now,
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
+    dispatcher._capacity_entries = entries
     tier = a.tier or dispatcher.task_tier(task)
     owner_id = registry.resolve(task.owner)
     if a.agent:
@@ -394,6 +411,8 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
     for aid in candidates:
         q = qreader.read(aid, now) if qreader else None
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
+        if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier):
+            why = "quota-weighted parallel capacity reached"
         if not why:
             chosen = aid
             break
@@ -419,6 +438,12 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
         "fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
         board_line=board_line, agent=chosen, head=task.last_commit or "HEAD",
     )
+    try:
+        import handoff_brief as B
+        brief_rel = B.write_brief_file(ROOT, task.name, B.build_task_brief(work, path))
+        prompt = "%s Read brief: %s." % (prompt, brief_rel)
+    except Exception:
+        pass
     log = str(ROOT / ".local" / "ai_watch" / ("%s-%s.log" % (chosen, task.name)))
     argv_out = registry.format_argv(
         chosen, section, cwd=str(work), log=log, prompt=prompt,
@@ -459,6 +484,13 @@ def split_cmd(argv, run_fn=None):
     path = task_path(a.name)
     if not path.is_file():
         sys.exit("task not found: %s" % _shown(path))
+    task_text = path.read_text(encoding="utf-8")
+    parent_branch = fields(task_text).get("Branch", "").strip()
+    if not parent_branch or parent_branch == "-":
+        p = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT,
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        b = p.stdout.strip() if p.returncode == 0 else ""
+        parent_branch = b if b and b not in ("HEAD", "main", "master") else ""
     registry = AgentRegistry.load(live.agents_config_path(ROOT))
     planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
     try:
@@ -473,7 +505,7 @@ def split_cmd(argv, run_fn=None):
                                         " after %s" % ", ".join(p["after"]) if p.get("after") else "", p["goal"]))
         if a.dry_run:
             return
-        made = planner.create(a.name, parts)
+        made = planner.create(a.name, parts, base=parent_branch or None)
     except ValueError as e:
         sys.exit("not split: %s" % e)
     L = _lease()
@@ -484,6 +516,36 @@ def split_cmd(argv, run_fn=None):
     print("queued %d part(s): %s" % (len(made), ", ".join(made) or "all existed"))
 
 
+def brief_cmd(argv):
+    """Print a compact context brief (task state + matched memory + subsystem checks)."""
+    import argparse
+    import handoff_brief as B
+    live = _live()
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+
+    ap = argparse.ArgumentParser(prog="handoff.py brief")
+    ap.add_argument("name")
+    ap.add_argument("--max-chars", type=int, default=2400)
+    a = ap.parse_args(argv)
+    work, path = ROOT, task_path(a.name)
+    if not path.is_file():
+        now = datetime.datetime.now().astimezone()
+        registry = AgentRegistry.load(live.agents_config_path(ROOT))
+        state = live.load_watch_state(ROOT)
+        finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state, now=lambda: now)
+        for name, found, copy in finder.discover_tasks(now):
+            if name == a.name and found.branch:
+                wt, wt_path, _ = finder._resolve_task_target(found, copy)
+                if wt_path:
+                    work, path = wt, wt_path
+                    break
+    if not path.is_file():
+        sys.exit("task not found: %s" % _shown(path))
+    print(B.build_task_brief(work, path, max_chars=a.max_chars))
+
+
 def main(argv):
     usage = __doc__.split("\n\n", 2)[1]
     if not argv:
@@ -492,6 +554,8 @@ def main(argv):
         return board_cmd(argv[1:])
     if argv[0] == "send":
         return send_cmd(argv[1:])
+    if argv[0] == "brief":
+        return brief_cmd(argv[1:])
     if argv[0] == "split":
         return split_cmd(argv[1:])
     if argv[0] == "yield":

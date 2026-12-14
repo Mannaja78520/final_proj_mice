@@ -51,7 +51,7 @@ def git(main, *args, index=None, work=None, check=True, stdin=None):
     cmd = ["git", "-c", "core.autocrlf=false", "-c", "core.safecrlf=false",
            "--git-dir", str(main / ".git"), "--work-tree", str(work or main)] + list(args)
     r = subprocess.run(cmd, cwd=str(work or main), env=env, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", input=stdin, timeout=600)
+                       text=True, encoding="utf-8", errors="replace", input=stdin, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if check and r.returncode:
         raise SystemExit("git %s failed: %s" % (args[0], (r.stderr or r.stdout).strip()[:400]))
     return r

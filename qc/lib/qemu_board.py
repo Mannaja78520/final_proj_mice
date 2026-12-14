@@ -110,7 +110,7 @@ class QemuBoard:
              "-global", "driver=timer.esp32.timg,property=wdt_disable,value=true",
              "-drive", "file=%s,if=mtd,format=raw" % self.flash_path,
              *uarts],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         end = time.time() + 10
         while True:
             try:

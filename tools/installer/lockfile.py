@@ -59,7 +59,7 @@ def apply(lines, lock_text):
 
 def installed(python):
     res = subprocess.run([python, "-m", "pip", "list", "--format=json", "--disable-pip-version-check"],
-                         capture_output=True, text=True, timeout=120)
+                         capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return {norm(p["name"]): p["version"] for p in json.loads(res.stdout)}
 
 

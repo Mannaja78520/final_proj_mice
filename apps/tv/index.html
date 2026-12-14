@@ -114,9 +114,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.seq-pill:hover {
+.seq-pill:focus-visible, .mode-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.seq-pill:hover:not(:disabled) {
   border-color: var(--acc);
   background: var(--acc-soft);
   color: var(--acc);
@@ -169,14 +170,14 @@
   font-weight: 600;
   border-radius: var(--r-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
   padding: 6px 14px;
 }
 .mode-btn.active {
   background: var(--card);
   color: var(--txt);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .mode-btn:hover:not(.active) {
   color: var(--txt);
@@ -248,9 +249,9 @@ body.mode-tech .tv-grid {
 <div class="card" id="loginHere" style="margin-bottom:var(--sp-3)"></div>
 
 <div class="mode-bar">
-  <button class="mode-btn active" id="btnModeMobile" onclick="app.setMode('mobile')">📱 รีโมทมือถือ</button>
-  <button class="mode-btn" id="btnModeStage" onclick="app.setMode('stage')">📺 จอแสดงเวที</button>
-  <button class="mode-btn" id="btnModeTech" onclick="app.setMode('tech')">🛠️ มอนิเตอร์เซอร์โว (Tech Monitor)</button>
+  <button class="mode-btn active" id="btnModeMobile" aria-pressed="true" onclick="app.setMode('mobile')">📱 รีโมทมือถือ</button>
+  <button class="mode-btn" id="btnModeStage" aria-pressed="false" onclick="app.setMode('stage')">📺 จอแสดงเวที</button>
+  <button class="mode-btn" id="btnModeTech" aria-pressed="false" onclick="app.setMode('tech')">🛠️ มอนิเตอร์เซอร์โว (Tech Monitor)</button>
 </div>
 
 <div class="tv-grid">
@@ -263,8 +264,8 @@ body.mode-tech .tv-grid {
 
     <div class="now-playing-box">
       <div class="mini" style="color:var(--mut); margin-bottom:2px;">NOW PLAYING</div>
-      <div class="now-playing-title" id="nowSeq">Connecting…</div>
-      <div class="progress-bar-bg">
+      <div class="now-playing-title" id="nowSeq" role="status" aria-live="polite">Connecting…</div>
+      <div class="progress-bar-bg" id="playProgressBar" role="progressbar" aria-label="Show progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="progress-bar-fill" id="playProgress"></div>
       </div>
       <div class="mini" style="display:flex; justify-content:space-between; color:var(--mut);">
@@ -297,7 +298,7 @@ body.mode-tech .tv-grid {
   <div class="tv-card" id="cardSpeech">
     <h2>
       <span>🗣️ Quick Speech &amp; Actions</span>
-      <button class="tv-btn-danger" onclick="app.stopAllSound()" style="font-size:12px; padding:2px 8px; border-radius:4px;">Mute all speech</button>
+      <button class="tv-btn-danger" onclick="app.stopAllSound()" style="font-size:12px; padding:2px 8px; min-height:32px; border-radius:4px;">Mute all speech</button>
     </h2>
     <div class="btn-row" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
       <button class="tv-btn" onclick="app.speak('สวัสดีครับ')">🙏 สวัสดีครับ</button>
@@ -306,7 +307,7 @@ body.mode-tech .tv-grid {
       <button class="tv-btn" onclick="app.speak('ขอให้มีความสุขนะครับ')">🎉 ขอให้มีความสุข</button>
     </div>
     <div style="display:flex; gap:8px; margin-top:8px;">
-      <input type="text" id="customSpeak" placeholder="พิมพ์ข้อความให้หุ่นพูด…" style="flex:1; padding:8px 12px; border-radius:var(--r-sm); background:var(--sunk); border:1px solid var(--line);">
+      <input type="text" id="customSpeak" placeholder="พิมพ์ข้อความให้หุ่นพูด…" aria-label="พิมพ์ข้อความให้หุ่นพูด…" style="flex:1; padding:8px 12px; border-radius:var(--r-sm); background:var(--sunk); border:1px solid var(--line);">
       <button class="tv-btn tv-btn-primary" onclick="app.speakCustom()" style="min-height:36px; padding:0 16px;">ส่งเสียง</button>
     </div>
   </div>
@@ -385,7 +386,10 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
     document.body.classList.add("mode-" + mode);
     ["mobile", "stage", "tech"].forEach(m => {
       const btn = this.$("btnMode" + m.charAt(0).toUpperCase() + m.slice(1));
-      if (btn) btn.classList.toggle("active", m === mode);
+      if (btn) {
+        btn.classList.toggle("active", m === mode);
+        btn.setAttribute("aria-pressed", m === mode ? "true" : "false");   // the chosen mode, for screen readers too
+      }
     });
   }
 
@@ -404,7 +408,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
       row.className = "joint-row";
       row.innerHTML = `
         <span class="joint-name">${j}</span>
-        <div class="joint-bar-bg">
+        <div class="joint-bar-bg" aria-hidden="true">
           <div class="joint-bar-fill" id="jbar_${i}" style="width: 50%;"></div>
         </div>
         <span class="joint-val" id="jval_${i}">90°</span>
@@ -414,30 +418,38 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
   }
 
   async refresh() {
-    // feedback for the press itself: a refresh that finds nothing new used to look like a dead button
+    // feedback for the press itself: a refresh that finds nothing new used to look like a dead button.
+    // "Updated" only when the show list and the status both came back: loadSequences and poll used to
+    // swallow their errors, so a hub that was down still read "Updated" (user 2026-12-14).
     const note = this.$("refreshNote"), btn = this.$("refreshBtn");
     note.textContent = "Refreshing…"; btn.disabled = true;
     try {
-      await this.loadSequences();
-      await this.poll();
-      note.textContent = "Updated " + new Date().toLocaleTimeString();
-    } catch (e) {
-      note.textContent = "Could not reach the hub. Try again in a moment.";
+      // a poll already on its way is waited for, then a fresh one runs, so the note reports what this press saw
+      for (let i = 0; i < 30 && this.pollBusy; i++) await new Promise(r => setTimeout(r, 100));
+      const listed = await this.loadSequences();
+      const polled = await this.poll();
+      if (listed && polled === "ok") note.textContent = "Updated " + new Date().toLocaleTimeString();
+      else if (polled === "busy") note.textContent = "Still checking. Try again in a moment.";
+      else if (listed && polled === "robot") note.textContent = "The hub answered, but Nong did not. Check that Nong is on.";
+      else note.textContent = "Could not reach the hub. Try again in a moment.";
+    } finally {
+      btn.disabled = false;
     }
-    btn.disabled = false;
   }
 
   async loadSequences() {
+    // true only when the list really came back (Refresh reports it)
     try {
       const res = await fetch("/api/list?kind=sequences");
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
-      if (data && data.files) {
-        this.sequences = data.files.filter(f => f.endsWith(".yaml"));
-        this.renderSequences();
-      }
+      if (!data || !data.files) return false;
+      this.sequences = data.files.filter(f => f.endsWith(".yaml"));
+      this.renderSequences();
+      return true;
     } catch (e) {
       console.warn("Failed to load sequences:", e);
+      return false;
     }
   }
 
@@ -462,14 +474,17 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
   }
 
   async poll() {
-    if (document.hidden || this.pollBusy) return;
+    // "ok", "busy" (skipped), "hub" or "robot" (who did not answer), so Refresh can say what happened
+    if (document.hidden || this.pollBusy) return "busy";
     this.pollBusy = true;
+    let stage = "hub", result = "ok";
     try {
       const stRes = await fetch("/api/modules");
       if (!stRes.ok) throw new Error("Module list unavailable");
       this.updateHardwareState(await stRes.json());
       const dev = this.activeDev;
       if (dev) {
+        stage = "robot";
         const res = await fetch("/api/dev/status?dev=" + encodeURIComponent(dev));
         if (!res.ok) throw new Error("Robot did not answer");
         const status = await res.json();
@@ -478,18 +493,21 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
           this.updateJoints((status.module || {}).joints || []);
         }
       }
+      stage = "hub";
       const playRes = await fetch("/api/play");
       if (playRes.ok) this.updatePlayState(await playRes.json());
+      else result = "hub";
     } catch (e) {
+      result = stage;
       this.activeDev = "";
       this.setMotionEnabled(false);
       MICE.fail(this.$("statBadge"), "", e);
     } finally { this.pollBusy = false; }
+    return result;
   }
 
   updatePlayState(p) {
     const badge = this.$("playBadge");
-    const title = this.$("nowSeq");
     const fill = this.$("playProgress");
     const cur = this.$("curTime");
     const tot = this.$("totTime");
@@ -497,23 +515,38 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
     if (p && p.running) {
       badge.textContent = p.entering ? "ENTERING" : "PLAYING";
       badge.className = "tv-badge badge-busy";
-      title.textContent = p.name ? p.name.replace(/\.yaml$/, "") : "Active Move";
+      this.setTitle(p.name ? p.name.replace(/\.yaml$/, "") : "Active Move");
       const total = Math.max(0, Number(p.total_ms) || 0);
       const ms = Math.max(0, Number(p.at_ms) || 0);
       const pct = Math.min(100, Math.round((ms / (total || 1)) * 100));
       fill.style.width = pct + "%";
+      this.setProgress(pct);
       cur.textContent = (ms / 1000).toFixed(1) + "s";
       tot.textContent = (total / 1000).toFixed(1) + "s";
       if (this.pollInterval !== 600) this.resetPollTimer(600);
     } else {
       // no robot chosen: "Ready" / "IDLE" next to "Choose an available Nong" contradicted each other (2026-11-23)
       badge.textContent = p && p.error ? "ERROR" : (this.activeDev ? "IDLE" : "NO ROBOT");
-      if (p && p.error) title.textContent = p.error;
-      else title.textContent = this.activeDev ? "Ready" : "Choose a robot first";
+      if (p && p.error) this.setTitle(p.error);
+      else this.setTitle(this.activeDev ? "Ready" : "Choose a robot first");
       badge.className = "tv-badge badge-idle";
       fill.style.width = "0%";
+      this.setProgress(0);
       if (this.pollInterval !== 1500) this.resetPollTimer(1500);
     }
+  }
+
+  setTitle(text) {
+    // #nowSeq is a live region: writing the same words on every poll (600 ms while playing) made screen
+    // readers announce them again and again (accessibility pass 2026-12-14). Write only when they change.
+    if (text === this.titleText) return;
+    this.titleText = text;
+    this.$("nowSeq").textContent = text;
+  }
+
+  setProgress(pct) {
+    const bar = this.$("playProgressBar");
+    if (bar && bar.getAttribute("aria-valuenow") !== String(pct)) bar.setAttribute("aria-valuenow", String(pct));
   }
 
   setMotionEnabled(on) {
@@ -581,7 +614,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
     const detail = document.createElement('span');
     detail.className = 'tech'; detail.textContent = ' ' + String(error.message || error);
     this.$("actionStat").appendChild(detail);
-    this.$("nowSeq").textContent = text;
+    this.setTitle(text);
   }
 
   async playSequence(name) {
@@ -591,7 +624,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
     this.selectedSequence = name;
     this.$("actionStat").textContent = '';
     try {
-      this.$("nowSeq").textContent = "Starting " + name + "…";
+      this.setTitle("Starting " + name + "…");
       const data = await this.checked("/api/seqsteps?name=" + encodeURIComponent(name));
       if (!Array.isArray(data.steps) || !data.steps.length) throw Error('ลำดับการแสดงไม่มีท่าทาง');
       if (this.activeDev !== dev || generation !== this.motionGeneration) return false;
@@ -647,7 +680,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
 
   async resume() {
     if (this.selectedSequence) return this.playSequence(this.selectedSequence);
-    this.$("nowSeq").textContent = "Choose a sequence first";
+    this.setTitle("Choose a sequence first");
   }
 
   async goHome() {
@@ -661,7 +694,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
       if (!Number.isSafeInteger(clock.epoch)) throw Error('อ่านรุ่นคำสั่งไม่ได้ รีเฟรชแล้วลองใหม่');
       await this.checked("/api/play/home", {method:"POST", body:{dev, expected_epoch:clock.epoch}});
       if (generation !== this.motionGeneration || this.activeDev !== dev) return;
-      this.$("nowSeq").textContent = "Saved HOME requested";
+      this.setTitle("Saved HOME requested");
       this.poll();
     } catch (error) {
       if (generation === this.motionGeneration && this.activeDev === dev) this.actionError(error);

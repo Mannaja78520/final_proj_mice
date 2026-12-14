@@ -222,7 +222,7 @@ class PcTidy:
     def fix_paths(self, root, old):
         """After the rename: worktrees, this PC's files, shortcuts."""
         new = str(root)
-        subprocess.run(["git", "worktree", "repair"], cwd=root, capture_output=True)
+        subprocess.run(["git", "worktree", "repair"], cwd=root, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         fixed = []
         for f in self._ignored_text(root):
             try:
@@ -259,7 +259,7 @@ class PcTidy:
     def _ignored_text(self, root):
         exts = tuple(self.cfg.get("fix_text") or [])
         r = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard"],
-                           cwd=root, capture_output=True, text=True)
+                           cwd=root, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         skip = (".staging", "_out", ".git", "node_modules", "__pycache__")
         for line in (r.stdout or "").splitlines():
             if line.endswith(exts) and not line.startswith(skip) and "/.staging" not in line:
@@ -286,7 +286,7 @@ class PcTidy:
               "$l.Arguments=$l.Arguments.Replace($o,$n);$l.Save();$_.FullName}}}}")
         dirs = [str(d) for d in self.shortcut_dirs()] + [str(Path(new) / "dist")]
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps, str(old), str(new), *dirs],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return [l for l in (r.stdout or "").splitlines() if l.strip()]
 
     def rc_command(self, root):
@@ -346,7 +346,7 @@ def _apply(t, args):
         for f in t.fix_paths(new, old):
             print("fixed path in %s (old copy: .bak)" % f.relative_to(new))
         if (new / "tools" / "make_app_shortcuts.py").is_file():
-            subprocess.run([sys.executable, str(new / "tools" / "make_app_shortcuts.py")], cwd=new)
+            subprocess.run([sys.executable, str(new / "tools" / "make_app_shortcuts.py")], cwd=new, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for l in t.fix_shortcuts(old, new):
             print("re-pointed shortcut %s" % l)
         print("\nStart Remote Control again from the new folder:\n  " + t.rc_command(new))

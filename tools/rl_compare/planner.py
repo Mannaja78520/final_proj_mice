@@ -30,7 +30,7 @@ class PlannerRun:
             out_path.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["node", str(HERE / "planner.cjs"), str(Path(folder) / f"{dance}_analysis.json"),
                             str(Path(folder) / f"{dance}.json"), str(out_path), str(self.safe_dps),
-                            "1" if self.variant["music"] else "0", str(self.extra_mm), str(repeats)], check=True)
+                            "1" if self.variant["music"] else "0", str(self.extra_mm), str(repeats)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return json.loads(out_path.read_text(encoding="utf-8"))
 
     @staticmethod
