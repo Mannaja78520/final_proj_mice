@@ -43,6 +43,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_ai_roles.py` - A task's Role: line picks its tier and adds one short prompt; no Role line changes nothing (user 2026-12-11).
 - `qc/checks/check_ai_status.py` - AI work shows bounded, link-free handoff summaries to Hub administrators.  [Handoffs]
 - `qc/checks/check_ai_watch.py` - The AI usage-limit watcher resumes, waits and hands off exactly as asked.
+- `qc/checks/check_ai_watch_guard.py` - Verify completion.py guards: code_signature ignores task.md chatter, CPU-only silent loops don't reset progres
 - `qc/checks/check_ai_watch_lease.py` - Lease-aware AI watcher: cheap pings, fallback reassign, return after reset, unclear status check, origin-verif  [FakeProc, FakeClock]
 - `qc/checks/check_alone_apps.py` - Every app works alone AND together (user 2026-11-23).
 - `qc/checks/check_amp_kind.py` - Which amplifier is wired is DATA, and the analog one must name its pin.  [String]
