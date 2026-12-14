@@ -27,6 +27,23 @@
   "NO ROBOT": "ロボットなし",
   "Waiting for Nong": "Nongを待っています",
   "Choose a robot first": "先にロボットを選んでください",
-  "Connecting…": "接続中…"
+  "Connecting…": "接続中…",
+  "Loading sequences…": "シーケンスを読み込み中…",
+  "Refreshing…": "更新中…",
+  "Updated {}": "{} に更新",
+  "Could not reach the hub. Try again in a moment.": "Hub に接続できません。少し待ってからもう一度お試しください。",
+  "No sequences found": "シーケンスがまだありません",
+  "ENTERING": "開始ポーズへ移動中",
+  "PLAYING": "再生中",
+  "ERROR": "エラー",
+  "Active Move": "再生中の動き",
+  "Module list unavailable": "ロボット一覧を読み込めません",
+  "Robot did not answer": "ロボットが応答しません",
+  "Selected module is not Nong": "選択した機器は Nong ではありません",
+  "Choose a sequence first": "先にシーケンスを選んでください",
+  "Saved HOME requested": "保存したホーム姿勢へ戻る指示を送りました",
+  "Still checking. Try again in a moment.": "まだ確認中です。少し待ってからもう一度お試しください。",
+  "The hub answered, but Nong did not. Check that Nong is on.": "Hub は応答しましたが、Nong が応答しません。Nong の電源を確認してください。",
+  "Show progress": "ショーの進行状況"
  }
 }
