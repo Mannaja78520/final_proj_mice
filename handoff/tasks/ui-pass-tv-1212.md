@@ -6,8 +6,8 @@ Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: blocked
-Waiting-for: person
+Status: doing
+Waiting-for:
 Updated: 2026-12-13 15:16 +0000
 Branch: claude/ui-pass-tv-1213
 Last commit: 2f1ce02e
@@ -24,9 +24,10 @@ Plan: -
 - 2026-12-13 Codex resume: Windows already has Edge and Chrome. Browser verification can proceed without installing a browser. The cloud install question remains unanswered.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
+- 2026-12-14 user chat: inspect and fix TV PR #491 case where Hub is unreachable but Refresh shows success; collect real test evidence (4 languages, viewports, themes) and update task/PR.
 
 ## Doing now
-Nothing: the work is on PR #491, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
+Investigating and fixing TV Refresh when Hub is unreachable (`apps/tv/index.html`) and running real browser + QC verification.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
