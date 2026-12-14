@@ -51,10 +51,23 @@ class AgentRegistry:
         order = self.cfg.get("fallback_order") or list(self.agents.keys())
         return [aid for aid in order if aid in self.agents and aid not in skip]
 
-    def takes(self, agent_id, role=""):
-        """False when this agent is kept for a few roles (`auto_roles`) and the task has none of them."""
+    def takes(self, agent_id, role="", written_by=""):
+        """False when this agent is kept for a few roles (`auto_roles`) and the task has none of them,
+        or when a reviewer task would go to the same vendor that wrote the work (`Written-by:`)."""
+        role = (role or "").strip().lower()
         allowed = (self.agents.get(agent_id) or {}).get("auto_roles")
-        return allowed is None or (role or "").strip().lower() in allowed
+        if allowed is not None and role not in allowed:
+            return False
+        return not (role == "reviewer" and self.same_vendor(agent_id, written_by))
+
+    def same_vendor(self, a, b):
+        """True when two owners/ids resolve to agents of one vendor: a review by them is not independent
+        (review-routing-1213: two models of one family tend to be wrong in the same way)."""
+        ra, rb = self.resolve(a), self.resolve(b)
+        if not ra or not rb:
+            return False
+        va = (self.agents[ra].get("vendor") or ra).lower()
+        return va == (self.agents[rb].get("vendor") or rb).lower()
 
     def prefer_order(self, tier=None, exclude=()):
         """Preferred AI order for a tier (config `tier_prefer`), falling back to `fallback_order`."""
@@ -102,6 +115,8 @@ class AgentRegistry:
             "tools": Path(__file__).resolve().parent.parent.as_posix(),
         }
         fill.update(values)
+        if "tier_effort" not in fill:
+            fill["tier_effort"] = self.tier_effort(agent_id, fill.get("tier", ""))
         raw = spec.get(section, {}).get("argv", [])
         return [PLACEHOLDER.sub(lambda m: str(fill.get(m.group(1), m.group(0))), part) for part in raw]
 
@@ -166,6 +181,11 @@ class AgentRegistry:
         """Model for a tier where the CLI takes --model (Claude); codex/gemini read --tier themselves."""
         spec = self.agents.get(agent_id) or {}
         return (spec.get("tier_models") or {}).get(tier) or spec.get("models", {}).get("work", "")
+
+    def tier_effort(self, agent_id, tier):
+        """Effort level for a tier when configured under tier_efforts (Claude)."""
+        spec = self.agents.get(agent_id) or {}
+        return (spec.get("tier_efforts") or {}).get(tier) or ""
 
     @property
     def fresh_resume(self):

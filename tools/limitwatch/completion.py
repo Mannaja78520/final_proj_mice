@@ -141,12 +141,12 @@ class CompletionTracker:
         self.procs = Processes(lambda pid: dispatcher.pid_alive_fn(pid))
 
     # ---- what counts as progress -------------------------------------------------
-    def work_signature(self, job):
+    def work_signature(self, job, include_task=True):
         """Commits and files of the job's worktree: real work, not chatter."""
         h = hashlib.sha1()
         cwd = Path(job.get("cwd") or self.d.repo_root)
         task = cwd / "handoff" / "tasks" / (job.get("task", "") + ".md")
-        if task.is_file():
+        if include_task and task.is_file():
             body = task.read_text(encoding="utf-8", errors="replace")
             # The lease lines change on every claim by the watcher itself.
             keep = [ln for ln in body.splitlines() if not ln.startswith(
@@ -168,6 +168,10 @@ class CompletionTracker:
                     h.update(line.encode("utf-8"))
         return h.hexdigest()
 
+    def code_signature(self, job):
+        """Commits and non-task files only: ignores task.md chatter."""
+        return self.work_signature(job, include_task=False)
+
     def log_size(self, job):
         total = 0
         for p in (job.get("log"), "%s.err" % job.get("log")):
@@ -184,16 +188,19 @@ class CompletionTracker:
         job.pop("waiting", None)
         job["progress_at"] = job["started_at"] = _iso(now)
         job["start_work"] = job["work"] = self.work_signature(job)
+        job["start_code"] = job["code"] = self.code_signature(job)
         job["log_size"] = self.log_size(job)
         job["cpu"] = 0.0
         job.update(flat=0, check_at=job["progress_at"], check_work=job["work"], check_size=job["log_size"])
 
     def progressed(self, job, now):
         work, size, cpu = self.work_signature(job), self.log_size(job), self.procs.cpu_seconds(job.get("pid"))
-        busy = cpu - float(job.get("cpu") or 0) >= self.cpu_seconds
-        if work != job.get("work") or size != job.get("log_size") or busy:
+        # Only real file/log output resets progress_at; CPU-only silent loops must still trip stalled().
+        if work != job.get("work") or size != job.get("log_size"):
             job.update(work=work, log_size=size, cpu=cpu, progress_at=_iso(now))
             return True
+        if cpu - float(job.get("cpu") or 0) >= self.cpu_seconds:
+            job["cpu"] = cpu
         return False
 
     def stalled(self, job, now):
@@ -364,9 +371,17 @@ class CompletionTracker:
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
 
+    def _record_round_usage(self, job, rc, now):
+        from .jobs import parse_token_usage, record_run_usage
+        usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"))
+        rec_path = Path(self.d.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"
+        record_run_usage(rec_path, dict(job, rc=rc), usage, now=now)
+        job["last_usage"] = usage
+
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
         d._procs.pop(name, None)
+        self._record_round_usage(job, rc, now)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if not path.is_file():                              # removed = finished (handoff.py done)
@@ -383,13 +398,13 @@ class CompletionTracker:
             jobs.pop(name, None)
             d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
             return [("blocked", name, agent, job.get("tier"))]
-        worked = self.work_signature(job) != job.get("start_work")
+        worked = self.code_signature(job) != job.get("start_code") if "start_code" in job else (self.work_signature(job) != job.get("start_work"))
         log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
         output = err
         if rc not in (0, None):
             output += "\n" + log
-        elif not worked:
-            output += "\n" + log[-600:]
+        else:
+            output += "\n" + log[-1200:]
         kind = d.failover.classify(agent, rc, output)
         res = d.failover.record_outcome(agent, name, rc, output, now, tier=job.get("tier"),
                                         is_available_fn=lambda a, t: self._free(a, job, t, quotas))
@@ -398,7 +413,7 @@ class CompletionTracker:
             self.save_wip(job)
             return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
         lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
-        error = lines[-1][-300:] if rc not in (0, None) and lines else ""
+        error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
         job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
         job["error"] = error
         if error and job["same_error"] >= self.max_same_error:
@@ -421,6 +436,8 @@ class CompletionTracker:
         target = agent if retry else self._other(job, now, quotas)
         if target == agent and job["strikes"] > 1:   # the first retry is at once; do not spin after that
             wait = self.backoff_seconds * 2 ** (job["strikes"] - 2)
+            path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+            self.d._requeue_task(path, agent, "backoff", now)
             job.update(waiting=True, pid=None, next=agent, not_before=_iso(now + dt.timedelta(seconds=wait)))
             self.d.event("BACKOFF %s: %s again in %ds" % (name, agent, wait))
             return []
@@ -444,9 +461,9 @@ class CompletionTracker:
         return (self.d._is_ready(agent, now, quotas)
                 and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
 
-    def _other(self, job, now, quotas, role=""):
+    def _other(self, job, now, quotas, role="", wrote=""):
         for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
-            if self.d.registry.takes(a, role) and self._free(a, job, now, quotas):
+            if self.d.registry.takes(a, role, wrote) and self._free(a, job, now, quotas):
                 return a
         return job["agent"]
 
@@ -455,15 +472,17 @@ class CompletionTracker:
         jobs = d.state["auto_jobs"]
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
-        role = L.Task(name, path.read_text(encoding="utf-8")).f.get("Role") if path.is_file() else ""
+        fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+        role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
         # the agent already on the job may go on; a different one must be allowed the task's role
-        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role)):
-            agent = self._other(job, now, quotas, role)
+        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
+            agent = self._other(job, now, quotas, role, wrote)
         if not path.is_file():
             jobs.pop(name, None)
             return []
         if not self._free(agent, job, now, quotas):
             if not job.get("waiting"):
+                d._requeue_task(path, job["agent"], "wait", now)
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
             job.update(waiting=True, pid=None, next=agent)
             return []

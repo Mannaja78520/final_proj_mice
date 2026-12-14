@@ -1,0 +1,35 @@
+{
+  "_why": "Hub theme settings (2026-12-14): default theme, seasonal/event theme schedule & override, and per-app follow-Hub or override. Saved changes live per PC in .local/theme_settings.json. Read by main_python/theme_settings.py.",
+  "default": "indigo",
+  "event": {
+    "enabled": true,
+    "override": "",
+    "schedule": [
+      {
+        "id": "new-year",
+        "name": {
+          "en": "New Year",
+          "th": "ปีใหม่",
+          "zh": "新年",
+          "ja": "新年"
+        },
+        "theme": "aurora",
+        "start": "12-25",
+        "end": "01-05"
+      },
+      {
+        "id": "songkran",
+        "name": {
+          "en": "Songkran",
+          "th": "สงกรานต์",
+          "zh": "宋干节",
+          "ja": "ソンクラーン"
+        },
+        "theme": "cloudy",
+        "start": "04-12",
+        "end": "04-16"
+      }
+    ]
+  },
+  "apps": {}
+}

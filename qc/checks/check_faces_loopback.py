@@ -85,7 +85,7 @@ def run(t):
     # ---- it answers, and says it is not watching yet -------------------
     proc = subprocess.Popen([sys.executable, str(svc), "--port", str(port)], env=child_env, cwd=str(F.CODE),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         health, why = _get(base, "/health", alive=lambda: proc.poll() is None)
         t.ok(health, "the watcher answers /health", why)
@@ -145,7 +145,7 @@ def run(t):
         try:
             r = subprocess.run([sys.executable, str(svc), "--port", str(port)], env=child_env, cwd=str(F.CODE),
                                capture_output=True, text=True, timeout=25,
-                               encoding="utf-8", errors="replace")
+                               encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             said = (r.stdout or "") + (r.stderr or "")
             code = r.returncode
         except subprocess.TimeoutExpired as e:

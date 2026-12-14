@@ -17,6 +17,11 @@
         "model": "gpt-6.1-terra",
         "effort": "medium",
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
+      },
+      "architect": {
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard"
@@ -40,6 +45,11 @@
         "model": "gemini-4-hydrogen-medium",
         "effort": "medium",
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
+      },
+      "architect": {
+        "model": "gemini-4-carbon-medium",
+        "effort": "medium",
+        "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard",

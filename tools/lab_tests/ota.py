@@ -20,7 +20,7 @@ class OtaTest(LabTest):
             import subprocess
             from .core import ROOT
             r = subprocess.run(self.p["buildCmd"].format(type=t), shell=True, cwd=ROOT / "firmware",
-                               capture_output=True, timeout=900)
+                               capture_output=True, timeout=900, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return r.returncode == 0   # truthy = fixed; the check runs again right after
 
         def board():

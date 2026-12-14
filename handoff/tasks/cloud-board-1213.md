@@ -3,11 +3,11 @@
 Owner:
 Tier: normal
 Queue-reason: Waiting for isolated QC fix on codex/qc-child-thread-1214
-Queue: manual
+Queue: auto
 Conversation: auto-202612131659
 Lease-until:
 Status: blocked
-Waiting-for: qc-child-thread-1214
+Waiting-for: ci
 Updated: 2026-12-14 00:04 +0700
 Branch: codex/cloud-board-1213
 Last commit: 62d8d2e1

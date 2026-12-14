@@ -40,7 +40,7 @@ def run(t):
     second.release()
 
     # stale: a holder whose process has ended
-    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p = subprocess.Popen([sys.executable, "-c", "pass"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     p.wait()
     path.write_text('{"pid": %d, "started": "x", "cwd": "x"}' % p.pid, encoding="utf-8")
     t.ok(not runlock.pid_alive(p.pid), "an ended process reads as dead")
@@ -57,13 +57,13 @@ def run(t):
             "l = runlock.RunLock(Path(r'%s'), say=print, poll=0.1); "
             "sys.exit(0 if l.acquire(timeout=3) else 7)" % (F.QC / "lib", path))
     child = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                           timeout=60)
+                           timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(child.returncode == 0, "a run started by the holder does not wait for its lock",
          "rc %s %s" % (child.returncode, child.stdout[-200:]))
     env = dict(os.environ)
     env.pop(runlock.OWNER_ENV, None)
     outsider = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                              timeout=60, env=env)
+                              timeout=60, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(outsider.returncode == 7, "an unrelated run still waits for it",
          "rc %s" % outsider.returncode)
     holder_lock.release()
@@ -82,10 +82,10 @@ def run(t):
             "time.sleep(0.5); l.release()")
     import time as _t
     slow = subprocess.Popen([sys.executable, "-c", code % (F.QC / "lib", path, 1.5), "first"],
-                            stdout=subprocess.PIPE, text=True)
+                            stdout=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _t.sleep(2.5)                                   # `first` has its ticket
     fast = subprocess.Popen([sys.executable, "-c", code % (F.QC / "lib", path, 0.05), "second"],
-                            stdout=subprocess.PIPE, text=True)
+                            stdout=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _t.sleep(2.5)
     holder_lock.release()
     got = []

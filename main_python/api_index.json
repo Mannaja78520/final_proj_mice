@@ -435,6 +435,13 @@
    "file": "hub_api_peers.py"
   },
   {
+   "path": "/api/lang/settings",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_peers.py"
+  },
+  {
    "path": "/api/lifecycle",
    "method": "GET",
    "what": "",
@@ -1010,6 +1017,13 @@
   },
   {
    "path": "/api/themes/remove",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_themes.py"
+  },
+  {
+   "path": "/api/themes/settings",
    "method": "GET",
    "what": "",
    "params": [],

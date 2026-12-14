@@ -26,11 +26,15 @@ def _load(name):
     return mod
 
 
-def build_cmd(provider, question, cwd):
+def build_cmd(provider, question, cwd, lines=LINES, raw=False):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
-    prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files. "
-    prompt += "In a review report only findings you are over 80% sure of, merge repeats, and say approve when the diff is clean. "
-    prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
+    clean_q = question.replace(chr(34), chr(39))
+    if raw:
+        prompt = clean_q
+    else:
+        prompt = f"{clean_q} Answer as an advisor in at most {lines} lines: recommendation first, then why. Do not edit files. "
+        prompt += "In a review report only findings you are over 80% sure of, merge repeats, and say approve when the diff is clean. "
+        prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
     if provider == "codex":
         mod = _load("codex_dispatch")
         model, effort = _advisor_model_effort(provider, mod)
@@ -67,10 +71,12 @@ def main():
     ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
+    ap.add_argument("--lines", type=int, default=LINES)
+    ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    cmd = build_cmd(a.provider, a.ask, a.cwd)
+    cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sys.stdout.write(r.stdout)

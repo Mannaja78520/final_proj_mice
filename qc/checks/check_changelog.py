@@ -29,7 +29,7 @@ def load():
 
 
 def git(*args):
-    r = subprocess.run(["git", *args], cwd=str(F.CODE), capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=str(F.CODE), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.stdout.strip() if r.returncode == 0 else None
 
 

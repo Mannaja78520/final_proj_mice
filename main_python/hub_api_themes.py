@@ -8,7 +8,9 @@ same rule as hub_api_extensions.
 """
 import json
 
+import lang_packs
 import theme_packs
+import theme_settings
 
 NOT_MINE = object()
 _hub = None
@@ -42,6 +44,8 @@ class ThemeRoutes:
             return self.send_json({"ok": True, "themes": packs().listing()})
         if path == "/api/themes/images" and method == "GET":
             return self.send_json({"ok": True, "images": packs().images((q.get("id") or [""])[0])})
+        if path == "/api/themes/settings":
+            return self.theme_settings_route(method, q)
         refused = self.start_refused(method)
         if refused is not None:
             return refused
@@ -56,6 +60,32 @@ class ThemeRoutes:
         except (ValueError, theme_packs.ThemePackError) as e:   # ThemePackError is a ValueError
             return self.send_json({"ok": False, "error": str(e)})
         return self.send_err("no such route: " + path, 404)
+
+    def theme_settings_route(self, method, q):
+        raw_apps = _hub.registry.apps() if _hub.registry else []
+        apps = theme_settings.themeable_apps(raw_apps)
+        chosen = theme_settings.current(_hub)
+        if method == "POST":
+            try:
+                change = json.loads(self.body(65536).decode() or "{}")
+                theme_ids = theme_settings.all_theme_ids(packs(), _hub.SHARED_WEB / "themes.css")
+                chosen = theme_settings.validate(
+                    change,
+                    theme_ids,
+                    {a["id"] for a in apps},
+                    base_schedule=(chosen.get("event") or {}).get("schedule"),
+                )
+            except ValueError as e:
+                return self.send_json({"ok": False, "error": str(e)}, code=400)
+            theme_settings.save(theme_settings.files(_hub.asset, _hub.DATA)[1], chosen)
+        page = (q.get("page") or [""])[0]
+        app = lang_packs.app_for_page(raw_apps, page) if page else None
+        return self.send_json({
+            "ok": True,
+            "settings": chosen,
+            "resolved": theme_settings.resolve_for_page(chosen, app=app),
+            "apps": apps,
+        })
 
     def theme_file(self, path):
         """GET /themes/<id>/<file>: a picture a pack names. None when not this route."""

@@ -123,7 +123,7 @@ def generated(rel=""):
     if not _generated_done[0]:
         import subprocess
         r = subprocess.run([sys.executable, str(FIRMWARE / "tools" / "gen_tables.py")],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode != 0:
             raise Failure("gen_tables.py failed: %s"
                           % ((r.stderr or r.stdout or "").strip()[-300:]))
@@ -297,6 +297,12 @@ def start_hub(fake=True):
     # This PC's app list (A51-2) is the machine's, like the password
     os.environ["MICE_EXTENSIONS"] = str(Path(tempfile.gettempdir())
                                         / ("mice_qc_ext_%d.json" % _hub_port[0]))
+    # ...and so is its language setting (lang_settings.py): a check that saves one must not change the
+    # language the real hub on this PC starts in
+    os.environ["MICE_LANG_CONFIG"] = str(Path(tempfile.gettempdir())
+                                         / ("mice_qc_lang_%d_%d.json" % (os.getpid(), time.time_ns())))
+    os.environ["MICE_THEME_CONFIG"] = str(Path(tempfile.gettempdir())
+                                          / ("mice_qc_theme_%d_%d.json" % (os.getpid(), time.time_ns())))
     # A hub in QC never starts a real voice helper (A55-1): a check that points
     # the helper at a dead port expects "not running", not a model loading.
     # The apps on this PC find each other through files in one temp folder. A QC hub that shared it

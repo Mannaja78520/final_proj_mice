@@ -57,7 +57,7 @@ def _in_full_job(job_name, argv, cwd=None, data=b""):
     job = k.CreateJobObjectW(None, job_name)
     try:
         child = subprocess.Popen([sys.executable, "-c", wait, *argv], cwd=cwd, stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not k.AssignProcessToJobObject(job, int(child._handle)):
             raise AssertionError("could not put the child in the job")
         out, err = child.communicate(data, timeout=60)
@@ -102,7 +102,7 @@ def run(t):
             data = {"cwd": cwd, "workspacePaths": [cwd], "transcriptPath": str(log),
                     "toolCall": {"name": "run_command", "args": {"CommandLine": text}}, **more}
             r = subprocess.run([sys.executable, str(home / G.COPY), "hook", event, "R:/repo"],
-                               input=(raw if raw is not None else json.dumps(data)).encode(), capture_output=True, timeout=30)
+                               input=(raw if raw is not None else json.dumps(data)).encode(), capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return json.loads(r.stdout) if r.stdout.strip() else None
         t.eq(call("PreToolUse", "git push origin HEAD:main").get("decision"), "deny", "the installed copy denies it as a program")
         t.eq(call("PreToolUse", "git push origin HEAD:main", cwd="C:\\MICE").get("decision"), "deny", "and in C:\\MICE on the other PCs")
@@ -148,7 +148,7 @@ def run(t):
         (repo / "AI_RULES.md").write_text("# shared\n- a changed rule")
         t.ok(G.write_parent(repo) == ["AGENTS.md"] and (repo.parent / "AGENTS.md").read_text().endswith("- a changed rule"),
              "a changed rule reaches the folder above the repo")
-        git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True)   # noqa: E731
+        git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # noqa: E731
         git("init", "-q"), git("add", "AI_RULES.md"), git("commit", "-qm", "x"), git("update-ref", "refs/remotes/origin/main", "HEAD")
         (repo / "AI_RULES.md").write_text("# an unmerged branch")
         t.eq(G.write_parent(repo), [], "the copy follows main, not the branch the folder happens to be on")
@@ -166,7 +166,7 @@ def run(t):
         git("worktree", "add", "-q", "--detach", str(stale), "origin/main")
         got_root = subprocess.run([sys.executable, "-c",
                                    "import sys; sys.path.insert(0, sys.argv[1]); import gemini_guard as G; print(G.main_root())",
-                                   str(stale / "tools")], capture_output=True, text=True, check=True).stdout.strip()
+                                   str(stale / "tools")], capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
         t.eq(Path(got_root).resolve(), repo.resolve(), "main_root resolves a linked worktree to the main checkout")
         (repo / "tools" / "gemini_guard.py").write_text("# v2-gemini-guard\n", encoding="utf-8")
         git("add", "tools/gemini_guard.py"), git("commit", "-qm", "guard v2"), git("update-ref", "refs/remotes/origin/main", "HEAD")

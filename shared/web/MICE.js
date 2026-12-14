@@ -30,6 +30,7 @@ class MICEThemeManager {
   constructor(storageKey = "MICE_theme") {
     this.key = storageKey;
     this._listeners = new Set();
+    this._lockedTheme = "";
     this.init();
   }
 
@@ -44,11 +45,37 @@ class MICEThemeManager {
     // Dynamic cross-window / cross-tab theme synchronization
     if (typeof window !== "undefined") {
       window.addEventListener("storage", (e) => {
+        if (this._lockedTheme) return;
         if (e.key === this.key || e.key === null) {
           this.apply(e.newValue || "", false);
         }
       });
     }
+    this.syncFromHub();
+  }
+
+  syncFromHub() {
+    if (typeof fetch !== "function" || typeof location === "undefined") return;
+    if (!/^https?:$/.test(location.protocol || "")) return;
+    var url = "/api/themes/settings?page=" + encodeURIComponent(location.pathname || "/");
+    fetch(url)
+      .then((res) => res.json())
+      .then((data) => {
+        var r = data && data.resolved;
+        if (!data || !data.ok || !r) return;
+        if (r.app_id && r.app_follow === false && r.app_theme) {
+          this._lockedTheme = r.app_theme;
+          this.apply(r.app_theme, false);
+          return;
+        }
+        this._lockedTheme = "";
+        if (r.event && r.event.theme) {
+          this.apply(r.event.theme, false);
+        } else if (r.hub_active && !this.get()) {
+          this.apply(r.hub_active, false);
+        }
+      })
+      .catch(() => { /* standalone/offline page: keep localStorage or CSS default */ });
   }
 
   list() {

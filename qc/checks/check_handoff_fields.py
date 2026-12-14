@@ -63,7 +63,7 @@ def _validator(t, HF, handoff):
 
 def _git(root, *args):
     subprocess.run(["git", "-c", "user.name=qc", "-c", "user.email=qc@localhost", "-c", "core.autocrlf=false"] + list(args),
-                   cwd=str(root), capture_output=True, text=True, check=True)
+                   cwd=str(root), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _put(root, name, text):
@@ -84,7 +84,7 @@ def _sync(t, HF, handoff, root):
     (root / "gone.py").unlink()
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "work")
-    sha = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=str(root), capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=str(root), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
     _put(root, "new.py", "3\n")
     _put(root, "reports/x.json", "{}\n")
     _put(root, "handoff/tasks/t.md", TASK)

@@ -13,7 +13,7 @@ def run(t):
         return
     result = subprocess.run([node, str(F.CODE / "qc/data/app_lifecycle.js")],
                             cwd=str(F.CODE), capture_output=True, text=True,
-                            encoding="utf-8", timeout=40)
+                            encoding="utf-8", timeout=40, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for line in result.stdout.splitlines():
         if line.startswith("PASS "):
             t.ok(True, line[5:])

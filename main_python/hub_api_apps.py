@@ -28,6 +28,13 @@ def bind(hub):
     _hub = hub
 
 
+def _lab_catalog():
+    roots = [_hub.DATA, *getattr(_hub, "_ROOTS", ())]
+    asset_dir = _hub.asset("config", "lab_tests.d")
+    asset_root = asset_dir.parents[1] if asset_dir else _hub.DATA
+    return lab_test_api.LabTestCatalog(_hub.DATA, asset_root=asset_root, roots=roots)
+
+
 class AppRoutes:
     def visitor_here(self):
         """In show mode, is this a browser nobody signed in with? Then "this PC"
@@ -77,7 +84,7 @@ class AppRoutes:
                 _hub.DATA, _hub.asset("config", "ai_status.json")).read())
 
         if path == "/api/lab-tests" and method == "GET":
-            return self.send_json({"ok": True, "tests": lab_test_api.LabTestCatalog(_hub.DATA).list_tests()})
+            return self.send_json({"ok": True, "tests": _lab_catalog().list_tests()})
 
         if path == "/api/lab-tests/run":
             refused = self.start_refused(method)
@@ -88,7 +95,7 @@ class AppRoutes:
             except ValueError:
                 body = {}
             try:
-                res = lab_test_api.LabTestCatalog(_hub.DATA).run(
+                res = _lab_catalog().run(
                     str(body.get("id") or ""), mode=str(body.get("mode") or "dry_run"))
             except ValueError as e:
                 return self.send_json({"ok": False, "error": str(e)}, 400)

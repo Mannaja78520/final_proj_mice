@@ -186,7 +186,7 @@ class VideoWriter:
         cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart", "-shortest", str(path)]
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def write(self, img):
         self.proc.stdin.write(np.ascontiguousarray(img).tobytes())

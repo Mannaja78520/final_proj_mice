@@ -76,6 +76,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/lab-tests` | - | - | hub_api_apps.py |
 | GET | `/api/lab-tests/run` | - | - | hub_api_apps.py |
 | GET | `/api/lang` | - | - | hub_api_peers.py |
+| GET | `/api/lang/settings` | - | - | hub_api_peers.py |
 | GET | `/api/lifecycle` | - | - | hub_api_support.py |
 | GET | `/api/list` | studio: | deep, kind | hub_api_studio.py |
 | GET | `/api/load` | - | name | hub_api_studio.py |
@@ -150,6 +151,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/themes/images` | - | id | hub_api_themes.py |
 | GET | `/api/themes/install` | - | - | hub_api_themes.py |
 | GET | `/api/themes/remove` | - | - | hub_api_themes.py |
+| GET | `/api/themes/settings` | - | - | hub_api_themes.py |
 | POST | `/api/upload/cancel` | - | - | main.py |
 | GET | `/api/upload/progress` | the background upload: | - | main.py |
 | GET | `/api/usb/close` | - | port | main.py |

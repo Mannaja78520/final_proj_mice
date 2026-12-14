@@ -48,6 +48,8 @@ AREAS = (
     ("apps", "**/*"),
     ("tools", "registry.py"),
     ("tools", "jobsched.py"),
+    ("tools", "lab_noncam.py"),
+    ("tools/lab_tests", "**/*"),
     ("firmware/src/web", "WebUI.h"),
 )
 # Source, not the things the hub writes while it runs: a password hash, a list

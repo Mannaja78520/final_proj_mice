@@ -19,7 +19,7 @@ sys.path.insert(0, __import__("os").path.dirname(__file__))
 def vram_mib():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=20).stdout.split()
+                             capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
         return int(float(out[0]))
     except (OSError, ValueError, IndexError):
         return None

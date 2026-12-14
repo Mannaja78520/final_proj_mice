@@ -79,7 +79,7 @@ def run(t):
              "g.RGB_PINS_JSON=__import__('pathlib').Path(r'%s');"
              "g.gen_rgb_pins(r'%s', ('lift',))"
              % (fw / "tools", box / "rgb_pins.json", box)],
-            capture_output=True, text=True, cwd=str(fw))
+            capture_output=True, text=True, cwd=str(fw), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok(r.returncode != 0,
              "an input-only pin stops the build instead of shipping",
              (r.stdout + r.stderr)[-200:])

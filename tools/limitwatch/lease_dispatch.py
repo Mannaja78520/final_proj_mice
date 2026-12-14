@@ -362,7 +362,7 @@ class LeaseDispatcher:
         tier = self.task_tier(task)
         candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
-                      and self.registry.takes(c, task.f.get("Role"))]
+                      and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
         if not candidates:
             self.event("WAIT %s: %s unavailable and no fallback AI is free" % (task.name, owner_agent))
             return False
@@ -471,15 +471,15 @@ class LeaseDispatcher:
             if not path:
                 continue
             owner_agent = self.registry.resolve(task.owner)
-            role = task.f.get("Role")
+            role, wrote = task.f.get("Role"), task.f.get("Written-by")
             tier = self.task_tier(task)
-            if (owner_agent and self.registry.takes(owner_agent, role) and self._is_ready(owner_agent, now, quotas)
+            if (owner_agent and self.registry.takes(owner_agent, role, wrote) and self._is_ready(owner_agent, now, quotas)
                     and self.has_capacity(owner_agent, now, quotas, task.name, tier)):
                 target = owner_agent
             else:
                 cands = [c for c in self.registry.fallback_candidates(exclude=[owner_agent] if owner_agent else ())
                          if self._is_ready(c, now, quotas) and self.has_capacity(c, now, quotas, task.name, tier)
-                         and self.registry.takes(c, role)]
+                         and self.registry.takes(c, role, wrote)]
                 if not cands:
                     continue
                 target = cands[0]
@@ -487,6 +487,7 @@ class LeaseDispatcher:
             rel = "handoff/tasks/%s.md" % task.name
             prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file=rel,
                 board_line=board_line, agent=target, head=task.last_commit or "HEAD",
+                brief_cwd=wt_path,
             )
             spec = self.registry.get(target) or {}
             section = "fresh_dispatch" if "fresh_dispatch" in spec else "dispatch"
@@ -502,9 +503,20 @@ class LeaseDispatcher:
     # next unclaimed task (board order), on the tier its task file names. The claim
     # (lease + push) comes first, so a task is never started twice.
 
-    def task_prompt(self, key, row, **values):
-        """The configured prompt, plus the role text when the task file has a Role: line."""
-        return self.roles.add_to(self.registry.prompt(key, **values), row)
+    def task_prompt(self, key, row, brief_cwd=None, **values):
+        """The configured prompt, plus the role text and minimal review brief for reviewers."""
+        prompt = self.roles.add_to(self.registry.prompt(key, **values), row)
+        if (row.f.get("Role") or "").strip().lower() == "reviewer":
+            target_repo = brief_cwd or getattr(self, "repo_root", None)
+            if target_repo:
+                from .brief import build_review_brief
+                task_file = values.get("task_file") or ("handoff/tasks/%s.md" % row.name)
+                brief = build_review_brief(target_repo, task_file)
+                if hasattr(self, "event"):
+                    self.event("REVIEW_BRIEF %s: %d chars (%d files, truncated=%s)" % (
+                        row.name, brief["chars"], len(brief["files"]), brief["truncated"]))
+                prompt = "%s\n\n%s" % (prompt, brief["text"])
+        return prompt
 
     def task_tier(self, task):
         tier = (task.f.get("Tier") or "").strip().lower() or self.roles.tier(task)
@@ -547,7 +559,7 @@ class LeaseDispatcher:
             return None
         prompt = self.task_prompt("fresh_resume", task, task=task.name, task_file="handoff/tasks/%s.md" % task.name,
             board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
-            agent=target, head=task.last_commit or "HEAD",
+            agent=target, head=task.last_commit or "HEAD", brief_cwd=job_cwd,
         )
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
@@ -680,9 +692,13 @@ class LeaseDispatcher:
             tier = self.task_tier(task)
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
-            free = [a for a in order if self.registry.takes(a, task.f.get("Role")) and self._is_ready(a, now, quotas)
-                    and self.has_capacity(a, now, quotas, task.name, tier)]
+            free = [a for a in order if self.registry.takes(a, task.f.get("Role"), task.f.get("Written-by"))
+                    and self._is_ready(a, now, quotas) and self.has_capacity(a, now, quotas, task.name, tier)]
             if not free:
+                if (task.f.get("Role") or "").strip().lower() == "reviewer" and task.f.get("Written-by"):
+                    # never a pass: the review waits, and a person may hand the brief to Claude Duet instead
+                    self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
+                               "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
             wt_path, path, branch = self._resolve_task_target(task, copy)
             if not path:
@@ -691,6 +707,8 @@ class LeaseDispatcher:
             if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
                 if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:
                     self._default_git("merge", "--abort", cwd=wt_path)
+                    self.event("MERGE_CONFLICT %s: origin/main merge failed; skipped dispatch" % task.name)
+                    continue
             if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))

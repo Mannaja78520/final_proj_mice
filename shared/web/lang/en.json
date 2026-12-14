@@ -181,6 +181,19 @@
   "แสดง {} บนหน้ากิจกรรม": "Show {} on the activities page",
   "กลางคืน / Night": "Night",
   "คริสต์มาส / Christmas": "Christmas",
-  "สว่าง / Light": "Light"
+  "สว่าง / Light": "Light",
+  "Default and event themes": "Default and event themes",
+  "Default Hub theme": "Default Hub theme",
+  "Used when a browser has not picked its own theme, and by apps that follow the Hub.": "Used when a browser has not picked its own theme, and by apps that follow the Hub.",
+  "Enable seasonal event themes": "Enable seasonal event themes",
+  "Event theme override": "Event theme override",
+  "None (use schedule)": "None (use schedule)",
+  "App theme overrides": "App theme overrides",
+  "Choose whether each app follows the Hub theme or keeps its own look.": "Choose whether each app follows the Hub theme or keeps its own look.",
+  "Follow Hub theme": "Follow Hub theme",
+  "Save theme settings": "Save theme settings",
+  "Theme settings saved.": "Theme settings saved.",
+  "Log in first to save theme settings.": "Log in first to save theme settings.",
+  "Could not load theme settings.": "Could not load theme settings."
  }
 }

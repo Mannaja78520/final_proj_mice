@@ -75,7 +75,7 @@ def _launch(url, prof, flags=()):
                           "--enable-logging", "--log-file=" + prof + ".edge.log", "--v=0"]
                          + list(flags) + ["--user-data-dir=" + prof, url],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+                         start_new_session=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return
     subprocess.run(["powershell", "-NoProfile", "-Command",
                     "Start-Process -FilePath '%s' -ArgumentList "
@@ -84,7 +84,7 @@ def _launch(url, prof, flags=()):
                     "'--enable-logging','--log-file=%s.edge.log','--v=0',"
                     "'--user-data-dir=%s','%s' -NoNewWindow"
                     % (EDGE, TAG, "".join("'%s'," % f for f in flags), prof, prof, url)],
-                   timeout=60)
+                   timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def dump_dom(url, prof, out, budget_ms, timeout=200, err=True):
@@ -102,7 +102,7 @@ def dump_dom(url, prof, out, budget_ms, timeout=200, err=True):
                  "--enable-unsafe-swiftshader", "--no-sandbox", "--no-first-run",
                  "--disable-extensions", "--" + TAG, "--user-data-dir=" + prof,
                  "--virtual-time-budget=%d" % budget_ms, "--dump-dom", url],
-                stdout=so, stderr=se, timeout=timeout, start_new_session=True)
+                stdout=so, stderr=se, timeout=timeout, start_new_session=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     ps = ("$a=@('--headless=new','--disable-gpu','--no-sandbox','--no-first-run',"
           "'--disable-extensions','--%s','--user-data-dir=%s',"
           "'--virtual-time-budget=%d','--dump-dom','%s'); "
@@ -112,13 +112,13 @@ def dump_dom(url, prof, out, budget_ms, timeout=200, err=True):
         ps += " -RedirectStandardError '%s.err'" % out
     return subprocess.run(["powershell", "-NoProfile", "-Command", ps],
                           capture_output=True, text=True, errors="replace",
-                          timeout=timeout)
+                          timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _ours_linux():
     """Pids of our tagged browsers, or None when ps could not answer."""
     r = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True,
-                       timeout=60)
+                       timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode != 0 or not (r.stdout or "").strip():
         return None
     pids = []
@@ -250,7 +250,7 @@ def _running():
         r = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "@(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | "
                             "Where-Object { $_.CommandLine -like '*%s*' }).Count" % TAG],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.SubprocessError:
         return -1
     if r.returncode != 0:
@@ -587,7 +587,7 @@ def kill(tag=None):
                     "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | "
                     "Where-Object { $_.CommandLine -like '*%s*' } | "
                     "ForEach-Object { taskkill /F /T /PID $_.ProcessId }" % tag],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _rmtree(p):
