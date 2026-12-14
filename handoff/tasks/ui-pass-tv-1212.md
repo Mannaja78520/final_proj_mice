@@ -8,9 +8,9 @@ Conversation: user handoff 2026-12-14 (TV #491 Refresh + accessibility)
 Lease-until:
 Status: blocked
 Waiting-for: person
-Updated: 2026-12-14 05:03 +0000
+Updated: 2026-12-14 05:04 +0000
 Branch: claude/ui-pass-tv-1213
-Last commit: 7836370a
+Last commit: 2d0e7211
 Plan: -
 
 ## Goal
@@ -35,17 +35,35 @@ Baseline: 11d61cc6
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/tv/index.html` | hover transitions colour-only, focus ring, now-playing line role=status | modified | not run | uncommitted |
-| `apps/tv/lang/ja.json` | +14 status/error texts | modified | not run | uncommitted |
-| `apps/tv/lang/th.json` | +14 status/error texts | modified | not run | uncommitted |
-| `apps/tv/lang/zh.json` | +14 status/error texts | modified | not run | uncommitted |
+| `AGENTS.md` | - | modified | not run | uncommitted |
+| `AI_RULES.md` | - | modified | not run | uncommitted |
+| `CLAUDE.md` | - | modified | not run | uncommitted |
+| `GEMINI.md` | - | modified | not run | uncommitted |
+| `apps/tv/index.html` | hover transitions colour-only, focus ring, now-playing line role=status | modified | not run | 2d0e7211 |
+| `apps/tv/lang/ja.json` | +14 status/error texts | modified | not run | 2d0e7211 |
+| `apps/tv/lang/th.json` | +14 status/error texts | modified | not run | 2d0e7211 |
+| `apps/tv/lang/zh.json` | +14 status/error texts | modified | not run | 2d0e7211 |
 | `docs/CHANGELOG.md` | rebuilt | modified | not run | uncommitted |
+| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-come-and-cheer-arms-records.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-device-cache-disk-race.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2026-12-13-tv-ui-pass.md` | change log entry | added | not run | 5ac7e49e |
+| `docs/changelog/entries/2026-12-14-cloud-freshness.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2026-12-14-tv-refresh-honest.md` | - | added | not run | uncommitted |
-| `docs/systems/hub-modules.md` | - | modified | not run | uncommitted |
-| `docs/systems/hub-show.md` | - | modified | not run | uncommitted |
-| `docs/systems/hub-studio.md` | - | modified | not run | uncommitted |
-| `qc/checks/check_press_feedback.py` | - | modified | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | - | modified | not run | uncommitted |
+| `docs/systems/hub-modules.md` | - | modified | not run | 2d0e7211 |
+| `docs/systems/hub-show.md` | - | modified | not run | 2d0e7211 |
+| `docs/systems/hub-studio.md` | - | modified | not run | 2d0e7211 |
+| `handoff/tasks/cheer-wide-arms-1211.md` | - | added | not run | uncommitted |
+| `handoff/tasks/cloud-freshness-rule-1214.md` | - | added | not run | uncommitted |
+| `handoff/tasks/lang-default-rollout-1213.md` | - | added | not run | uncommitted |
+| `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | uncommitted |
+| `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | uncommitted |
+| `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | uncommitted |
+| `main_python/resource_hardware.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_health_fast.py` | - | modified | not run | uncommitted |
+| `qc/checks/check_press_feedback.py` | - | modified | not run | 2d0e7211 |
 
 ## Facts found
 - 2026-12-14: Gemini's accessibility notes for #491 are not on GitHub (no PR comment or review); the Gemini permissions task (#497 branch) says the laptop TV worktree is behind its remote and has staged and unstaged task-file changes. Those notes and changes were not seen here; this pass is Claude's own review.

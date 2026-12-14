@@ -5,12 +5,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-14
 
+**Improved**
+
+- Check cloud changes before resuming work — `agents`
+  - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
+  - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
+  - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+
 **Fixed**
 
 - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
-  - *By:* 2026-12-14 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+  - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
 
 ## 2026-12-13
 
@@ -33,6 +40,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Queued work could fill fixed concurrency caps even when provider quota was low.
   - *Method:* Limit managed dispatch using configurable task weights and fresh provider quota. Use conservative capacity for stale or missing quota. Serialize local automatic and manual dispatch so they cannot reserve the same capacity.
   - *By:* 2026-12-13 09:16 codex - Adjust AI dispatch concurrency to available quota
+- Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
+  - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
+  - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
+  - *Numbers:* In simulation the wide-hold hand span went from 371 mm to 542 mm (clip 609 mm) and upper-arm error from 30.5 to 19.4 deg, 0 collisions; not yet played on the robot (`docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-13 08:07 claude - Records: why Come and Cheer arms did not open wide, show playback and arm jerk
 
 **Fixed**
 
@@ -41,6 +53,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
+  - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
+  - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
+  - *By:* 2026-12-13 08:24 claude - Remove the finished Prasan Help recovery task → 2026-12-13 08:40 claude - Move #463 follow-ups to new task files and remove its task file
+- Hardware list cache no longer reports a refresh done before it saved to disk — `hub`
+  - *Problem:* The hardware list cache (`DeviceCache`) marked a background refresh as done before it wrote its disk copy, so a new process right after could find no file and query again; Full QC linux shard 3 failed `check_health_fast` on PR #443.
+  - *Method:* Clear the busy flag only after the disk copy is written (also when the read fails), and write it to a temp file then rename so no reader sees half a file; `check_health_fast` gained a 40-round check for the race.
+  - *Numbers:* Repro on a Linux cloud clone: 63 of 200 refreshes had no file yet before, 0 of 300 after (`docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-13 08:24 claude - Hardware list cache no longer reports a refresh done before it saved to disk
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
