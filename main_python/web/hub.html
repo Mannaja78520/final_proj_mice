@@ -4657,7 +4657,7 @@ class ThemeBuilder {
     pick.type = 'color';
     const code = document.createElement('input');
     code.type = 'text'; code.className = 'tbHex'; code.maxLength = 7; code.spellcheck = false;
-    code.setAttribute('aria-label', ThemeBuilder.NAMES[k] + ' code');
+    code.setAttribute('aria-label', 'Colour code');
     const name = document.createElement('span');
     name.textContent = ThemeBuilder.NAMES[k];
     pick.oninput = () => this.set(k, pick.value);
