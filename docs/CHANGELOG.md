@@ -11,6 +11,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
   - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
   - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Hub default theme, event themes, and per-app follow-Hub toggle — `hub`
+  - *Method:* Added config/themes.json, main_python/theme_settings.py, /api/themes/settings, MICE.js Hub sync, and Hub Settings > Themes UI for default theme, seasonal/event themes, and per-app follow-Hub overrides (4 languages + Help).
+  - *By:* 2026-12-14 14:54 gemini - Hub default theme, event themes, and per-app follow-Hub toggle
 - Add non-browser QC check for Hub Video API — `qc`
   - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
   - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
@@ -85,6 +88,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
   - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
   - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
+- Fix LabTestCatalog exe DATA layout and add QC check — `hub`
+  - *Problem:* LabTestCatalog only read DATA/config/lab_tests.d and MiceHub.spec did not bundle tools/lab_noncam.py or tools/lab_tests, so installed exe users saw an empty Lab Test list and could not run noncam tests.
+  - *Method:* Search both DATA and bundled _ROOTS/asset_root in LabTestCatalog, resolve Python/cwd safely when frozen, bundle lab_noncam.py and lab_tests in MiceHub.spec, and add qc/checks/check_lab_test_api.py.
+  - *By:* 2026-12-14 13:33 gemini - Fix LabTestCatalog exe DATA layout and add QC check
 - Hide console window when watchdog launches Hub — `tools`
   - *Problem:* `tools/rc_watchdog.ps1` launched Hub (`MiceHub.exe` / `python`) with `Start-Process -WindowStyle Hidden`, which still flashed a console window on Windows startup.
   - *Method:* Replaced `Start-Process` with `System.Diagnostics.ProcessStartInfo` (`UseShellExecute = $false`, `CreateNoWindow = $true`).

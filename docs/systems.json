@@ -185,7 +185,9 @@
         "main_python/hub_api_themes.py",
         "shared/web/themes/**",
         "shared/web/MICE-theme-art.js",
-        "main_python/web/home/parts/themes.js"
+        "main_python/web/home/parts/themes.js",
+        "main_python/theme_settings.py",
+        "config/themes.json"
       ],
       "names": [
         "/api/themes",
@@ -977,7 +979,8 @@
         "tools/pc_assistant_ensure.py",
         "config/rc_watchdog.json",
         "config/extra_launchers.json",
-        "docs/pc_assistant.md"
+        "docs/pc_assistant.md",
+        "qc/checks/check_lab_test_api.py"
       ],
       "depends": []
     },

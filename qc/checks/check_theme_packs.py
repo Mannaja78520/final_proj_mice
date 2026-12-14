@@ -85,6 +85,7 @@ def run(t):
         except TP.ThemePackError:
             gone = True
         t.ok(gone and "cloudy" in {c["id"] for c in T.all()}, "a built-in pack cannot be removed", "")
+        theme_settings_checks(t, box, T)
     finally:
         shutil.rmtree(box, ignore_errors=True)
 
@@ -156,3 +157,63 @@ def maker_logic(t):
     t.eq([ids["Show Night"], ids["Indigo"], ids["Party 2026!"], ids["x"], ids["edit"]],
          ["show-night-2", "indigo-2", "party-2026", "my-theme-2", "show-night"],
          "a new theme never takes the id of another theme; Change keeps its own")
+
+
+def theme_settings_checks(t, box, T):
+    import datetime
+    import theme_settings as TS
+
+    defaults = F.CODE / "config" / "themes.json"
+    saved = box / "theme_settings.json"
+    cfg = TS.read(defaults, saved)
+    t.eq(cfg["default"], "indigo", "config/themes.json default is indigo")
+    t.ok(len(cfg["event"]["schedule"]) >= 2, "config/themes.json has seasonal event schedule", cfg["event"])
+
+    # Seasonal schedule matching including year-wrap (12-25 to 01-05) and Songkran (04-12 to 04-16)
+    ev_ny = TS.active_event(cfg, today=datetime.date(2026, 12, 31))
+    t.ok(ev_ny and ev_ny["theme"] == "aurora", "New Year schedule matches Dec 31", ev_ny)
+    ev_ny2 = TS.active_event(cfg, today=datetime.date(2027, 1, 2))
+    t.ok(ev_ny2 and ev_ny2["theme"] == "aurora", "New Year schedule wraps into Jan 2", ev_ny2)
+    ev_sk = TS.active_event(cfg, today=datetime.date(2026, 4, 13))
+    t.ok(ev_sk and ev_sk["theme"] == "cloudy", "Songkran schedule matches Apr 13", ev_sk)
+    t.eq(TS.active_event(cfg, today=datetime.date(2026, 6, 15)), None, "off-season date has no active event")
+
+    # Save & resolve: default, event override, per-app follow vs override
+    theme_ids = TS.all_theme_ids(T, F.CODE / "shared" / "web" / "themes.css")
+    valid = TS.validate(
+        {"default": "midnight",
+         "event": {"enabled": True, "override": "cream"},
+         "apps": {"gacha": {"follow": False, "theme": "daylight"}, "tv": {"follow": True, "theme": ""}}},
+        theme_ids,
+        {"gacha", "tv"},
+        base_schedule=cfg["event"]["schedule"],
+    )
+    TS.save(saved, valid)
+    reloaded = TS.read(defaults, saved)
+    res_hub = TS.resolve_for_page(reloaded, app=None, today=datetime.date(2026, 6, 15))
+    t.eq(res_hub["effective"], "cream", "event override wins over default on Hub")
+    res_tv = TS.resolve_for_page(reloaded, app={"id": "tv"}, today=datetime.date(2026, 6, 15))
+    t.eq(res_tv["effective"], "cream", "app with follow=True follows Hub active theme")
+    res_gacha = TS.resolve_for_page(reloaded, app={"id": "gacha"}, today=datetime.date(2026, 6, 15))
+    t.eq(res_gacha["effective"], "daylight", "app with follow=False keeps its own override")
+    t.ok(res_gacha["app_follow"] is False, "app_follow is False for overridden app")
+
+    # Validation refuses unknown theme, unknown app, or follow=False without theme
+    for bad in (
+        {"default": "no-such-theme", "event": {}, "apps": {}},
+        {"default": "indigo", "event": {"override": "no-such-theme"}, "apps": {}},
+        {"default": "indigo", "event": {}, "apps": {"unknown_app": {"follow": False, "theme": "midnight"}}},
+        {"default": "indigo", "event": {}, "apps": {"tv": {"follow": False, "theme": ""}}},
+    ):
+        err = ""
+        try:
+            TS.validate(bad, theme_ids, {"gacha", "tv"})
+        except ValueError as e:
+            err = str(e)
+        t.ok(err != "", "invalid theme settings payload is refused", bad)
+
+    # Gate & client sync checks
+    auth_src = (F.CODE / "main_python" / "hub_auth.py").read_text(encoding="utf-8")
+    t.ok('"/api/themes/settings"' in auth_src, "/api/themes/settings is in GATED_POST")
+    mice_js = (F.CODE / "shared" / "web" / "MICE.js").read_text(encoding="utf-8")
+    t.ok("/api/themes/settings" in mice_js and "syncFromHub" in mice_js, "MICE.js syncs theme settings from Hub")
