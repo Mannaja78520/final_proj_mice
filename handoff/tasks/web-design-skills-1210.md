@@ -2,11 +2,11 @@
 
 Owner: claude-cloud:theme-builder-1214
 Conversation: Claude Duet thread cmsg_01RsbDF9jYG35hdfAtqcvJDhY9qBjUKaGVDyH5fzqVk7Pm
-Lease-until: 2026-12-14 16:00 +0700
+Lease-until: 2026-12-14 13:35 +0700
 Status: doing
-Updated: 2026-12-14 13:20 +0700
+Updated: 2026-12-14 13:35 +0700
 Branch: claude/theme-builder-1214
-Last commit: af9a5dda
+Last commit: c6d5dad8
 Plan: web-design-skills-1210
 
 ## Goal
@@ -21,7 +21,7 @@ User 2026-12-14 (Thai, via coordinator): send this task to the cloud: improve th
 - Open (user): should 'follow hub theme' for friend apps (APOE, All-Jao) default OFF as the plan notes say? Plan notes say yes; no change asked.
 
 ## Doing now
-2026-12-14: draft PR #501 open. Full QC run 1 (dd7ce9ce): linux 2 apt 403 before tests; linux 3 found preview word Start untranslated, fixed in acc6c48c. Merged main af9a5dda (#490, #491, #482, #500). Full QC run 2: linux 2 check_keyboard_only flagged More colours (summary inside the closed theme maker); the check exempted every summary, fixed to exempt only the summary of its own details. Waiting for Full QC on the new head.
+2026-12-14 13:35: cloud part finished. Draft PR #501, no auto-merge label, CI and Full QC green on the head. Lease released for the laptop browser check (Next 1). Do not merge before that check.
 
 ## File status
 Baseline: ab9b602f (origin/main 2026-12-14)
@@ -54,7 +54,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Done
 - Part 1: ai-status design pass, PR #390 (2026-12-10).
-- 2026-12-14: theme maker on branch claude/theme-builder-1214 (draft PR): four colours on top, all 16 under More colours, live preview with real parts, five readability lines with theme_packs.py floors, Save via /api/themes/install, Change on installed themes, Start again. Verified: check_theme_packs 23/0, node logic test 16/16, QC --changed 2835/9 (9 = no browser here).
+- 2026-12-14: theme maker on branch claude/theme-builder-1214 (draft PR): four colours on top, all 16 under More colours, live preview with real parts, five readability lines with theme_packs.py floors, Save via /api/themes/install, Change on installed themes, Start again. Verified: check_theme_packs 23/0, node logic test 16/16, QC --changed 2835/9 (9 = no browser here). After merging main (#490 and others): CI and Full QC green (run 49223731701); on the way Full QC found the untranslated preview word Start and a check_keyboard_only gap (a summary inside a closed outer details), both fixed.
 
 ## Next
 1. Laptop (user): open Settings > Make your own theme in Chrome 93+ at 1280 and 390, light and dark: preview follows the colours, a ✗ line blocks Save, Save + Use it now switches every app, Change replaces, phone has no sideways scroll, page console clean. Then `python qc/run_qc.py --changed --quiet` on the PC (browser checks).
