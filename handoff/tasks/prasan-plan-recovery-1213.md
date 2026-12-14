@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for: hardware
-Updated: 2026-12-14 04:32 +0000
+Updated: 2026-12-14 05:26 +0000
 Branch: claude/prasan-plan-recovery-1213
-Last commit: ee69cf0a
+Last commit: 46d0d524
 Plan: -
 
 ## Goal
@@ -28,17 +28,13 @@ Nothing running. Waiting for the Windows PC test (Next 2).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 11d61cc6
+Baseline: 0844a3bc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | rebuilt with this task's entry (and PR #486's) | modified | not run | ee69cf0a |
-| `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | from PR #486, not this task | added | not run | ca076a10 |
+| `docs/CHANGELOG.md` | rebuilt with this task's entry | modified | not run | ee69cf0a |
 | `docs/changelog/entries/2026-12-13-prasan-plan-recovery.md` | change-log entry for Prasan PR #14 | added | not run | ee69cf0a |
-| `docs/experiments/experiment-records.md` | Prasan #14 test record (and PR #486's) | modified | not run | ee69cf0a |
-| `handoff/tasks/lang-default-rollout-1213.md` | from PR #486, not this task | added | not run | ca076a10 |
-| `handoff/tasks/prasan-help-463-1213.md` | from PR #486, not this task | deleted | not run | 316f20ee |
-| `handoff/tasks/prasan-project-context-1212.md` | from PR #486, not this task | deleted | not run | ca076a10 |
+| `docs/experiments/experiment-records.md` | Prasan #14 test record and the merge-of-main record | modified | not run | ee69cf0a |
 
 ## Facts found
 - From prasan-project-context-1212 (not re-checked): Prasan core/orchestrator.py startup changes running plans to stopped and waiting/running tasks to skipped; automatic safe recovery is unresolved.
