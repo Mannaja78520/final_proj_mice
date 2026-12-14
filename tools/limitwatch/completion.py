@@ -421,6 +421,8 @@ class CompletionTracker:
         target = agent if retry else self._other(job, now, quotas)
         if target == agent and job["strikes"] > 1:   # the first retry is at once; do not spin after that
             wait = self.backoff_seconds * 2 ** (job["strikes"] - 2)
+            path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+            self.d._requeue_task(path, agent, "backoff", now)
             job.update(waiting=True, pid=None, next=agent, not_before=_iso(now + dt.timedelta(seconds=wait)))
             self.d.event("BACKOFF %s: %s again in %ds" % (name, agent, wait))
             return []
@@ -464,6 +466,7 @@ class CompletionTracker:
             return []
         if not self._free(agent, job, now, quotas):
             if not job.get("waiting"):
+                d._requeue_task(path, job["agent"], "wait", now)
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
             job.update(waiting=True, pid=None, next=agent)
             return []
