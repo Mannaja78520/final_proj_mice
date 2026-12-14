@@ -140,6 +140,6 @@ def _cut(t):
 
 
 def _tracked(t):
-    out = subprocess.run(["git", "ls-files", "config"], cwd=str(F.CODE), capture_output=True, text=True).stdout
+    out = subprocess.run(["git", "ls-files", "config"], cwd=str(F.CODE), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     bad = [p for p in out.split() if p.lower().endswith((".wav", ".m4a", ".mp3")) or p.endswith("speaker.json")]
     t.ok(not bad, "no audio or speaker file is tracked under config/", bad)

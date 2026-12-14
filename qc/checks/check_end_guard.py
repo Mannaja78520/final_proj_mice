@@ -25,7 +25,7 @@ def run(t):
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp) / "r"
         repo.mkdir()
-        git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True)   # noqa: E731
+        git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # noqa: E731
         git("init", "-q", "-b", "main")
         git("commit", "-qm", "base", "--allow-empty")
         git("update-ref", "refs/remotes/origin/main", "HEAD")

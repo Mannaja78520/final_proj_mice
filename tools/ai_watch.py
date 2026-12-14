@@ -110,6 +110,9 @@ def wake_in(w):
         wait = min(wait, w.cfg.get("job_poll_seconds", 60))    # quota speed needs fresh readings
         if j.get("not_before"):
             wait = min(wait, max(2, (dt.datetime.fromisoformat(j["not_before"]) - now).total_seconds()))
+    disp = getattr(w, "dispatcher", None)
+    if disp and disp.completion.incoming_jobs():
+        wait = min(wait, 5)
     return wait
 
 
@@ -148,6 +151,23 @@ def refresh_board(w):
         w.event("BOARD ERROR %r" % e)
 
 
+def code_mtimes(tools_dir=None):
+    """Snapshot mtimes of ai_watch.py and limitwatch/*.py so a long-lived watcher reloads after main updates."""
+    base = Path(tools_dir) if tools_dir else Path(__file__).resolve().parent
+    files = [base / "ai_watch.py"] + sorted((base / "limitwatch").glob("*.py"))
+    out = {}
+    for p in files:
+        try:
+            out[str(p)] = p.stat().st_mtime
+        except OSError:
+            pass
+    return out
+
+
+def code_changed(baseline, tools_dir=None):
+    return code_mtimes(tools_dir) != baseline
+
+
 def cmd_run(args):
     w = make(args)
     pidf, stop = w.out / "watcher.pid", w.out / "stop"
@@ -158,6 +178,8 @@ def cmd_run(args):
     lower_priority(control(w.cfg).get("priority", "idle"))
     stop.unlink(missing_ok=True)
     pidf.write_text(str(os.getpid()))
+    baseline = code_mtimes()
+    reload_now = False
     w.event("WATCHER START pid=%d" % os.getpid())
     w.save()
     try:
@@ -173,11 +195,18 @@ def cmd_run(args):
                 w.event("WATCHER AUTO-STOP: no live lease, no queued task, no running job")
                 w.save()
                 break
+            if code_changed(baseline) and not stop.exists():
+                w.event("WATCHER RELOAD: watcher code changed on disk")
+                w.save()
+                reload_now = True
+                break
             nap(w, stop)
     finally:
         pidf.unlink(missing_ok=True)
         w.event("WATCHER STOP pid=%d" % os.getpid())
         w.save()
+    if reload_now:
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     return 0
 
 

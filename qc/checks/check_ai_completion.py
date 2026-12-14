@@ -46,7 +46,7 @@ TASK = ("# demo\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\nQueue:
 
 
 def _git(cwd, *args):
-    return subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
 
 
 class World:
@@ -326,6 +326,9 @@ def run(t):
         job = w.jobs.get("demo", {})
         t.ok(got == [] and job.get("not_before") and any("BACKOFF" in e for e in w.events),
              "failed with no other AI: no instant restart loop", repr((got, job, w.events[-3:])))
+        import handoff_lease as L
+        t.ok(not L.Task("demo", w.task.read_text(encoding="utf-8")).owner,
+             "backoff releases the lease while waiting", w.task.read_text(encoding="utf-8")[:200])
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1, seconds=5))
         t.ok(got == [], "still waiting after 5 s", repr(got))
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
@@ -335,7 +338,7 @@ def run(t):
         # a job that dies is noticed within seconds, not at the next 60 s pass
         import time
         import ai_watch
-        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
         class Sleeper:
             cfg = {"poll_seconds": 60, "job_poll_seconds": 60, "control": {"stop_check_seconds": 0.2}}
@@ -422,3 +425,21 @@ def run(t):
         t.ok("gemini_dispatch.py" in argv, name + " limit handoff runs through agy, not the logged-out gemini CLI", argv)
     jobs_py = (F.CODE / "tools" / "limitwatch" / "jobs.py").read_text(encoding="utf-8")
     t.ok("_resolve_exe(argv[0])" in jobs_py, "limit jobs find CLIs outside PATH too", "jobs.py")
+
+    import io
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import gemini_dispatch as GD
+    out_buf, err_buf = io.StringIO(), io.StringIO()
+    denied_rc = GD.run_agy(
+        [sys.executable, "-c",
+         'import sys; print("start"); sys.stderr.write("jetski: no output produced — a tool required the \\"command\\" permission that headless mode cannot prompt for, so it was auto-denied.\\n")'],
+        str(F.CODE),
+        out_stream=out_buf,
+        err_stream=err_buf,
+    )
+    t.ok(denied_rc == 1 and "start" in out_buf.getvalue() and "auto-denied" in err_buf.getvalue(),
+         "gemini_dispatch turns agy auto-denied exit 0 into failure while streaming logs",
+         repr((denied_rc, out_buf.getvalue(), err_buf.getvalue())))
+    ok_out, ok_err = io.StringIO(), io.StringIO()
+    ok_rc = GD.run_agy([sys.executable, "-c", 'print("ok")'], str(F.CODE), out_stream=ok_out, err_stream=ok_err)
+    t.ok(ok_rc == 0 and "ok" in ok_out.getvalue(), "gemini_dispatch preserves exit 0 on normal output", repr((ok_rc, ok_out.getvalue())))

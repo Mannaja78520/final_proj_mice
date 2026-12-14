@@ -39,7 +39,7 @@ def bench(args, env_extra):
         [sys.executable, str(BENCH_PY)] + args,
         capture_output=True, text=True, encoding="utf-8",
         errors="replace", timeout=120,
-        env=dict(os.environ, PYTHONIOENCODING="utf-8", **env_extra))
+        env=dict(os.environ, PYTHONIOENCODING="utf-8", **env_extra), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -50,7 +50,7 @@ def boot_helper(cfg, faq):
         [sys.executable, str(svc_py), "--config", str(cfg),
          "--faq", str(faq), "--port", str(PORT)],
         stdout=log, stderr=subprocess.STDOUT,
-        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        env=dict(os.environ, PYTHONUNBUFFERED="1"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     # The helper imports a lot before it listens; at low priority in a busy run (polite mode, 2026-11-26)
     # 15 s was not enough ("the real helper came up" failed in the full run, green alone in 58 s).
     # Wait for the answer, not for a number: up to 60 s, and stop at once if the process died.

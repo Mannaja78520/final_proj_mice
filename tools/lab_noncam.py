@@ -35,7 +35,7 @@ def start_hub(cfg):
     for c in cfg["hubStart"]:
         p = ROOT / c["path"]
         if p.exists():
-            subprocess.Popen(c["cmd"].format(path=p), shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(c["cmd"].format(path=p), shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             return True
     return False
 

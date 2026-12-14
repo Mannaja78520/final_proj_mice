@@ -56,7 +56,7 @@ console.log(JSON.stringify({local: local.dump(), session: session.dump()}));
 def run(t):
     root = Path(F.CODE)
     files = subprocess.run(["git", "ls-files", "*.js", "*.mjs", "*.html"], cwd=root,
-                           capture_output=True, text=True).stdout.split("\n")
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     writes, bare_reads = [], []
     for name in files:
         if not name or name.startswith(SKIP) or "/patches/" in name:
@@ -75,7 +75,7 @@ def run(t):
         t.ok(True, "node is not installed; the key move is not run here")
         return
     r = subprocess.run([node, "-e", MIGRATE_JS, str(root / "shared/web/MICE.js")],
-                       capture_output=True, text=True, encoding="utf-8", timeout=30)
+                       capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         got = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):

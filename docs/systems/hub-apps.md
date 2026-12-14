@@ -51,7 +51,7 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - [hub](hub.md)
 - [hub-extensions](hub-extensions.md)
 
-## Checks that test it (41)
+## Checks that test it (42)
 
 - `check_ai_status`
 - `check_app_help`
@@ -63,6 +63,7 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - `check_faces_app`
 - `check_gesture_make`
 - `check_hub_auth`
+- `check_lab_test_api`
 - `check_local_program`
 - `check_login_anywhere`
 - `check_no_console_window`
@@ -95,4 +96,4 @@ The hub's routes for the app launcher, page access, partner programs and the voi
 - `check_ways_in`
 - `check_web_apps`
 
-Run them: `python qc/run_qc.py --no-build check_ai_status check_app_help check_app_modes check_app_routes check_browser_leaks check_docs check_extensions check_faces_app check_gesture_make check_hub_auth check_local_program check_login_anywhere check_no_console_window check_page_frame check_page_login check_page_squeeze check_partner_launch check_partner_version check_partners check_registries check_responsive check_tools_list check_voice check_voice_early_hear check_voice_first_sentence check_voice_gestures check_voice_helper check_voice_identify check_voice_move check_voice_one_voice check_voice_profiles check_voice_reconize check_voice_services check_voice_settings check_voice_source check_voice_stt check_voice_talkover check_voice_tts check_voice_view check_ways_in`
+Run them: `python qc/run_qc.py --no-build check_ai_status check_app_help check_app_modes check_app_routes check_browser_leaks check_docs check_extensions check_faces_app check_gesture_make check_hub_auth check_lab_test_api check_local_program check_login_anywhere check_no_console_window check_page_frame check_page_login check_page_squeeze check_partner_launch check_partner_version check_partners check_registries check_responsive check_tools_list check_voice check_voice_early_hear check_voice_first_sentence check_voice_gestures check_voice_helper check_voice_identify check_voice_move check_voice_one_voice check_voice_profiles check_voice_reconize check_voice_services check_voice_settings check_voice_source check_voice_stt check_voice_talkover check_voice_tts check_voice_view`

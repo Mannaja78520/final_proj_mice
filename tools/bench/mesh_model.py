@@ -69,7 +69,7 @@ def load():
     (d / "MeshLogic.h").write_text(SRC.read_text(encoding="utf-8"))
     (d / "shim.cpp").write_text(SHIM)
     subprocess.check_call(["g++", "-shared", "-fPIC", "-O2", "-std=c++11", "-I", str(d), str(d / "shim.cpp"),
-                           "-o", str(d / "shim.so")])
+                           "-o", str(d / "shim.so")], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lib = ctypes.CDLL(str(d / "shim.so"))
     lib.send.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint32]
     lib.rx.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint32]

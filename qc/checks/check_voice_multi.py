@@ -63,7 +63,7 @@ def _helper(cfg, faq, url):
         # what the helper PRINTED - the log must land as it is printed.
         [sys.executable, "-u", str(F.CODE / "apps" / "voice" / "service.py"),
          "--config", str(cfg), "--faq", str(faq), "--port", port],
-        stdout=log, stderr=subprocess.STDOUT)
+        stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return proc, port, log_path
 
 

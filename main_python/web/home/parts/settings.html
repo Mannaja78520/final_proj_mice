@@ -117,6 +117,74 @@
     <div class="mini">A theme pack is a .zip (or a theme.json) with colours and, if you like, pictures.
       Packs that are hard to read are refused, with the reason.</div>
 
+    <div class="themePrefs" id="themePrefs">
+      <h3 style="margin-top:var(--sp-4)">Default and event themes</h3>
+      <div class="banner info" id="themeEventBanner" hidden></div>
+      <div class="row">
+        <label>Default Hub theme <select id="themeDefault"></select></label>
+      </div>
+      <div class="mini">Used when a browser has not picked its own theme, and by apps that follow the Hub.</div>
+      <div class="row" style="margin-top:var(--sp-2)">
+        <label><input type="checkbox" id="themeEventEnabled"> Enable seasonal event themes</label>
+        <label>Event theme override <select id="themeEventOverride"></select></label>
+      </div>
+      <div class="mini" id="themeEventSchedule"></div>
+      <h3 style="margin-top:var(--sp-4)">App theme overrides</h3>
+      <div class="mini">Choose whether each app follows the Hub theme or keeps its own look.</div>
+      <div id="themeApps"></div>
+      <div class="row" style="margin-top:var(--sp-3)">
+        <button class="primary" id="themeSettingsSave" type="button">Save theme settings</button>
+        <span class="mini" id="themeSettingsSay" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <details class="disclosure themeMake" id="themeMake">
+      <summary>Make your own theme</summary>
+      <div class="mini">Start from any theme, change its colours and see the result before you save.</div>
+      <div class="banner info" id="tbEditing" hidden><span>Saving replaces this theme:</span> <b id="tbEditName"></b></div>
+      <div class="tbGrid">
+        <div class="tbForm">
+          <label class="tbField">Start from <select id="tbFrom"></select></label>
+          <label class="tbField">Name <input id="tbName" type="text" maxlength="40" autocomplete="off"></label>
+          <div class="tbColors" id="tbMain"></div>
+          <details class="tbMoreBox">
+            <summary>More colours</summary>
+            <div class="mini">These follow the four colours above until you change one by hand.</div>
+            <div class="tbColors" id="tbMore"></div>
+          </details>
+        </div>
+        <div class="tbPrev" id="tbPrev" aria-hidden="true">
+          <div class="tbPrevTitle">Show tonight</div>
+          <div>Two robots are ready.</div>
+          <div class="mini">Last check 2 minutes ago</div>
+          <div class="card tbPrevCard">
+            <div class="tbPrevSunk">Robot 1</div>
+            <div class="row">
+              <span class="tbDot ok"></span><span>Ready</span>
+              <span class="tbDot warn"></span><span>Low battery</span>
+              <span class="tbDot err"></span><span>Not found</span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="primary" type="button" tabindex="-1">Start</button>
+            <button type="button" tabindex="-1">Settings</button>
+            <a class="tbPrevLink">Help</a>
+          </div>
+        </div>
+      </div>
+      <div class="mini" id="tbMode"></div>
+      <ul class="tbChecks" id="tbChecks" aria-live="polite"></ul>
+      <div class="row">
+        <button class="primary" id="tbSave" type="button">Save theme</button>
+        <label class="tbUse"><input type="checkbox" id="tbUse" checked> Use it now</label>
+        <button class="secondary" id="tbReset" type="button">Start again</button>
+        <span class="mini" id="tbSay" role="status"></span>
+      </div>
+      <div class="mini" id="tbWhy"></div>
+      <div class="mini">Pictures from a pack are not copied: a theme you make here is colours only.
+        Saving needs a hub login.</div>
+    </details>
+
     <h2 style="margin-top:var(--sp-6)">🔧 How much to show</h2>
     <div class="mini">The Show technical details switch at the top of the
       page: addresses, cable ports and signal strengths — what you need

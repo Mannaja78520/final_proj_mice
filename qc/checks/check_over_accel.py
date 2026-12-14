@@ -162,7 +162,7 @@ def run(t):
     # 2. Execute real Studio over_accel.js + yaml_export.js + parseSeqYaml in Node VM
     proc = subprocess.run(
         ["node", "-e", JS_PROBE, str(root)],
-        cwd=str(root), capture_output=True, text=True, encoding="utf-8", timeout=30,
+        cwd=str(root), capture_output=True, text=True, encoding="utf-8", timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
     )
     t.ok(proc.returncode == 0, "Node VM over_accel probe runs cleanly", proc.stderr.strip())
     if proc.returncode != 0:

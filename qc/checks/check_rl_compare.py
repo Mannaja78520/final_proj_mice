@@ -234,7 +234,7 @@ def run(t):
     with tempfile.TemporaryDirectory() as tmp:
         src, out = Path(tmp) / "p.json", Path(tmp) / "o.json"
         src.write_text(json.dumps(poses))
-        subprocess.run(["node", str(F.CODE / "tools" / "rl_compare" / "studio_eval.cjs"), str(src), str(out), "0"], check=True)
+        subprocess.run(["node", str(F.CODE / "tools" / "rl_compare" / "studio_eval.cjs"), str(src), str(out), "0"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         verdict = json.loads(out.read_text())
     flags = np.array(verdict["flags"], bool)
     missed = flags & (approx >= gap + 2.0)

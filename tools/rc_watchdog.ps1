@@ -274,9 +274,24 @@ try {
         Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
         exit 0
     }
-    if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not (Test-Path (Join-Path $Repo "_out\ai_watch\stop"))) {
+    $awStop = (Test-Path (Join-Path $Repo "_out\ai_watch\stop")) -or (Test-Path (Join-Path $Repo ".local\ai_watch\stop"))
+    $awPidFile = Join-Path $Repo ".local\ai_watch\watcher.pid"
+    $awRunning = $false
+    if (Test-Path $awPidFile) {
         try {
-            Start-Process -FilePath "python" -ArgumentList @((Join-Path $Repo "tools\ai_watch.py"), "start") -WorkingDirectory $Repo -WindowStyle Hidden | Out-Null
+            $awPid = [int](Get-Content -Raw -Path $awPidFile).Trim()
+            if ($awPid -gt 0 -and (Get-Process -Id $awPid -ErrorAction SilentlyContinue)) { $awRunning = $true }
+        } catch {}
+    }
+    if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
+        try {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = "python"
+            $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start"
+            $psi.WorkingDirectory = $Repo
+            $psi.UseShellExecute = $false
+            $psi.CreateNoWindow = $true
+            [System.Diagnostics.Process]::Start($psi) | Out-Null
         } catch {}
     }
     if ($d.Action -in @("restart", "launch")) {

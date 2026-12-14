@@ -56,7 +56,7 @@ def say(*a):
 
 
 def used_mib():
-    out = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"], text=True)
+    out = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"], text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     u, t = [int(x) for x in out.strip().split(",")]
     return u, t
 
@@ -111,7 +111,7 @@ def make_clips():
           "[System.Speech.AudioFormat.AudioChannel]::Mono); $i=0; "
           "foreach($t in 'Hello, what can this machine do for me today','How much does it cost to play one round','Please tell me where the nearest toilet is')"
           "{$i++; $sp.SetOutputToWaveFile('%s\\c'+$i+'.wav',$f); $sp.Speak($t); $sp.SetOutputToNull()}" % str(CLIP_DIR).replace("/", "\\"))
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def side_hub_main(port):
@@ -350,7 +350,7 @@ def perf(tag, seconds, runs, helpers=4):
     for i in range(1, runs + 1):
         cmd = [sys.executable, "tools/perf_load.py", "--seconds", str(seconds), "--real", "--together-only", "--only", "face,voice,stt,camera",
                "--helpers", str(helpers), "--out", str(d / ("perf%d.json" % i))]
-        r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         say("  run", i, [l for l in r.stdout.splitlines() if "together" in l and ("voice" in l or "stt" in l or "helper" in l)])
 
 
@@ -436,7 +436,7 @@ def main():
     finally:
         kill("service.py --port 8768")
         kill("vram_measure.py side-hub")
-        subprocess.run(["git", "checkout", "--", "config/scheduler.json", "config/perf_load.json"], cwd=str(ROOT))
+        subprocess.run(["git", "checkout", "--", "config/scheduler.json", "config/perf_load.json"], cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         shutil.rmtree(profiles, ignore_errors=True)
         if real_cmd:
             lg = open(OUT / "real_voice.log", "ab")

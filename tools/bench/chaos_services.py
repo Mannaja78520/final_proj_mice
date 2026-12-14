@@ -85,13 +85,13 @@ def kill_service(name):
             if c.status == psutil.CONN_LISTEN and c.laddr and c.laddr.port == port and c.pid:
                 psutil.Process(c.pid).kill()
     except ImportError:
-        subprocess.run(["pkill", "-9", "-f", SERVICES[name]["cmd"][1]])
+        subprocess.run(["pkill", "-9", "-f", SERVICES[name]["cmd"][1]], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def start(name):
     s = SERVICES[name]
     log = open(os.path.join(tempfile.gettempdir(), "chaos_%s.log" % name), "ab")
-    return subprocess.Popen(s["cmd"], cwd=str(ROOT), stdout=log, stderr=log)
+    return subprocess.Popen(s["cmd"], cwd=str(ROOT), stdout=log, stderr=log, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def wait_up(url, limit=60):

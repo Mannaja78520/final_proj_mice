@@ -150,13 +150,13 @@ def _on_off(t, ai_watch):
              "install puts the ON and OFF shortcuts on the desktop", "made %s want %s" % (made, names))
         t.ok(not (out / "watcher.pid").exists(), "install starts nothing", str(list(out.glob("*"))))
         launch = subprocess.run([sys.executable, str(tmp / "app" / "launch.py")] + common + ["status"],
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok("AI Watch: OFF" in launch.stdout, "a shortcut's words reach the watcher through the launcher",
              launch.stdout[-300:] + launch.stderr[-300:])
 
         cli = [sys.executable, str(F.CODE / "tools" / "ai_watch.py")] + common
         sh = lambda *a: subprocess.run(cli + list(a), capture_output=True, text=True, timeout=90,
-                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         sh("start")
         sh("start")
         w = Watcher(cfg, out, str(tmp))
@@ -242,7 +242,7 @@ def run(t):
         (repo / "HANDOFF.md").write_text("rules\n", encoding="utf-8")
         task = repo / "handoff" / "tasks" / "cad-wall.md"
         task.write_text("# cad wall\nOwner: claude:x\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         clock = [dt.datetime(2026, 10, 29, 3, 23, tzinfo=BKK)]
         w = Watcher(_cfg(tmp), tmp / "out", repo, now=lambda: clock[0], home=str(home))
 
@@ -402,6 +402,17 @@ def run(t):
                  "pinger resolves ~/.local/bin/<cmd>.exe on Windows")
         t.eq(_resolve_exe("nonexistent_cli_xyz_999", home=tmp), None,
              "pinger returns None for missing CLI so mocked popen_fn keeps original argv")
+        t.ok(r".local\ai_watch\stop" in ps1 and "watcher.pid" in ps1,
+             "rc_watchdog.ps1 checks .local\\ai_watch\\stop and skips start when watcher.pid is alive")
+        td = tmp / "code_watch"
+        (td / "limitwatch").mkdir(parents=True)
+        (td / "ai_watch.py").write_text("v = 1\n", encoding="utf-8")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 1\n", encoding="utf-8")
+        base_m = ai_watch.code_mtimes(td)
+        t.ok(not ai_watch.code_changed(base_m, td), "unchanged watcher code does not trigger reload")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 2\n", encoding="utf-8")
+        os.utime(td / "limitwatch" / "lease_dispatch.py", (time.time() + 2, time.time() + 2))
+        t.ok(ai_watch.code_changed(base_m, td), "updated limitwatch module triggers watcher reload")
 
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()

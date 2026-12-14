@@ -3,15 +3,11 @@
 Owner: gemini:60aa2e60
 Conversation: 60aa2e60-9c50-4ebe-85c2-6affa4cc6003
 Updated: 2026-12-03 20:52 +0700
-Status: qc
+Status: doing
 Branch: gemini/photobooth-apoe-guest-1203
-Last commit: this checkpoint
-
-<<<<<<< HEAD
-=======
+Last commit: 28f8f2ac
 Plan: -
 
->>>>>>> origin/claude/project-thread-4nyj2b
 ## Goal
 1. Properly separate Photobooth APOE on `main` (separate Hub card `apps/photobooth-apoe/`, separate partner `config/partners.json["photobooth-apoe"]`, separate ports 8131/8133 via `tools/installer/apoe.py`, plus NUC migration for PCs that already ran `00b7db16`).
 2. Allow selecting which tools show in the Hub (including web apps like APOE games) and which tools show on a dedicated touchscreen TV guest launcher (`/guest/`).
@@ -22,6 +18,8 @@ Plan: -
 - Added per-tool touchscreen TV guest selection (`main_python/extensions.py`, `hub_api_apps.py`, `hub_api_extensions.py`), Hub Tools UI toggles (`apps_manage.html`, `apps_manage.js`), and full-screen touch-friendly `/guest/` launcher (`main_python/web/guest/index.html`).
 - Synced 4-language Help (`main_python/web/help/parts/hub.html`, `apps/photobooth/help/*.html`, `docs/friend/photobooth_help_package/help/*.html`), rebuilt `hub.html`/`help.html`, updated `docs/systems.json`, `docs/CHANGELOG.md`, and `docs/experiments/experiment-records.md`.
 - Scoped QC (`installer extensions systems changelog designer_first app_help`): 359 passed, 0 failed (91.1 s). Sabotage: `extensions` 2/2 caught, `installer` 1/1 caught.
+
+- 2026-12-14 (claude, header repair only): the separation and `/guest/` work is on main via PR #354 (28f8f2ac); its own PR #353 closed unmerged. Status `qc` and `Last commit: this checkpoint` were not valid header values, so they now read `doing` and `28f8f2ac`. The NUC step below is still open and untested.
 
 ## File status
 Baseline: a3527467 (origin/main).
