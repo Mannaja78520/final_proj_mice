@@ -26,6 +26,10 @@ Baseline: a2f2c81
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/split-apps-repos-1210.md` | design + plan | written | not run | this checkpoint |
+| `tools/split_app.py` | full shared rules + AI_RULES.md in every build; .mice-split.json record | done | check_split_app 33/33 (cloud) | this checkpoint |
+| `tools/publish_split.py` | --update: plan_update keeps repo-own/edited files, draft PR on a branch, dry run prints plan | done | check_split_app; dry run on the 7 repos (cloud) | this checkpoint |
+| `qc/checks/check_split_app.py` | holds rule set + sync keeps repo-own work | done | sabotage 3/3 caught | this checkpoint |
+| `docs/changelog/entries/2026-12-14-split-sync-safe.md`, `docs/CHANGELOG.md` | change log | done | changelog build | this checkpoint |
 
 ## Facts found
 - 2026-12-14: 7 repos exist: mice-app-ai-status/-tv/-camera/-lab-test/-gacha (public), mice-app-faces/-voice (private). Every one is behind main: apps/<id> changed 1-3 times on main since its last sync (REST commits?path=apps/<id>).
@@ -51,6 +55,7 @@ Baseline: a2f2c81
 - Help: every app has its own Help (4 langs + screenshots); split_app.py refuses an app without it. Done: ai-status, lab-test, photobooth-apoe, help. Present: camera, faces, gacha, tv, voice.
 
 ## Done
+- 2026-12-14 claude:split-sync-1214 (branch claude/split-sync-safe-1214): sync made safe, full rule set built in. Dry run (plan_update against fresh clones of the 7 repos): nothing of a repo's own would be deleted; every repo gets AI_RULES.md back, the 5 public ones get auto-merge.yml back; 6-15 files per repo replaced (first sync with a record).
 - tools/split_app.py + tools/split_template/ + config/split_apps.json + qc/checks/check_split_app.py. Pilot ai-status: tree passes its own qc/run_qc.py and `python run_alone.py` serves it from the pinned core (cloud box only, not real laptop). Sabotage 1/1 caught; check_split_app green.
 - Gap: ai-status has no Help of its own (it uses the hub section 'hub').
 

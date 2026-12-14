@@ -5,14 +5,17 @@
 Default is a dry run (prints what it would do). With --apply, for each app of config/split_apps.json
 (wave 1-2 unless --wave or ids are given; an app with a "todo" is skipped) it builds the tree with
 tools/split_app.py in a temp folder, commits it, creates <owner>/<repo> PRIVATE if it does not exist
-(the owner flips it public later) and pushes `main`. Safe to re-run: an existing repo only gets a push of
-a changed tree. --update brings repos that already exist to the current template/app files (one new commit each).
+(the owner flips it public later) and pushes `main`. --update brings repos that already exist to the current
+template/app files as a DRAFT pull request on a new branch (without --apply it only prints the plan); files the
+repo added itself are never deleted and files edited in the repo are kept and listed (plan_update).
 Nothing is deployed to any machine; installing the repos is the installer's job.
 """
+import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -44,30 +47,91 @@ def publish(owner, app_id, repo, apply):
     print("pushed", full)
 
 
+def plan_update(repo, fresh):
+    """What a sync does to an app repo that already exists: pure, no git (held by check_split_app).
+
+    repo = the repo's checkout, fresh = a new build. The repo's .mice-split.json says which files an
+    earlier build wrote and what they held. A file we wrote and nobody touched since is ours to change
+    or delete; a file the repo added itself (its own rules, workflows, checks) is never deleted; a file
+    we wrote that was then edited IN the repo is kept and reported, not overwritten (2026-12-11 the
+    old update deleted every repo-own file: the user's full rule set in 5 repos).
+    Returns {"add", "change", "delete", "keep_own", "keep_edited", "first"} as sorted path lists.
+    """
+    repo, fresh = Path(repo), Path(fresh)
+    man = repo / split_app.SPLIT_MANIFEST
+    old = json.loads(man.read_text(encoding="utf-8")).get("files", {}) if man.exists() else None
+    have = set(split_app.built_files(repo))
+    new = set(split_app.built_files(fresh))
+    out = {k: [] for k in ("add", "change", "delete", "keep_own", "keep_edited", "first")}
+    for f in sorted(new):
+        if f not in have:
+            out["add"].append(f)
+            continue
+        now = split_app.sha(repo / f)
+        if now == split_app.sha(fresh / f):
+            continue
+        if old is None:
+            out["first"].append(f)                     # no record yet: changed, and listed for the reviewer
+        elif f in old and old[f] == now:
+            out["change"].append(f)
+        else:
+            out["keep_edited"].append(f)
+    for f in sorted(have - new):
+        (out["delete"] if old and old.get(f) == split_app.sha(repo / f) else out["keep_own"]).append(f)
+    return out
+
+
+def apply_plan(repo, fresh, plan):
+    repo, fresh = Path(repo), Path(fresh)
+    for f in plan["add"] + plan["change"] + plan["first"]:
+        (repo / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(fresh / f, repo / f)
+    for f in plan["delete"]:
+        (repo / f).unlink()
+    shutil.copy2(fresh / split_app.SPLIT_MANIFEST, repo / split_app.SPLIT_MANIFEST)
+
+
+def describe(app_id, plan):
+    names = {"add": "new from MICE", "change": "updated from MICE", "first": "replaced (first sync with a record: check)",
+             "delete": "removed (MICE no longer makes it)", "keep_own": "kept: this repo's own file",
+             "keep_edited": "kept: edited in this repo, MICE has a newer copy (merge by hand)"}
+    lines = ["Sync of apps/%s from MICE (tools/publish_split.py --update). Files this repo added itself are never deleted." % app_id, ""]
+    for k, label in names.items():
+        if plan[k]:
+            lines.append("**%s** (%d): %s" % (label, len(plan[k]), ", ".join("`%s`" % f for f in plan[k][:40])
+                                                + (" ..." if len(plan[k]) > 40 else "")))
+    return "\n".join(lines) + "\n"
+
+
 def update(owner, app_id, repo, apply):
-    """Bring an existing repo up to the current template and app files (new commit on main, no history rewrite)."""
+    """Bring an existing repo up to the current template and app files: a new branch and a DRAFT pull request
+    (rule 11 of the repo's own rules: never push to main), nothing of the repo's own deleted."""
     full = "%s/%s" % (owner, repo)
-    if not apply:
-        print("would update", full)
-        return
     box = Path(tempfile.mkdtemp(prefix="split_up_"))
     sh("git", "clone", "-q", "--depth", "1", "https://github.com/%s.git" % full, str(box / "repo"))
     fresh = box / "fresh"
     split_app.build(app_id, fresh)
-    for p in (box / "repo").iterdir():
-        if p.name != ".git":
-            shutil.rmtree(p) if p.is_dir() else p.unlink()
-    for p in fresh.iterdir():
-        if p.name != ".git":
-            (shutil.copytree if p.is_dir() else shutil.copy2)(p, box / "repo" / p.name)
+    plan = plan_update(box / "repo", fresh)
+    print(full, {k: len(v) for k, v in plan.items()})
+    if plan["keep_edited"]:
+        print("  edited in the repo, kept:", ", ".join(plan["keep_edited"]))
+    if not apply:
+        return
+    apply_plan(box / "repo", fresh, plan)
     sh("git", "add", "-A", cwd=box / "repo")
     if not sh("git", "status", "--porcelain", cwd=box / "repo").stdout.strip():
         print("up to date", full)
         return
+    branch = "mice-sync/%s" % time.strftime("%Y%m%d-%H%M")
+    sh("git", "checkout", "-q", "-b", branch, cwd=box / "repo")
     sh("git", "-c", "user.name=MICE split", "-c", "user.email=noreply@users.noreply.github.com",
-       "commit", "-qm", "Update from final_proj_mice template and apps/%s" % app_id, cwd=box / "repo")
-    sh("git", "push", "-q", "origin", "main", cwd=box / "repo")
-    print("updated", full)
+       "commit", "-qm", "Sync apps/%s and the template from final_proj_mice" % app_id, cwd=box / "repo")
+    sh("git", "push", "-q", "-u", "origin", branch, cwd=box / "repo")
+    body = {"title": "Sync from MICE: apps/%s" % app_id, "head": branch, "base": "main", "draft": True,
+            "body": describe(app_id, plan)}
+    r = subprocess.run(["gh", "api", "repos/%s/pulls" % full, "--input", "-", "--jq", ".html_url"],
+                       input=json.dumps(body), capture_output=True, text=True)
+    print("draft PR", r.stdout.strip() if r.returncode == 0 else "not opened (%s); branch %s is pushed" % (r.stderr.strip()[:200], branch))
 
 
 def main(argv):
