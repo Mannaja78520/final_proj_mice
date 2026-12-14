@@ -54,7 +54,7 @@ def shell(cmd, log, env=None, cwd=None, timeout=None):
     with open(log, "a", encoding="utf-8") as f:
         try:
             return subprocess.run([str(c) for c in cmd], stdout=f, stderr=f, cwd=cwd, timeout=timeout,
-                                  env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", **(env or {}))).returncode
+                                  env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", **(env or {})), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
         except (OSError, subprocess.SubprocessError) as exc:
             f.write("%s\n" % exc)
             return -1

@@ -168,7 +168,7 @@ def check_first_ages(t, app):
         t.ok(True, "node is not installed; the first-list language is not checked here")
         return
     r = subprocess.run([node, "-e", AGES_JS, str(app / "status.js")], capture_output=True, text=True,
-                       encoding="utf-8", timeout=30)
+                       encoding="utf-8", timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok("日前" in r.stdout, "the first list uses the chosen language before the language script loads",
          (r.stdout + r.stderr)[-200:])
 

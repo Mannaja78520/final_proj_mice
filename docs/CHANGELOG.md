@@ -11,6 +11,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
   - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
   - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Add non-browser QC check for Hub Video API — `qc`
+  - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
+  - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
+  - *Numbers:* -
+  - *By:* 2026-12-14 13:32 gemini - Add non-browser QC check for Hub Video API
+- Add QC check for handoff split_cmd and planner — `qc`
+  - *Problem:* `Planner.create` always branched from `origin/main` instead of the parent task branch, and `handoff.py split_cmd` had 0% QC coverage.
+  - *Method:* Pass the parent task branch as `base` from `split_cmd` into `Planner.create` (falling back to `origin/main`), and add `qc/checks/check_handoff_split.py` with a temp bare-origin git repo and fake 3-part planner.
+  - *By:* 2026-12-14 13:34 gemini - Add QC check for handoff split_cmd and planner
 - Add QC check for AI dispatchers — `qc`
   - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
   - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
@@ -22,17 +31,34 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
   - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
   - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
+- Suppress Windows console window flashes in tools and qc subprocesses — `tools`
+  - *Problem:* Non-interactive subprocess calls in tools/ and qc/ lacked CREATE_NO_WINDOW on Windows, flashing console windows when run from background scripts or AI agents.
+  - *Method:* Added creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) to 311 non-interactive subprocess calls across 146 files in tools/ and qc/, leaving interactive foreground CLI calls untouched.
+  - *By:* 2026-12-14 13:41 gemini - Suppress Windows console window flashes in tools and qc subprocesses
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
   - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+- Auto-merge rules now have a test that runs the real workflow script — `tools`
+  - *Problem:* the rules that decide which PR merges itself (label, who added it, draft, fork, base, quick-qc and full-qc green on the newest commit) were only checked as text, so a broken rule could merge a PR nobody meant to merge.
+  - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
+  - *Numbers:* 73 checks pass; breaking the rules one at a time (13 edits) makes the check fail 12 times. The 13th, the sweep's own label filter, is also covered by the label re-check, so removing it alone changes nothing.
+  - *By:* 2026-12-14 13:18 claude - Auto-merge rules now have a test that runs the real workflow script
 
 **Fixed**
 
+- Video page: a removed network device stays removed — `studio`
+  - *Problem:* opening the allowed-device list and pressing Remove at once could bring the device back, because an older list answer arrived last (Full QC failed at random).
+  - *Method:* only the newest list answer is drawn; the QC check also waits and checks the device stays gone.
+  - *By:* 2026-12-14 05:37 claude - Video page: a removed network device stays removed
 - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
   - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
   - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
   - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+- Guard children.kill_tree against missing pid and add Windows paths QC check — `tooling`
+  - *Problem:* children.kill_tree raised AttributeError when a process object lacked pid, and Windows-only paths (kill_tree with a real process + installer --dry-run) had no dedicated QC check.
+  - *Method:* Guarded proc.pid in main_python/children.py kill_tree and added qc/checks/check_windows_paths.py (registered in windowsOnly).
+  - *By:* 2026-12-14 13:33 gemini - Guard children.kill_tree against missing pid and add Windows paths QC check
 - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW — `agents`
   - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
   - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.

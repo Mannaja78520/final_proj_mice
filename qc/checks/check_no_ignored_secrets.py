@@ -22,7 +22,7 @@ def run(t):
         t.ok(True, "not a git checkout: nothing to ask git (skipped)", "")
         return
     out = subprocess.run(["git", "ls-files", "-ci", "--exclude-standard"],
-                         cwd=F.CODE, capture_output=True, text=True).stdout.splitlines()
+                         cwd=F.CODE, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.splitlines()
     bad = [f for f in out
            if f not in ALLOWED_FILES and not any(p in "/" + f for p in ALLOWED_PARTS)]
     t.ok(not bad, "nothing the .gitignore hides is tracked by git "

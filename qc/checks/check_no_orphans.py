@@ -54,7 +54,7 @@ def run(t):
             "gpid = int(mid.stdout.readline())\n"
             "print(child.pid, gpid, flush=True)\n"
             "time.sleep(300)\n" % (lib, SLEEP))
-        runner = subprocess.Popen([sys.executable, "-c", runner_src], stdout=subprocess.PIPE, text=True)
+        runner = subprocess.Popen([sys.executable, "-c", runner_src], stdout=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             line = runner.stdout.readline().split()
             ok = len(line) == 2
@@ -70,7 +70,7 @@ def run(t):
                      "grandchild %d survived (an orphaned browser)" % grand)
                 for p in (child, grand):
                     if _alive(p):
-                        subprocess.run(["taskkill", "/F", "/PID", str(p)], capture_output=True)
+                        subprocess.run(["taskkill", "/F", "/PID", str(p)], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         finally:
             if runner.poll() is None:
                 runner.kill()
@@ -79,14 +79,14 @@ def run(t):
 
     # ---- (2)(3)(4) the startup sweep, on fake browsers (python.exe carrying the QC tag) ----
     image = os.path.basename(sys.executable)
-    gone = subprocess.Popen([sys.executable, "-c", "pass"])
+    gone = subprocess.Popen([sys.executable, "-c", "pass"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     gone.wait()
     me = os.getpid()
 
     def fake(owner):
-        return subprocess.Popen([sys.executable, "-c", SLEEP, "--MICEQCBROWSER%dEND" % owner])
+        return subprocess.Popen([sys.executable, "-c", SLEEP, "--MICEQCBROWSER%dEND" % owner], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     dead_owner, live_owner = fake(gone.pid), fake(me)
-    plain = subprocess.Popen([sys.executable, "-c", SLEEP])          # not a QC browser at all
+    plain = subprocess.Popen([sys.executable, "-c", SLEEP], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))          # not a QC browser at all
     try:
         time.sleep(1.0)
         if os.name == "nt":

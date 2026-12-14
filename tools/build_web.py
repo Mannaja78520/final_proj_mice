@@ -110,7 +110,7 @@ def build(tree):
     if node:
         for name, source in scripts:
             check = subprocess.run([node, '--check'], input=source, text=True,
-                                   encoding='utf-8', capture_output=True)
+                                   encoding='utf-8', capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if check.returncode:
                 raise ValueError(name + ': JavaScript syntax check failed\n' + check.stderr)
     # Validate everything before writing any output. Identical builds keep mtimes.

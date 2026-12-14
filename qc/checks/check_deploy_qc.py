@@ -133,7 +133,7 @@ if ($issues.Count -ne 2 -or $issues -notcontains ('missing shortcut: ' + $valid[
 'SHORTCUT_SET_CHECKED'
 '''
     encoded = base64.b64encode(driver.encode("utf-16-le")).decode("ascii")
-    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15)
+    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0 and "SHORTCUT_SET_CHECKED" in r.stdout,
          "VM accepts its configured shortcuts and reports a missing and an extra name", r.stdout + r.stderr)
 

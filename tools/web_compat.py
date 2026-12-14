@@ -36,12 +36,12 @@ def _ready(node):
     npm = shutil.which("npm")
     if npm:
         subprocess.run([npm, "install", "--no-audit", "--no-fund", "--prefix", str(TOOLS)],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return (TOOLS / "node_modules" / "esbuild").exists()
 
 
 def parses_for_old(source, node):
-    r = subprocess.run([node, "-e", _PARSE], input=source, text=True, encoding="utf-8", capture_output=True)
+    r = subprocess.run([node, "-e", _PARSE], input=source, text=True, encoding="utf-8", capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode == 0
 
 
@@ -58,7 +58,7 @@ def lower(source, target="chrome70"):
     if parses_for_old(source, node):
         return source
     r = subprocess.run([node, str(TOOLS / "downlevel.js"), target], input=source, text=True,
-                       encoding="utf-8", capture_output=True)
+                       encoding="utf-8", capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode:
         raise ValueError("lowering for old browsers failed: " + r.stderr[:300])
     return r.stdout

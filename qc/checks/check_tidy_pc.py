@@ -182,11 +182,11 @@ def run(t):
         (repo / "config").mkdir(parents=True)
         shutil.copy(F.CODE / "config" / "layout.json", repo / "config" / "layout.json")
         (repo / ".gitignore").write_text("local.json\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q"], cwd=repo)
+        subprocess.run(["git", "init", "-q"], cwd=repo, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         (repo / "local.json").write_text(json.dumps({"llm": str(repo / "llm")}), encoding="utf-8")
         booth = box / "Photobooth"
         booth.mkdir()
-        subprocess.run(["git", "init", "-q"], cwd=booth)
+        subprocess.run(["git", "init", "-q"], cwd=booth, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         (booth / "app.py").write_text("x", encoding="utf-8")
         (box / "Photobooth-run" / "Dummy").mkdir(parents=True)
         (box / "Photobooth-run" / "Dummy" / "shot.jpg").write_bytes(b"jpg")
@@ -209,7 +209,7 @@ def run(t):
         # ---- refuses while something works inside ------------------------
         args = argparse.Namespace(yes=True, closed_everything=False)
         sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
-                                   cwd=str(box / "Photobooth-run"))
+                                   cwd=str(box / "Photobooth-run"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         time.sleep(0.5)
         busy = tp.busy([repo, box / "Photobooth-run"])
         if busy is None:
@@ -250,7 +250,7 @@ def run(t):
 
     # ---- a shell inside the repo is refused ----------------------------------------
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "tidy_pc.py"), "apply", "--yes"],
-                       cwd=str(F.CODE), capture_output=True, text=True)
+                       cwd=str(F.CODE), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 2 and "folder above" in r.stdout,
          "apply refuses from a shell inside the repo (Windows would block the rename)",
          r.stdout[-300:])
@@ -258,7 +258,7 @@ def run(t):
     # ---- no live file names the PC's repo path ---------------------------------------
     hits = []
     tracked = subprocess.run(["git", "ls-files", *LIVE], cwd=F.CODE,
-                             capture_output=True, text=True).stdout.splitlines()
+                             capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.splitlines()
     for rel in tracked:
         if rel in HISTORY or rel.startswith(("docs/archive/", "handoff/tasks/")):
             continue

@@ -93,7 +93,7 @@ def as_jpeg(path, limit):
     r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-i", str(path),
                         "-vf", "scale='min(1280,iw)':-2", "-frames:v", "1", "-q:v", "4",
                         "-f", "image2pipe", "-vcodec", "mjpeg", "-"],
-                       capture_output=True, timeout=60)
+                       capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode or r.stdout[:2] != b"\xff\xd8":
         return None, "ffmpeg could not read it: %s" % r.stderr.decode(errors="replace")[:200]
     return r.stdout, ""
@@ -290,7 +290,7 @@ def start_voice(tmp, watcher, env):
     log = open(Path(tmp) / "voice.log", "wb")
     proc = subprocess.Popen([sys.executable, "-u", str(CODE / "apps" / "voice" / "service.py"),
                              "--config", str(cfg), "--faq", str(faq), "--port", str(port)],
-                            stdout=log, stderr=subprocess.STDOUT, env=env)
+                            stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     base = "http://127.0.0.1:%d" % port
     deadline = time.time() + 90
     while time.time() < deadline and proc.poll() is None:

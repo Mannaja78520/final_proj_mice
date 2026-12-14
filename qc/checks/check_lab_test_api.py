@@ -1,4 +1,4 @@
-"""Guards LabTestCatalog and MiceHub.spec in exe DATA layout and allowlist enforcement."""
+"""Guards LabTestCatalog and MICEHub.spec in exe DATA layout and allowlist enforcement."""
 import json
 import sys
 import tempfile
@@ -8,7 +8,7 @@ from unittest.mock import patch
 import qc as F
 
 AREA = "hub"
-TITLE = "LabTestCatalog loads bundled lab_tests.d when DATA is separate, blocks non-allowlisted runs, and MiceHub.spec bundles lab_noncam"
+TITLE = "LabTestCatalog loads bundled lab_tests.d when DATA is separate, blocks non-allowlisted runs, and MICEHub.spec bundles lab_noncam"
 SLOW = False
 
 
@@ -97,7 +97,7 @@ def run(t):
             t.ok(expected_noncam <= hub_tests,
                  "hub_api_apps._lab_catalog() finds bundled lab_tests.d when _hub.DATA is empty")
 
-    # Verify MiceHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests.
-    spec = (F.CODE / "MiceHub.spec").read_text(encoding="utf-8")
+    # Verify MICEHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests.
+    spec = (F.CODE / "MICEHub.spec").read_text(encoding="utf-8")
     t.ok('"config"' in spec and '"lab_noncam.py"' in spec and '"lab_tests"' in spec,
-         "MiceHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests")
+         "MICEHub.spec bundles config, tools/lab_noncam.py, and tools/lab_tests")

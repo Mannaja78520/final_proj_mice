@@ -121,10 +121,10 @@ def run(t):
         if proc is not None:
             if sys.platform == "win32":
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                               capture_output=True)
+                               capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             else:                         # no taskkill: the shell's child, then it
                 subprocess.run(["pkill", "-KILL", "-P", str(proc.pid)],
-                               capture_output=True)
+                               capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 proc.kill()
             proc.wait(10)
         PL._memo_path(pid).unlink(missing_ok=True)
