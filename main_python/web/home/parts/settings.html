@@ -117,6 +117,27 @@
     <div class="mini">A theme pack is a .zip (or a theme.json) with colours and, if you like, pictures.
       Packs that are hard to read are refused, with the reason.</div>
 
+    <div class="themePrefs" id="themePrefs">
+      <h3 style="margin-top:var(--sp-4)">Default and event themes</h3>
+      <div class="banner info" id="themeEventBanner" hidden></div>
+      <div class="row">
+        <label>Default Hub theme <select id="themeDefault"></select></label>
+      </div>
+      <div class="mini">Used when a browser has not picked its own theme, and by apps that follow the Hub.</div>
+      <div class="row" style="margin-top:var(--sp-2)">
+        <label><input type="checkbox" id="themeEventEnabled"> Enable seasonal event themes</label>
+        <label>Event theme override <select id="themeEventOverride"></select></label>
+      </div>
+      <div class="mini" id="themeEventSchedule"></div>
+      <h3 style="margin-top:var(--sp-4)">App theme overrides</h3>
+      <div class="mini">Choose whether each app follows the Hub theme or keeps its own look.</div>
+      <div id="themeApps"></div>
+      <div class="row" style="margin-top:var(--sp-3)">
+        <button class="primary" id="themeSettingsSave" type="button">Save theme settings</button>
+        <span class="mini" id="themeSettingsSay" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
     <details class="disclosure themeMake" id="themeMake">
       <summary>Make your own theme</summary>
       <div class="mini">Start from any theme, change its colours and see the result before you save.</div>

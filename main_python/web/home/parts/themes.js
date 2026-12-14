@@ -40,6 +40,7 @@ class ThemeGallery {
     });
     this.paint();
     if (window.themeBuilder) themeBuilder.listChanged();
+    if (window.themeSettings) themeSettings.refreshThemes();
   }
   current() { return (window.MICETheme && MICETheme.get()) || document.documentElement.getAttribute('data-theme') || 'indigo'; }
   card(t) {
@@ -130,6 +131,149 @@ class ThemeGallery {
       this.refreshCss(); setTimeout(() => this.load(), 400);
       this.say.textContent = 'Removed.';
     } catch (e) { this.say.textContent = e.message; }
+  }
+}
+
+class ThemeSettings {
+  constructor(root, gallery) {
+    this.root = root; this.gallery = gallery;
+    this.$ = id => root.querySelector('#' + id);
+    this.state = {default: 'indigo', event: {enabled: true, override: '', schedule: []}, apps: {}};
+    this.apps = [];
+    this.resolved = null;
+    this.$('themeSettingsSave').onclick = () => this.save();
+    this.load();
+  }
+  themeList() {
+    if (this.gallery && this.gallery.list && this.gallery.list.length) return this.gallery.list;
+    return window.MICETheme ? MICETheme.list().map(t => ({id: t.id, name: {en: t.name}})) : [];
+  }
+  fillSelect(sel, chosen, emptyLabel) {
+    if (!sel) return;
+    sel.textContent = '';
+    if (emptyLabel !== undefined) {
+      const o = document.createElement('option');
+      o.value = ''; o.textContent = emptyLabel; o.selected = !chosen;
+      sel.appendChild(o);
+    }
+    this.themeList().forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = this.gallery ? this.gallery.label(t) : ((t.name && t.name.en) || t.id);
+      o.selected = t.id === chosen;
+      sel.appendChild(o);
+    });
+  }
+  refreshThemes() {
+    this.fillSelect(this.$('themeDefault'), this.state.default);
+    this.fillSelect(this.$('themeEventOverride'), (this.state.event || {}).override || '', 'None (use schedule)');
+    this.paintApps();
+    this.paintBanner();
+  }
+  paintBanner() {
+    const b = this.$('themeEventBanner');
+    const ev = this.resolved && this.resolved.event;
+    if (!b) return;
+    if (!ev || !ev.theme) { b.hidden = true; b.textContent = ''; return; }
+    const lang = this.gallery ? this.gallery.lang() : 'en';
+    const evName = (ev.name && (ev.name[lang] || ev.name.en)) || ev.id || ev.theme;
+    const thObj = this.themeList().find(t => t.id === ev.theme);
+    const thName = thObj && this.gallery ? this.gallery.label(thObj) : ev.theme;
+    b.textContent = 'Active event theme: ' + evName + ' (' + thName + ')';
+    b.hidden = false;
+  }
+  paintSchedule() {
+    const el = this.$('themeEventSchedule');
+    if (!el) return;
+    const sched = (this.state.event && this.state.event.schedule) || [];
+    if (!sched.length) { el.textContent = ''; return; }
+    const lang = this.gallery ? this.gallery.lang() : 'en';
+    const parts = sched.map(s => {
+      const nm = (s.name && (s.name[lang] || s.name.en)) || s.id;
+      const thObj = this.themeList().find(t => t.id === s.theme);
+      const thName = thObj && this.gallery ? this.gallery.label(thObj) : s.theme;
+      return nm + ' (' + s.start + ' – ' + s.end + ') → ' + thName;
+    });
+    el.textContent = 'Seasonal schedule: ' + parts.join('; ');
+  }
+  paintApps() {
+    const box = this.$('themeApps');
+    if (!box) return;
+    box.textContent = '';
+    const appCfg = this.state.apps || {};
+    this.apps.forEach(a => {
+      const entry = appCfg[a.id] || {follow: true, theme: ''};
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.setAttribute('data-theme-app', a.id);
+      const name = document.createElement('span');
+      name.textContent = a.name;
+      name.style.minWidth = '140px';
+      const followLbl = document.createElement('label');
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = entry.follow !== false;
+      followLbl.appendChild(chk);
+      followLbl.appendChild(document.createTextNode(' Follow Hub theme'));
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', a.name + ' theme');
+      this.fillSelect(sel, entry.theme || this.state.default || 'indigo');
+      sel.disabled = chk.checked;
+      chk.onchange = () => { sel.disabled = chk.checked; };
+      row.appendChild(name);
+      row.appendChild(followLbl);
+      row.appendChild(sel);
+      box.appendChild(row);
+    });
+  }
+  async load() {
+    const say = this.$('themeSettingsSay');
+    try {
+      const r = await fetch('/api/themes/settings');
+      const d = await r.json();
+      if (!d.ok) { if (say) say.textContent = d.error || 'Could not load theme settings.'; return; }
+      this.state = d.settings || this.state;
+      this.apps = d.apps || [];
+      this.resolved = d.resolved || null;
+      this.$('themeEventEnabled').checked = (this.state.event || {}).enabled !== false;
+      this.refreshThemes();
+      this.paintSchedule();
+      if (say) say.textContent = '';
+    } catch (e) {
+      if (say) say.textContent = 'Could not load theme settings.';
+    }
+  }
+  async save() {
+    const btn = this.$('themeSettingsSave'), say = this.$('themeSettingsSay');
+    const apps = {};
+    this.root.querySelectorAll('#themeApps [data-theme-app]').forEach(row => {
+      const id = row.getAttribute('data-theme-app');
+      const chk = row.querySelector('input[type="checkbox"]');
+      const sel = row.querySelector('select');
+      apps[id] = {follow: chk.checked, theme: chk.checked ? '' : sel.value};
+    });
+    const payload = {
+      default: this.$('themeDefault').value,
+      event: {
+        enabled: this.$('themeEventEnabled').checked,
+        override: this.$('themeEventOverride').value,
+      },
+      apps: apps,
+    };
+    btn.disabled = true;
+    say.textContent = 'Saving…';
+    const r = await MICE.Api.post('/api/themes/settings', payload, {timeout: 15000});
+    btn.disabled = false;
+    if (!r.ok) {
+      say.textContent = r.needLogin ? 'Log in first to save theme settings.' : (r.says || 'Not saved.');
+      return;
+    }
+    this.state = r.data.settings || this.state;
+    this.resolved = r.data.resolved || null;
+    this.paintBanner();
+    this.paintSchedule();
+    if (window.MICETheme) MICETheme.syncFromHub();
+    say.textContent = 'Theme settings saved.';
   }
 }
 
@@ -373,6 +517,8 @@ class ThemeBuilder {
 document.addEventListener('DOMContentLoaded', function () {
   window.themeGallery = new ThemeGallery(document.getElementById('themeGrid'), document.getElementById('themeSay'),
     document.getElementById('themeFile'), document.getElementById('themeInstall'));
+  const prefs = document.getElementById('themePrefs');
+  if (prefs) window.themeSettings = new ThemeSettings(prefs, window.themeGallery);
   const maker = document.getElementById('themeMake');
   if (maker) window.themeBuilder = new ThemeBuilder(maker, window.themeGallery);
 });

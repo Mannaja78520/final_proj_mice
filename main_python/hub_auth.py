@@ -122,6 +122,8 @@ GATED_POST = {
     # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
     # read them (every page asks), only a logged-in person may change them for the whole PC.
     "/api/lang/settings",
+    # Hub default theme, event themes, and per-app follow-Hub overrides (2026-12-14): same rule.
+    "/api/themes/settings",
     # adding, removing and choosing cameras (cam_sources): a camera link can
     # carry a password, and what the face watcher reads is a privacy choice
     "/api/cameras/add", "/api/cameras/remove", "/api/cameras/face",

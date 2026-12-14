@@ -11,6 +11,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
   - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
   - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Hub default theme, event themes, and per-app follow-Hub toggle — `hub`
+  - *Method:* Added config/themes.json, main_python/theme_settings.py, /api/themes/settings, MICE.js Hub sync, and Hub Settings > Themes UI for default theme, seasonal/event themes, and per-app follow-Hub overrides (4 languages + Help).
+  - *By:* 2026-12-14 14:54 gemini - Hub default theme, event themes, and per-app follow-Hub toggle
 - Add non-browser QC check for Hub Video API — `qc`
   - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
   - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
