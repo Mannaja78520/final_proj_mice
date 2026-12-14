@@ -23,6 +23,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden — `hub`
+  - *Problem:* apps/all-jao/help/{en,zh,ja}.html contained 7 untranslated Thai UI labels (causing check_visual_language Thai-leak failures on PCs with All-Jao installed), and Studio save_state.js polled every 1s even when the browser tab was hidden.
+  - *Method:* Translated all Thai UI button names in apps/all-jao/help/{en,zh,ja}.html, guarded save_state.js interval with document.hidden + visibilitychange refresh, and rebuilt web assets.
+  - *By:* 2026-12-15 01:44 gemini - Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden
 - Isolate fake child processes in check_voice_helper from global children.CHILDREN — `qc`
   - *Problem:* qc/checks/check_voice_helper.py:_check_expired_start registered fake Process objects (with no pid) into global main_python.children.CHILDREN, causing background-thread errors during later cleanup in shared QC workers.
   - *Method:* Swapped children.CHILDREN with an isolated Children() instance inside a try/finally block in _check_expired_start and asserted no fake process leaks into the global registry.
@@ -31,13 +35,6 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* rc_watchdog.ps1 checked .local/ai_watch/watcher.pid instead of _out/ai_watch/watcher.pid and launched ai_watch.py whenever stale handoff/tasks/*.md files had non-empty Doing now, causing an infinite 3-minute start/auto-stop respawn loop with background console flashes.
   - *Method:* Check both _out/ai_watch/watcher.pid and .local/ai_watch/watcher.pid in rc_watchdog.ps1, gate ai_watch startup on ActiveAiWork (live future Lease-until, Queue: auto, or pending/running ai_watch jobs), and set ProcessWindowStyle::Hidden.
   - *By:* 2026-12-15 01:40 gemini - Stop rc_watchdog from respawning ai_watch every 3 minutes when idle
-
-**Fixed**
-
-- Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden — `hub`
-  - *Problem:* apps/all-jao/help/{en,zh,ja}.html contained 7 untranslated Thai UI labels (causing check_visual_language Thai-leak failures on PCs with All-Jao installed), and Studio save_state.js polled every 1s even when the browser tab was hidden.
-  - *Method:* Translated all Thai UI button names in apps/all-jao/help/{en,zh,ja}.html, guarded save_state.js interval with document.hidden + visibilitychange refresh, and rebuilt web assets.
-  - *By:* 2026-12-15 01:44 gemini - Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden
 
 ## 2026-12-14
 
