@@ -14,11 +14,16 @@ the models folder come from config/local_ai.json, one source). One start at a
 time; after a failed start it does not retry for COOLDOWN seconds so a broken
 install cannot freeze every answer for 40 s.
 """
+import ctypes
+import json
+import os
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,3 +111,96 @@ def warm(prov, job=None):
         return True, ""
     except Exception as e:                          # noqa: BLE001 - warm-up is best effort
         return False, "%s" % e
+
+
+def _slot_file():
+    base = os.environ.get("LOCALAPPDATA")
+    return (Path(base) / "mice" / "localai_slots.json") if base else (Path.home() / ".local" / "mice_localai_slots.json")
+
+
+def free_memory_gb():
+    """Return available system RAM in GB, or None if unavailable."""
+    if os.name == "nt":
+        class _Mem(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+        stat = _Mem()
+        stat.dwLength = ctypes.sizeof(stat)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+            return stat.ullAvailPhys / (1024 ** 3)
+        return None
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / (1024 ** 2)
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def _pid_alive(pid):
+    try:
+        pid = int(pid)
+        if pid <= 0:
+            return False
+        if os.name == "nt":
+            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+            if not h:
+                return False
+            ctypes.windll.kernel32.CloseHandle(h)
+            return True
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _read_slots(path, now):
+    try:
+        items = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(items, list):
+            return []
+    except (OSError, ValueError):
+        return []
+    return [s for s in items if isinstance(s, dict) and now - float(s.get("at", 0)) < 600 and _pid_alive(s.get("pid"))]
+
+
+def _write_slots(path, items):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
+    tmp.write_text(json.dumps(items), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+@contextmanager
+def slot(caller="voice", max_parallel=2, min_free_gb=2.0, timeout=30.0, slot_path=None):
+    """Coordinate concurrent local AI requests across apps when memory allows."""
+    path = Path(slot_path) if slot_path else _slot_file()
+    token = uuid.uuid4().hex
+    deadline = time.monotonic() + float(timeout)
+    acquired = False
+    try:
+        while True:
+            now = time.time()
+            with _lock:
+                active = _read_slots(path, now)
+                avail = free_memory_gb()
+                mem_ok = avail is None or avail >= float(min_free_gb)
+                can_enter = len(active) == 0 or (len(active) < int(max_parallel) and mem_ok)
+                if can_enter or time.monotonic() >= deadline:
+                    active.append({"id": token, "pid": os.getpid(), "caller": caller, "at": now})
+                    _write_slots(path, active)
+                    acquired = True
+                    break
+            time.sleep(0.2)
+        yield
+    finally:
+        if acquired:
+            with _lock:
+                remaining = [s for s in _read_slots(path, time.time()) if s.get("id") != token]
+                _write_slots(path, remaining)

@@ -1,0 +1,4 @@
+2026-12-13 Windows, isolated worktree, Python 3.12
+python qc/run_qc.py --changed --quiet
+round 1: QC FAIL 578 passed, 8 failed in 115.3 s (tests assumed quota or expiry proved stop)
+round 2: QC PASS 597 passed, 0 failed in 79.9 s
