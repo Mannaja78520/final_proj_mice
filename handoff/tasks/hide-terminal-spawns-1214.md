@@ -6,9 +6,9 @@ Conversation: a73ffcb8-3d44-4292-9eea-7caf2fb8b6b8
 Lease-until: 2026-12-14 18:13 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-14 17:29 +0700
+Updated: 2026-12-14 17:33 +0700
 Branch: gemini/hide-terminal-spawns-1214
-Last commit: b887052e
+Last commit: 24b3c461
 Plan: -
 
 ## Goal
@@ -26,11 +26,13 @@ Baseline: b887052e
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-14-hide-terminal-spawns.md` | - | added | not run | uncommitted |
-| `qc/checks/check_pc_assistant_ensure.py` | - | modified | not run | uncommitted |
-| `tools/rc_watchdog.ps1` | - | modified | not run | uncommitted |
-| `tools/rc_watchdog_install.ps1` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 24b3c461 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-14-hide-terminal-spawns.md` | - | added | not run | 24b3c461 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `qc/checks/check_pc_assistant_ensure.py` | - | modified | not run | 24b3c461 |
+| `tools/rc_watchdog.ps1` | - | modified | not run | 24b3c461 |
+| `tools/rc_watchdog_install.ps1` | - | modified | not run | 24b3c461 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
