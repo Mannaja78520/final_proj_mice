@@ -39,6 +39,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
   - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+- Add Challenge unclear or risky asks first to ai_brief and dispatch prompts — `tools`
+  - *Problem:* workers and cheap models defaulted to passive agreement without challenging unclear or risky instructions.
+  - *Method:* added 'Challenge unclear or risky asks first.' to docs/ai_rules/brief_style.md (tools/ai_brief.txt) and config/ai_agents.json (fresh_resume, unattended) without moving the top 6 rules.
+  - *By:* 2026-12-14 14:53 gemini - Add Challenge unclear or risky asks first to ai_brief and dispatch prompts
 - Auto-merge rules now have a test that runs the real workflow script — `tools`
   - *Problem:* the rules that decide which PR merges itself (label, who added it, draft, fork, base, quick-qc and full-qc green on the newest commit) were only checked as text, so a broken rule could merge a PR nobody meant to merge.
   - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
