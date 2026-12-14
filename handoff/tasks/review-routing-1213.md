@@ -1,11 +1,11 @@
 # Dynamic independent review and context cost
 
-Owner:
-Conversation: current
-Lease-until:
+Owner: claude-cloud
+Conversation: cloud-review-routing-1214
+Lease-until: 2026-12-14 13:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 14:04 +0700
+Updated: 2026-12-14 12:16 +0700
 Branch: codex/review-routing-1213
 Last commit: -
 Plan: -
