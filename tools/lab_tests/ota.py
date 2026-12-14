@@ -51,6 +51,8 @@ class OtaTest(LabTest):
         f, took = s.wait_for(finished, p["writeLimitS"], 1.0)
         s.check("image written", bool(f and f.get("ok")), "%.0f s %s" % (took, (f or {}).get("error", "")))
         s.note("write seconds", "%.1f" % took)
+        # Wait for the board to go down for reboot (or bump boots) before polling PING for recovery.
+        s.wait_for(lambda: hub.cmd(dev, "PING").startswith(ERR) or int(kv(hub.cmd(dev, "PERF?")).get("boots", 0)) > boots0, 15.0, 0.5)
         up, back = s.wait_for(lambda: not hub.cmd(dev, "PING").startswith(ERR), p["rebootLimitS"], 1.0)
         s.check("board came back after reboot", bool(up), "%.0f s" % back)
         s.note("reboot seconds", "%.1f" % (s.clock.now() - t0 - took))
