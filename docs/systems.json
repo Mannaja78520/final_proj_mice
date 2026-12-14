@@ -977,7 +977,8 @@
         "tools/pc_assistant_ensure.py",
         "config/rc_watchdog.json",
         "config/extra_launchers.json",
-        "docs/pc_assistant.md"
+        "docs/pc_assistant.md",
+        "qc/checks/check_lab_test_api.py"
       ],
       "depends": []
     },

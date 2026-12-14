@@ -85,6 +85,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
   - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
   - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
+- Fix LabTestCatalog exe DATA layout and add QC check — `hub`
+  - *Problem:* LabTestCatalog only read DATA/config/lab_tests.d and MiceHub.spec did not bundle tools/lab_noncam.py or tools/lab_tests, so installed exe users saw an empty Lab Test list and could not run noncam tests.
+  - *Method:* Search both DATA and bundled _ROOTS/asset_root in LabTestCatalog, resolve Python/cwd safely when frozen, bundle lab_noncam.py and lab_tests in MiceHub.spec, and add qc/checks/check_lab_test_api.py.
+  - *By:* 2026-12-14 13:33 gemini - Fix LabTestCatalog exe DATA layout and add QC check
 - Hide leftover terminal spawns in watchdog and QC ensure — `tooling`
   - *Problem:* `rc_watchdog.ps1` started `ai_watch.py` via `Start-Process python -WindowStyle Hidden` and `rc_watchdog_install.ps1` `-Script` tasks ran `powershell.exe` directly, flashing console windows; killed `check_pc_assistant_ensure.py` runs could also leave `MiceEnsureQC*` tasks behind.
   - *Method:* Use `ProcessStartInfo` with `CreateNoWindow = $true` in `rc_watchdog.ps1`, wrap `-Script` scheduled tasks with `pythonw.exe` + `CREATE_NO_WINDOW` in `rc_watchdog_install.ps1`, and sweep dead-PID `MiceEnsureQC*` tasks in `check_pc_assistant_ensure.py`.
