@@ -520,6 +520,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_wifi_relay.py` - A weak WiFi is not a failed WiFi — a module leans on a nearer one.
 - `qc/checks/check_wifi_resilience.py` - WiFi must never be able to stall the robot.
 - `qc/checks/check_wifi_ssid.py` - A network name with a space in it can actually be saved from the web page.
+- `qc/checks/check_windows_paths.py` - Windows-specific paths: children.kill_tree on a real process + missing-pid guard, and installer dry-run.  [_DummyNoPid, _DummyKillableNoPid]
 - `qc/checks/check_yaml_save_load.py` - Nong Studio saves a YAML under its own name and opens one by picking it.
 - `qc/checks/check_zero_lock.py` - Studio's Zero position lock opens with the HUB login, not a browser-only one.
 - `qc/data/app_lifecycle.js` - (no header line - add one)  [Element]

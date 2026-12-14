@@ -90,17 +90,27 @@ def kill_tree(proc, grace=3.0, job=None):
         return True
     if job:
         _kernel32().TerminateJobObject(job, 1)
+    pid = getattr(proc, "pid", None)
     if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                       capture_output=True, check=False, creationflags=NO_WINDOW)
+        if pid is not None:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                           capture_output=True, check=False, creationflags=NO_WINDOW)
+        elif hasattr(proc, "kill"):
+            try:
+                proc.kill()
+            except OSError:
+                pass
     else:
         for sig in (signal.SIGTERM, signal.SIGKILL):
             try:
-                os.killpg(proc.pid, sig)
-            except (ProcessLookupError, PermissionError, OSError):
+                if pid is not None:
+                    os.killpg(pid, sig)
+                elif hasattr(proc, "send_signal"):
+                    proc.send_signal(sig)
+            except (ProcessLookupError, PermissionError, OSError, AttributeError):
                 try:
                     proc.send_signal(sig)
-                except OSError:
+                except (OSError, AttributeError):
                     pass
             end = time.time() + (grace if sig == signal.SIGTERM else 1.0)
             while time.time() < end and alive(proc):
