@@ -203,6 +203,9 @@ def run(t):
     stop = (ldir / "Stop PC Assistant.bat").read_text(encoding="utf-8") if (ldir / "Stop PC Assistant.bat").is_file() else ""
     t.ok("rc_watchdog_install.ps1" in start and "rc_watchdog.ps1" in start and "%~dp0" in start,
          "Start PC Assistant turns on the check and starts the assistant, from its own folder", start[:80])
+    inst_txt = inst.read_text(encoding="utf-8")
+    t.ok("pythonw.exe" in inst_txt and "0x08000000" in inst_txt,
+         "rc_watchdog_install.ps1 prefers pythonw.exe with CREATE_NO_WINDOW so PowerShell never flashes", "")
     t.ok("rc_watchdog_uninstall.ps1" in stop and "-StopSession" in stop and ":\\" not in start + stop,
          "Stop PC Assistant turns the check off and stops only that session; no hardcoded drive paths", stop[:80])
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],
