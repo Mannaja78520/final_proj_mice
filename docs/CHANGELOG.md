@@ -48,6 +48,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Non-interactive subprocess calls in tools/ and qc/ lacked CREATE_NO_WINDOW on Windows, flashing console windows when run from background scripts or AI agents.
   - *Method:* Added creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) to 311 non-interactive subprocess calls across 146 files in tools/ and qc/, leaving interactive foreground CLI calls untouched.
   - *By:* 2026-12-14 13:41 gemini - Suppress Windows console window flashes in tools and qc subprocesses
+- Prefer pythonw for background ai_watch launch in rc_watchdog — `tools`
+  - *Problem:* rc_watchdog.ps1 launched ai_watch.py via console `python` instead of `pythonw.exe`.
+  - *Method:* Prefer `pythonw.exe` when available alongside `CreateNoWindow = $true`.
+  - *By:* 2026-12-14 19:34 gemini - Prefer pythonw for background ai_watch launch in rc_watchdog
 - Check cloud changes before resuming work — `agents`
   - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
   - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
