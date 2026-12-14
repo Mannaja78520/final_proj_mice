@@ -4,7 +4,7 @@ Owner:
 Conversation: cloud-review-routing-1214
 Lease-until:
 Status: doing
-Waiting-for: person
+Waiting-for:
 Updated: 2026-12-14 12:23 +0700
 Branch: codex/review-routing-1213
 Last commit: -
@@ -17,13 +17,13 @@ Enable independent review by available AI providers dynamically with minimal nec
 - 2026-12-13, user (chat, quoted in this task's Resume 2026-12-13): review Claude work, integrate good results, prepare other GitHub work for Claude Duet.
 - 2026-12-14, user (Claude Duet chat): this task and PR #482 may be worked in the cloud.
 - 2026-12-14, cloud review: this PR stays the parent plan only (task file, no code). Each part below gets its own branch and PR (rule: one task / one PR = one narrow change).
-- Open, for the user: (1) queue the four parts for AI Watch, or have the cloud session build part `pick` first; (2) mark this PR ready and add `auto-merge`, or keep it draft until a part lands.
+- 2026-12-14, user (Claude Duet chat): "handle everything as you see fit, check whether it was done before, old tasks included". Decided: cloud builds part `pick` (PR #500); this plan PR goes ready with `auto-merge`. Parts `context`, `usage`, `measure` are not queued yet.
 
 ## Doing now
-Parent plan written and split into four parts (below). Waiting on the user's two answers in Requirements and decisions.
+Part `pick` is PR #500. This plan PR merges as the task record; parts `context`, `usage` and `measure` come next.
 
 ## Split plan
-Parts are not created yet: `handoff.py split --plan` pushes one branch per part with `Queue: auto`, which starts work on the PC watcher. Run after the user answers:
+Part `pick` was built in the cloud as PR #500. The others are not created yet: `handoff.py split --plan` pushes one branch per part with `Queue: auto`, which starts work on the PC watcher:
 `python tools/handoff.py split review-routing-1213 --plan <file with the JSON below>`
 
 ```json
@@ -53,12 +53,12 @@ Baseline: 901e8cf3 (main ab9b602f merged in 2026-12-14)
 - 2026-12-14 cloud: merged main `ab9b602f` (clean, no conflict); rechecked PR state via GitHub REST; rewrote stale notes; wrote the split plan from the code.
 
 ## Next
-1. User answers the two open questions.
-2. Run the split with the JSON above (or build `pick` in the cloud), then close the stale part branch `claude/review-routing-1213-read-blocked` after the user agrees.
+1. Land PR #500 (part `pick`). Then queue or build `context`, `usage`, `measure` (JSON above, without `pick`).
+2. Stale part branch `claude/review-routing-1213-read-blocked`: no open PR, holds only its own blocker note; left in place.
 3. Merge this parent PR when the plan is agreed; mark this task done in the PR that lands the last part.
 
 ## Blocked
-- Waiting on the user's two answers. Do not claim universal provider integration without checking actual access and interfaces.
+- Nothing. Do not claim universal provider integration without checking actual access and interfaces.
 
 ## Resume 2026-12-13 (updated 2026-12-14)
 - User asked to review Claude work, integrate good results and prepare other GitHub work for Claude Duet.
