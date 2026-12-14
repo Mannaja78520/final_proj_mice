@@ -89,6 +89,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini dispatch bypassed the CLI permission checks for every job, and agy exited 0 when a headless command was auto-denied while backoff/wait kept the worker lease.
   - *Method:* Use accept-edits mode with optional session-scoped MICE_GEMINI_SETTINGS, stream agy output and return exit 1 on auto-denied tool errors, and release the task lease when completion enters backoff or wait.
   - *By:* 2026-12-14 11:45 codex - Keep Gemini dispatch permissions scoped
+- Mock agy executable in check_ai_dispatch for Linux CI — `qc`
+  - *Problem:* check_ai_dispatch.py crashed on Linux CI when gemini_dispatch invoked agy via subprocess.Popen without an agy binary on PATH.
+  - *Method:* Add a temp PATH stub for agy and mock subprocess.Popen alongside subprocess.run in qc/checks/check_ai_dispatch.py.
+  - *By:* 2026-12-14 14:42 gemini - Mock agy executable in check_ai_dispatch for Linux CI
 - Close merged task files and audit pushed Codex branches — `handoff`
   - *Problem:* Stale task files from already-merged PRs cluttered the board, and 3 pushed Codex branches needed inspection.
   - *Method:* Removed 5 fully merged task files (`ui-pass-tv-1212`, `prasan-context-1212`, `prasan-local-rules`, `task-decisions-1213`, `voice-local-slots-1212`), marked `checkout-guard-1212` done, and audited the 3 pushed Codex branches and PR #517/#497.
