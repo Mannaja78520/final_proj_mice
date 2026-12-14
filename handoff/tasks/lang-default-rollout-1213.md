@@ -6,9 +6,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-13 21:18 +0700
+Updated: 2026-12-14 12:03 +0700
 Branch: claude/lang-default-rollout-1213
-Last commit: 81dffb04
+Last commit: 2969c572
 Plan: -
 
 ## Goal
@@ -34,18 +34,25 @@ Baseline: 4ace240d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `AGENTS.md` | - | modified | not run | uncommitted |
+| `AI_RULES.md` | - | modified | not run | uncommitted |
+| `CLAUDE.md` | - | modified | not run | uncommitted |
+| `GEMINI.md` | - | modified | not run | uncommitted |
 | `config/lang.json` | shipped starting language th, no app locked | added | check_lang_lock 25/0 | 3dcd1bcb |
-| `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | 3dcd1bcb |
+| `docs/CHANGELOG.md` | rebuilt | modified | changelog check ok | uncommitted |
 | `docs/HUB_API.md` | - | modified | not run | 81dffb04 |
 | `docs/LANGUAGES.md` | starting language and locked apps section | modified | read | 3dcd1bcb |
+| `docs/ai_rules/safety_and_repos.md` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-13-handoff-cleanup-479.md` | - | added | not run | ca076a10 |
 | `docs/changelog/entries/2026-12-13-lang-default-lock.md` | entry for this change | added | check_changelog pass | 3dcd1bcb |
+| `docs/changelog/entries/2026-12-14-cloud-freshness.md` | - | added | not run | uncommitted |
 | `docs/experiments/experiment-records.md` | 2026-12-13 record for this change | modified | not run | uncommitted |
 | `docs/systems.json` | lang_settings.py, config/lang.json, check_lang_lock under shared-web | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-auth.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/hub-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/qc.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
 | `docs/systems/shared-web.md` | regenerated | modified | check_systems pass | 3dcd1bcb |
+| `handoff/tasks/cloud-freshness-rule-1214.md` | - | added | not run | uncommitted |
 | `handoff/tasks/prasan-help-463-1213.md` | - | deleted | not run | 316f20ee |
 | `handoff/tasks/prasan-plan-recovery-1213.md` | - | added | not run | ca076a10 |
 | `handoff/tasks/prasan-project-context-1212.md` | - | deleted | not run | ca076a10 |
