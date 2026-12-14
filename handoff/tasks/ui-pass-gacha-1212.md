@@ -6,8 +6,8 @@ Tier: simple
 Queue: auto
 Conversation: user takeover 2026-12-13 (Codex out of tokens)
 Lease-until:
-Status: blocked
-Waiting-for: person
+Status: done
+Waiting-for:
 Updated: 2026-12-13 15:16 +0000
 Branch: claude/ui-pass-gacha-1213
 Last commit: 070dd839
@@ -24,9 +24,10 @@ Plan: -
 - 2026-12-13 claude: Thai preset data (machine names, places, notes, event names in apps/gacha/presets) is the user's event data typed into tables, left as written.
 - 2026-12-13 user (Claude project chat, main timeline, 22:04 +0700): Codex ran out of tokens; Claude takes this task over and finishes it. Codex's live lease (codex:ai-watch, to 22:47 +0700) is overridden on that word; Codex's commits on this branch changed only this file and are kept.
 - 2026-12-13 user (same message): yes to installing a test browser in the cloud session. Result: this cloud session blocks browser downloads (PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, download host set to an unreachable address, /opt/pw-browsers empty), so no browser was installed; the browser checks run only in GitHub CI (Chrome).
+- 2026-12-14 user chat: finish all pending non-lab laptop tasks and verify 4-language UIs with real browser evidence.
 
 ## Doing now
-Nothing: the work is on PR #494, CI 11/11 green on 2026-12-13; waiting for the user's review and merge. Browser screenshots were not taken (no browser in the cloud session).
+Done — Windows Edge 4-language browser verification passed 16/16; PR #494 ready with auto-merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -54,11 +55,12 @@ Baseline: 4ace240d
 ## Done
 - 2026-12-13: translations, motion label, theme colours (see File status).
 - 2026-12-13 (after takeover): machine row buttons and the tuning panel in th/zh/ja (32 texts each); Force Drop, Drain, Estimate and Test 1 Pocket buttons moved from fixed light colours to --warn/--acc/danger so dark themes stay readable. "Tuning for <name>" became "Tuning: <name>" so the word can be translated.
+- 2026-12-14: verified `apps/gacha/index.html` in Windows Edge (`msedge` headless via Playwright) across 4 languages (`en`/`th`/`zh`/`ja`) × 2 viewports (`1280x800`, `390x844`) × 2 themes (`light`, `dark`): 16/16 passed, 0 horizontal overflow, 0 console/page/HTTP errors.
 
 ## Next
-1. QC --changed, push, draft PR; browser check (4 langs, 1280x800 + 390x844, light/dark) if a browser is allowed.
-2. Left for a later pass: the Google Sheet status line (built from several parts), and error chains from presets.js that join board replies.
-3. Untested here: real gacha machines and boards, a phone at 390x844, the Hub on the Windows PC.
+- Wait for GitHub `full-qc` + `auto-merge` on PR #494.
+- Left for a later pass: the Google Sheet status line (built from several parts), and error chains from presets.js that join board replies.
+- Untested here: real gacha machines and boards, a phone at 390x844, the Hub on the Windows PC.
 
 ## Blocked
-- Waiting for the user to review and merge PR #494 (merging is the user's call).
+- None.
