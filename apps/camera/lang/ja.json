@@ -35,6 +35,11 @@
   "Straight": "正位置",
   "On its side (turn the picture right)": "横向き（画像を右に回転）",
   "On its side (turn the picture left)": "横向き（画像を左に回転）",
-  "Upside down": "逆さま"
+  "Upside down": "逆さま",
+  "the view from {}": "{} の映像",
+  "this camera is only on a cable — pictures need WiFi": "このカメラはケーブル接続のみです。映像には WiFi が必要です",
+  "Saved. The picture follows in a few seconds.": "保存しました。数秒で映像に反映されます。",
+  "That was not saved": "保存できませんでした",
+  "live camera view": "カメラのライブ映像"
  }
 }
