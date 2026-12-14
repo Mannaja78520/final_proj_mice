@@ -15,6 +15,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
   - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
   - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+- handoff.py brief + architect tier — `tools`
+  - *Problem:* new sessions spent turns reading multiple files to recover task context, and heavy architectural planning lacked a dedicated Carbon-medium tier.
+  - *Method:* added tools/handoff_brief.py (handoff.py brief <task>, auto-written on send) and added the on-demand architect tier in config/ai_model_tiers.json.
+  - *By:* 2026-12-14 14:02 gemini - handoff.py brief + architect tier
 
 **Improved**
 
