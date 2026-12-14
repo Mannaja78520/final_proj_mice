@@ -1,8 +1,8 @@
 # Split apps into own repos
 
-Owner: gemini:ai-watch
+Owner:
 Conversation: agy dispatch
-Lease-until: 2026-12-14 13:05 +0700
+Lease-until:
 Status: doing
 Updated: 2026-12-14 12:29 +0700
 Branch: claude/split-sync-safe-1214
