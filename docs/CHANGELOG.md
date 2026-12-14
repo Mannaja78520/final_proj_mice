@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Four modules in main_python duplicated _load_jsonc (three with regex-only fallback) and three modules in tools/limitwatch duplicated home-directory ~ expansion.
   - *Method:* Centralized string-safe load_jsonc in main_python/app_modes.py (reused by photo_mode, cam_caps, cam_liveness) and expand_home in tools/limitwatch/quota.py (reused by calibration and watcher).
   - *By:* 2026-12-15 00:04 gemini - Deduplicate shared JSONC and path-expansion helpers
+- Close 67 merged task files in handoff/tasks — `tools`
+  - *Problem:* 67 task files in handoff/tasks/ remained open on main after their PRs merged, cluttering handoff.py board and inflating rc_watchdog DoingTasks counts.
+  - *Method:* Removed the 67 cleanly merged task files reported by handoff.py board --all while retaining the 3 blocked tasks with active follow-ups (cloud-board-1213, mice-ids-1210, split-apps-repos-1210).
+  - *By:* 2026-12-15 01:42 gemini - Close 67 merged task files in handoff/tasks
 
 **Fixed**
 
