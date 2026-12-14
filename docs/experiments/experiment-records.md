@@ -3387,6 +3387,70 @@ No motion, audio only: loop_max 31 ms. Download of a 2 to 3 KB file: 0.37 to 0.3
 Pose-to-pose check of the five 120 sets as the old firmware plays them (`pass:` ignored): 0 colliding moves at 5 mm and 0 mm.
 Verdict: long stalls came with the big folder; whether `wc_fit` sounds smooth and looks on the beat is not yet confirmed by a person.
 
+## 2026-12-11: Come and Cheer arms did not open wide (user, watching the robot)
+
+Setup: Studio rig FK (`tools/rl_compare/kin.py`), clip arm directions from `come_and_cheer_center_30fps_analysis.json` (3161 samples with both arms trusted). "Abduction" = upper arm from straight down in the front plane (90 = straight out). "Wide hold" = clip hand span (side to side) over 420 mm. Raw scripts and files (PC, not in git): `.local/lab_1211/abduct.py`, `wide.py`, `wide_pic.py`, `show_fc.yaml`, `show_fcw.yaml`, `come_and_cheer_wide.jpg`. Simulation only; the new file was not yet played on the robot.
+
+| Motion | Upper err | Fore err | Wide hold: L / R abduction | Wide hold: hand span |
+|---|---|---|---|---|
+| clip (video analysis) | - | - | 92 / 74 deg | 609 mm |
+| show_fc (played, from the RL set fc120) | 30.5 deg | 32.6 deg | 81 / 57 deg | 371 mm |
+| show_fcw (new, direct retarget) | 19.4 deg | 20.0 deg | 88 / 70 deg | 542 mm |
+
+- Cause: not the joint limits (side raise up to about 105-115 deg is reachable with SH_P 90) and not the 5 mm gap. The source RL set itself lets the right arm drop in wide moments (right abduction -10 deg at 138 s, clip 85 deg). The same shortfall is in the planner and RL candidates (wide-hold span about 220-300 mm on a looser mask, clip 276 mm).
+- Fix: per 400 ms move, grid over each arm's 4 joints against the clip directions, Viterbi with the same speed cap (190 deg/s, max step 40.5 deg), Studio check at 5 mm. 398 moves: 356 wanted poses, 42 mixed with the old motion to stay clear, 0 held; 0 collisions.
+- Left over: around 133-138 s the one-camera analysis reads some forearms as bent forward or inward, so the robot still bends an elbow there.
+- Verdict: clearly better in simulation; waiting for the user to watch it on the robot.
+
+## 2026-12-11: show files played in a row, songs fixed, and why the arms jerk (nong #67)
+
+Setup: firmware 1.0.0, one-file shows from the SD root, `pace: music 190`, 400 ms `pose` steps. Raw (PC, not in git): `.local/lab_1211/play_show_*.txt`, `play_all.txt`, `align.py`, `smooth.py`, `*_s.yaml`.
+
+Playback (real robot, all ended neutral, boots 5 unchanged, heap_min 60496):
+
+| file | seconds | worst loop while audio | samples over 60 ms |
+|---|---|---|---|
+| show_fcw | 167 | 68 ms | 16 |
+| show_en | 194 | 88 ms | 36 |
+| show_lp (camera audio) | 214 | 3432 ms at 153.7 s | 48 |
+| show_mc (camera audio) | 226 | 102 ms | 48 |
+
+The 3.4 s stall came while the AI listed the SD root and `/music` over HTTP during playback (likely cause, not proven here). Volume was 70, set to 100 (+3 dB).
+
+Songs: `lp.mp3` and `mc.mp3` on the SD were lab-camera recordings with talking (-22.5 and -20.9 LUFS). Replaced with the studio audio, aligned by band-onset cross-correlation (30 s windows): lp starts 9.45 s into the motion (all 11 windows), mc starts at 14.33 s of the song (10 of 14 windows, low score 0.1; the length 222.6 s matches the motion). New files: -13.9 and -14.1 LUFS. `/api/upload` cut files short in 5 of 8 tries today; every upload was read back and compared.
+
+Jerky motion, cause: the board eases every `pose` from rest to rest (cosine), and the 400 ms one-file shows carry no `pass:` lines, so the arm stops about 2.5 times a second. Fix tried in simulation: `motion_smooth.Smoother` (cap 190) adds `pass:` lines, Studio check at 5 mm, 0 touching moves. Not yet played on the robot.
+
+| file | stops (before → after) | rms jerk | p95 jerk | peak acc | path change rms / max |
+|---|---|---|---|---|---|
+| show_fcw | 332 → 22 | 5945 → 4463 (-25%) | 9393 → 7505 | 1247 → 1387 | 0.94 / 6.4 deg |
+| show_en | 454 → 12 | 6486 → 4512 (-30%) | 9036 → 6604 | 1247 → 1356 | 1.03 / 6.4 deg |
+| show_lp | 490 → 12 | 7495 → 5245 (-30%) | 9660 → 7391 | 1499 → 1386 | 1.18 / 6.4 deg |
+| show_mc | 525 → 11 | 6908 → 4694 (-32%) | 9326 → 6869 | 1247 → 1373 | 1.19 / 6.4 deg |
+
+Key poses and their times are unchanged. Found on the way: `Smoother` checks collisions before its jerk guard rescales the speeds, so the guard's curves are not rechecked; the script rechecks them. Studio's async safe-path load also resets the gap from 5 to 10 mm in a long-lived node process.
+
+Replay of `show_lp` with the studio song and no file listing during playback: done in 207 s, worst loop 169.9 ms (35 samples over 60 ms), no 3.4 s stall, boots 5 unchanged, heap_min 60488, ended neutral.
+
+Louder songs (user asked for louder files before raising the speaker). Chain: high-pass 120 Hz, compressor 3:1 at -18 dB, gain, limiter 0.82. Sources are kept unchanged on the PC (`.local/robot_1211/music`, `music_real`); new files in `music_max`. Not yet judged by ear on the robot speaker.
+
+| song | before LUFS / dBTP | after LUFS / dBTP |
+|---|---|---|
+| en | -14.9 / -0.5 | -11.1 / -1.4 |
+| fc | -14.0 / -0.3 | -11.1 / -1.4 |
+| lp | -13.9 / -1.9 | -11.1 / -1.7 |
+| mc | -14.1 / -1.6 | -10.9 / -1.3 |
+
+## 2026-12-11 end of session: state to continue from (nong #67, http://192.168.137.75)
+
+SD music state is UNVERIFIED. `/music/{en,fc,lp,mc}.mp3` hold the -11 LUFS files (read back byte-exact). The -9 LUFS upload (`.local/lab_1211/up_loud.py`, files in `.local/robot_1211/music_max9`) was cut off, so any of the four may be short: compare each with `/api/download?path=` and re-upload with retries (short copies are common). The robot was last told `PLAY STOP` then `STOP` but the command died (connection lost, the user was moving the robot): check it stands neutral `[90,140,90,90,90,40,90,90,90,90.5]`, volume 100.
+
+Files (all in `.local/`, PC only): sources `robot_1211/music/{en,fc}.mp3` (fc = copy of the original SD file), `music_real/{lp,mc}.mp3`; louder `music_max` (-11) and `music_max9` (-9, peaks -0.6 to -1.1 dBTP, over the -1 limit: lower the limiter to 0.80 before use); `lab_1211/louder.py` makes them, `up_loud.py <name>...` uploads with read-back.
+
+Smooth shows (`show_{fcw,en,lp,mc}_s.yaml`, pass lines) are on the SD root, read back identical, and NOT yet played. Next: play `/show_lp_s.yaml` with `python measure.py /show_lp_s.yaml` (use `MSYS_NO_PATHCONV=1` in Git Bash), compare with `/show_lp.yaml` (207 s, worst loop 170 ms, 35 samples over 60 ms, no stall). Stop on reboot, collision, stall over 250 ms. Never list `/moves` or `/music` while a show plays. If clean, use the `_s` files as default for all four.
+
+Open items: user must listen for distortion at -11 and -9; lp has 9.45 s of silence at the start (offer to cut); LhongMarePing still collides in Studio (do not play); PR 442 (audio buffer, draft) waits for the user's audio confirmation; PR 443 (records, draft). Login helper: user runs `robot_login.py`; AI never types the password.
+
 ### 2026-12-11 shoulder hex screw clearance and bearing fit (CAD only, SolidWorks)
 
 Setup: `E:\final_proj\mice\model\01_12_2026_nangrum_full_head_by_Assembly\02_Shoulder_Robot\nong_assembly_one_piece_M4_shoulder_A1201.SLDASM` (`nong_shoulder_assembly_head_A1201`), read-only via `win32com` (`SldWorks.Application`), face tessellation + `Transform2` ray checks in current pose (CAD only, never tried on real parts).
@@ -3493,9 +3557,42 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 
 - 2026-12-13: grill-one-round-1212 Windows isolated worktree, Python 3.12; changed QC: 783 passed, 0 failed, 60.8 s; prior run 782 passed, 1 failed (live handoff quota); verdict PASS on retry. Raw log: qc/last_run.log.
 
+- 2026-12-13: quota-aware dispatch prototype, Windows isolated worktree, Python 3.12, fake agents. Changed QC first run failed (summary unavailable) (fresh-resume Codex route); second run: 998/1 failed (watcher single-start fixture); third: 1003/1 failed in 86.0 s (same fresh-resume route). Raw last log `.local/quota-policy-evidence/changed-qc-red.log`; verdict FAIL, implementation not delivered.
+
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
 
 - 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).
 - 2026-12-13: board-merged-status-1213 Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py check_handoff_live`: 31 passed, 0 failed, 2.7 s with the fix; same check on unfixed tools/handoff_live.py: 13 passed, 3 failed (merged task shown running/working, KeyError). Real-data replay of origin/main grill-one-round-1212 + PR #477 mergedAt 01:50:49Z: before, digest at 01:55Z listed it running; at 03:30Z STALE lease; after, listed only as merged. Verdict PASS; live `handoff.py board` not run (GitHub GraphQL unavailable here).
 - 2026-12-13: board-merged-status-1213 same Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 276 passed, 0 failed, 19.4 s (first run 275/1: change-log entry not yet committed). Verdict PASS; Windows-only checks not run here.
 - 2026-12-13: board-merged-status-1213 after merging origin/main cc3faf7 (#480), Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 280 passed, 0 failed, 18.2 s. Verdict PASS.
+- 2026-12-13: task-decisions-1213 Windows worktree, Python 3.12; `python qc/run_qc.py --quiet check_changelog`: 12 passed, 0 failed, 4.2 s. Changelog entry was tracked in commit 543d5487 before this run. Verdict PASS; prior failures occurred while the entry was untracked. Raw log: `qc/last_run.log`.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, isolated fake agents. Fresh-resume trace on bcd8430a: 29 passed, 1 failed. After effective-tier fix, six scoped QC checks: 235 passed, 2 failed in 42.9 s. Both failures were fake watcher-start assertions under `MICE_NO_AUTO_WATCH=1`; fresh-resume passed. Raw: `.local/quota-policy-evidence/fresh-resume-trace.log` and `.local/quota-policy-evidence/effective-tier-qc.log`. Verdict: tier regression fixed; scoped gate still red.
+
+- 2026-12-13: b892eb34 quota dispatch, Windows Python 3.12, changed QC with simulated dispatch and watcher startup suppressed: 1191 passed, 0 assertion failures, 1 broken check in 94.9 s. `check_ai_failover` lost inherited `GIT_CONFIG_VALUE_0` after full environment restoration. Raw `.local/quota-policy-evidence/changed-final.log`. Verdict: gate failed; fix fixture environment handling.
+
+- 2026-12-13: 3f33cc46 quota dispatch, Windows Python 3.12, AI Watch startup suppressed, `python qc/run_qc.py --changed --quiet`: 1252 passed, 0 failed in 89.7 s. Independent two-process lock test: second process rejected while held and admitted after release (2/2). Raw `.local/quota-policy-evidence/changed-3f33cc46.log` and `.local/quota-policy-evidence/cross-process-lock.log`. Verdict PASS.
+
+- 2026-12-13: quota dispatch, Windows Python 3.12, source unchanged from 3f33cc46. `tools/sabotage.py --check check_auto_dispatch --spec -`: 2/2 caught (local admission contention and legacy worker quota), restored check green. [Raw sabotage log](../../.local/quota-policy-evidence/sabotage.log). Verdict PASS.
+
+- 2026-12-13: isolated Windows PyInstaller 6.21.0 build of `MiceHub.spec`, 42.648 s, 38,654,359 bytes, SHA-256 `2DF0487CCF490DC44FF0B3DEDF807FEF89431553C3A072A50D0517659690012F`. [Raw build log](../../.local/quota-policy-evidence/package/pyinstaller.log). Verdict PASS, executable build verified.
+
+### 2026-12-12: Prasan project isolation and worktree chats
+
+Setup: Windows PC; isolated Prasan worktree, temporary settings and fake AI providers; Python 3.12 and headless Edge. `python -m unittest discover -s tests`: 55 passed, 0 failed in 25.211 s. Four deliberately broken variants in independent temporary copies were caught: linked-worktree filtering, project isolation, fresh project context and active-project switching (4/4). Headless Edge at 1280x800 and 390x844 showed only the selected project plans, retained unassigned legacy plans, and produced 0 page errors. Read-only inspection of existing MICE chat metadata found 176 linked roots and 166 chats outside the main checkout (Claude 17, Codex 26, Gemini 123); content was not modified. Verdict: simulated project isolation verified; real AI handoff and multilingual UI not yet verified.
+
+Follow-up (`prasan` commits `38ba2dc`, `1e472f3`, `8787926`, PR #9): added evidence-based legacy plan grouping, idle plan move, verified status tags requiring task-specific proof (never trusting AI replies), four-language UI (`th`/`en`/`zh`/`ja` via `web/i18n.js` + `/api/language`), short CSS transitions honoring `prefers-reduced-motion`, and Windows `os.path.samefile` + `_norm_path` resolution in `project_worktrees` / `_inside`. `python -m unittest discover -s tests`: 61 passed, 0 failed in 30.483 s. Headless Edge (Playwright, `msedge`) at 1280x800 light and 390x844 dark with `reduced_motion=reduce` verified 4-language switching, grouped/inferred/moved plans, `AI reported (unverified)` vs `Verified` with proof, reduced-motion `transitionDuration` (`1e-05s`), and 0 page/console errors. Sabotage in independent temp copies caught 3/3 mutations (empty proof allowed, worker auto-verified, invalid language allowed). Verdict: simulated Prasan UI, verification tags, and multilingual support verified; live AI CLI turns and broader Hub/partner-app language rollout remain separate follow-up work.
+
+- 2026-12-13: Prasan Help recovery, Windows isolated worktree, Python 3.12, `python qc/run_qc.py --changed --quiet`: first 1836 passed/1 failed in 85.9 s (new changelog entry was untracked); after staging entry, 1837 passed/0 failed in 62.2 s. Raw log: `qc/last_run.log`; verdict PASS. No real-device test.
+
+- 2026-12-13: PR #479 / #463 conflict resolution, Linux cloud clone (not the PC), Python 3.13. Merged origin/main `7390b168` into both branches; line check: 0 lines of main or of either PR missing from this file. Squash-merge simulation in both orders (#479 then #463, #463 then #479): clean, and the Prasan Help, changelog and record lines appear once. `python qc/run_qc.py --changed --quiet`: 1723 passed, 6 failed in 39 s on each branch; all 6 are browser checks that crashed because headless Edge is not installed here. Eight Help, language and changelog checks: 300 passed, 2 failed (same missing browser). Verdict: PASS for non-browser checks; browser checks not run.
+
+- 2026-12-13: `DeviceCache` disk-copy race (Full QC linux shard 3 failed `check_health_fast` on PR #443 run 49085448686: "a new process starts from the disk copy" got [], "disk copy avoids the query after a restart" got 2 reads). Setup: Linux cloud clone (not the PC), Python 3.13, script that starts a background refresh with a 10 ms fake read, waits until `_busy` is false, then opens a new cache on the same file. Before the fix (main `7390b16`: 77 of 300; main `11d61cc`: 63 of 200) runs found no disk copy. After (busy cleared after the write, temp file + rename): 0 of 300. New check (40 rounds) on the old code failed 3 of 3 runs (1, 2, 1 missing files); on the fix passed 5 of 5. Verdict: race in the code, not in the test or in PR #443; fixed.
+
+- 2026-12-13: handoff cleanup after PR #479 merged (removed finished task file prasan-help-463-1213), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed, 15.7 s. Verdict PASS.
+
+- 2026-12-13: handoff cleanup step 2 (moved PR #463 follow-ups to prasan-plan-recovery-1213 and lang-default-rollout-1213, removed prasan-project-context-1212), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed, 13.4 s; `check_changelog check_handoff_fields check_handoff_first check_handoff_lease check_handoff_live`: 387 passed, 0 failed, 3.4 s. Verdict PASS.
+
+- 2026-12-14: PR #486 merge of origin/main 4d611cf (conflicts in CHANGELOG.md rebuilt with `tools/changelog.py build`, experiment-records.md kept every line from both sides), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 1062 passed, 1 failed in 23.2s. The one failure is the Edge-only resource settings browser journey (no Edge on this Linux clone), so browser checks are left to GitHub full-qc. Verdict: merge clean, nothing lost; GitHub CI decides the browser checks.
+
+- 2026-12-13: Photobooth-APOE PR #2, Windows isolated clone, Node 24.19.0, bundle commit 8bf799f and main ccc5e03d. Frontend typecheck, lint and build passed; Vitest 426/426 passed in 39 files, 71.84 s. Build output 591.64 kB JS, warning over 500 kB. MICE changed QC 72/72 passed in 11.1 s; raw MICE log `qc/last_run.log` (ephemeral). Browser preview rendered home page without backend; proxy `/api/brand` unavailable. Verdict: frontend checks pass; embedded Hub, backend and actual booth not tested. PR: https://github.com/Kittifirst/Photobooth-APOE/pull/2.

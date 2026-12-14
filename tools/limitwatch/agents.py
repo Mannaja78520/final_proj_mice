@@ -137,6 +137,31 @@ class AgentRegistry:
         spec = self.agents.get(agent_id) or {}
         return int(spec.get("max_parallel", self.cfg.get("max_parallel", 3)))
 
+    def tier_weight(self, tier):
+        """Relative estimate, not a measured token count; unknown tiers cost the most."""
+        weights = self.cfg.get("quota_parallel", {}).get("tier_weights", {"simple": 1, "normal": 2, "hard": 3})
+        values = [max(1, int(value)) for value in weights.values()] or [3]
+        return max(1, int(weights[tier])) if tier in weights else max(values)
+
+    def quota_parallel(self, agent_id, quota, now):
+        """Conservative per-provider capacity; stale or unavailable data permits one session."""
+        limit = max(0, self.max_parallel(agent_id))
+        policy = self.cfg.get("quota_parallel", {})
+        unknown = max(0, int(policy.get("unknown", 1)))
+        if not quota or quota.status != "ok" or not quota.observed_at:
+            return min(limit, unknown)
+        try:
+            age = (now - quota.observed_at).total_seconds()
+            left = quota.min_left_percent(now)
+        except (TypeError, ValueError, OverflowError):
+            return min(limit, unknown)
+        if age < 0 or age > float(policy.get("max_age_minutes", 30)) * 60 or left is None:
+            return min(limit, unknown)
+        for tier in policy.get("bands", []):
+            if left < float(tier["below_percent"]):
+                return min(limit, max(0, int(tier["max_parallel"])))
+        return limit
+
     def tier_model(self, agent_id, tier):
         """Model for a tier where the CLI takes --model (Claude); codex/gemini read --tier themselves."""
         spec = self.agents.get(agent_id) or {}

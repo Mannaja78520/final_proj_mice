@@ -287,6 +287,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
     origin = tmp / "origin.git"
     repo = tmp / "repo"
     old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
+    old_watch_setting = os.environ.get("MICE_NO_AUTO_WATCH")
     try:
         subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
         subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
@@ -310,6 +311,7 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         watch_starts = []
         handoff.ROOT, handoff.TASKS = repo, repo / "handoff" / "tasks"
         handoff._ensure_watcher = lambda root: watch_starts.append(str(root)) or True
+        os.environ.pop("MICE_NO_AUTO_WATCH", None)
 
         # yield releases lease, sets Queue: auto + Queue-reason, and triggers watcher ensure
         buf = io.StringIO()
@@ -389,6 +391,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
         t.eq(len(started), 1, "second ensure_running does not start a second watcher")
     finally:
         handoff.ROOT, handoff.TASKS, handoff._ensure_watcher = old_h
+        if old_watch_setting is not None:
+            os.environ["MICE_NO_AUTO_WATCH"] = old_watch_setting
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -440,6 +444,7 @@ def _check_watcher_autostop(t, ai_watch, Watcher, L, cfg, now):
 
 
 def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegistry, AgentPinger, ResetClock, L, HL, cfg, now):
+    from limitwatch.quota import AgentQuota, QuotaBucket
     """Round 2: one watcher per repo in main worktree, cross-branch/worktree discovery, per-branch worktree exec, never main."""
     from limitwatch.worktrees import main_worktree, worktree_for_branch
 
@@ -545,7 +550,11 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             launched.append({"argv": list(argv), "cwd": kw.get("cwd", ""), "proc": p})
             return p
 
-        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now,
+        class FullQuota:
+            def read_all(self, at):
+                return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", 90)], observed_at=at) for aid in reg.agents}
+
+        disp = LeaseDispatcher(reg, pinger, wt_a, state, now=lambda: now, quota_reader=FullQuota(),
                                popen_fn=fake_popen, event_fn=events.append,
                                pid_alive_fn=lambda pid: any(x["proc"].pid == pid and x["proc"]._alive for x in launched))
         t.eq(disp.repo_root.resolve(), main_repo.resolve(),
