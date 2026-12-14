@@ -83,7 +83,7 @@ def branch_changed(code):
 
     def git(*a):
         r = subprocess.run(["git", "-c", "core.quotepath=off", *a], cwd=str(code), capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
+                           text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.stdout if r.returncode == 0 else None
     base = (git("merge-base", "origin/main", "HEAD") or "").strip()
     if not base:

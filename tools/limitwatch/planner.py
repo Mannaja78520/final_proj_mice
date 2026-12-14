@@ -106,17 +106,26 @@ class Planner:
             raise ValueError("git %s: %s" % (args[0], p.stderr.strip()[-200:]))
         return p.stdout
 
-    def create(self, parent, parts, now=None):
+    def create(self, parent, parts, now=None, base=None):
         """One branch + pushed task file per part. Existing parts are left as they are."""
         now = now or dt.datetime.now().astimezone()
         made = []
         self._git(self.repo_root, "fetch", "-q", "origin")
+        start_ref = "origin/main"
+        if base:
+            for candidate in ("origin/" + base, base):
+                p = subprocess.run(["git", "rev-parse", "--verify", "--quiet", candidate],
+                                   cwd=str(self.repo_root), capture_output=True, text=True,
+                                   creationflags=NO_WINDOW)
+                if p.returncode == 0:
+                    start_ref = candidate
+                    break
         for part in parts:
             name = "%s-%s" % (parent, part["slug"])
             branch = "claude/" + name
             if self._git(self.repo_root, "branch", "--list", branch).strip():
                 continue
-            self._git(self.repo_root, "branch", "--no-track", branch, "origin/main")
+            self._git(self.repo_root, "branch", "--no-track", branch, start_ref)
             wt, err = ensure_worktree(self.repo_root, branch)
             if err or not wt:
                 raise ValueError("worktree for %s: %s" % (branch, err))

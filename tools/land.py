@@ -47,12 +47,13 @@ def plan(*args):
     """Move the plan. Never fatal: it is a page, not a gate."""
     try:
         subprocess.run([sys.executable, str(ROOT / "tools" / "plan.py")] + list(args),
-                       capture_output=True, timeout=30)
+                       capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                                  # noqa: BLE001
         pass
 
 
 def run(cmd, **kw):
+    kw.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
                        errors="replace", cwd=str(ROOT), **kw)
     return r.returncode, re.sub(r"\x1b\[[0-9;]*m", "", (r.stdout or "") + (r.stderr or ""))
@@ -65,7 +66,7 @@ def snap(desc):
     try:
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "save_code_patch.py"), desc],
                            capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", cwd=str(ROOT), timeout=300)
+                           errors="replace", cwd=str(ROOT), timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         line = (r.stdout or "").strip().splitlines()
         if line:
             print("patch: " + line[-1])

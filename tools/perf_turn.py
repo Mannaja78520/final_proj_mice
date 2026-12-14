@@ -63,7 +63,7 @@ def clip_with_quiet(ffmpeg, speech, quiet_s, noise, out):
            "-f", "lavfi", "-i", q % (noise, quiet_s), "-filter_complex",
            "[1:a]aresample=16000,aformat=channel_layouts=mono[s];[0:a][s][2:a]concat=n=3:v=0:a=1",
            "-ar", "16000", "-ac", "1", str(out)]
-    subprocess.run(cmd, check=True, capture_output=True)
+    subprocess.run(cmd, check=True, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return out.read_bytes()
 
 

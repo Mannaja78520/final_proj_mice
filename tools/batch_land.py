@@ -108,7 +108,7 @@ class AutoResolve:
                 # Bytes, not text: on Windows a text-mode read of a Thai file returned None (PC land6,
                 # 2026-12-03). A missing stage (add/add, no common base) reads as empty.
                 stage = lambda k: subprocess.run(["git", "show", ":%d:%s" % (k, f)], cwd=wt,  # noqa: E731
-                                                 capture_output=True).stdout or b""
+                                                 capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout or b""
                 tmp = [Path(wt) / (".batch_%s.%d" % (Path(f).name, k)) for k in (1, 2, 3)]
                 for k, path in zip((1, 2, 3), tmp):
                     path.write_bytes(stage(k))
@@ -126,7 +126,7 @@ class AutoResolve:
             if rule["cmd"] not in cmds:
                 cmds.append(rule["cmd"])
         for cmd in cmds:
-            if subprocess.run(cmd, cwd=wt, capture_output=True).returncode:
+            if subprocess.run(cmd, cwd=wt, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode:
                 return False
         for rule in self.regenerate:
             if rule["cmd"] in cmds:
@@ -140,7 +140,7 @@ class AutoResolve:
         regenerated correctly can still leave a stale file together (PC land7 2026-12-03: AI_RULES.md
         out of sync after #335 + #340), and a PR that missed a newer generator gets it here too."""
         for rule in self.regenerate:
-            subprocess.run(rule["cmd"], cwd=wt, capture_output=True)
+            subprocess.run(rule["cmd"], cwd=wt, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             git("add", "-A", "--", *rule["files"], check=False)
         if git("diff", "--cached", "--quiet", check=False).returncode:
             git("-c", "user.name=batch-qc", "-c", "user.email=batch-qc@localhost",
@@ -157,7 +157,7 @@ class GitBatch:
 
     def _git(self, *a, cwd=None, check=True):
         return subprocess.run(["git", *a], cwd=cwd or self.wt, capture_output=True, encoding="utf-8",
-                              errors="replace", check=check)
+                              errors="replace", check=check, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def _fresh(self):
         if not self.wt.exists():
@@ -186,7 +186,7 @@ class GitBatch:
     def passes(self, prs):
         if self.build(prs) != list(prs):
             return False                          # a subset that no longer merges counts as a failure
-        return subprocess.run(self.qc, cwd=self.wt).returncode == 0
+        return subprocess.run(self.qc, cwd=self.wt, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0
 
     def cleanup(self):
         self._git("worktree", "remove", "--force", str(self.wt), cwd=self.repo, check=False)
@@ -224,11 +224,11 @@ def sync_pr(cfg, n, resolve):
     ref = gh(f"repos/{{owner}}/{{repo}}/pulls/{n}")["head"]["ref"]
     wt = ROOT / cfg["worktreeDir"]
     git = lambda *a, check=True: subprocess.run(["git", *a], cwd=wt, capture_output=True, encoding="utf-8",  # noqa: E731
-                                                errors="replace", check=check)
-    subprocess.run(["git", "fetch", "-q", "origin", "main", ref], cwd=ROOT, check=True)
+                                                errors="replace", check=check, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(["git", "fetch", "-q", "origin", "main", ref], cwd=ROOT, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if not wt.exists():
         wt.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "worktree", "add", "--detach", str(wt), "origin/" + ref], cwd=ROOT, check=True)
+        subprocess.run(["git", "worktree", "add", "--detach", str(wt), "origin/" + ref], cwd=ROOT, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     git("merge", "--abort", check=False)
     git("checkout", "-q", "--detach", "origin/" + ref)
     git("reset", "-q", "--hard", "origin/" + ref)
@@ -246,7 +246,7 @@ def load_cfg():
 
 
 def gh(*a):
-    return json.loads(subprocess.run(["gh", "api", *a], capture_output=True, encoding="utf-8", errors="replace", check=True).stdout or "null")
+    return json.loads(subprocess.run(["gh", "api", *a], capture_output=True, encoding="utf-8", errors="replace", check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout or "null")
 
 
 def ready_prs(cfg):
@@ -270,7 +270,7 @@ def apply_verdict(cfg, good, bad):
            f"then add `{cfg['readyLabel']}` again." + foot)
     for n in [*good, *[b[0] for b in bad]]:
         subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{{owner}}/{{repo}}/issues/{n}/labels/{cfg['readyLabel']}"],
-                       capture_output=True)
+                       capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def main(argv=None):
@@ -286,7 +286,7 @@ def main(argv=None):
         return 0
     heads = {}
     for n in prs:
-        subprocess.run(["git", "fetch", "-q", "origin", f"pull/{n}/head:refs/batch/{n}"], cwd=ROOT, check=True)
+        subprocess.run(["git", "fetch", "-q", "origin", f"pull/{n}/head:refs/batch/{n}"], cwd=ROOT, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         heads[n] = f"refs/batch/{n}"
     qc = a.qc.split() if a.qc else cfg["qcCommand"]
     ar = cfg.get("autoResolve") or {}
@@ -315,7 +315,7 @@ def main(argv=None):
         apply_verdict(cfg, [], held)
         for n in landed:
             subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{{owner}}/{{repo}}/issues/{n}/labels/{cfg['readyLabel']}"],
-                           capture_output=True)
+                           capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         print("batch: landed", landed, "held", held)
     return 0 if not bad else 1
 

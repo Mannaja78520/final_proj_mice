@@ -395,7 +395,7 @@ def _voice(t, S, L, tmp, login):
     log = open(tmp / "voice.log", "wb")
     proc = subprocess.Popen([sys.executable, "-u", str(F.CODE / "apps" / "voice" / "service.py"),
                              "--config", str(cfg), "--faq", str(faq), "--port", str(port)],
-                            stdout=log, stderr=subprocess.STDOUT, env=env)
+                            stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     base = "http://127.0.0.1:%d" % port
     try:
         deadline = time.time() + 30

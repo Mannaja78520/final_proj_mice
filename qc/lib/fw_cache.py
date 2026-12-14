@@ -54,7 +54,7 @@ def pio_run(args, cwd, timeout=900):
     if "-e" in args:
         env["PLATFORMIO_BUILD_CACHE_DIR"] = str(Path(env["PLATFORMIO_BUILD_CACHE_DIR"]) / args[args.index("-e") + 1])
     r = subprocess.run(args, cwd=str(cwd), capture_output=True, text=True,
-                       timeout=timeout, env=env)
+                       timeout=timeout, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
@@ -74,7 +74,7 @@ def toolchain_key(pio):
     """Hash of the PlatformIO version + every installed platform/package version."""
     h = hashlib.sha256()
     try:
-        r = subprocess.run([str(pio), "--version"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([str(pio), "--version"], capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         h.update((r.stdout or "").strip().encode())
     except (OSError, subprocess.SubprocessError):
         h.update(b"pio?")

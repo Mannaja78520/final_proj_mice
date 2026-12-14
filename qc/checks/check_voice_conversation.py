@@ -21,7 +21,7 @@ def run(t):
         t.give_up("node is not installed")
     r = subprocess.run([node, str(F.CODE / "qc/data/voice_conversation.mjs"),
                         str(F.CODE / "apps/voice/app.js")], capture_output=True,
-                       encoding="utf-8", errors="replace", timeout=45)
+                       encoding="utf-8", errors="replace", timeout=45, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lines = [line for line in r.stdout.splitlines() if line.startswith("[")]
     if not t.ok(lines, "the real page completes the conversation scenarios",
                 (r.stdout + r.stderr)[-1400:]):

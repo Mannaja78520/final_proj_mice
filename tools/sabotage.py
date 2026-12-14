@@ -54,7 +54,7 @@ def run_check(name):
     r = subprocess.run([sys.executable, str(ROOT / "qc" / "run_qc.py"),
                         "--only", name],
                        capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", cwd=str(ROOT))
+                       errors="replace", cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out = (r.stdout or "") + (r.stderr or "")
     plain = re.sub(r"\x1b\[[0-9;]*m", "", out)
     bad = [l.strip()[2:].strip() for l in plain.splitlines()

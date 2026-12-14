@@ -72,7 +72,7 @@ def _show(n, crlf=False, col0=False, flow=False):
 
 def _run_exe(exe, path, chunk):
     out = subprocess.run([str(exe), str(path), str(chunk)], capture_output=True,
-                         text=True, timeout=30).stdout
+                         text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     res = {"items": []}
     for line in out.splitlines():
         key, _, val = line.partition(" ")
@@ -101,7 +101,7 @@ def run(t):
         exe = folder / "seq.exe"
         built = subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                                 "-I", str(F.FIRMWARE / "src"), str(F.QC / "data/seq_stream.cpp"),
-                                "-o", str(exe)], capture_output=True, text=True, timeout=90)
+                                "-o", str(exe)], capture_output=True, text=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not t.ok(built.returncode == 0, "SeqScan.h compiles on the PC", built.stderr[-2000:]):
             return
         cases = [("big", _show(POSES), 512), ("tiny reads", _show(POSES), 7),

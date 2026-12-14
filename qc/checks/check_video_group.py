@@ -11,7 +11,7 @@ SLOW=False
 
 def run(t):
     root=Path(__file__).resolve().parents[2]
-    result=subprocess.run(['node',str(root/'qc/data/video_group.cjs')],cwd=root,capture_output=True,text=True,encoding='utf-8',timeout=90)
+    result=subprocess.run(['node',str(root/'qc/data/video_group.cjs')],cwd=root,capture_output=True,text=True,encoding='utf-8',timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     for line in result.stdout.splitlines():
         if line.startswith('PASS '):t.ok(True,line[5:],'actual Studio JS with real THREE kinematics')
         elif line.startswith('FAIL '):t.ok(False,line[5:],'actual Studio JS')
