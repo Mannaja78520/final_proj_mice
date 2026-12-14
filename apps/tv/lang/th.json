@@ -12,6 +12,23 @@
   "NO ROBOT": "ยังไม่มีหุ่น",
   "Waiting for Nong": "กำลังรอ Nong",
   "Choose a robot first": "เลือกหุ่นก่อน",
-  "Connecting…": "กำลังเชื่อมต่อ…"
+  "Connecting…": "กำลังเชื่อมต่อ…",
+  "Loading sequences…": "กำลังโหลดลำดับการแสดง…",
+  "Refreshing…": "กำลังรีเฟรช…",
+  "Updated {}": "อัปเดตแล้ว {}",
+  "Could not reach the hub. Try again in a moment.": "ติดต่อ Hub ไม่ได้ ลองใหม่อีกสักครู่",
+  "No sequences found": "ยังไม่มีลำดับการแสดง",
+  "ENTERING": "กำลังเข้าท่า",
+  "PLAYING": "กำลังเล่น",
+  "ERROR": "ผิดพลาด",
+  "Active Move": "ท่าที่กำลังเล่น",
+  "Module list unavailable": "อ่านรายชื่อหุ่นไม่ได้",
+  "Robot did not answer": "หุ่นไม่ตอบ",
+  "Selected module is not Nong": "หุ่นที่เลือกไม่ใช่ Nong",
+  "Choose a sequence first": "เลือกลำดับการแสดงก่อน",
+  "Saved HOME requested": "สั่งกลับท่าเริ่มต้นที่บันทึกไว้แล้ว",
+  "Still checking. Try again in a moment.": "ยังตรวจอยู่ ลองใหม่อีกสักครู่",
+  "The hub answered, but Nong did not. Check that Nong is on.": "Hub ตอบแล้ว แต่น้องไม่ตอบ ตรวจว่าน้องเปิดอยู่",
+  "Show progress": "ความคืบหน้าของการแสดง"
  }
 }
