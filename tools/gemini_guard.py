@@ -3,7 +3,7 @@
 
     python tools/gemini_guard.py install | status | remove | parent (only refresh the rule files above the repo)
 
-2026-12-04, why it skipped the rules: its project opens E:/final_proj/mice, the folder ABOVE the repo, and it
+2026-12-04, why it skipped the rules: its project opens E:/final_proj/MICE, the folder ABOVE the repo, and it
 only loads GEMINI.md from that folder upwards. Until 2026-12-03 01:11 no rules file was there. The chat that pushed three
 commits to main had started before that and first opened GEMINI.md after four hours, 80 lines of it. The next chat read
 AI_RULES.md first and made a branch, a PR and a change-log entry, then drifted: its last 9 commits had no QC.

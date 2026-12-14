@@ -444,7 +444,7 @@ class OvFaceDetector:
     def __init__(self, det_size, config, friend_dir=None, shared_core=None, shared_rec=None):
         self.det_size = int(det_size)
         self.config = config
-        self.friend_dir = Path(friend_dir or os.environ.get("FACE_REGONIZE", "E:/final_proj/mice/Face_Regonize"))
+        self.friend_dir = Path(friend_dir or os.environ.get("FACE_REGONIZE", "E:/final_proj/MICE/Face_Regonize"))
         self.runtime = "ort_cpu"
         self.verdict_source = "none"
         self._app = None

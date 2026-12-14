@@ -86,7 +86,7 @@ or handing off.
 * On a failure, ask another model whether the theory is wrong before grinding.
 
 1. The code is the source of truth — not the plan, a comment, or the user's description.
-2. Work in `.staging/<task>` (default `.staging/main`; map: docs/LAYOUT.md). Promote with `python <root>/promote.py` (`<root>` = the repo folder on the PC, E:/final_proj/mice/mice_system, was `code`)
+2. Work in `.staging/<task>` (default `.staging/main`; map: docs/LAYOUT.md). Promote with `python <root>/promote.py` (`<root>` = the repo folder on the PC, E:/final_proj/MICE/mice_system, was `code`)
    (runs full QC, copies back only when green). Always the absolute path.
 3. NEVER run `promote.py --init` while staging holds unpromoted work.
 4. Every fix needs a QC check, proven by breaking the fix:

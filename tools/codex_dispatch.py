@@ -7,7 +7,7 @@ same command, then flips the new thread to the app's own source ("vscode") in
 the job's working directory (project "mice" = the mice folder). After the job ends it
 also patches the rollout file's first line. A DB backup goes to ~/.codex/backups_visible.
 
-    python tools/codex_dispatch.py --cwd E:/work/my_worktree --log .local/codex-x.log "Read CLAUDE.md ..."
+    python tools/codex_dispatch.py --cwd E:/final_proj/MICE/worktrees/my_worktree --log .local/codex-x.log "Read CLAUDE.md ..."
 
 Run it detached (PowerShell: Start-Process python -ArgumentList ... -WindowStyle Hidden).
 The app may need a restart (or reopening the project) to refresh its list once.

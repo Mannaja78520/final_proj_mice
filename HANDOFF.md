@@ -94,19 +94,19 @@ Claims, mutex, one QC driver: `docs/COORDINATION.md`; `docs/BRIDGE.md` is the cl
 ## Where things are
 
 
-- Repo: https://github.com/Mannaja78520/final_proj_mice (PUBLIC). PC copy: `E:\final_proj\mice\mice_system` (the folder was `code` until A51-3 renames it). Docs write it `<root>`; `python tools/layout.py where` prints it.
+- Repo: https://github.com/Mannaja78520/final_proj_mice (PUBLIC). PC copy: `E:\final_proj\MICE\mice_system` (the folder was `code` until A51-3 renames it). Docs write it `<root>`; `python tools/layout.py where` prints it.
 - Folder map: [docs/LAYOUT.md](docs/LAYOUT.md) (from `config/layout.json`; paths in code via `tools/layout.py` RepoLayout). Working copies `.staging/<task>`, tool output `_out/`; nothing new loose at the root (check_root_tidy).
 - Apps per PC (extensions): [docs/extensions.md](docs/extensions.md) (`mice-app.json`, add/remove/update, code `main_python/extensions.py`); client-PC install guide [docs/INSTALL.md](docs/INSTALL.md).
 - Hub (MiceHub) http://127.0.0.1:8642, log in as admin yourself. Exe: `python -m PyInstaller --clean --noconfirm MiceHub.spec` (always the spec). After a pull: `python tools/systems.py build`.
 - Nong Studio http://127.0.0.1:8642/studio/. Web sources `nong/main_python_set_nong/web/app_parts/*.js` -> `python tools/build_web.py`.
 - Voice helper port 8767, our faces watcher 8769 (`python -u apps/faces/service.py --partner reconize --port 8769`). VirtualBox: `C:\Program Files\Oracle\VirtualBox\VBoxManage.exe` (not on PATH). Clean Windows 11 for the on-demand deploy test (`python tools/deploy_qc.py`, docs/deploy_test.md): snapshot `clean-win11` of `mice-win11-test`; never start or change it. Memory: `virtualbox-on-pc`.
-- Friend's Face_Regonize: backend 8000 (start with `E:\final_proj\mice\Face_Regonize\Start Reconize.vbs`), web 5173.
+- Friend's Face_Regonize: backend 8000 (start with `E:\final_proj\MICE\Face_Regonize\Start Reconize.vbs`), web 5173.
 - Robot nong: ESP32, RS485 on COM21 (bus id 67), joins the PC hotspot "manny", flashed over WiFi. Firmware `pio run -e mice_nong`. Module page http://nong.local/ (type the http://).
 - QC: `pip install pyserial psutil platformio`, `pio run -e mice_nong`, then `python qc/run_qc.py --quick` / full `python qc/run_qc.py`. QC rewrites reports/*.json: never `git add -A` after QC.
 
 ## Hard rules
 
-1. Never edit anything under `E:\final_proj\mice` except `code`. Face_Regonize and All-Jao-Games are the friend's repos: read, `git pull --ff-only`, run their start scripts only. Their problems go on a list for the friend.
+1. Never edit anything under `E:\final_proj\MICE` except `code`. Face_Regonize and All-Jao-Games are the friend's repos: read, `git pull --ff-only`, run their start scripts only. Their problems go on a list for the friend.
 2. Public repo: never commit API keys (`main_python/voice_keys.json` stays git-ignored), passwords, thesis files, model files, videos or the friend's code.
 3. No thesis work (dropped).
 4. No manual steps for the user: log in, rebuild, start the friend's backend yourself.
@@ -114,7 +114,7 @@ Claims, mutex, one QC driver: `docs/COORDINATION.md`; `docs/BRIDGE.md` is the cl
    When full QC is green on the PC: mark the PR ready (not draft) and add the label `auto-merge`.
    `.github/workflows/auto-merge.yml` then squash-merges it once `quick-qc` and `full-qc` pass (owner-added label, same-repo
    branch only; user 2026-11-26). Remove the label to stop it.
-6. Leave the PC's git stashes and the friend's backup branch/stash alone. Never delete `E:\final_proj\mice\_to_delete_2026-10-10` unless the user writes "ลบ".
+6. Leave the PC's git stashes and the friend's backup branch/stash alone. Never delete `E:\final_proj\MICE\_to_delete_2026-10-10` unless the user writes "ลบ".
 7. No service fixed to one provider: hear/think/speak each choose cloud or local per situation; the next is used only when the chosen one fails. Thai first, main language changeable per event.
 8. Dynamic and easy to change (user 2026-10-21): settings, lists and choices
    live in config/data files (`config/*.json`, registries), not in code, so the

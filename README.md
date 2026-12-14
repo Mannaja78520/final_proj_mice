@@ -337,13 +337,13 @@ python apps/voice/service.py
 From the Hub dashboard, click the **🎮 All-Jao Games** tile, then click **"▶ Start Game Server"** or **"Open All-Jao Games"**.
 Alternatively, start the server manually in terminal:
 ```bash
-python -m http.server 8080 --directory "E:/final_proj/mice/All-Jao-Games"
+python -m http.server 8080 --directory "E:/final_proj/MICE/All-Jao-Games"
 ```
 - Open browser: **`http://127.0.0.1:8080/`**
 - Mini-games suite: Claw Machine, Card Matching, Quiz Game, and Wheel of Fortune.
 
 #### 4. Start Reconize Face App (Ports 5173 & 8000)
-From the Hub dashboard, click the **👋 Reconize** tile, then run `start.bat` in `E:/final_proj/mice/Face_Regonize`.
+From the Hub dashboard, click the **👋 Reconize** tile, then run `start.bat` in `E:/final_proj/MICE/Face_Regonize`.
 - Web UI: **`http://127.0.0.1:5173/`**
 - API: **`http://127.0.0.1:8000/`**
 
