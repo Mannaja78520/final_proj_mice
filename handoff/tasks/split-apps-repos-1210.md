@@ -6,8 +6,8 @@ Queue:
 Conversation: auto-202612140536
 Lease-until:
 Status: blocked
-Waiting-for: user (review Draft PR #498, approve ready/merge and laptop test before --update --apply)
-Updated: 2026-12-14 12:41 +0700
+Waiting-for: person
+Updated: 2026-12-14 12:43 +0700
 Branch: claude/split-sync-safe-1214
 Last commit: adeb862b
 Plan: split-1210
