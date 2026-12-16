@@ -130,7 +130,7 @@ def update(owner, app_id, repo, apply):
     body = {"title": "Sync from MICE: apps/%s" % app_id, "head": branch, "base": "main", "draft": True,
             "body": describe(app_id, plan)}
     r = subprocess.run(["gh", "api", "repos/%s/pulls" % full, "--input", "-", "--jq", ".html_url"],
-                       input=json.dumps(body), capture_output=True, text=True)
+                       input=json.dumps(body), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     print("draft PR", r.stdout.strip() if r.returncode == 0 else "not opened (%s); branch %s is pushed" % (r.stderr.strip()[:200], branch))
 
 

@@ -227,6 +227,9 @@ def cmd_start(args):
     if watcher_pid(w):
         say(args, w.cfg, "already_on")
         return 0
+    if getattr(args, "if_work", False) and w.providers and not w.has_active_work():
+        print("no work: the watcher stays off")
+        return 0
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
     argv, flags = launch_spec(args)
@@ -468,7 +471,10 @@ def main(argv=None):
     ap.add_argument("--out")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("run", "tick", "install", "uninstall", "start", "stop"):
-        sub.add_parser(name).add_argument("--popup", action="store_true", help="show a box (desktop shortcut)")
+        cp = sub.add_parser(name)
+        cp.add_argument("--popup", action="store_true", help="show a box (desktop shortcut)")
+        if name == "start":
+            cp.add_argument("--if-work", action="store_true", help="start only when a lease, queued task or job exists")
     st = sub.add_parser("status")
     st.add_argument("--all", action="store_true")
     st.add_argument("--events", type=int, default=15)

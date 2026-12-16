@@ -285,7 +285,7 @@ def fingerprint(where: Path):
             [sys.executable, "-c",
              "import sys; sys.path.insert(0, sys.argv[1]); "
              "import run_qc; print(run_qc.tree_fingerprint())", str(where / "qc")],
-            cwd=str(where), capture_output=True, text=True, timeout=300)
+            cwd=str(where), capture_output=True, text=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):
         return None
     lines = result.stdout.strip().splitlines()
@@ -335,7 +335,7 @@ def _plan(msg):
     """
     try:
         subprocess.run([sys.executable, str(MAIN / "tools" / "plan.py"),
-                        "running", msg], capture_output=True, timeout=20)
+                        "running", msg], capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                                  # noqa: BLE001
         pass
 
@@ -378,7 +378,7 @@ def run_qc(where: Path, *, built=False, scoped=False):
             if ONLY:
                 env["MICE_QC_ONLY"] = "|".join(ONLY)
             proc = subprocess.Popen(args, cwd=str(where), env=env,
-                                    stdout=output, stderr=subprocess.STDOUT)
+                                    stdout=output, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             while True:
                 done = proc.poll() is not None
                 chunk = reader.read()
@@ -526,7 +526,7 @@ def commit_copied(files):
     # Ignored on purpose (patches/ snapshots): one ignored path makes `git add`
     # refuse the WHOLE list, which left patch 0084's land uncommitted.
     ignored = subprocess.run(git + ["check-ignore", "--"] + paths,
-                             capture_output=True, text=True, timeout=60).stdout.split()
+                             capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
     paths = [p for p in paths if p not in set(ignored)]
     if not paths:
         return ""
@@ -543,17 +543,17 @@ def commit_copied(files):
         here = [x for x in paths if (MAIN / x).exists()]
         gone = [x for x in paths if not (MAIN / x).exists()]
         if here:
-            subprocess.run(git + ["add", "--"] + here, check=True, capture_output=True, timeout=120)
+            subprocess.run(git + ["add", "--"] + here, check=True, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if gone:
             subprocess.run(git + ["rm", "-r", "-q", "--cached", "--ignore-unmatch", "--"] + gone,
-                           check=True, capture_output=True, timeout=120)
+                           check=True, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         r = subprocess.run(git + ["commit", "-q", "-m", msg, "--"] + paths,
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode:
             print("commit skipped: %s" % (r.stderr or r.stdout).strip()[:200])
             return ""
         sha = subprocess.run(git + ["rev-parse", "--short", "HEAD"],
-                             capture_output=True, text=True, timeout=30).stdout.strip()
+                             capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
         print("committed %s - roll back with: git revert %s" % (sha, sha))
         return sha
     except Exception as e:                                   # noqa: BLE001

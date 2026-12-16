@@ -312,9 +312,9 @@ try {
     if ($snap.ActiveAiWork -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
-            $psi.FileName = if ($pyw) { $pyw.Source } else { "python" }
-            $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start"
+            # python with a hidden console, not pythonw: with no console the git / gh it runs open windows
+            $psi.FileName = "python"
+            $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start --if-work"
             $psi.WorkingDirectory = $Repo
             $psi.UseShellExecute = $false
             $psi.CreateNoWindow = $true
