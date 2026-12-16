@@ -11,6 +11,13 @@
   .gt input{width:100%;min-width:60px}
   .wrapx{overflow-x:auto}
   .bars div{display:flex;gap:var(--sp-2);align-items:center;margin:2px 0}
+  .gt-ask[hidden]{display:none}
+  .gt-ask{border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-2)}
+  .gt-list{display:grid;gap:var(--sp-2);margin-top:var(--sp-2)}
+  .gt-row{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-2)}
+  .gt-row b{min-width:8em}
+  .gt-row .out{flex:1 1 10em;font-size:14px}
+  .gt-row.ok{background:var(--ok-soft);border-color:var(--ok)}
   .tr-sum{display:flex;gap:var(--sp-2);align-items:baseline;flex-wrap:wrap;margin:var(--sp-2) 0}
   .tr-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:420px}
   .tr-grid i{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-sm);font-style:normal;font-size:14px;background:var(--sunk)}
@@ -74,6 +81,20 @@
     <button onclick="event_({open: false})">Close the event</button>
     <button onclick="if(confirm('Start this event\'s counts on every machine from zero?'))event_({reset: true})">Start a new event and reset counts</button></div>
   <div class="statline" id="evStat"></div>
+</div>
+
+<div class="card" data-tab="gametest" data-needs-login="gacha">
+  <h2>Test my games</h2>
+  <p class="mini">Sets up the four games to give a prize, then sends one win from each game to the prize machine,
+    the same way a game does. A real prize comes out for each test. Rows you already made under Games and Voice are kept.</p>
+  <div class="row"><span class="lbl">Prize machine</span><select id="gtMachine"></select>
+    <button id="gtFind">Look for machines</button></div>
+  <div class="row"><button id="gtAll" class="primary">Set up and test all games</button>
+    <button id="gtSetup">Set up only</button></div>
+  <div class="row gt-ask" id="gtAsk" hidden><span>This makes the machine give real prizes. Stand clear and check it has prizes inside.</span>
+    <button id="gtYes" class="primary">Start</button><button id="gtNo">Cancel</button></div>
+  <div class="statline" id="gtStat" aria-live="polite"></div>
+  <div class="gt-list" id="gtList"></div>
 </div>
 
 <div class="card" data-tab="trial" data-needs-login="gacha">
@@ -306,6 +327,7 @@ Examples: docs/gacha/README.md</pre>
 <script src="motion.js"></script>
 <script src="presets.js"></script>
 <script src="trial.js"></script>
+<script src="gametest.js"></script>
 <script>
 // OOP GachaApp (A48-17) - encapsulated application lifecycle
 const HOOKS = [["dispensed", "a prize fell"], ["empty", "a machine ran out"], ["out", "a kind ran out everywhere"],
@@ -1108,7 +1130,7 @@ const applyPreset = key => gachaApp.applyPreset(key);
 const saveAllPreset = () => gachaApp.saveAllPreset();
 
 // ---- tabs: one job each; the open one is kept in the address (#sheet) ----
-const TABS = [["give", "Give a prize", "🎁"], ["trial", "Test 100 times", "🧪"], ["machines", "Machines and kinds", "🧰"], ["rules", "Rules", "📋"],
+const TABS = [["give", "Give a prize", "🎁"], ["gametest", "Test my games", "🎯"], ["trial", "Test 100 times", "🧪"], ["machines", "Machines and kinds", "🧰"], ["rules", "Rules", "📋"],
               ["sheet", "Google Sheet", "📄"], ["games", "Games and Voice", "🎮"], ["apps", "Other apps", "🔗"],
               ["words", "Words", "💬"], ["log", "Prizes given", "📊"]];
 const TAB_LOAD = {sheet: () => shLoad(), log: () => loadLog()};

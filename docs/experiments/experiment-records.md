@@ -3750,3 +3750,10 @@ Verdict: all checks passed
 
 - Verdict: 100/100 as expected. Not tested on a real gachapon machine.
 - Paper comparison: not applicable (functional test).
+
+## 2026-12-16 Prize machines: "Test my games" one-press test
+
+- Setup: Windows PC, throwaway hub with temporary config and data, one fake USB dispenser (`qc/lib/fake_serial.py`, id 72), no real board. Pressed "Set up and test all games" in the browser, config started with no games, no kinds, machine without a kind.
+- Result: 4 game rows created; wheel, claw, memory, quiz each sent one `GDISPENSE` on the wire; 4/4 ended `done` (machine seq 4, given 4). With the event closed, "Test this game" showed the closed-event message in Thai; "Set up only" reopened the event; a second full run passed. 375 px Thai: no sideways overflow.
+- Raw: [2026-12-16-gacha-gametest.txt](data/2026-12-16-gacha-gametest.txt) (wire log after the first full run).
+- Verdict: pass on the fake board. Real dispenser: not run.

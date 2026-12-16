@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* a tab that runs 100 shuffled tries (10 situations x 10) against the real prize code with simulated machines; each try is saved as a raw row.
   - *Numbers:* 100/100 as expected on the simulated board; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-16 17:23 claude - Gachapon: a Test 100 times tab that shows wins, empty machines, refusals and jams one try at a time on simulated machines
+- Test every game's prize in one press — `gacha`
+  - *Problem:* installing at a new venue meant setting each game's prize row by hand and playing every game to test it.
+  - *Method:* new Test my games tab: one press sets up the four games on one prize machine and sends a win from each through /api/gacha/game.
+  - *Numbers:* 4/4 games gave on a fake USB dispenser; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-16 22:38 claude - Test every game's prize in one press
 
 **Fixed**
 
