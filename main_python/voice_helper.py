@@ -153,8 +153,8 @@ class VoiceHelper:
                 return {"ok": False, "error": self._why}
             flags = 0
             if os.name == "nt":
-                flags = (subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008     # DETACHED_PROCESS
-                         | 0x08000000)                                         # CREATE_NO_WINDOW
+                # CREATE_NO_WINDOW without DETACHED: a detached helper has no console, so its children open windows
+                flags = subprocess.CREATE_NEW_PROCESS_GROUP | 0x08000000
             try:
                 log = self._open_log()
                 try:

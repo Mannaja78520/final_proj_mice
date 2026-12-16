@@ -110,7 +110,7 @@ class Runner:
         """Start a program that keeps running after the installer ends (the hub)."""
         flags = 0
         if os.name == "nt":
-            flags = 0x00000008 | 0x00000200 | NO_WINDOW        # DETACHED_PROCESS | NEW_PROCESS_GROUP
+            flags = 0x00000200 | NO_WINDOW        # NEW_PROCESS_GROUP, hidden console (DETACHED would let its children open windows)
         subprocess.Popen([str(c) for c in cmd], cwd=str(cwd) if cwd else None, env=env,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=flags, close_fds=True)

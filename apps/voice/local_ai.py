@@ -67,7 +67,7 @@ def wake(prov):
         cmd = [_python() if c == "{python}" else c for c in cfg["command"]]
         flags = 0
         if sys.platform == "win32":
-            flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
+            flags = subprocess.CREATE_NO_WINDOW  # hidden console, not detached: its children (ollama) inherit it
         try:
             subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, creationflags=flags)

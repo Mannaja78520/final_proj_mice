@@ -35,7 +35,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "qc" / "lib"))
 VOICE = "http://127.0.0.1:8768"
 NOWIN = 0x08000000
-DETACHED = 0x00000008
 def _flag(name, default=""):
     """`--name value` anywhere on the command line."""
     a = sys.argv
@@ -440,7 +439,7 @@ def main():
         shutil.rmtree(profiles, ignore_errors=True)
         if real_cmd:
             lg = open(OUT / "real_voice.log", "ab")
-            subprocess.Popen(real_cmd, cwd=real_cwd, stdout=lg, stderr=lg, creationflags=NOWIN | DETACHED)
+            subprocess.Popen(real_cmd, cwd=real_cwd, stdout=lg, stderr=lg, creationflags=NOWIN)
             say("real Voice started again:", real_cmd)
             t0 = time.time()
             while time.time() - t0 < 240:
