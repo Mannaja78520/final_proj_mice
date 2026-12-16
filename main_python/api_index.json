@@ -384,6 +384,13 @@
    "file": "hub_api_gacha.py"
   },
   {
+   "path": "/api/gacha/trial",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_gacha.py"
+  },
+  {
    "path": "/api/gacha/voice",
    "method": "GET",
    "what": "",

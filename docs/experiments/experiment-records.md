@@ -3731,3 +3731,29 @@ Verdict: all checks passed
 - Fix & verification (`gemini/sd-list-wdt-1216`):
   - Updated `firmware/src/core/SDStore.cpp` (`SDStore::listJson`) to reserve output buffer, avoid per-entry temporary `String` allocations, cap `MAX_LIST_ENTRIES=512` / `MAX_LIST_BYTES=16384`, and call `vTaskDelay(1)` every >=20 ms so `IDLE` feeds the TWDT.
   - Added regression assertions in `qc/checks/check_no_data_loss.py`; verified build and QC on PC (not yet flashed to real `nong` #67 — waiting for user go per robot-lab rules).
+
+## 2026-12-16 Gachapon "Test 100 times" tab, simulated machines
+
+- Setup: throwaway hub on 127.0.0.1 with temporary data, tab clicked in a browser (375 px wide, Thai), 100 tries, 10 situations x 10, shuffled. Real `Gacha.game_event` code, simulated machines.
+- Raw rows: [data/2026-12-16-gacha-trial100.jsonl](data/2026-12-16-gacha-trial100.jsonl)
+
+| What happened | Tries |
+| --- | --- |
+| Prize came out (win 10, first machine empty 10) | 20 |
+| No prize, nothing sent (no-prize slot 10, low score 10) | 20 |
+| Same win sent twice, given once | 10 |
+| Every machine empty, nothing sent | 10 |
+| Event closed, refused | 10 |
+| Guest at the limit, refused | 10 |
+| Machines not connected, refused | 10 |
+| Command sent, machine reported a jam | 10 |
+
+- Verdict: 100/100 as expected. Not tested on a real gachapon machine.
+- Paper comparison: not applicable (functional test).
+
+## 2026-12-16 Prize machines: "Test my games" one-press test
+
+- Setup: Windows PC, throwaway hub with temporary config and data, one fake USB dispenser (`qc/lib/fake_serial.py`, id 72), no real board. Pressed "Set up and test all games" in the browser, config started with no games, no kinds, machine without a kind.
+- Result: 4 game rows created; wheel, claw, memory, quiz each sent one `GDISPENSE` on the wire; 4/4 ended `done` (machine seq 4, given 4). With the event closed, "Test this game" showed the closed-event message in Thai; "Set up only" reopened the event; a second full run passed. 375 px Thai: no sideways overflow.
+- Raw: [2026-12-16-gacha-gametest.txt](data/2026-12-16-gacha-gametest.txt) (wire log after the first full run).
+- Verdict: pass on the fake board. Real dispenser: not run.

@@ -100,7 +100,7 @@ GATED = {
     "/api/gacha/rules/pull", "/api/gacha/rules/push", "/api/gacha/log", "/api/gacha/stats",
     "/api/gacha/rules", "/api/gacha/game", "/api/gacha/keys",
     # stock put in, and the random box (gacha_stock.py)
-    "/api/gacha/load", "/api/gacha/random",
+    "/api/gacha/load", "/api/gacha/random", "/api/gacha/trial",
     # The pasted Google Sheet (A47-15): reading it shows names, writing edits
     # the user's sheet, and the script text carries the hub's sheet secret.
     "/api/gacha/sheet", "/api/gacha/sheet/read", "/api/gacha/sheet/write",
