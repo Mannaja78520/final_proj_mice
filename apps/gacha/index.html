@@ -11,6 +11,12 @@
   .gt input{width:100%;min-width:60px}
   .wrapx{overflow-x:auto}
   .bars div{display:flex;gap:var(--sp-2);align-items:center;margin:2px 0}
+  .tr-sum{display:flex;gap:var(--sp-2);align-items:baseline;flex-wrap:wrap;margin:var(--sp-2) 0}
+  .tr-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:420px}
+  .tr-grid i{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-sm);font-style:normal;font-size:14px;background:var(--sunk)}
+  .tr-grid i.ok{background:var(--ok-soft);border-color:var(--ok)}
+  .tr-grid i.bad{border:2px solid currentColor}
+  .tr-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);margin:var(--sp-2) 0;font-size:12px}
   .bars b{display:inline-block;height:12px;background:var(--acc);border-radius:var(--r-sm)}
 </style>
 <body class="page">
@@ -68,6 +74,26 @@
     <button onclick="event_({open: false})">Close the event</button>
     <button onclick="if(confirm('Start this event\'s counts on every machine from zero?'))event_({reset: true})">Start a new event and reset counts</button></div>
   <div class="statline" id="evStat"></div>
+</div>
+
+<div class="card" data-tab="trial" data-needs-login="gacha">
+  <h2>Test 100 times</h2>
+  <p class="mini">Tries the prize rules 100 times in ten mixed situations: a win, no prize, out of stock, offline and more.
+    The machines here are simulated. No real machine turns, and your stock and prize history stay as they are.</p>
+  <div class="row">
+    <button id="trStep">Next try</button>
+    <button id="trAll" class="primary">Run all 100</button>
+    <button id="trPause" hidden>Pause</button>
+    <button id="trNew">New round</button>
+    <span class="lbl" style="min-width:0">Speed</span>
+    <select id="trSpeed"><option value="700">Slow</option><option value="200" selected>Normal</option><option value="0">Fast</option></select>
+  </div>
+  <div class="tr-sum"><b id="trDone">0</b><span>/ 100</span><span>As expected</span><b id="trPass">0</b><span>Not as expected</span><b id="trFail">0</b></div>
+  <div class="tr-grid" id="trGrid"></div>
+  <div class="tr-legend" id="trLegend"></div>
+  <div class="statline" id="trStat" aria-live="polite">Press Next try or Run all 100 to start.</div>
+  <div class="wrapx"><table class="gt" id="trT"><thead><tr>
+    <th>#</th><th>Situation</th><th>Game</th><th>Command to the machine</th><th>What happened</th><th>Check</th></tr></thead><tbody></tbody></table></div>
 </div>
 
 <div class="card" data-tab="machines">
@@ -279,6 +305,7 @@ Examples: docs/gacha/README.md</pre>
 
 <script src="motion.js"></script>
 <script src="presets.js"></script>
+<script src="trial.js"></script>
 <script>
 // OOP GachaApp (A48-17) - encapsulated application lifecycle
 const HOOKS = [["dispensed", "a prize fell"], ["empty", "a machine ran out"], ["out", "a kind ran out everywhere"],
@@ -1081,7 +1108,7 @@ const applyPreset = key => gachaApp.applyPreset(key);
 const saveAllPreset = () => gachaApp.saveAllPreset();
 
 // ---- tabs: one job each; the open one is kept in the address (#sheet) ----
-const TABS = [["give", "Give a prize", "🎁"], ["machines", "Machines and kinds", "🧰"], ["rules", "Rules", "📋"],
+const TABS = [["give", "Give a prize", "🎁"], ["trial", "Test 100 times", "🧪"], ["machines", "Machines and kinds", "🧰"], ["rules", "Rules", "📋"],
               ["sheet", "Google Sheet", "📄"], ["games", "Games and Voice", "🎮"], ["apps", "Other apps", "🔗"],
               ["words", "Words", "💬"], ["log", "Prizes given", "📊"]];
 const TAB_LOAD = {sheet: () => shLoad(), log: () => loadLog()};

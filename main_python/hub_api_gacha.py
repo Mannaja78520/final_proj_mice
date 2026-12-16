@@ -6,6 +6,7 @@
                                     (login, or a program on this PC - hub_auth.LOCAL_OK)
                                     person "@face" = whoever the face app sees nearest now
     POST /api/gacha/can             {item, person} -> may they, how many left    (same gate)
+    POST /api/gacha/trial           {run, seed, i} one of 100 trials on simulated machines  (login)
     POST /api/gacha/event           {name?, open?, reset?} to every machine   (login)
     POST /api/gacha/machine         {machine, cmd} one board command, logged   (login)
     GET  /api/gacha/rules           the rules (people's names: login)
@@ -47,6 +48,7 @@ import sys
 from pathlib import Path
 
 import gacha as gm
+import gacha_trial
 import gacha_sheet as gs
 import voice_prizes as vp
 
@@ -335,6 +337,14 @@ class GachaRoutes:
                 return self.send_json({"ok": g.drop_key(str(d["drop"]))})
             k = g.make_key(d.get("make"))
             return self.send_json({"ok": True, "name": k["name"], "key": k["key"]})
+        if path == "/api/gacha/trial":
+            # simulated machines only (gacha_trial.py): no board, stock or prize log is touched
+            try:
+                row = gacha_trial.run_one(data_dir(), d.get("run"), d.get("seed") or "1",
+                                          int(d.get("i")))
+            except (TypeError, ValueError) as e:
+                return self.send_err(str(e))
+            return self.send_json({"ok": True, "trial": row})
         if path == "/api/gacha/event":
             sent = g.set_event(name=d.get("name"), open_=d.get("open"),
                                reset=bool(d.get("reset")))

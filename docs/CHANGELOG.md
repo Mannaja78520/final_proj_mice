@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-16
 
+**New**
+
+- Gachapon: a Test 100 times tab that shows wins, empty machines, refusals and jams one try at a time on simulated machines — `gacha`
+  - *Problem:* there was no way to watch how the prize rules act in many mixed cases without a real machine.
+  - *Method:* a tab that runs 100 shuffled tries (10 situations x 10) against the real prize code with simulated machines; each try is saved as a raw row.
+  - *Numbers:* 100/100 as expected on the simulated board; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-16 17:23 claude - Gachapon: a Test 100 times tab that shows wins, empty machines, refusals and jams one try at a time on simulated machines
+
 **Fixed**
 
 - Prevent ESP32 watchdog reset when listing large or fragmented SD folders — `firmware`
