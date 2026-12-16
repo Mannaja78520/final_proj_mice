@@ -106,31 +106,55 @@ bool SDStore::saveText(const char* path, const String& text) {
 }
 
 String SDStore::listJson(const char* dirPath) {
-    String out = "[";
-    if (!ok_ || !fs_) return out + "]";
+    // Cap entry count and payload size so a huge or damaged FAT directory
+    // cannot exhaust ESP32 heap or hang indefinitely, and yield to FreeRTOS
+    // (vTaskDelay(1), not taskYIELD) every ~20 ms so the IDLE task feeds the
+    // Task Watchdog when /moves or /data scans take seconds (2026-12-16:
+    // nong #67 hit >12 s and reset=WATCHDOG on GET /api/files?dir=/moves).
+    static const uint16_t MAX_LIST_ENTRIES = 512;
+    static const size_t   MAX_LIST_BYTES   = 16384;
+
+    String out;
+    out.reserve(512);
+    out += '[';
+    if (!ok_ || !fs_) { out += ']'; return out; }
     lock();
     File dir = fs_->open(dirPath);
     if (dir && dir.isDirectory()) {
         bool first = true;
+        uint16_t entries = 0;
+        uint32_t lastYield = millis();
         File f;
         while ((f = dir.openNextFile())) {
+            if (entries >= MAX_LIST_ENTRIES || out.length() >= MAX_LIST_BYTES) {
+                f.close();
+                break;
+            }
             if (!f.isDirectory()) {
-                if (!first) out += ",";
+                if (!first) out += ',';
                 first = false;
                 // escape the filename so one odd name can't break the whole listing
-                String esc;
+                out += "{\"n\":\"";
                 for (const char* p = f.name(); *p; p++) {
-                    if (*p == '"' || *p == '\\') esc += '\\';
-                    if ((uint8_t)*p >= 0x20) esc += *p;
+                    if (*p == '"' || *p == '\\') out += '\\';
+                    if ((uint8_t)*p >= 0x20) out += *p;
                 }
-                out += "{\"n\":\"" + esc + "\",\"s\":" + String((unsigned long)f.size()) + "}";
+                out += "\",\"s\":";
+                out += (unsigned long)f.size();
+                out += '}';
+                entries++;
             }
             f.close();
+            if (millis() - lastYield >= 20) {
+                vTaskDelay(1);
+                lastYield = millis();
+            }
         }
     }
     if (dir) dir.close();
     unlock();
-    return out + "]";
+    out += ']';
+    return out;
 }
 
 bool SDStore::remove(const char* path) {

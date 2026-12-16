@@ -118,6 +118,21 @@ def run(t):
     t.contains(body_close, "SD.rename",
                "and only renamed over the real file once it all arrived")
 
+    # ---- 5b. SD directory listing yields to FreeRTOS and bounds output ---
+    # Observed 2026-12-16 on nong #67: GET /api/files?dir=/moves stalled >12 s
+    # inside async_tcp without yielding, tripping the ESP32 Task Watchdog
+    # (reset=WATCHDOG). taskYIELD()/yield() does not let lower-priority IDLE
+    # run, so listJson must call vTaskDelay(1) and bound entry/byte count.
+    lj = sd.find("String SDStore::listJson(")
+    body_list = sd[lj:sd.find("\n}", lj)] if lj >= 0 else ""
+    body_list_code = "\n".join(ln.split("//", 1)[0] for ln in body_list.splitlines())
+    t.contains(body_list_code, "vTaskDelay(1)",
+               "SDStore::listJson yields with vTaskDelay(1) so slow SD scans cannot trip WDT")
+    t.contains(body_list_code, "MAX_LIST_ENTRIES",
+               "SDStore::listJson bounds entry count against corrupt/huge FAT dirs")
+    t.contains(body_list_code, "MAX_LIST_BYTES",
+               "SDStore::listJson bounds JSON byte size against ESP32 heap exhaustion")
+
     portal = (F.CODE / "firmware/src/core/WebPortal.cpp").read_text(
         encoding="utf-8", errors="replace")
     k = portal.find('server_.on("/api/upload"')
