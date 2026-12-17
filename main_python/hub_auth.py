@@ -118,6 +118,8 @@ CODE_GATED = {"/api/pair/claim"}
 # Paths that READ on GET and CHANGE on POST. Gating the whole path would take
 # away the status the pages poll for, so only the writing half is gated.
 GATED_POST = {
+    # importing a table from CSV / Excel, and undoing it (hub_api_tables.py)
+    "/api/tables/preview", "/api/tables/apply", "/api/tables/undo",
     "/api/resources",
     # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
     # read them (every page asks), only a logged-in person may change them for the whole PC.

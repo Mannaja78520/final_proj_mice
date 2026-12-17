@@ -313,21 +313,22 @@ class Gacha(GachaStock):
         row = dict(row)
         row.setdefault("time", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.clock())))
         row.setdefault("event", self.cfg()["event"].get("name", ""))
-        self.data.mkdir(parents=True, exist_ok=True)
-        with open(self.log_jsonl, "a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        if row.get("kind") in ("dispense", "refused", "jam", "done"):
-            new = not self.log_csv.is_file()
-            with open(self.log_csv, "a", encoding="utf-8", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=LOG_FIELDS, extrasaction="ignore")
-                if new:
-                    w.writeheader()
-                w.writerow({k: row.get(k, "") for k in LOG_FIELDS})
-            if self.cfg()["rules"].get("sheet_log") and row.get("kind") != "done":
-                w = self.sheet()
-                if w and w.writes:
-                    self._sheet_soon(lambda: w.append(self.sheet_tab("log"), [row.get(k, "") for k in LOG_FIELDS],
-                                                      head=LOG_FIELDS), "prize log to the sheet")
+        with self.lock:
+            self.data.mkdir(parents=True, exist_ok=True)
+            with open(self.log_jsonl, "a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            if row.get("kind") in ("dispense", "refused", "jam", "done"):
+                new = not self.log_csv.is_file()
+                with open(self.log_csv, "a", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=LOG_FIELDS, extrasaction="ignore")
+                    if new:
+                        w.writeheader()
+                    w.writerow({k: row.get(k, "") for k in LOG_FIELDS})
+        if row.get("kind") in ("dispense", "refused", "jam", "done") and self.cfg()["rules"].get("sheet_log") and row.get("kind") != "done":
+            w = self.sheet()
+            if w and w.writes:
+                self._sheet_soon(lambda: w.append(self.sheet_tab("log"), [row.get(k, "") for k in LOG_FIELDS],
+                                                  head=LOG_FIELDS), "prize log to the sheet")
         return row
 
     def log_rows(self, limit=200):
@@ -376,8 +377,9 @@ class Gacha(GachaStock):
         return len(urls)
 
     def _hook_done(self, kind, url, res):
-        self.hook_log.append(dict(res, time=self.clock()))
-        del self.hook_log[:-50]
+        with self.lock:
+            self.hook_log.append(dict(res, time=self.clock()))
+            del self.hook_log[:-50]
         self.log_event({"kind": "webhook", "reason": kind,
                         "result": "ok" if res["ok"] else "failed",
                         "message": res.get("error") or url})
