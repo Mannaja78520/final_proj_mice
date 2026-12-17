@@ -146,7 +146,7 @@ window.REF = [
   id: "carry-speed",
   group: "Nong — the humanoid",
   name: "The speed a joint keeps when a new pose interrupts a move",
-  code: [{file: "firmware/src/modules/nong/NongMath.h", line: 181,
+  where: [{file: "firmware/src/modules/nong/NongMath.h", line: 181,
            what: "carrySpeed() — used by NongModule::startMove"}],
   eq: "v0 = sign(d) &middot; min(|v|, 3|d|/T, top)  if v&middot;d &gt; 0, else 0;  d = q1 &minus; q0",
   why: "A POSE or JOG that arrived mid-move restarted from speed 0, so the arm stopped dead (user 2026-12-17: the robot jerks).",
