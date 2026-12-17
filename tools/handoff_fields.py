@@ -87,7 +87,7 @@ def file_rows(root, own, schema):
     before = set(_git(root, "ls-tree", "-r", "--name-only", base).splitlines()) if base else set()
     dirty = {l[3:] for l in _git(root, "status", "--porcelain", "--no-renames", "-uall").splitlines()}
     last, sha = {}, ""
-    for line in _git(root, "log", "--abbrev=8", "--no-renames", "--format=@%h", "--name-only", base + "..HEAD").splitlines():
+    for line in _git(root, "log", "--abbrev=8", "--no-renames", "--format=@%h", "--name-only", base + "..HEAD" if base else "HEAD").splitlines():
         if line.startswith("@"):
             sha = line[1:]
         elif line:

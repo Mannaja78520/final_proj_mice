@@ -38,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the faces Start button stayed disabled when the Hub did not answer, and the voice list was never re-read after one failure.
   - *Method:* reset the button in finally, retry the voice list, unique temp file for key saves, close a log handle.
   - *By:* 2026-12-17 10:55 claude - Voice and faces: stuck Start button and small save bugs fixed
+- Handoff and dispatch tools: no lost commits on a failed claim push — `tooling`
+  - *Problem:* a failed commit plus failed push in claim --push reset a real commit, and several commands crashed on missing files.
+  - *Method:* check the commit result before any reset and guard the missing-file paths.
+  - *By:* 2026-12-17 11:11 claude - Handoff and dispatch tools: no lost commits on a failed claim push
 - Studio: smoothing follows limit changes, a 0 ms delay can be saved — `studio`
   - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
   - *Method:* add the limits to the cache key and accept 0 as a value.
