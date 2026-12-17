@@ -143,6 +143,17 @@ window.REF = [
          "Studio re-checks touching on it. Not yet run on a real board."
 },
 {
+  id: "carry-speed",
+  group: "Nong — the humanoid",
+  name: "The speed a joint keeps when a new pose interrupts a move",
+  where: [{file: "firmware/src/modules/nong/NongMath.h", line: 181,
+           what: "carrySpeed() — used by NongModule::startMove"}],
+  eq: "v0 = sign(d) &middot; min(|v|, 3|d|/T, top)  if v&middot;d &gt; 0, else 0;  d = q1 &minus; q0",
+  why: "A POSE or JOG that arrived mid-move restarted from speed 0, so the arm stopped dead (user 2026-12-17: the robot jerks).",
+  from: "Fritsch &amp; Carlson (1980): a cubic with end speed 0 stays between q0 and q1 while 0 &le; v0 &le; 3d/T.",
+  watch: "Position is continuous and never passes the new pose; a joint that turns back still starts from rest. Not yet run on a real board."
+},
+{
   id: "servo-follow",
   group: "Nong — the humanoid",
   name: "How far the real servos trail the plan",

@@ -166,6 +166,28 @@ void test_ease_is_smooth_and_bounded(void) {
 // A54-1 (user 2026-10-29: the moves stutter). The same numbers as
 // main_python/motion_smooth.py curve(10, 40, 50, 80, 0.3, 0.37) = 19.4147, so
 // the board plays exactly the curve Studio drew and checked.
+// a pose that arrives mid-move (user 2026-12-17: the arm jerks)
+void test_a_new_pose_mid_move_keeps_the_speed(void) {
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, carrySpeed(50, 120, 60, 0.8f, 200));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, -60.0f, carrySpeed(120, 50, -60, 0.8f, 200));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 40.0f, carrySpeed(50, 120, 60, 0.8f, 40));   // the cap
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, carrySpeed(50, 120, -60, 0.8f, 200));  // turns back
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, carrySpeed(50, 50, 60, 0.8f, 200));    // stays put
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 15.0f, carrySpeed(50, 55, 60, 1.0f, 200));   // short way left
+}
+
+void test_a_carried_speed_never_leaves_the_two_poses(void) {
+    const float T[] = {0.1f, 0.4f, 2.0f}, D[] = {-90, -7, 3, 40, 110};
+    for (float secs : T) for (float d : D) for (int v = -250; v <= 250; v += 10) {
+        const float q0 = 90, q1 = q0 + d, v0 = carrySpeed(q0, q1, (float)v, secs, 200);
+        const float lo = q0 < q1 ? q0 : q1, hi = q0 < q1 ? q1 : q0;
+        for (int k = 0; k <= 50; k++) {
+            const float q = curve(q0, q1, v0, 0, secs, k / 50.0f);
+            TEST_ASSERT_TRUE(q > lo - 0.01f && q < hi + 0.01f);
+        }
+    }
+}
+
 void test_pass_curve_matches_studio(void) {
     TEST_ASSERT_FLOAT_WITHIN(0.002f, 19.4147f, curve(10, 40, 50, 80, 0.3f, 0.37f));
     // rest to rest it IS the old cosine, so a file without PASS plays as before
@@ -765,6 +787,8 @@ int main(int, char **) {
     RUN_TEST(test_gacha_a_bounce_is_not_a_pass);
     RUN_TEST(test_gacha_passes_per_slot_needs_a_whole_number);
     RUN_TEST(test_gacha_refusals_and_force);
+    RUN_TEST(test_a_new_pose_mid_move_keeps_the_speed);
+    RUN_TEST(test_a_carried_speed_never_leaves_the_two_poses);
     RUN_TEST(test_id3_size_is_four_seven_bit_bytes);
     RUN_TEST(test_id3_v4_footer_is_skipped_too);
     RUN_TEST(test_not_a_tag_skips_nothing);
