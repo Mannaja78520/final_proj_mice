@@ -502,7 +502,9 @@ def main(argv):
     a = ap.parse_args(argv)
 
     if a.list:
-        subprocess.run(["agy", "models"])
+        # stdin given, so the output handles are passed on; no window when the caller has no console
+        subprocess.run(["agy", "models"], stdin=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return 0
     if not a.ask:
         ap.print_help()
