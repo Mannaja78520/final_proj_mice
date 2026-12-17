@@ -13,6 +13,7 @@ no word. So (A55-1):
   config list, never the Microsoft Store stub;
 * callers that need an answer (`call`) start it and wait `waitSeconds`.
 """
+import http.client
 import os
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -53,15 +55,32 @@ class VoiceHelper:
         self._why = ""
 
     # -- what is there -------------------------------------------------
-    def alive(self, timeout=0.8):
+    def alive(self, timeout=2.5, old_timeout=5):
+        """Is it answering? Asks /alive, which does no work. /health reads the GPU
+        (nvidia-smi) on every call and can take seconds while a model loads, so a
+        short wait on it called a working helper dead (2026-12-17). The connect
+        stays short: Windows retries a refused port for 2 s."""
         base, _ = self.url()
         if not base:
             return False
-        try:
-            with urllib.request.urlopen(base + "/health", timeout=timeout) as r:
-                return r.getcode() == 200
-        except Exception:                                    # noqa: BLE001
-            return False
+        for path, wait in (("/alive", timeout), ("/health", old_timeout)):
+            conn = None
+            try:
+                u = urllib.parse.urlsplit(base + path)
+                kind = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+                conn = kind(u.hostname, u.port, timeout=0.8)
+                conn.connect()
+                conn.sock.settimeout(wait)
+                conn.request("GET", u.path)
+                code = conn.getresponse().status
+            except Exception:                                # noqa: BLE001
+                return False
+            finally:
+                if conn is not None:
+                    conn.close()
+            if code != 404:                      # 404: a helper from before /alive
+                return code == 200
+        return False
 
     def auto(self):
         """May the hub start it without a press? (config `autoStart`, QC says no)."""
@@ -128,8 +147,11 @@ class VoiceHelper:
         out.flush()
         return out
 
-    def start(self):
-        """-> {ok, already_running | starting | started, message|error}."""
+    def start(self, replace_stuck=False):
+        """-> {ok, already_running | starting | started, message|error}.
+
+        replace_stuck: a person pressed Start. Our own child that has answered
+        nothing past startSeconds is stopped and started again."""
         if self.alive():
             return {"ok": True, "already_running": True, "message": "voice service is already running"}
         with self._lock:
@@ -141,7 +163,15 @@ class VoiceHelper:
                 # its handle so repeated requests cannot load another copy.
                 self._why = ("the voice helper did not answer within %d seconds; "
                              "it is still running (see %s)" % (limit, self.log_path()))
-                return {"ok": False, "error": self._why}
+                if not replace_stuck:
+                    return {"ok": False, "error": self._why}
+                if self.alive(timeout=8, old_timeout=10):      # last look before stopping it
+                    return {"ok": True, "already_running": True, "message": "voice service is already running"}
+                try:
+                    self._proc.kill()
+                    self._proc.wait(timeout=5)
+                except (OSError, subprocess.TimeoutExpired):
+                    return {"ok": False, "error": self._why}
             script = self.root / "apps" / "voice" / "service.py"
             if not script.is_file():
                 self._why = "apps/voice/service.py not found on disk"

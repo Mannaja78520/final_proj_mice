@@ -255,7 +255,7 @@ class AppRoutes:
         if path == "/api/voice/start" and method == "POST":
             # One owner of the helper's process (main_python/voice_helper.py):
             # a second press while it starts is "starting", never a second copy.
-            got = _hub.VOICE_HELPER.start()
+            got = _hub.VOICE_HELPER.start(replace_stuck=True)
             if not got.get("ok"):
                 return self.send_err(got.get("error") or "could not start voice service", 500)
             return self.send_json(got)

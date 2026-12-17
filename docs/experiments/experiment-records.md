@@ -3757,3 +3757,10 @@ Verdict: all checks passed
 - Result: 4 game rows created; wheel, claw, memory, quiz each sent one `GDISPENSE` on the wire; 4/4 ended `done` (machine seq 4, given 4). With the event closed, "Test this game" showed the closed-event message in Thai; "Set up only" reopened the event; a second full run passed. 375 px Thai: no sideways overflow.
 - Raw: [2026-12-16-gacha-gametest.txt](data/2026-12-16-gacha-gametest.txt) (wire log after the first full run).
 - Verdict: pass on the fake board. Real dispenser: not run.
+
+## 2026-12-17 Voice helper liveness check: /health at 0.8 s vs /alive
+
+- Setup: user's PC (RTX 5070 Ti Laptop), real `apps/voice/service.py` cold-started on a spare port, both checks asked every ~0.5 s for 100 s.
+- Old check (`GET /health`, 0.8 s timeout): 3 of 149 checks said "not running" while the helper was up. A separate run saw the first `/health` take 2.27 s.
+- New check (`GET /alive`, 2.5 s read timeout): 0 of 149.
+- Verdict: the false "did not answer" came from the check, not from a dead helper. Raw output is the two lines above; no paper comparison.
