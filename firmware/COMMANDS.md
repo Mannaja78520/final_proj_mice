@@ -128,8 +128,10 @@ Other endpoints:
 | `GET /api/status` | full status JSON (stage, rgb, audio, wifi, ...) |
 | `GET /api/peers` | all modules found on the network |
 | `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
-| `GET /api/download?path=/music/a.mp3` | download a file |
+| `GET /api/download?path=/music/a.mp3` | download a file. `Range: bytes=N-` continues a stopped download (206) |
 | `POST /api/upload?dir=/music` | upload (multipart form file) |
+| `GET /api/resume?path=/music/a.mp3` | `OK <n>`: bytes of an unfinished resumable upload already on the card |
+| `POST /api/resume?path=/music/a.mp3&offset=N&total=T` | raw body (`application/octet-stream`) = the bytes starting at N. `OK <n>` = piece stored, `OK done <T>` = file complete and in place, `409 ERR at <n>` = send again from byte n. `offset=0` starts over |
 | `GET /api/delete?path=/music/a.mp3` | delete a file |
 | `WS /ws` | WebSocket: status JSON pushed every 500 ms. Push-only — frames sent to it are ignored, because the socket carries no login to check |
 | `GET /api/cam.stream` | the **live view** (cam modules only): MJPEG, many frames down one connection. ~19 fps at QVGA against ~7 for repeated stills, because this server closes a connection after every response. **One viewer at a time** — a second is refused with 503, since the board has four connections in total |

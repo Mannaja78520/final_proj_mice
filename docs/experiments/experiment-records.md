@@ -3764,3 +3764,17 @@ Verdict: all checks passed
 - Old check (`GET /health`, 0.8 s timeout): 3 of 149 checks said "not running" while the helper was up. A separate run saw the first `/health` take 2.27 s.
 - New check (`GET /alive`, 2.5 s read timeout): 0 of 149.
 - Verdict: the false "did not answer" came from the check, not from a dead helper. Raw output is the two lines above; no paper comparison.
+
+## 2026-12-17 nong #67: resumable upload and Range download
+
+- Setup: nong #67 on a 2.4 GHz hotspot, SD on SPI 4 MHz, firmware `claude/nong-resume-upload-1217` linked against rebuilt lwIP (SND_BUF 23040). 1 MB random file, `POST /api/resume` in pieces, then full `GET /api/download` and SHA-1 compare. No servo motion.
+- Deliberate cuts: socket closed halfway through the pieces at 256 KB and 640 KB; second run also cut the download at 400000 bytes and continued with `Range: bytes=400000-` (206). Both uploads and the joined download matched SHA-1.
+
+| TCP_WND / RECVMBOX | Piece KB | Upload KB/s per run | 409 retries per run | Download KB/s per run | SHA-1 ok |
+|---|---|---|---|---|---|
+| 5760 / 6 | 64 | 68, 77 | 1, 0 | 182, 192 | 2/2 |
+| 5760 / 6 | 256 | 78, 84 | 0, 1 | 138, 215 | 2/2 |
+| 5760 / 6 | 1024 | 81, 64 | 1, 1 | 194, 192 | 2/2 |
+| 11520 / 12 | 256 | 130, 112, 118, 93, 94, 119 | 0, 1, 1, 4, 4, 0 | 196, 155, 116, 174, 196, 56 | 6/6 |
+
+- Verdict: resume works; with it the doubled receive window is usable (mean upload 111 KB/s against 75) because a missed SD write costs a retry instead of the file. The cause of the missed SD writes is still open. Paper comparison: not applicable.
