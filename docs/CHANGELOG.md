@@ -41,6 +41,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
   - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
   - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Nong: a new pose mid-move no longer stops the arm first — `nong`
+  - *Problem:* a POSE, JOINT or JOG that arrived while the arm was moving restarted the move from speed 0, so the arm stopped dead and set off again.
+  - *Method:* the firmware keeps each joint's current speed when the new pose is the same way, cut so the joint never passes the new pose or its speed cap; a joint that turns back starts from rest as before. Needs a firmware flash.
+  - *By:* 2026-12-17 15:25 claude - Nong: a new pose mid-move no longer stops the arm first
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.

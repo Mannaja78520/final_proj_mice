@@ -3803,3 +3803,17 @@ Verdict: all checks passed
 | 11520 / 12 | 256 | 130, 112, 118, 93, 94, 119 | 0, 1, 1, 4, 4, 0 | 196, 155, 116, 174, 196, 56 | 6/6 |
 
 - Verdict: resume works; with it the doubled receive window is usable (mean upload 111 KB/s against 75) because a missed SD write costs a retry instead of the file. The cause of the missed SD writes is still open. Paper comparison: not applicable.
+
+## 2026-12-17 mc dance with PASS (smoothing), in the sim only
+
+Question: does the existing `pass:` smoothing remove the stops of the mc dance on the robot without new touches?
+Setup: the 23 files `mc_fit_00..22.yaml` (local: `.local/lab_1211/fit_mc120/`, no `pass:` lines), `tools/smooth_sequence.py` smoother, source rl, default rig, `uncheckedOffLineDeg` 1 / 3 / 6; touches and following from `python -m tools.nong_sim.play` (MuJoCo, datasheet or config torques as on main cdcb6f3e). No robot motion, no flashing.
+
+| off-line limit deg | stops (of 556 keys) | mean rms jerk deg/s3 | sim hits | sim mean worst follow deg | sim mean peak accel deg/s2 | sim mean peak jerk deg/s3 |
+|---|---|---|---|---|---|---|
+| none (as is) | 484 | 6477 | 0 | 20.14 | 2698 | 118892 |
+| 1 (repo default) | 322 | 6391 | - | - | - | - |
+| 3 | 19 | 5581 | 0 | 19.59 | 2810 | 124467 |
+| 6 | 11 | 4425 | 0 | 20.40 | 3042 | 146389 |
+
+Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak accel; 6 deg buys little more and raises peak jerk 23 %. Not yet tried on the robot.
