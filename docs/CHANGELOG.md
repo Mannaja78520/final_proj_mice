@@ -52,6 +52,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Nong servo torque figures corrected in the URDF notes — `nong`
+  - *Problem:* the URDF notes gave the waist servo as 33.4 N·m and the shoulder servo as 3.6 N·m, about ten times the rated torque.
+  - *Method:* wrote the catalogue stall torque of each servo with its voltage and source. The URDF file and simulator limits are unchanged.
+  - *Numbers:* waist 3.21-3.45 N·m, shoulder 0.29-0.34 N·m, elbow 0.18-0.22 N·m.
+  - *By:* 2026-12-17 14:20 claude - Nong servo torque figures corrected in the URDF notes
 - Home translates the module card buttons, and firmware checks run without a firmware build — `hub`
   - *Problem:* with a module online, Home showed English buttons and tooltips in Thai, Chinese and Japanese; two firmware checks failed in any checkout where the firmware was not built.
   - *Method:* added the missing translations; the two checks use placeholder image files when there is no build.
