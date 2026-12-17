@@ -131,7 +131,7 @@ function renderRigUI() {
       inp.type = "number"; inp.min = min; inp.value = RIG[key][i]; inp.title = title;
       if (max) inp.max = max;
       inp.onchange = () => {
-        let v = +inp.value || RIG[key][i];
+        let v = inp.value.trim() !== "" && Number.isFinite(+inp.value) ? +inp.value : RIG[key][i];
         // the board keeps WHOLE teeth (GEAR parses with toInt: 4.5 became 4),
         // so a fraction here would preview a ratio the robot never uses
         if (key === "gearPinion" || key === "gearGear") v = Math.round(v);

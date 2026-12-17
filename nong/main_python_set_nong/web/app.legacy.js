@@ -4765,7 +4765,7 @@ const motionSmooth = {
       for (const v of k.pose) s = (s * 1.000001 + v) % 1e12;
     }
     const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + SAFE_DPS + "|" + musicPace.cap(K) + "|" + SAFE.checkDeg + "|" + (CLEAR + (RIG.extraClearanceMm || 0)) + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -6182,7 +6182,7 @@ function renderRigUI() {
       inp.title = title;
       if (max) inp.max = max;
       inp.onchange = () => {
-        let v = +inp.value || RIG[key][i];
+        let v = inp.value.trim() !== "" && Number.isFinite(+inp.value) ? +inp.value : RIG[key][i];
         if (key === "gearPinion" || key === "gearGear") v = Math.round(v);
         v = Math.max(min, max ? Math.min(max, v) : v);
         RIG[key][i] = v;
