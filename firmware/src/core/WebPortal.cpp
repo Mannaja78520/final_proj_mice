@@ -1029,6 +1029,7 @@ void WebPortal::setupRoutes() {
             // _tempObject is set by the body handler only when this piece was accepted
             const bool good = req->_tempObject && have == offset + req->contentLength();
             if (good && have == total) {
+                sd_->changed();
                 SD.remove(path);
                 done = SD.rename(tmp, path);
             }
@@ -1141,7 +1142,7 @@ void WebPortal::setupRoutes() {
                     File done = SD.open(tmp.c_str());
                     const bool whole = done && done.size() == index + len;
                     if (done) done.close();
-                    if (whole) SD.remove(dest.c_str());
+                    if (whole) { sd_->changed(); SD.remove(dest.c_str()); }
                     if (whole && SD.rename(tmp.c_str(), dest.c_str()))
                         req->_tempObject = malloc(1);   // mark success
                     else
