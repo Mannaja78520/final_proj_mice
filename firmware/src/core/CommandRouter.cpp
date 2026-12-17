@@ -146,7 +146,8 @@ String CommandRouter::handleLocked(const String& line) {
 
     if (cmd == "IN") return scheduleLater(argv, argc);
     // The panic button also cancels what has not started yet.
-    if (cmd == "STOP" || (cmd == "MOVE" && argc >= 2 && argv[1].equalsIgnoreCase("STOP")))
+    // (equals, not ==: STOP belongs to the modules, the router only watches it go by)
+    if (cmd.equals("STOP") || (cmd == "MOVE" && argc >= 2 && argv[1].equalsIgnoreCase("STOP")))
         clearLater();
 
     if (cmd == "PING") {
