@@ -30,6 +30,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Nong servo torque figures corrected in the URDF notes — `nong`
+  - *Problem:* the URDF notes gave the waist servo as 33.4 N·m and the shoulder servo as 3.6 N·m, about ten times the rated torque.
+  - *Method:* wrote the catalogue stall torque of each servo with its voltage and source. The URDF file and simulator limits are unchanged.
+  - *Numbers:* waist 3.21-3.45 N·m, shoulder 0.29-0.34 N·m, elbow 0.18-0.22 N·m.
+  - *By:* 2026-12-17 14:20 claude - Nong servo torque figures corrected in the URDF notes
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
