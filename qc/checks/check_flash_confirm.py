@@ -111,6 +111,11 @@ def run(t):
         t.give_up("headless Edge not found — install Edge or run --quick")
     fake_serial.reset()
     base, main = F.start_hub()
+    with F.firmware_image(main):
+        _run(t, base, main)
+
+
+def _run(t, base, main):
 
     # what the hub thinks before anyone touches anything
     before = json.loads(F.get(base + "/api/flash")[1])

@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Home translates the module card buttons, and firmware checks run without a firmware build — `hub`
+  - *Problem:* with a module online, Home showed English buttons and tooltips in Thai, Chinese and Japanese; two firmware checks failed in any checkout where the firmware was not built.
+  - *Method:* added the missing translations; the two checks use placeholder image files when there is no build.
+  - *By:* 2026-12-17 14:32 claude - Home translates the module card buttons, and firmware checks run without a firmware build
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
