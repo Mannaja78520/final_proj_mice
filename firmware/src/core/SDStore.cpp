@@ -95,6 +95,7 @@ bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
 bool SDStore::saveText(const char* path, const String& text) {
     if (!ok_ || !fs_) return false;
     lock();
+    gen_++;
     File f = fs_->open(path, FILE_WRITE);
     bool ok = false;
     if (f) {
@@ -160,6 +161,7 @@ String SDStore::listJson(const char* dirPath) {
 bool SDStore::remove(const char* path) {
     if (!ok_ || !fs_) return false;
     lock();
+    gen_++;
     bool ok = fs_->remove(path);
     unlock();
     return ok;
@@ -201,6 +203,7 @@ bool SDStore::closeWrite(bool keep) {
     if (!wtx_) return false;
     lock();
     wtx_.close();
+    gen_++;
     bool ok = true;
     if (!keep) {
         // aborted: the old file was never touched, so only the temp goes
@@ -219,6 +222,28 @@ bool SDStore::closeWrite(bool keep) {
     wtxTmp_ = "";
     unlock();
     return ok;
+}
+
+int SDStore::readAt(Reader& r, const char* path, uint32_t offset, uint8_t* buf, size_t len) {
+    if (!ok_ || !fs_) return -1;
+    lock();
+    if (r.f && r.gen != gen_) r.f.close();
+    if (!r.f) {
+        r.f = fs_->open(path, FILE_READ);
+        r.gen = gen_;
+        if (!r.f) { unlock(); return -1; }
+    }
+    int n = 0;
+    if (r.f.seek(offset)) n = r.f.read(buf, len);
+    unlock();
+    return n < 0 ? -1 : n;
+}
+
+void SDStore::closeReader(Reader& r) {
+    if (!r.f) return;
+    lock();          // closing is SPI traffic
+    r.f.close();
+    unlock();
 }
 
 int SDStore::readChunk(const char* path, uint32_t offset, uint8_t* buf, size_t len) {

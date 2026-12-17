@@ -45,6 +45,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
   - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
   - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Robot no longer freezes mid-dance while reading its moves — `nong`
+  - *Problem:* music and arms froze for 0.1 to 2 seconds during a dance.
+  - *Method:* the robot keeps the moves file open instead of looking it up on the memory card every few lines.
+  - *Numbers:* longest freeze while music plays 265 ms before, 40-55 ms after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:41 claude - Robot no longer freezes mid-dance while reading its moves
 - Big files now save to the robot's memory card reliably — `nong`
   - *Problem:* uploading a song or other big file to the robot often failed partway.
   - *Method:* the card driver checked for the wrong error codes and never tried a rejected write again; it does now.

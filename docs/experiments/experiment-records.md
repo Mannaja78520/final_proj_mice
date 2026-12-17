@@ -3804,6 +3804,13 @@ Verdict: all checks passed
 
 - Verdict: resume works; with it the doubled receive window is usable (mean upload 111 KB/s against 75) because a missed SD write costs a retry instead of the file. The cause of the missed SD writes is still open. Paper comparison: not applicable.
 
+## 2026-12-17 nong 67: freeze while a show plays (sequence file reopened per refill)
+
+- Setup: nong 67 (ESP32, SD over SPI 4 MHz), WiFi, mc_clean.mp3 playing, a sequence that moves nothing, `loop_max` read from `PERF`. Firmware with lwIP window 11520 in the "after" run.
+- Before: loop_max 259-271 ms, 2057 ms at the start, `MOVE` call 2.24 s, one reboot with reset=CRASH during the run.
+- After (handle kept open, `SDStore::readAt`): loop_max 39-56 ms, 210 ms at the start, `MOVE` call 0.55 s, no reboot.
+- Verdict: the per-refill open by name was the main stall. Not measured yet: a full-length dance with servos moving. No paper comparison.
+
 ## 2026-12-17 mc dance with PASS (smoothing), in the sim only
 
 Question: does the existing `pass:` smoothing remove the stops of the mc dance on the robot without new touches?
