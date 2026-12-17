@@ -1,5 +1,9 @@
 {
  "strings": {
+  "ทดสอบตู้รางวัล": "Prize machine tests",
+  "เปิดหน้าทดสอบของแอปตู้รางวัล ใช้เช็กตัวปล่อยของตอนติดตั้งหน้างาน": "Opens the test pages of the Prize machines app, to check the dispenser when you install at a venue",
+  "🎯 ทดสอบเกมที่ตั้งค่าไว้": "🎯 Test my games",
+  "🧪 ทดสอบ 100 ครั้ง": "🧪 Test 100 times",
   "พร้อมทดสอบ {} รายการ": "{} tests ready",
   "ชุดทดสอบฮาร์ดแวร์และระบบในห้องแล็บ (แสดงเมื่อเปิดรายละเอียดทางเทคนิค)": "Lab tests for hardware and the system (shown with technical details on)",
   "เริ่มจาก": "Start with",
