@@ -972,6 +972,7 @@ class Launchers(Step):
         setup = " ".join([f'"{c.venv_python}" "{install}" --root "{c.root}"', *c.repeat_args()])
         lines = ["@echo off", "title MICE update", "chcp 65001 >nul",
                  "echo Updating MICE. Please wait...",
+                 f'if exist "{c.root / ".tools" / "git" / "cmd" / "git.exe"}" set "PATH={c.root / ".tools" / "git" / "cmd"};%PATH%"',
                  f'git -C "{c.ours}" pull --ff-only',
                  "if errorlevel 1 goto pull_failed",
                  stop, setup, "if errorlevel 1 goto setup_failed",
@@ -1101,7 +1102,8 @@ class FirstStart(Step):
             folder = c.root / app.get("appFolder", app["folder"])
             # only an app whose setup finished: a half-installed one would show a tile that does not work (NUC 2026-12-02)
             if folder.is_dir() and (c.local / ("friend_%s.stamp" % app["id"])).exists():
-                c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)])
+                c.run.run([str(c.venv_python), str(c.ours / "tools" / "add_app.py"), str(folder)],
+                          env=dict(os.environ, MICE_HUB="http://127.0.0.1:%d" % port))
 
 
 @step

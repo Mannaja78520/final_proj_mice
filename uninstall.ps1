@@ -153,6 +153,7 @@
     function Remove-DeadPythonRules {
         if (-not $PyHome -or (Test-Path -LiteralPath (Join-Path $PyHome 'python.exe'))) { return }
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
+        if (-not $item) { return }
         foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
             Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
         }
