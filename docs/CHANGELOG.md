@@ -38,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the faces Start button stayed disabled when the Hub did not answer, and the voice list was never re-read after one failure.
   - *Method:* reset the button in finally, retry the voice list, unique temp file for key saves, close a log handle.
   - *By:* 2026-12-17 10:55 claude - Voice and faces: stuck Start button and small save bugs fixed
+- Studio: smoothing follows limit changes, a 0 ms delay can be saved — `studio`
+  - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
+  - *Method:* add the limits to the cache key and accept 0 as a value.
+  - *By:* 2026-12-17 11:07 claude - Studio: smoothing follows limit changes, a 0 ms delay can be saved
 - Prize machine: blocked games stay blocked, smaller screen bugs fixed — `gacha`
   - *Problem:* a disabled game source could still dispense and two new machines got the same id.
   - *Method:* check the source before a game win, unique ids, key boxes by machine id, check HTTP status.
