@@ -45,3 +45,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - nothing
+- agy ignores the value "1"; only "true" stops the updater (measured 2026-12-18: age ~/.gemini/antigravity-cli/last_check.timestamp, run agy usage, see whether the file is touched). The updater runs once per interval, so a plain rerun proves nothing.

@@ -14,7 +14,7 @@ adding a new area of the project to QC is just dropping a file in. See
 `qc/README.md`.
 """
 # agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
-__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "1")
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import contextlib
 import os
 import sys

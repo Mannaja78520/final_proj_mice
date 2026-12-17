@@ -11,7 +11,7 @@ Never reads, prints, or stores tokens, cookies, or credential files. Never calls
 any private web API.
 """
 # agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
-__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "1")
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import datetime as dt
 import glob as globmod
 import json

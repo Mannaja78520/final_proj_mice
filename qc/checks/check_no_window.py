@@ -79,7 +79,7 @@ def run(t):
             bad += scan_start_process(path.read_text(encoding="utf-8-sig"), rel)
     t.ok(not bad, "no PowerShell Start-Process in the product, its tools or QC opens a console window", "; ".join(bad[:10]))
     for rel in ['tools/limitwatch/quota.py', 'tools/gemini_dispatch.py', 'tools/ai_panel.py', 'tools/ai_advisor.py', 'qc/lib/qc.py']:
-        t.ok("AGY_CLI_DISABLE_AUTO_UPDATE" in (F.CODE / rel).read_text(encoding="utf-8-sig"),
+        t.ok('"AGY_CLI_DISABLE_AUTO_UPDATE", "true"' in (F.CODE / rel).read_text(encoding="utf-8-sig"),
              "%s starts agy with its window-opening auto-updater off" % rel)
     import json
     argv = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
