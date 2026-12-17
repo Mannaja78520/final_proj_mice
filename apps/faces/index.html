@@ -178,16 +178,20 @@ async function startBoth(){
   const st = document.getElementById("wStat");
   btn.disabled = true;
   st.textContent = "starting Reconize and the rig's watcher…";
-  const a = await MICE.Api.post("/api/faces/start");
-  const got = a.data;
-  if (a.needLogin) st.textContent = "Starting it needs the PC that runs MICE, or signing in on the hub page first.";
-  else if (a.status === 0) st.textContent = a.says;
-  else if (got.watcherError) st.textContent = got.watcherError;
-  else if (got.reconize && !got.reconize.ok)
-    st.textContent = "The rig's watcher is running, but Reconize did not start: " + (got.reconize.error || "no reason given");
-  else st.textContent = "Started. Reconize can take about fifteen seconds before it sees anybody.";
-  if (got.detail) st.appendChild(el("span", {className: "tech mini", text: " " + got.detail}));
-  btn.disabled = false;
+  try {
+    const a = await MICE.Api.post("/api/faces/start");
+    const got = a.data;
+    if (a.needLogin) st.textContent = "Starting it needs the PC that runs MICE, or signing in on the hub page first.";
+    else if (a.status === 0) st.textContent = a.says;
+    else if (!got) st.textContent = a.says || "Could not start.";
+    else if (got.watcherError) st.textContent = got.watcherError;
+    else if (got.reconize && !got.reconize.ok)
+      st.textContent = "The rig's watcher is running, but Reconize did not start: " + (got.reconize.error || "no reason given");
+    else st.textContent = "Started. Reconize can take about fifteen seconds before it sees anybody.";
+    if (got && got.detail) st.appendChild(el("span", {className: "tech mini", text: " " + got.detail}));
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function showVersion(){
