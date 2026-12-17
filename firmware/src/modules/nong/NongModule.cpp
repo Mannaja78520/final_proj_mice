@@ -296,6 +296,14 @@ uint32_t NongModule::minDuration(const float tgt[N]) const {
 }
 
 void NongModule::startMove(const float tgt[N], uint32_t ms) {
+    // how fast each joint is going now (at the last frame written, where cur_
+    // is): a pose that interrupts a move carries on instead of stopping dead
+    float speed[N] = {};
+    const long ran = (long)(lastTick_ - moveStart_);
+    if (moving_ && ran > 0 && (uint32_t)ran < moveDur_)
+        for (int i = 0; i < N; i++)
+            speed[i] = nongmath::curveSpeed(from_[i], target_[i], v0_[i], v1_[i],
+                                            moveDur_ / 1000.0f, (float)ran / moveDur_);
     forgetPass();
     float clamped[N];
     for (int i = 0; i < N; i++) clamped[i] = clampJoint(i, tgt[i]);
@@ -306,6 +314,10 @@ void NongModule::startMove(const float tgt[N], uint32_t ms) {
     }
     moveStart_ = millis();
     moveDur_ = askedDur_ = max(ms, minMs);
+    const float cap = musicPace_ ? paceCap() : safeDps_;
+    for (int i = 0; i < N; i++)
+        v0_[i] = nongmath::carrySpeed(from_[i], target_[i], speed[i], moveDur_ / 1000.0f,
+                                      cap > 0.0f && cap < maxDps_[i] ? cap : maxDps_[i]);
     moving_ = true;
 }
 

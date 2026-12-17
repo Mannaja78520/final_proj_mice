@@ -346,7 +346,8 @@ def build_web(where: Path):
     try:
         result = subprocess.run(
             [sys.executable, str(where / "tools" / "build_web.py"), str(where)],
-            cwd=str(where), timeout=300)
+            cwd=str(where), timeout=300, stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return result.returncode == 0
     except (OSError, subprocess.TimeoutExpired) as exc:
         print("WEB BUILD FAILED: %s" % exc)

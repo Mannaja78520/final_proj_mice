@@ -128,8 +128,10 @@ Other endpoints:
 | `GET /api/status` | full status JSON (stage, rgb, audio, wifi, ...) |
 | `GET /api/peers` | all modules found on the network |
 | `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
-| `GET /api/download?path=/music/a.mp3` | download a file |
+| `GET /api/download?path=/music/a.mp3` | download a file. `Range: bytes=N-` continues a stopped download (206) |
 | `POST /api/upload?dir=/music` | upload (multipart form file); `500` if the file on the card is shorter than what arrived, send it again |
+| `GET /api/resume?path=/music/a.mp3` | `OK <n>`: bytes of an unfinished resumable upload already on the card |
+| `POST /api/resume?path=/music/a.mp3&offset=N&total=T` | raw body (`application/octet-stream`) = the bytes starting at N. `OK <n>` = piece stored, `OK done <T>` = file complete and in place, `409 ERR at <n>` = send again from byte n. `offset=0` starts over |
 | `GET /api/delete?path=/music/a.mp3` | delete a file |
 | `WS /ws` | WebSocket: status JSON pushed every 500 ms. Push-only — frames sent to it are ignored, because the socket carries no login to check |
 | `GET /api/cam.stream` | the **live view** (cam modules only): MJPEG, many frames down one connection. ~19 fps at QVGA against ~7 for repeated stills, because this server closes a connection after every response. **One viewer at a time** — a second is refused with 503, since the board has four connections in total |
@@ -384,7 +386,7 @@ interchangeably.
 | `FWEND` | `OK FWEND restarting` | check the whole image against its md5, then reboot into it |
 | `FWABORT` | `OK update abandoned …` | stop, and keep running the firmware already there |
 | `FWSTAT` | `FWSTAT 4500/1294617 next=30` | how far an update has got |
-| `PERF?` | `PERF loop_avg_us=1010 loop_max_us=4200 work_max_us=300 passes=990 frames=50 frame_max_ms=21 heap=150000 heap_min=120000 heap_big=90000 stack_free=5000 window_ms=1000 up_s=600 boots=1 reset=poweron` | is the board keeping up. Loop, frame and stack figures cover the time since the last `PERF?`; `heap_min` is since boot; `boots` counts resets since power-on (above 1 = it restarted); `reset` is why the last one happened (`CRASH`, `WATCHDOG`, `BROWNOUT` mean trouble) |
+| `PERF?` | `PERF loop_avg_us=1010 loop_max_us=4200 work_max_us=300 passes=990 frames=50 frame_max_ms=21 heap=150000 heap_min=120000 heap_big=90000 stack_free=5000 window_ms=1000 up_s=600 boots=1 reset=poweron` | is the board keeping up. Loop, frame and stack figures cover the time since the last `PERF?`; `heap_min` is since boot; `boots` counts resets since power-on (above 1 = it restarted); `reset` is why the last one happened (`CRASH`, `WATCHDOG`, `BROWNOUT` mean trouble); `sd_retries` is how many SD card writes needed another try since boot |
 | `AUTH <user> <pass>` | `OK <user>` / `ERR bad login` | check Setup-page login (accounts stored in NVS) |
 | `USER LIST <user> <pass>` | `["manny",...]` | list accounts (caller must be valid) |
 | `USER ADD <user> <pass> <new> <newpass>` | `OK added ...` | add an account (any logged-in user can) |

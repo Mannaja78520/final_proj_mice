@@ -69,13 +69,15 @@ public:
 private:
     SDStore* sd_ = nullptr;
     CommandRouter* router_ = nullptr;
-    // A card file through SDStore::readChunk: one short locked read per refill,
-    // so an upload or a FILES listing never waits behind a whole show.
+    // A card file held open for the run: one short locked read per refill, so
+    // an upload or a FILES listing never waits behind a whole show. Opening it
+    // by name for every refill froze the audio and the arm (nong 67).
     struct SdSource : SeqSource {
         SDStore* sd = nullptr;
         String path;
+        SDStore::Reader file;
         int read(uint32_t off, uint8_t* buf, size_t len) override {
-            return sd->readChunk(path.c_str(), off, buf, len);
+            return sd->readAt(file, path.c_str(), off, buf, len);
         }
     };
     SdSource sdSrc_;
