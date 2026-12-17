@@ -32,6 +32,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Test fix: health timing check no longer depends on the graphics card — `qc`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-17 16:35 claude - Test fix: health timing check no longer depends on the graphics card
 - Two more background starts no longer open a python or agy window — `tooling`
   - *Problem:* the model list (agy) and the web build in promote.py (python) started without the hidden-window flag.
   - *Method:* both start with CREATE_NO_WINDOW and keep printing to the caller.
