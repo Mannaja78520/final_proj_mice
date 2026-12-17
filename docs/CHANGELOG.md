@@ -41,6 +41,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
   - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
   - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Robot no longer freezes mid-dance while reading its moves — `nong`
+  - *Problem:* music and arms froze for 0.1 to 2 seconds during a dance.
+  - *Method:* the robot keeps the moves file open instead of looking it up on the memory card every few lines.
+  - *Numbers:* longest freeze while music plays 265 ms before, 40-55 ms after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:41 claude - Robot no longer freezes mid-dance while reading its moves
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.

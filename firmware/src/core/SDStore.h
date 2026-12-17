@@ -43,8 +43,21 @@ public:
     const String& writePath() const { return wtxPath_; }
     // bytes read, 0 = EOF, -1 = error
     int readChunk(const char* path, uint32_t offset, uint8_t* buf, size_t len);
+    // The same read through a handle the caller keeps. An open by name scans
+    // the directory, which takes over 100 ms in a full /moves, so a reader that
+    // comes back every few hundred bytes (a playing sequence) opens once. The
+    // handle is opened again after anything here has changed the card's files.
+    struct Reader {
+        File f;
+        uint32_t gen = 0;
+    };
+    int readAt(Reader& r, const char* path, uint32_t offset, uint8_t* buf, size_t len);
+    void closeReader(Reader& r);
+    // for writers that go to SD directly (WebPortal uploads); call under lock()
+    void changed() { gen_++; }
 
 private:
+    uint32_t gen_ = 0;    // bumped whenever a file is written, replaced or removed
     bool ok_ = false;
     fs::FS* fs_ = nullptr;
     SemaphoreHandle_t mtx_ = nullptr;
