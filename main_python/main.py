@@ -3176,6 +3176,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path == "/api/robot/upload" and method == "POST":
             data = json.loads(self.body().decode())
             ip = data["ip"]
+            if not re.match(r"^[A-Za-z0-9._-]+(:\d+)?$", ip):
+                return self.send_err("bad module address", 400)
             name = pc_name(data["name"])
             payload = data["yaml"].encode()
             boundary = "----micehub%d" % int(time.time())
@@ -3183,12 +3185,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 ("--%s\r\nContent-Disposition: form-data; name=\"file\"; "
                  "filename=\"%s\"\r\nContent-Type: text/yaml\r\n\r\n" % (boundary, name)).encode()
                 + payload + ("\r\n--%s--\r\n" % boundary).encode())
-            req = urllib.request.Request(
-                "http://%s/api/upload?dir=/moves" % ip, data=body, method="POST",
-                headers={"Content-Type": "multipart/form-data; boundary=" + boundary})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return self.send_json({"ok": resp.status == 200,
-                                       "reply": resp.read().decode(errors="replace")})
+            reply = _robot_post(
+                ip, "/api/upload?dir=/moves", body,
+                "multipart/form-data; boundary=" + boundary, timeout=10
+            ).decode(errors="replace")
+            return self.send_json({"ok": True, "reply": reply})
 
         return self.send_err("unknown endpoint " + path + " - GET /api lists every endpoint", 404)
 

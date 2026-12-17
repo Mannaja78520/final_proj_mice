@@ -64,6 +64,8 @@ GATED = {
     # bus, WiFi or another PC's module, so leaving it open was wider than any
     # single transport (found by the A22-1 sweep, 2026-08-25).
     "/api/flash/bus",
+    # RS485 bus topology check and duplicate-ID reassignment (hub_busmap.py)
+    "/api/busmap/check", "/api/busmap/fix",
     # files are written or destroyed ON A BOARD
     "/api/robot/upload", "/api/robot/delete",
     "/api/dev/upload", "/api/dev/delete",
