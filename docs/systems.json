@@ -1072,6 +1072,7 @@
         "check_auto_merge_rules",
         "check_handoff_live",
         "check_handoff_fields",
+        "check_web_skills",
         "check_ai_failover",
         "check_end_guard"
       ],

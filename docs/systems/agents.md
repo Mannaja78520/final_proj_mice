@@ -121,7 +121,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (73)
+## Checks that test it (74)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -196,5 +196,6 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_translate`
 - `check_uninstall`
 - `check_vram_plan`
+- `check_web_skills`
 
 Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_model_tiers check_ai_roles check_ai_status check_ai_watch check_ai_watch_lease check_auto_dispatch check_auto_merge_rules check_auto_merge_sweep check_branch check_cam_range_sim check_changelog check_ci_shards check_deploy_qc check_designer_first check_dev_tools check_end_guard check_faces_count check_flaky_retry check_fresh_resume check_full_test check_fw_cache check_gate_order check_gemini_guard check_git_guard check_handoff_brief check_handoff_fields check_handoff_first check_handoff_lease check_handoff_live check_handoff_split check_hard_timeout check_history check_light_lane check_livedoc check_local_panel check_memory`

@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (254)
+## Checks that test it (255)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -277,6 +277,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_tts`
 - `check_ways_in`
 - `check_web_apps`
+- `check_web_skills`
 - `check_wifi_ssid`
 - `check_windows_paths`
 - `check_zero_lock`
