@@ -37,6 +37,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Home translates the module card buttons, and firmware checks run without a firmware build — `hub`
+  - *Problem:* with a module online, Home showed English buttons and tooltips in Thai, Chinese and Japanese; two firmware checks failed in any checkout where the firmware was not built.
+  - *Method:* added the missing translations; the two checks use placeholder image files when there is no build.
+  - *By:* 2026-12-17 14:32 claude - Home translates the module card buttons, and firmware checks run without a firmware build
 - Test fix: health timing check no longer depends on the graphics card — `qc`
   - *Problem:* a test timed the real graphics card and failed on a laptop whose card was asleep.
   - *Method:* the test runs without the graphics tool.
