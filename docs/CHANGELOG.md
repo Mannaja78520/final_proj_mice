@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-17
 
+**Improved**
+
+- Lab Test links to the prize machine tests — `lab-test`
+  - *Problem:* technicians had no way from Lab Test to the dispenser test pages.
+  - *Method:* two links to the existing Prize machines tabs (#gametest, #trial), no new functions.
+  - *By:* 2026-12-17 09:51 claude - Lab Test links to the prize machine tests
+
 **Fixed**
 
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
