@@ -304,13 +304,13 @@ def start(pid, entry):
                 flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
             flags, line = with_priority(entry.get("priority"), flags, cmd)
             try:
-                out = open(log, "wb")
-                _procs[key] = subprocess.Popen(
-                    "cmd /c " + line if sys.platform == "win32" else line,
-                    shell=sys.platform != "win32", cwd=str(folder / cwd),
-                    stdout=out, stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL, creationflags=flags,
-                    env=child_env(entry), **children.session_flags())
+                with open(log, "wb") as out:
+                    _procs[key] = subprocess.Popen(
+                        "cmd /c " + line if sys.platform == "win32" else line,
+                        shell=sys.platform != "win32", cwd=str(folder / cwd),
+                        stdout=out, stderr=subprocess.STDOUT,
+                        stdin=subprocess.DEVNULL, creationflags=flags,
+                        env=child_env(entry), **children.session_flags())
                 children.CHILDREN.adopt("%s %s" % (pid, label), _procs[key])
             except Exception as e:                           # noqa: BLE001
                 return {"ok": False, "up": up,

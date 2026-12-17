@@ -64,6 +64,8 @@ GATED = {
     # bus, WiFi or another PC's module, so leaving it open was wider than any
     # single transport (found by the A22-1 sweep, 2026-08-25).
     "/api/flash/bus",
+    # RS485 bus topology check and duplicate-ID reassignment (hub_busmap.py)
+    "/api/busmap/check", "/api/busmap/fix",
     # files are written or destroyed ON A BOARD
     "/api/robot/upload", "/api/robot/delete",
     "/api/dev/upload", "/api/dev/delete",
@@ -118,6 +120,8 @@ CODE_GATED = {"/api/pair/claim"}
 # Paths that READ on GET and CHANGE on POST. Gating the whole path would take
 # away the status the pages poll for, so only the writing half is gated.
 GATED_POST = {
+    # importing a table from CSV / Excel, and undoing it (hub_api_tables.py)
+    "/api/tables/preview", "/api/tables/apply", "/api/tables/undo",
     "/api/resources",
     # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
     # read them (every page asks), only a logged-in person may change them for the whole PC.

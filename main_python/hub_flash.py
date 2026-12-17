@@ -308,36 +308,39 @@ class Flasher:
                     "application/octet-stream\r\n\r\n" % b).encode()
             tail = ("\r\n--%s--\r\n" % b).encode()
             conn = http.client.HTTPConnection(ip, timeout=90)
-            # The board REQUIRES the md5 now: with UPDATE_SIZE_UNKNOWN and
-            # nothing registered, its end(true) verified nothing, so a
-            # dropped connection booted a half-written image.
-            conn.putrequest("POST", "/api/ota?md5=" +
-                            hashlib.md5(data).hexdigest())    # noqa: S324
-            conn.putheader("Content-Type", "multipart/form-data; boundary=" + b)
-            conn.putheader("Content-Length", str(len(head) + len(data) + len(tail)))
-            if cookie:
-                conn.putheader("Cookie", "%s=%s" % (_hub.BOARD_COOKIE, cookie))
-            conn.endheaders()
-            conn.send(head)
-            with self.lock:
-                self.stage = "writing"
-            CH = 4096
-            for i in range(0, len(data), CH):
-                conn.send(data[i:i + CH])
+            try:
+                # The board REQUIRES the md5 now: with UPDATE_SIZE_UNKNOWN and
+                # nothing registered, its end(true) verified nothing, so a
+                # dropped connection booted a half-written image.
+                conn.putrequest("POST", "/api/ota?md5=" +
+                                hashlib.md5(data).hexdigest())    # noqa: S324
+                conn.putheader("Content-Type", "multipart/form-data; boundary=" + b)
+                conn.putheader("Content-Length", str(len(head) + len(data) + len(tail)))
+                if cookie:
+                    conn.putheader("Cookie", "%s=%s" % (_hub.BOARD_COOKIE, cookie))
+                conn.endheaders()
+                conn.send(head)
                 with self.lock:
-                    self.percent = int((i + CH) * 100 / max(1, len(data)))
-            conn.send(tail)
-            resp = conn.getresponse()
-            body = resp.read().decode(errors="replace").strip()
-            self._say("%d %s" % (resp.status, body[:200]))
-            with self.lock:
-                self.ok = (resp.status == 200)
-                self.percent = 100 if self.ok else self.percent
-                self.stage = "restarting the board" if self.ok else "failed"
-                if not self.ok:
-                    # the board's own words: it says "the module is moving",
-                    # "a sequence is playing" or what the flash write hit
-                    self.error = body[:200] or ("the module answered %d" % resp.status)
+                    self.stage = "writing"
+                CH = 4096
+                for i in range(0, len(data), CH):
+                    conn.send(data[i:i + CH])
+                    with self.lock:
+                        self.percent = int((i + CH) * 100 / max(1, len(data)))
+                conn.send(tail)
+                resp = conn.getresponse()
+                body = resp.read().decode(errors="replace").strip()
+                self._say("%d %s" % (resp.status, body[:200]))
+                with self.lock:
+                    self.ok = (resp.status == 200)
+                    self.percent = 100 if self.ok else self.percent
+                    self.stage = "restarting the board" if self.ok else "failed"
+                    if not self.ok:
+                        # the board's own words: it says "the module is moving",
+                        # "a sequence is playing" or what the flash write hit
+                        self.error = body[:200] or ("the module answered %d" % resp.status)
+            finally:
+                conn.close()
         except Exception as e:            # noqa: BLE001
             with self.lock:
                 self.ok, self.stage = False, "failed"

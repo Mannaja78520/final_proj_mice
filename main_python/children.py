@@ -60,6 +60,15 @@ def job_for(proc):
         return None
 
 
+def close_job(job):
+    """Release a Windows job handle if present."""
+    if job and os.name == "nt":
+        try:
+            _kernel32().CloseHandle(job)
+        except (OSError, AttributeError, ValueError):
+            pass
+
+
 def alive(proc, job=None):
     """Is proc, or anything it started, still running?"""
     if proc.poll() is None:
@@ -137,10 +146,16 @@ class Children:
 
     def adopt(self, name, proc):
         job = job_for(proc)
+        dead = []
         with self._lock:
             # A part started again keeps the earlier entry while that still runs.
-            self._items = [i for i in self._items if alive(i[1], i[2])]
+            kept = []
+            for i in self._items:
+                (kept if alive(i[1], i[2]) else dead).append(i)
+            self._items = kept
             self._items.append((name, proc, job))
+        for _, _, j in dead:
+            close_job(j)
         return proc
 
     def names(self):
@@ -152,12 +167,19 @@ class Children:
         with self._lock:
             items = [i for i in self._items if wanted(i[0])]
             self._items = [i for i in self._items if not wanted(i[0])]
-        live = [i for i in items if alive(i[1], i[2])]
+        live, dead = [], []
+        for i in items:
+            (live if alive(i[1], i[2]) else dead).append(i)
+        for _, _, j in dead:
+            close_job(j)
         done, threads = [], []
 
         def one(n, p, job):
-            if kill_tree(p, grace, job):
-                done.append(n)
+            try:
+                if kill_tree(p, grace, job):
+                    done.append(n)
+            finally:
+                close_job(job)
 
         for item in live:
             th = threading.Thread(target=one, args=item, daemon=True)

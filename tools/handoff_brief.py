@@ -42,7 +42,7 @@ def _extract_paths(text, secs):
         if not line.startswith("|") or line.startswith("| File ") or line.startswith("|---"):
             continue
         cell = line.split("|")[1].strip().strip("`")
-        if cell and cell not in ("-", "(none)") and cell not in seen:
+        if cell and cell.strip("-") and cell not in ("-", "(none)") and cell not in seen:
             seen.add(cell)
             paths.append(cell)
     for m in M.PATHISH.finditer(text):

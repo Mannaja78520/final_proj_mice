@@ -45,23 +45,32 @@ def norm(p):
 
 def flip(tid, rollout=False):
     c = sqlite3.connect(DB, timeout=30)
-    row = c.execute("select rollout_path,title from threads where id=?", (tid,)).fetchone()
-    c.execute("update threads set source='vscode', originator='codex_work_desktop' where id=? and source='exec'", (tid,))
-    c.commit()
-    idx = HOME + "/session_index.jsonl"
-    if tid not in open(idx, encoding="utf-8").read():
-        with open(idx, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"id": tid, "thread_name": (row[1] or "")[:60],
-                                "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
-    if rollout and row:
-        p = row[0].replace(PFX, "")
-        lines = open(p, encoding="utf-8").read().split("\n")
-        d = json.loads(lines[0])
-        d["payload"]["source"] = "vscode"; d["payload"]["originator"] = "codex_work_desktop"
-        shutil.copy(p, p + ".bak")
-        lines[0] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
-        open(p, "w", encoding="utf-8", newline="").write("\n".join(lines))
-    c.close()
+    try:
+        row = c.execute("select rollout_path,title from threads where id=?", (tid,)).fetchone()
+        c.execute("update threads set source='vscode', originator='codex_work_desktop' where id=? and source='exec'", (tid,))
+        c.commit()
+        idx = HOME + "/session_index.jsonl"
+        existing = ""
+        if os.path.exists(idx):
+            with open(idx, encoding="utf-8") as f:
+                existing = f.read()
+        if tid not in existing:
+            title = (row[1] or "") if row else ""
+            with open(idx, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"id": tid, "thread_name": title[:60],
+                                    "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+        if rollout and row:
+            p = row[0].replace(PFX, "")
+            with open(p, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            d = json.loads(lines[0])
+            d["payload"]["source"] = "vscode"; d["payload"]["originator"] = "codex_work_desktop"
+            shutil.copy(p, p + ".bak")
+            lines[0] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write("\n".join(lines))
+    finally:
+        c.close()
 
 
 def main():
@@ -77,30 +86,30 @@ def main():
     s = sqlite3.connect(DB); d = sqlite3.connect(f"{bk}/state_5.{int(time.time())}.sqlite"); s.backup(d); d.close(); s.close()
     t0 = time.time()
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
-    out = open(a.log, "ab"); err = open(a.log + ".err", "ab")
-    p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
-                          "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    mine, flipped = norm(a.cwd), set()
+    with open(a.log, "ab") as out, open(a.log + ".err", "ab") as err:
+        p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
+                              "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        mine, flipped = norm(a.cwd), set()
 
-    def scan():
-        try:
-            c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=10)
-            rows = c.execute("select id,cwd from threads where source='exec' and thread_source='user' and created_at>=?", (int(t0) - 2,)).fetchall()
-            c.close()
-            for tid, cwd in rows:
-                if norm(cwd) == mine and tid not in flipped:
-                    flip(tid); flipped.add(tid); print("visible:", tid, flush=True)
-        except (sqlite3.Error, OSError) as e:
-            print("scan retry:", e, flush=True)
+        def scan():
+            try:
+                c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=10)
+                rows = c.execute("select id,cwd from threads where source='exec' and thread_source='user' and created_at>=?", (int(t0) - 2,)).fetchall()
+                c.close()
+                for tid, cwd in rows:
+                    if norm(cwd) == mine and tid not in flipped:
+                        flip(tid); flipped.add(tid); print("visible:", tid, flush=True)
+            except (sqlite3.Error, OSError) as e:
+                print("scan retry:", e, flush=True)
 
-    while p.poll() is None:
+        while p.poll() is None:
+            scan()
+            time.sleep(3)
         scan()
-        time.sleep(3)
-    scan()
-    p.wait()
-    for tid in flipped:
-        flip(tid, rollout=True)
-    return p.returncode
+        p.wait()
+        for tid in flipped:
+            flip(tid, rollout=True)
+        return p.returncode
 
 
 if __name__ == "__main__":
