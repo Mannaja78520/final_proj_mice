@@ -10,6 +10,8 @@ sources named in config/ai_agents.json (`usage` per agent):
 Never reads, prints, or stores tokens, cookies, or credential files. Never calls
 any private web API.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import datetime as dt
 import glob as globmod
 import json
@@ -209,7 +211,7 @@ class QuotaReader:
         hit = self._cache.get(agent_id)
         if hit and dt.timedelta(0) <= now - hit.observed_at < dt.timedelta(seconds=spec.get("cache_seconds", 45)):
             return hit
-        argv = list(spec.get("argv") or ["claude", "-p", "/usage"])
+        argv = list(spec.get("argv") or ["claude", "-p", "/usage", "--settings", '{"disableAllHooks": true}'])
         argv[0] = _resolve_exe(argv[0]) or argv[0]
         rc, out, err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
         buckets = [QuotaBucket("5h" if kind == "session" else "week", 100.0 - float(used),

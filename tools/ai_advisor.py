@@ -9,6 +9,8 @@ The advisor reads and answers; it never edits files (codex `-s read-only`, agy `
 `advisor_tier` from config/ai_model_tiers.json, so the model name lives in one place. Answer is printed to stdout.
 Ask one narrow question with the facts it needs; the answer is capped by the line budget in the prompt.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import argparse
 import importlib.util
 import subprocess

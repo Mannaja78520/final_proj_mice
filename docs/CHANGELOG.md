@@ -13,6 +13,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* worst frame gap 253-273 ms chained, 90-116 ms as one file; docs/experiments/experiment-records.md (2026-12-17).
   - *By:* 2026-12-18 00:32 claude - Dance export also writes each dance as one file
 
+**Fixed**
+
+- No more Python or agy windows popping up while checks and AI helpers run — `tooling`
+  - *Problem:* check_polite used PowerShell Start-Process without -WindowStyle Hidden, and agy's background updater re-ran agy with no console.
+  - *Method:* hide that Start-Process, set AGY_CLI_DISABLE_AUTO_UPDATE where MICE starts agy, and make check_no_window catch both.
+  - *Numbers:* 3 runs of check_polite after the fix opened 0 windows; 5 runs of agy usage started 0 updater processes.
+  - *By:* 2026-12-18 00:30 claude - No more Python or agy windows popping up while checks and AI helpers run
+
 ## 2026-12-17
 
 **New**

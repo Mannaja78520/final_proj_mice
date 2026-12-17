@@ -156,7 +156,9 @@
      "claude",
      "-p",
      "/usage",
-     "--no-session-persistence"
+     "--no-session-persistence",
+     "--settings",
+     "{\"disableAllHooks\": true}"
     ],
     "cache_seconds": 45,
     "timeout_seconds": 40
