@@ -1009,8 +1009,14 @@ void WebPortal::setupRoutes() {
                 if (len) req->_tempFile.write(data, len);
                 if (final) {
                     req->_tempFile.close();
-                    SD.remove(dest.c_str());
-                    if (SD.rename(tmp.c_str(), dest.c_str()))
+                    // Compare what is on the card with what arrived: a failed
+                    // write used to leave a short file in place of dest with a
+                    // 200. write()'s own return value is not trusted here.
+                    File done = SD.open(tmp.c_str());
+                    const bool whole = done && done.size() == index + len;
+                    if (done) done.close();
+                    if (whole) SD.remove(dest.c_str());
+                    if (whole && SD.rename(tmp.c_str(), dest.c_str()))
                         req->_tempObject = malloc(1);   // mark success
                     else
                         SD.remove(tmp.c_str());
