@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Web pages are always made and checked with the web skills — `tools`
+  - *Problem:* the rule to use web skills was only text; in past logs agent-browser, break-ui and fix-layout-shift were called 0 times.
+  - *Method:* the UI rule pack names the skills per step, and check_web_skills fails a screen change whose change-log entry has no Web skills line.
+  - *By:* 2026-12-18 01:37 claude - Web pages are always made and checked with the web skills
 - Dance export also writes each dance as one file — `tooling`
   - *Problem:* exported dances were chained files, and the robot stopped about 0.25 s at every file change.
   - *Method:* to_sequence also writes <prefix><cap>all_00.yaml with the whole dance in one file.
