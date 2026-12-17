@@ -3888,3 +3888,11 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 - Dance smoothness, commanded poses (`merged/*000all_00.yaml`): en 982 poses 191.6 s, mc 1261 / 224.1 s, lp 1186 / 205.5 s. Pose time min 120 ms, median 160 ms; 0 poses with no movement; peak joint speed 400-412 deg/s; speed jump between neighbouring poses p95 345-378 deg/s, max 593-631 deg/s (the `pass` curves smooth these in firmware).
 - Camera (15 fps, motion between frames, still runs of 1 s or longer): the still runs line up with the slow stretches in the poses (mc 134 s = the 10.3 s slow stretch at 128 s with about 6 s video lead; also song start and end). Real run results from earlier today: worst frame 74-80 ms, 0 windows over 150 ms, no reboot.
 - Verdict: no unplanned stops. Motion is continuous apart from pauses written into the dance. Jerk from the single-point mount is the user's own fix. Paper comparison: not applicable.
+
+## 2026-12-18 web pages: layout shift on load, before and after
+
+- Setup: isolated staging hub on a free port, logged out, headless Chrome (agent-browser 0.45.0), PerformanceObserver `layout-shift` summed over about 5 s per page, no network throttling, one run per page unless noted. Before = main at 3048032d.
+- 390x844, before / after: hub 0.599 x3 / 0.498, 0.314, 0.549 (three runs each); help 0.334 / 0.109; studio 0.517 / 0.415; tv 0.551 / 0.507; camera 0.032 / 0.018; voice 0.103 / 0.052; game 0.083 / 0.038; gacha 0.447 / 0.448; ai-status 0.021 / 0.008; lab-test 0.797 / 0.296; faces 0.097 / 0.000; photobooth 0.206 / 0.156.
+- 1280x800, before / after: hub 0.284 / 0.167; help 0.001 / 0.000; studio 0.352 / 0.315; tv 0.056 / 0.056; camera 0.017 / 0.004; voice 0.033 / 0.032; game 0.018 / 0.017; gacha 0.366 / 0.394; ai-status 0.004 / 0.003; lab-test 0.138 / 0.001; faces 0.016 / 0.015; photobooth 0.013 / 0.012.
+- Verdict: clear gain on lab-test, help, faces and hub desktop; hub phone varies between runs. Still jumping (separate causes, not fixed here): studio, gacha, tv phone.
+- Paper comparison: not applicable. Raw files: none kept beyond these numbers.

@@ -24,6 +24,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Pages jump less while they load — `web`
+  - *Problem:* pages jumped while loading (language picker, hub login card, lab-test list, help topic list arrive late).
+  - *Method:* keep the space from the first paint; hub login card shows at once unless this browser was signed in; voice language buttons animate colours only.
+  - *Numbers:* layout shift, one run per page: lab-test phone 0.797 to 0.296, help phone 0.334 to 0.109, hub desktop 0.284 to 0.167. See docs/experiments/experiment-records.md. Web skills: agent-browser, break-ui, fix-layout-shift, review-animations
+  - *By:* 2026-12-18 01:53 claude - Pages jump less while they load
 - No more Python or agy windows popping up while checks and AI helpers run — `tooling`
   - *Problem:* check_polite used PowerShell Start-Process without -WindowStyle Hidden, and agy's background updater re-ran agy with no console.
   - *Method:* hide that Start-Process, set AGY_CLI_DISABLE_AUTO_UPDATE where MICE starts agy, and make check_no_window catch both.

@@ -457,6 +457,13 @@
         end.className = "topbar-end";
         el.appendChild(end);
         if (visitor) return;
+        // The language pill arrives later (MICE-lang.js asks the server for the languages).
+        // Its place is kept from the first paint, or the whole page jumps down when it lands.
+        const hold = document.createElement("span");
+        hold.className = "lang-pick lang-hold";
+        hold.setAttribute("aria-hidden", "true");
+        end.appendChild(hold);
+        setTimeout(() => hold.remove(), 6000);
         const lab = document.createElement("label");
         lab.className = "topbar-adv mini";
         lab.innerHTML = '<input type="checkbox" id="advOn"> Show technical details';
