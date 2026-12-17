@@ -610,11 +610,11 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   }
 
   readMachines() {
-    return [...this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]")].map(r => {
+    return [...this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]")].map((r, i) => {
       const old = this.S.machines[+r.dataset.i] || {};
       const g = k => (r.querySelector('[data-k="' + k + '"]').value || "").trim();
       const board = g("module");
-      const m = {id: old.id || board || ("machine" + Date.now() % 10000), module: board, label: g("label"),
+      const m = {id: old.id || board || ("machine" + (Date.now() % 10000) + "_" + i), module: board, label: g("label"),
                  item: g("item"), place: g("place"), near: g("near").split(/[\s,]+/).filter(Boolean)};
       if (old.dev) m.dev = old.dev;
       if (g("mode") && g("mode") !== "normal") m.mode = g("mode");
@@ -631,6 +631,12 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   removeMachine(i) {
     this.S.machines = this.editedMachines();
     this.S.machines.splice(i, 1);
+    const next = {};
+    Object.keys(this.openTuning).forEach(k => {
+      const idx = +k;
+      if (this.openTuning[k] && idx !== i) next[idx > i ? idx - 1 : idx] = true;
+    });
+    this.openTuning = next;
     this.drawMachines();
   }
 
@@ -911,12 +917,19 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
 
   bxDraw() {
     const boxes = (this.S.machines || []).filter(m => m.mode === "random");
-    this.$("bxMachine").innerHTML = boxes.map(m => '<option value="' + this.esc(m.id) + '">' + this.esc(m.label || m.id) + '</option>').join("")
+    const sel = this.$("bxMachine");
+    const prev = sel.value;
+    sel.innerHTML = boxes.map(m => '<option value="' + this.esc(m.id) + '">' + this.esc(m.label || m.id) + '</option>').join("")
       || '<option value="">no machine is in random mode yet</option>';
+    if (prev && boxes.some(m => m.id === prev)) sel.value = prev;
+    if (!sel.onchange) sel.onchange = () => {
+      this.$("bxT").tBodies[0].innerHTML = "";
+      this.bxDraw();
+    };
     if (!document.getElementById("bxKinds")) document.body.insertAdjacentHTML("beforeend", '<datalist id="bxKinds"></datalist>');
     document.getElementById("bxKinds").innerHTML = Object.keys(this.S.items || {}).map(k => '<option value="' + this.esc(k) + '">').join("");
     const t = this.$("bxT").tBodies[0];
-    if (!t.rows.length) Object.entries((this.S.boxes || {})[this.$("bxMachine").value] || {}).forEach(([item, count]) => this.bxRow({item, count}));
+    if (!t.rows.length) Object.entries((this.S.boxes || {})[sel.value] || {}).forEach(([item, count]) => this.bxRow({item, count}));
   }
 
   bxItems() {
