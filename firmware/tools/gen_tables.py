@@ -726,9 +726,12 @@ def split_page(src, types):
 
 
 def _trim_rawliteral(page):
-    """Strip leading whitespace and blank lines inside R"rawliteral(...)rawliteral" to save flash."""
+    """Strip leading whitespace, blank lines and whole-line // comments inside
+    R"rawliteral(...)rawliteral" to save flash. The comments alone were 16 KB of
+    the nong image. Only a line that STARTS with // goes, so URLs stay."""
     def _sub(m):
-        trimmed = "\n".join(line.lstrip() for line in m.group(1).splitlines() if line.strip())
+        trimmed = "\n".join(line.lstrip() for line in m.group(1).splitlines()
+                            if line.strip() and not line.lstrip().startswith("//"))
         return 'R"rawliteral(' + trimmed + ')rawliteral"'
     return re.sub(r'R"rawliteral\((.*)\)rawliteral"', _sub, page, count=1, flags=re.S)
 

@@ -931,8 +931,34 @@ void WebPortal::setupRoutes() {
         auto file = std::make_shared<File>();
         sd_->lock();
         *file = SD.open(path, FILE_READ);
+        const size_t size = *file ? file->size() : 0;
         sd_->unlock();
         if (!*file) { req->send(500, "text/plain", "ERR open failed"); return; }
+
+        // "Range: bytes=N-" or "bytes=N-M" lets a browser or a script continue
+        // a download that stopped. Any other form gets the whole file.
+        size_t from = 0, len = size;
+        bool partial = false;
+        if (req->hasHeader("Range")) {
+            const String r = req->header("Range");
+            const int dash = r.indexOf('-');
+            if (r.startsWith("bytes=") && dash > 6 && r.indexOf(',') < 0) {
+                from = strtoul(r.c_str() + 6, nullptr, 10);
+                size_t last = size ? size - 1 : 0;
+                if ((size_t)dash + 1 < r.length())
+                    last = std::min<size_t>(last, strtoul(r.c_str() + dash + 1, nullptr, 10));
+                if (from >= size || last < from) {
+                    sd_->lock(); file->close(); sd_->unlock();
+                    AsyncWebServerResponse* no = req->beginResponse(416, "text/plain", "ERR bad range");
+                    no->addHeader("Content-Range", "bytes */" + String((unsigned)size));
+                    req->send(no);
+                    return;
+                }
+                len = last - from + 1;
+                partial = true;
+                sd_->lock(); file->seek(from); sd_->unlock();
+            }
+        }
 
         // if the client aborts mid-download, ~File() would otherwise touch the
         // SPI bus without the SD mutex (racing audio decode on the main loop)
@@ -942,19 +968,120 @@ void WebPortal::setupRoutes() {
             sd_->unlock();
         });
 
-        AsyncWebServerResponse* res = req->beginChunkedResponse(
-            "application/octet-stream",
-            [this, file](uint8_t* buf, size_t maxLen, size_t) -> size_t {
-                sd_->lock();
-                size_t n = file->read(buf, maxLen);
-                if (n == 0) file->close();
-                sd_->unlock();
-                return n;
-            });
+        AsyncWebServerResponse* res;
+        if (size == 0) {
+            res = req->beginResponse(200, "application/octet-stream", "");
+        } else {
+            res = req->beginResponse(
+                "application/octet-stream", len,
+                [this, file, len](uint8_t* buf, size_t maxLen, size_t index) -> size_t {
+                    sd_->lock();
+                    size_t n = file->read(buf, std::min(maxLen, len - index));
+                    if (index + n >= len) file->close();
+                    sd_->unlock();
+                    return n;
+                });
+        }
+        if (partial) {
+            res->setCode(206);
+            res->addHeader("Content-Range", "bytes " + String((unsigned)from) + "-" +
+                           String((unsigned)(from + len - 1)) + "/" + String((unsigned)size));
+        }
+        res->addHeader("Accept-Ranges", "bytes");
         String fname = path.substring(path.lastIndexOf('/') + 1);
         res->addHeader("Content-Disposition", "attachment; filename=\"" + fname + "\"");
         req->send(res);
     });
+
+    // Upload that can continue. GET says how many bytes are already on the card;
+    // POST sends the next piece as a raw body starting at exactly that byte. The
+    // bytes wait in "<path>.resume" and replace <path> only when all have arrived,
+    // so a dropped connection or a failed SD write costs one piece, not the file.
+    server_.on("/api/resume", HTTP_GET, [this](AsyncWebServerRequest* req) {
+        if (!allowed(req)) { req->send(401, "text/plain", "ERR log in first"); return; }
+        String path = req->hasParam("path") ? req->getParam("path")->value() : "";
+        if (!path.startsWith("/") || !Util::safePath(path)) { req->send(400, "text/plain", "ERR bad path"); return; }
+        const String tmp = path + ".resume";
+        size_t have = 0;
+        sd_->lock();
+        if (SD.exists(tmp)) { File f = SD.open(tmp); if (f) { have = f.size(); f.close(); } }
+        sd_->unlock();
+        req->send(200, "text/plain", "OK " + String((unsigned)have));
+    });
+
+    server_.on("/api/resume", HTTP_POST,
+        [this](AsyncWebServerRequest* req) {
+            if (!allowed(req)) { req->send(401, "text/plain", "ERR log in first"); return; }
+            String path = req->hasParam("path") ? req->getParam("path")->value() : "";
+            if (!path.startsWith("/") || !Util::safePath(path) ||
+                !req->hasParam("offset") || !req->hasParam("total")) {
+                req->send(400, "text/plain", "ERR usage: path, offset, total");
+                return;
+            }
+            const size_t offset = strtoul(req->getParam("offset")->value().c_str(), nullptr, 10);
+            const size_t total = strtoul(req->getParam("total")->value().c_str(), nullptr, 10);
+            const String tmp = path + ".resume";
+            size_t have = 0;
+            bool done = false;
+            sd_->lock();
+            if (req->_tempFile) req->_tempFile.close();
+            if (SD.exists(tmp)) { File f = SD.open(tmp); if (f) { have = f.size(); f.close(); } }
+            // _tempObject is set by the body handler only when this piece was accepted
+            const bool good = req->_tempObject && have == offset + req->contentLength();
+            if (good && have == total) {
+                sd_->changed();
+                SD.remove(path);
+                done = SD.rename(tmp, path);
+            }
+            sd_->unlock();
+            if (!good)
+                req->send(409, "text/plain", "ERR at " + String((unsigned)have));
+            else if (have == total && !done)
+                req->send(500, "text/plain", "ERR rename failed");
+            else
+                req->send(200, "text/plain", String(done ? "OK done " : "OK ") + String((unsigned)have));
+        },
+        nullptr,
+        [this](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t index, size_t bodyLen) {
+            if (!allowed(req)) return;
+            if (index == 0) {
+                if (!req->hasParam("path") || !req->hasParam("offset") || !req->hasParam("total")) return;
+                const String path = req->getParam("path")->value();
+                if (!path.startsWith("/") || !Util::safePath(path)) return;
+                const size_t offset = strtoul(req->getParam("offset")->value().c_str(), nullptr, 10);
+                const size_t total = strtoul(req->getParam("total")->value().c_str(), nullptr, 10);
+                if (offset + bodyLen > total) return;
+                const String tmp = path + ".resume";
+                sd_->lock();
+                if (offset == 0) {
+                    SD.remove(tmp);
+                    req->_tempFile = SD.open(tmp, FILE_WRITE);
+                } else if (SD.exists(tmp)) {
+                    File f = SD.open(tmp);
+                    const bool at = f && f.size() == offset;
+                    if (f) f.close();
+                    if (at) req->_tempFile = SD.open(tmp, FILE_APPEND);
+                }
+                if (req->_tempFile) {
+                    req->_tempFile.setBufferSize(4096);   // fewer, larger SD writes
+                    req->_tempObject = malloc(1);
+                }
+                sd_->unlock();
+                // what already arrived stays in .resume for the next try
+                req->onDisconnect([this, req]() {
+                    if (req->_tempFile) {
+                        sd_->lock();
+                        req->_tempFile.close();
+                        sd_->unlock();
+                    }
+                });
+            }
+            if (req->_tempFile && len) {
+                sd_->lock();
+                req->_tempFile.write(data, len);
+                sd_->unlock();
+            }
+        });
 
     server_.on("/api/upload", HTTP_POST,
         [this](AsyncWebServerRequest* req) {
@@ -1009,8 +1136,14 @@ void WebPortal::setupRoutes() {
                 if (len) req->_tempFile.write(data, len);
                 if (final) {
                     req->_tempFile.close();
-                    SD.remove(dest.c_str());
-                    if (SD.rename(tmp.c_str(), dest.c_str()))
+                    // Compare what is on the card with what arrived: a failed
+                    // write used to leave a short file in place of dest with a
+                    // 200. write()'s own return value is not trusted here.
+                    File done = SD.open(tmp.c_str());
+                    const bool whole = done && done.size() == index + len;
+                    if (done) done.close();
+                    if (whole) { sd_->changed(); SD.remove(dest.c_str()); }
+                    if (whole && SD.rename(tmp.c_str(), dest.c_str()))
                         req->_tempObject = malloc(1);   // mark success
                     else
                         SD.remove(tmp.c_str());

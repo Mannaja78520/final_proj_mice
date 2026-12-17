@@ -11,9 +11,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* answers, prize lists and face titles could only be typed in one box at a time.
   - *Method:* Export CSV / Export Excel / Import file / Undo last import under 11 tables; import shows the changes and bad rows first and keeps a backup.
   - *By:* 2026-12-17 10:14 claude - Edit answers and prize tables in Excel: export, import with preview, undo
+- Robot file transfers can continue after a dropped connection — `firmware`
+  - *By:* 2026-12-17 14:42 claude - firmware resume endpoints
 
 **Improved**
 
+- Full-song dance test results on the real robot — `robot`
+  - *Problem:* dances stopped about 0.2 s at every change to the next chained file.
+  - *Method:* each full-speed dance joined into one file; no firmware change.
+  - *Numbers:* worst frame gap 253-273 ms before, 90-116 ms after; see docs/experiments/experiment-records.md (2026-12-17).
+  - *By:* 2026-12-17 18:32 claude - Full-song dance test results on the real robot
 - Lab Test links to the prize machine tests — `lab-test`
   - *Problem:* technicians had no way from Lab Test to the dispenser test pages.
   - *Method:* two links to the existing Prize machines tabs (#gametest, #trial), no new functions.
@@ -35,6 +42,33 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wrote the catalogue stall torque of each servo with its voltage and source. The URDF file and simulator limits are unchanged.
   - *Numbers:* waist 3.21-3.45 N·m, shoulder 0.29-0.34 N·m, elbow 0.18-0.22 N·m.
   - *By:* 2026-12-17 14:20 claude - Nong servo torque figures corrected in the URDF notes
+- Test fix: health timing check no longer depends on the graphics card — `qc`
+  - *Problem:* a test timed the real graphics card and failed on a laptop whose card was asleep.
+  - *Method:* the test runs without the graphics tool.
+  - *By:* 2026-12-17 16:35 claude - Test fix: health timing check no longer depends on the graphics card
+- Two more background starts no longer open a python or agy window — `tooling`
+  - *Problem:* the model list (agy) and the web build in promote.py (python) started without the hidden-window flag.
+  - *Method:* both start with CREATE_NO_WINDOW and keep printing to the caller.
+  - *By:* 2026-12-17 14:49 claude - Two more background starts no longer open a python or agy window
+- A file upload that did not fully reach the SD card now says so instead of looking finished — `firmware`
+  - *Problem:* About 1 in 8 uploads to the robot lost the end of the file, and the robot still said OK.
+  - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
+  - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
+  - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Robot no longer freezes mid-dance while reading its moves — `nong`
+  - *Problem:* music and arms froze for 0.1 to 2 seconds during a dance.
+  - *Method:* the robot keeps the moves file open instead of looking it up on the memory card every few lines.
+  - *Numbers:* longest freeze while music plays 265 ms before, 40-55 ms after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:41 claude - Robot no longer freezes mid-dance while reading its moves
+- Big files now save to the robot's memory card reliably — `nong`
+  - *Problem:* uploading a song or other big file to the robot often failed partway.
+  - *Method:* the card driver checked for the wrong error codes and never tried a rejected write again; it does now.
+  - *Numbers:* 16 uploads of 64 KB to 3 MB: 9 failed before, 0 failed after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:56 claude - Big files now save to the robot's memory card reliably
+- Nong: a new pose mid-move no longer stops the arm first — `nong`
+  - *Problem:* a POSE, JOINT or JOG that arrived while the arm was moving restarted the move from speed 0, so the arm stopped dead and set off again.
+  - *Method:* the firmware keeps each joint's current speed when the new pose is the same way, cut so the joint never passes the new pose or its speed cap; a joint that turns back starts from rest as before. Needs a firmware flash.
+  - *By:* 2026-12-17 15:25 claude - Nong: a new pose mid-move no longer stops the arm first
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.

@@ -1,4 +1,5 @@
 #include "core/Perf.h"
+extern uint32_t mice_sd_write_retries;   // lib/SD: card writes that needed another try
 #include <esp_system.h>
 #include <esp_heap_caps.h>
 
@@ -123,6 +124,7 @@ String perf::report() {
         " frame_max_ms=" + String(fMax) +
         " lock_max_us=" + String(hMax) + " lock_by=" + by +
         " slow_part=" + slow + ":" + String(ptMax) +
+        " sd_retries=" + String(mice_sd_write_retries) +
         " heap=" + String(ESP.getFreeHeap()) +
         " heap_min=" + String(ESP.getMinFreeHeap()) +
         " heap_big=" + String(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)) +
