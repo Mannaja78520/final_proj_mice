@@ -2442,7 +2442,7 @@ static langName(code){
   // A new row goes on TOP, where it can be seen, with its first box ready.
   addAnswerRow(questions){
   this.$("ansFind").value = "";
-  this.sheet.unshift({item: {questions: Array.isArray(questions) ? questions : [], answer: ""}, dirty: true});
+  this.sheet.unshift({item: {questions: Array.isArray(questions) ? questions : [], answer: ""}, dirty: true, fresh: true});
   this.drawSheet();
   const first = this.firstAsk(this.sheet[0]);
   if (first) { first.focus(); if (first.scrollIntoView) first.scrollIntoView({block: "center"}); }
@@ -2675,12 +2675,21 @@ static SAMPLES = {
   const sel = this.$("oneVoice");
   if (!sel) return;
   const want = ((this.cfg.tts || {}).oneVoice || "");
-  if (!this.allVoices) {
+  if (!this.voicesLoaded) {
     try {
       const r = await fetch("/api/voice/voices").then(res => res.json());
-      this.allVoices = (r && r.ok && r.voices) ? r.voices : [];
-      this.voicesByLang = (r && r.ok && r.byLang) || {};
-    } catch(e) { this.allVoices = []; }
+      if (r && r.ok) {
+        this.allVoices = r.voices || [];
+        this.voicesByLang = r.byLang || {};
+        this.voicesLoaded = true;
+      } else {
+        this.allVoices = this.allVoices || [];
+        this.voicesByLang = this.voicesByLang || {};
+      }
+    } catch(e) {
+      this.allVoices = this.allVoices || [];
+      this.voicesByLang = this.voicesByLang || {};
+    }
   }
   sel.textContent = "";
   const add = (value, text) => {

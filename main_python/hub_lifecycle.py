@@ -54,7 +54,10 @@ class Lifecycle:
         bat = self.update_bat()
         if not self.windows or not bat.is_file():
             return False
-        # its own console window, so the person sees the update run and the hub going down under it does not close it
-        self.spawn(["cmd", "/c", "start", "MICE update", str(bat)], cwd=str(bat.parent),
-                   creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+        # No window (user 2026-12-17): what the update prints goes to "MICE update.log" beside the .bat.
+        # stdin is empty, so the `pause` lines in the .bat return at once instead of waiting for a key nobody can press.
+        with open(bat.parent / "MICE update.log", "wb") as log:
+            self.spawn(["cmd", "/c", str(bat)], cwd=str(bat.parent), stdin=subprocess.DEVNULL,
+                       stdout=log, stderr=subprocess.STDOUT,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return True

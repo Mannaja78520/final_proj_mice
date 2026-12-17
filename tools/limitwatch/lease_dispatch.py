@@ -274,9 +274,13 @@ class LeaseDispatcher:
             updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
             path.write_bytes(updated.encode("utf-8"))
             self._git_rc("add", str(path), cwd=cwd)
-            self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), cwd=cwd)
+            if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), cwd=cwd) != 0:
+                self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
+                path.write_bytes(old.encode("utf-8"))
+                return False, "commit failed"
             if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
+                self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
                 return False, "push refused"
             return True, "claimed"

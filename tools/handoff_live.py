@@ -133,6 +133,8 @@ def ci_state(commit, required=()):
 
 def github(root, repos):
     """({slug: data or None}, error text). None = not found or no access."""
+    if not repos:
+        return {}, ""
     parts = []
     for i, s in enumerate(repos):
         owner, name = s.split("/")
@@ -756,7 +758,7 @@ def digest(data):
                 task = tasks[name][0]
                 owners.append("%s (%s)" % (name, task.owner if task.live(now) else "no live lease"))
             prs.append("%s | %s | %s | %s | updated %s ago | %s | %s%s" % (
-                ref, p["headRefName"], p["headRefOid"][:8], _ci_text(state, names), _age(p.get("updatedAt"), now),
+                ref, p["headRefName"], (p.get("headRefOid") or "?")[:8], _ci_text(state, names), _age(p.get("updatedAt"), now),
                 ",".join(labels) or "no label", p["title"][:60], " | task " + "; ".join(owners) if owners else ""))
             if "auto-merge" in labels and state == "RED":
                 problems.append("RULE %s: label auto-merge on red CI (%s)" % (ref, ", ".join(names[:3])))

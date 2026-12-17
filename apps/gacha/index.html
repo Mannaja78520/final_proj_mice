@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="/mice.css">
 <script src="/mice.js"></script>
 <script src="/MICE-ui.js"></script>
+<script src="/MICE-tables.js" defer></script>
 <style>
   .gt{width:100%;border-collapse:collapse}
   .gt td,.gt th{padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--line)}
@@ -131,6 +132,7 @@
     <span class="mini">use the buttons in each row to put balls in</span>
   </div>
   <div class="statline" id="mStat"></div>
+  <div data-mice-table="prize-machines"></div>
 </div>
 
 <div class="card" data-tab="machines" id="stock">
@@ -158,6 +160,7 @@
   <div class="wrapx"><table class="gt" id="iTable"><thead><tr><th>Short name</th><th>Shown as</th><th>When it runs out, give instead</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row"><button onclick="addItem()">+ Kind</button><button class="primary" onclick="saveItems()">Save kinds</button></div>
   <div class="statline" id="iStat"></div>
+  <div data-mice-table="prize-kinds"></div>
 </div>
 
 <div class="card" data-tab="rules" data-needs-login="gacha">
@@ -168,14 +171,15 @@
   <h3>Per kind</h3>
   <div class="wrapx"><table class="gt" id="rItems"><thead><tr><th>Event</th><th>Kind</th><th>How many</th><th>Per person</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
   <button onclick="addRow('rItems', {})">+ Row</button>
+  <div data-mice-table="prize-rules-kinds"></div>
   <h3>People</h3>
   <div class="wrapx"><table class="gt" id="rPeople"><thead><tr><th>Event</th><th>Person</th><th>Kind (* = any)</th><th>Times</th><th>Special</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
   <button onclick="addRow('rPeople', {})">+ Row</button>
+  <div data-mice-table="prize-rules-people"></div>
   <div class="row" style="margin-top:var(--sp-3)">
     <button class="primary" onclick="saveRules()">Save rules</button>
     <button onclick="pull()">Take them from the sheet</button>
     <button onclick="push()">Send them to the sheet</button>
-    <a id="dlItems" download="gacha_items.csv">kinds as a file</a> · <a id="dlPeople" download="gacha_people.csv">people as a file</a>
   </div>
   <p class="mini">The sheet itself is set up in the <a href="#sheet" onclick="showTab('sheet')">Google Sheet</a> tab.</p>
   <div class="statline" id="rStat"></div>
@@ -259,6 +263,7 @@
   <div class="row"><button onclick="vpRow({})">+ Row</button><button class="primary" onclick="vpSave()">Save</button></div>
   <datalist id="vpTopics"></datalist>
   <div class="statline" id="vpStat"></div>
+  <div data-mice-table="prize-voice"></div>
 </div>
 
 <div class="card" data-tab="games" data-needs-login="gacha" id="games">
@@ -273,6 +278,7 @@
     <a href="/app/all-jao/">Play the games</a></div>
   <datalist id="gmNames"></datalist>
   <div class="statline" id="gmStat"></div>
+  <div data-mice-table="prize-games"></div>
 </div>
 
 <div class="card" data-tab="apps" data-needs-login="gacha">
@@ -311,6 +317,7 @@ Examples: docs/gacha/README.md</pre>
   <div id="msgs"></div>
   <button class="primary" onclick="saveMsgs()">Save words</button>
   <div class="statline" id="sStat"></div>
+  <div data-mice-table="prize-words"></div>
 </div>
 
 <div class="card" data-tab="log" data-needs-login="gacha">
@@ -610,11 +617,11 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   }
 
   readMachines() {
-    return [...this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]")].map(r => {
+    return [...this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]")].map((r, i) => {
       const old = this.S.machines[+r.dataset.i] || {};
       const g = k => (r.querySelector('[data-k="' + k + '"]').value || "").trim();
       const board = g("module");
-      const m = {id: old.id || board || ("machine" + Date.now() % 10000), module: board, label: g("label"),
+      const m = {id: old.id || board || ("machine" + (Date.now() % 10000) + "_" + i), module: board, label: g("label"),
                  item: g("item"), place: g("place"), near: g("near").split(/[\s,]+/).filter(Boolean)};
       if (old.dev) m.dev = old.dev;
       if (g("mode") && g("mode") !== "normal") m.mode = g("mode");
@@ -631,6 +638,12 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   removeMachine(i) {
     this.S.machines = this.editedMachines();
     this.S.machines.splice(i, 1);
+    const next = {};
+    Object.keys(this.openTuning).forEach(k => {
+      const idx = +k;
+      if (this.openTuning[k] && idx !== i) next[idx > i ? idx - 1 : idx] = true;
+    });
+    this.openTuning = next;
     this.drawMachines();
   }
 
@@ -714,8 +727,6 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
     this.$("rItems").tBodies[0].innerHTML = ""; this.$("rPeople").tBodies[0].innerHTML = "";
     (a.data.rules.items || []).forEach(r => this.addRow("rItems", r));
     (a.data.rules.people || []).forEach(r => this.addRow("rPeople", r));
-    this.$("dlItems").href = "data:text/csv;charset=utf-8," + encodeURIComponent(a.data.csv.items);
-    this.$("dlPeople").href = "data:text/csv;charset=utf-8," + encodeURIComponent(a.data.csv.people);
     HOOKS.forEach(([k]) => { const e = this.$("hk_" + k); if (e && document.activeElement !== e) e.value = ((a.data.webhooks || {})[k] || []).join("\n"); });
   }
 
@@ -911,12 +922,19 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
 
   bxDraw() {
     const boxes = (this.S.machines || []).filter(m => m.mode === "random");
-    this.$("bxMachine").innerHTML = boxes.map(m => '<option value="' + this.esc(m.id) + '">' + this.esc(m.label || m.id) + '</option>').join("")
+    const sel = this.$("bxMachine");
+    const prev = sel.value;
+    sel.innerHTML = boxes.map(m => '<option value="' + this.esc(m.id) + '">' + this.esc(m.label || m.id) + '</option>').join("")
       || '<option value="">no machine is in random mode yet</option>';
+    if (prev && boxes.some(m => m.id === prev)) sel.value = prev;
+    if (!sel.onchange) sel.onchange = () => {
+      this.$("bxT").tBodies[0].innerHTML = "";
+      this.bxDraw();
+    };
     if (!document.getElementById("bxKinds")) document.body.insertAdjacentHTML("beforeend", '<datalist id="bxKinds"></datalist>');
     document.getElementById("bxKinds").innerHTML = Object.keys(this.S.items || {}).map(k => '<option value="' + this.esc(k) + '">').join("");
     const t = this.$("bxT").tBodies[0];
-    if (!t.rows.length) Object.entries((this.S.boxes || {})[this.$("bxMachine").value] || {}).forEach(([item, count]) => this.bxRow({item, count}));
+    if (!t.rows.length) Object.entries((this.S.boxes || {})[sel.value] || {}).forEach(([item, count]) => this.bxRow({item, count}));
   }
 
   bxItems() {

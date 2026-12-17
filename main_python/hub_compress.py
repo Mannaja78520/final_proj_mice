@@ -17,6 +17,7 @@ Two things, both done once in Handler.send_bytes:
 """
 import gzip
 import hashlib
+import threading
 from collections import OrderedDict
 
 # Text a browser reads. Images and STL are already dense or not text.
@@ -32,6 +33,7 @@ class Squeezer:
     def __init__(self, keep=KEEP):
         self._keep = keep
         self._copies = OrderedDict()      # digest -> gzip bytes
+        self._lock = threading.Lock()
 
     @staticmethod
     def wants_gzip(accept_encoding):
@@ -50,15 +52,16 @@ class Squeezer:
         return hashlib.blake2b(data, digest_size=12).hexdigest()
 
     def squeeze(self, data, digest):
-        got = self._copies.get(digest)
-        if got is None:
-            got = gzip.compress(data, 6, mtime=0)
-            self._copies[digest] = got
-            while len(self._copies) > self._keep:
-                self._copies.popitem(last=False)
-        else:
-            self._copies.move_to_end(digest)
-        return got
+        with self._lock:
+            got = self._copies.get(digest)
+            if got is None:
+                got = gzip.compress(data, 6, mtime=0)
+                self._copies[digest] = got
+                while len(self._copies) > self._keep:
+                    self._copies.popitem(last=False)
+            else:
+                self._copies.move_to_end(digest)
+            return got
 
 
 SQUEEZER = Squeezer()

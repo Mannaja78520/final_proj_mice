@@ -155,12 +155,13 @@ class GachaStock:
                 if not isinstance(items, dict):
                     return {"ok": False, "reason": "a random box needs the count of each item"}
                 boxes = self.boxes()
-                box = dict(boxes.get(mid) or {}) if add else {}
+                key = m["id"]
+                box = dict(boxes.get(key) or {}) if add else {}
                 for item, n in items.items():
                     n = max(0, _n(n))
                     box[str(item)] = box.get(str(item), 0) + n if add else n
                 box = {k: v for k, v in box.items() if v > 0}
-                boxes[mid] = box
+                boxes[key] = box
                 self._save_boxes(boxes)
                 total = sum(box.values())
                 cmd = "GSTOCK ADD %d" % sum(max(0, _n(n)) for n in items.values()) if add \
@@ -258,6 +259,13 @@ class GachaStock:
             return self.game_win(game, result, person=person, ref=ref, by=by, total=total)
         pretend = self.play_only_for(source, rule=rule, override=play_only)
         if not pretend and not direct:
+            ok, why = self.source_ok(source, rule["item"])
+            if not ok:
+                row = self.log_event({"kind": "refused", "item": rule["item"], "person": person,
+                                      "app": source, "by": by, "reason": why,
+                                      "message": self.message("refused_" + why.replace(" ", "_"),
+                                                              item=self.item_label(rule["item"]))})
+                return {"ok": False, "reason": why, "message": row["message"]}
             return self.game_win(game, result, person=person, ref=ref, by=by, total=total)
         key = game + ":" + str(ref) if ref else ""
         with self.lock:

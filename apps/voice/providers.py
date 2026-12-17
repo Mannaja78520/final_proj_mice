@@ -20,6 +20,7 @@ import base64
 import json
 import os
 import struct
+import tempfile
 import urllib.error
 import urllib.request
 import uuid
@@ -55,10 +56,22 @@ def read_keys():
 def write_keys(keys):
     p = keys_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".part")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(keys, ensure_ascii=False, indent=1) + "\n")
-    os.replace(tmp, p)
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", newline="\n",
+            dir=p.parent, prefix=p.stem + ".", suffix=".part", delete=False,
+        ) as f:
+            tmp = f.name
+            f.write(json.dumps(keys, ensure_ascii=False, indent=1) + "\n")
+        os.replace(tmp, p)
+    except BaseException:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        raise
 
 
 def key_for(pid, prov):

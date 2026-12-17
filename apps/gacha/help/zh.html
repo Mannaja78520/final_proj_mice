@@ -132,4 +132,14 @@
   </details>
   <p class="tech">示例：docs/gacha/items.sample.csv、people.sample.csv · Google 表单：docs/gacha/form_sample.gs · 表格脚本：apps/gacha/sheet_script.gs · API：docs/gacha/README.md</p>
   <p>历史页面把“还没有记录”和“无法加载”区分开来。刷新失败时会保留旧数据，并提示数据可能已过时。按“刷新”可重试。</p>
+  <div class="f"><h3>在 Excel 中编辑表格<span class="tag t-new">new</span></h3>
+    <p>每张列表（机器、奖品种类、规则、游戏、会发奖品的回答、机器人说的话）下面有四个按钮：<b>导出 CSV</b>、<b>导出 Excel</b>、<b>导入文件</b> 和 <b>撤销上次导入</b>。</p>
+    <ol>
+      <li>点 <b>导出 Excel</b>（或 CSV）。文件里有正确的列名和当前保存的内容。</li>
+      <li>用 Excel 或 Google 表格编辑。保留第一行（列名），可导入 .xlsx、.csv、.tsv 和 .ods。</li>
+      <li>点 <b>导入文件</b> 并选择文件。会先显示新增、修改和删除的行。有错的行会标出行号，改好之前不会导入任何内容。</li>
+      <li>点 <b>导入这些更改</b>。原表会保留，点 <b>撤销上次导入</b> 即可恢复。</li>
+    </ol>
+    <p>文件会替换整张表：在文件里删掉的行在这里也会被删掉。导入前需要登录。</p>
+  </div>
 </section>
