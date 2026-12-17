@@ -15,6 +15,7 @@ adding a new area of the project to QC is just dropping a file in. See
 """
 # agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
 __import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "1")
+import contextlib
 import os
 import sys
 import time
@@ -510,3 +511,38 @@ def run_check(mod):
     except Exception:
         crash = traceback.format_exc(limit=6)
     return t, time.time() - t0, crash
+
+
+@contextlib.contextmanager
+def firmware_image(main, module_type="nong"):
+    """A flashable image for a check, whether or not this PC has built the firmware.
+
+    A fresh worktree has no firmware/.pio, and a check about what the hub DOES with an image
+    must not fail because nobody ran `pio run` there. If the real image is complete it is used
+    as is; otherwise the hub is pointed at a temporary firmware folder holding placeholder
+    parts, and pointed back afterwards.
+    """
+    import shutil
+    import tempfile
+
+    import hub_flash
+
+    if main.flash_image(module_type).get("ready"):
+        yield
+        return
+    tmp = Path(tempfile.mkdtemp(prefix="qc_fwimage_"))
+    was_dir, was_app0 = main.FIRMWARE_DIR, hub_flash.BOOT_APP0
+    try:
+        shutil.copytree(was_dir / "config", tmp / "config")
+        d = tmp / ".pio" / "build" / hub_flash.flash_env(module_type)
+        d.mkdir(parents=True)
+        for name in ("bootloader.bin", "partitions.bin", "firmware.bin"):
+            (d / name).write_bytes(b"qc placeholder")
+        if not was_app0.is_file():
+            (tmp / "boot_app0.bin").write_bytes(b"qc placeholder")
+            hub_flash.BOOT_APP0 = tmp / "boot_app0.bin"
+        main.FIRMWARE_DIR = tmp
+        yield
+    finally:
+        main.FIRMWARE_DIR, hub_flash.BOOT_APP0 = was_dir, was_app0
+        shutil.rmtree(tmp, ignore_errors=True)

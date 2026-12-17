@@ -34,9 +34,13 @@ def run(t):
     sys.path.insert(0, str(F.HUB))
     import main  # noqa: PLC0415 - the module under test
 
-    real = main.flash_image("nong")
-    if not t.ok(real.get("ready"), "this PC has a full nong image to work from",
-                "build it: pio run -e mice_nong"):
+    with F.firmware_image(main):
+        real = main.flash_image("nong")
+        _run(t, main, real)
+
+
+def _run(t, main, real):
+    if not t.ok(real.get("ready"), "a full nong image to work from", real):
         return
 
     # A build folder holding ONLY the app image - what a PC that was given the

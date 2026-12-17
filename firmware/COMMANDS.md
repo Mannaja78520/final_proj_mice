@@ -379,6 +379,7 @@ interchangeably.
 | `FDEL <file>` | `OK deleted /moves/wave.yaml` | delete an SD file |
 | `MOVE <file>` | `OK playing /moves/demo.yaml` | run a YAML sequence from SD (`MOVE demo.yaml` looks in `/moves`) |
 | `MOVE STOP` | `OK move stopped` | ends the show, and silences the speaker with it |
+| `IN <ms> <command>` | `OK in 5000 MOVE demo.yaml` | start at a later time: the board waits `<ms>` (0-600000) on its own clock, then runs the command. Put the files on the card first, then this short line is all the network has to carry. 4 can wait at once; `IN CLEAR`, `STOP` and `MOVE STOP` cancel them. Not kept over a reboot |
 | `OTA` | `OTA running=app0 size=1294617 target=app1 room=1966080 free=671463` | where an update over WiFi would go, and whether it fits. Two app slots exist, so the running firmware is never the one being written |
 | `REBOOT` | `OK rebooting` | restarts ~1 s later |
 | `FWBEGIN <bytes> <md5hex>` | `OK FWBEGIN 1294617` | start new **firmware**: reserve the spare app slot for an image of this size. The md5 is **required** — the per-chunk length catches a truncated line and the byte total catches a short image, but only the md5 catches a *corrupted* one |
