@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-17
 
+**New**
+
+- Edit answers and prize tables in Excel: export, import with preview, undo — `hub`
+  - *Problem:* answers, prize lists and face titles could only be typed in one box at a time.
+  - *Method:* Export CSV / Export Excel / Import file / Undo last import under 11 tables; import shows the changes and bad rows first and keeps a backup.
+  - *By:* 2026-12-17 10:14 claude - Edit answers and prize tables in Excel: export, import with preview, undo
+
 **Improved**
 
 - Lab Test links to the prize machine tests — `lab-test`
@@ -19,14 +26,30 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the hub asks a new /alive that does no work; pressing Start also replaces a helper that stays silent past 60 s.
   - *Numbers:* false "not running" 3 of 149 checks before, 0 of 149 after (docs/experiments/experiment-records.md).
   - *By:* 2026-12-17 10:00 claude - Voice no longer says the helper did not answer while it is running
+- Update MICE runs without a command window — `hub`
+  - *Problem:* pressing Update MICE opened a cmd window on the screen.
+  - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
+  - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
   - *By:* 2026-12-17 01:31 claude - No more cmd or PowerShell windows popping up from background helpers
+- Voice and faces: stuck Start button and small save bugs fixed — `voice`
+  - *Problem:* the faces Start button stayed disabled when the Hub did not answer, and the voice list was never re-read after one failure.
+  - *Method:* reset the button in finally, retry the voice list, unique temp file for key saves, close a log handle.
+  - *By:* 2026-12-17 10:55 claude - Voice and faces: stuck Start button and small save bugs fixed
 - Handoff and dispatch tools: no lost commits on a failed claim push — `tooling`
   - *Problem:* a failed commit plus failed push in claim --push reset a real commit, and several commands crashed on missing files.
   - *Method:* check the commit result before any reset and guard the missing-file paths.
   - *By:* 2026-12-17 11:11 claude - Handoff and dispatch tools: no lost commits on a failed claim push
+- Studio: smoothing follows limit changes, a 0 ms delay can be saved — `studio`
+  - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
+  - *Method:* add the limits to the cache key and accept 0 as a value.
+  - *By:* 2026-12-17 11:07 claude - Studio: smoothing follows limit changes, a 0 ms delay can be saved
+- Prize machine: blocked games stay blocked, smaller screen bugs fixed — `gacha`
+  - *Problem:* a disabled game source could still dispense and two new machines got the same id.
+  - *Method:* check the source before a game win, unique ids, key boxes by machine id, check HTTP status.
+  - *By:* 2026-12-17 10:42 claude - Prize machine: blocked games stay blocked, smaller screen bugs fixed
 
 ## 2026-12-16
 

@@ -132,4 +132,14 @@
   </details>
   <p class="tech">Samples: docs/gacha/items.sample.csv, people.sample.csv · Google Form: docs/gacha/form_sample.gs · sheet script: apps/gacha/sheet_script.gs · API: docs/gacha/README.md</p>
   <p>The history page separates the case where there are no entries yet from the case where it could not load. When a refresh fails it keeps the old data with a message that it may be out of date. Press Refresh to try again.</p>
+  <div class="f"><h3>Edit the table in Excel<span class="tag t-new">new</span></h3>
+    <p>Under each list (machines, kinds, rules, games, answers that give a prize, what the robot says) there are four buttons: <b>Export CSV</b>, <b>Export Excel</b>, <b>Import file</b> and <b>Undo last import</b>.</p>
+    <ol>
+      <li>Press <b>Export Excel</b> (or CSV). The file has the right column names and what is saved now.</li>
+      <li>Edit it in Excel or Google Sheets. Keep the first row (the column names). Import takes .xlsx, .csv, .tsv and .ods.</li>
+      <li>Press <b>Import file</b> and choose it. You see the new, changed and removed rows first. A row with a mistake is named, and nothing is imported until it is fixed.</li>
+      <li>Press <b>Import these changes</b>. The old table is kept: <b>Undo last import</b> brings it back.</li>
+    </ol>
+    <p>The file replaces the whole table: a row you delete in the file is deleted here. You must be logged in to import.</p>
+  </div>
 </section>

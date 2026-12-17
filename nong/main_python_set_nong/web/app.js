@@ -4916,7 +4916,7 @@ const motionSmooth = {
     let s = K.length;
     for (const k of K) { s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7; for (const v of k.pose) s = (s * 1.000001 + v) % 1e12; }
     const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + SAFE_DPS + "|" + musicPace.cap(K) + "|" + SAFE.checkDeg + "|" + (CLEAR + (RIG.extraClearanceMm || 0)) + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -6533,7 +6533,7 @@ function renderRigUI() {
       inp.type = "number"; inp.min = min; inp.value = RIG[key][i]; inp.title = title;
       if (max) inp.max = max;
       inp.onchange = () => {
-        let v = +inp.value || RIG[key][i];
+        let v = inp.value.trim() !== "" && Number.isFinite(+inp.value) ? +inp.value : RIG[key][i];
         // the board keeps WHOLE teeth (GEAR parses with toInt: 4.5 became 4),
         // so a fraction here would preview a ratio the robot never uses
         if (key === "gearPinion" || key === "gearGear") v = Math.round(v);
