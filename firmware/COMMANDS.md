@@ -129,7 +129,7 @@ Other endpoints:
 | `GET /api/peers` | all modules found on the network |
 | `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
 | `GET /api/download?path=/music/a.mp3` | download a file. `Range: bytes=N-` continues a stopped download (206) |
-| `POST /api/upload?dir=/music` | upload (multipart form file) |
+| `POST /api/upload?dir=/music` | upload (multipart form file); `500` if the file on the card is shorter than what arrived, send it again |
 | `GET /api/resume?path=/music/a.mp3` | `OK <n>`: bytes of an unfinished resumable upload already on the card |
 | `POST /api/resume?path=/music/a.mp3&offset=N&total=T` | raw body (`application/octet-stream`) = the bytes starting at N. `OK <n>` = piece stored, `OK done <T>` = file complete and in place, `409 ERR at <n>` = send again from byte n. `offset=0` starts over |
 | `GET /api/delete?path=/music/a.mp3` | delete a file |
