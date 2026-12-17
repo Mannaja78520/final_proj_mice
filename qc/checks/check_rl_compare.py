@@ -135,6 +135,10 @@ def sequence_export(t, np, cfg):
          and files[names[0]].count("- play:") == 1,
          "the board file is split into chained files that each ask the pace, within MAX_CHAIN",
          f"{len(files)} files, chained {chained}, paced {paced}, {poses}/{len(many)} poses")
+    one = ex.chunks("x_", ex.steps(many, "x.mp3"), "music 0", single=True)
+    body = one.get("x_00.yaml", "")
+    t.ok(len(one) == 1 and "next:" not in body and body.count("- pose:") == len(many) and body.count("- play:") == 1,
+         "the same dance is also written as one file, with no file change to stop at", f"{sorted(one)}")
     from tools.nong_sim.board_clock import BoardClock
     from tools.nong_sim.studio import StudioFacts, load_rig
     steps = ex.steps(keys, "x.mp3")

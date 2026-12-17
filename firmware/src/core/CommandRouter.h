@@ -82,6 +82,12 @@ private:
     // Firmware arriving as commands, so the channel does not matter.
     BusUpdate fw_;
 
+    // IN <ms> <command>: commands waiting for their time (router lock held).
+    static const int LATER_SLOTS = 4;
+    struct Later { uint32_t at; String line; } later_[LATER_SLOTS];
+    String scheduleLater(String* argv, int argc);
+    int clearLater();
+
     String handleLocked(const String& line);
     bool preemptSequence(const String& line);   // true when it stopped one
 };

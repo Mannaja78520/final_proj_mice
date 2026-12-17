@@ -3870,3 +3870,9 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 
 - Verdict: the correction is visible, mostly at the shoulders (NookYung's worst error doubles). Still not calibrated against the real robot: part density, lag and speed-up remain estimates.
 - Paper comparison: not applicable (parameter correction).
+## 2026-12-17 nong #67: delayed start command `IN`
+
+- Setup: nong #67 over the 2.4 GHz hotspot. `IN <ms> VOL <n>` sent over `/api/cmd`, then `INFO` polled every 50 ms plus round trip until the volume changed. No servo motion.
+- Asked 3000 ms: seen after 3275 ms. Asked 5000: 5169. Asked 8000: 8197. One run each. The excess includes up to one poll and HTTP round trip.
+- Cancel: `STOP`, `MOVE STOP` and `IN CLEAR`, each sent right after `IN 3000 VOL 49`; volume still 40 after 5 s in all three.
+- Verdict: works. Paper comparison: not applicable.
