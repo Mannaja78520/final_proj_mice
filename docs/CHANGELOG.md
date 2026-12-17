@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-18
 
+**Improved**
+
+- Dance export also writes each dance as one file — `tooling`
+  - *Problem:* exported dances were chained files, and the robot stopped about 0.25 s at every file change.
+  - *Method:* to_sequence also writes <prefix><cap>all_00.yaml with the whole dance in one file.
+  - *Numbers:* worst frame gap 253-273 ms chained, 90-116 ms as one file; docs/experiments/experiment-records.md (2026-12-17).
+  - *By:* 2026-12-18 00:32 claude - Dance export also writes each dance as one file
+
 **Fixed**
 
 - No more Python or agy windows popping up while checks and AI helpers run — `tooling`
@@ -52,6 +60,16 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Nong sim uses the servos' real stall torques — `nong`
+  - *Problem:* the shoulder and waist stall torques in the Nong sim and URDF were about 10 times too high.
+  - *Method:* datasheet values at 4.8 V; the old table stays selectable (`servo.torqueTable`) so older runs reproduce.
+  - *Numbers:* before/after on five sequences in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:03 claude - Nong sim uses the servos' real stall torques
+- Nong servo torque figures corrected in the URDF notes — `nong`
+  - *Problem:* the URDF notes gave the waist servo as 33.4 N·m and the shoulder servo as 3.6 N·m, about ten times the rated torque.
+  - *Method:* wrote the catalogue stall torque of each servo with its voltage and source. The URDF file and simulator limits are unchanged.
+  - *Numbers:* waist 3.21-3.45 N·m, shoulder 0.29-0.34 N·m, elbow 0.18-0.22 N·m.
+  - *By:* 2026-12-17 14:20 claude - Nong servo torque figures corrected in the URDF notes
 - Home translates the module card buttons, and firmware checks run without a firmware build — `hub`
   - *Problem:* with a module online, Home showed English buttons and tooltips in Thai, Chinese and Japanese; two firmware checks failed in any checkout where the firmware was not built.
   - *Method:* added the missing translations; the two checks use placeholder image files when there is no build.

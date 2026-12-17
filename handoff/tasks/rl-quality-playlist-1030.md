@@ -1,8 +1,8 @@
 # RL quality audit and six-clip CMU cheer playlist
 Owner: codex:rl-1030-01a1891f
-Updated: 2026-11-01T02:00:15.578077+07:00
+Updated: 2026-11-01 02:00 +0700
 Branch: main bookkeeping only; private deliverables; no shared source changes
-Last commit: this checkpoint
+Last commit: -
 Plan: A50-2 (own); A50-1 remains Claude-owned
 
 ## Goal
@@ -54,3 +54,5 @@ Current requested deliverable is COMPLETE: all6 existing full versions, editable
 
 ## Blocked
 No user action required to use the current delivery. Future improvement awaits the separate-dancer videos the user plans to find. Original full human/group/3D/beat ambitions remain unverified/deferred under the latest accepted best-available scope. Private ownership/Voice pause/other owners unchanged; no Claude quota/takeover inference.
+
+> Note 2026-12-17 (task sim-torque-1217): the MuJoCo sim (`tools/nong_sim/world.py`, incl. `record.py` films) now uses the real servo torques. Label older sim films/results pre-fix; reproduce them with `servo.torqueTable = "legacy-pre-2026-12-17"`. See `docs/experiments/experiment-records.md`.

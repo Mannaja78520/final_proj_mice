@@ -106,17 +106,20 @@ class SequenceExport:
         self.moves, self.music_at = moves, clock.music_at
         return c, {"boardLengthS": clock.length - clock.music_at, "lengthened": late, "keys": len(moves)}
 
-    def chunks(self, prefix, steps, pace="music 0"):
+    def chunks(self, prefix, steps, pace="music 0", single=False):
         """The same steps as chained files (`next:`), each re-asking the pace: a
         30 KB file crashed MOVE on 2026-10-28 and the board follows at most
-        SequencePlayer MAX_CHAIN (16) files, so at most maxFiles of them."""
+        SequencePlayer MAX_CHAIN (16) files, so at most maxFiles of them.
+        single: the whole dance in one file. The board stops about 0.25 s at
+        every file change (nong 67, 2026-12-17); firmware that streams a file
+        from the card plays 180 KB without a stop."""
         head, poses = steps[:3], []
         for s in steps[3:]:                          # a pass stays with the pose it is for
             if poses and poses[-1][-1][0] == "pass":
                 poses[-1].append(s)
             else:
                 poses.append([s])
-        per = max(self.cfg["perFile"], -(-len(poses) // self.cfg["maxFiles"]))
+        per = max(1, len(poses)) if single else max(self.cfg["perFile"], -(-len(poses) // self.cfg["maxFiles"]))
         parts = [[s for g in poses[i:i + per] for s in g] for i in range(0, len(poses), per)]
         out = {}
         for i, part in enumerate(parts):
@@ -175,7 +178,8 @@ def main(argv=None):
         old.unlink()
     for cap in [int(x) for x in a.ramp.split(",")]:
         files = ex.chunks("%s%03d_" % (a.prefix, cap), ex.steps(keys, steps[2][1], cap), "music %d" % cap)
-        for fname, text in files.items():
+        whole = ex.chunks("%s%03dall_" % (a.prefix, cap), ex.steps(keys, steps[2][1], cap), "music %d" % cap, single=True)
+        for fname, text in {**files, **whole}.items():
             (folder / fname).write_bytes(text.encode("utf-8"))
         print("   cap %d: %s ... %d files, largest %d bytes" % (cap, min(files), len(files), max(map(len, files.values()))), flush=True)
     return 0

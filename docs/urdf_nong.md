@@ -154,9 +154,25 @@ them in joint degrees with a zero per joint, so `lower = (min − zero)·π/180`
 | `shrug` | 80 – 100 | 90 | `−0.1745` / `0.1745` |
 
 `effort` and `velocity` are required by URDF and unused by Studio. Use the real
-numbers anyway, so the file is worth something to a simulator later: the
-shoulders are PDI-1181MG (3.6 N·m, 375 °/s → `6.54` rad/s), the elbows MG90S
-(0.31 N·m, 400 °/s → `6.98`), WAIST a TD-8135MG (33.4 N·m, 200 °/s → `3.49`).
+numbers anyway, so the file is worth something to a simulator later. Velocities:
+the shoulders are PDI-1181MG (375 °/s → `6.54` rad/s), the elbows MG90S
+(400 °/s → `6.98`), WAIST a TD-8135MG (200 °/s → `3.49`).
+
+Rated stall torque of each servo, at the servo shaft (before any gear), with
+1 kgf·cm = 0.0980665 N·m:
+
+| servo | stall torque | source |
+|---|---|---|
+| PDI-1181MG (shoulders) | 3.0 kgf·cm = 0.29 N·m at 4.8 V; 3.5 kgf·cm = 0.34 N·m at 6.0 V | [retailer listing of the JX part](https://www.probuild-uk.co.uk/products/jx-pdi-1181mg-3-5kg-6v-metal-gear-digital-core-servo); 3.5 kg·cm also in `firmware/promt.md` |
+| MG90S (elbows) | 1.8 kgf·cm = 0.18 N·m at 4.8 V; 2.2 kgf·cm = 0.22 N·m at 6.6 V | [Tower Pro product page](https://towerpro.com.tw/product/mg90s-3/) |
+| TD-8135MG (WAIST) | 32.7 kgf·cm = 3.21 N·m at 4.8 V; 35.2 kgf·cm = 3.45 N·m at 8.4 V | [TianKongRC listing](https://www.tiankongrc.com/sale-51835036-tiankongrc-td-8135mg-35kg-360-degree-continuous-rotation-servo-digital-coreless-500-s-2500-s-large-t.html) (of the 360° variant; check the label on the fitted 270° unit) |
+
+These are catalogue values, not measurements of this robot. **The `effort`
+values generated today do not match them yet**: `EFFORT_NM` in
+`tools/make_urdf.py` still holds 3.6 (shoulders), 0.31 (elbows) and 33.4 (waist
+and shrug). It feeds both `nong.urdf` and the force limits in
+`tools/nong_sim/world.py`, so changing it is a separate decision. Do not cite
+those three numbers as servo torque.
 
 ### The gear ratios do NOT go in the URDF
 
