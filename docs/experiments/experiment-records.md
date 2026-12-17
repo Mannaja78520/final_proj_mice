@@ -3831,3 +3831,25 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 - Before: 9 of 16 failed (64 KB 0/4 failed, 256 KB 3/4, 1024 KB 2/4, 3072 KB 4/4), at a different offset each time. Completed files matched sha256.
 - After (`firmware/lib/SD`: data response 0x0B/0x0D handled, failed write repeated): 0 of 16 failed, all sha256 equal, 111-173 KB/s for 256 KB and up. `PERF?` `sd_retries` 0 -> 23 over the run.
 - Verdict: the card or wiring rejects a block now and then; the stock driver compared the response with 0x0A/0x0C and never retried. The retry count says the electrical cause is still present. No paper comparison.
+
+## 2026-12-17 Lab: full songs with dance on nong 67 (claude, camera + mic)
+- Setup: nong #67 over WiFi, firmware from origin/main of 2026-12-17 (incl. PRs 559, 560, 561) plus lwIP TCP window 11520, VOL 70, dances of 2026-12-11 (`rl-songs-1211`), user in the lab. Laptop camera 640 px 15 fps + mic recorded each run; `PERF?` and `INFO` read every ~4 s; raw recordings stay private on the laptop.
+- `frame` = worst servo frame gap (`frame_max_ms`) over the run, first window excluded. `run` = MOVE to the sequence reporting not running, so it includes the start pose before the music.
+
+| dance | files | song s | run s | frame gaps over 150 ms |
+|---|---|---:|---:|---|
+| Entaneer 240 deg/s | 15 chained | 192 | 260 | at each file change, worst 210 ms |
+| Mor Chor 240 deg/s | 15 chained | 224 | 302 | at each file change, worst 187 ms |
+| La Phu 240 deg/s | 15 chained | 205 | 294 | at each file change, worst 232 ms |
+| Entaneer full speed | 15 chained | 192 | 204 | 14 windows, worst 253 ms |
+| Mor Chor full speed | 15 chained | 224 | 233 | 14 windows, worst 273 ms |
+| La Phu full speed | 15 chained | 205 | 218 | 14 windows, worst 265 ms |
+| Entaneer full speed | 1 file, 134 KB | 192 | 197 | none, worst 116 ms |
+| Mor Chor full speed | 1 file, 183 KB | 224 | 230 | none, worst 90 ms |
+| La Phu full speed | 1 file, 165 KB | 205 | 210 | none, worst 105 ms |
+
+- All 9 runs finished by themselves; no reboot. No collision seen in contact sheets (one frame per 6-8 s plus the laptop view only; touches between samples or hidden from the camera are not excluded).
+- The 240 deg/s sets outlast the song by 56-89 s because of the speed cap. The full-speed single files end 5-6 s after the song length.
+- The ~0.2 s hitch is the switch to the next chained file. Concatenating the 15 files into one (only `next:` and the header removed) removes it; the current firmware streams the file, so 183 KB plays.
+- Still sections of 4-11 s in the dances were compared with the measured dancer pose at the same times: the dancer's arms moved 2-4 cm there (typical 4 s window: 61-69 cm). All 7 are real holds in the choreography, not tracking loss or playback stalls.
+- Verdict: use `en000all_00.yaml`, `mc000all_00.yaml`, `lp000all_00.yaml` for shows.

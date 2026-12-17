@@ -16,6 +16,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Full-song dance test results on the real robot — `robot`
+  - *Problem:* dances stopped about 0.2 s at every change to the next chained file.
+  - *Method:* each full-speed dance joined into one file; no firmware change.
+  - *Numbers:* worst frame gap 253-273 ms before, 90-116 ms after; see docs/experiments/experiment-records.md (2026-12-17).
+  - *By:* 2026-12-17 18:32 claude - Full-song dance test results on the real robot
 - Lab Test links to the prize machine tests — `lab-test`
   - *Problem:* technicians had no way from Lab Test to the dispenser test pages.
   - *Method:* two links to the existing Prize machines tabs (#gametest, #trial), no new functions.
