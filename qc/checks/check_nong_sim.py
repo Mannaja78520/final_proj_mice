@@ -176,6 +176,12 @@ def run(t):
     sim = rot @ (home["wrL"] * 0.001) + base_pos
     t.ok(math.dist(sim, world.data.body("r0_L_wrist").xpos) * 1000 < 0.05,
          "MuJoCo's model puts the left wrist where Studio does", [list(sim), list(world.data.body("r0_L_wrist").xpos)])
+    # the torques of runs made before 2026-12-17 stay selectable (old experiments reproduce)
+    old = {**cfg, "servo": {**cfg["servo"], "torqueTable": "legacy-pre-2026-12-17"}}
+    gear = rig["gearGear"][0] / rig["gearPinion"][0]
+    got = [NongWorld(rig, facts, c, [("still", [])])._torque(0) / gear for c in (cfg, old)]
+    t.ok(abs(got[0] - 0.29) < 1e-9 and abs(got[1] - 3.6) < 1e-9,
+         "the sim uses datasheet torques, and the old table when the config names it", got)
     rig = load_rig()
     cross = list(rig["home"])
     cross[:8] = [25, 109.4, 25, 25, 25, 62.4, 155, 25]          # hello.yaml, arms folded over each other

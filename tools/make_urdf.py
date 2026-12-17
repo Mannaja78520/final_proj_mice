@@ -46,12 +46,20 @@ def urdf_xyz(studio_mm):
 # and the same for which axis a joint turns about
 STUDIO_AXIS_TO_URDF = {"x": (0, 1, 0), "y": (0, 0, 1), "z": (1, 0, 0)}
 
-# Stall torque per joint, N.m, from the datasheets the thesis uses (A30-3):
-# PDI-1181MG shoulders 3.6, MG90S elbows 0.31, TD-8135MG waist 33.4, and the
-# shrug rides the same TD-8135MG through a 1:4.5 linkage. URDF requires an
-# `effort` on every joint and Nong Studio ignores it - it is here so the file
-# is worth something to a simulator later, not because anything reads it.
-EFFORT_NM = [3.6, 3.6, 0.31, 0.31, 3.6, 3.6, 0.31, 0.31, 33.4, 33.4]
+# Stall torque per joint, N.m at the SERVO shaft (world.py multiplies by the
+# rig's gear). Sources and both voltages: docs/urdf_nong.md. The servos run from
+# 5 V, so the default takes each datasheet's 4.8 V figure: PDI-1181MG shoulders
+# 0.29, MG90S elbows 0.18, TD-8135MG waist 3.21. The shrug is taken as the same
+# TD-8135MG (its 4.5 linkage is the rig's gear); the fitted servo is unconfirmed.
+# The legacy table is what every sim run before 2026-12-17 used (shoulders and
+# waist about 10x too strong). It stays selectable so those runs reproduce:
+# config/nong_sim.json servo.torqueTable, or --effort here.
+EFFORT_TABLES = {
+    "datasheet-2026-12-17": [0.29, 0.29, 0.18, 0.18, 0.29, 0.29, 0.18, 0.18, 3.21, 3.21],
+    "legacy-pre-2026-12-17": [3.6, 3.6, 0.31, 0.31, 3.6, 3.6, 0.31, 0.31, 33.4, 33.4],
+}
+EFFORT_DEFAULT = "datasheet-2026-12-17"
+EFFORT_NM = EFFORT_TABLES[EFFORT_DEFAULT]
 
 # The joint tree. Each row is:
 #   name, parent link, child link, joint index (0-9), origin in STUDIO mm
@@ -94,7 +102,7 @@ LINK_PART = {
 DEF_MESH = {part: part + ".stl" for part in LINK_PART.values()}
 
 
-def build(rig, meshes, mesh_dir="meshes", mesh_mm=True):
+def build(rig, meshes, mesh_dir="meshes", mesh_mm=True, effort=EFFORT_DEFAULT):
     rows = tree(rig)
     # In order, once each: waist_link and shrug_link are both the roots of the
     # tree AND the children of a row, and a URDF with a link declared twice is
@@ -146,7 +154,7 @@ def build(rig, meshes, mesh_dir="meshes", mesh_mm=True):
                 '    <origin xyz="%.6g %.6g %.6g" rpy="0 0 0"/>' % (x, y, z),
                 '    <axis xyz="%d %d %d"/>' % ax,
                 '    <limit lower="%.4f" upper="%.4f" effort="%.3g" velocity="%.3f"/>'
-                % (lo, hi, EFFORT_NM[j], vel),
+                % (lo, hi, EFFORT_TABLES[effort][j], vel),
                 '  </joint>']
     out.append('</robot>')
     return "\n".join(out) + "\n", missing
@@ -162,6 +170,8 @@ def main(argv=None):
                          "part uses <part>.stl if models/ holds it.")
     ap.add_argument("--mesh-dir", default="meshes",
                     help="the folder the URDF names before each mesh")
+    ap.add_argument("--effort", choices=sorted(EFFORT_TABLES), default=EFFORT_DEFAULT,
+                    help="which stall-torque table goes into effort=")
     ap.add_argument("--mesh-metres", action="store_true",
                     help="the STL files are in metres. Default is MILLIMETRES, "
                          "which is what SolidWorks exports here and what "
@@ -173,7 +183,7 @@ def main(argv=None):
     else:
         have = {p.name.lower() for p in MODELS.glob("*") if p.is_file()}
         meshes = {k: v for k, v in DEF_MESH.items() if v.lower() in have}
-    text, missing = build(rig, meshes, a.mesh_dir, not a.mesh_metres)
+    text, missing = build(rig, meshes, a.mesh_dir, not a.mesh_metres, a.effort)
     # write_bytes, never write_text: on Windows write_text turns every \n into
     # \r\n and the whole file changes line ending (CLAUDE.md, cost a gate).
     a.out.parent.mkdir(parents=True, exist_ok=True)
