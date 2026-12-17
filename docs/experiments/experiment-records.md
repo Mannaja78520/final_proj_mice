@@ -3824,3 +3824,10 @@ Setup: the 23 files `mc_fit_00..22.yaml` (local: `.local/lab_1211/fit_mc120/`, n
 | 6 | 11 | 4425 | 0 | 20.40 | 3042 | 146389 |
 
 Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak accel; 6 deg buys little more and raises peak jerk 23 %. Not yet tried on the robot.
+
+## 2026-12-17 nong 67: SD write failures on large uploads
+
+- Setup: nong 67 (ESP32, SD over SPI 4 MHz, arduino-esp32 SD library 2.0.0), WiFi, random-data uploads to `/data`, 4 rounds of 64 / 256 / 1024 / 3072 KB, sha256 compared after each. Same card, same day, no hardware change.
+- Before: 9 of 16 failed (64 KB 0/4 failed, 256 KB 3/4, 1024 KB 2/4, 3072 KB 4/4), at a different offset each time. Completed files matched sha256.
+- After (`firmware/lib/SD`: data response 0x0B/0x0D handled, failed write repeated): 0 of 16 failed, all sha256 equal, 111-173 KB/s for 256 KB and up. `PERF?` `sd_retries` 0 -> 23 over the run.
+- Verdict: the card or wiring rejects a block now and then; the stock driver compared the response with 0x0A/0x0C and never retried. The retry count says the electrical cause is still present. No paper comparison.

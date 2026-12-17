@@ -46,6 +46,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the robot keeps the moves file open instead of looking it up on the memory card every few lines.
   - *Numbers:* longest freeze while music plays 265 ms before, 40-55 ms after; docs/experiments/experiment-records.md.
   - *By:* 2026-12-17 15:41 claude - Robot no longer freezes mid-dance while reading its moves
+- Big files now save to the robot's memory card reliably — `nong`
+  - *Problem:* uploading a song or other big file to the robot often failed partway.
+  - *Method:* the card driver checked for the wrong error codes and never tried a rejected write again; it does now.
+  - *Numbers:* 16 uploads of 64 KB to 3 MB: 9 failed before, 0 failed after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:56 claude - Big files now save to the robot's memory card reliably
 - Nong: a new pose mid-move no longer stops the arm first — `nong`
   - *Problem:* a POSE, JOINT or JOG that arrived while the arm was moving restarted the move from speed 0, so the arm stopped dead and set off again.
   - *Method:* the firmware keeps each joint's current speed when the new pose is the same way, cut so the joint never passes the new pose or its speed cap; a joint that turns back starts from rest as before. Needs a firmware flash.
