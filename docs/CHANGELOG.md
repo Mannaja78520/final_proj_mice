@@ -23,6 +23,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
   - *By:* 2026-12-17 01:31 claude - No more cmd or PowerShell windows popping up from background helpers
+- Handoff and dispatch tools: no lost commits on a failed claim push — `tooling`
+  - *Problem:* a failed commit plus failed push in claim --push reset a real commit, and several commands crashed on missing files.
+  - *Method:* check the commit result before any reset and guard the missing-file paths.
+  - *By:* 2026-12-17 11:11 claude - Handoff and dispatch tools: no lost commits on a failed claim push
 
 ## 2026-12-16
 

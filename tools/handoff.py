@@ -109,7 +109,7 @@ def cmd_new(name, title):
     if path.exists():
         sys.exit("%s already exists - take it or pick another name" % _shown(path))
     text = TEMPLATE.read_text(encoding="utf-8")
-    text = re.sub(r"^# .*$", "# " + title, text, count=1, flags=re.M)
+    text = re.sub(r"^# .*$", lambda m: "# " + title, text, count=1, flags=re.M)
     L = _lease()
     import handoff_fields
     for key, value in (("Owner", ""), ("Conversation", ""), ("Lease-until", ""), ("Status", "doing"),
@@ -123,6 +123,8 @@ def cmd_new(name, title):
 
 def cmd_take(name, agent):
     path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
     text = path.read_text(encoding="utf-8")
     text = set_field(set_field(text, "Owner", agent), "Updated", now())
     write(path, text)
@@ -139,6 +141,8 @@ def cmd_queue(name, tier="simple"):
         sys.exit("tier must be simple, normal, or hard")
     L = _lease()
     path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
     text = path.read_text(encoding="utf-8")
     text = L.set_field(L.set_field(L.set_field(text, "Queue", "auto"), "Tier", tier), "Updated", now())
     write(path, text)
@@ -148,6 +152,8 @@ def cmd_queue(name, tier="simple"):
 
 def cmd_done(name):
     path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
     path.unlink()
     print("removed", _shown(path), "- commit it with the work that finished it")
 
@@ -177,6 +183,8 @@ def _sync(path, now):
 
 def cmd_sync(name):
     path = task_path(name)
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
     try:
         gone, bad = _sync(path, datetime.datetime.now().astimezone())
     except ValueError as e:
@@ -191,12 +199,15 @@ def cmd_sync(name):
 def _truth(path, agent, now):
     """The task as it stands NOW anywhere (other branches and checkouts too), not only in this checkout."""
     L = _lease()
-    local = path.read_text(encoding="utf-8")
+    local = path.read_text(encoding="utf-8") if path.is_file() else ""
     try:
         current = _live().truth(ROOT, path.stem, agent, now)
     except RuntimeError as e:
         sys.exit("UNSURE - %s" % e)
-    return L.Task(path.stem, current or local)
+    text = current or local
+    if not text:
+        sys.exit("no such task: %s" % _shown(path))
+    return L.Task(path.stem, text)
 
 
 def board_cmd(argv):
@@ -268,9 +279,13 @@ def lease_cmd(argv):
             write(path, L.claim(task.text, a.agent, now, a.conversation, a.minutes))
             if a.push:
                 _git("add", str(path))
-                _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent))
+                if _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent)).returncode != 0:
+                    _git("reset", "HEAD", "--", str(path))
+                    write(path, old)
+                    sys.exit("not claimed: git commit failed")
                 if _git("push").returncode != 0:                              # lost the race on the remote: undo, back off
                     _git("reset", "--soft", "HEAD~1")
+                    _git("reset", "HEAD", "--", str(path))
                     write(path, old)
                     sys.exit("not claimed: the push was refused (someone else wrote first); git fetch and run check again")
         finally:
