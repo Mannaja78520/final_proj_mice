@@ -3803,3 +3803,20 @@ Verdict: all checks passed
 | 11520 / 12 | 256 | 130, 112, 118, 93, 94, 119 | 0, 1, 1, 4, 4, 0 | 196, 155, 116, 174, 196, 56 | 6/6 |
 
 - Verdict: resume works; with it the doubled receive window is usable (mean upload 111 KB/s against 75) because a missed SD write costs a retry instead of the file. The cause of the missed SD writes is still open. Paper comparison: not applicable.
+
+## 2026-12-17 Nong sim: stall torques corrected (sim limits changed on this date)
+
+- **Every `tools/nong_sim/world.py` result, film or report made before 2026-12-17 used the old torques.** Label them pre-fix. To reproduce one, set `"torqueTable": "legacy-pre-2026-12-17"` under `servo` in the sim config. No old result was changed or deleted.
+- Change: `EFFORT_NM` at the servo shaft went from `[3.6, 3.6, .31, .31, 3.6, 3.6, .31, .31, 33.4, 33.4]` to `[.29, .29, .18, .18, .29, .29, .18, .18, 3.21, 3.21]` N·m (datasheet values at 4.8 V, sources in `docs/urdf_nong.md`). The fitted shrug servo is unconfirmed. `kp` scales with torque (`fullTorqueDeg` unchanged).
+- Setup: MuJoCo 3.17.0, default `config/nong_sim.json`, default rig, 1 robot, sequences from `nong/main_python_set_nong/sequences/`, one deterministic run per row, main `e5f3bcdd` plus this change.
+
+| Sequence | Hits old / new | Near misses old / new | Worst follow error old / new (deg) |
+| --- | --- | --- | --- |
+| all_move | 2 / 2 | 39 / 54 | 5.76 (R_EL_P) / 8.94 (R_SH_R) |
+| hello | 3 / 2 | 66 / 20 | 24.40 (R_EL_P) / 27.94 (R_EL_P) |
+| NookYung | 0 / 0 | 0 / 0 | 4.36 (R_SH_R) / 8.96 (R_SH_R) |
+| WonderWomen | 0 / 0 | 0 / 11 | 5.75 (WAIST) / 8.19 (R_SH_R) |
+| yakyai | 1 / 1 | 144 / 150 | 6.91 (L_EL_R) / 6.39 (L_EL_R) |
+
+- Verdict: the correction is visible, mostly at the shoulders (NookYung's worst error doubles). Still not calibrated against the real robot: part density, lag and speed-up remain estimates.
+- Paper comparison: not applicable (parameter correction).

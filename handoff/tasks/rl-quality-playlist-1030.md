@@ -54,3 +54,5 @@ Current requested deliverable is COMPLETE: all6 existing full versions, editable
 
 ## Blocked
 No user action required to use the current delivery. Future improvement awaits the separate-dancer videos the user plans to find. Original full human/group/3D/beat ambitions remain unverified/deferred under the latest accepted best-available scope. Private ownership/Voice pause/other owners unchanged; no Claude quota/takeover inference.
+
+> Note 2026-12-17 (task sim-torque-1217): the MuJoCo sim (`tools/nong_sim/world.py`, incl. `record.py` films) now uses the real servo torques. Label older sim films/results pre-fix; reproduce them with `servo.torqueTable = "legacy-pre-2026-12-17"`. See `docs/experiments/experiment-records.md`.

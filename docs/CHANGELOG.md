@@ -32,6 +32,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* pressing Update MICE opened a cmd window on the screen.
   - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
   - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Nong sim uses the servos' real stall torques — `nong`
+  - *Problem:* the shoulder and waist stall torques in the Nong sim and URDF were about 10 times too high.
+  - *Method:* datasheet values at 4.8 V; the old table stays selectable (`servo.torqueTable`) so older runs reproduce.
+  - *Numbers:* before/after on five sequences in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:03 claude - Nong sim uses the servos' real stall torques
 - Two more background starts no longer open a python or agy window — `tooling`
   - *Problem:* the model list (agy) and the web build in promote.py (python) started without the hidden-window flag.
   - *Method:* both start with CREATE_NO_WINDOW and keep printing to the caller.
