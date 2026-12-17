@@ -651,6 +651,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **store.view(), "config": self.public_config(), "faqs": self.brain.faqs()})
             except (OSError, ValueError) as exc:
                 return self._json({"ok": False, "error": str(exc)}, 400)
+        if path == "/alive":
+            # The hub's "are you there" (main_python/voice_helper.py). No work here:
+            # /health reads the GPU and can take seconds.
+            return self._json({"ok": True, "service": "voice"})
         if path == "/health":
             try:
                 return self._json(self.brain.health())
