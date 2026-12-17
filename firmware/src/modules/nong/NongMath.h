@@ -173,4 +173,18 @@ inline bool passStarts(const float carried[], const float planned[], int n, floa
     return true;
 }
 
+// The speed a joint may keep when a new pose arrives while it is still moving
+// (user 2026-12-17: the arm jerks). The new move is curve(q0, q1, v, 0, T): it
+// stays between q0 and q1 only while v goes the same way and is at most
+// 3 (q1 - q0) / T (Fritsch-Carlson), so anything more is cut and a joint that
+// now turns back starts from rest. topDps is the joint's own limit or the cap.
+inline float carrySpeed(float q0, float q1, float v, float Tsec, float topDps) {
+    const float d = q1 - q0;
+    if (!(Tsec > 0.0f) || d == 0.0f || v * d <= 0.0f) return 0.0f;
+    float most = 3.0f * fabsf(d) / Tsec;
+    if (topDps > 0.0f && topDps < most) most = topDps;
+    const float s = fabsf(v) < most ? fabsf(v) : most;
+    return d > 0.0f ? s : -s;
+}
+
 } // namespace nongmath
