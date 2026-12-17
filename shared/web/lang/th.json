@@ -911,7 +911,7 @@
     "■ Stop MICE": "■ หยุด MICE",
     "Press Update MICE again: MICE closes, updates itself from GitHub and starts again. It takes a few minutes.": "กด อัปเดต MICE อีกครั้ง: MICE จะปิด อัปเดตตัวเองจาก GitHub แล้วเปิดใหม่ ใช้เวลาไม่กี่นาที",
     "MICE is stopping. Use the MICE Hub icon on the desktop to start it again.": "MICE กำลังหยุด ถ้าจะเปิดอีกครั้งให้ใช้ไอคอน MICE Hub บนหน้าจอ",
-    "The update window is open. This page reconnects when MICE is back.": "หน้าต่างอัปเดตเปิดอยู่ หน้านี้จะเชื่อมต่อใหม่เมื่อ MICE กลับมา",
+    "MICE is updating in the background. This page reconnects when MICE is back.": "MICE กำลังอัปเดตอยู่เบื้องหลัง หน้านี้จะเชื่อมต่อใหม่เมื่อ MICE กลับมา",
     "That did not work. Stopping and updating only work on the PC where MICE runs.": "ทำไม่สำเร็จ การหยุดและอัปเดตทำได้เฉพาะบนเครื่องที่รัน MICE",
     "← Back to activities": "← กลับหน้ากิจกรรม",
     "back to the page where you pick something to play": "กลับไปหน้าเลือกกิจกรรม",
