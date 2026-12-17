@@ -121,7 +121,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (72)
+## Checks that test it (73)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -164,6 +164,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_local_panel`
 - `check_memory`
 - `check_no_orphans`
+- `check_no_window`
 - `check_onefile`
 - `check_packing_list`
 - `check_panel`

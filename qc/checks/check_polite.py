@@ -56,7 +56,7 @@ sys.path.insert(0, LIB)
 import jobguard
 assert jobguard.install(cpu_cap_percent=80, below_normal=True)
 subprocess.run(["powershell", "-NoProfile", "-Command",
-                "Start-Process -FilePath '%s' -ArgumentList '%s'" % (sys.executable, KID_PY)])
+                "Start-Process -WindowStyle Hidden -FilePath '%s' -ArgumentList '%s'" % (sys.executable, KID_PY)])
 time.sleep(5)
 '''
 

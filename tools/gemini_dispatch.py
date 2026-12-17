@@ -14,6 +14,8 @@ permissions needed by the task. Do not grant a blanket command permission.
 The prompt may not hold a double quote (agy truncates it silently): they are turned into single quotes here.
 Run it detached. Standard library only. Safety rules stay in the prompt text (CLAUDE.md).
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "1")
 import argparse
 import json
 import os

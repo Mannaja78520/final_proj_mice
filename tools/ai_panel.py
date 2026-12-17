@@ -64,6 +64,8 @@ THE TWO TRAPS THIS TOOL EXISTS TO AVOID
   answers confidently about the half it saw. Quotes are replaced here rather
   than hoping the caller remembered.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "1")
 import argparse
 import json
 import shutil
