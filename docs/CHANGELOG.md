@@ -46,6 +46,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
   - *Method:* add the limits to the cache key and accept 0 as a value.
   - *By:* 2026-12-17 11:07 claude - Studio: smoothing follows limit changes, a 0 ms delay can be saved
+- Hub: bus fix needs a login, safer robot upload and module checks — `hub`
+  - *Problem:* the RS485 bus check/fix routes answered without a login, /api/flash/at took any address text, and uploads to a module with a password failed.
+  - *Method:* gate the two routes, validate the address, send uploads with the module login, and close leaked handles.
+  - *By:* 2026-12-17 10:24 claude - Hub: bus fix needs a login, safer robot upload and module checks
 - Prize machine: blocked games stay blocked, smaller screen bugs fixed — `gacha`
   - *Problem:* a disabled game source could still dispense and two new machines got the same id.
   - *Method:* check the source before a game win, unique ids, key boxes by machine id, check HTTP status.
