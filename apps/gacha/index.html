@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="/mice.css">
 <script src="/mice.js"></script>
 <script src="/MICE-ui.js"></script>
+<script src="/MICE-tables.js" defer></script>
 <style>
   .gt{width:100%;border-collapse:collapse}
   .gt td,.gt th{padding:var(--sp-1) var(--sp-2);text-align:left;border-bottom:1px solid var(--line)}
@@ -131,6 +132,7 @@
     <span class="mini">use the buttons in each row to put balls in</span>
   </div>
   <div class="statline" id="mStat"></div>
+  <div data-mice-table="prize-machines"></div>
 </div>
 
 <div class="card" data-tab="machines" id="stock">
@@ -158,6 +160,7 @@
   <div class="wrapx"><table class="gt" id="iTable"><thead><tr><th>Short name</th><th>Shown as</th><th>When it runs out, give instead</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row"><button onclick="addItem()">+ Kind</button><button class="primary" onclick="saveItems()">Save kinds</button></div>
   <div class="statline" id="iStat"></div>
+  <div data-mice-table="prize-kinds"></div>
 </div>
 
 <div class="card" data-tab="rules" data-needs-login="gacha">
@@ -168,14 +171,15 @@
   <h3>Per kind</h3>
   <div class="wrapx"><table class="gt" id="rItems"><thead><tr><th>Event</th><th>Kind</th><th>How many</th><th>Per person</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
   <button onclick="addRow('rItems', {})">+ Row</button>
+  <div data-mice-table="prize-rules-kinds"></div>
   <h3>People</h3>
   <div class="wrapx"><table class="gt" id="rPeople"><thead><tr><th>Event</th><th>Person</th><th>Kind (* = any)</th><th>Times</th><th>Special</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
   <button onclick="addRow('rPeople', {})">+ Row</button>
+  <div data-mice-table="prize-rules-people"></div>
   <div class="row" style="margin-top:var(--sp-3)">
     <button class="primary" onclick="saveRules()">Save rules</button>
     <button onclick="pull()">Take them from the sheet</button>
     <button onclick="push()">Send them to the sheet</button>
-    <a id="dlItems" download="gacha_items.csv">kinds as a file</a> · <a id="dlPeople" download="gacha_people.csv">people as a file</a>
   </div>
   <p class="mini">The sheet itself is set up in the <a href="#sheet" onclick="showTab('sheet')">Google Sheet</a> tab.</p>
   <div class="statline" id="rStat"></div>
@@ -259,6 +263,7 @@
   <div class="row"><button onclick="vpRow({})">+ Row</button><button class="primary" onclick="vpSave()">Save</button></div>
   <datalist id="vpTopics"></datalist>
   <div class="statline" id="vpStat"></div>
+  <div data-mice-table="prize-voice"></div>
 </div>
 
 <div class="card" data-tab="games" data-needs-login="gacha" id="games">
@@ -273,6 +278,7 @@
     <a href="/app/all-jao/">Play the games</a></div>
   <datalist id="gmNames"></datalist>
   <div class="statline" id="gmStat"></div>
+  <div data-mice-table="prize-games"></div>
 </div>
 
 <div class="card" data-tab="apps" data-needs-login="gacha">
@@ -311,6 +317,7 @@ Examples: docs/gacha/README.md</pre>
   <div id="msgs"></div>
   <button class="primary" onclick="saveMsgs()">Save words</button>
   <div class="statline" id="sStat"></div>
+  <div data-mice-table="prize-words"></div>
 </div>
 
 <div class="card" data-tab="log" data-needs-login="gacha">
@@ -714,8 +721,6 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
     this.$("rItems").tBodies[0].innerHTML = ""; this.$("rPeople").tBodies[0].innerHTML = "";
     (a.data.rules.items || []).forEach(r => this.addRow("rItems", r));
     (a.data.rules.people || []).forEach(r => this.addRow("rPeople", r));
-    this.$("dlItems").href = "data:text/csv;charset=utf-8," + encodeURIComponent(a.data.csv.items);
-    this.$("dlPeople").href = "data:text/csv;charset=utf-8," + encodeURIComponent(a.data.csv.people);
     HOOKS.forEach(([k]) => { const e = this.$("hk_" + k); if (e && document.activeElement !== e) e.value = ((a.data.webhooks || {})[k] || []).join("\n"); });
   }
 

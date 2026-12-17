@@ -52,7 +52,10 @@ def csv_bytes(rows):
 
 
 def read_csv(data):
-    for enc in ("utf-8-sig", "cp874"):          # cp874: Excel on a Thai Windows, "Save as CSV"
+    encs = ("utf-8-sig", "cp874")               # cp874: Excel on a Thai Windows, "Save as CSV"
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):    # Excel's "Unicode text": UTF-16, tabs
+        encs = ("utf-16",)
+    for enc in encs:
         try:
             text = data.decode(enc)
             break
@@ -216,15 +219,90 @@ def read_xlsx(data):
                          % type(e).__name__)
 
 
+def read_ods(data):
+    """Rows of the first sheet of a LibreOffice / OpenDocument spreadsheet."""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        if sum(i.file_size for i in z.infolist()) > 8 * MAX_BYTES:
+            raise TableError("this spreadsheet file is too big")
+        raw = z.read("content.xml")
+        if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+            raise TableError("this spreadsheet file could not be read")
+        sheet = next(n for n in ET.fromstring(raw).iter() if _local(n.tag) == "table")
+
+        def attr(node, name, default=""):
+            return next((v for k, v in node.attrib.items() if _local(k) == name), default)
+
+        def words(node):
+            out = node.text or ""
+            for c in node:
+                kind = _local(c.tag)
+                if kind == "s":
+                    out += " " * min(int(attr(c, "c", "1")), 1000)
+                elif kind == "tab":
+                    out += "\t"
+                elif kind == "line-break":
+                    out += "\n"
+                elif kind != "annotation":
+                    out += words(c)
+                out += c.tail or ""
+            return out
+
+        rows, y = [], 0
+        for row in sheet.iter():
+            if _local(row.tag) != "table-row":
+                continue
+            line, x = [], 0
+            for c in row:
+                if _local(c.tag) not in ("table-cell", "covered-table-cell"):
+                    continue
+                n = int(attr(c, "number-columns-repeated", "1"))
+                v = "\n".join(words(p) for p in c if _local(p.tag) == "p").strip()
+                kind = attr(c, "value-type")
+                if kind == "boolean":
+                    v = "yes" if attr(c, "boolean-value") == "true" else ""
+                elif kind == "float":
+                    v = re.sub(r"\.0+$", "", attr(c, "value", v))
+                if v and x < 1000:          # empty runs can be a million cells wide
+                    line.extend([""] * (x - len(line)))
+                    line.extend([v] * min(n, 1000 - x))
+                x += n
+            n = int(attr(row, "number-rows-repeated", "1"))
+            if line:
+                if y + n > MAX_ROWS:
+                    raise TableError("this file has more than %d rows" % MAX_ROWS)
+                while len(rows) < y:
+                    rows.append([])
+                rows.extend(list(line) for _ in range(n))
+            y += n
+        return rows
+    except TableError:
+        raise
+    except (zipfile.BadZipFile, KeyError, StopIteration, ValueError, ET.ParseError) as e:
+        raise TableError("this spreadsheet file could not be read (%s). Save it as .xlsx or CSV."
+                         % type(e).__name__)
+
+
+def _is_ods(data):
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        return "content.xml" in z.namelist() and "xl/workbook.xml" not in z.namelist()
+    except zipfile.BadZipFile:
+        return False
+
+
 def read_file(data):
-    """Rows of strings out of a CSV or .xlsx file, told apart by content."""
+    """Rows of strings out of a .csv, .tsv, .xlsx or .ods file, told apart by content."""
     if not data:
         raise TableError("the file is empty")
     if len(data) > MAX_BYTES:
         raise TableError("this file is too big")
     if data[:4] == b"\xd0\xcf\x11\xe0":
         raise TableError("this is the old Excel format (.xls): save it as .xlsx or CSV")
-    rows = read_xlsx(data) if data[:2] == b"PK" else read_csv(data)
+    if data[:2] == b"PK":
+        rows = read_ods(data) if _is_ods(data) else read_xlsx(data)
+    else:
+        rows = read_csv(data)
     if len(rows) > MAX_ROWS:
         raise TableError("this file has more than %d rows" % MAX_ROWS)
     return rows

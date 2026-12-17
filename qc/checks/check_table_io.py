@@ -36,6 +36,7 @@ def run(t):
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+    _other_formats(t, tio)
     _over_http(t)
 
 
@@ -185,6 +186,30 @@ def _checks(t, tmp, hg, ht, tio):
     buf = io.BytesIO()
     wb.save(buf)
     t.eq(tio.read_file(buf.getvalue()), [["at", "text"], ["30", "สามสิบ"]], "we read another program's .xlsx")
+
+
+def _other_formats(t, tio):
+    """.tsv, Excel's UTF-16 text and LibreOffice .ods read as the same rows."""
+    import zipfile
+    want = [["id", "label"], ["pin", "\u0e40\u0e02\u0e47\u0e21"]]
+    tsv = "id\tlabel\npin\t\u0e40\u0e02\u0e47\u0e21\n"
+    t.eq(tio.read_file(tsv.encode("utf-8")), want, "a .tsv file is read")
+    t.eq(tio.read_file(tsv.encode("utf-16")), want, "Excel's Unicode text (UTF-16) is read")
+
+    def cell(v):
+        return "<table:table-cell office:value-type='string'><text:p>%s</text:p></table:table-cell>" % v
+    xml = ("<office:document-content xmlns:office='urn:oasis:names:tc:opendocument:xmlns:office:1.0'"
+           " xmlns:table='urn:oasis:names:tc:opendocument:xmlns:table:1.0'"
+           " xmlns:text='urn:oasis:names:tc:opendocument:xmlns:text:1.0'>"
+           "<office:body><office:spreadsheet><table:table>"
+           + "".join("<table:table-row>%s<table:table-cell table:number-columns-repeated='16000'/>"
+                     "</table:table-row>" % "".join(cell(v) for v in row) for row in want)
+           + "<table:table-row table:number-rows-repeated='1048000'><table:table-cell/></table:table-row>"
+           "</table:table></office:spreadsheet></office:body></office:document-content>")
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("content.xml", xml.encode("utf-8"))
+    t.eq(tio.read_file(out.getvalue()), want, "a LibreOffice .ods file is read")
 
 
 def _over_http(t):
