@@ -65,6 +65,7 @@
     { "name": "FEND",   "scope": "core", "args": "",                                    "help": "finish the write" },
     { "name": "FREAD",  "scope": "core", "args": "<file> <off> <n>",    "query": true,  "help": "read n bytes from an SD file as base64" },
     { "name": "FDEL",   "scope": "core", "args": "<file>",                              "help": "delete an SD file" },
+    { "name": "IN",     "scope": "core", "args": "<ms> <command>|CLEAR",                "help": "run a command after a delay (up to 600000 ms, 4 waiting); STOP and MOVE STOP cancel them" },
     { "name": "MOVE",   "scope": "core", "args": "<file>|STOP",                         "help": "run a /moves sequence from the card, or stop it" },
     { "name": "AUTH",   "scope": "core", "args": "<user> <pass>",                       "help": "check a Setup-page login" },
     { "name": "USER",   "scope": "core", "args": "LIST|ADD|DEL|PASS|RENAME …",          "help": "accounts stored on the board: LIST, ADD, DEL, PASS, RENAME; roles super_admin and user" },
