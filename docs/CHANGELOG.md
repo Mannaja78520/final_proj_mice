@@ -21,6 +21,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Voice no longer says the helper did not answer while it is running — `voice`
+  - *Problem:* the hub waited 0.8 s for a status page that reads the GPU and can take over 2 s, so a working helper was shown as off.
+  - *Method:* the hub asks a new /alive that does no work; pressing Start also replaces a helper that stays silent past 60 s.
+  - *Numbers:* false "not running" 3 of 149 checks before, 0 of 149 after (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-17 10:00 claude - Voice no longer says the helper did not answer while it is running
 - No more cmd or PowerShell windows popping up from background helpers — `tooling`
   - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
   - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
