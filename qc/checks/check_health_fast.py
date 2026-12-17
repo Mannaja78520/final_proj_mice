@@ -37,7 +37,8 @@ def run(t):
     with tempfile.TemporaryDirectory() as work:
         disk = Path(work) / "devices.json"
         cache = hw.DeviceCache(slow_read, disk, ttl=3600)
-        with patch.object(hw, "DEVICES", cache):
+        # no nvidia-smi: on a laptop with a sleeping GPU the real one takes over 1 s
+        with patch.object(hw, "DEVICES", cache), patch.object(hw.shutil, "which", return_value=None):
             start = time.monotonic()
             got = hw.Capabilities().snapshot()
             took = time.monotonic() - start
