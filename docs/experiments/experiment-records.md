@@ -3853,3 +3853,10 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 - The ~0.2 s hitch is the switch to the next chained file. Concatenating the 15 files into one (only `next:` and the header removed) removes it; the current firmware streams the file, so 183 KB plays.
 - Still sections of 4-11 s in the dances were compared with the measured dancer pose at the same times: the dancer's arms moved 2-4 cm there (typical 4 s window: 61-69 cm). All 7 are real holds in the choreography, not tracking loss or playback stalls.
 - Verdict: use `en000all_00.yaml`, `mc000all_00.yaml`, `lp000all_00.yaml` for shows.
+
+## 2026-12-17 nong #67: delayed start command `IN`
+
+- Setup: nong #67 over the 2.4 GHz hotspot. `IN <ms> VOL <n>` sent over `/api/cmd`, then `INFO` polled every 50 ms plus round trip until the volume changed. No servo motion.
+- Asked 3000 ms: seen after 3275 ms. Asked 5000: 5169. Asked 8000: 8197. One run each. The excess includes up to one poll and HTTP round trip.
+- Cancel: `STOP`, `MOVE STOP` and `IN CLEAR`, each sent right after `IN 3000 VOL 49`; volume still 40 after 5 s in all three.
+- Verdict: works. Paper comparison: not applicable.
