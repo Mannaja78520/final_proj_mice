@@ -46,6 +46,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
   - *Method:* add the limits to the cache key and accept 0 as a value.
   - *By:* 2026-12-17 11:07 claude - Studio: smoothing follows limit changes, a 0 ms delay can be saved
+- Updates and installs survive a failed download or write — `installer`
+  - *Problem:* a failed Hub update could leave no MiceHub.exe, Update MICE.bat lost the portable git, and a resumed download could be corrupt.
+  - *Method:* write the new exe first and roll back, add portable git to PATH, resume with If-Range and restart on 416.
+  - *By:* 2026-12-17 10:33 claude - Updates and installs survive a failed download or write
 - Hub: bus fix needs a login, safer robot upload and module checks — `hub`
   - *Problem:* the RS485 bus check/fix routes answered without a login, /api/flash/at took any address text, and uploads to a module with a password failed.
   - *Method:* gate the two routes, validate the address, send uploads with the module login, and close leaked handles.

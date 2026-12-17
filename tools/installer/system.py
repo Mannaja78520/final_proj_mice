@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -126,16 +127,26 @@ class Downloader:
         self.cache.mkdir(parents=True, exist_ok=True)
         name = name or url.rstrip("/").rsplit("/", 1)[-1]
         dest, part = self.cache / name, self.cache / (name + ".part")
+        etag_file = self.cache / (name + ".etag")
         if dest.exists() and dest.stat().st_size > 0:
             return dest
         last = None
         for attempt in range(self.retries):
             try:
                 have = part.stat().st_size if part.exists() else 0
-                req = urllib.request.Request(url, headers={"User-Agent": "mice-installer",
-                                                           **({"Range": "bytes=%d-" % have} if have else {})})
+                headers = {"User-Agent": "mice-installer"}
+                if have:
+                    headers["Range"] = "bytes=%d-" % have
+                    if etag_file.exists():
+                        tag = etag_file.read_text(encoding="utf-8").strip()
+                        if tag:
+                            headers["If-Range"] = tag
+                req = urllib.request.Request(url, headers=headers)
                 with urllib.request.urlopen(req, timeout=30) as r:
                     resumed = r.status == 206
+                    tag = (r.headers or {}).get("ETag") or (r.headers or {}).get("Last-Modified")
+                    if tag:
+                        etag_file.write_text(tag, encoding="utf-8")
                     length = int(r.headers.get("Content-Length") or 0) + (have if resumed else 0)
                     done = have if resumed else 0
                     with open(part, "ab" if resumed else "wb") as f:
@@ -150,7 +161,15 @@ class Downloader:
                 if length and part.stat().st_size < length:
                     raise OSError("the download stopped early")
                 part.replace(dest)
+                etag_file.unlink(missing_ok=True)
                 return dest
+            except urllib.error.HTTPError as e:
+                last = e
+                if e.code == 416 and part.exists():
+                    part.unlink(missing_ok=True)
+                    etag_file.unlink(missing_ok=True)
+                    continue
+                time.sleep(2 * (attempt + 1))
             except (OSError, ValueError) as e:
                 last = e
                 time.sleep(2 * (attempt + 1))

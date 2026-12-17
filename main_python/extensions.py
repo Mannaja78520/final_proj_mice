@@ -104,6 +104,9 @@ class Extensions:
                 except (OSError, ValueError) as e:
                     return {"id": _slug(f.name), "folder": str(f), "error":
                             "%s could not be read (%s)" % (man, e)}
+                if not isinstance(cfg, dict):
+                    return {"id": _slug(f.name), "folder": str(f), "error":
+                            "%s must be a JSON object" % man}
                 return {"id": _slug(cfg.get("id") or f.name), "kind": cfg.get("kind") or "app",
                         "name": cfg.get("name") or f.name, "folder": str(f),
                         "source": source, "manifest": cfg}

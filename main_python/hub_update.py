@@ -159,14 +159,22 @@ def do_update():
                        "nothing was replaced" % len(blob))
     exe = Path(sys.executable)
     old = exe.with_name("MiceHub.old.exe")
+    tmp = exe.with_name("MiceHub.new.exe")
     try:
         old.unlink(missing_ok=True)
+        tmp.write_bytes(blob)
         # Windows will not overwrite a RUNNING exe, but it will rename one.
         # The old file stays as the way back if the new one will not start.
         exe.rename(old)
-        exe.write_bytes(blob)
+        tmp.replace(exe)
         _my_sha_file().write_text(st["offered"], encoding="utf-8")
     except OSError as e:
+        tmp.unlink(missing_ok=True)
+        if not exe.exists() and old.exists():
+            try:
+                old.rename(exe)
+            except OSError:
+                pass
         return False, "could not replace the program: %s" % str(e)[:90]
     return True, ("updated to %s - close this window and start MiceHub.exe "
                   "again. The previous version is MiceHub.old.exe"
