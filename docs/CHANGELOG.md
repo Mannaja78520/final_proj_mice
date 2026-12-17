@@ -41,6 +41,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
   - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
   - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Big files now save to the robot's memory card reliably — `nong`
+  - *Problem:* uploading a song or other big file to the robot often failed partway.
+  - *Method:* the card driver checked for the wrong error codes and never tried a rejected write again; it does now.
+  - *Numbers:* 16 uploads of 64 KB to 3 MB: 9 failed before, 0 failed after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:56 claude - Big files now save to the robot's memory card reliably
 - Nong: a new pose mid-move no longer stops the arm first — `nong`
   - *Problem:* a POSE, JOINT or JOG that arrived while the arm was moving restarted the move from speed 0, so the arm stopped dead and set off again.
   - *Method:* the firmware keeps each joint's current speed when the new pose is the same way, cut so the joint never passes the new pose or its speed cap; a joint that turns back starts from rest as before. Needs a firmware flash.
