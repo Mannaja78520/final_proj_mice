@@ -117,7 +117,15 @@ def main():
         a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     # no --log: the caller already captures this process (the watcher's own job log)
-    out, err = (open(a.log, "w", encoding="utf-8"), open(a.log + ".err", "w", encoding="utf-8")) if a.log else (None, None)
+    out, err = None, None
+    if a.log:
+        Path(a.log).parent.mkdir(parents=True, exist_ok=True)
+        out = open(a.log, "w", encoding="utf-8")
+        try:
+            err = open(a.log + ".err", "w", encoding="utf-8")
+        except Exception:
+            out.close()
+            raise
     cmd = ["agy", "--mode", "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
     if settings:
         cmd.extend(["--settings", settings])

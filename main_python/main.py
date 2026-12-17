@@ -1704,6 +1704,8 @@ import hub_api_faces  # noqa: E402
 hub_api_faces.bind(sys.modules[__name__])
 import hub_api_gacha  # noqa: E402
 hub_api_gacha.bind(sys.modules[__name__])
+import hub_api_tables  # noqa: E402
+hub_api_tables.bind(sys.modules[__name__])
 import hub_api_cameras  # noqa: E402
 hub_api_cameras.bind(sys.modules[__name__])
 import hub_api_peers  # noqa: E402
@@ -1715,7 +1717,7 @@ ALONE = [None]      # the AloneMode when started with --alone <app>, else None
 
 # ---------------------------------------------------------------- handler
 class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoutes, hub_api_apps.AppRoutes, hub_api_help.HelpRoutes,
-              hub_api_extensions.ExtensionRoutes, hub_api_themes.ThemeRoutes, hub_api_support.SupportRoutes, hub_api_flash.FlashRoutes, hub_busmap.BusMapRoutes, hub_api_play.PlayRoutes, hub_api_studio.StudioRoutes, hub_api_speak.SpeakRoutes, hub_api_faces.FacesRoutes, hub_api_gacha.GachaRoutes, hub_api_cameras.CamerasRoutes, hub_api_peers.PeersRoutes, BaseHTTPRequestHandler):
+              hub_api_extensions.ExtensionRoutes, hub_api_themes.ThemeRoutes, hub_api_support.SupportRoutes, hub_api_flash.FlashRoutes, hub_busmap.BusMapRoutes, hub_api_play.PlayRoutes, hub_api_studio.StudioRoutes, hub_api_speak.SpeakRoutes, hub_api_faces.FacesRoutes, hub_api_gacha.GachaRoutes, hub_api_tables.TableRoutes, hub_api_cameras.CamerasRoutes, hub_api_peers.PeersRoutes, BaseHTTPRequestHandler):
     # HTTP/1.1, so a browser can KEEP ITS CONNECTION.
     #
     # BaseHTTPRequestHandler defaults to HTTP/1.0, which means every response
@@ -3074,6 +3076,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
 
         r = self.api_gacha(method, path, q)   # hub_api_gacha.py
         if r is not hub_api_gacha.NOT_MINE:
+            return r
+        r = self.api_tables(method, path, q)   # hub_api_tables.py
+        if r is not hub_api_tables.NOT_MINE:
             return r
         r = self.api_faces(method, path, q)   # hub_api_faces.py
         if r is not hub_api_faces.NOT_MINE:

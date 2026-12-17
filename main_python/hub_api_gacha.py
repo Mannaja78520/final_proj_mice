@@ -251,7 +251,7 @@ class GachaRoutes:
         if path == "/api/gacha/stats":
             return self.send_json({"ok": True, "stats": g.stats(), "hooks": g.hook_log[-20:]})
         if path == "/api/gacha/log":
-            rows = g.log_rows(limit=int((q.get("limit") or ["200"])[0] or 0))
+            rows = g.log_rows(limit=max(0, gm._int((q.get("limit") or ["200"])[0], 200)))
             if (q.get("csv") or [""])[0]:
                 buf = io.StringIO()
                 w = csv.DictWriter(buf, fieldnames=gm.LOG_FIELDS, extrasaction="ignore")

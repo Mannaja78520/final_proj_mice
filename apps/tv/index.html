@@ -499,7 +499,7 @@ class TVRemoteApp extends (window.MICE && window.MICE.App ? window.MICE.App : Ob
       else result = "hub";
     } catch (e) {
       result = stage;
-      this.activeDev = "";
+      if (stage === "hub") this.activeDev = "";
       this.setMotionEnabled(false);
       MICE.fail(this.$("statBadge"), "", e);
     } finally { this.pollBusy = false; }

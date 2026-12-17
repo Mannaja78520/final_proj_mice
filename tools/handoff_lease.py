@@ -54,10 +54,13 @@ def fields(text):
 
 def set_field(text, name, value):
     """Set a header field, adding the line under Updated/Owner when the file predates it."""
+    head, sep, tail = text.partition("\n## ")
     line = ("%s: %s" % (name, value)).rstrip()
-    if re.search(r"^%s:" % re.escape(name), text, re.M):
-        return re.sub(r"^%s:.*$" % re.escape(name), lambda m: line, text, count=1, flags=re.M)
-    return re.sub(r"^(Owner:.*)$", lambda m: m.group(1) + "\n" + line, text, count=1, flags=re.M)
+    if re.search(r"^%s:" % re.escape(name), head, re.M):
+        head = re.sub(r"^%s:.*$" % re.escape(name), lambda m: line, head, count=1, flags=re.M)
+    else:
+        head = re.sub(r"^(Owner:.*)$", lambda m: m.group(1) + "\n" + line, head, count=1, flags=re.M)
+    return head + sep + tail
 
 
 def vendor(agent):

@@ -219,7 +219,7 @@ const motionSmooth = {
     let s = K.length;
     for (const k of K) { s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7; for (const v of k.pose) s = (s * 1.000001 + v) % 1e12; }
     const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + SAFE_DPS + "|" + musicPace.cap(K) + "|" + SAFE.checkDeg + "|" + (CLEAR + (RIG.extraClearanceMm || 0)) + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
