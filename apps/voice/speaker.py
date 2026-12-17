@@ -676,10 +676,10 @@ class Speaker:
         env = dict(os.environ, **{k: str(self._m().CODE / v) for k, v in (st.get("env") or {}).items()})
         logs = self._m().CODE / ".local" / "tts_spark"
         logs.mkdir(parents=True, exist_ok=True)
-        log = open(logs / "server.log", "ab")
-        self._feeling_proc[pid] = self._m().subprocess.Popen(
-            [str(py), "-u", str(self._m().CODE / st["script"])] + [str(a) for a in st.get("args") or []],
-            cwd=str(self._m().CODE), env=env, stdout=log, stderr=self._m().subprocess.STDOUT, creationflags=NO_WINDOW)
+        with open(logs / "server.log", "ab") as log:
+            self._feeling_proc[pid] = self._m().subprocess.Popen(
+                [str(py), "-u", str(self._m().CODE / st["script"])] + [str(a) for a in st.get("args") or []],
+                cwd=str(self._m().CODE), env=env, stdout=log, stderr=self._m().subprocess.STDOUT, creationflags=NO_WINDOW)
         self._feeling_why[pid] = "it was asleep and is starting now"
         return False
 
