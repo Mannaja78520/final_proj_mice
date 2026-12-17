@@ -129,7 +129,7 @@ Other endpoints:
 | `GET /api/peers` | all modules found on the network |
 | `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
 | `GET /api/download?path=/music/a.mp3` | download a file |
-| `POST /api/upload?dir=/music` | upload (multipart form file) |
+| `POST /api/upload?dir=/music` | upload (multipart form file); `500` if the file on the card is shorter than what arrived, send it again |
 | `GET /api/delete?path=/music/a.mp3` | delete a file |
 | `WS /ws` | WebSocket: status JSON pushed every 500 ms. Push-only — frames sent to it are ignored, because the socket carries no login to check |
 | `GET /api/cam.stream` | the **live view** (cam modules only): MJPEG, many frames down one connection. ~19 fps at QVGA against ~7 for repeated stills, because this server closes a connection after every response. **One viewer at a time** — a second is refused with 503, since the board has four connections in total |

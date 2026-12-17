@@ -3764,3 +3764,28 @@ Verdict: all checks passed
 - Old check (`GET /health`, 0.8 s timeout): 3 of 149 checks said "not running" while the helper was up. A separate run saw the first `/health` take 2.27 s.
 - New check (`GET /alive`, 2.5 s read timeout): 0 of 149.
 - Verdict: the false "did not answer" came from the check, not from a dead helper. Raw output is the two lines above; no paper comparison.
+
+## 2026-12-17 Nong #67 WiFi file speed: SD clock, TCP window, and short uploads
+
+- Setup: nong #67 (ESP32, SD on SPI) joined to the PC's 2.4 GHz hotspot, RSSI about -35 dBm, ping avg 15-22 ms, 0% loss. Each run uploads 512 KB of random bytes to `/api/upload`, downloads it from `/api/download`, and compares SHA-1. No servo motion. Firmware flashed over `/api/ota`.
+- Method: firmware based on `b26a480e`. TCP variants are the same firmware linked against an Arduino core whose `liblwip.a` was rebuilt with ESP-IDF 4.4.7 (PlatformIO `espressif32@5.4.0`, framework `3.40407.240606`) from the core's own sdkconfig, changing only `CONFIG_LWIP_TCP_WND_DEFAULT`, `CONFIG_LWIP_TCP_SND_BUF_DEFAULT`, `CONFIG_LWIP_TCP_RECVMBOX_SIZE`.
+
+| Firmware (WND / SND_BUF / RECVMBOX) | Runs | Upload KB/s | Download KB/s | Result |
+| --- | --- | --- | --- | --- |
+| stock 5760 / 5760 / 6, SD 4 MHz | 3 | 99-106 | 103-107 | 3/3 intact |
+| stock, SD 20 MHz | 3 | 103-109 | 91-109 | 3/3 intact, no gain |
+| 28720 / 28720 / 24, SD 20 MHz | 13 | 127-213 | 243-250 | 5 short files, all answered 200 |
+| 28720 / 28720 / 24, SD 4 MHz | 6+ | 125-127 | 217-233 | 3 short files, then WiFi stopped answering until reboot |
+| 11488 / 23040 / 12, write-return check | 10 | 102-147 | 179-209 | 4 intact, then 6 x 500 in a row |
+| 5760 / 23040 / 6 | 10 | 90-104 | 178-221 | 10/10 intact |
+| 5760 / 23040 / 6, no upload check, later run | 20 | 78-109 | 193-218 | 4 short files, answered 200 |
+| 5760 / 23040 / 6, write-return check | 20 | 99-104 | 196-223 | 16 intact, 4 x 500 |
+| stock, unmodified, run 1 | 20 | 78-104 | 78-108 | 20/20 intact |
+| **stock, unmodified, run 2** | 30 | 83-114 | 88-107 | **4 short files, answered 200** |
+| stock, write-return check | 20 | 97-105 | 90-106 | 14 intact, 6 x 500 |
+| stock, size check after close | 20 | 99-108 | 95-108 | 17 intact, 3 x 500 |
+| **5760 / 23040 / 6, size check after close (kept)** | 30 | 83-105 | 189-226 | **28 intact, 2 x 500, 0 short files stored** |
+
+- Verdict: a 23040-byte TCP send buffer doubles download speed (about 105 to 210 KB/s) with the receive window unchanged. A larger receive window is not safe on this board. The SD clock is not the limit. Separately, uploads sometimes lose data on the SD card **with stock firmware** and the old handler still answered 200; comparing the closed file's size with the bytes received turns that into a 500 so the client can retry. The cause of the failed SD writes is not found.
+- Audio and RS485, same day: `mc.mp3` (-6.2 LUFS) played at volume 70 and 100. Ping over RS485: idle 98/98 answered (median 5 ms), playing at 70 146/146 (8 ms), playing at 100 133/137 (9 ms). `STOP` while playing at 70: 25/25 on the first try, 9-15 ms. One earlier run at 100 had the robot silent on RS485 for about 45 s with audio still playing and no reboot; not reproduced.
+- Paper comparison: not applicable (engineering measurement).
