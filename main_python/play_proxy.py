@@ -81,7 +81,13 @@ def forward(h, pid, play, up_path, query, method):
     host = base.netloc
     body = None
     if method in ("PUT", "POST"):
-        n = int(h.headers.get("Content-Length") or 0)
+        raw_len = h.headers.get("Content-Length")
+        try:
+            n = int(raw_len) if raw_len not in (None, "") else 0
+        except (TypeError, ValueError):
+            return h.send_err("bad Content-Length", 400)
+        if n < 0:
+            return h.send_err("bad Content-Length", 400)
         if n > MAX_BODY:
             return h.send_err("too large", 413)
         body = h.rfile.read(n) if n else b""
@@ -96,7 +102,7 @@ def forward(h, pid, play, up_path, query, method):
     try:
         conn.request(method, up_path + ("?" + query if query else ""), body, headers)
         resp = conn.getresponse()
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:
         conn.close()
         return h.send_err("the game server (%s) does not answer: %s" % (host, e), 502)
     ctype = resp.getheader("Content-Type") or "application/octet-stream"

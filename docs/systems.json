@@ -564,6 +564,8 @@
       "summary": "One stylesheet and theme set for every page (mice.css, themes), and the page parts every hub page is built from (MICE-ui.js; guide docs/web_style.md).",
       "files": [
         "shared/",
+        "main_python/table_io.py",
+        "main_python/hub_api_tables.py",
         "main_python/lang_packs.py",
         "main_python/lang_settings.py",
         "config/lang.json",
@@ -577,7 +579,8 @@
         "docs/LANGUAGES.md"
       ],
       "checks": [
-        "check_lang_lock"
+        "check_lang_lock",
+        "check_table_io"
       ],
       "depends": []
     },

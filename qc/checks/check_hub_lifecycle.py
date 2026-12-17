@@ -74,6 +74,9 @@ def run(t):
     (box / "Update MICE.bat").write_text("@echo off\r\n", encoding="utf-8")
     t.ok(life.state()["canUpdate"] is True and life.update() is True and spawned and "Update MICE.bat" in spawned[0][0][-1],
          "with the installer's Update MICE.bat the button runs it", repr(spawned))
+    kw = spawned[0][1] if spawned else {}
+    t.ok("start" not in spawned[0][0] and kw.get("stdin") is not None and getattr(kw.get("stdout"), "name", "").endswith("MICE update.log"),
+         "the update runs without a window and writes MICE update.log", repr(spawned))
     t.ok(L.Lifecycle(root, 9000, windows=False).update() is False, "update is Windows only")
 
     base, main = F.start_hub()
