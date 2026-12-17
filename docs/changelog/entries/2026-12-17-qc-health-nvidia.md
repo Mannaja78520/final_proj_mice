@@ -5,7 +5,6 @@ prs: -
 area: qc
 title: Test fix: health timing check no longer depends on the graphics card
 ---
-Problem: (optional, notable items only) what was wrong, one line.
-Method: (optional) how we solved it, one line.
-Numbers: (optional) measured before/after; link docs/experiments/.
+Problem: a test timed the real graphics card and failed on a laptop whose card was asleep.
+Method: the test runs without the graphics tool.
 By: 2026-12-17 16:35 claude - Test fix: health timing check no longer depends on the graphics card
