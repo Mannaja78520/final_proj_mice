@@ -3876,3 +3876,15 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 - Asked 3000 ms: seen after 3275 ms. Asked 5000: 5169. Asked 8000: 8197. One run each. The excess includes up to one poll and HTTP round trip.
 - Cancel: `STOP`, `MOVE STOP` and `IN CLEAR`, each sent right after `IN 3000 VOL 49`; volume still 40 after 5 s in all three.
 - Verdict: works. Paper comparison: not applicable.
+
+## 2026-12-18 nong #67: upload/download speed, SD clock, and dance smoothness
+
+- Setup: nong #67 on the PC 2.4 GHz hotspot (RSSI -38 dBm, ping avg 14 ms, max 35 ms, 0 of 20 lost), firmware = main `2bfdef83`. Upload = `/api/resume`, 256 KB pieces, sha1 checked after. Download = `/api/download`. 1 MB test file, one robot, no other traffic.
+- Baseline (SD at library default 4 MHz): upload 1 MB 20.1 s, 19.8 s, 20.4 s, 19.0 s (about 52 KB/s, 0 retries); 183 KB yaml 4.8 s (38 KB/s); download 1 MB 11.5 s and 9.7 s (89 and 106 KB/s). Web page from flash (no SD): 135, 137, 122 KB/s.
+- SD at 20 MHz: the card did not mount (`"sd":false`, `/moves` listed empty; files were intact and came back after reflash).
+- SD at 10 MHz (mounted, 0 retries): upload 1 MB 18.1 s (58 KB/s); download 10.2 s and 8.8 s (101 and 117 KB/s). About 10 % better than baseline.
+- Verdict: the limit is WiFi / hotspot, near 100-135 KB/s with or without the SD card. Raising the SD clock gains about 10 %, and 20 MHz fails on this wiring, so the change was not shipped and the robot runs the unchanged firmware. Patch kept locally in `.local/sd10mhz.patch`.
+- RS485: COM9 (CH340 adapter) present; no reply to `#* PING`, `#67 PING`, `PING`; 20 s passive listen 0 bytes. Speed not measured. Cause not found; wiring (A/B, GND, DE) must be checked by eye.
+- Dance smoothness, commanded poses (`merged/*000all_00.yaml`): en 982 poses 191.6 s, mc 1261 / 224.1 s, lp 1186 / 205.5 s. Pose time min 120 ms, median 160 ms; 0 poses with no movement; peak joint speed 400-412 deg/s; speed jump between neighbouring poses p95 345-378 deg/s, max 593-631 deg/s (the `pass` curves smooth these in firmware).
+- Camera (15 fps, motion between frames, still runs of 1 s or longer): the still runs line up with the slow stretches in the poses (mc 134 s = the 10.3 s slow stretch at 128 s with about 6 s video lead; also song start and end). Real run results from earlier today: worst frame 74-80 ms, 0 windows over 150 ms, no reboot.
+- Verdict: no unplanned stops. Motion is continuous apart from pauses written into the dance. Jerk from the single-point mount is the user's own fix. Paper comparison: not applicable.
