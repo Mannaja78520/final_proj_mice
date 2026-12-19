@@ -1,12 +1,12 @@
 # Audit main web pages with the web skills and fix page jump on load
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-18 01:53 +0700
+Updated: 2026-12-19 11:03 +0700
 Branch: claude/web-audit-jump-1218
 Last commit: -
 Plan: -

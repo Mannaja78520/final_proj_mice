@@ -406,6 +406,17 @@ select{color-scheme:inherit}
 /* the login strip is one slim line once you are in (UX audit 2026-11-22: it took a third of a phone screen) */
 .card.mlogin, .mlogin { padding: 8px 14px; margin-bottom: 12px; }
 .mlogin .row { margin: 0; }
+/* keep the strip's place before the login state arrives, or the page below jumps (fix-layout-shift 2026-12-19) */
+.mlogin, #loginHere { min-height: 94px; box-sizing: border-box; }
+@media (max-width:700px){ .mlogin, #loginHere { min-height: 100px; } }
+/* MICE-ui.js adds the Hub link and the language corner after the first paint. Their place is held by
+   two empty boxes of the same size until then, so the header does not grow and push the page down.
+   On a wide screen the header does not wrap, so only a phone needs them. They go away at once when the real parts arrive, and by themselves after 1.5 s if a page never gets them. */
+@media (max-width:700px){
+header.topbar:not(:has(.topbar-home))::before{content:"";flex:none;order:-1;width:93px;height:34px;animation:mice-hold-off 0s 1.5s forwards}
+header.topbar:not(:has(.topbar-end))::after{content:"";flex:none;order:2;width:292px;height:33px;margin-left:auto;animation:mice-hold-off 0s 1.5s forwards}
+}
+@keyframes mice-hold-off{to{display:none;width:0;height:0;margin:0}}
 .mlogin button { padding: 4px 10px; font-size: 13px; }
 .mlogin .row { gap: 8px; }
 /* folded login on a phone: one button, the form opens when pressed */

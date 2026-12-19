@@ -3896,3 +3896,16 @@ Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak a
 - 1280x800, before / after: hub 0.284 / 0.167; help 0.001 / 0.000; studio 0.352 / 0.315; tv 0.056 / 0.056; camera 0.017 / 0.004; voice 0.033 / 0.032; game 0.018 / 0.017; gacha 0.366 / 0.394; ai-status 0.004 / 0.003; lab-test 0.138 / 0.001; faces 0.016 / 0.015; photobooth 0.013 / 0.012.
 - Verdict: clear gain on lab-test, help, faces and hub desktop; hub phone varies between runs. Still jumping (separate causes, not fixed here): studio, gacha, tv phone.
 - Paper comparison: not applicable. Raw files: none kept beyond these numbers.
+
+## 2026-12-19 Layout shift (cls) before and after, TV, Help, Studio, Hub (laptop, claude)
+
+Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, studio 8651, help 8656) and the hub on port 8700 with a temp auth file; `agent-browser vitals <url>` (cold load, cls), same run twice. Viewports 360x740, 768x1024, 1440x900.
+
+| Page | Before (desktop / phone) | After 360 | After 768 | After 1440 |
+| --- | --- | --- | --- | --- |
+| TV (remote) | 0.19 / 0.30 | 0.01 | 0.07 | 0.01-0.03 |
+| Help | 0.12 / 0.10 | 0 | 0 | 0 |
+| Studio | 0.08 / 0.31 | 0.17 | 0.61 | 0.26 |
+| Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
+
+Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
