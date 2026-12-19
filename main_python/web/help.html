@@ -18,6 +18,11 @@
      its own type scale, and its own big section heads instead of the small
      uppercase label h2 that every other app uses. */
   body{-webkit-font-smoothing:antialiased}
+  /* The app sections arrive after the first paint and are put in the middle of the page, which pushed
+     everything below them down (layout shift 0.12, 2026-12-19). Keep the text unpainted until they are in;
+     an unpainted box is not counted as a shift. The animation shows it anyway after 3 s if the script fails. */
+  main.help-loading{visibility:hidden;animation:help-show 0s 3s forwards}
+  @keyframes help-show{to{visibility:visible}}
   .wrap{display:grid;grid-template-columns:236px minmax(0,1fr);gap:40px;
         max-width:1180px;margin:0 auto;padding:0 var(--sp-6)}
   nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;
@@ -97,6 +102,7 @@
   footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
          color:var(--mut);font-size:12.5px}
   @media (max-width:860px){
+    nav#helpNav:empty{min-height:220px}
     .wrap{grid-template-columns:1fr;gap:0;padding:0 18px}
     nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:5px;
         padding:20px 0 6px;border-bottom:1px solid var(--line)}
@@ -325,7 +331,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
      Hub topics are parts. The browser loads installed app guides into the same groups. -->
 <nav id="helpNav" aria-label="Help topics"></nav>
 
-<main>
+<main class="help-loading">
 <header class="top">
   <img class="hero-mascot" src="/img/mascot.webp" alt="" width="150" height="150">
   <h2>A little help with your rig</h2>
@@ -2278,10 +2284,15 @@ class HelpApps {
 }
 
 (async function(){
-  var groups = await new HelpApps().load();
-  initHelpTopics(groups);
-  window.MICEHelp = new window.MICEHelpNavigator();
-  window.MICEHelp.init();
+  try {
+    var groups = await new HelpApps().load();
+    initHelpTopics(groups);
+    window.MICEHelp = new window.MICEHelpNavigator();
+    window.MICEHelp.init();
+  } finally {
+    var main = document.querySelector("main.help-loading");
+    if (main) requestAnimationFrame(function(){ main.classList.remove("help-loading"); });
+  }
 })();
 </script>
 </body></html>

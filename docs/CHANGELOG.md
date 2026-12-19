@@ -12,6 +12,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the installer adds one port-based rule MICE-LAN (all profiles) after one Windows Allow popup; the Fix MICE network shortcut repeats it; uninstall removes it.
   - *By:* 2026-12-19 02:39 claude - MICE asks Windows once at install to let phones and other PCs open it
 
+**Fixed**
+
+- Remote page and Help no longer jump while loading — `web`
+  - *Problem:* the Remote (TV) page and the Help page moved content down while loading (login strip, Hub link and language corner, app sections of Help arrive late).
+  - *Method:* the login strip keeps its height; on a phone two empty boxes hold the Hub link and language corner until they arrive; Help keeps its text unpainted until the app sections are in.
+  - *Numbers:* layout shift, cold load, local hub on the laptop: TV desktop 0.19 to 0.01, TV phone 0.30 to 0.01, Help desktop 0.12 to 0, Help phone 0.10 to 0. Studio 0.17-0.6 and hub 0.07-0.16 still above 0.1 (see docs/experiments/experiment-records.md). Web skills: agent-browser, fix-layout-shift, break-ui
+  - *By:* 2026-12-19 11:04 claude - Remote page and Help no longer jump while loading
+
 ## 2026-12-18
 
 **Improved**
@@ -33,6 +41,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Pages jump less while they load — `web`
+  - *Problem:* pages jumped while loading (language picker, hub login card, lab-test list, help topic list arrive late).
+  - *Method:* keep the space from the first paint; hub login card shows at once unless this browser was signed in; voice language buttons animate colours only.
+  - *Numbers:* layout shift, one run per page: lab-test phone 0.797 to 0.296, help phone 0.334 to 0.109, hub desktop 0.284 to 0.167. See docs/experiments/experiment-records.md. Web skills: agent-browser, break-ui, fix-layout-shift, review-animations
+  - *By:* 2026-12-18 01:53 claude - Pages jump less while they load
 - No more Python or agy windows popping up while checks and AI helpers run — `tooling`
   - *Problem:* check_polite used PowerShell Start-Process without -WindowStyle Hidden, and agy's background updater re-ran agy with no console.
   - *Method:* hide that Start-Process, set AGY_CLI_DISABLE_AUTO_UPDATE where MICE starts agy, and make check_no_window catch both.
