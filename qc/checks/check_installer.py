@@ -227,6 +227,31 @@ def run(t):
          "%s %s" % (base_cfg["defaultRoot"], base_cfg["ourFolder"]))
     t.ok("'C:\\MICE'" in ps1 and "'MICE_system'" in ps1 and "Rename-Cased $Root" in ps1,
          "install.ps1 uses them and renames an older install", "")
+    # ---- firewall rule for phones and other PCs (user 2026-12-19) -------------------------------------
+    from installer import firewall as FW
+    ports = FW.collect_ports(base_cfg, F.CODE, 8642)
+    t.ok({8642, 8767, 8769, 8000, 5173, 8121, 8131, 8133, 8135} <= set(ports), "the firewall ports cover the hub, voice, faces, friend apps, Photobooth and APOE", repr(ports))
+    apply_ps = FW.apply_script(ports)
+    t.ok("-Profile Any" in apply_ps and "-Direction Inbound" in apply_ps and "-Action Allow" in apply_ps and "-Program" not in apply_ps,
+         "the rule is inbound, allows every network profile and follows the port, not a program path", apply_ps)
+    with tempfile.TemporaryDirectory() as fw_tmp:
+        calls = []
+
+        def fake(results):
+            it = iter(results)
+            return lambda cmd: (calls.append(cmd[:3]), type("R", (), {"ok": next(it), "code": 0})())[1]
+        t.eq(FW.ensure(fake([True]), fw_tmp, ports, admin=False), "have", "a rule that is already right asks nothing and runs nothing elevated")
+        calls.clear()
+        t.eq(FW.ensure(fake([False, True, True]), fw_tmp, ports, admin=True), "done", "an administrator applies the rule directly")
+        t.ok(not any("-Verb" in " ".join(c) for c in calls), "no Allow popup when already administrator")
+        t.eq(FW.ensure(lambda cmd: type("R", (), {"ok": "fw_check" in " ".join(cmd), "code": 0})(), fw_tmp, ports, admin=True), "have",
+             "the check script is what decides")
+        seen = []
+        res = FW.ensure(lambda cmd: (seen.append(" ".join(cmd)), type("R", (), {"ok": False, "code": 9})())[1], fw_tmp, ports, admin=False)
+        t.eq(res, "declined", "saying No to the Windows popup is reported as declined")
+        t.ok(any("-Verb RunAs" in s and "-WindowStyle Hidden" in s for s in seen), "a normal user gets the Windows Allow popup, with no extra window", repr(seen[-1:]))
+    t.ok("firewall" in base_cfg["steps"] and "MICE-LAN" in ps1 and "MICE-LAN" in (F.CODE / "uninstall.ps1").read_text(encoding="utf-8"),
+         "the firewall step runs, install.ps1 asks the one popup upfront and uninstall removes the rule")
     sys.path.insert(0, str(F.CODE / "tools"))
     import install_MICE
     from unittest.mock import patch

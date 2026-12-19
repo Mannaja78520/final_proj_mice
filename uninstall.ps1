@@ -143,7 +143,8 @@
     function Get-FirewallNames {
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
         if (-not $item) { return @() }
-        return @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Test-Inside $Matches[1]) })
+        # MICE-LAN = the one port-based rule the installer makes (tools/installer/firewall.py); the others follow a program inside our folder
+        return @($item.GetValueNames() | Where-Object { $_ -eq 'MICE-LAN' -or ("$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Test-Inside $Matches[1])) })
     }
     # "Allow Python on the network?" makes a rule for the Python the hub's own one starts, which is outside our folder.
     # It goes only when that Python goes: rules for a program that is no longer there.

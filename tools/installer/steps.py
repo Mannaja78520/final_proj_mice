@@ -23,6 +23,7 @@ from .gitkey import GithubKey
 from .apoe import configure_apoe
 from .verify import PostInstallVerifier
 from . import lockfile
+from . import firewall
 
 REGISTRY = {}
 
@@ -934,6 +935,7 @@ class Launchers(Step):
         pyw, py = str(c.venv_pythonw), str(c.venv_python)
         sc = self.cfg["shortcuts"]
         items = [(sc["hub"], pyw, " ".join(['"%s"' % sup, "--open-page"] + c.port_args()), str(c.ours / "main_python"))]
+        items.append((sc.get("network", "Fix MICE network"), pyw, '"%s"' % (c.ours / "tools" / "fix_network.py"), str(c.ours)))
         # Data-driven optional shortcuts (e.g. MICE Lab Test) from config/install_optional.json
         opt_sc = registry.load(CODE / "config" / "install_optional.json", {}).get("shortcuts", [])
         for entry in opt_sc:
@@ -1032,6 +1034,23 @@ class KeepAwake(Step):
         """The value on mains power now: the last two 0x numbers powercfg prints are mains and battery, in any language."""
         got = re.findall(r"0x([0-9a-fA-F]{8})\b", self.sh(["powercfg", "/query", "SCHEME_CURRENT", sub, item]).out)
         return int(got[-2], 16) if len(got) >= 2 else None
+
+
+@step
+class Firewall(Step):
+    name = "firewall"
+
+    def run(self):
+        c = self.ctx
+        if not c.is_windows:
+            raise Skip("skip_not_needed")
+        ports = firewall.collect_ports(self.cfg, c.ours, c.hub_port)
+        got = firewall.ensure(lambda cmd: self.sh(cmd), c.local / "tmp", ports)
+        if got == "have":
+            raise Skip("skip_have")
+        if got != "done":
+            raise Abort("firewall_declined" if got == "declined" else "firewall_failed", ports=",".join(map(str, ports)))
+        self.say("firewall_ok", ports=",".join(map(str, ports)))
 
 
 @step
