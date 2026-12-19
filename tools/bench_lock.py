@@ -6,7 +6,22 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PC_ROOT = next((p.parent for p in ROOT.parents if p.name == ".claude"), ROOT)
+
+
+def _pc_root():
+    """The folder the one shared BENCH_LOCK lives in: the real repo root, seen from the main tree,
+    a .staging/<task> copy or a .claude/worktrees copy alike (no fixed drive or folder name)."""
+    claude = next((p.parent for p in ROOT.parents if p.name == ".claude"), None)
+    if claude is not None:
+        return claude
+    top = None
+    for p in (ROOT, *ROOT.parents):
+        if p.name.startswith(".staging"):
+            top = p
+    return top.parent if top is not None else ROOT
+
+
+PC_ROOT = _pc_root()
 
 
 @contextmanager

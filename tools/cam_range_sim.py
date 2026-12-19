@@ -28,6 +28,14 @@ DEFAULT_OV_CONFIG = ROOT / "config" / "face_openvino.json"
 DEFAULT_OUT = ROOT / ".local" / "cam_probe" / "2026-12-02" / "range_sim.json"
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
+sys.path.insert(0, str(ROOT / "tools"))
+import bench_lock as _bench_lock  # noqa: E402
+
+
+def _sibling_repo(name):
+    """A friend repo that sits NEXT TO the real repo folder, wherever that is (main tree or a .staging copy)."""
+    return _bench_lock.PC_ROOT.parent / name
+
 
 def _load_jsonc(path):
     tools_dir = str(ROOT / "tools")
@@ -123,7 +131,8 @@ class SimConfig:
         self.photo_search_paths = list(data.get("photoSearchPaths", []))
         self.excluded_tokens = [t.lower() for t in data.get("excludedTokens", [])]
         self.verdict_search_paths = list(data.get("verdictSearchPaths", []))
-        self.bench_lock_path = Path(os.environ.get("MICE_BENCH_LOCK", data.get("benchLockPath", "")))
+        self.bench_lock_path = Path(os.environ.get("MICE_BENCH_LOCK") or data.get("benchLockPath")
+                                    or _bench_lock.PC_ROOT / ".local" / "perf" / "BENCH_LOCK")
         self.bench_lock_stale_sec = float(data.get("benchLockStaleSec", 7200))
         self.bench_lock_retry_sec = float(data.get("benchLockRetrySec", 10))
         self.plan_running_label = str(data.get("planRunningLabel", "camcaps range sim"))
@@ -444,7 +453,7 @@ class OvFaceDetector:
     def __init__(self, det_size, config, friend_dir=None, shared_core=None, shared_rec=None):
         self.det_size = int(det_size)
         self.config = config
-        self.friend_dir = Path(friend_dir or os.environ.get("FACE_REGONIZE", "E:/final_proj/MICE/Face_Regonize"))
+        self.friend_dir = Path(friend_dir or os.environ.get("FACE_REGONIZE") or _sibling_repo("Face_Regonize"))
         self.runtime = "ort_cpu"
         self.verdict_source = "none"
         self._app = None

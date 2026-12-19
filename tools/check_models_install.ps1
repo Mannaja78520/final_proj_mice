@@ -5,12 +5,18 @@ The report is written to .local\model_check.md; the task never edits config.
   -TaskName   use another name (QC uses a throwaway one)
   -Time       daily start time, default 09:00
 Safe to run twice: the old task is replaced. Remove it with tools\check_models_uninstall.ps1.
-Run it from the main checkout (E:\final_proj\MICE\mice_system), not from a worktree that will be deleted.
+Run from any checkout: the task always points at the main checkout (a .staging/<task> copy is mapped back to it), wherever the repo is on this PC.
 #>
 param([string]$TaskName = "MICE Model List Check", [string]$Time = "09:00")
 $ErrorActionPreference = "Stop"
+# The task must point at the MAIN checkout, never at a .staging/<task> worktree (it is deleted later, and its path
+# exists on one PC only). Real root = parent of the outermost folder whose name starts with ".staging".
 $Repo = Split-Path -Parent $PSScriptRoot
-$script = Join-Path $PSScriptRoot "check_models.py"
+$top = $null
+for ($d = Get-Item -LiteralPath $Repo; $d -ne $null; $d = $d.Parent) { if ($d.Name -like '.staging*') { $top = $d } }
+if ($top -ne $null -and (Test-Path -LiteralPath (Join-Path $top.Parent.FullName 'tools\check_models.py'))) { $Repo = $top.Parent.FullName }
+$ToolsDir = Join-Path $Repo 'tools'
+$script = Join-Path $ToolsDir "check_models.py"
 $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
 if (-not $pyw) { throw "pythonw.exe not found on PATH: install Python or add it to PATH, then run this again" }
 # pythonw has no console; the python child is started with CREATE_NO_WINDOW, so agy does not flash a window either

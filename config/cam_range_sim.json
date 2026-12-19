@@ -42,10 +42,9 @@
   "excludedTokens": ["apoe", "kittifirst", "kitti"],
   "verdictSearchPaths": [
     ".local/face/face_openvino.json",
-    "../mice_system/.local/face/face_openvino.json",
-    "../mice_system/.claude/worktrees/bridge-cse_019omLJiRYnUnfcqEEy3dQ3P/.local/face/face_openvino.json"
+    "../mice_system/.local/face/face_openvino.json"
   ],
-  "benchLockPath": "E:/final_proj/MICE/mice_system/.local/perf/BENCH_LOCK",
+  "benchLockPath": "",
   "benchLockStaleSec": 7200,
   "benchLockRetrySec": 10,
   "planRunningLabel": "camcaps range sim"

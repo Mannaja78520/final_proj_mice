@@ -18,6 +18,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Gemini Helium appeared in agy on 2026-12-18 (30% less quota per task than Hydrogen, Google's claim); nothing told us when a model id appears or disappears.
   - *Method:* simple and normal Gemini tiers use gemini-helium-low/medium; tools/check_models.py compares config ids with agy models once a day and writes .local/model_check.md.
   - *By:* 2026-12-19 13:07 claude - Gemini jobs use Helium; models checked daily
+- No PC-specific paths in code or config — `tools`
+  - *Problem:* files installed on the NUC pointed at laptop paths (E:/final_proj, a .staging worktree, a D: models folder).
+  - *Method:* paths now come from the script's own place, env vars or git-ignored .local/; scheduled-task installers point at the main checkout; new check_machine_paths fails on new ones.
+  - *By:* 2026-12-19 13:34 claude - No PC-specific paths in code or config
 
 **Fixed**
 

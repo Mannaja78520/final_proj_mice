@@ -8,6 +8,12 @@ Safe to run twice: the old task is replaced. Remove it with tools\rc_watchdog_un
 param([string]$TaskName = "", [string]$Script = "", [switch]$NoStart)
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
+# The task must run the scripts of the MAIN checkout, never of a .staging/<task> worktree (deleted later, and that
+# path exists on one PC only). Real root = parent of the outermost folder whose name starts with ".staging".
+$ToolsDir = $PSScriptRoot
+$top = $null
+for ($d = Get-Item -LiteralPath $Repo; $d -ne $null; $d = $d.Parent) { if ($d.Name -like '.staging*') { $top = $d } }
+if ($top -ne $null -and (Test-Path -LiteralPath (Join-Path $top.Parent.FullName 'tools\rc_watchdog.ps1'))) { $ToolsDir = Join-Path $top.Parent.FullName 'tools' }
 $text = Get-Content -Raw -Path (Join-Path $Repo "config\rc_watchdog.json")
 $cfg = (($text -split "`n" | ForEach-Object { if ($_ -match '^\s*//') { '' } else { $_ } }) -join "`n") | ConvertFrom-Json
 $localCfg = Join-Path $Repo ".local\rc_watchdog.local.json"
@@ -19,7 +25,7 @@ $every = [int]$cfg.everyMinutes
 
 # what the task runs: pythonw.exe + CREATE_NO_WINDOW (no console created at all), else hidden VBS wrapper, or a test script
 $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
-$ps1 = if ($Script) { $Script } else { Join-Path $PSScriptRoot "rc_watchdog.ps1" }
+$ps1 = if ($Script) { $Script } else { Join-Path $ToolsDir "rc_watchdog.ps1" }
 if ($pyw) {
     $exe = $pyw.Source
     $arg = "-c `"import subprocess,sys; subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',sys.argv[1]], creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)`" `"$ps1`""
@@ -28,7 +34,7 @@ if ($pyw) {
     $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Script`""
 } else {
     $exe = "wscript.exe"
-    $arg = "//B //Nologo `"" + (Join-Path $PSScriptRoot "rc_watchdog_run.vbs") + "`""
+    $arg = "//B //Nologo `"" + (Join-Path $ToolsDir "rc_watchdog_run.vbs") + "`""
 }
 
 $action = New-ScheduledTaskAction -Execute $exe -Argument $arg -WorkingDirectory $Repo

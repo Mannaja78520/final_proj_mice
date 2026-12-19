@@ -6,7 +6,7 @@
     python tools/face_ov_pipeline_bench.py table
 
 Runs with the friend's python (Face_Regonize/backend/.venv/Scripts/python.exe) and
-PYTHONPATH=D:/Projects/MICE/backups/mice_tmp/ovpkg (openvino), low priority, and BENCH_LOCK (one timing benchmark at a time).
+PYTHONPATH=<your openvino package folder> (openvino), low priority, and BENCH_LOCK (one timing benchmark at a time).
 Compares staged pipeline against single pipeline (cuda) and 2-lane spread (spread_cuda_igpu_npu)
 at det 320 and 640 on 1/2/4/8/16 simulated 10 fps cameras.
 Why: handoff/tasks/staged-pipeline-1202.md (2026-12-02).
@@ -31,7 +31,7 @@ import ov_pipeline as ovp                                            # noqa: E40
 import ov_session as ovs                                             # noqa: E402
 
 FPS = 10.0
-BASELINE_DIR = Path("D:/Projects/MICE/backups/mice_tmp/face_raw/bench")
+BASELINE_DIR = Path(os.environ.get("MICE_FACE_BASELINE_DIR") or ROOT / ".local" / "face" / "raw" / "bench")   # per-PC data folder
 MODEL_DIR = Path.home() / ".insightface" / "models" / "buffalo_l"
 
 
