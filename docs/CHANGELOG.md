@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the login strip keeps its height; on a phone two empty boxes hold the Hub link and language corner until they arrive; Help keeps its text unpainted until the app sections are in.
   - *Numbers:* layout shift, cold load, local hub on the laptop: TV desktop 0.19 to 0.01, TV phone 0.30 to 0.01, Help desktop 0.12 to 0, Help phone 0.10 to 0. Studio 0.17-0.6 and hub 0.07-0.16 still above 0.1 (see docs/experiments/experiment-records.md). Web skills: agent-browser, fix-layout-shift, break-ui
   - *By:* 2026-12-19 11:04 claude - Remote page and Help no longer jump while loading
+- Nong Studio no longer jumps while it loads — `studio`
+  - *Problem:* Nong Studio moved its 3D view and header down while loading (timeline panel grew ~100px, tab row went from one row to two, header re-wrapped on a phone when the placeholder boxes were removed).
+  - *Method:* the timeline keeps its capped height from the first paint; the tab row starts at three across until the panel is measured; the Load list has a fixed width below 900 px; Studio opts out of the placeholder boxes.
+  - *Numbers:* layout shift, cold load, local laptop: 360 px 0.40 to 0.08, 768 px 0.10 to 0.07 (was 0.61 in the first audit), 1440 px 0.25 to 0.05. Hub still 0.11 / 0.19 / 0.07 on a first logged-out visit (the first-run hint banner arrives late). Web skills: agent-browser, fix-layout-shift, break-ui
+  - *By:* 2026-12-19 11:42 claude - Nong Studio no longer jumps while it loads
 
 ## 2026-12-18
 
