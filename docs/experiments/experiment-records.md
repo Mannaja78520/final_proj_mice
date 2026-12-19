@@ -3909,3 +3909,31 @@ Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, 
 | Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
 
 Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
+
+## 2026-12-19 lab: RS485 bus (all boards answer, clean replies) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- boards: #67 nong
+- hardware run through the hub, 1 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| every board in every census | missing: 67 | FAIL |
+| census ms p50 / p95 | 16 / 16 | - |
+| #67 replies whole | whole 5/5, NULs 0 | PASS |
+
+Verdict: FAIL (1)
+
+## 2026-12-19 lab: RS485 bus (all boards answer, clean replies) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- boards: #67 nong
+- hardware run through the hub, 2 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| every board in every census | missing: none | PASS |
+| census ms p50 / p95 | 31 / 1250 | - |
+| #67 replies whole | whole 5/5, NULs 0 | PASS |
+
+Verdict: all checks passed
