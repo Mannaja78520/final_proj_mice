@@ -17,11 +17,13 @@
 #include "core/MeshLogic.h"
 #include "core/Log.h"
 #include "core/Id3.h"
+#include "core/DirList.h"
 #include "modules/cam/CamPick.h"
 #include <algorithm>
 #include <cstdarg>
 #include <cstring>
 #include <string>
+#include <vector>
 
 using namespace nongmath;
 
@@ -729,6 +731,125 @@ void test_cam_find_board_by_name(void) {
     TEST_ASSERT_EQUAL_INT(-1, camFindBoard(CAM_NAMES, 4, nullptr));
 }
 
+
+// ------------------------------------------------------------ SD dir listing
+// nong #67 froze for ~40 min on GET /api/files?dir=/moves (2026-12-19). These
+// run the real paging logic against a fake directory with a fake clock whose
+// cost model is the bad one: every entry read costs time, so a walk that does
+// unbounded work cannot finish inside the budget.
+struct FakeDir {
+    std::vector<std::string> names;   // "d:" prefix = folder
+    size_t pos = 0;
+    uint32_t* clock;
+    uint32_t msPerEntry;
+    std::string cur;
+    bool next(dirlist::Entry& e) {
+        if (pos >= names.size()) return false;
+        *clock += msPerEntry;
+        cur = names[pos++];
+        e.isDir = cur.rfind("d:", 0) == 0;
+        if (e.isDir) cur = cur.substr(2);
+        e.name = cur.c_str();
+        e.size = 100 + (unsigned long)pos;
+        return true;
+    }
+};
+struct StdOut {
+    std::string s;
+    size_t length() const { return s.size(); }
+    void operator+=(char c) { s += c; }
+    void operator+=(const char* c) { s += c; }
+};
+static FakeDir makeDir(uint32_t* clk, uint32_t ms, int files, int folders = 0) {
+    FakeDir d; d.clock = clk; d.msPerEntry = ms;
+    for (int i = 0; i < files; i++) d.names.push_back("dance_" + std::to_string(i) + ".yaml");
+    for (int i = 0; i < folders; i++) d.names.push_back("d:sub" + std::to_string(i));
+    return d;
+}
+static dirlist::Result runPage(FakeDir& d, uint32_t* clk, const dirlist::Limits& lim, StdOut& out, int* yields = nullptr) {
+    return dirlist::page(out, d, [&] { return *clk; }, [&] { if (yields) (*yields)++; }, lim);
+}
+
+void test_dirlist_small_folder_is_complete(void) {
+    uint32_t clk = 0; FakeDir d = makeDir(&clk, 1, 3); StdOut o;
+    auto r = runPage(d, &clk, dirlist::Limits(), o);
+    TEST_ASSERT_FALSE(r.more);
+    TEST_ASSERT_EQUAL_UINT32(3, r.count);
+    TEST_ASSERT_EQUAL_STRING("[{\"n\":\"dance_0.yaml\",\"s\":101},{\"n\":\"dance_1.yaml\",\"s\":102},{\"n\":\"dance_2.yaml\",\"s\":103}]", o.s.c_str());
+}
+
+void test_dirlist_empty_folder_is_an_empty_array(void) {
+    uint32_t clk = 0; FakeDir d = makeDir(&clk, 1, 0); StdOut o;
+    auto r = runPage(d, &clk, dirlist::Limits(), o);
+    TEST_ASSERT_FALSE(r.more);
+    TEST_ASSERT_EQUAL_STRING("[]", o.s.c_str());
+}
+
+// The freeze: 435 files, every entry slow. The walk must stop at the time
+// budget and say "more", not run to the end.
+void test_dirlist_slow_folder_stops_at_the_time_budget(void) {
+    uint32_t clk = 0; FakeDir d = makeDir(&clk, 30, 435); StdOut o;
+    dirlist::Limits lim; lim.limit = 1000;
+    auto r = runPage(d, &clk, lim, o);
+    TEST_ASSERT_TRUE(r.more);
+    TEST_ASSERT_TRUE(clk <= lim.budgetMs + 30);       // overshoots by at most one entry
+    TEST_ASSERT_TRUE(r.count > 0 && r.count < 435);
+    TEST_ASSERT_EQUAL_UINT32(r.count, r.next);
+}
+
+void test_dirlist_file_limit_and_bytes_cap_the_page(void) {
+    uint32_t clk = 0; FakeDir d = makeDir(&clk, 0, 500); StdOut o;
+    dirlist::Limits lim; lim.limit = 50;
+    auto r = runPage(d, &clk, lim, o);
+    TEST_ASSERT_EQUAL_UINT32(50, r.count);
+    TEST_ASSERT_TRUE(r.more);
+    uint32_t clk2 = 0; FakeDir d2 = makeDir(&clk2, 0, 500); StdOut o2;
+    dirlist::Limits big; big.limit = 1000; big.maxBytes = 1000;
+    auto r2 = runPage(d2, &clk2, big, o2);
+    TEST_ASSERT_TRUE(r2.more);
+    TEST_ASSERT_TRUE(o2.s.size() <= 1000);
+}
+
+// Following X-Next must return every file exactly once, in order.
+void test_dirlist_paging_visits_every_file_once(void) {
+    uint32_t clk = 0; std::vector<std::string> seen; uint32_t offset = 0; int pages = 0;
+    for (;;) {
+        FakeDir d = makeDir(&clk, 2, 437, 5);
+        StdOut o; dirlist::Limits lim; lim.offset = offset; lim.limit = 100;
+        auto r = runPage(d, &clk, lim, o);
+        std::string body = o.s; size_t at = 0;
+        while ((at = body.find("\"n\":\"", at)) != std::string::npos) {
+            at += 5; seen.push_back(body.substr(at, body.find('"', at) - at));
+        }
+        pages++;
+        if (!r.more) break;
+        TEST_ASSERT_TRUE(r.next > offset);              // always progresses
+        offset = r.next;
+        TEST_ASSERT_TRUE(pages < 20);
+    }
+    TEST_ASSERT_EQUAL_UINT32(437, seen.size());
+    for (size_t i = 0; i < seen.size(); i++)
+        TEST_ASSERT_EQUAL_STRING(("dance_" + std::to_string(i) + ".yaml").c_str(), seen[i].c_str());
+}
+
+// A folder that never ends (damaged FAT chain) and holds only folders: the
+// old cap counted files, so it never fired. maxScan must.
+void test_dirlist_endless_folder_listing_terminates(void) {
+    struct Endless { uint32_t* clk; bool next(dirlist::Entry& e) { *clk += 0; e.name = "loop"; e.isDir = true; return true; } };
+    uint32_t clk = 0; Endless en{&clk}; StdOut o; dirlist::Limits lim;
+    auto r = dirlist::page(o, en, [&] { return clk; }, [] {}, lim);
+    TEST_ASSERT_TRUE(r.more);
+    TEST_ASSERT_EQUAL_STRING("[]", o.s.c_str());
+}
+
+void test_dirlist_yields_while_walking_and_escapes_names(void) {
+    uint32_t clk = 0; FakeDir d = makeDir(&clk, 5, 100); d.names[0] = "a\"b\\c.yaml"; StdOut o; int y = 0;
+    dirlist::Limits lim; lim.budgetMs = 100000;
+    runPage(d, &clk, lim, o, &y);
+    TEST_ASSERT_TRUE(y >= 20);                          // 500 ms of walking, a yield per ~20 ms
+    TEST_ASSERT_NOT_NULL(strstr(o.s.c_str(), "{\"n\":\"a\\\"b\\\\c.yaml\""));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_cam_auto_keeps_table_order);
@@ -789,6 +910,13 @@ int main(int, char **) {
     RUN_TEST(test_gacha_refusals_and_force);
     RUN_TEST(test_a_new_pose_mid_move_keeps_the_speed);
     RUN_TEST(test_a_carried_speed_never_leaves_the_two_poses);
+    RUN_TEST(test_dirlist_small_folder_is_complete);
+    RUN_TEST(test_dirlist_empty_folder_is_an_empty_array);
+    RUN_TEST(test_dirlist_slow_folder_stops_at_the_time_budget);
+    RUN_TEST(test_dirlist_file_limit_and_bytes_cap_the_page);
+    RUN_TEST(test_dirlist_paging_visits_every_file_once);
+    RUN_TEST(test_dirlist_endless_folder_listing_terminates);
+    RUN_TEST(test_dirlist_yields_while_walking_and_escapes_names);
     RUN_TEST(test_id3_size_is_four_seven_bit_bytes);
     RUN_TEST(test_id3_v4_footer_is_skipped_too);
     RUN_TEST(test_not_a_tag_skips_nothing);

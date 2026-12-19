@@ -127,7 +127,7 @@ Other endpoints:
 |---|---|
 | `GET /api/status` | full status JSON (stage, rgb, audio, wifi, ...) |
 | `GET /api/peers` | all modules found on the network |
-| `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
+| `GET /api/files?dir=/music[&offset=N][&limit=N]` | list SD files (`/music`, `/moves`, `/data`), one bounded page (default up to 200 files / 16 KB / 1.5 s). `X-More: 1` + `X-Next: <offset>` say the list was cut: ask again with `offset=<X-Next>`. `503` = card busy, retry |
 | `GET /api/download?path=/music/a.mp3` | download a file. `Range: bytes=N-` continues a stopped download (206) |
 | `POST /api/upload?dir=/music` | upload (multipart form file); `500` if the file on the card is shorter than what arrived, send it again |
 | `GET /api/resume?path=/music/a.mp3` | `OK <n>`: bytes of an unfinished resumable upload already on the card |
@@ -371,7 +371,7 @@ interchangeably.
 | `PIN VALID` | `[{"g":0,"c":"strap"},...]` | which GPIOs are usable + class (ok/strap/in/flash/rgb) |
 | `PIN <name> <gpio>` | `OK motor_a=33 (reboot to apply)` | wire a function to a GPIO (`-1` = disable). Stored in NVS, applied at boot |
 | `PIN CLEAR [name]` | `OK cleared ...` | reset one / all pins to the compile-time defaults |
-| `FILES [dir]` | `[{"n":"a.mp3","s":1234},...]` | list SD files as JSON (`/music`, `/moves`, `/data`) — same data as `/api/files` |
+| `FILES [dir] [offset] [limit]` | `[{"n":"a.mp3","s":1234},...]` | list SD files as JSON (`/music`, `/moves`, `/data`), one page of at most `limit` (default 40, max 200) files and 3500 bytes so it fits an RS485 line. A reply with `limit` files may have more: ask again with `offset+limit` |
 | `FBEGIN <file>` | `OK writing /moves/wave.yaml` | start writing an SD file over the text channel (bare name → `/moves`) |
 | `FDATA <base64>` | `OK 120` | append a chunk (keep chunks ≤120 bytes so an RS485 frame fits) |
 | `FEND` | `OK wrote /moves/wave.yaml` | finish the write |
