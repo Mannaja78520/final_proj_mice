@@ -271,7 +271,7 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 
 - nothing
 
-## Checks that test it (19)
+## Checks that test it (20)
 
 - `check_ai_completion`
 - `check_bus_scale`
@@ -279,6 +279,7 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `check_face_openvino`
 - `check_full_test`
 - `check_llm_nvidia_bench`
+- `check_models_list`
 - `check_motion_smooth`
 - `check_no_gpu_priorities`
 - `check_ollama_igpu_choice`
@@ -293,4 +294,4 @@ Separate experiment: RL imitation policy vs Studio's video planner on the cheer 
 - `check_voice_guard`
 - `check_voice_think_wait`
 
-Run them: `python qc/run_qc.py --no-build check_ai_completion check_bus_scale check_bus_topology check_face_openvino check_full_test check_llm_nvidia_bench check_motion_smooth check_no_gpu_priorities check_ollama_igpu_choice check_ollama_kv check_partner_launch check_rl_compare check_robot_pose check_scale_robust check_stt_openvino check_systems check_voice_gpu_and_ask_speed check_voice_guard check_voice_think_wait`
+Run them: `python qc/run_qc.py --no-build check_ai_completion check_bus_scale check_bus_topology check_face_openvino check_full_test check_llm_nvidia_bench check_models_list check_motion_smooth check_no_gpu_priorities check_ollama_igpu_choice check_ollama_kv check_partner_launch check_rl_compare check_robot_pose check_scale_robust check_stt_openvino check_systems check_voice_gpu_and_ask_speed check_voice_guard check_voice_think_wait`

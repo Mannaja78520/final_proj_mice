@@ -129,7 +129,7 @@ def _check_ping(t, reg, ResetClock):
              "claude ping uses cheap model haiku and tiny prompt", repr(by_cli.get("claude")))
         t.ok("gpt-6-luna" in by_cli["codex"] and "model_reasoning_effort=low" in by_cli["codex"],
              "codex ping uses cheap model and low effort", repr(by_cli.get("codex")))
-        t.ok("gemini-4-hydrogen-low" in by_cli["agy"] and "low" in by_cli["agy"],
+        t.ok("gemini-helium-low" in by_cli["agy"] and "low" in by_cli["agy"],
              "gemini ping uses cheap model and low effort", repr(by_cli.get("agy")))
 
         t.ok(not pinger.is_available("claude") and pinger.is_available("codex") and not pinger.is_available("gemini"),
