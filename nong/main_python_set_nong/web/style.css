@@ -153,6 +153,12 @@ input[type=checkbox]{accent-color:var(--acc)}
   flex: 0 0 auto;
   max-height: 38vh;
 }
+/* Hold the capped height from the first paint, so the 3D view does not get
+   pushed up ~100px when the keyframes arrive (layout shift 0.23 at 1440x900,
+   2026-12-19). A dragged height is set inline and wins. */
+@media (min-width: 861px) {
+  #timeline:not([style*="height"]) { min-height: 38vh; }
+}
 
 #timeline{border-top:1px solid var(--line);background:var(--card);padding:8px 12px}
 .tl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -497,6 +503,12 @@ body.vidpage #viewCube:not(.open) .vcRow{display:none}
   padding:var(--sp-3) var(--sp-4);background:var(--card);border-bottom:1px solid var(--line);
   display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-1)}
 #sideTabs.narrow{grid-template-columns:repeat(3,1fr)}
+/* Before panels.js has measured the panel (class .measured) assume the usual narrow one:
+   a phone, or the default desktop side panel. Six across first and three after made the
+   tab row jump from one row to two (layout shift, 2026-12-19). */
+#sideTabs:not(.measured){grid-template-columns:repeat(3,1fr)}
+#sideTabs.measured:not(.narrow){grid-template-columns:repeat(6,1fr)}
+
 #sideTabs .tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
   padding:var(--sp-2) 2px;font-size:12px;white-space:nowrap}
 #sideTabs .tab::before{font-size:18px;line-height:1}
@@ -531,6 +543,10 @@ body.vidpage #viewCube:not(.open) .vcRow{display:none}
 /* The header grew a theme picker, a language picker and the technical switch (2026-11-22) and wrapped
    to two rows below 1900 px, taking ~45 px from the 3D view and panels (old-vs-new screenshot review
    2026-11-23). The name box and the Load list are the only elastic parts: narrower, one row at 1440. */
+/* Below 900 px the Load list took the width of its longest saved name, which only
+   arrives after the list loads: the header re-wrapped and pushed the page down (layout
+   shift 0.22 at 360 px, 2026-12-19). A fixed width keeps the rows where they start. */
+@media (max-width:899px){#projList{width:160px;max-width:100%;min-width:0}}
 @media (min-width:900px){
   #projName{width:110px;min-width:0}
   #projList{width:120px;max-width:120px;min-width:0}

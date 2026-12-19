@@ -413,8 +413,8 @@ select{color-scheme:inherit}
    two empty boxes of the same size until then, so the header does not grow and push the page down.
    On a wide screen the header does not wrap, so only a phone needs them. They go away at once when the real parts arrive, and by themselves after 1.5 s if a page never gets them. */
 @media (max-width:700px){
-header.topbar:not(:has(.topbar-home))::before{content:"";flex:none;order:-1;width:93px;height:34px;animation:mice-hold-off 0s 1.5s forwards}
-header.topbar:not(:has(.topbar-end))::after{content:"";flex:none;order:2;width:292px;height:33px;margin-left:auto;animation:mice-hold-off 0s 1.5s forwards}
+header.topbar:not(.nohold):not(:has(.topbar-home))::before{content:"";flex:none;order:-1;width:93px;height:34px;animation:mice-hold-off 0s 1.5s forwards}
+header.topbar:not(.nohold):not(:has(.topbar-end))::after{content:"";flex:none;order:2;width:292px;height:33px;margin-left:auto;animation:mice-hold-off 0s 1.5s forwards}
 }
 @keyframes mice-hold-off{to{display:none;width:0;height:0;margin:0}}
 .mlogin button { padding: 4px 10px; font-size: 13px; }
