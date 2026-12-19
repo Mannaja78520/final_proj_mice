@@ -2,6 +2,7 @@
 #include "core/Log.h"
 #include "core/HwConfig.h"
 #include <SPI.h>
+#include "ff.h"
 #include <YAMLDuino.h>
 #include <config.h>
 #if MICE_HAS_LIFT && !MICE_HAS_NONG
@@ -106,55 +107,109 @@ bool SDStore::saveText(const char* path, const String& text) {
     return ok;
 }
 
-String SDStore::listJson(const char* dirPath) {
-    // Cap entry count and payload size so a huge or damaged FAT directory
-    // cannot exhaust ESP32 heap or hang indefinitely, and yield to FreeRTOS
-    // (vTaskDelay(1), not taskYIELD) every ~20 ms so the IDLE task feeds the
-    // Task Watchdog when /moves or /data scans take seconds (2026-12-16:
-    // nong #67 hit >12 s and reset=WATCHDOG on GET /api/files?dir=/moves).
-    static const uint16_t MAX_LIST_ENTRIES = 512;
-    static const size_t   MAX_LIST_BYTES   = 16384;
-
-    String out;
-    out.reserve(512);
-    out += '[';
-    if (!ok_ || !fs_) { out += ']'; return out; }
-    lock();
-    File dir = fs_->open(dirPath);
-    if (dir && dir.isDirectory()) {
-        bool first = true;
-        uint16_t entries = 0;
-        uint32_t lastYield = millis();
-        File f;
-        while ((f = dir.openNextFile())) {
-            if (entries >= MAX_LIST_ENTRIES || out.length() >= MAX_LIST_BYTES) {
-                f.close();
-                break;
-            }
-            if (!f.isDirectory()) {
-                if (!first) out += ',';
-                first = false;
-                // escape the filename so one odd name can't break the whole listing
-                out += "{\"n\":\"";
-                for (const char* p = f.name(); *p; p++) {
-                    if (*p == '"' || *p == '\\') out += '\\';
-                    if ((uint8_t)*p >= 0x20) out += *p;
-                }
-                out += "\",\"s\":";
-                out += (unsigned long)f.size();
-                out += '}';
-                entries++;
-            }
-            f.close();
-            if (millis() - lastYield >= 20) {
-                vTaskDelay(1);
-                lastYield = millis();
-            }
+// ---- directory sources for dirlist::page (see core/DirList.h) -------------
+// FatFs: f_readdir hands back name AND size in one pass - O(n) for the whole
+// folder. File::openNextFile() re-opens every entry by path, which searches
+// the folder again each time: O(n^2), the nong #67 freeze (2026-12-19).
+namespace {
+struct FatSrc {
+    FF_DIR d;
+    FILINFO fi;
+    bool open = false;
+    ~FatSrc() { if (open) f_closedir(&d); }
+    bool begin(int drive, const char* path) {
+        char p[96];
+        snprintf(p, sizeof p, "%d:%s", drive, path);
+        open = f_opendir(&d, p) == FR_OK;
+        return open;
+    }
+    bool next(dirlist::Entry& e) {
+        if (!open) return false;
+        for (;;) {
+            if (f_readdir(&d, &fi) != FR_OK || fi.fname[0] == 0) return false;
+            if (fi.fattrib & (AM_HID | AM_SYS)) continue;   // volume/system noise
+            e.name = fi.fname;
+            e.isDir = (fi.fattrib & AM_DIR) != 0;
+            e.size = (unsigned long)fi.fsize;
+            return true;
         }
     }
-    if (dir) dir.close();
+};
+// Any other filesystem (LittleFS fallback with no card): the portable walk.
+struct FileSrc {
+    File dir, cur;
+    String name;
+    bool begin(fs::FS* fs, const char* path) {
+        dir = fs->open(path);
+        return dir && dir.isDirectory();
+    }
+    bool next(dirlist::Entry& e) {
+        if (cur) cur.close();
+        cur = dir.openNextFile();
+        if (!cur) return false;
+        name = cur.name();
+        e.name = name.c_str();
+        e.isDir = cur.isDirectory();
+        e.size = (unsigned long)cur.size();
+        return true;
+    }
+    ~FileSrc() { if (cur) cur.close(); if (dir) dir.close(); }
+};
+struct StrOut {            // adapter: dirlist writes into an Arduino String
+    String& s;
+    size_t length() const { return s.length(); }
+    void operator+=(char c) { s += c; }
+    void operator+=(const char* c) { s += c; }
+};
+}  // namespace
+
+// Which FatFs drive number the Arduino SD driver mounted. Found by trying
+// instead of assuming, and remembered. -1 = none answered: use FileSrc.
+static int fatDrive(const char* dir) {
+    static int cached = -2;
+    if (cached != -2) return cached;
+    cached = -1;
+    for (int d = 0; d < FF_VOLUMES; d++) {
+        FF_DIR probe;
+        char p[96];
+        snprintf(p, sizeof p, "%d:%s", d, dir);
+        if (f_opendir(&probe, p) == FR_OK) { f_closedir(&probe); cached = d; break; }
+    }
+    return cached;
+}
+
+bool SDStore::listPage(const char* dirPath, const dirlist::Limits& lim,
+                       String& out, dirlist::Result& res) {
+    out = "[]";
+    res = dirlist::Result();
+    if (!ok_ || !fs_) return true;
+    // Never wait forever: the old code held the lock for the whole walk and
+    // waited for it with portMAX_DELAY. A caller that cannot get the card in a
+    // second tells its client to retry instead of freezing a task.
+    if (!tryLock(1000)) return false;
+    out = "";
+    out.reserve(1024);
+    StrOut o{out};
+    auto now = [] { return (uint32_t)millis(); };
+    auto yield = [] { vTaskDelay(1); };   // not taskYIELD: IDLE must run to feed the watchdog
+    int drive = (fs_ == &SD) ? fatDrive(dirPath) : -1;
+    FatSrc fat;
+    if (drive >= 0 && fat.begin(drive, dirPath)) {
+        res = dirlist::page(o, fat, now, yield, lim);
+    } else {
+        FileSrc fsrc;
+        if (fsrc.begin(fs_, dirPath)) res = dirlist::page(o, fsrc, now, yield, lim);
+        else out = "[]";
+    }
     unlock();
-    out += ']';
+    return true;
+}
+
+String SDStore::listJson(const char* dirPath) {
+    String out;
+    dirlist::Result res;
+    dirlist::Limits lim;
+    if (!listPage(dirPath, lim, out, res)) return "[]";
     return out;
 }
 

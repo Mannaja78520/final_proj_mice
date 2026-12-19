@@ -3,6 +3,7 @@
 #include <FS.h>
 #include <SD.h>
 #include <ArduinoJson.h>
+#include "core/DirList.h"
 
 // microSD access. All SD/SPI traffic must go through lock()/unlock() because
 // the async web server task (uploads/downloads) and the main loop (audio
@@ -30,7 +31,11 @@ public:
     static bool parseYaml(const String& text, JsonDocument& doc);
     bool saveText(const char* path, const String& text);
     // JSON array: [{"n":"file.mp3","s":1234}, ...]
-    String listJson(const char* dir);
+    String listJson(const char* dir);   // first page, default limits
+    // One bounded page (files, bytes, time, entries scanned - see DirList.h).
+    // false = the card was busy for 1 s; nothing was read, ask again.
+    bool listPage(const char* dir, const dirlist::Limits& lim, String& out,
+                  dirlist::Result& res);
     bool remove(const char* path);
 
     // Chunked file transfer for the text command channels (FBEGIN/FDATA/

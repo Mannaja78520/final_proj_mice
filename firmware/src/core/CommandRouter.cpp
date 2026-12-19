@@ -496,9 +496,23 @@ String CommandRouter::handleLocked(const String& line) {
 
     if (cmd == "FILES") {
         // same JSON as GET /api/files — so USB/RS485 apps can browse the SD
+        // FILES [dir] [offset] [limit] - one page. A reply must fit the RS485
+        // line (4096 bytes), so the page is small; a page with `limit` files
+        // may have more behind it - ask again with offset+limit.
         String dir = argc >= 2 ? argv[1] : "/data";
         if (!Util::safePath(dir)) return "ERR bad dir";
-        return sd_->listJson(dir.c_str());
+        dirlist::Limits lim;
+        lim.limit = 40;
+        lim.maxBytes = 3500;
+        if (argc >= 3) lim.offset = (uint32_t)argv[2].toInt();
+        if (argc >= 4) {
+            long n = argv[3].toInt();
+            if (n >= 1 && n <= 200) lim.limit = (uint32_t)n;
+        }
+        String body;
+        dirlist::Result res;
+        if (!sd_->listPage(dir.c_str(), lim, body, res)) return "ERR sd busy";
+        return body;
     }
 
     // ---- SD file transfer as plain text commands ----
