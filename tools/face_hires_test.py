@@ -4,10 +4,10 @@
     python tools/face_hires_test.py jpeg [--tag round1] [--samples 125]
     python tools/face_hires_test.py report [--tag round1]
 
-Run with the friend's python (E:/final_proj/MICE/Face_Regonize/backend/.venv/Scripts/python.exe)
-and PYTHONPATH=D:/Projects/MICE/backups/mice_tmp/ovpkg (OpenVINO). Uses tools/face_ov_bench.py helpers without editing them.
+Run with the friend's python (<parent of repo>/Face_Regonize/backend/.venv/Scripts/python.exe)
+and PYTHONPATH=<your openvino package folder> (OpenVINO). Uses tools/face_ov_bench.py helpers without editing them.
 Registered people are real: only aggregate counts and numbers are ever printed or saved (under
-.local/face/hires/, git-ignored). Timing runs acquire E:/final_proj/MICE/mice_system/.local/perf/BENCH_LOCK,
+.local/face/hires/, git-ignored). Timing runs acquire <repo>/.local/perf/BENCH_LOCK,
 check `python tools/plan.py show` for RUNNING camcaps timing, and run at low priority.
 """
 import argparse
@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import face_ov_bench as bench  # noqa: E402
 
 OUT = ROOT / ".local" / "face" / "hires"
-LOCK = Path(os.environ.get("MICE_BENCH_LOCK", "E:/final_proj/MICE/mice_system/.local/perf/BENCH_LOCK"))
+import bench_lock as _bl  # noqa: E402
+LOCK = Path(os.environ.get("MICE_BENCH_LOCK") or _bl.PC_ROOT / ".local" / "perf" / "BENCH_LOCK")
 MATCH_THRESHOLD = 0.45
 IOU_THRESHOLD = 0.3
 FACE_PX = (12, 16, 20, 24, 32)

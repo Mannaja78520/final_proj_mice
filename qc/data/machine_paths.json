@@ -1,0 +1,43 @@
+{
+  // WHAT check_machine_paths FORBIDS in tracked code and config (user 2026-12-19: nothing in MICE may
+  // hardcode one PC's drive, folder, user or machine name; every PC pulls the repo and it must work there).
+  // Per-PC values go in env vars or git-ignored .local/ files; the repo root comes from the script's own place
+  // (Path(__file__), $PSScriptRoot, tools/layout.py RepoLayout, tools/bench_lock.py PC_ROOT).
+  "extensions": [".py", ".ps1", ".psm1", ".js", ".mjs", ".json", ".bat", ".cmd", ".vbs", ".sh", ".yml", ".yaml", ".spec", ".toml", ".ini", ".cfg"],
+
+  // Prose, records and saved data, not code: never scanned.
+  "skipPrefixes": ["docs/", "handoff/", "shared/web/lang/", "nong/main_python_set_nong/settings_shared.json", "qc/data/machine_paths.json", "qc/checks/check_machine_paths.py", "requirements.lock"],
+  "skipContains": ["/lang/"],
+
+  // Forbidden shapes (case-insensitive). id -> regex.
+  "patterns": {
+    "project-folder": "final_proj(?![A-Za-z0-9_])",
+    "user-profile": "users[\\\\/]+manma|\\bmanma\\b",
+    "machine-name": "WIN-RO2UQQ0R3FN",
+    "other-drive": "(?<![A-Za-z0-9_%\\\\])[D-Zd-z]:[\\\\/]+[A-Za-z0-9_.$%{(]"
+  },
+
+  // Test fixtures feed fake drives to the code under test; only real names are checked there.
+  "patternSkip": {"other-drive": ["qc/checks/"]},
+
+  // Known harmless: file prefix -> substrings that may appear on a line (examples in help text, install
+  // folder samples a person types, test fixtures that feed a guard fake paths).
+  "allow": {
+    "install.ps1": ["D:\\MICE"],
+    "uninstall.ps1": ["D:\\MICE"],
+    "test.ps1": ["D:\\mice_nuc_all.zip", "D:\\MICE"],
+    "tools/install_MICE.py": ["D:\\\\MICE"],
+    "tools/full_test.py": ["D:\\\\mice_nuc_all.zip"],
+    "tools/add_app.py": ["D:/apps/LuckyDraw"],
+    "tools/legacy_probe.py": ["E:\\tv-sim"],
+    "tools/plan.py": ["file:///E:/"],
+    "tools/livedoc.py": ["file:///E:/"],
+    "config/voice_providers.json": ["D:\\AI\\local-ai"],
+    "tools/gemini_guard.py": ["final_proj"],
+    "qc/checks/check_gemini_guard.py": ["final_proj"],
+    "qc/checks/check_rebrand.py": ["final_proj"],
+    "qc/checks/check_ollama_igpu_choice.py": ["C:/mice"],
+    "qc/checks/check_tidy_pc.py": ["final_proj"],
+    "tools/ai_brief.txt": ["D:/E:"]
+  }
+}

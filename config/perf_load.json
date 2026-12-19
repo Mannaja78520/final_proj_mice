@@ -1,7 +1,7 @@
 {
   "workloads": ["face", "voice", "stt", "llm", "camera"],
   "face_api": "http://127.0.0.1:8000",
-  "face_image": "E:/final_proj/MICE/Face_Regonize/backend/.venv/Lib/site-packages/insightface/data/images/t1.jpg",
+  "face_image": "../Face_Regonize/backend/.venv/Lib/site-packages/insightface/data/images/t1.jpg",
   "stt_clips": "apps/voice/tts_cache",
   "voice": "http://127.0.0.1:8767",
   "llm": "http://127.0.0.1:11435",

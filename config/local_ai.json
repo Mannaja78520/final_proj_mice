@@ -11,7 +11,8 @@
   // 2026-11-05 (docs/experiments/experiment-records.md): Thai score, ครับ 15/15 and
   // invented facts equal to f16; q4_0 REJECTED (garbled Thai, one wrong fact).
   "host": "127.0.0.1:11435",
-  "modelsDir": "D:\\local-ai\\ollama-models",
+  // "" = Ollama's own folder. A PC with models on another drive sets modelsDir in .local/local_ai.json (git-ignored, per PC).
+  "modelsDir": "",
   "kvCache": "q8_0",
   "flashAttention": true,
   // keepAlive: how long an idle model stays loaded (Ollama's own default is 5m, so

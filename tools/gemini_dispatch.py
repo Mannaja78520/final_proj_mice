@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Start a Gemini (Antigravity `agy`) job that is saved as a named conversation in project "mice".
 
-    python tools/gemini_dispatch.py --tier hard --cwd E:/final_proj/MICE/worktrees/worktree --log .local/gemini-x.log "Read CLAUDE.md ..."
-    python tools/gemini_dispatch.py --tier simple --cwd E:/final_proj/MICE/worktrees/worktree --log .local/gemini-x.log "Check log ..."
+    python tools/gemini_dispatch.py --tier hard --cwd <repo>/.staging/<task> --log .local/gemini-x.log "Read CLAUDE.md ..."
+    python tools/gemini_dispatch.py --tier simple --cwd <repo>/.staging/<task> --log .local/gemini-x.log "Check log ..."
 
 Headless jobs use accept-edits mode; unapproved commands fail closed. Set the
 session-only MICE_GEMINI_SETTINGS to an absolute JSON file containing the
