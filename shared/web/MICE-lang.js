@@ -92,6 +92,8 @@
   }
   // The picker goes where the "Show technical details" switch is: every page has it.
   function picker(langs) {
+    var hold = document.querySelector(".lang-hold");
+    if (hold) hold.parentNode.removeChild(hold);
     if (!langs || langs.length < 2 || document.getElementById("MICELang")) return;
     var corner = document.querySelector("header.topbar .topbar-end");
     var host = corner || document.querySelector(".topbar-adv, header.topbar");

@@ -351,6 +351,9 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
     <span class="mini" id="loginBusy" role="status" hidden>checking…</span>
   </form>
 </div>
+<!-- Shown from the first paint unless this browser was signed in last time: waiting for
+     /api/login first pushed the whole page down by the height of this card. -->
+<script>try{if(localStorage.getItem('mice.hub.authed')!=='1')document.getElementById('loginCard').hidden=false}catch(e){}</script>
 
 <!-- Flashing is not undoable from here, it takes about a minute, and the board
      may be in someone else's hands across the room. Several PCs on this network
@@ -3203,6 +3206,7 @@ var authed = false;
 function setAuthed(v){
   authed = !!v;
   $('loginCard').hidden = authed;
+  try { localStorage.setItem('mice.hub.authed', authed ? '1' : '0'); } catch (e) { /* private mode */ }
   $('logoutBtn').hidden = !authed;
   if (!authed) {
     if ($('loginUser') && document.activeElement !== $('loginUser')) $('loginUser').value = '';

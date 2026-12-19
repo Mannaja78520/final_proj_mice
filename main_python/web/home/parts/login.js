@@ -14,6 +14,7 @@ var authed = false;
 function setAuthed(v){
   authed = !!v;
   $('loginCard').hidden = authed;
+  try { localStorage.setItem('mice.hub.authed', authed ? '1' : '0'); } catch (e) { /* private mode */ }
   $('logoutBtn').hidden = !authed;
   if (!authed) {
     if ($('loginUser') && document.activeElement !== $('loginUser')) $('loginUser').value = '';
