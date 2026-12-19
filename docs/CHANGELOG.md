@@ -35,6 +35,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the timeline keeps its capped height from the first paint; the tab row starts at three across until the panel is measured; the Load list has a fixed width below 900 px; Studio opts out of the placeholder boxes.
   - *Numbers:* layout shift, cold load, local laptop: 360 px 0.40 to 0.08, 768 px 0.10 to 0.07 (was 0.61 in the first audit), 1440 px 0.25 to 0.05. Hub still 0.11 / 0.19 / 0.07 on a first logged-out visit (the first-run hint banner arrives late). Web skills: agent-browser, fix-layout-shift, break-ui
   - *By:* 2026-12-19 11:42 claude - Nong Studio no longer jumps while it loads
+- RS485 lab test asks each board by itself — `lab`
+  - *Problem:* the RS485 census sent a broadcast `#* PING` through the hub, which wraps it in the board address, so the board answered ERR unknown cmd and the test failed on a working bus.
+  - *Method:* ask each board for PING over its own route and count the PONG replies.
+  - *Numbers:* nong #67 on COM15, 5/5 whole replies, 0 NULs (docs/experiments/experiment-records.md, 2026-12-19).
+  - *By:* 2026-12-19 15:46 claude - RS485 lab test asks each board by itself
 
 ## 2026-12-18
 

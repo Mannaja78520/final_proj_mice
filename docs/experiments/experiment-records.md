@@ -3909,3 +3909,106 @@ Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, 
 | Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
 
 Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
+
+## 2026-12-19 lab: RS485 bus (all boards answer, clean replies) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- boards: #67 nong
+- hardware run through the hub, 1 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| every board in every census | missing: 67 | FAIL |
+| census ms p50 / p95 | 16 / 16 | - |
+| #67 replies whole | whole 5/5, NULs 0 | PASS |
+
+Verdict: FAIL (1)
+
+## 2026-12-19 lab: RS485 bus (all boards answer, clean replies) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- boards: #67 nong
+- hardware run through the hub, 2 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| every board in every census | missing: none | PASS |
+| census ms p50 / p95 | 31 / 1250 | - |
+| #67 replies whole | whole 5/5, NULs 0 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-19 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.4)
+- hardware run through the hub, 61 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | never (limit 60 s) | - |
+| shown missing within 60 s | 60.6 s | FAIL |
+| a command during the outage fails fast (no hang) | 0.0 s | FAIL |
+| seconds until it answers again | 0.1 | - |
+| back within 120 s without touching it | 0.1 s | PASS |
+| address before / after | wifi:192.168.137.4 / wifi:192.168.137.4 | - |
+| board did not reboot | boots 2 -> 2 | PASS |
+
+Verdict: FAIL (2)
+
+## 2026-12-19 lab: Android TV (timing, legibility, remote) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- hardware run through the hub, 2 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| page load ms p50 / p95 (server side, this PC) | 16 / 31 | - |
+| command round trip ms p50 / p95 | 109 / 156 | - |
+| command p95 under 500 ms | 156 ms | PASS |
+| page p95 under 800 ms | 31 ms | PASS |
+| press-to-robot seconds (by eye) | None | - |
+| readable at 3 m |  | FAIL |
+| works with the TV remote only (arrows + OK) |  | FAIL |
+
+Verdict: FAIL (2)
+
+## 2026-12-19 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.214)
+- hardware run through the hub, 144 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 3.9 | - |
+| shown missing within 60 s | 3.9 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 46.4 | - |
+| back within 120 s without touching it | 46.4 s | PASS |
+| address before / after | wifi:192.168.137.214 / wifi:192.168.137.240 | - |
+| board did not reboot | boots 2 -> 2 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-19 lab: manual notes for nong #67 (laptop, hotspot manny, not from the press-and-go script)
+
+Setup: laptop hub 127.0.0.1:8642, nong id 67 fw 1.0.0, WiFi IP moved .4 -> .214 -> .240 (each hotspot restart), RS485 adapter COM15 (CH340). No arm motion, no show, no MOVE was started today; nothing to stop on the robot.
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| Firmware build `pio run -e mice_nong` (main 7d8dcbe8) | 2 min 10 s | OK |
+| OTA over WiFi (script run, power-cut question not answered) | write 26.3 s, reboot 6.3 s, slot app1 -> app0, boots 1 -> 2, after: loop_max_us 475663, heap_min 146496 | PASS |
+| Netdrop with hotspot cut by script (WinRT) | missing in 3.9 s, command during outage failed in 6.0 s, back in 46.4 s, boots 2 -> 2, IP .214 -> .240 | PASS |
+| Netdrop first run, no outage done | 60.6 s "missing", 0.0 s fail-fast | INVALID (nobody cut the hotspot) |
+| TV page load p50 / p95 (server side) | 16 / 31 ms | PASS |
+| TV command round trip p50 / p95 | 109 / 156 ms | PASS |
+| TV by-eye items (press-to-robot, 3 m legibility, remote-only) | script got no answer (stdin closed) | INVALID, rerun with a person |
+| RS485 PERF? over COM15, after boot | loop_max_us 27123, heap_min 72656, sd_retries 0, up_s 192, boots 1, reset poweron | read-only |
+| `GET /api/files?dir=/music` | answered | OK |
+| `GET /api/files?dir=/moves` (2 tries) | try 1: robot silent on WiFi and RS485 for about 40 min until power cycle; try 2: no answer within 90 s, WiFi dead for several minutes, later answered again | FAIL: the long /moves scan blocks the robot (known firmware item) |
+| `POST /api/upload?dir=/moves` of bench-check.yaml (231 B) | connection timed out (robot still blocked) | NOT DONE |
+
+Not run: SD upload/read-back, dance and show playback, smoothness, far BRIO (no BRIO on this PC, only FHD Camera), ESP-NOW (only one board), gachapon (no board), NUC (never touched).

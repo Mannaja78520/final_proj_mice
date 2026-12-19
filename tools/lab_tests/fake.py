@@ -63,6 +63,8 @@ class FakeWorld:
                 return "\x01ERR connection refused"
         self._ota_state()
         if c == "PING":
+            if dev.startswith("usb:") and dev.count(":") == 2:        # a board on the RS485 bus answers with its bus id
+                return "PONG %s bus%s nong" % (dev.rsplit(":", 1)[1], dev.rsplit(":", 1)[1])
             return "PONG %s nong nong" % NONG
         if c == "OTA":
             tgt = "app1" if self.slot == "app0" else "app0"
