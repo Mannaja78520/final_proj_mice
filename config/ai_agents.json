@@ -278,7 +278,7 @@
    "cli": "agy",
    "models": {
     "work": "gemini-4-neon-medium",
-    "cheap": "gemini-4-hydrogen-low"
+    "cheap": "gemini-helium-low"
    },
    "ping": {
     "argv": [

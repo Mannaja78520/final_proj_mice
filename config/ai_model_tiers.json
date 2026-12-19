@@ -30,9 +30,9 @@
     "default_tier": "simple",
     "tiers": {
       "simple": {
-        "model": "gemini-4-hydrogen-low",
+        "model": "gemini-helium-low",
         "effort": "low",
-        "alt_model": "gemini-4-hydrogen-medium",
+        "alt_model": "gemini-helium-medium",
         "alt_effort": "medium",
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
@@ -42,7 +42,7 @@
         "use_for": "design, performance, concurrency, safety"
       },
       "normal": {
-        "model": "gemini-4-hydrogen-medium",
+        "model": "gemini-helium-medium",
         "effort": "medium",
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       },
