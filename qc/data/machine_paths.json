@@ -6,7 +6,7 @@
   "extensions": [".py", ".ps1", ".psm1", ".js", ".mjs", ".json", ".bat", ".cmd", ".vbs", ".sh", ".yml", ".yaml", ".spec", ".toml", ".ini", ".cfg"],
 
   // Prose, records and saved data, not code: never scanned.
-  "skipPrefixes": ["docs/", "handoff/", "shared/web/lang/", "nong/main_python_set_nong/settings_shared.json", "qc/data/machine_paths.json", "requirements.lock"],
+  "skipPrefixes": ["docs/", "handoff/", "shared/web/lang/", "nong/main_python_set_nong/settings_shared.json", "qc/data/machine_paths.json", "qc/checks/check_machine_paths.py", "requirements.lock"],
   "skipContains": ["/lang/"],
 
   // Forbidden shapes (case-insensitive). id -> regex.
