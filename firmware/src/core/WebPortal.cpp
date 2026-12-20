@@ -908,7 +908,29 @@ void WebPortal::setupRoutes() {
     server_.on("/api/files", HTTP_GET, [this](AsyncWebServerRequest* req) {
         String dir = req->hasParam("dir") ? req->getParam("dir")->value() : "/data";
         if (!Util::safePath(dir)) { req->send(400, "text/plain", "ERR bad dir"); return; }
-        req->send(200, "application/json", sd_->listJson(dir.c_str()));
+        // Paged: a folder of hundreds of files used to be walked in one go (O(n^2)
+        // SD reads, SD lock held, nong #67 froze). offset/limit ask for the rest;
+        // X-More: 1 and X-Next say the answer was cut and where to continue.
+        dirlist::Limits lim;
+        if (req->hasParam("offset")) lim.offset = (uint32_t)req->getParam("offset")->value().toInt();
+        if (req->hasParam("limit")) {
+            long n = req->getParam("limit")->value().toInt();
+            if (n >= 1 && n <= 1000) lim.limit = (uint32_t)n;
+        }
+        String body;
+        dirlist::Result res;
+        if (!sd_->listPage(dir.c_str(), lim, body, res)) {
+            AsyncWebServerResponse* busy = req->beginResponse(503, "text/plain", "ERR sd busy, retry");
+            busy->addHeader("Retry-After", "1");
+            req->send(busy);
+            return;
+        }
+        AsyncWebServerResponse* r = req->beginResponse(200, "application/json", body);
+        if (res.more) {
+            r->addHeader("X-More", "1");
+            r->addHeader("X-Next", String(res.next));
+        }
+        req->send(r);
     });
 
     server_.on("/api/delete", HTTP_GET, [this](AsyncWebServerRequest* req) {

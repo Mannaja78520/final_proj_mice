@@ -27,10 +27,11 @@ class Guest:
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
+        timeout = max(timeout, 180)                          # the first session on a fresh Windows takes minutes; killing VBoxManage early leaves a half-open session that blocks the next one
         for n in range(8):
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
-            if worked or "starting guest session" not in out:   # a busy test PC answers "current status is: starting": it did nothing yet
-                break
+            if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
+                break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
             self.sleep(15)
         return worked, out
 
@@ -39,12 +40,24 @@ class Guest:
         return self._control("run", "--exe", "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "--timeout", timeout * 1000,
                              "--wait-stdout", "--wait-stderr", "--", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", code, timeout=timeout + 30)
 
+    def wait_signed_in(self, seconds=600):
+        """Windows says (Guest Additions property) that somebody is signed in, before any guestcontrol call.
+        Calls made earlier pile up as half-open guest sessions ("current status is: starting") that never finish (2026-12-20)."""
+        end = self.clock() + seconds
+        while self.clock() < end:
+            worked, out = self.vbox.call("guestproperty", "get", self.vm, "/VirtualBox/GuestInfo/OS/LoggedInUsersList", ok=True, timeout=30)
+            if worked and "No value set" not in out:
+                self.sleep(20)                               # the guest-session service needs a moment after the sign-in
+                return
+            self.sleep(5)
+
     def wait_desktop(self, seconds=900):
         """Signed in, and the desktop program is running (a task 'on the desktop' does nothing before that)."""
+        self.wait_signed_in()
         end = self.clock() + seconds
         out = ""
         while self.clock() < end:
-            worked, out = self.ps("if ((Get-Process explorer -ErrorAction SilentlyContinue) -and (Test-Path $env:USERPROFILE\\Desktop)) { 'desktop' }", 60)
+            worked, out = self.ps("if ((Get-Process explorer -ErrorAction SilentlyContinue) -and (Test-Path $env:USERPROFILE\\Desktop)) { 'desktop' }", 240)
             if worked and "desktop" in out:
                 return
             self.sleep(10)
