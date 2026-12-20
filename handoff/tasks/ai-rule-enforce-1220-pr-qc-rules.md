@@ -4,7 +4,7 @@ Owner:
 Conversation:
 Lease-until:
 Status: doing
-Queue: auto
+Queue:
 Tier: normal
 Updated: 2026-12-20 22:12 +0700
 Branch: claude/ai-rule-enforce-1220-pr-qc-rules
