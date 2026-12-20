@@ -4,9 +4,9 @@
     python tools/gemini_dispatch.py --tier hard --cwd <repo>/.staging/<task> --log .local/gemini-x.log "Read CLAUDE.md ..."
     python tools/gemini_dispatch.py --tier simple --cwd <repo>/.staging/<task> --log .local/gemini-x.log "Check log ..."
 
-Headless jobs use accept-edits mode; unapproved commands fail closed. Set the
-session-only MICE_GEMINI_SETTINGS to an absolute JSON file containing the
-permissions needed by the task. Do not grant a blanket command permission.
+Headless jobs default to accept-edits mode; unapproved commands fail closed.
+Authorized managed jobs may pass --skip-permissions to enable agy's permission
+bypass. MICE_GEMINI_SETTINGS accepts an absolute JSON settings file in either mode.
   --project mice   the conversation is saved in the agy project "mice"; `agy conversations list`, `agy -r <id>` or
                    `agy --continue` resume it (the Gemini counterpart of the Codex app list)
   --add-dir <cwd>  scopes the workspace to the task worktree

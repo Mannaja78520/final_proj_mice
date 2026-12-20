@@ -278,3 +278,7 @@ def _check_gemini_dispatch(t):
 def run(t):
     _check_codex_dispatch(t)
     _check_gemini_dispatch(t)
+    agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    for action in ("dispatch", "tier_dispatch"):
+        argv = agents["agents"]["gemini"][action]["argv"]
+        t.ok("--skip-permissions" in argv, f"Gemini managed {action} enables authorized bypass", repr(argv))
