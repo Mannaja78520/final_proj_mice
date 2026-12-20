@@ -2,11 +2,11 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:rule-enforce
-Conversation:
-Lease-until:
+Conversation: rule-enforce-1220
+Lease-until: 2026-12-20 22:52 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 22:06 +0700
+Updated: 2026-12-20 22:07 +0700
 Branch: codex/ai-rule-enforce-1220
 Last commit: -
 Plan: -
