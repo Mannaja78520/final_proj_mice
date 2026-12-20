@@ -1,13 +1,13 @@
 # ai-rule-enforce-1220-gemini-permissions
 
 Owner: gemini
-Queue-reason: wake
-Conversation: auto-202612201845
-Lease-until: 2026-12-21 02:30 +0700
+Queue-reason: ai_watch gave up after 3 round(s), 3 without progress
+Conversation: auto-202612201930
+Lease-until: 2026-12-21 03:15 +0700
 Status: doing
-Queue: auto
+Queue:
 Tier: simple
-Updated: 2026-12-21 01:45 +0700
+Updated: 2026-12-21 02:30 +0700
 Branch: claude/ai-rule-enforce-1220-gemini-permissions
 Last commit: 4034622d
 
