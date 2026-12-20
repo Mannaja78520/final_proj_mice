@@ -1,12 +1,12 @@
 # Lab tests on laptop: Nong, RS485, SD, show, OTA, ESP-NOW
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Conversation:
-Lease-until:
+Owner: codex
+Conversation: 01a293b0-6627-7972-bac1-c4bd0becf5e6
+Lease-until: 2026-12-20 21:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-19 15:36 +0700
+Updated: 2026-12-20 20:45 +0700
 Branch: claude/lab-test-1219
 Last commit: -
 Plan: -
