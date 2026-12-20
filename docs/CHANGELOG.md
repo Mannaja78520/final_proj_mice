@@ -15,8 +15,20 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-20
 
+**Improved**
+
+- Match 120 mm Gachapong connector covers to the updated 65 mm design — `hardware`
+  - *Problem:* The larger cover variants still used the previous connector geometry.
+  - *Method:* Recreated the updated connector profiles and their fillets on the original larger base; stored native CAD and its backups locally.
+  - *Numbers:* Both parts rebuilt as single solids; 11 aperture checks passed and 21 assembly interference candidates had zero intersections. See docs/experiments/experiment-records.md.
+  - *By:* 2026-12-20 22:35 codex - Match 120 mm Gachapong connector covers to the updated 65 mm design
+
 **Fixed**
 
+- AI Watch reads a reset time that has a year — `ai-watch`
+  - *Problem:* Codex wrote "try again at Dec 21st, 2026 1:36 AM"; the year 2026 was read as hour 20, so AI Watch held Codex until 20:00, 18 hours too long.
+  - *Method:* the reset pattern in config/ai_watch.json now skips an optional year; a check covers the real wording.
+  - *By:* 2026-12-20 23:46 claude - AI Watch reads a reset time that has a year
 - Installer accepts a single extra option in MICE_ARGS — `installer`
   - *Problem:* install.ps1 passed a single option in MICE_ARGS (for example --no-signin) to install_MICE.py letter by letter, so the install stopped with a usage error.
   - *Method:* the list of options is always built as an array, even with one item.
