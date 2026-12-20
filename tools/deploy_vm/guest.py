@@ -29,8 +29,8 @@ class Guest:
         user, password = self.login
         for n in range(8):
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
-            if worked or "starting guest session" not in out:   # a busy test PC answers "current status is: starting": it did nothing yet
-                break
+            if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
+                break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
             self.sleep(15)
         return worked, out
 
