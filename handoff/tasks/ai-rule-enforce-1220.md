@@ -22,7 +22,7 @@ Plan: -
 - Unresolved: none. Scope note: task groups require separate sessions/PRs per repository rules.
 
 ## Doing now
-Next step: each generated child branch requires its own fresh session to claim, implement, verify, open a PR, and label auto-merge; this parent session must not take child implementation work.
+Finalize parent split handoff: record latest checkpoint, leave implementation to the five queued fresh-session subtasks, and release this parent lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -30,7 +30,7 @@ Baseline: 25e83402e7c58dff458ed229d5bc1182baf093af; clean worktree at fetched ta
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-rule-enforce-1220.md | Record user scope, baseline, split plan, and split outcome | pending | `run_qc --changed`: 80 passed, 0 failed in 24.7s | uncommitted |
+| handoff/tasks/ai-rule-enforce-1220.md | Record user scope, baseline, split plan, and split outcome | done | `run_qc --changed`: 80 passed, 0 failed in 24.7s | this checkpoint |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -49,7 +49,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 1. <the next concrete step, with the command if there is one>
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Parent implementation is split across five queued tasks; fresh sessions must take those tasks.
 
 ## Requirements and decisions
 - 2026-12-20 user (Thai, "ทำตามนั้น"): do all 6 enforcement items. This order also allows editing rule-related files and QC for these items.
@@ -60,5 +60,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 5. gemini_dispatch.py: add --skip-permissions (runs agy --dangerously-skip-permissions; user allowed Gemini permanently 2026-12-02) or a default settings file, so headless jobs stop failing with permissions auto-denied.
 6. QC/hook: no new AI-made files at drive roots (C:\, E:\) outside repo/.local; all tmp goes to .local/.
 ## Next
-1. Run `python tools/handoff.py split ai-rule-enforce-1220` after this checkpoint to create groups: (1+2 QC), (3) workflow, (4) board, (5) dispatch, (6) hygiene. Each subtask must run in its own session and own PR.
-2. In each task, include changelog entry, systems.json if needed, scoped `run_qc --changed`, and PR auto-merge label. Isolated tests use temporary folders.
+Each queued child task must be claimed in a fresh session, then implemented, QC-verified, pushed, opened as a PR, and labeled `auto-merge`. Child tasks: `ai-rule-enforce-1220-pr-qc-rules`, `ai-rule-enforce-1220-merge-conflict-timeout`, `ai-rule-enforce-1220-board-stale-tasks`, `ai-rule-enforce-1220-gemini-permissions`, `ai-rule-enforce-1220-drive-root-hygiene`.
