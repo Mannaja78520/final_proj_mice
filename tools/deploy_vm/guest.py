@@ -80,7 +80,7 @@ class Guest:
                 self.sleep(8)
             self.vbox.keys(self.vm, ALT_Y if n % 2 == 0 else LEFT_ENTER)
             self.sleep(5)
-            worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 60)
+            worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 120)
             if worked and "finished" in got:
                 return
             if self.clock() > end:
