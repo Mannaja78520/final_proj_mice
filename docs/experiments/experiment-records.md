@@ -3909,3 +3909,10 @@ Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, 
 | Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
 
 Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
+
+## 2026-12-20 local Gachapong connector cover CAD verification (A47-22)
+
+- Setup: SolidWorks 2025 SP4, derived local 120 mm parts rebuilt with the approved 65 mm connector profiles and radial placement; original 120 mm mating geometry retained. Native and STL outputs saved and reopened; original derivative files backed up. No physical robot or printer was used.
+- Native: data 54 checked features and power 101 checked features; both rebuilt, one solid each, zero feature errors/warnings and zero extrusion parameter mismatches. The original recessed band and both bolt-bore surface signatures were unchanged. All 11 outer-skin aperture centre probes passed.
+- Mesh: data 4,236 triangles, power 6,564 triangles; zero nonmanifold edges each. STL/native volume error 0.056% and 0.150%, respectively. Assembly: 102 components, 100 visible solids, zero unresolved components, zero changed transforms, zero mate errors; 21 bounding-box candidate pairs tested with native body intersection, zero intersections and zero boolean errors. Top-level and recursive rebuilds passed; canonical assembly saved and reopened successfully.
+- Raw evidence is retained in the local hardware CAD tools folder (wall_cover_120_match65_verification.json); private model files, geometry and hashes are not checked into this repository. Verdict: CAD fit passed. Physical component clearance and print fit were not tested. Paper comparison: not applicable.
