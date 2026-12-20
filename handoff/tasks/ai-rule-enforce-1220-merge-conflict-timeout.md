@@ -1,14 +1,14 @@
 # ai-rule-enforce-1220-merge-conflict-timeout
 
-Owner: codex
+Owner:
 Conversation: merge-conflict-timeout-1221
-Lease-until: 2026-12-21 03:42 +0700
+Lease-until:
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-21 02:57 +0700
+Updated: 2026-12-21 03:00 +0700
 Branch: claude/ai-rule-enforce-1220-merge-conflict-timeout
-Last commit: 55196f5f
+Last commit: 9185b076
 
 ## Goal
 Track when an auto-merge PR is first observed conflicting with main. After one hour of ongoing conflict, remove its auto-merge label and post one explanatory comment. Preserve existing merge safeguards.
@@ -30,7 +30,7 @@ Only these files:
 - Use a trusted bot comment as durable tracking state, matching latest label event. Unknown mergeability cannot trigger removal. Re-read PR and label event immediately before removal. Keep existing QC, label provenance and SHA guards.
 
 ## Doing now
-Integrate latest origin/main, regenerate changelog, rerun scoped QC, then open PR.
+PR #585 opened and labeled auto-merge; await GitHub full QC. Parent tracks merge and conflict repair if needed.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -38,21 +38,23 @@ Baseline: a09e2065
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `.github/workflows/auto-merge.yml` | conflict tracking and timeout | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-21-merge-conflict-timeout.md` | - | added | not run | uncommitted |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `.github/workflows/auto-merge.yml` | conflict tracking and timeout | modified | changed QC 415/0 | 2436ffb4 |
+| `docs/CHANGELOG.md` | - | modified | changed QC 415/0 | 2436ffb4 |
+| `docs/PLAN.html` | - | modified | changed QC 415/0 | 2436ffb4 |
+| `docs/changelog/entries/2026-12-21-merge-conflict-timeout.md` | - | added | changed QC 415/0 | 2436ffb4 |
+| `docs/plan_state.js` | - | modified | changed QC 415/0 | 2436ffb4 |
 | `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
-| `qc/checks/check_auto_merge_rules.py` | fake GitHub state and regression assertions | modified | not run | uncommitted |
-| `qc/checks/check_auto_merge_sweep.py` | serialization assertion | modified | not run | uncommitted |
+| `qc/checks/check_auto_merge_rules.py` | fake GitHub state and regression assertions | modified | changed QC 415/0 | 2436ffb4 |
+| `qc/checks/check_auto_merge_sweep.py` | serialization assertion | modified | changed QC 415/0 | 2436ffb4 |
 
 ## Next
-1. Track when an auto-merge PR is first observed conflicting with main. After one hour of ongoing conflict, remove its auto-merge label and post one explanatory comment. Preserve existing merge safeguards.
+1. Confirm PR #585 merged through the parent integration task. Local changed QC green, GitHub full QC pending.
 
 ## Done
 - Implemented single trusted bot tracker and serialized sweep/CI runs; label event resets timer, null/unknown skips, timeout rechecks live head/labels and preserves branch.
 - Fake GitHub regression checks 121/0; changed QC 415/0 in 36.3s. First changed run 414/1 because new changelog entry was untracked; staged it and repeated successfully.
+
+- Merged latest origin/main (088ef566), rebuilt changelog, and reran changed QC: 415 passed / 0 failed in 37.3s. No local full QC; GitHub will run it.
 
 ## Facts found
 - Existing merge workflow checks label provenance/CI only after fresh PR fetch, making conflict detection possible before check gating. Existing workflow already uses PR comment API.
