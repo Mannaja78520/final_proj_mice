@@ -19,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* copying a file into the test PC failed once with a guest-session timeout and ended the whole run.
   - *Method:* the same retry used for a session that is still starting now also covers a session timeout.
   - *By:* 2026-12-20 18:29 claude - Deploy test retries a guest session that times out
+- Deploy test gives the first guest session minutes, not seconds — `tools`
+  - *Problem:* VBoxManage was killed after 60-90 seconds while opening the first guest session, which left a half-open session and made every later call answer 'starting'.
+  - *Method:* every guest call now gets at least 180 seconds, the desktop wait 240.
+  - *By:* 2026-12-20 19:31 claude - Deploy test gives the first guest session minutes, not seconds
 
 ## 2026-12-19
 

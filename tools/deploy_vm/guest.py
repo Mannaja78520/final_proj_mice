@@ -27,6 +27,7 @@ class Guest:
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
+        timeout = max(timeout, 180)                          # the first session on a fresh Windows takes minutes; killing VBoxManage early leaves a half-open session that blocks the next one
         for n in range(8):
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
             if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
@@ -56,7 +57,7 @@ class Guest:
         end = self.clock() + seconds
         out = ""
         while self.clock() < end:
-            worked, out = self.ps("if ((Get-Process explorer -ErrorAction SilentlyContinue) -and (Test-Path $env:USERPROFILE\\Desktop)) { 'desktop' }", 60)
+            worked, out = self.ps("if ((Get-Process explorer -ErrorAction SilentlyContinue) -and (Test-Path $env:USERPROFILE\\Desktop)) { 'desktop' }", 240)
             if worked and "desktop" in out:
                 return
             self.sleep(10)
