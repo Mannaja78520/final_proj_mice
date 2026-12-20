@@ -1,14 +1,14 @@
 # Enforce AI rules: 6 checks from audit
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex:rule-enforce
-Queue-reason: split into 5 parts
-Queue:
-Conversation: rule-enforce-1220
-Lease-until: 2026-12-20 22:59 +0700
+Owner: codex
+Queue-reason: yielded by codex:rule-enforce
+Queue: auto
+Conversation: auto-202612201538
+Lease-until: 2026-12-20 23:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 22:14 +0700
+Updated: 2026-12-20 22:38 +0700
 Branch: codex/ai-rule-enforce-1220
 Last commit: aeab3db5
 Plan: -
