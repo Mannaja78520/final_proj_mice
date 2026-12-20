@@ -1,12 +1,12 @@
 # ai-rule-enforce-1220-board-stale-tasks
 
-Owner:
-Conversation:
-Lease-until:
+Owner: codex
+Conversation: board-hygiene
+Lease-until: 2026-12-21 03:39 +0700
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-20 22:12 +0700
+Updated: 2026-12-21 02:54 +0700
 Branch: claude/ai-rule-enforce-1220-board-stale-tasks
 Last commit: -
 
