@@ -132,13 +132,17 @@ class Guest:
         self.ps("Remove-Item C:\\qc\\up.txt -ErrorAction SilentlyContinue; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
         before = self._boot()
         self.ps("shutdown.exe /r /t 2 /f")
-        end = self.clock() + 3600
+        t0, end, reset_done = self.clock(), self.clock() + 3600, False
         while self.clock() < end:
             self._nudge()
             self.sleep(10)
             now = self._boot()
             if now and now != before:
                 return self.wait_desktop()
+            if not reset_done and self.clock() - t0 > 300:
+                # Windows 11 under VirtualBox 7.2 NEM can hang on the final ACPI reset ("Restarting" screen) after stopping services (2026-12-20).
+                self.vbox.call("controlvm", self.vm, "reset", ok=True)
+                reset_done = True
         raise Problem("Windows in the test VM did not come back after the restart")
 
     def _boot(self):
