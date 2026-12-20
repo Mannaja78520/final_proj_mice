@@ -380,6 +380,8 @@ class OllamaStep(Step):
     def run(self):
         c = self.ctx
         oc = self.cfg["ollama"]
+        dot_ollama = Path(os.environ.get("USERPROFILE") or Path.home()) / ".ollama"
+        fresh_dot = not dot_ollama.exists()
         folder = c.ours / oc["folder"]
         exe = folder / ("ollama.exe" if c.is_windows else "ollama")
         models = c.ours / oc["modelsFolder"]
@@ -400,6 +402,8 @@ class OllamaStep(Step):
                     zf.extractall(str(folder))
         if not self.sh([str(exe), "--version"]).ok:
             raise Abort("tool_broken", what="Ollama")
+        if fresh_dot and dot_ollama.exists():
+            c.manifest.add("folder", path=str(dot_ollama))
 
     def write_override(self, models):
         """This PC's own settings over config/local_ai.json (git-ignored): where the models live.
@@ -428,6 +432,8 @@ class ModelsStep(Step):
         env.update(OLLAMA_HOST=host, OLLAMA_MODELS=str(self.ctx.ours / oc["modelsFolder"]))
         exe = c.facts["ollamaExe"]
         base = "http://" + host
+        dot_ollama = Path(os.environ.get("USERPROFILE") or Path.home()) / ".ollama"
+        fresh_dot = not dot_ollama.exists()
         started = None
         if not self.http_ok(base + "/api/tags"):
             self.say("models_server")
@@ -464,6 +470,8 @@ class ModelsStep(Step):
         finally:
             if started is not None:
                 self.ctx.run.kill(started)
+            if fresh_dot and dot_ollama.exists():
+                c.manifest.add("folder", path=str(dot_ollama))
 
     def tags(self, base):
         try:

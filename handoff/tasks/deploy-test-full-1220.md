@@ -6,9 +6,9 @@ Conversation: gemini-deploy-run10
 Lease-until: 2026-12-21 03:35 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 02:50 +0700
+Updated: 2026-12-21 02:59 +0700
 Branch: gemini/deploy-test-full-1220
-Last commit: b6d535f4
+Last commit: bc9dd6bf
 Plan: -
 
 ## Goal
@@ -19,22 +19,26 @@ Make `python tools/deploy_qc.py run --level full --now` pass on VM `mice-win11-t
 - 2026-12-20 user: work only in this worktree and own temp folders; never kill a running `VBoxManage`; run VM test in background with a done file (no polling loops, no popup windows); do not write the thesis.
 
 ## Doing now
-Opening PR with `auto-merge` label for the VM deploy harness fixes (`vboxsvga`, NEM Shift keepalive, 5-min `reboot()` reset fallback, `Fix MICE network.lnk` expected shortcut) and Run 9 experiment record, then releasing lease for follow-up `uninstall.ps1` / `windowsNoise` PR + Run 10.
+Pushing Run 9 uninstall/manifest/Win11-noise fixes to `gemini/deploy-test-full-1220` and starting Run 10 (`python tools/deploy_qc.py run --level full --ref gemini/deploy-test-full-1220 --now`) in the background.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: a09e2065
+Baseline: 088ef566
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | `run_qc.py --changed` (2023 pass; 5 known laptop-only `check_uninstall` firewall) | b6d535f4 |
+| `config/deploy_qc.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | `run_qc.py --changed` (2023 pass; 5 known laptop-only `check_uninstall` firewall) | uncommitted |
 | `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive + reboot reset + network shortcut | added | `run_qc.py --changed` pass | b6d535f4 |
-| `docs/experiments/experiment-records.md` | recorded Diag probes 1-2 and Run 9 raw numbers + verdict | modified | `run_qc.py --changed` pass | this checkpoint |
-| `handoff/tasks/deploy-test-full-1220.md` | updated diagnosis, Run 9 results, file status, next steps | modified | n/a | this checkpoint |
-| `qc/checks/check_deploy_qc.py` | assert `vboxsvga`, Shift nudge, and `shortcuts.network` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | a6ac9dcb |
+| `docs/changelog/entries/2026-12-21-deploy-uninstall-cleanup.md` | - | added | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | recorded Diag probes 1-2 and Run 9 raw numbers + verdict | modified | `run_qc.py --changed` pass | 60f36789 |
+| `qc/checks/check_deploy_qc.py` | assert `vboxsvga`, Shift nudge, and `shortcuts.network` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | uncommitted |
+| `qc/checks/check_uninstall.py` | - | modified | not run | uncommitted |
 | `tools/deploy_vm/guest.ps1` | include `shortcuts.network` (`Fix MICE network.lnk`) in `Get-ExpectedShortcuts` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | a6ac9dcb |
 | `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap, 120s `take_rights()` timeout, 5-min `controlvm reset` fallback in `reboot()` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | b6d535f4 |
 | `tools/deploy_vm/vbox.py` | set `--graphicscontroller vboxsvga` on throwaway clone | modified | `check_deploy_qc` 34/34 PASS; Run 9 completed all 8 steps | bafb3ecd |
+| `tools/installer/steps.py` | - | modified | not run | uncommitted |
+| `uninstall.ps1` | - | modified | not run | uncommitted |
 
 ## Facts found
 - Merged fixes #577-#580 (HEAD `7301904b` is 1 commit ahead of `origin/main` `a09e2065`).
@@ -46,6 +50,7 @@ Baseline: a09e2065
 - Run 9 (`mice-deploy-1220-221550`, with `vboxsvga`): passed `wait_desktop`, `put`, `take_rights`, `baseline`, and reached `[6/16]` of `install_MICE.py` (35 min), then froze solid at `10:51 PM` with `VBoxHeadless` spinning 2.0 full CPU cores (classic VirtualBox 7.2 NEM `WinHvPlatform.dll` vCPU timer spinlock deadlock). Sending ONE harmless PS/2 Shift tap (`keyboardputscancode 2a aa`) at `23:20` INSTANTLY revived the VM: clock jumped `10:51 PM -> 11:20 PM`, `VBoxService` resumed, and install continued to `[7/16] Ollama`!
 - Root cause (complete): VirtualBox 7.2 under NEM (`WinHvPlatform.dll`) hits both `vmsvga` display-idle freezes AND intermittent vCPU timer spinlocks (100% CPU, guest clock & `VBoxService` frozen until a PS/2 interrupt arrives). Fix: `--graphicscontroller vboxsvga` + harmless Shift tap (`2a aa`) in `Guest._nudge()` on `_control()` retries and wait/poll loops.
 - No leftover `mice-deploy-1220-*` registered VMs; `mice-deploy-1205-*` exist (untouched). Never kill a running `VBoxManage` (hangs VBoxSVC).
+- Run 9 uninstall root cause: `08_leftovers1.json` proved `program Python 3.13.17 (64-bit)` DID uninstall cleanly — it only exceeded `uninstall.ps1`'s 180s `WaitForExit` budget (10 MSIs under NEM), triggering `break` in `Remove-Tools` which skipped `Python Launcher`, `VC++ 2022`, `FFmpeg`, `Remove-DeadPythonRules`, and `Clear-List`. Also `%USERPROFILE%\.ollama` was created by Ollama without being recorded in `install_manifest.jsonl`.
 - 5 uninstall QC checks fail on this laptop only (unelevated firewall lookup); CI green.
 
 ## Done

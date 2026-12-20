@@ -226,6 +226,23 @@ def run(t):
 
     r, fake, said = go("left", FakeVBox({"after": CLEAN + ["folder C:\\Mice", "power STANDBYIDLE 0"]}))
     t.ok(not r["ok"] and "left on the PC: folder C:\\Mice" in json.dumps(r["steps"][-1]["problems"]).replace("\\\\", "\\") and untouched(fake), "a leftover makes the test fail and is named", repr(r["steps"][-1]))
+    win11_noise = [
+        "firewall C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.72\\msedgewebview2.exe",
+        "firewall C:\\Program Files (x86)\\Microsoft\\Copilot\\Application\\undocked_copilot\\copilotapphost.exe",
+        "folder C:\\Users\\mice\\AppData\\Local\\IconCache.db",
+        "folder C:\\Users\\mice\\AppData\\Local\\Package Cache",
+        "task PlatformExperiencesHelper_Daily",
+        "task SoftLandingDeferralTask-{78d31e99-ef34-461a-adf9-0bd24ac6f429}",
+        "task SoftLandingTriggerTask-128000000001615609-render-{331daa31-97c1-4a54-8847-754d75ce9a25}",
+    ]
+    real_left = [
+        "folder C:\\Users\\mice\\.ollama",
+        "folder C:\\Users\\mice\\AppData\\Local\\MICE",
+        "firewall C:\\users\\mice\\appdata\\local\\programs\\python\\python313\\python.exe",
+    ]
+    r, fake, said = go("win11noise", FakeVBox({"after": CLEAN + win11_noise + real_left}))
+    got_new = set(r["steps"][-1]["new"])
+    t.ok(got_new == set(real_left), "Win11 26300 OS noise is ignored while real MICE leftovers are still reported", repr(got_new))
     r, fake, said = go("gone", FakeVBox({"after": [x for x in CLEAN if "Users" not in x]}))
     t.ok(not r["ok"] and "missing afterwards: folder C:" in repr(r["steps"][-1]), "a folder that was there before and is gone afterwards fails the test", repr(r["steps"][-1]))
     r, fake, said = go("slow", FakeVBox({"after1": CLEAN + ["program Git"], "after2": CLEAN}))

@@ -288,7 +288,7 @@ function Start-Sleep { throw 'Registry settling should not run after timeout' }
 $script:uninstallCommand = 'fake.exe'
 $script:Left = @()
 Remove-Tools
-if ($script:budget -eq 180000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
+if ($script:budget -eq 600000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
     'TIMEOUT_REPORTED'
 } else { exit 1 }
 function Get-Command {
