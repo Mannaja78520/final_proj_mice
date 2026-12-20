@@ -209,6 +209,42 @@ def _check_gemini_dispatch(t):
              "gemini_dispatch writes stderr to --log.err")
         t.ok(len(captured_cmds) == 1 and '"' not in captured_cmds[0][-1] and "'hello'" in captured_cmds[0][-1],
              "gemini_dispatch replaces double quotes with single quotes in prompt")
+        t.ok("--dangerously-skip-permissions" not in captured_cmds[0],
+             "gemini_dispatch keeps permission bypass opt-in")
+
+        with mock.patch.dict(os.environ, {"PATH": env_path}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_ok), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "--skip-permissions", "--log", str(log_file),
+                 "--tier", "simple", "managed job",
+             ]):
+            try:
+                gemini.main()
+                rc_skip = 0
+            except SystemExit as e:
+                rc_skip = e.code
+        t.eq(rc_skip, 0, "gemini_dispatch accepts --skip-permissions")
+        t.ok("--dangerously-skip-permissions" in captured_cmds[-1],
+             "gemini_dispatch maps opt-in to agy permission flag")
+
+        settings_file = root / "settings.json"
+        settings_file.write_text("{}", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"PATH": env_path, "MICE_GEMINI_SETTINGS": str(settings_file)}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_ok), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "--skip-permissions", "settings job",
+             ]):
+            try:
+                gemini.main()
+                rc_settings = 0
+            except SystemExit as e:
+                rc_settings = e.code
+        t.eq(rc_settings, 0, "gemini settings remain accepted with permission bypass")
+        settings_index = captured_cmds[-1].index("--settings")
+        t.eq(captured_cmds[-1][settings_index + 1], str(settings_file),
+             "explicit settings path is retained")
 
         def fake_run_fail(cmd, **kw):
             captured_cmds.append(list(cmd))
@@ -234,7 +270,7 @@ def _check_gemini_dispatch(t):
             except SystemExit as e:
                 rc_fail = e.code
         t.eq(rc_fail, 3, "gemini_dispatch propagates non-zero exit code from agy")
-        t.ok(len(captured_cmds) == 2 and "line one line two" in captured_cmds[-1][-1],
+        t.ok(len(captured_cmds) == 3 and "line one line two" in captured_cmds[-1][-1],
              "stdin prompt mode reads and normalizes whitespace")
 
 

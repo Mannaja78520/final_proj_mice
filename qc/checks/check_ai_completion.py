@@ -423,6 +423,7 @@ def run(t):
     for name in ("gemini", "gemini_argon"):
         argv = " ".join(cfg["providers"][name]["start"]["argv"])
         t.ok("gemini_dispatch.py" in argv, name + " limit handoff runs through agy, not the logged-out gemini CLI", argv)
+        t.ok("--skip-permissions" in argv, name + " managed headless start enables authorized bypass", argv)
     jobs_py = (F.CODE / "tools" / "limitwatch" / "jobs.py").read_text(encoding="utf-8")
     t.ok("_resolve_exe(argv[0])" in jobs_py, "limit jobs find CLIs outside PATH too", "jobs.py")
 

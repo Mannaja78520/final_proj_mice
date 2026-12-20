@@ -110,6 +110,8 @@ def main():
     ap.add_argument("--model", default=None)
     ap.add_argument("--effort", default=None)
     ap.add_argument("--project", default="mice")
+    ap.add_argument("--skip-permissions", action="store_true",
+                    help="allow agy to run managed headless tools without interactive approval")
     ap.add_argument("prompt")
     a = ap.parse_args()
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
@@ -129,6 +131,8 @@ def main():
             out.close()
             raise
     cmd = ["agy", "--mode", "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
+    if a.skip_permissions:
+        cmd.append("--dangerously-skip-permissions")
     if settings:
         cmd.extend(["--settings", settings])
     cmd += ["-p",
