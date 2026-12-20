@@ -1,14 +1,16 @@
 # ai-rule-enforce-1220-merge-conflict-timeout
 
-Owner: codex
+Owner:
 Conversation: merge-conflict-timeout-1221
-Lease-until: 2026-12-21 03:51 +0700
+Lease-until:
 Status: doing
+Waiting-for:
 Queue:
 Tier: normal
-Updated: 2026-12-21 03:06 +0700
+Updated: 2026-12-21 03:07 +0700
 Branch: claude/ai-rule-enforce-1220-merge-conflict-timeout
 Last commit: 9185b076
+Plan: -
 
 ## Goal
 Track when an auto-merge PR is first observed conflicting with main. After one hour of ongoing conflict, remove its auto-merge label and post one explanatory comment. Preserve existing merge safeguards.
@@ -30,7 +32,7 @@ Only these files:
 - Use a trusted bot comment as durable tracking state, matching latest label event. Unknown mergeability cannot trigger removal. Re-read PR and label event immediately before removal. Keep existing QC, label provenance and SHA guards.
 
 ## Doing now
-PR #585 opened and labeled auto-merge; await GitHub full QC. Parent tracks merge and conflict repair if needed.
+PR #585 CI fix ready; monitor full QC and auto-merge. Parent tracks merge and conflict repair if needed.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -59,3 +61,6 @@ Baseline: a09e2065
 ## Facts found
 - Existing merge workflow checks label provenance/CI only after fresh PR fetch, making conflict detection possible before check gating. Existing workflow already uses PR comment API.
 - Bot comment marker status is durable across timer runs; parent dispatcher can identify conflict from live GitHub and route repair respecting leases.
+
+- 2026-12-21 03:05 GitHub full QC linux (8) failed 1963/1: inherited child task lacked Plan header. Added Plan: - and optional Waiting-for header; no code regression.
+- Retest: changed QC 415/0 in 35.0s; check_handoff_first 249/0.
