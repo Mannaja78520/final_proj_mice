@@ -32,3 +32,9 @@ Only these files:
 
 ## Next
 1. Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
+
+## Requirements and decisions
+2026-12-21 user approved task-start detection and safe scratch routing. Never delete or modify existing drive-root entries, never claim every new entry was created by AI, preserve baseline per worktree. Parent owns LeaseDispatcher; integrate through shared helper after PR availability.
+
+## Doing now
+Build read-only immediate-entry inventory and compare it with immutable worktree baseline; route managed temporary paths under .local; fixture test absent drives and unrelated entries.
