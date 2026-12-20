@@ -34,9 +34,10 @@ Only these files:
 - Open questions: none.
 
 ## Doing now
-- Verify corrected assertion after active QC exits; integrate latest main without disturbing generated worktree changes.
+- Cover every managed dispatch/start/resume config entry, clarify CLI docs, and run mutation proof. Integrate main once generated QC changes are reconciled.
 
 ## Done
+- Focused QC on 8d3a44b5: 161 passed, 0 failed in 74.4s (ai_dispatch ai_completion ai_watch).
 - Repaired stdin check: capture command count immediately before stdin invocation and require exactly one additional invocation plus normalized prompt. Verification pending.
 - Added opt-in wrapper flag mapped to agy `--dangerously-skip-permissions`; enabled it in managed agent and watcher dispatch. Explicit settings and hidden-window behavior remain in the existing flow.
 - Added mock coverage for default-off, flag mapping, settings compatibility and watcher callers. Existing completion check covers permission denial.
@@ -44,7 +45,7 @@ Only these files:
 - QC: broad changed run 727 passed / 2 failed; focused run before latest assertions 66/0; latest focused run 69 passed / 1 failed. Failure repeats at `stdin prompt mode reads and normalizes whitespace`: captured-command count assertion must tolerate added settings dispatch. Per stall rule, stopping after repeated same error.
 
 ## Blocked
-- Latest focused QC is red due the repeated count assertion; test inspection confirms 3 prior commands instead of 2, so check the per-scenario delta.
+- Resolved repeated count assertion; focused QC green.
 - Fetched `origin/main` has a newer watcher parse fix not yet integrated.
 - Help and locale files were not changed; assess whether operational flag merits user-facing Help text.
 - Unrelated shared-worktree edits appeared in app/web/generated files; not staged or committed.
