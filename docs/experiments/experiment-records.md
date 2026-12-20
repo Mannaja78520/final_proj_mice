@@ -3910,6 +3910,13 @@ Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, 
 
 Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
 
+## 2026-12-20 local Gachapong connector cover CAD verification (A47-22)
+
+- Setup: SolidWorks 2025 SP4, derived local 120 mm parts rebuilt with the approved 65 mm connector profiles and radial placement; original 120 mm mating geometry retained. Native and STL outputs saved and reopened; original derivative files backed up. No physical robot or printer was used.
+- Native: data 54 checked features and power 101 checked features; both rebuilt, one solid each, zero feature errors/warnings and zero extrusion parameter mismatches. The original recessed band and both bolt-bore surface signatures were unchanged. All 11 outer-skin aperture centre probes passed.
+- Mesh: data 4,236 triangles, power 6,564 triangles; zero nonmanifold edges each. STL/native volume error 0.056% and 0.150%, respectively. Assembly: 102 components, 100 visible solids, zero unresolved components, zero changed transforms, zero mate errors; 21 bounding-box candidate pairs tested with native body intersection, zero intersections and zero boolean errors. Top-level and recursive rebuilds passed; canonical assembly saved and reopened successfully.
+- Raw evidence is retained in the local hardware CAD tools folder (wall_cover_120_match65_verification.json); private model files, geometry and hashes are not checked into this repository. Verdict: CAD fit passed. Physical component clearance and print fit were not tested. Paper comparison: not applicable.
+
 ## 2026-12-20 Windows 11 VM full deploy test (mice-win11-test, Run 9 + NEM freeze diagnosis, gemini)
 
 - Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI), `ref=main` (`a09e2065`), `level=full`, `profile=auto`. Raw files: `_out/diag_probe/` and `_out/deploy_qc/20261220-221550_full_auto/result.json`.
@@ -3922,4 +3929,4 @@ Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai 
   - `5/8 repeat`: **ok** (1.7 min).
   - `7/8 uninstall`: **PROBLEM** (9.8 min, `result='left'`, left `program Python 3.13.17 (64-bit)`).
   - `8/8 leftovers`: **PROBLEM** (2.3 min; real leftovers: `folder C:\Users\mice\.ollama`, `AppData\Local\MICE`, `AppData\Local\Programs\Python`, `Python Launcher`, `FFmpeg`, `VC++ 2022 Redistributable`, Python firewall rule; Windows 11 26300 noise: `EdgeWebView`/`Copilot` firewall rules, `IconCache.db`, `Package Cache`, `PlatformExperiencesHelper_*`, `SoftLanding*` tasks).
-- Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix in a follow-up narrow PR before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
+- Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
