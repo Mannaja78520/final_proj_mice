@@ -34,9 +34,10 @@ Only these files:
 - Open questions: none.
 
 ## Doing now
-- Final changed QC and required config build on merged main; then PR and release. No user-facing Help change for this internal managed CLI flag.
+- Validate regenerated subsystem headers, rerun changed QC, and build config receipt; then PR and release.
 
 ## Done
+- Changed QC at 326e08df: 739 passed / 1 failed, 92.2s. Only stale generated subsystem headers; rebuilt both with `tools/systems.py build`.
 - Main 088ef566 merged in b57b919f, preserving the newer QC status marker and new main plan row. Autostash c14cbc05 remains as backup.
 - All six managed start/resume/dispatch routes now asserted; CLI docstring matches opt-in behavior. Mutation proof 1/1 caught and restored green.
 - Focused QC on 8d3a44b5: 161 passed, 0 failed in 74.4s (ai_dispatch ai_completion ai_watch).
@@ -74,6 +75,9 @@ Baseline: 088ef566
 | `qc/checks/check_ai_completion.py` | configured watcher bypass assertion | modified | QC 69 passed | a4174e7a |
 | `qc/checks/check_ai_dispatch.py` | mock flag/settings compatibility | modified | failing repeated count assertion | a4174e7a |
 | `tools/gemini_dispatch.py` | add opt-in agy permission flag | modified | focused QC 69/1; blocked assertion | a4174e7a |
+
+| `docs/systems/ai-watch.md` | generated dependency map | done | pending final QC | this checkpoint |
+| `docs/systems/hub-web.md` | generated dependency map | done | pending final QC | this checkpoint |
 
 ## Next
 1. Run final changed QC and config build, record evidence.

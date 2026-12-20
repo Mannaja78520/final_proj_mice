@@ -3920,3 +3920,5 @@ Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai 
 ## 2026-12-21 Managed Gemini dispatch permission QC (Codex)
 
 Setup: task worktree `claude/ai-rule-enforce-1220-gemini-permissions`, isolated mock subprocesses and temporary settings; `python qc/run_qc.py --quiet ai_dispatch ai_completion ai_watch` at 8d3a44b5, 161 passed / 0 failed, 74.4s. `python tools/sabotage.py --check ai_dispatch --spec -` at b57b919f with `if a.skip_permissions:` replaced by `if False:`: 1/1 caught by `gemini_dispatch maps opt-in to agy permission flag`, restored and green. Verdict: dispatch regression reproduced under mutation and detected. Raw QC log `qc/last_run.log` (local, overwritten by later runs).
+
+Changed QC at 326e08df, `python qc/run_qc.py --changed --quiet`: 739 passed / 1 failed in 92.2s. Sole failure: stale `docs/systems/hub-web.md` and `docs/systems/ai-watch.md`. Regenerated both with `python tools/systems.py build`. Verdict: source assertions passed; generated system map failed before regeneration.

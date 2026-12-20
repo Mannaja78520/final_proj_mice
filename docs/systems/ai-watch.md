@@ -46,10 +46,11 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 
 - nothing
 
-## Checks that test it (21)
+## Checks that test it (22)
 
 - `check_ai_calibration`
 - `check_ai_completion`
+- `check_ai_dispatch`
 - `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_model_tiers`
@@ -70,4 +71,4 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_run_usage`
 - `check_stt_openvino`
 
-Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_no_window check_pc_assistant_ensure check_resource_policy check_review_brief check_rl_compare check_run_usage check_stt_openvino`
+Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_no_window check_pc_assistant_ensure check_resource_policy check_review_brief check_rl_compare check_run_usage check_stt_openvino`
