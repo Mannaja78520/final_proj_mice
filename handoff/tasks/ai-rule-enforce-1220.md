@@ -2,13 +2,15 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:rule-enforce
+Queue-reason: split into 5 parts
+Queue:
 Conversation: rule-enforce-1220
-Lease-until: 2026-12-20 22:54 +0700
+Lease-until: 2026-12-20 22:59 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 22:09 +0700
+Updated: 2026-12-20 22:14 +0700
 Branch: codex/ai-rule-enforce-1220
-Last commit: 6ecd5686
+Last commit: aeab3db5
 Plan: -
 
 ## Goal
@@ -20,7 +22,7 @@ Plan: -
 - Unresolved: none. Scope note: task groups require separate sessions/PRs per repository rules.
 
 ## Doing now
-Next step: invoke the already specified five-group split after this checkpoint is pushed.
+Next step: each generated child branch requires its own fresh session to claim, implement, verify, open a PR, and label auto-merge; this parent session must not take child implementation work.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -28,7 +30,7 @@ Baseline: 25e83402e7c58dff458ed229d5bc1182baf093af; clean worktree at fetched ta
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| handoff/tasks/ai-rule-enforce-1220.md | Record user scope, baseline, and split plan | pending | QC pass: 80/0 in 29.1s | uncommitted |
+| handoff/tasks/ai-rule-enforce-1220.md | Record user scope, baseline, split plan, and split outcome | pending | `run_qc --changed`: 80 passed, 0 failed in 24.7s | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -36,10 +38,12 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `HANDOFF.md` ?How to hand off?: each child task must have a fresh session and one PR; each changed/generated file must appear in File status.
+- `tools/handoff.py split`: generated five child task groups and matching remote `origin/claude/...` branch refs; `handoff.py list` did not show child task files locally on this parent branch.
 
 ## Done
 - Recorded user scope, baseline, and five-group split plan in this task. `python tools/pc_assistant_ensure.py` confirmed keep-running check already on. `python qc/run_qc.py --changed --quiet`: 80 passed, 0 failed (29.1s); only existing SyntaxWarning messages from three QC scripts.
+- `python tools/handoff.py split ai-rule-enforce-1220` created five groups: `ai-rule-enforce-1220-pr-qc-rules`, `ai-rule-enforce-1220-merge-conflict-timeout`, `ai-rule-enforce-1220-board-stale-tasks`, `ai-rule-enforce-1220-gemini-permissions`, and `ai-rule-enforce-1220-drive-root-hygiene`. `handoff.py list` showed corresponding `origin/claude/...` branches; child tasks need fresh sessions.
 
 ## Next
 1. <the next concrete step, with the command if there is one>
