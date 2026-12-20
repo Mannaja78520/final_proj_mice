@@ -2,13 +2,13 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Queue-reason: failover
+Queue-reason: wake
 Queue: auto
-Conversation: auto-202612201539
-Lease-until: 2026-12-20 23:24 +0700
+Conversation: auto-202612201547
+Lease-until: 2026-12-20 23:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 22:39 +0700
+Updated: 2026-12-20 22:47 +0700
 Branch: codex/ai-rule-enforce-1220
 Last commit: aeab3db5
 Plan: -
