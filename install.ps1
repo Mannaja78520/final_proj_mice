@@ -306,7 +306,7 @@
     # 5. hand over
     Say 'go'
     $extra = @()
-    if ($env:MICE_ARGS) { $extra = $env:MICE_ARGS -split '\s+' | Where-Object { $_ } }
+    if ($env:MICE_ARGS) { $extra = @($env:MICE_ARGS -split '\s+' | Where-Object { $_ }) }
     if ($git) { $env:Path = "$(Split-Path $git -Parent);$env:Path" }
     $pyLauncherDir = "$env:LOCALAPPDATA\Programs\Python\Launcher"
     if (Test-Path "$pyLauncherDir\py.exe") { $env:Path = "$pyLauncherDir;$env:Path" }

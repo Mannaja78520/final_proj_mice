@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Installer accepts a single extra option in MICE_ARGS — `installer`
+  - *Problem:* install.ps1 passed a single option in MICE_ARGS (for example --no-signin) to install_MICE.py letter by letter, so the install stopped with a usage error.
+  - *Method:* the list of options is always built as an array, even with one item.
+  - *By:* 2026-12-20 12:15 claude - Installer accepts a single extra option in MICE_ARGS
 - Deploy test waits for the sign-in before talking to the test PC — `tools`
   - *Problem:* the full deploy test hung 15 minutes on "Error starting guest session (current status is: starting)" because it talked to Windows before the sign-in finished.
   - *Method:* it now waits for the Guest Additions sign-in property first, then asks for the desktop.
