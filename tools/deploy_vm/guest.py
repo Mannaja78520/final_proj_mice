@@ -18,12 +18,17 @@ ASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfi
        "Start-ScheduledTask -TaskName miceqc0 -ErrorAction Stop; 'asked'")
 NEXT = "[IO.File]::WriteAllText('C:\\qc\\next.json', '%s'); Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'"
 ALT_Y, LEFT_ENTER = ("38", "15", "95", "b8"), ("e0", "4b", "e0", "cb", "1c", "9c")      # keyboard codes: Alt+Y (English), or Left then Enter
+SHIFT = ("2a", "aa")                                         # harmless PS/2 Shift tap: breaks VirtualBox 7.2 NEM vCPU spinlock freezes (2026-12-20)
 
 
 class Guest:
     def __init__(self, vbox, vm, login, out, say, sleep=time.sleep, clock=time.time):
         self.vbox, self.vm, self.login, self.out, self.say = vbox, vm, login, Path(out), say
         self.sleep, self.clock = sleep, clock
+
+    def _nudge(self):
+        """Inject a harmless Shift keystroke so a Windows 11 guest under VirtualBox NEM does not stay stuck in a timer spinlock."""
+        self.vbox.keys(self.vm, SHIFT)
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
@@ -32,6 +37,7 @@ class Guest:
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
             if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
                 break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
+            self._nudge()                                        # wake a Windows 11 guest frozen in a VirtualBox NEM spinlock before retrying
             self.sleep(15)
         return worked, out
 
@@ -49,6 +55,7 @@ class Guest:
             if worked and "No value set" not in out:
                 self.sleep(20)                               # the guest-session service needs a moment after the sign-in
                 return
+            self._nudge()
             self.sleep(5)
 
     def wait_desktop(self, seconds=900):
@@ -104,6 +111,7 @@ class Guest:
         while self.clock() < end:
             self.sleep(wait)
             wait = min(30, wait + 5)
+            self._nudge()                                    # keep the headless VM out of VirtualBox NEM timer spinlocks during long phases
             worked, out = self.ps("if (Test-Path C:\\qc\\%s.done) { 'finished' }" % name, 60)
             if worked and "finished" in out:
                 break
@@ -126,6 +134,7 @@ class Guest:
         self.ps("shutdown.exe /r /t 2 /f")
         end = self.clock() + 3600
         while self.clock() < end:
+            self._nudge()
             self.sleep(10)
             now = self._boot()
             if now and now != before:

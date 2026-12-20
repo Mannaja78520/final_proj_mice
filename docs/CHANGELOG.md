@@ -11,10 +11,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* install.ps1 passed a single option in MICE_ARGS (for example --no-signin) to install_MICE.py letter by letter, so the install stopped with a usage error.
   - *Method:* the list of options is always built as an array, even with one item.
   - *By:* 2026-12-20 12:15 claude - Installer accepts a single extra option in MICE_ARGS
-- Deploy test: use vboxsvga on Windows 11 clones to stop display-idle freeze — `tools`
-  - *Problem:* Windows 11 test VM clones using the Linux `vmsvga` graphics controller froze at display idle (~5 min), causing `VBoxManage guestcontrol` to fail with `Error starting guest session (current status is: starting)`.
-  - *Method:* Set `--graphicscontroller vboxsvga` on every throwaway clone in `tools/deploy_vm/vbox.py`, raise the `take_rights()` completion check timeout from 60s to 120s in `tools/deploy_vm/guest.py`, and assert `vboxsvga` in `qc/checks/check_deploy_qc.py`.
-  - *By:* 2026-12-20 22:16 gemini - Deploy test: use vboxsvga on Windows 11 clones to stop display-idle freeze
+- Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive) — `tools`
+  - *Problem:* Windows 11 test VM clones under VirtualBox 7.2 NEM (`WinHvPlatform.dll`) froze solid (taskbar clock stopped, vCPU spinning at 100%, `guestcontrol` stuck on `Error starting guest session (current status is: starting)`) until a keyboard interrupt arrived.
+  - *Method:* Set `--graphicscontroller vboxsvga` on throwaway clones in `tools/deploy_vm/vbox.py`, send a harmless PS/2 Shift tap (`2a aa`) on guest-session retries and phase/boot polls in `tools/deploy_vm/guest.py` to break VirtualBox NEM spinlocks, and assert both in `qc/checks/check_deploy_qc.py`.
+  - *By:* 2026-12-20 23:20 gemini - Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive)
 - Deploy test waits for the sign-in before talking to the test PC — `tools`
   - *Problem:* the full deploy test hung 15 minutes on "Error starting guest session (current status is: starting)" because it talked to Windows before the sign-in finished.
   - *Method:* it now waits for the Guest Additions sign-in property first, then asks for the desktop.

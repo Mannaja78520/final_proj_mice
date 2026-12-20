@@ -214,6 +214,8 @@ def run(t):
     mod = next(c for c in fake.calls if c[0] == "modifyvm")
     t.ok("--graphicscontroller" in mod and mod[mod.index("--graphicscontroller") + 1] == "vboxsvga",
          "the Windows copy uses vboxsvga (not Linux vmsvga, which freezes Windows 11 at display idle)", repr(mod))
+    t.ok(any(c[0] == "controlvm" and c[2] == "keyboardputscancode" and c[3:] == ["2a", "aa"] for c in fake.calls),
+         "guest control nudges the VM with a harmless Shift keystroke on session retry / phase polling to break VirtualBox NEM freezes")
     s = json.loads((box / "ok_full" / "settings.json").read_text())
     t.ok("c0ffee" in s["installUrl"] and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_PROFILE"] == "cpu", "the test PC gets exactly the asked version and kind of PC", repr(s))
     t.ok(secret not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in (box / "ok_full").rglob("*") if p.is_file()) and secret not in said,
