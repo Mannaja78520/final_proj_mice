@@ -1,13 +1,13 @@
 # ai-rule-enforce-1220-gemini-permissions
 
 Owner: codex
-Queue-reason: failover
-Conversation: auto-202612201931
-Lease-until: 2026-12-21 03:17 +0700
+Queue-reason: resend
+Conversation: auto-202612201942
+Lease-until: 2026-12-21 03:27 +0700
 Status: doing
 Queue: auto
 Tier: simple
-Updated: 2026-12-21 02:48 +0700
+Updated: 2026-12-21 02:42 +0700
 Branch: claude/ai-rule-enforce-1220-gemini-permissions
 Last commit: f1c42ce5
 
