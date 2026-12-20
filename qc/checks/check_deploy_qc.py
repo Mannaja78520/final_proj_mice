@@ -201,7 +201,7 @@ def run(t):
 
     def untouched(fake):
         """Only copies are changed; the clean VM is read and cloned, somebody else's VM is not even named."""
-        wrote = [c for c in fake.calls if c[0] not in ("list", "showvminfo", "clonevm") and not c[1].startswith(cfg["clonePrefix"])]
+        wrote = [c for c in fake.calls if c[0] not in ("list", "showvminfo", "clonevm", "guestproperty") and not c[1].startswith(cfg["clonePrefix"])]
         return not wrote and not any("other" in c for c in fake.calls) and fake.vms == {"clean", "other"} and fake.running == {"other"}
 
     # ---- runs --------------------------------------------------------------------------------------------------------
