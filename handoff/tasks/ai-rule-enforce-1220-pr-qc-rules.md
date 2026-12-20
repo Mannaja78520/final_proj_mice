@@ -36,12 +36,29 @@ Only these files:
 2026-12-21 user approved all 103 decisions: UI checks apply to visible behavior/workflow/labels, not arbitrary JS edits; four-language parity; tightly coupled cross-app PRs allowed with explicit justification and batch label or parent task. Internal checks are not UI changes. Use existing branch and checks only.
 
 ## Doing now
-Implement conservative diff-based user-facing change detection, PR scope guard, fixture tests, changed QC and CI integration.
+Commit and open the labeled PR following green scoped QC. Parent monitors merge and integration.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| qc/checks/check_ui_needs_lang.py | visible changes and 4-locale checks | pending | not run | uncommitted |
-| qc/checks/check_one_app_per_pr.py | multi-app exception checks | pending | not run | uncommitted |
-| qc/data/scope.json | always run branch guard | pending | not run | uncommitted |
-| .github/workflows/ci.yml | quick gate | pending | not run | uncommitted |
+| qc/checks/check_ui_needs_lang.py | visible changes and 4-locale checks | implemented | changed QC 413/0 | this checkpoint |
+| qc/checks/check_one_app_per_pr.py | multi-app exception checks | implemented | changed QC 413/0 | this checkpoint |
+| qc/data/scope.json | always run branch guard | implemented | changed QC 413/0 | this checkpoint |
+| .github/workflows/ci.yml | quick gate | implemented | changed QC 413/0 | this checkpoint |
+
+| docs/changelog/entries/2026-12-21-pr-qc-rules.md | change log | implemented | changed QC 413/0 | this checkpoint |
+| docs/CHANGELOG.md | generated changelog | implemented | changed QC 413/0 | this checkpoint |
+| docs/systems/qc.md | generated map | implemented | changed QC 413/0 | this checkpoint |
+| docs/systems/app-faces.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
+| docs/systems/app-voice.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
+| docs/systems/motion-smooth.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
+| handoff/tasks/ai-rule-enforce-1220-pr-qc-rules.md | decisions and evidence | implemented | changed QC 413/0 | this checkpoint |
+
+## Done
+Focused fixture run 15 checks passed; changed QC 413 passed, 0 failed (95.8s). New checks recognized by quick CI and full QC's discovery, and always run in scoped branch QC.
+
+## Facts found
+The gate compares committed branch changes and avoids generated working-copy churn, as the existing web-skills check does. Visible markup/control/text and JS DOM/action diffs are detected; internal JS and explicitly reasoned unchanged UI are exempt. Locale checks require all 4 files in a relevant language or Help directory. Scope guard requires a nonempty substantive reason and batch label or parent task existence. These are conservative indicators and cannot prove semantic translation correctness.
+
+## Blocked
+None.
