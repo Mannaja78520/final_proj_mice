@@ -116,7 +116,10 @@ def check_shortcuts(t, guest, install, optional):
     if os.name != "nt":
         return
     script = guest.decode("ascii").split("function Get-ExpectedShortcuts", 1)[1].split("function Run-Logged", 1)[0]
-    names = [install["shortcuts"]["hub"] + ".lnk"]
+    sc = install["shortcuts"]
+    names = [sc["hub"] + ".lnk"]
+    if sc.get("network", "").strip():
+        names.append(sc["network"].strip() + ".lnk")
     names += [row["name"].strip() + ".lnk" for row in optional["shortcuts"] if row["name"] and row["launcher"]]
     powershell_names = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
     python = sys.executable.replace("'", "''")

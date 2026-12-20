@@ -3,12 +3,12 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini:deploy-test
 Conversation: mice-deploy-full-1220
-Lease-until: 2026-12-21 00:05 +0700
+Lease-until: 2026-12-21 01:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 23:20 +0700
+Updated: 2026-12-21 00:47 +0700
 Branch: gemini/deploy-test-full-1220
-Last commit: 9ecd2c05
+Last commit: 310c86b6
 Plan: -
 
 ## Goal
@@ -27,10 +27,10 @@ Baseline: a09e2065
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | `changelog.py build` ok | uncommitted |
-| `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive | added | `changelog.py build` ok | uncommitted |
-| `qc/checks/check_deploy_qc.py` | assert `vboxsvga` on clone and Shift nudge on retry/polling | modified | `check_deploy_qc` 34/34 PASS | uncommitted |
-| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap on `_control()` retry and wait loops + 120s `take_rights()` timeout | modified | `check_deploy_qc` 34/34 PASS | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | `changelog.py build` ok | 310c86b6 |
+| `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive | added | `changelog.py build` ok | 310c86b6 |
+| `qc/checks/check_deploy_qc.py` | assert `vboxsvga` on clone and Shift nudge on retry/polling | modified | `check_deploy_qc` 34/34 PASS | 310c86b6 |
+| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap on `_control()` retry and wait loops + 120s `take_rights()` timeout | modified | `check_deploy_qc` 34/34 PASS | 310c86b6 |
 | `tools/deploy_vm/vbox.py` | set `--graphicscontroller vboxsvga` on throwaway clone | modified | `check_deploy_qc` 34/34 PASS; diag probe 2 passed through `baseline` | bafb3ecd |
 
 ## Facts found
@@ -60,5 +60,8 @@ Baseline: a09e2065
 - nothing
 
 ## Status check
+- 2026-12-21 00:37 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
+- 2026-12-21 00:06 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
+- 2026-12-20 23:41 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-20 23:06 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-20 22:38 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
