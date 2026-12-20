@@ -1,0 +1,34 @@
+# ai-rule-enforce-1220-drive-root-hygiene
+
+Owner:
+Conversation:
+Lease-until:
+Status: doing
+Queue: auto
+Tier: normal
+Updated: 2026-12-20 22:12 +0700
+Branch: claude/ai-rule-enforce-1220-drive-root-hygiene
+Last commit: -
+
+## Goal
+Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
+
+Part of `ai-rule-enforce-1220`. Done when: Temporary fake-drive tests detect new entries, allow pre-existing entries, handle missing drives and verify .local scratch routing. Scoped QC passes.
+
+Only these files:
+- `tools/drive_root_guard.py`
+- `tools/pc_assistant_ensure.py`
+- `tools/limitwatch/jobs.py`
+- `qc/checks/check_drive_root_guard.py`
+- `qc/data/scope.json`
+- `docs/systems.json`
+- `docs/systems/agents.md`
+- `docs/systems/qc.md`
+- `docs/changelog/entries/*-drive-root-hygiene.md`
+- `docs/CHANGELOG.md`
+- `main_python/web/help/parts/qc.html`
+- `main_python/web/help.html`
+- `shared/web/lang/help/*.json`
+
+## Next
+1. Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
