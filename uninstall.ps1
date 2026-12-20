@@ -159,7 +159,9 @@
                 Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
             }
         }
-        Remove-EmptyUp $PyHome
+        if ((Test-Path -LiteralPath $PyHome) -and (Norm $PyHome) -match '\\appdata\\local\\programs\\python\\python\d+$') {
+            Remove-Tree $PyHome
+        }
         Remove-EmptyUp (Split-Path $PyHome -Parent)
     }
     function Get-PathEntries {

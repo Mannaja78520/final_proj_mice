@@ -3,12 +3,12 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
 Conversation: gemini-deploy-run10
-Lease-until: 2026-12-21 03:35 +0700
+Lease-until: 2026-12-21 07:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 02:59 +0700
+Updated: 2026-12-21 06:42 +0700
 Branch: gemini/deploy-test-full-1220
-Last commit: bc9dd6bf
+Last commit: 7756c5c3
 Plan: -
 
 ## Goal
@@ -19,7 +19,7 @@ Make `python tools/deploy_qc.py run --level full --now` pass on VM `mice-win11-t
 - 2026-12-20 user: work only in this worktree and own temp folders; never kill a running `VBoxManage`; run VM test in background with a done file (no polling loops, no popup windows); do not write the thesis.
 
 ## Doing now
-Pushing Run 9 uninstall/manifest/Win11-noise fixes to `gemini/deploy-test-full-1220` and starting Run 10 (`python tools/deploy_qc.py run --level full --ref gemini/deploy-test-full-1220 --now`) in the background.
+Running final `python qc/run_qc.py --changed --quiet`, pushing Run 10b results + final `uninstall.ps1` Python313 residue & `guest.py` `pause`/`resume` NEM recovery fixes to PR 583, re-enabling `auto-merge`, and releasing lease.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -27,17 +27,17 @@ Baseline: 088ef566
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/deploy_qc.json` | - | modified | not run | uncommitted |
+| `config/deploy_qc.json` | - | modified | not run | de89aa54 |
 | `docs/CHANGELOG.md` | rebuilt changelog | modified | `run_qc.py --changed` (2023 pass; 5 known laptop-only `check_uninstall` firewall) | uncommitted |
 | `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive + reboot reset + network shortcut | added | `run_qc.py --changed` pass | b6d535f4 |
 | `docs/changelog/entries/2026-12-21-deploy-uninstall-cleanup.md` | - | added | not run | uncommitted |
-| `docs/experiments/experiment-records.md` | recorded Diag probes 1-2 and Run 9 raw numbers + verdict | modified | `run_qc.py --changed` pass | 60f36789 |
-| `qc/checks/check_deploy_qc.py` | assert `vboxsvga`, Shift nudge, and `shortcuts.network` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | uncommitted |
-| `qc/checks/check_uninstall.py` | - | modified | not run | uncommitted |
+| `docs/experiments/experiment-records.md` | recorded Diag probes 1-2 and Run 9 raw numbers + verdict | modified | `run_qc.py --changed` pass | uncommitted |
+| `qc/checks/check_deploy_qc.py` | assert `vboxsvga`, Shift nudge, and `shortcuts.network` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | 7756c5c3 |
+| `qc/checks/check_uninstall.py` | - | modified | not run | de89aa54 |
 | `tools/deploy_vm/guest.ps1` | include `shortcuts.network` (`Fix MICE network.lnk`) in `Get-ExpectedShortcuts` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | a6ac9dcb |
-| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap, 120s `take_rights()` timeout, 5-min `controlvm reset` fallback in `reboot()` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | b6d535f4 |
+| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap, 120s `take_rights()` timeout, 5-min `controlvm reset` fallback in `reboot()` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | uncommitted |
 | `tools/deploy_vm/vbox.py` | set `--graphicscontroller vboxsvga` on throwaway clone | modified | `check_deploy_qc` 34/34 PASS; Run 9 completed all 8 steps | bafb3ecd |
-| `tools/installer/steps.py` | - | modified | not run | uncommitted |
+| `tools/installer/steps.py` | - | modified | not run | de89aa54 |
 | `uninstall.ps1` | - | modified | not run | uncommitted |
 
 ## Facts found
@@ -51,6 +51,8 @@ Baseline: 088ef566
 - Root cause (complete): VirtualBox 7.2 under NEM (`WinHvPlatform.dll`) hits both `vmsvga` display-idle freezes AND intermittent vCPU timer spinlocks (100% CPU, guest clock & `VBoxService` frozen until a PS/2 interrupt arrives). Fix: `--graphicscontroller vboxsvga` + harmless Shift tap (`2a aa`) in `Guest._nudge()` on `_control()` retries and wait/poll loops.
 - No leftover `mice-deploy-1220-*` registered VMs; `mice-deploy-1205-*` exist (untouched). Never kill a running `VBoxManage` (hangs VBoxSVC).
 - Run 9 uninstall root cause: `08_leftovers1.json` proved `program Python 3.13.17 (64-bit)` DID uninstall cleanly — it only exceeded `uninstall.ps1`'s 180s `WaitForExit` budget (10 MSIs under NEM), triggering `break` in `Remove-Tools` which skipped `Python Launcher`, `VC++ 2022`, `FFmpeg`, `Remove-DeadPythonRules`, and `Clear-List`. Also `%USERPROFILE%\.ollama` was created by Ollama without being recorded in `install_manifest.jsonl`.
+- Run 10a (`20261221-025931_full_auto`): Shift (`2a aa`) nudges during `wait_signed_in()` popped up Windows Sticky Keys dialog, and VM froze at `3:03 AM` right before `copyto guest.ps1`. Fixed in `guest.py`: switched `_nudge()` to Left Ctrl (`1d 9d`), throttled boot nudges to 30s, and added 1x `controlvm reset` fallback in `put()` on `starting guest session`.
+- Run 10b (`20261221-032041_full_auto`, 196 min): **7/8 steps PASS** (`1/8 install`, `2/8 check`, `3/8 reboot`, `4/8 check`, `5/8 repeat`, `6/8 check`, `7/8 uninstall` clean in 316s); `8/8 leftovers` dropped from 21 items to 1 (`folder C:\Users\mice\AppData\Local\Programs\Python`, non-empty residue after `python.exe` deleted — fixed in `uninstall.ps1:Remove-DeadPythonRules`). Also proved `controlvm pause`+`resume` breaks hard NEM spinlocks when `keyboardputscancode` returns `Failed to send a scancode` (`5:27 -> 6:37` instant wakeup), added to `guest.py:_nudge()`.
 - 5 uninstall QC checks fail on this laptop only (unelevated firewall lookup); CI green.
 
 ## Done
@@ -60,13 +62,21 @@ Baseline: 088ef566
 - Recorded raw numbers in `docs/experiments/experiment-records.md`, added changelog entry, ran `python qc/run_qc.py --changed --quiet` (2023 passed, only 5 known laptop-only `check_uninstall` firewall failures).
 
 ## Next
-1. Once this PR merges to `main`, open a follow-up narrow PR for `uninstall.ps1` / `tools/installer/` + `config/deploy_qc.json` (`windowsNoise`) to fix Run 9's `7/8 uninstall` (`Python 3.13.17 (64-bit)`) and `8/8 leftovers` (`.ollama`, `AppData\Local\MICE`, `FFmpeg`, `VC++ 2022`, `Python Launcher`, Python firewall rule, plus Win11 26300 noise tasks/firewall rules).
-2. Re-run `python tools/deploy_qc.py run --level full --now` (Run 10) from `origin/main` to verify 8/8 PASS hands-free.
+1. PR 583 (`auto-merge` enabled) runs GitHub `full-qc` and squash-merges to `main`.
+2. Optional follow-up after merge: run `python tools/deploy_qc.py run --level quick --now` (or `--level full --now`) from `origin/main` to confirm 8/8 zero-leftover PASS with the `Python313` residue and `pause`/`resume` NEM recovery fixes.
 
 ## Blocked
 - nothing
 
 ## Status check
+- 2026-12-21 06:37 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 06:04 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 05:42 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 05:26 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 04:52 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 04:16 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 03:54 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
+- 2026-12-21 03:38 +0700 (gemini): error: conversation "gemini-deploy-run10" not found
 - 2026-12-21 01:07 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-21 00:37 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-21 00:06 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found

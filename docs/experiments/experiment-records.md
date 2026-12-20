@@ -3930,3 +3930,18 @@ Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai 
   - `7/8 uninstall`: **PROBLEM** (9.8 min, `result='left'`, left `program Python 3.13.17 (64-bit)`).
   - `8/8 leftovers`: **PROBLEM** (2.3 min; real leftovers: `folder C:\Users\mice\.ollama`, `AppData\Local\MICE`, `AppData\Local\Programs\Python`, `Python Launcher`, `FFmpeg`, `VC++ 2022 Redistributable`, Python firewall rule; Windows 11 26300 noise: `EdgeWebView`/`Copilot` firewall rules, `IconCache.db`, `Package Cache`, `PlatformExperiencesHelper_*`, `SoftLanding*` tasks).
 - Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10a + Run 10b, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220`, `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-025931_full_auto/` (Run 10a) and `_out/deploy_qc/20261221-032041_full_auto/result.json` (Run 10b).
+- Run 10a (`mice-deploy-1221-025931`, commit `de89aa54`, 17 min): `wait_signed_in()` Shift nudges (`2a aa`) triggered Windows Sticky Keys dialog; VM froze at `3:03 AM` right before `copyto guest.ps1` (`Error starting guest session`). Fixed in `7756c5c3`: switched `_nudge()` to Left Ctrl (`1d 9d`), throttled boot nudges to 30s, added 1x `controlvm reset` fallback in `put()`.
+- Run 10b (`mice-deploy-1221-032041`, commit `7756c5c3`, 196 min total, **7/8 steps PASS**):
+  - `1/8 install`: **ok** (100.5 min).
+  - `2/8 check`: **ok** (3.8 min; `Fix MICE network.lnk` shortcut check passed).
+  - `3/8 reboot`: **ok** (10.5 min; 5-min `controlvm reset` fallback worked hands-free).
+  - `4/8 check`: **ok** (3.2 min).
+  - `5/8 repeat`: **ok** (49.2 min; hit one NEM vCPU spinlock where `keyboardputscancode` returned `Failed to send a scancode`; `controlvm pause` + 3s + `controlvm resume` instantly revived the VM with clock jump `5:27 AM -> 6:37 AM` and zero data loss; added automatic `pause`/`resume` fallback to `guest.py:_nudge()`).
+  - `6/8 check`: **ok** (1.7 min).
+  - `7/8 uninstall`: **ok** (11.7 min, 316s script time, `result='clean'`, `left=[]`; removed `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, FFmpeg, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.7 min; dropped from 21 items in Run 9 to **1 item**: `folder C:\Users\mice\AppData\Local\Programs\Python` — non-empty residue left by Python 3.13 uninstaller after `python.exe` was deleted; fixed in `uninstall.ps1:Remove-DeadPythonRules` by removing the dead `$PyHome` dir matching `...\AppData\Local\Programs\Python\Python\d+` before `Remove-EmptyUp`).
+- Verdict: 7/8 full deploy steps passed (`install`, `check` x3, `reboot`, `repeat`, `uninstall` all `ok`) and leftovers reduced from 21 to 1 (`AppData\Local\Programs\Python`), plus `controlvm pause`/`resume` proved effective against hard NEM spinlocks. Paper comparison: not applicable.

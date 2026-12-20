@@ -27,8 +27,12 @@ class Guest:
         self.sleep, self.clock = sleep, clock
 
     def _nudge(self):
-        """Inject a harmless Left Ctrl keystroke so a Windows 11 guest under VirtualBox NEM does not stay stuck in a timer spinlock."""
-        self.vbox.keys(self.vm, CTRL)
+        """Wake a Windows 11 guest stuck in a VirtualBox 7.2 NEM vCPU spinlock.
+        If the PS/2 queue is full (guest completely frozen), pause+resume breaks the WinHvPlatform deadlock (2026-12-21)."""
+        if not self.vbox.keys(self.vm, CTRL):
+            self.vbox.call("controlvm", self.vm, "pause", ok=True)
+            self.sleep(2)
+            self.vbox.call("controlvm", self.vm, "resume", ok=True)
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
