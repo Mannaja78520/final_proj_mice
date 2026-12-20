@@ -25,5 +25,19 @@ Only these files:
 - `main_python/web/help.html`
 - `shared/web/lang/help/*.json`
 
+## Requirements and decisions
+- User 2026-12-20/21: track conflicts for one hour, remove auto-merge after unresolved conflict and leave one explanatory comment. Parent agent coordinates retry/ownership and integration; no arbitrary code checkout from privileged workflow.
+- Use a trusted bot comment as durable tracking state, matching latest label event. Unknown mergeability cannot trigger removal. Re-read PR and label event immediately before removal. Keep existing QC, label provenance and SHA guards.
+
+## Doing now
+Implement and exercise workflow in fake GitHub. No privileged workflow execution of PR code or branch overwrites.
+
+## File status
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| .github/workflows/auto-merge.yml | conflict tracking and timeout | pending | not run | uncommitted |
+| qc/checks/check_auto_merge_rules.py | fake GitHub state and regression assertions | pending | not run | uncommitted |
+| qc/checks/check_auto_merge_sweep.py | serialization assertion | pending | not run | uncommitted |
+
 ## Next
 1. Track when an auto-merge PR is first observed conflicting with main. After one hour of ongoing conflict, remove its auto-merge label and post one explanatory comment. Preserve existing merge safeguards.
