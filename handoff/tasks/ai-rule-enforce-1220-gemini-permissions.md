@@ -1,15 +1,15 @@
 # ai-rule-enforce-1220-gemini-permissions
 
-Owner: codex
-Queue-reason: failover
+Owner:
+Queue-reason: backoff
 Conversation: auto-202612201543
-Lease-until: 2026-12-20 23:28 +0700
+Lease-until:
 Status: doing
-Queue: auto
+Queue:
 Tier: simple
-Updated: 2026-12-20 22:43 +0700
+Updated: 2026-12-20 22:46 +0700
 Branch: claude/ai-rule-enforce-1220-gemini-permissions
-Last commit: -
+Last commit: 4034622d
 
 ## Goal
 Add --skip-permissions to Gemini dispatch and enable it for authorized managed headless jobs. Preserve explicit settings support, existing guards and hidden-window execution.
@@ -27,6 +27,14 @@ Only these files:
 - `main_python/web/help/parts/qc.html`
 - `main_python/web/help.html`
 - `shared/web/lang/help/*.json`
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: a09e2065
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
 
 ## Next
 1. Add --skip-permissions to Gemini dispatch and enable it for authorized managed headless jobs. Preserve explicit settings support, existing guards and hidden-window execution.
