@@ -61,3 +61,6 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 6. QC/hook: no new AI-made files at drive roots (C:\, E:\) outside repo/.local; all tmp goes to .local/.
 ## Next
 Each queued child task must be claimed in a fresh session, then implemented, QC-verified, pushed, opened as a PR, and labeled `auto-merge`. Child tasks: `ai-rule-enforce-1220-pr-qc-rules`, `ai-rule-enforce-1220-merge-conflict-timeout`, `ai-rule-enforce-1220-board-stale-tasks`, `ai-rule-enforce-1220-gemini-permissions`, `ai-rule-enforce-1220-drive-root-hygiene`.
+
+## Merge decision (user 2026-12-20, Thai)
+The user wants ONE rules pass: fold the 6 items above AND the new-system rules into task `ai-persistence-escalation` (Codex, branch codex/ai-persistence-escalation, worktree mice_system_ai_persistence, uncommitted work there: do not touch it while its lease is live). When that task resumes (Codex limit until 2026-12-21 20:00 +0700), read this file and the 5 child tasks (branches claude/ai-rule-enforce-1220-*), then do all rule changes together: the rule text from the persistence task, plus the 6 enforcement checks. Children stay paused (Queue: empty). Do not start them separately.
