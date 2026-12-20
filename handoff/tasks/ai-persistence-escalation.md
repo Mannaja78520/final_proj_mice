@@ -2,11 +2,11 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex
-Conversation: 01a293ab-3539-7172-85b9-cf8acc517feb
-Lease-until: 2026-12-20 23:56 +0700
+Conversation: 01a294e6-02f9-7ad3-8df7-3711a679525d
+Lease-until: 2026-12-21 03:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 23:12 +0700
+Updated: 2026-12-21 02:48 +0700
 Branch: codex/ai-persistence-escalation
 Last commit: 6bf8bdad
 Plan: -
