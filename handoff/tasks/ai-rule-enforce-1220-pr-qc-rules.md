@@ -10,6 +10,8 @@ Updated: 2026-12-21 03:06 +0700
 Branch: claude/ai-rule-enforce-1220-pr-qc-rules
 Last commit: -
 
+Plan: -
+
 ## Goal
 Implement check_ui_needs_lang and check_one_app_per_pr. Enforce language or Help updates for UI changes and require a batch label or valid parent task for multi-app PRs. Integrate both checks into scoped QC and CI.
 
