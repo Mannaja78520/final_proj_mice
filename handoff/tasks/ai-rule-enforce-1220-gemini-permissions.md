@@ -3,13 +3,13 @@
 Owner: codex
 Queue-reason: failover
 Conversation: auto-202612201946
-Lease-until: 2026-12-21 03:31 +0700
+Lease-until: 2026-12-21 03:33 +0700
 Status: doing
 Queue: auto
 Tier: simple
-Updated: 2026-12-21 02:46 +0700
+Updated: 2026-12-21 02:48 +0700
 Branch: claude/ai-rule-enforce-1220-gemini-permissions
-Last commit: f1c42ce5
+Last commit: 9c345075
 
 ## Goal
 Add --skip-permissions to Gemini dispatch and enable it for authorized managed headless jobs. Preserve explicit settings support, existing guards and hidden-window execution.
@@ -33,6 +33,9 @@ Only these files:
 - 2026-12-21, `handoff/memory/gemini-skip-permissions.md`: user authorized `agy --dangerously-skip-permissions` on every Gemini task. Preserve scope to Gemini.
 - Open questions: none.
 
+## Doing now
+- Fix stdin mock assertion to require exactly one new dispatch, independent of earlier scenarios. Existing authorization and guard scope remain as recorded. Then integrate main and verify.
+
 ## Done
 - Added opt-in wrapper flag mapped to agy `--dangerously-skip-permissions`; enabled it in managed agent and watcher dispatch. Explicit settings and hidden-window behavior remain in the existing flow.
 - Added mock coverage for default-off, flag mapping, settings compatibility and watcher callers. Existing completion check covers permission denial.
@@ -40,7 +43,7 @@ Only these files:
 - QC: broad changed run 727 passed / 2 failed; focused run before latest assertions 66/0; latest focused run 69 passed / 1 failed. Failure repeats at `stdin prompt mode reads and normalizes whitespace`: captured-command count assertion must tolerate added settings dispatch. Per stall rule, stopping after repeated same error.
 
 ## Blocked
-- Latest focused QC is red due the repeated count assertion.
+- Latest focused QC is red due the repeated count assertion; test inspection confirms 3 prior commands instead of 2, so check the per-scenario delta.
 - Fetched `origin/main` has a newer watcher parse fix not yet integrated.
 - Help and locale files were not changed; assess whether operational flag merits user-facing Help text.
 - Unrelated shared-worktree edits appeared in app/web/generated files; not staged or committed.
@@ -57,16 +60,16 @@ Baseline: a09e2065
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `tools/gemini_dispatch.py` | add opt-in agy permission flag | done | focused QC 69/1; blocked assertion | b365d3d4 |
-| `config/ai_agents.json` | enable managed dispatch | done | QC pending final | b365d3d4 |
-| `config/ai_watch.json` | enable watcher dispatch | done | QC pending final; newer main not integrated | b365d3d4 |
-| `qc/checks/check_ai_dispatch.py` | mock flag/settings compatibility | blocked | failing repeated count assertion | b365d3d4 |
-| `qc/checks/check_ai_completion.py` | configured watcher bypass assertion | done | QC 69 passed | b365d3d4 |
-| `docs/changelog/entries/2026-12-21-gemini-permissions.md` | changelog entry | done | generated | b365d3d4 |
-| `docs/CHANGELOG.md` | generated changelog | done | generated | b365d3d4 |
-| `main_python/web/help/parts/qc.html` | Help update | pending | not run | - |
-| `main_python/web/help.html` | generated Help | pending | not run | - |
-| `shared/web/lang/help/*.json` | translated Help | pending | not run | - |
+| `config/ai_agents.json` | enable managed dispatch | modified | QC pending final | b365d3d4 |
+| `config/ai_watch.json` | enable watcher dispatch | modified | QC pending final; newer main not integrated | b365d3d4 |
+| `docs/CHANGELOG.md` | generated changelog | modified | generated | b365d3d4 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-21-gemini-permissions.md` | changelog entry | added | generated | b365d3d4 |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
+| `qc/checks/check_ai_completion.py` | configured watcher bypass assertion | modified | QC 69 passed | b365d3d4 |
+| `qc/checks/check_ai_dispatch.py` | mock flag/settings compatibility | modified | failing repeated count assertion | b365d3d4 |
+| `tools/gemini_dispatch.py` | add opt-in agy permission flag | modified | focused QC 69/1; blocked assertion | b365d3d4 |
 
 ## Next
 1. Fix the repeated dispatch-count assertion after next-owner review.
