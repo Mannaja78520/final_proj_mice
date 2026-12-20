@@ -3,12 +3,12 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini:deploy-test
 Conversation: mice-deploy-full-1220
-Lease-until: 2026-12-21 01:32 +0700
+Lease-until: 2026-12-21 02:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 00:47 +0700
+Updated: 2026-12-21 01:29 +0700
 Branch: gemini/deploy-test-full-1220
-Last commit: 310c86b6
+Last commit: b6d535f4
 Plan: -
 
 ## Goal
@@ -19,7 +19,7 @@ Make `python tools/deploy_qc.py run --level full --now` pass on VM `mice-win11-t
 - 2026-12-20 user: work only in this worktree and own temp folders; never kill a running `VBoxManage`; run VM test in background with a done file (no polling loops, no popup windows); do not write the thesis.
 
 ## Doing now
-Added PS/2 Shift keepalive (`Guest._nudge()`) in `tools/deploy_vm/guest.py` + regression check in `qc/checks/check_deploy_qc.py` (`34/34 PASS`), pushing commit while Run 9 (`task-106`, revived at 23:20) continues in background.
+Opening PR with `auto-merge` label for the VM deploy harness fixes (`vboxsvga`, NEM Shift keepalive, 5-min `reboot()` reset fallback, `Fix MICE network.lnk` expected shortcut) and Run 9 experiment record, then releasing lease for follow-up `uninstall.ps1` / `windowsNoise` PR + Run 10.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -27,11 +27,14 @@ Baseline: a09e2065
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | `changelog.py build` ok | 310c86b6 |
-| `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive | added | `changelog.py build` ok | 310c86b6 |
-| `qc/checks/check_deploy_qc.py` | assert `vboxsvga` on clone and Shift nudge on retry/polling | modified | `check_deploy_qc` 34/34 PASS | 310c86b6 |
-| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap on `_control()` retry and wait loops + 120s `take_rights()` timeout | modified | `check_deploy_qc` 34/34 PASS | 310c86b6 |
-| `tools/deploy_vm/vbox.py` | set `--graphicscontroller vboxsvga` on throwaway clone | modified | `check_deploy_qc` 34/34 PASS; diag probe 2 passed through `baseline` | bafb3ecd |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | `run_qc.py --changed` (2023 pass; 5 known laptop-only `check_uninstall` firewall) | b6d535f4 |
+| `docs/changelog/entries/2026-12-20-deploy-vm-vboxsvga.md` | changelog entry for vboxsvga + NEM Shift keepalive + reboot reset + network shortcut | added | `run_qc.py --changed` pass | b6d535f4 |
+| `docs/experiments/experiment-records.md` | recorded Diag probes 1-2 and Run 9 raw numbers + verdict | modified | `run_qc.py --changed` pass | this checkpoint |
+| `handoff/tasks/deploy-test-full-1220.md` | updated diagnosis, Run 9 results, file status, next steps | modified | n/a | this checkpoint |
+| `qc/checks/check_deploy_qc.py` | assert `vboxsvga`, Shift nudge, and `shortcuts.network` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | a6ac9dcb |
+| `tools/deploy_vm/guest.ps1` | include `shortcuts.network` (`Fix MICE network.lnk`) in `Get-ExpectedShortcuts` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | a6ac9dcb |
+| `tools/deploy_vm/guest.py` | add `_nudge()` Shift tap, 120s `take_rights()` timeout, 5-min `controlvm reset` fallback in `reboot()` | modified | `check_deploy_qc` 34/34 PASS; `run_qc.py --changed` pass | b6d535f4 |
+| `tools/deploy_vm/vbox.py` | set `--graphicscontroller vboxsvga` on throwaway clone | modified | `check_deploy_qc` 34/34 PASS; Run 9 completed all 8 steps | bafb3ecd |
 
 ## Facts found
 - Merged fixes #577-#580 (HEAD `7301904b` is 1 commit ahead of `origin/main` `a09e2065`).
@@ -46,20 +49,20 @@ Baseline: a09e2065
 - 5 uninstall QC checks fail on this laptop only (unelevated firewall lookup); CI green.
 
 ## Done
-- Inspected run 6/8 logs, `result.json`, `settings.json`, `problem.png`, `tools/deploy_vm/{vbox,guest,session}.py`, `guest.ps1`, `config/deploy_qc.json`, and `mice-win11-test` VM config/logs.
-- Reproduced and proved root cause via diag probe 1 (`vmsvga` freeze) and diag probe 2 (`vboxsvga` pass through `baseline`).
-- Patched `tools/deploy_vm/vbox.py`, `tools/deploy_vm/guest.py`, and `qc/checks/check_deploy_qc.py`.
+- Diagnosed and proved VirtualBox 7.2 NEM (`WinHvPlatform.dll`) Windows 11 freeze root causes (`vmsvga` display-idle freeze + vCPU timer spinlock + ACPI reboot hang) via Diag probes 1 & 2 and Run 9.
+- Fixed `tools/deploy_vm/vbox.py` (`--graphicscontroller vboxsvga`), `tools/deploy_vm/guest.py` (`_nudge()` Shift keepalive, 120s `take_rights()` timeout, 5-min `controlvm reset` fallback in `reboot()`), `tools/deploy_vm/guest.ps1` (`shortcuts.network` in `Get-ExpectedShortcuts`), and `qc/checks/check_deploy_qc.py` (34/34 PASS).
+- Completed Run 9 (`20261220-221550_full_auto`, 202.9 min — first run ever to finish all 8 steps and delete its clone): `1/8 install` ok, `3/8 reboot` ok, `5/8 repeat` ok; `2/8`, `4/8`, `6/8 check` had only the now-fixed `Fix MICE network.lnk`; `7/8 uninstall` + `8/8 leftovers` exposed real `uninstall.ps1` / Win11 26300 noise items.
+- Recorded raw numbers in `docs/experiments/experiment-records.md`, added changelog entry, ran `python qc/run_qc.py --changed --quiet` (2023 passed, only 5 known laptop-only `check_uninstall` firewall failures).
 
 ## Next
-1. Run bounded diagnostic probe on a throwaway clone to capture `VBox.log`, `VMState`, `guestproperty`, and per-call `guestcontrol` behavior through `wait_desktop` -> `put` -> `take_rights` -> `baseline`.
-2. Fix the verified root cause in `tools/deploy_vm/*` (+ regression check in `qc/checks/check_deploy_qc.py`).
-3. Run `python tools/deploy_qc.py run --level full --now` in background with a done file, wait for completion, verify PASS.
-4. Record results in `docs/experiments/experiment-records.md`, add changelog entry, run `python qc/run_qc.py --changed --quiet`, open PR labeled `auto-merge`.
+1. Once this PR merges to `main`, open a follow-up narrow PR for `uninstall.ps1` / `tools/installer/` + `config/deploy_qc.json` (`windowsNoise`) to fix Run 9's `7/8 uninstall` (`Python 3.13.17 (64-bit)`) and `8/8 leftovers` (`.ollama`, `AppData\Local\MICE`, `FFmpeg`, `VC++ 2022`, `Python Launcher`, Python firewall rule, plus Win11 26300 noise tasks/firewall rules).
+2. Re-run `python tools/deploy_qc.py run --level full --now` (Run 10) from `origin/main` to verify 8/8 PASS hands-free.
 
 ## Blocked
 - nothing
 
 ## Status check
+- 2026-12-21 01:07 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-21 00:37 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-21 00:06 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found
 - 2026-12-20 23:41 +0700 (gemini): error: conversation "mice-deploy-full-1220" not found

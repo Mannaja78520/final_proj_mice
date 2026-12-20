@@ -3909,3 +3909,17 @@ Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, 
 | Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
 
 Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
+
+## 2026-12-20 Windows 11 VM full deploy test (mice-win11-test, Run 9 + NEM freeze diagnosis, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI), `ref=main` (`a09e2065`), `level=full`, `profile=auto`. Raw files: `_out/diag_probe/` and `_out/deploy_qc/20261220-221550_full_auto/result.json`.
+- Diag probe 1 (base `vmsvga`): `wait_desktop` 97.4s, `put` 39s, `ASK` 77.3s, then entire Windows 11 guest froze at 5 min after logon (`VIDEOIDLE 300s`, clock frozen `9:52 PM -> 10:00 PM`, `guestcontrol` returned `Error starting guest session (current status is: starting)`).
+- Diag probe 2 (`--graphicscontroller vboxsvga`): `wait_desktop` 55.0s, `put` 12.1s, `take_rights` 174s, `baseline` ok (10 min uptime; recovered from one 50s `vmmDevHeartbeatFlatlinedTimer` stall via `_control` retry).
+- Run 9 (`mice-deploy-1220-221550`, `vboxsvga`, 202.9 min total, first run to complete all 8 steps):
+  - `1/8 install`: **ok** (125.9 min; `preflight 3s`, `hardware 40s`, `node 26s`, `ffmpeg 231s`, `python_env 420s`, `optional_packages 1745s`, `ollama 117s`, `models 857s`, `speech_model 241s`, `friend_apps 2764s`, `launchers 7s`, `keep_awake 1s`, `firewall 36s`, `autostart 9s`, `first_start 26s`; 12.4 GB used). Hit one NEM vCPU spinlock freeze at 35 min (2.0 cores @ 100% CPU, clock frozen `10:51 PM -> 11:20 PM`), instantly revived by one PS/2 Shift tap (`2a aa`).
+  - `2/8 check` (3.5 min), `4/8 check` (2.7 min), `6/8 check` (1.1 min): hub `/api/version` ok, auto-start task `MICE Hub` ok, voice packages ok, 20 manifest items; only failure was `unexpected shortcut: Fix MICE network.lnk` (missing from `guest.ps1:Get-ExpectedShortcuts`, fixed in this branch).
+  - `3/8 reboot`: **ok** (47.9 min; hung on Windows "Restarting" screen under NEM until `controlvm reset`; 5-min fallback added to `guest.py:reboot()`).
+  - `5/8 repeat`: **ok** (1.7 min).
+  - `7/8 uninstall`: **PROBLEM** (9.8 min, `result='left'`, left `program Python 3.13.17 (64-bit)`).
+  - `8/8 leftovers`: **PROBLEM** (2.3 min; real leftovers: `folder C:\Users\mice\.ollama`, `AppData\Local\MICE`, `AppData\Local\Programs\Python`, `Python Launcher`, `FFmpeg`, `VC++ 2022 Redistributable`, Python firewall rule; Windows 11 26300 noise: `EdgeWebView`/`Copilot` firewall rules, `IconCache.db`, `Package Cache`, `PlatformExperiencesHelper_*`, `SoftLanding*` tasks).
+- Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix in a follow-up narrow PR before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
