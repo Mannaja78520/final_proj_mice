@@ -31,3 +31,17 @@ Only these files:
 
 ## Next
 1. Implement check_ui_needs_lang and check_one_app_per_pr. Enforce language or Help updates for UI changes and require a batch label or valid parent task for multi-app PRs. Integrate both checks into scoped QC and CI.
+
+## Requirements and decisions
+2026-12-21 user approved all 103 decisions: UI checks apply to visible behavior/workflow/labels, not arbitrary JS edits; four-language parity; tightly coupled cross-app PRs allowed with explicit justification and batch label or parent task. Internal checks are not UI changes. Use existing branch and checks only.
+
+## Doing now
+Implement conservative diff-based user-facing change detection, PR scope guard, fixture tests, changed QC and CI integration.
+
+## File status
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| qc/checks/check_ui_needs_lang.py | visible changes and 4-locale checks | pending | not run | uncommitted |
+| qc/checks/check_one_app_per_pr.py | multi-app exception checks | pending | not run | uncommitted |
+| qc/data/scope.json | always run branch guard | pending | not run | uncommitted |
+| .github/workflows/ci.yml | quick gate | pending | not run | uncommitted |
