@@ -257,6 +257,7 @@ def _check_gemini_dispatch(t):
 
         fake_stdin = mock.MagicMock()
         fake_stdin.buffer = io.BytesIO(b"line one\n  line two\n")
+        commands_before_stdin = len(captured_cmds)
         with mock.patch.dict(os.environ, {"PATH": env_path}), \
              mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_fail), \
              mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_fail), \
@@ -270,7 +271,7 @@ def _check_gemini_dispatch(t):
             except SystemExit as e:
                 rc_fail = e.code
         t.eq(rc_fail, 3, "gemini_dispatch propagates non-zero exit code from agy")
-        t.ok(len(captured_cmds) == 3 and "line one line two" in captured_cmds[-1][-1],
+        t.ok(len(captured_cmds) == commands_before_stdin + 1 and "line one line two" in captured_cmds[-1][-1],
              "stdin prompt mode reads and normalizes whitespace")
 
 

@@ -34,9 +34,10 @@ Only these files:
 - Open questions: none.
 
 ## Doing now
-- Fix stdin mock assertion to require exactly one new dispatch, independent of earlier scenarios. Existing authorization and guard scope remain as recorded. Then integrate main and verify.
+- Verify corrected assertion after active QC exits; integrate latest main without disturbing generated worktree changes.
 
 ## Done
+- Repaired stdin check: capture command count immediately before stdin invocation and require exactly one additional invocation plus normalized prompt. Verification pending.
 - Added opt-in wrapper flag mapped to agy `--dangerously-skip-permissions`; enabled it in managed agent and watcher dispatch. Explicit settings and hidden-window behavior remain in the existing flow.
 - Added mock coverage for default-off, flag mapping, settings compatibility and watcher callers. Existing completion check covers permission denial.
 - Added changelog.
@@ -72,5 +73,5 @@ Baseline: a09e2065
 | `tools/gemini_dispatch.py` | add opt-in agy permission flag | modified | focused QC 69/1; blocked assertion | b365d3d4 |
 
 ## Next
-1. Fix the repeated dispatch-count assertion after next-owner review.
+1. Verify corrected assertion after active QC finishes.
 2. Integrate fetched `origin/main` safely, rerun focused QC, then decide Help/locale scope and finish remaining verification.
