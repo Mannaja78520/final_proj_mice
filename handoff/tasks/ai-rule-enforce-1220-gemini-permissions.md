@@ -34,26 +34,23 @@ Only these files:
 - Open questions: none.
 
 ## Doing now
-- Validate regenerated subsystem headers, rerun changed QC, and build config receipt; then PR and release.
+- Open ready PR with auto-merge; release lease after pushed delivery checkpoint.
 
 ## Done
+- Final changed QC at a8e1f2c2: 740 passed, 0 failed, 104.5s. Required PyInstaller clean build passed (38,657,927 bytes; SHA256 8ba6c8d62396ae89d230243671141b11d5bb28b7b3661ea2b103266faedf2e57). Artifact and log in `.local/gemini-permissions-build/`; tracked dist unchanged.
 - Changed QC at 326e08df: 739 passed / 1 failed, 92.2s. Only stale generated subsystem headers; rebuilt both with `tools/systems.py build`.
 - Main 088ef566 merged in b57b919f, preserving the newer QC status marker and new main plan row. Autostash c14cbc05 remains as backup.
 - All six managed start/resume/dispatch routes now asserted; CLI docstring matches opt-in behavior. Mutation proof 1/1 caught and restored green.
 - Focused QC on 8d3a44b5: 161 passed, 0 failed in 74.4s (ai_dispatch ai_completion ai_watch).
-- Repaired stdin check: capture command count immediately before stdin invocation and require exactly one additional invocation plus normalized prompt. Verification pending.
+- Repaired stdin check: capture command count immediately before stdin invocation and require exactly one additional invocation plus normalized prompt. Verified in final 740/0 QC.
 - Added opt-in wrapper flag mapped to agy `--dangerously-skip-permissions`; enabled it in managed agent and watcher dispatch. Explicit settings and hidden-window behavior remain in the existing flow.
 - Added mock coverage for default-off, flag mapping, settings compatibility and watcher callers. Existing completion check covers permission denial.
 - Added changelog.
 - QC: broad changed run 727 passed / 2 failed; focused run before latest assertions 66/0; latest focused run 69 passed / 1 failed. Failure repeats at `stdin prompt mode reads and normalizes whitespace`: captured-command count assertion must tolerate added settings dispatch. Per stall rule, stopping after repeated same error.
 
 ## Blocked
-- Resolved repeated count assertion; focused QC green.
-- Resolved: latest watcher parser fix integrated.
-- Internal-only CLI policy configuration; user-visible AI Watch operation unchanged. Changelog and CLI documentation cover the change.
-- Unrelated shared-worktree edits appeared in app/web/generated files; not staged or committed.
-
-
+- None. GitHub full QC/auto-merge remains the delivery gate.
+- Generated QC status changes are local and excluded from the PR; internal CLI change has changelog and wrapper documentation.
 
 ## Facts found
 - `tools/gemini_dispatch.py:9` documents least-permission behavior; existing dispatch currently reports denied headless permissions.
@@ -65,20 +62,20 @@ Baseline: 088ef566
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | enable managed dispatch | modified | QC pending final | b365d3d4 |
-| `config/ai_watch.json` | enable watcher dispatch | modified | QC pending final; newer main not integrated | b365d3d4 |
-| `docs/CHANGELOG.md` | generated changelog | modified | generated | uncommitted |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-21-gemini-permissions.md` | changelog entry | added | generated | b365d3d4 |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
-| `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
-| `qc/checks/check_ai_completion.py` | configured watcher bypass assertion | modified | QC 69 passed | a4174e7a |
-| `qc/checks/check_ai_dispatch.py` | mock flag/settings compatibility | modified | failing repeated count assertion | a4174e7a |
-| `tools/gemini_dispatch.py` | add opt-in agy permission flag | modified | focused QC 69/1; blocked assertion | a4174e7a |
-
-| `docs/systems/ai-watch.md` | generated dependency map | done | pending final QC | this checkpoint |
-| `docs/systems/hub-web.md` | generated dependency map | done | pending final QC | this checkpoint |
+| `config/ai_agents.json` | enable managed dispatch | done | final QC 740/0 | b365d3d4 |
+| `config/ai_watch.json` | enable watcher dispatch | done | final QC 740/0; main merged | b365d3d4 |
+| `tools/gemini_dispatch.py` | opt-in agy permission flag and CLI documentation | done | final QC 740/0; mutation 1/1 | a4174e7a |
+| `qc/checks/check_ai_dispatch.py` | mock flag/settings and per-call counts; agent dispatch | done | final QC 740/0 | a4174e7a |
+| `qc/checks/check_ai_completion.py` | watcher start/resume checks | done | final QC 740/0 | a4174e7a |
+| `docs/changelog/entries/2026-12-21-gemini-permissions.md` | changelog entry | done | final QC 740/0 | b365d3d4 |
+| `docs/CHANGELOG.md` | generated changelog | done | final QC 740/0 | b57b919f |
+| `docs/systems/ai-watch.md` | generated dependency map | done | final QC 740/0 | a8e1f2c2 |
+| `docs/systems/hub-web.md` | generated dependency map | done | final QC 740/0 | a8e1f2c2 |
+| `docs/experiments/experiment-records.md` | append verification evidence | done | raw QC and build results | this checkpoint |
+| `handoff/tasks/ai-rule-enforce-1220.md` | inherited split parent task | inherited | unchanged by this session | aeab3db5 |
+| `handoff/tasks/ai-rule-enforce-1220-gemini-permissions.md` | handoff and evidence | done | final diff reviewed | this checkpoint |
+| `docs/PLAN.html` | generated QC marker only | local | excluded from PR | uncommitted |
+| `docs/plan_state.js` | generated QC marker only | local | excluded from PR | uncommitted |
 
 ## Next
-1. Run final changed QC and config build, record evidence.
-2. Open ready PR with auto-merge once green and release lease.
+1. Open ready PR with auto-merge and release lease after push. GitHub runs required quick/full QC.
