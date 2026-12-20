@@ -3,30 +3,32 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: codex:rule-enforce
 Conversation: rule-enforce-1220
-Lease-until: 2026-12-20 22:52 +0700
+Lease-until: 2026-12-20 22:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 22:07 +0700
+Updated: 2026-12-20 22:09 +0700
 Branch: codex/ai-rule-enforce-1220
-Last commit: -
+Last commit: 6ecd5686
 Plan: -
 
 ## Goal
 <the user's ask, in their words if possible>
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-20, user chat: read CLAUDE.md, AGENTS.md and this task; claim lease; split as Next specifies; renew each step; keep handoff and File status current; run `python qc/run_qc.py --changed --quiet` before each push; add changelog entries; open PRs and label auto-merge; no popup windows; do not write thesis.
+- 2026-12-20, task file: implement six checks: UI language parity QC; one app per PR QC; remove auto-merge label/comment for conflicts older than 1h; board detects merged-task leftovers and leases expired >3 days; Gemini dispatch permissions option/default; prevent AI files at C:/E: roots outside repo/.local. Split groups: (1+2), (3), (4), (5), (6).
+- Unresolved: none. Scope note: task groups require separate sessions/PRs per repository rules.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Next step: invoke the already specified five-group split after this checkpoint is pushed.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 25e83402e7c58dff458ed229d5bc1182baf093af; clean worktree at fetched task branch head.
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| handoff/tasks/ai-rule-enforce-1220.md | Record user scope, baseline, and split plan | pending | QC pass: 80/0 in 29.1s | uncommitted |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -37,7 +39,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - <file:line - what it does / why it matters; so the next AI does not read it again>
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Recorded user scope, baseline, and five-group split plan in this task. `python tools/pc_assistant_ensure.py` confirmed keep-running check already on. `python qc/run_qc.py --changed --quiet`: 80 passed, 0 failed (29.1s); only existing SyntaxWarning messages from three QC scripts.
 
 ## Next
 1. <the next concrete step, with the command if there is one>
@@ -54,4 +56,5 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 5. gemini_dispatch.py: add --skip-permissions (runs agy --dangerously-skip-permissions; user allowed Gemini permanently 2026-12-02) or a default settings file, so headless jobs stop failing with permissions auto-denied.
 6. QC/hook: no new AI-made files at drive roots (C:\, E:\) outside repo/.local; all tmp goes to .local/.
 ## Next
-Run python tools/handoff.py split ai-rule-enforce-1220 first: one sub-task and one PR per item (or per narrow group: 1+2 QC, 3 workflow, 4 board, 5 dispatch, 6 hygiene). Each PR: changelog entry, systems.json, run_qc --changed, label auto-merge. Tests in temp folders. Record decisions here.
+1. Run `python tools/handoff.py split ai-rule-enforce-1220` after this checkpoint to create groups: (1+2 QC), (3) workflow, (4) board, (5) dispatch, (6) hygiene. Each subtask must run in its own session and own PR.
+2. In each task, include changelog entry, systems.json if needed, scoped `run_qc --changed`, and PR auto-merge label. Isolated tests use temporary folders.
