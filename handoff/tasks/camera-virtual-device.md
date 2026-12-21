@@ -42,6 +42,7 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
   2. One small shared camera-sharing module imported by all; no copied code (check the existing one-owner claims in main_python/alone.py and hub_api_peers.py first).
   3. A versioned status/health endpoint per app; no circular calls (voice -> faces -> voice).
   4. Tests per app: with/without hub, with/without camera app.
+- 2026-12-22 user (project thread) "move": after the camera move PR merges, move the gacha webhook/game code (main_python/gacha.py, related hub_api_gacha.py parts) from the hub into apps/gacha, same method as the camera move: one app per PR, existing URLs keep working through a hub link, no duplicate functions, tests, 4-language Help if user-visible, changelog.
 
 ## Doing now
 Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
@@ -66,6 +67,7 @@ No code edits yet.
 1. PR 1: check history and consumers, then plan the move into apps/camera.
 2. PR 2: choose the driver backend and add the virtual output.
 3. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR), after PR 1 merges.
+4. PR: move gacha webhook/game code into apps/gacha, after PR 1 merges.
 
 ## Blocked
 - nothing
