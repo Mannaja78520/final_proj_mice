@@ -29,14 +29,20 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 (async () => {
   const out = {};
   for (const [name, s] of Object.entries(scenarios)) {
-    const rec = {merged: [], comments: [], deleted: [], info: [], warning: [], error: null};
+    const rec = {merged: [], comments: [], updated: [], removed: [], deleted: [], info: [], warning: [], error: null};
+    Date.now = () => 1800000000000;
+    rec.getCount = 0;
     const byNum = n => s.prs.find(p => p.number === n);
     const github = {
       paginate: async (fn, params) => fn.__list(params),
       rest: {
         pulls: {
           list: {__list: async () => s.prs.filter(p => p.state === 'open')},
-          get: async ({pull_number}) => ({data: byNum(pull_number)}),
+          get: async ({pull_number}) => {
+            const p = byNum(pull_number);
+            if (s.changedPr && rec.getCount++) return {data: {...p, ...s.changedPr}};
+            return {data: p};
+          },
           merge: async (args) => {
             if (s.mergeError) throw new Error(s.mergeError);
             rec.merged.push(args);
@@ -45,7 +51,10 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         },
         issues: {
           listEvents: {__list: async ({issue_number}) => (s.events || {})[issue_number] || []},
+          listComments: {__list: async ({issue_number}) => (s.comments || {})[issue_number] || []},
           createComment: async (args) => { rec.comments.push(args); return {data: {}}; },
+          updateComment: async (args) => { rec.updated.push(args); return {data: {}}; },
+          removeLabel: async (args) => { rec.removed.push(args); return {data: {}}; },
         },
         checks: {
           listForRef: {__list: async ({ref}) => (s.runs || {})[ref] || []},
@@ -91,7 +100,7 @@ def workflow_script(text):
 
 
 def pr(n, sha, label_on=True, **kw):
-    p = {"number": n, "state": "open", "draft": False, "title": "PR %d" % n,
+    p = {"number": n, "state": "open", "draft": False, "mergeable": True, "title": "PR %d" % n,
          "base": {"ref": "main"},
          "head": {"sha": sha, "ref": "branch-%d" % n, "repo": {"full_name": FULL}},
          "labels": [{"name": "auto-merge"}] if label_on else []}
@@ -100,7 +109,7 @@ def pr(n, sha, label_on=True, **kw):
 
 
 def labelled(*who):
-    return [{"event": "labeled", "label": {"name": "auto-merge"}, "actor": {"login": w}} for w in who]
+    return [{"id": i + 1, "event": "labeled", "label": {"name": "auto-merge"}, "actor": {"login": w}} for i, w in enumerate(who)]
 
 
 GREEN = [{"name": "quick-qc", "conclusion": "success"}, {"name": "full-qc", "conclusion": "success"}]
@@ -159,6 +168,24 @@ def scenarios():
                              payload={"workflow_run": {"conclusion": "success", "head_sha": "e0"}},
                              mergeError="Head branch was modified")
     s["refused_sweep"] = one(pr(41, "e1"), mergeError="Head branch was modified")
+    # A fixed fake clock, with a tracker comment from the previous sweep.
+    now = 1800000000000
+    def tracked(n, minutes, status="waiting", user="github-actions[bot]", label=1):
+        return {n: [{"id": 200, "user": {"login": user},
+                    "body": f"<!-- auto-merge-conflict:{label}:{now - minutes * 60000}:{status} -->\nprior state"}]}
+    s["fresh_conflict"] = one(pr(50, "f0", mergeable=False), runs=[])
+    s["recent_conflict"] = one(pr(51, "f1", mergeable=False), comments=tracked(51, 30))
+    s["expired_conflict"] = one(pr(52, "f2", mergeable=False), comments=tracked(52, 60), runs=[])
+    s["resolved_conflict"] = one(pr(53, "f3"), comments=tracked(53, 70))
+    s["unknown_conflict"] = one(pr(54, "f4", mergeable=None), comments=tracked(54, 70))
+    s["relabelled_conflict"] = one(pr(55, "f5", mergeable=False), events=labelled(OWNER, OWNER),
+                                   comments=tracked(55, 70))
+    s["spoofed_conflict"] = one(pr(56, "f6", mergeable=False), comments=tracked(56, 70, user="stranger"))
+    s["resolved_again"] = one(pr(57, "f7", mergeable=False), comments=tracked(57, 70, status="resolved"))
+    s["concurrent_fix"] = one(pr(58, "f8", mergeable=False), comments=tracked(58, 70),
+                              changedPr={"mergeable": True})
+    s["already_unlabelled"] = one(pr(59, "f9", label_on=False, mergeable=False),
+                                  comments=tracked(59, 70, status="expired"))
     return s
 
 
@@ -224,3 +251,25 @@ def run(t):
     t.eq(out["refused_event"]["deleted"], [], "a refused merge keeps the branch")
     t.eq(out["refused_sweep"]["comments"], [], "a refused merge during the sweep leaves no comment")
     t.ok(out["refused_sweep"]["warning"], "a refused merge is logged as a warning")
+
+    # Conflict timeout is independent of required-check status, but never merges
+    # a known conflict, unknown mergeability or old label event.
+    for name in ("fresh_conflict", "recent_conflict", "unknown_conflict", "relabelled_conflict",
+                 "spoofed_conflict", "resolved_again", "concurrent_fix", "already_unlabelled"):
+        t.eq(out[name]["removed"], [], f"{name}: auto-merge label retained or already absent")
+        t.eq(merged(name), [], f"{name}: no merge")
+    t.eq(len(out["fresh_conflict"]["comments"]), 1, "first observation creates one bot tracker")
+    t.eq(out["recent_conflict"]["comments"], [], "repeat sweep does not post another comment")
+    expired = out["expired_conflict"]
+    t.eq(len(expired["removed"]), 1, "one-hour conflict removes auto-merge")
+    t.eq(len(expired["updated"]), 1, "expiration updates existing tracker with repair instructions")
+    t.ok("expired" in expired["updated"][0]["body"], "expiration is persisted", expired["updated"])
+    t.eq(expired["comments"], [], "expiration does not create duplicate comments")
+    t.eq(expired["deleted"], [], "timeout preserves branch")
+    t.eq(merged("resolved_conflict"), [53], "resolved conflict can merge after normal gates")
+    t.ok("resolved" in out["resolved_conflict"]["updated"][0]["body"], "resolved marker resets clock", "")
+    t.eq(out["unknown_conflict"]["updated"], [], "unknown mergeability leaves timer state alone")
+    t.eq(len(out["spoofed_conflict"]["comments"]), 1, "untrusted marker cannot expire label")
+    t.ok(":2:1800000000000:waiting" in out["relabelled_conflict"]["updated"][0]["body"],
+         "new opt-in resets tracking clock", "")
+    t.eq(out["concurrent_fix"]["updated"], [], "a fix during timeout verification is not overwritten")
