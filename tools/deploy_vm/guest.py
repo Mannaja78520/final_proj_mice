@@ -30,9 +30,12 @@ class Guest:
         """Wake a Windows 11 guest stuck in a VirtualBox 7.2 NEM vCPU spinlock.
         If the PS/2 queue is full (guest completely frozen), pause+resume breaks the WinHvPlatform deadlock (2026-12-21)."""
         if not self.vbox.keys(self.vm, CTRL):
-            self.vbox.call("controlvm", self.vm, "pause", ok=True)
-            self.sleep(2)
-            self.vbox.call("controlvm", self.vm, "resume", ok=True)
+            self._unfreeze()
+
+    def _unfreeze(self):
+        self.vbox.call("controlvm", self.vm, "pause", ok=True)
+        self.sleep(2)
+        self.vbox.call("controlvm", self.vm, "resume", ok=True)
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
@@ -42,6 +45,8 @@ class Guest:
             if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
                 break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
             self._nudge()                                        # wake a Windows 11 guest frozen in a VirtualBox NEM spinlock before retrying
+            if n % 3 == 2:                                       # a frozen guest can still accept the key and stay frozen (run 11, 2026-12-21)
+                self._unfreeze()
             self.sleep(15)
         return worked, out
 
