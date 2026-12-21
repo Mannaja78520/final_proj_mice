@@ -26,7 +26,8 @@ permissions:
   checks: read
   issues: read
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_sha || 'sweep' }}
+  # Serialize sweeps and CI events so both cannot update one PR's conflict state.
+  group: auto-merge-sweep
   cancel-in-progress: false
 jobs:
   merge:
@@ -36,6 +37,8 @@ jobs:
         with:
           script: |
             const LABEL = 'auto-merge';
+            const CONFLICT_TIMEOUT_MS = 60 * 60 * 1000;
+            const CONFLICT_MARKER = '<!-- auto-merge-conflict:';
             const REQUIRED = ['quick-qc', 'full-qc'];
             const {owner, repo} = context.repo;
             const ALLOWED = [owner, 'Mannaja78520', 'ChocolateOwO', 'Kittifirst', 'claude[bot]'];
@@ -72,6 +75,56 @@ jobs:
               const added = events.filter(e => e.event === 'labeled' && e.label && e.label.name === LABEL).pop();
               if (!added || !ALLOWED.includes(added.actor.login)) {
                 skip(`label added by ${added ? added.actor.login : 'unknown'}, not an allowed user`); continue;
+              }
+
+              // Track observed conflict across runs in a single trusted bot comment.
+              // The label event identifies the current opt-in; re-labeling begins a new wait.
+              // null mergeable means GitHub is still computing it, not a conflict.
+              if (pr.mergeable !== true && pr.mergeable !== false) { skip('mergeability unknown'); continue; }
+              const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number: n, per_page: 100});
+              const tracker = comments.find(c => c.user?.login === 'github-actions[bot]' &&
+                c.body?.startsWith(CONFLICT_MARKER));
+              const pattern = /^<!-- auto-merge-conflict:(\d+):(\d+):(waiting|resolved|expired) -->/;
+              const state = tracker?.body.match(pattern);
+              const labelId = String(added.id);
+              const now = Date.now();
+              const writeTracker = async (first, status, message) => {
+                const body = `${CONFLICT_MARKER}${labelId}:${first}:${status} -->\n${message}`;
+                if (tracker) {
+                  if (tracker.body !== body) await github.rest.issues.updateComment({owner, repo, comment_id: tracker.id, body});
+                } else {
+                  await github.rest.issues.createComment({owner, repo, issue_number: n, body});
+                }
+              };
+              if (pr.mergeable === false) {
+                // Do not count the age of the PR or an older auto-merge request.
+                const same = state && state[1] === labelId && state[3] !== 'resolved';
+                const first = same ? Number(state[2]) : now;
+                if (now - first < CONFLICT_TIMEOUT_MS) {
+                  await writeTracker(first, 'waiting', 'Auto-merge detected a conflict with main. The task owner can repair it; after one hour of observed conflict, auto-merge will be paused.');
+                  skip('merge conflict, waiting for repair');
+                  continue;
+                }
+
+                // Re-check before mutating the label. A pushed fix, draft conversion,
+                // changed target or new opt-in invalidates the earlier decision.
+                const {data: current} = await github.rest.pulls.get({owner, repo, pull_number: n});
+                const currentEvents = await github.paginate(github.rest.issues.listEvents, {owner, repo, issue_number: n, per_page: 100});
+                const currentAdded = currentEvents.filter(e => e.event === 'labeled' && e.label?.name === LABEL).pop();
+                if (current.state !== 'open' || current.draft || current.base.ref !== 'main' ||
+                    current.head.repo?.full_name !== `${owner}/${repo}` ||
+                    current.head.sha !== pr.head.sha || current.mergeable !== false ||
+                    !current.labels.some(l => l.name === LABEL) || currentAdded?.id !== added.id) {
+                  skip('conflict or opt-in changed, recheck next sweep');
+                  continue;
+                }
+                await writeTracker(first, 'expired', 'Auto-merge paused: this PR has conflicted with main for at least one hour. The branch is preserved. Resolve the conflict on the task branch, rerun QC on the repaired head, then restore the auto-merge label.');
+                await github.rest.issues.removeLabel({owner, repo, issue_number: n, name: LABEL});
+                skip('auto-merge paused after one hour of conflict');
+                continue;
+              }
+              if (state && state[1] === labelId && state[3] !== 'resolved') {
+                await writeTracker(now, 'resolved', 'Auto-merge conflict resolved. Normal QC and merge safeguards apply.');
               }
 
               // Required checks must have succeeded on the latest commit.

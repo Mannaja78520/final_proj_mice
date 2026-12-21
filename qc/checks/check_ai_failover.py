@@ -127,6 +127,11 @@ def _check_quota_readers(t, reg, QuotaReader, now):
              "codex_rollout skips null premium record and flags 2% left as low", cq.format_summary(now))
         t.ok("age 5m" in cq.format_summary(now) and "reset " in cq.format_summary(now),
              "codex quota summary includes local reset time and age", cq.format_summary(now))
+        summary = cq.format_summary(now)
+        t.ok("2% left" in summary and "source codex rollout" in summary and "observed " in summary,
+             "quota describes remaining percent, source and observation", summary)
+        stale = cq.format_summary(now + dt.timedelta(minutes=31))
+        t.ok("[STALE]" in stale, "old quota explicitly marked stale", stale)
 
         newer = sess / "rollout-new.jsonl"
         newer.write_text(json.dumps({"timestamp": (now - dt.timedelta(minutes=1)).astimezone(UTC).isoformat(),

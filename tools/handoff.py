@@ -560,11 +560,21 @@ def _send(a, popen_fn, git_fn, quota_reader):
     ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=work, tier=tier)
     if not ok:
         sys.exit("not sent: %s" % why)
-    proc = dispatcher._launch(
-        chosen, task.name, prompt, section=section, cwd=work,
-        tier=tier, tier_model=registry.tier_model(chosen, tier),
-    )
+    try:
+        proc = dispatcher._launch(
+            chosen, task.name, prompt, section=section, cwd=work,
+            tier=tier, tier_model=registry.tier_model(chosen, tier),
+        )
+    except OSError as exc:
+        dispatcher._requeue_task(path, chosen, "launch failed", now, tier=tier)
+        dispatcher.failover.record_outcome(chosen, task.name, 127, str(exc), now, tier=tier)
+        _maybe_start_watcher()
+        print("queued: launch failed; recover through AI Watch: %s" % exc)
+        return
+    model, effort = registry.resolve_tier(chosen, tier)
     dispatcher.completion.hand_in({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
+                                   "started_at": datetime.datetime.now().astimezone().isoformat(),
+                                   "requested_model": model, "requested_effort": effort,
                                    "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
                                    "branch": task.branch})
     _maybe_start_watcher()

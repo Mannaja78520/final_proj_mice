@@ -310,6 +310,7 @@
     "argv": [
      "{python}",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--cwd",
      "{cwd}",
      "--log",
@@ -342,6 +343,7 @@
     "argv": [
      "{python}",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--cwd",
      "{cwd}",
      "--log",

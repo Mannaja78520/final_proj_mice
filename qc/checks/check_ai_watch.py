@@ -196,6 +196,7 @@ def run(t):
             ("You’ve hit your usage limit. ... or try again at 3:26 AM.", dt.datetime(2026, 10, 29, 3, 26, tzinfo=BKK)),
             ("You've hit your session limit · resets 11:50am (Asia/Bangkok)", dt.datetime(2026, 10, 29, 11, 50, tzinfo=BKK)),
             ("You've hit your session limit · resets 1am (Asia/Bangkok)", dt.datetime(2026, 10, 30, 1, 0, tzinfo=BKK)),
+            ("or try again at Dec 21st, 2026 1:36 AM.", dt.datetime(2026, 12, 21, 1, 36, tzinfo=BKK)),  # a year must not be read as hour 20 (2026-12-20)
             ("You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)", dt.datetime(2026, 11, 3, 9, 0, tzinfo=BKK)),
             ("RESOURCE_EXHAUSTED: Quota exceeded. Please retry in 1h2m3.5s.", at + dt.timedelta(seconds=3723.5))]:
         got = clk.parse(text, at)

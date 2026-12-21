@@ -332,8 +332,10 @@ class LeaseDispatcher:
             if not exe:
                 raise FileNotFoundError("%s is not on PATH or in ~/.local/bin" % argv[0])
             argv = [exe] + argv[1:]
+        from drive_root_guard import managed_env
         kwargs = {
             "cwd": job_cwd,
+            "env": managed_env(job_cwd),
             "stdin": subprocess.DEVNULL,
             "stdout": subprocess.DEVNULL,
             "stderr": subprocess.DEVNULL,
@@ -636,7 +638,9 @@ class LeaseDispatcher:
 
     def _track(self, task, agent, tier, proc, log, cwd, branch, now, jobs):
         self._procs[task.name] = proc
+        model, effort = self.registry.resolve_tier(agent, tier)
         job = {"task": task.name, "agent": agent, "tier": tier, "at": _iso(now),
+               "requested_model": model, "requested_effort": effort,
                "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
         self.completion.start_record(job, now)
         jobs[task.name] = job

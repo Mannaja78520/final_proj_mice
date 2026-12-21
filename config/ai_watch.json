@@ -50,7 +50,7 @@
  },
  "reset_patterns": {
   "_why": "Tried in order on the limit text. abs = a clock time (maybe with a date and a zone in brackets); rel = a duration from when the message was written.",
-  "abs": "(?:try again at|resets? at|resets|reset at|available at|until)\\s+(?:(?P<mon>[A-Za-z]{3,9})\\.?\\s+(?P<day>\\d{1,2})(?:st|nd|rd|th)?,?\\s+(?:at\\s+)?)?(?P<h>\\d{1,2})(?::(?P<m>\\d{2}))?\\s*(?P<ap>[aApP]\\.?[mM]\\.?)?(?:\\s*\\((?P<tz>[A-Za-z_/+\\-0-9]+)\\))?",
+  "abs": "(?:try again at|resets? at|resets|reset at|available at|until)\\s+(?:(?P<mon>[A-Za-z]{3,9})\\.?\\s+(?P<day>\\d{1,2})(?:st|nd|rd|th)?,?\\s+(?:(?P<yr>\\d{4}),?\\s+)?(?:at\\s+)?)?(?P<h>\\d{1,2})(?::(?P<m>\\d{2}))?\\s*(?P<ap>[aApP]\\.?[mM]\\.?)?(?:\\s*\\((?P<tz>[A-Za-z_/+\\-0-9]+)\\))?",
   "rel": "(?:try again in|retry in|retry after|resets? in|reset after|again in)\\s+(?P<dur>(?:\\d+(?:\\.\\d+)?\\s*(?:days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?![a-zA-Z])\\s*,?\\s*(?:and\\s+)?)+)"
  },
  "prompts": {
@@ -143,6 +143,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "simple",
      "--cwd",
@@ -155,6 +156,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "simple",
      "--cwd",
@@ -211,6 +213,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "hard",
      "--cwd",
@@ -223,6 +226,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "hard",
      "--cwd",

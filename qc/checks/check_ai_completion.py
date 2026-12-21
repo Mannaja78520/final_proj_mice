@@ -471,8 +471,12 @@ def run(t):
 
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     for name in ("gemini", "gemini_argon"):
-        argv = " ".join(cfg["providers"][name]["start"]["argv"])
-        t.ok("gemini_dispatch.py" in argv, name + " limit handoff runs through agy, not the logged-out gemini CLI", argv)
+        for action in ("start", "resume"):
+            argv = cfg["providers"][name][action]["argv"]
+            t.ok(any("gemini_dispatch.py" in arg for arg in argv),
+                 f"{name} limit {action} runs through agy", repr(argv))
+            t.ok("--skip-permissions" in argv,
+                 f"{name} managed headless {action} enables authorized bypass", repr(argv))
     jobs_py = (F.CODE / "tools" / "limitwatch" / "jobs.py").read_text(encoding="utf-8")
     t.ok("_resolve_exe(argv[0])" in jobs_py, "limit jobs find CLIs outside PATH too", "jobs.py")
 

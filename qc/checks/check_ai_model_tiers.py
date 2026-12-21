@@ -77,10 +77,27 @@ def run(t):
     for provider in ("codex", "gemini"):
         t.ok("normal" in data[provider]["tiers"], "%s defines a normal tier (3 tiers)" % provider, "missing normal")
         t.eq(data[provider].get("advisor_tier"), "hard", "%s advisor is the hard tier" % provider)
+    sys.path.insert(0, str(F.CODE / "tools"))
+    from limitwatch.agents import AgentRegistry
+    registry = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")
+    for provider, wrapper in (("codex", codex), ("gemini", gemini)):
+        for tier in data[provider]["tiers"]:
+            t.eq(registry.resolve_tier(provider, tier), wrapper.resolve_model_effort(tier=tier, config_path=cfg_path),
+                 "%s %s telemetry resolves the same request as its dispatch wrapper" % (provider, tier))
+    for tier, model in agents_data["agents"]["claude"]["tier_models"].items():
+        effort = agents_data["agents"]["claude"]["tier_efforts"][tier]
+        t.eq(registry.resolve_tier("claude", tier), (model, effort), "Claude %s configured request" % tier)
+    t.eq(registry.resolve_tier("codex", "missing"), (None, None), "unconfigured tier does not guess a request")
     adv = _load_mod("mice_ai_advisor", "tools/ai_advisor.py")
     for provider, flag in (("codex", "read-only"), ("gemini", "plan")):
         cmd = adv.build_cmd(provider, "q", ".")
         t.ok(flag in cmd, "%s advisor command is read-only" % provider, str(cmd))
+    claude_cmd = adv.build_cmd("claude", "q", ".")
+    claude_tier = "architect" if registry.resolve_tier("claude", "architect")[0] else "hard"
+    claude_model, claude_effort = registry.resolve_tier("claude", claude_tier)
+    t.ok("--permission-mode" in claude_cmd and "plan" in claude_cmd and claude_model in claude_cmd
+         and claude_effort in claude_cmd, "Claude advisor uses configured tier and read-only plan mode", str(claude_cmd))
+    t.ok("do not run shell commands" in claude_cmd[-1], "Claude advisor prompt preserves read-only restriction", str(claude_cmd))
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
     gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
     t.ok("gemini-4-neon-high" in gem_adv_cmd and "high" in gem_adv_cmd,

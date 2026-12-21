@@ -30,7 +30,7 @@ from limitwatch.worktrees import list_worktrees, main_worktree
 CONFIG = "config/board_repos.json"
 CLOUD_CONFIG = "config/cloud_board.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
-RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
+RECENT_DAYS = 3         # only recent unpushed and PR-less branches are alarms
 RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 REQUIRED = ("quick-qc", "full-qc")      # .github/workflows/auto-merge.yml merges only on these
 OLDEST = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
@@ -291,6 +291,8 @@ def merged_prs(root):
     if err or not data.get(repo):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
+    open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
+    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -585,10 +587,11 @@ def ai_statuses(root, now, quota_reader=None):
         else:
             base = ai_limit_reason(state, aid, now)
         q = qreader.read(aid, now) if qreader else None
-        qtext = q.format_summary(now, reg.min_left_percent) if q else "quota unknown"
+        max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
+        qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
         lines.append("%s | %s | %s" % (aid, base, qtext))
         if q:
-            extras.extend(q.format_extra_pools(now))
+            extras.extend(q.format_extra_pools(now, max_age_minutes=max_age))
     return lines + extras
 
 
@@ -710,6 +713,7 @@ def digest(data):
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+            problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
             working.append(row)
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
@@ -718,8 +722,10 @@ def digest(data):
             reason = task.f.get("Queue-reason", "").strip() or "queued"
             queued.append("%s | tier %s | reason: %s | %s | on %s" % (
                 name, tier, reason, L.next_step(task.text), copy["source"]))
-        elif task.lost(now) and (now - end.astimezone()).days < RECENT_DAYS:
-            problems.append("STALE lease, task %s: %s stopped, lease ended %s" % (name, task.owner, task.f.get("Lease-until")))
+        elif task.lost(now):
+            age = now - end.astimezone()
+            age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
+            problems.append("STALE lease, task %s: %s stopped, lease ended %s%s" % (name, task.owner, task.f.get("Lease-until"), age_note))
         else:
             idle.append(row)
     for i, repo in enumerate(repos):
@@ -789,7 +795,8 @@ def brief(data):
         left = ["%s %s" % w for w in re.findall(r"(\w+) (\d+%)", text.split(" [LOW")[0])]
         word = state.split(" until")[0]
         quota.append("%s %s%s%s" % (aid, " ".join(left) or "quota ?", " LOW" if "[LOW" in text else "",
-                                    "" if word in ("free", "unknown") else " " + word))
+                                    "" if word in ("free", "unknown") else " " + word)
+                     + (" STALE" if "[STALE]" in text else ""))
     warn = [w for w, bad in (("git fetch failed, branches may be old", data["fetch_error"]),
                              ("GitHub NOT read, say nothing about PR or CI", data["github_error"])) if bad]
     unread = "unknown" if data["github_error"] else None

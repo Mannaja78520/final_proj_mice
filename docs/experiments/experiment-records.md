@@ -3916,3 +3916,54 @@ Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai 
 - Native: data 54 checked features and power 101 checked features; both rebuilt, one solid each, zero feature errors/warnings and zero extrusion parameter mismatches. The original recessed band and both bolt-bore surface signatures were unchanged. All 11 outer-skin aperture centre probes passed.
 - Mesh: data 4,236 triangles, power 6,564 triangles; zero nonmanifold edges each. STL/native volume error 0.056% and 0.150%, respectively. Assembly: 102 components, 100 visible solids, zero unresolved components, zero changed transforms, zero mate errors; 21 bounding-box candidate pairs tested with native body intersection, zero intersections and zero boolean errors. Top-level and recursive rebuilds passed; canonical assembly saved and reopened successfully.
 - Raw evidence is retained in the local hardware CAD tools folder (wall_cover_120_match65_verification.json); private model files, geometry and hashes are not checked into this repository. Verdict: CAD fit passed. Physical component clearance and print fit were not tested. Paper comparison: not applicable.
+
+## 2026-12-20 Windows 11 VM full deploy test (mice-win11-test, Run 9 + NEM freeze diagnosis, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI), `ref=main` (`a09e2065`), `level=full`, `profile=auto`. Raw files: `_out/diag_probe/` and `_out/deploy_qc/20261220-221550_full_auto/result.json`.
+- Diag probe 1 (base `vmsvga`): `wait_desktop` 97.4s, `put` 39s, `ASK` 77.3s, then entire Windows 11 guest froze at 5 min after logon (`VIDEOIDLE 300s`, clock frozen `9:52 PM -> 10:00 PM`, `guestcontrol` returned `Error starting guest session (current status is: starting)`).
+- Diag probe 2 (`--graphicscontroller vboxsvga`): `wait_desktop` 55.0s, `put` 12.1s, `take_rights` 174s, `baseline` ok (10 min uptime; recovered from one 50s `vmmDevHeartbeatFlatlinedTimer` stall via `_control` retry).
+- Run 9 (`mice-deploy-1220-221550`, `vboxsvga`, 202.9 min total, first run to complete all 8 steps):
+  - `1/8 install`: **ok** (125.9 min; `preflight 3s`, `hardware 40s`, `node 26s`, `ffmpeg 231s`, `python_env 420s`, `optional_packages 1745s`, `ollama 117s`, `models 857s`, `speech_model 241s`, `friend_apps 2764s`, `launchers 7s`, `keep_awake 1s`, `firewall 36s`, `autostart 9s`, `first_start 26s`; 12.4 GB used). Hit one NEM vCPU spinlock freeze at 35 min (2.0 cores @ 100% CPU, clock frozen `10:51 PM -> 11:20 PM`), instantly revived by one PS/2 Shift tap (`2a aa`).
+  - `2/8 check` (3.5 min), `4/8 check` (2.7 min), `6/8 check` (1.1 min): hub `/api/version` ok, auto-start task `MICE Hub` ok, voice packages ok, 20 manifest items; only failure was `unexpected shortcut: Fix MICE network.lnk` (missing from `guest.ps1:Get-ExpectedShortcuts`, fixed in this branch).
+  - `3/8 reboot`: **ok** (47.9 min; hung on Windows "Restarting" screen under NEM until `controlvm reset`; 5-min fallback added to `guest.py:reboot()`).
+  - `5/8 repeat`: **ok** (1.7 min).
+  - `7/8 uninstall`: **PROBLEM** (9.8 min, `result='left'`, left `program Python 3.13.17 (64-bit)`).
+  - `8/8 leftovers`: **PROBLEM** (2.3 min; real leftovers: `folder C:\Users\mice\.ollama`, `AppData\Local\MICE`, `AppData\Local\Programs\Python`, `Python Launcher`, `FFmpeg`, `VC++ 2022 Redistributable`, Python firewall rule; Windows 11 26300 noise: `EdgeWebView`/`Copilot` firewall rules, `IconCache.db`, `Package Cache`, `PlatformExperiencesHelper_*`, `SoftLanding*` tasks).
+- Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10a + Run 10b, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220`, `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-025931_full_auto/` (Run 10a) and `_out/deploy_qc/20261221-032041_full_auto/result.json` (Run 10b).
+- Run 10a (`mice-deploy-1221-025931`, commit `de89aa54`, 17 min): `wait_signed_in()` Shift nudges (`2a aa`) triggered Windows Sticky Keys dialog; VM froze at `3:03 AM` right before `copyto guest.ps1` (`Error starting guest session`). Fixed in `7756c5c3`: switched `_nudge()` to Left Ctrl (`1d 9d`), throttled boot nudges to 30s, added 1x `controlvm reset` fallback in `put()`.
+- Run 10b (`mice-deploy-1221-032041`, commit `7756c5c3`, 196 min total, **7/8 steps PASS**):
+  - `1/8 install`: **ok** (100.5 min).
+  - `2/8 check`: **ok** (3.8 min; `Fix MICE network.lnk` shortcut check passed).
+  - `3/8 reboot`: **ok** (10.5 min; 5-min `controlvm reset` fallback worked hands-free).
+  - `4/8 check`: **ok** (3.2 min).
+  - `5/8 repeat`: **ok** (49.2 min; hit one NEM vCPU spinlock where `keyboardputscancode` returned `Failed to send a scancode`; `controlvm pause` + 3s + `controlvm resume` instantly revived the VM with clock jump `5:27 AM -> 6:37 AM` and zero data loss; added automatic `pause`/`resume` fallback to `guest.py:_nudge()`).
+  - `6/8 check`: **ok** (1.7 min).
+  - `7/8 uninstall`: **ok** (11.7 min, 316s script time, `result='clean'`, `left=[]`; removed `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, FFmpeg, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.7 min; dropped from 21 items in Run 9 to **1 item**: `folder C:\Users\mice\AppData\Local\Programs\Python` — non-empty residue left by Python 3.13 uninstaller after `python.exe` was deleted; fixed in `uninstall.ps1:Remove-DeadPythonRules` by removing the dead `$PyHome` dir matching `...\AppData\Local\Programs\Python\Python\d+` before `Remove-EmptyUp`).
+- Verdict: 7/8 full deploy steps passed (`install`, `check` x3, `reboot`, `repeat`, `uninstall` all `ok`) and leftovers reduced from 21 to 1 (`AppData\Local\Programs\Python`), plus `controlvm pause`/`resume` proved effective against hard NEM spinlocks. Paper comparison: not applicable.
+
+## 2026-12-21 Managed Gemini dispatch permission QC (Codex)
+
+Setup: task worktree `claude/ai-rule-enforce-1220-gemini-permissions`, isolated mock subprocesses and temporary settings; `python qc/run_qc.py --quiet ai_dispatch ai_completion ai_watch` at 8d3a44b5, 161 passed / 0 failed, 74.4s. `python tools/sabotage.py --check ai_dispatch --spec -` at b57b919f with `if a.skip_permissions:` replaced by `if False:`: 1/1 caught by `gemini_dispatch maps opt-in to agy permission flag`, restored and green. Verdict: dispatch regression reproduced under mutation and detected. Raw QC log `qc/last_run.log` (local, overwritten by later runs).
+
+Changed QC at 326e08df, `python qc/run_qc.py --changed --quiet`: 739 passed / 1 failed in 92.2s. Sole failure: stale `docs/systems/hub-web.md` and `docs/systems/ai-watch.md`. Regenerated both with `python tools/systems.py build`. Verdict: source assertions passed; generated system map failed before regeneration.
+
+Final changed QC at a8e1f2c2: 740 passed / 0 failed in 104.5s, local raw `qc/last_run.log`. Clean PyInstaller 6.21.0 build (`python -m PyInstaller --clean --noconfirm --distpath .local/gemini-permissions-build/dist --workpath .local/gemini-permissions-build/work MiceHub.spec`) exit 0, 67.666s PyInstaller log, 38,657,927 bytes, SHA256 `8ba6c8d62396ae89d230243671141b11d5bb28b7b3661ea2b103266faedf2e57`. Local log `.local/gemini-permissions-build/build.log`. Verdict: scoped QC and packaging pass; no live provider invocation.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10c, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.0, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220` (`76001aff`), `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-134619_full_auto/result.json` and `_out/deploy_qc/run10c.done.json` (`code=1`).
+- Run 10c (`mice-deploy-1221-134619`, 252.1 min total, **100% hands-free**, **7/8 steps PASS**, **0 MICE leftovers**):
+  - `1/8 install`: **ok** (207.8 min, 12356s; `preflight 3s`, `hardware 38s`, `node 28s`, `ffmpeg 6s`, `python_env 980s`, `optional_packages 42s`, `ollama 1927s`, `models 2874s`, `speech_model 231s`, `friend_apps 4982s`, `launchers 16s`, `keep_awake 3s`, `firewall 91s`, `autostart 13s`, `first_start 21s`; 12.4 GB used). Non-fatal friend/optional warnings: `ffmpeg` not on PATH/WinGet, `Photobooth` (`Refusing to run: expected <project>\Sandbox\app layout`), `All-Jao Games` clone error, `Reconize` not running on port 8000 during probe.
+  - `2/8 check`: **ok** (3.8 min; hub `/api/version` ok, `MICE Hub` task ok, all 3 shortcuts ok including `Fix MICE network.lnk`).
+  - `3/8 reboot`: **ok** (10.4 min; hands-free).
+  - `4/8 check`: **ok** (3.8 min).
+  - `5/8 repeat`: **ok** (2.3 min; zero NEM spinlock stalls).
+  - `6/8 check`: **ok** (1.4 min).
+  - `7/8 uninstall`: **ok** (11.2 min, 649s script time, `result='clean'`, `left=[]`; removed 23 items including `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.8 min; **0 MICE leftovers** — `AppData\Local\Programs\Python` residue from Run 10b is **verified fixed** on the VM. Sole item was background Windows Update OS noise: `program Microsoft Windows Application Compatibility Fix Database`, added to `config/deploy_qc.json` `windowsNoise`).
+- Verdict: Full VM deploy test ran 100% hands-free with 0 freezes and 0 MICE leftovers (verified `uninstall.ps1` `AppData\Local\Programs\Python` cleanup fix on real Win11 VM); sole `leftovers` hit was Windows 11 OS background noise (`Microsoft Windows Application Compatibility Fix Database`), now filtered in `config/deploy_qc.json`. Paper comparison: not applicable.
