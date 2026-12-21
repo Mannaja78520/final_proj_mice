@@ -7,12 +7,12 @@ Tier: architect
 Queue-reason: wake
 Queue: auto
 Conversation: auto-202612212136
-Lease-until: 2026-12-22 05:31 +0700
+Lease-until: 2026-12-22 06:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 04:46 +0700
+Updated: 2026-12-22 05:17 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: 01107070
+Last commit: 0cb81e76
 Plan: -
 
 ## Goal
@@ -23,7 +23,7 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 - 2026-12-22 acceptance: full deploy 8/8 with zero leftovers, freeze recovery regression proof, changed QC and independent review, PR merged. Retain optional installer warnings and distinguish the installed ref from subsequent host-harness fixes.
 
 ## Doing now
-Run 13 finished 8/8 PASS. Independent review approved the runtime diff, and local changed QC reached 436/442 assertions. Rerun the full changed gate on a disposable clean Windows clone to isolate the host firewall and managed TEMP path. Track PR CI concurrently; no test weakening or live firewall removal.
+Run 13 finished 8/8 PASS. PR #597 draft and GitHub quick/full QC green on `0cb81e76`. Local gate recovery now uses the same clean Windows QC clone with full Git binaries and adequate guest CPU/RAM; rerun serial changed QC with unchanged checks and guards.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -52,10 +52,12 @@ Baseline: 78da3f6c
 - Run 13 completed successfully, raw phase evidence inspected, and experiment record appended.
 - Merged `origin/main` at `78da3f6c` into task branch (`01107070`); regenerated conflicting changelog, check passed. Codex hard advisor reviewed `3421cfca` and approved the unchanged runtime/test diff (verified identical to `01107070`). It noted the independent `put()` reset allowance and persistent-failure/one-reset assertion coverage gap; no severe findings.
 - Host `--changed --quiet` at 04:44 returned 436 pass/6 fail. Deploy regression 37/37. Failures: `check_drive_root_guard` sandbox is nested in managed TEMP; five `check_uninstall` assertions encounter the live PC's `MICE-LAN` rule. Neither check nor the relevant uninstall/guard code changed in this PR. Raw `qc/last_run.log` and `_out/deploy_qc/run13-changed-qc.done.json`. Do not remove/modify the live firewall. Isolated Windows gate is the recovery path.
+- Isolated gate attempts preserved under `_out/deploy_qc/run13-isolated-gate/`: first clone setup failed on PowerShell nested quotes, fixed launcher; second clone verified exact source and passed drive-root guard (11/11). Parallel QC stalled under 6 GB guest reserve; stopped only own QC tree and reran serial. Serial result `gate-serial-qc.log` shows three environment crashes (PowerShell 15s timeouts in deploy and uninstall, local Git clone access violation with incomplete portable runtime), 25% CPU cap on 4-vCPU guest, 574s wall. Change clone to 8 vCPUs/8 GB within host capacity and use complete Git executable layout, then rerun existing serial gate. No source or tests changed.
+- Draft PR #597: GitHub `quick-qc` and `full-qc` passed `0cb81e76`, including Windows job. Local isolation still pending.
 
 ## Next
-1. Run changed QC on a clean disposable VM, using the exact branch and default guest TEMP path; capture results and delete only the owned clone.
-2. Open draft PR for CI, then mark ready and add `auto-merge` after the gate passes; track quick/full QC and merge; archive acceptance and release lease.
+1. Finish isolated changed QC after correcting VM capacity and Git runtime layout; retain evidence, delete only the owned clone.
+2. Mark PR #597 ready and add `auto-merge` after the gate passes; track quick/full QC at latest head, merge, archive acceptance and release lease.
 
 ## Blocked
 - nothing
