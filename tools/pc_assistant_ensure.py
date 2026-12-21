@@ -90,6 +90,8 @@ def main(argv=None):
         return 0
     if root == ROOT and not a.status:            # every AI runs this at a task start: guard git as well
         try:
+            import drive_root_guard
+            drive_root_guard.capture(ROOT)
             import git_guard
             d = git_guard.hooks_dir(str(HERE))
             if d and git_guard.state(d) != "installed":
