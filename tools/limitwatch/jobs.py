@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 from .pinger import _resolve_exe
+from drive_root_guard import managed_env
 
 NO_WINDOW = 0x08000000 | 0x00000200 if os.name == "nt" else 0  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 
@@ -36,7 +37,7 @@ class Launcher:
         p = subprocess.Popen(argv, cwd=job.get("cwd") or None, stdout=log,
                              stderr=subprocess.STDOUT,
                              stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
-                             creationflags=NO_WINDOW)
+                             creationflags=NO_WINDOW, env=managed_env(job.get("cwd")))
         if stdin:
             p.stdin.write(stdin.encode("utf-8"))
             p.stdin.close()

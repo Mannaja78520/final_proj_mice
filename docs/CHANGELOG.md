@@ -7,10 +7,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Check visible UI language parity and coupled app changes — `tools`
+  - *Problem:* Visible UI and multi-app changes could miss existing review requirements.
+  - *Method:* Check changed markup and UI actions for four locales, and require justified exceptions for cross-app pull requests.
+  - *By:* 2026-12-21 02:56 codex - Check visible UI language parity and coupled app changes
 - Allow authorized headless Gemini permission bypass — `ai`
   - *Problem:* Managed Gemini jobs could stall when agy denied headless tools.
   - *Method:* Added an explicit wrapper flag and enabled it for managed dispatch and watcher jobs; default direct calls remain guarded.
   - *By:* 2026-12-21 02:37 codex - Allow authorized headless Gemini permission bypass
+- Report unexpected drive root additions and route AI scratch locally — `tools`
+  - *Problem:* Managed AI commands could leave temporary files outside the worktree and root additions were untracked.
+  - *Method:* Capture a read-only baseline and report new root entries while routing managed temporary files into the worktree.
+  - *By:* 2026-12-21 03:02 codex - Report unexpected drive root additions and route AI scratch locally
 - Record requested AI model and effort, add Claude advisor — `tools`
   - *Problem:* Per-round token records lacked the model request, effort and elapsed time; Claude could not be selected as advisor.
   - *Method:* Resolve provider requests from the existing model config, store requested fields and measured elapsed time, and support Claude plan-only advice.
