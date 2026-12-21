@@ -7,12 +7,12 @@ Tier: architect
 Queue-reason: wake
 Queue: auto
 Conversation: auto-202612212136
-Lease-until: 2026-12-22 06:02 +0700
+Lease-until: 2026-12-22 06:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 05:17 +0700
+Updated: 2026-12-22 05:51 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: 0cb81e76
+Last commit: 2c11a5c5
 Plan: -
 
 ## Goal
