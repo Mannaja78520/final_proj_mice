@@ -49,6 +49,7 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
   - Works only when the browser runs on the same PC as the faces service.
   - APOE side (friend repo, documented request only, no push): fetch http://127.0.0.1:8769/present after a user click, handle refusal/offline silently.
 - Later, not approved to build yet: photo in the response (needs consent, PDPA); LAN trusted by private-range check of the socket peer address with camera image/settings still login-only; shared admin password login first, per-machine key later.
+- 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
 Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
@@ -75,6 +76,7 @@ No code edits yet.
 3. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR), after PR 1 merges.
 4. PR: move gacha webhook/game code into apps/gacha, after PR 1 merges.
 5. PR: faces /present CORS allowlist for APOE, after PR 1 merges.
+6. APOE repo: button that reads /present, after step 5.
 
 ## Blocked
 - nothing
