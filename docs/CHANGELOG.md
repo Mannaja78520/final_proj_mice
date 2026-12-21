@@ -5,8 +5,26 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-22
 
+**New**
+
+- Add QR face enrollment page with PDPA consent, alias check, and Sheet backup — `faces`
+  - *Problem:* Guests at events needed a no-Google-login way to self-enroll their face with PDPA consent and real-time alias duplicate check before using Photobooth or games.
+  - *Method:* Added `apps/faces/enroll.py` (`EnrollConfig`, `SheetBackup`, `FaceEnroller`), mobile-first 4-language `apps/faces/enroll.html`, Apps Script backup template `apps/faces/enroll_backup_script.gs`, and dual-mode endpoints on both `:8769` (`/enroll`, `/enroll/check`) and MICE Hub (`/api/faces/present`, `/api/faces/enroll`, `/api/faces/enroll/check`), plus 4-language Help and `qc/checks/check_face_enroll.py`. Web skills: webapp-design
+  - *By:* 2026-12-22 02:18 gemini - Add QR face enrollment page with PDPA consent, alias check, and Sheet backup
+
+**Improved**
+
+- Add integration READMEs for all 12 MICE apps and ecosystem map — `docs`
+  - *Problem:* None of the 12 folders under `apps/` had a `README.md` explaining standalone vs Hub endpoints or which apps connect to each other.
+  - *Method:* Added `apps/README.md` with a Mermaid ecosystem integration map and per-app `README.md` files for all 12 apps under `apps/`, registered in `docs/systems.json`.
+  - *By:* 2026-12-22 02:23 gemini - Add integration READMEs for all 12 MICE apps and ecosystem map
+
 **Fixed**
 
+- Fix gacha @face lookup reading 'who' from faces /present — `gacha`
+  - *Problem:* `main_python/hub_api_gacha.py:face_now()` read `"name"` from `apps/faces` `/present`, which returns `"who"`, causing `@face` game/gacha lookups to return empty.
+  - *Method:* Read `"who"` first with fallback to `"name"` in `face_now()` and added regression assertions in `qc/checks/check_gacha_routes.py`.
+  - *By:* 2026-12-22 02:12 gemini - Fix gacha @face lookup reading 'who' from faces /present
 - Resume newly queued work after historical branch merges — `ai`
   - *Problem:* A branch name merged earlier made a newly queued project look delivered, so AI Watch incorrectly stopped.
   - *Method:* Compare task and managed-run timestamps with actual historical merge evidence, as the live board does, and claim a newer explicitly released queue copy only when the target file is clean.

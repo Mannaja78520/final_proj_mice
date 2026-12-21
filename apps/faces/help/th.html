@@ -202,4 +202,8 @@
     </ol>
     <p>ไฟล์จะแทนทั้งตาราง: แถวที่ลบในไฟล์จะถูกลบที่นี่ด้วย ต้องเข้าสู่ระบบก่อนนำเข้า</p>
   </div>
+  <div class="f"><h3>ลงทะเบียนใบหน้าด้วย QR (ไม่ต้องล็อกอิน Google)<span class="tag t-new">new</span></h3>
+    <p>เปิดหน้า <code>/app/faces/enroll.html</code> ผ่าน Hub (หรือ <code>/enroll</code> บนตัวติดตามเดี่ยว) ให้ผู้ร่วมงานสแกน QR ถ่ายรูปหน้า ตั้งชื่อเล่นพร้อมตรวจชื่อซ้ำทันที และกดยินยอม PDPA เพื่อปลดล็อก Photobooth และเกม</p>
+    <p>หากต้องการสำเนาอัตโนมัติลง Google Sheet และ Drive ให้คัดลอกสคริปต์ <code>apps/faces/enroll_backup_script.gs</code> ไปปรับใช้แล้วใส่ URL ใน <code>config/faces.json</code></p>
+  </div>
 </section>
