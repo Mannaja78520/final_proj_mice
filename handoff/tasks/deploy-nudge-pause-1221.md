@@ -10,9 +10,9 @@ Conversation: auto-202612211901
 Lease-until: 2026-12-22 02:46 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 02:01 +0700
+Updated: 2026-12-22 02:35 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: b2dfbd58
+Last commit: b162f948
 Plan: -
 
 ## Goal
@@ -22,7 +22,7 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 - 2026-12-20/21 user (project chat): finish the VM test; Gemini or Codex may do it because Claude is near its limit.
 
 ## Doing now
-Running full 8/8 VM deploy test (`Run 13`, `--level full --profile auto --ref main`) after quick probe passed (11 min, 0 freezes) and `tools/deploy_vm/guest.py` pre-install reset + unfreeze logging fix passed `check_deploy_qc` (37/37).
+Tracking active Run 13 VM (`mice-deploy-1222-012426`, detached driver PID 45752, `1/8 install` `friend_apps`) to 8/8 PASS completion after verifying `guest.py` + `check_deploy_qc.py` with 3/3 `sabotage.py` catches and changelog entry.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -30,18 +30,21 @@ Baseline: 166b60cc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset recovery | modified | `check_deploy_qc` 37/37 pass | 458de327 |
-| `tools/deploy_vm/guest.py` | log `_unfreeze()`, surface `last_err` in `take_rights()`, 1x `controlvm reset` fallback before install if freeze survives pause/resume | modified | `check_deploy_qc` 37/37 pass | 458de327 |
+| `docs/CHANGELOG.md` | regenerated changelog page | modified | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
+| `docs/changelog/entries/2026-12-22-deploy-preinstall-freeze-reset.md` | changelog entry for pre-install freeze logging and reset recovery | added | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
+| `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset + `C:\qc` restore | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
+| `tools/deploy_vm/guest.py` | unify `SESSION_STUCK`, log `_unfreeze()`, surface `last_err`, 1x `controlvm reset` + `_copy_qc_files()` restore in `take_rights()` | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
 
 ## Facts found
 - Run 11 froze about 4 min after start, run 12 about 6 min; both before `00_ready.done`. Guest taskbar clock stops.
 - Run 12 `problem.png` showed an empty elevated PowerShell window (UAC accepted) with taskbar clock frozen at 8:17 PM while run stopped at 8:25 PM; `take_rights()` masked the real `00_ready.done` error by printing `ASK`'s `'asked'` and `_unfreeze()` logged nothing.
 - Quick probe `mice-deploy-1222-003922` (`--level quick --steps leftovers --keep`, `vboxsvga`, `166b60cc`) passed in 11 min with 0 freezes; `VBox.log` showed clean boot and UAC acceptance (`00_baseline.json`: `VIDEOIDLE 300`, `STANDBYIDLE 900`, `HIBERNATEIDLE 10800`); clone deleted.
-- Added `_unfreeze()` logging, `last_err` surfacing, and 1x `controlvm reset` + `wait_desktop()` recovery in `take_rights()` (matching `put()`) so an early NEM freeze that survives pause/resume recovers instead of aborting.
+- Unified `SESSION_STUCK` across `_control()`, `put()`, and `take_rights()`, added `_unfreeze()` logging, `last_err` surfacing, and 1x `controlvm reset` + `wait_desktop()` + `_copy_qc_files()` recovery in `take_rights()` so a hard pre-install reset also restores `C:\qc\{guest.ps1,settings.json}`.
+- Detached Run 13 driver (`PID 45752`, `mice-deploy-1222-012426`, `VBox.log` 0 freezes) completed Python env, 2.5 GB Ollama pull (`02:12:56`), and speech models (`02:16:43`), now installing `friend_apps`.
 
 ## Done
 - PR 590 merged; runs 11 and 12 recorded.
-- Quick probe passed and `VBox.log` inspected; `guest.py` + `check_deploy_qc.py` updated and verified (`37 passed, 0 failed`).
+- Quick probe passed and `VBox.log` inspected; `guest.py` + `check_deploy_qc.py` updated, verified (`37 passed, 0 failed`), proven with 3/3 `tools/sabotage.py` catches, and changelog built.
 
 ## Next
 1. Finish Run 13 (`python tools/deploy_qc.py run --level full --profile auto --ref main`) and confirm 8/8 PASS.
