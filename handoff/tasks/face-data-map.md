@@ -2,15 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
-Queue-reason: ai_watch gave up after 1 round(s), 3 without progress
-Queue:
+Priority: urgent
+Queue-reason: waiting for provider capacity
+Queue: auto
 Tier: normal
 Kind: project
 Conversation: send-202612220028
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 00:32 +0700
+Updated: 2026-12-22 00:46 +0700
 Branch: claude/face-data-map
 Last commit: -
 Plan: -
