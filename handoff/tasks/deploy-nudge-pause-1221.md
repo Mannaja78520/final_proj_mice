@@ -1,12 +1,15 @@
 # Deploy test: wake a frozen VM with pause/resume (run 11)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
+Tier: hard
+Queue-reason: same freeze in runs 11 and 12
+Queue: auto
 Conversation: deploy-run11
-Lease-until: 2026-12-21 20:45 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 20:00 +0700
+Updated: 2026-12-21 20:27 +0700
 Branch: claude/deploy-nudge-pause-1221
 Last commit: -
 Plan: -
