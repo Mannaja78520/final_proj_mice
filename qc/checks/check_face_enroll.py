@@ -1,10 +1,16 @@
 """QR face enrollment: PDPA consent, real-time alias check, standalone & Hub routes."""
 import base64
 import json
+import sys
 import threading
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+_ROOT = str(Path(__file__).resolve().parents[2])
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
 from apps.faces.enroll import EnrollConfig, FaceEnroller, SheetBackup
 
