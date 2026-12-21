@@ -1,16 +1,16 @@
 # Require persistent problem solving and evidence based model escalation
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
+Owner:
 Conversation: 01a294e6-02f9-7ad3-8df7-3711a679525d
-Lease-until: 2026-12-21 21:13 +0700
+Lease-until:
 Status: doing
 Kind: rules
 Waiting-for:
-Updated: 2026-12-21 19:24 +0700
+Updated: 2026-12-21 23:57 +0700
 Branch: codex/ai-persistence-escalation
 Last commit: 1d8e72f9
-Plan: -
+Plan: A0-36
 
 ## Goal
 Ensure AI workers do not abandon solvable tasks after the first failed approach. Audit all active persistence, planning, budget, advisor and tier rules, challenge tradeoffs, and make the approved policy consistent across providers.
@@ -42,6 +42,7 @@ Source: 2026-12-20/21 user chat (current Codex conversation; Thai). User approve
 - 2026-12-21 user: continue this rules overhaul from this chat, no extra repeated questions. Authorized project work must queue into managed AI Watch and transfer automatically on limits; rules work remains explicitly coordinated. Keep old idle and paused tasks asleep. Reduce unnecessary rereads/parallel conflicts.
 
 ## Doing now
+Final integrated tree passed changed QC 1632/0 in 91.2s; all six child PRs (#584–589) merged. Archive this task with final PR, verify GitHub quick/full and auto-merge.
 Core project lifecycle and approved rule changes verified locally; commit the green state, integrate latest main after child PRs, resolve generated files and final QC before PR.
 
 ## File status
@@ -112,6 +113,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - CAD incident: COM was available; the failure was an approach limitation, not a task blocker. Correct approach measured sketch geometry, reconstructed on target base, rebuilt and tested assembly.
 
 ## Done
+- Integrated all child work (main 2283f835); final changed QC 1632 passed / 0 failed; user-approved project queue and provider-limit regression verified, no real hardware or external project dispatched by test.
 - 2026-12-21: core shared policy, owned WIP, pause, assessed routing, managed project registration, provider-limit handoff and merge evidence implemented; changed QC 1514 passed / 0 failed in 80.3s on current worktree. Child #584/#585/#586/#587 merged; drive and telemetry pending.
 - Initial rules and actual configuration surveyed; one bounded independent routing implementation audit in progress.
 - 2026-12-21: consolidated decisions 1–100, six approved enforcement items and outstanding safety wording. Worktree QC 1075/2 in 57.2s: pre-existing uncommitted code lacks changelog and generated rules are stale. No push over red; worktree retained intact.
