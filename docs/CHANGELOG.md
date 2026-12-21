@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Check visible UI language parity and coupled app changes — `tools`
+  - *Problem:* Visible UI and multi-app changes could miss existing review requirements.
+  - *Method:* Check changed markup and UI actions for four locales, and require justified exceptions for cross-app pull requests.
+  - *By:* 2026-12-21 02:56 codex - Check visible UI language parity and coupled app changes
 - Allow authorized headless Gemini permission bypass — `ai`
   - *Problem:* Managed Gemini jobs could stall when agy denied headless tools.
   - *Method:* Added an explicit wrapper flag and enabled it for managed dispatch and watcher jobs; default direct calls remain guarded.
