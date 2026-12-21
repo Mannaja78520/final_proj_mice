@@ -118,16 +118,16 @@ def run(t):
         log = Path(w.jobs["demo"]["log"])
         t.ok("received" in log.read_text(), "the AI's own output is kept in its job log", log.read_text()[:100])
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
-        t.ok(got and got[0][0] == "failover" and got[0][2] != "claude" and "demo" in w.jobs,
-             "answered and exited without work: sent again to another AI", repr(got))
+        t.ok(got and got[0][0] == "escalate" and got[0][3] == "architect" and "demo" in w.jobs,
+             "answered and exited without work: escalated to architect", repr(got))
         for i in range(2, 6):
             w.wait()
             got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=i))
             if got and got[0][0] == "gave_up":
                 break
         body = w.task.read_text()
-        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "gave up" in body,
-             "three rounds with no work: it stops and says so in the task file", repr((got, body[:300])))
+        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "task is unfinished" in body,
+             "all evaluated methods exhausted: unfinished evidence retained", repr((got, body[:300])))
 
         import handoff_fields as HF
         t.ok(not HF.problems(body) if hasattr(HF, "problems") else True, "the stopped task file is still a valid one", body[:200])
@@ -176,10 +176,14 @@ def run(t):
         # 4. near the limit: stop, keep the work, hand to the next AI
         w = World(tmp, "limit")
         (w.repo / "kept.py").write_text("a = 1\n")
-        _git(w.repo, "add", "kept.py")
+        (w.repo / "unowned.py").write_text("original\n")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n| kept.py | owned edit | modified | not run | uncommitted |\n", encoding="utf-8")
+        _git(w.repo, "add", "kept.py", "unowned.py", "handoff/tasks/demo.md")
         _git(w.repo, "commit", "-qm", "kept")
         first = w.start("hang", agent="gemini")
         (w.repo / "kept.py").write_text("a = 2\n")
+        (w.repo / "unowned.py").write_text("someone else\n")
+        _git(w.repo, "add", "unowned.py")
         w.mode.write_text("hang")
         reset = NOW + dt.timedelta(hours=2)
         def reading(left, minute, until=reset):
@@ -194,6 +198,10 @@ def run(t):
              "30% a minute with 10% left: stopped before the limit, handed to another AI", repr((got, w.events[-4:])))
         t.ok("WIP: gemini" in subjects and _git(w.repo, "show", "HEAD~1:kept.py") == "a = 2\n",
              "its unfinished edit is committed before the hand-over", subjects)
+        t.eq(_git(w.repo, "show", "HEAD:unowned.py"), "original\n",
+             "WIP and claim commits preserve unrelated staged edits")
+        t.eq((w.repo / "unowned.py").read_text(), "someone else\n",
+             "unowned content remains on disk")
         w.stop_all()
 
         from limitwatch.burn import BurnRate
@@ -283,7 +291,7 @@ def run(t):
         import handoff_lease as L
         w = World(tmp, "held")
         held = L.claim(w.task.read_text(), "gemini:app", NOW, "app", 600)
-        w.task.write_text(held, newline="\n")
+        w.task.write_text(held + "\n## File status\n| File | Change | State | Verification | Commit |\n| kept.py | owned edit | modified | not run | uncommitted |\n", newline="\n")
         (w.repo / "kept.py").write_text("a = 1\n")
         _git(w.repo, "add", "-A")
         _git(w.repo, "commit", "-qm", "owner work")
@@ -418,6 +426,48 @@ def run(t):
         except ValueError:
             bad = True
         t.ok(bad, "a broken plan is refused, not queued", "")
+
+        # An explicit user pause is honored even when a tracked worker ends.
+        w = World(tmp, "paused")
+        w.start("ack")
+        w.wait()
+        w.task.write_text(w.task.read_text().replace("Queue: auto", "Queue: paused"), encoding="utf-8")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(got == [] and "demo" not in w.jobs and "Queue: paused" in w.task.read_text(),
+             "paused task never requeues after worker exit", repr(got))
+
+        # A pushed implementation remains pending while its PR is open.
+        w = World(tmp, "merge-pending")
+        w.start("ack")
+        w.wait()
+        w.d._cloud_delivery = True
+        w.d._open_prs = {"claude/demo": {"mergeable": "MERGEABLE"}}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
+             "open PR is tracked without redispatch or declaring done", repr(got))
+        w.d._merged_branches.add("claude/demo")
+        t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())),
+             "historical merge cannot complete a reopened branch")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+        t.ok(got == [] and "demo" in w.jobs, "reopened PR remains tracked", repr(got))
+        w.d._open_prs.clear()
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
+        t.ok(got == [] and "demo" not in w.jobs,
+             "merged proof completes the tracked PR", repr(got))
+
+
+        # A reported account limit transfers a managed project immediately;
+        # neither a new user instruction nor a provider quota estimate is needed.
+        w = World(tmp, "reported-limit")
+        first = w.start("hang", agent="gemini")
+        w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=2)).isoformat()}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(first.poll() is not None and got and got[0][0] == "handoff" and got[0][2] != "gemini",
+             "managed project transfers when its provider reports a limit", repr(got))
+        t.ok("Queue: auto" in w.task.read_text() and "Kind: project" in w.task.read_text(),
+             "managed project remains registered across provider handoff")
+        w.stop_all()
+
 
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     for name in ("gemini", "gemini_argon"):

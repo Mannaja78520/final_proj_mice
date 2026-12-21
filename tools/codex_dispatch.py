@@ -31,6 +31,13 @@ def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     if chosen_tier not in tiers:
         raise ValueError(f"Unknown codex tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
+    # An explicit configured model without a tier should retain that model's
+    # configured effort, not silently borrow the cheap default tier's effort.
+    if tier is None and model and not effort:
+        for candidate in tiers.values():
+            if candidate.get("model") == model:
+                spec = candidate
+                break
     return (model or spec["model"]), (effort or spec["effort"])
 
 
@@ -76,7 +83,7 @@ def flip(tid, rollout=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
-    ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
+    ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()

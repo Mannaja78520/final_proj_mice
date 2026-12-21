@@ -160,9 +160,9 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
     reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")      # the real policy
     t.eq(reg.prefer_order("normal")[0], "codex", "normal tier prefers codex first")
     t.eq(reg.prefer_order("hard"), ["codex", "gemini", "claude"], "hard work goes to the others first, Claude last")
-    t.ok(not reg.takes("claude", "") and not reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
+    t.ok(reg.takes("claude", "") and reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
          and reg.takes("codex", "") and reg.takes("gemini", "implementer"),
-         "Claude is kept for decision and review roles; others take any task")
+         "All capable providers can implement; explicit independent review is enforced")
     reg = AgentRegistry(json.loads(json.dumps(cfg)))
 
     with tempfile.TemporaryDirectory(prefix="qc_failover_") as d:
@@ -218,12 +218,12 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
                        status="doing", queue="", tier="normal", updated="2026-12-10 21:00 +0700"))
         t.eq(disp.running_jobs(entries + [("stale", stale, {})], now), {"gemini": 1}, "expired lease is not active")
         got = disp.auto_dispatch(now)
-        t.eq(got, [("auto_dispatch", "t-norm", "claude", "normal")],
+        t.eq(got, [("auto_dispatch", "t-norm", "gemini", "normal")],
              "auto_dispatch skips low-quota codex, picks next in normal prefer order, ignores unqueued")
 
-        tracked = L.Task("t-norm", BASE_TASK.format(owner="claude", lease="2026-12-11 00:00 +0700",
+        tracked = L.Task("t-norm", BASE_TASK.format(owner="gemini", lease="2026-12-11 00:00 +0700",
                          status="doing", queue="auto", tier="normal", updated="2026-12-10 22:00 +0700"))
-        t.eq(disp.running_jobs([("t-norm", tracked, {})], now), {"claude": 1},
+        t.eq(disp.running_jobs([("t-norm", tracked, {})], now), {"gemini": 1},
              "tracked job and its live lease count once")
 
         # Claude kept for decision / review work (user 2026-12-11): a plain task skips it, a review task may use it
@@ -233,10 +233,10 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         # A reviewer of another vendor than the author (review-routing-1213): Written-by: names who wrote the work.
         # None free -> no dispatch and a NO_INDEPENDENT_REVIEW event, never a pass.
         usual = {"codex": 2, "claude": 75, "gemini": 90}
-        for role, wrote, left, want in (("", "", usual, "gemini"), ("reviewer", "", usual, "claude"),
-                                        ("reviewer", "codex:ai-watch", usual, "claude"),
+        for role, wrote, left, want in (("", "", usual, "gemini"), ("reviewer", "", usual, "gemini"),
+                                        ("reviewer", "codex:ai-watch", usual, "gemini"),
                                         ("reviewer", "claude", usual, "gemini"),
-                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90}, "codex"),
+                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90}, "gemini"),
                                         ("reviewer", "claude", {"codex": 2, "claude": 75, "gemini": 2}, None)):
             extra = ("Role: %s\n" % role if role else "") + ("Written-by: %s\n" % wrote if wrote else "")
             (tasks / "t-norm.md").write_text(
@@ -269,7 +269,7 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         procs[-1][1]._alive = False
         procs[-1][1]._rc = 1
         got2 = disp.check_auto_jobs(now + dt.timedelta(minutes=1))
-        t.eq(got2, [("retry", "t-norm", "claude", "normal")], "transient error retries the same AI")
+        t.eq(got2, [("retry", "t-norm", "gemini", "normal")], "transient error retries the same AI")
 
         # Limit hit: moves immediately to next AI of the same tier (gemini; codex still low)
         log_path = Path(state["auto_jobs"]["t-norm"]["log"])
@@ -277,7 +277,7 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         procs[-1][1]._alive = False
         procs[-1][1]._rc = 1
         got3 = disp.check_auto_jobs(now + dt.timedelta(minutes=2), quotas=disp.quota_reader.read_all(now))
-        t.eq(got3, [("failover", "t-norm", "gemini", "normal")], "limit hit moves task to next AI of same tier")
+        t.eq(got3, [("failover", "t-norm", "claude", "normal")], "limit hit moves task to next AI of same tier")
 
         # N consecutive failures -> pause AI for cooldown
         fo2 = FailoverPolicy(reg, state)

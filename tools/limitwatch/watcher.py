@@ -125,6 +125,8 @@ class Watcher:
             return True              # a job stays ours until its task is done, even while every AI is limited
         if self.dispatcher:
             entries = self.dispatcher.discover_tasks(now)
+            if self.dispatcher._unsure_reason:
+                return True  # an unavailable board cannot prove no authorized work
         else:
             entries = self._discover_local_tasks(now)
         for _, task, copy in entries:
@@ -201,6 +203,13 @@ class Watcher:
         long = self.matcher.is_long(hit.provider, hit.text) or bool(reset and reset - hit.written_at > far)
         self.state["limited"][hit.provider] = _iso(reset or now + dt.timedelta(
             minutes=self.cfg["unknown_reset_retry_minutes"]))
+        if self.dispatcher:
+            agent = self.dispatcher.registry.resolve(hit.provider)
+            if agent:
+                self.state["limited"][agent] = self.state["limited"][hit.provider]
+                if any(job.get("agent") == agent for job in self.state.get("auto_jobs", {}).values()):
+                    self.event("LIMIT %s: managed tasks remain tracked; completion handles handoff" % agent)
+                    return
         goal = self._goal_of(hit)
         self.event("LIMIT %s %s reset=%s long=%s session=%s :: %s" % (
             hit.provider, "(handed-off work)" if goal else "", _iso(reset), long, hit.session,

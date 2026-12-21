@@ -1,6 +1,6 @@
 {
   "codex": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
         "model": "gpt-6-luna",
@@ -20,14 +20,14 @@
       },
       "architect": {
         "model": "gpt-6.2-sol",
-        "effort": "medium",
+        "effort": "high",
         "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard"
   },
   "gemini": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
         "model": "gemini-helium-low",

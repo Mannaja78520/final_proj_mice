@@ -1,7 +1,6 @@
 """Own a dispatched task until it is finished: progress, resend, hand-over, resume (user 2026-12-11).
 
-A job in state["auto_jobs"] stays there until its task file says done (or blocked), or the
-watcher gives up. A process ending is NOT done: a headless AI often answers once and exits.
+A job stays tracked until verified delivery, explicit pause, or a concrete blocker. A process ending is NOT done: a headless AI often answers once and exits.
 - running, but no commit / file / log / CPU change for stall_minutes -> stop it, start a fresh one
   (start_stall_minutes for a job that never moved at all since it was sent)
 - running and talking, but no commit or file change over 2 checkpoints, or over the token budget
@@ -10,7 +9,7 @@ watcher gives up. A process ending is NOT done: a headless AI often answers once
 - running, quota runs out before the WIP could be saved (left / speed, burn.py) -> stop it,
   keep its WIP, hand to the next AI
 - ended without done -> start again at once (a second empty round on the same AI waits, doubling);
-  after max_no_progress empty rounds, give up and say so
+  after exhausted approaches, record the obstacle and preserve the task for new evidence
 - no AI free -> the job waits (pid empty) and starts by itself after a limit reset
 Settings: config/ai_agents.json `completion`; `stall_minutes` per agent overrides.
 """
@@ -107,7 +106,8 @@ class Processes:
                                      and abs(self.born(job["pid"]) - job["born"]) <= 1)
         if not mine:
             return False
-        for p in self._tree(job.get("pid")):
+        tree = self._tree(job.get("pid"))
+        for p in tree:
             try:
                 p.kill()
             except Exception:                                # noqa: BLE001
@@ -118,7 +118,13 @@ class Processes:
                 popen.wait(timeout=10)
             except Exception:                                # noqa: BLE001
                 pass
-        return True
+        for p in tree:
+            try:
+                p.wait(timeout=3)
+            except Exception:
+                if p.is_running():
+                    return False
+        return not self.alive(job, popen)
 
 
 class CompletionTracker:
@@ -253,13 +259,37 @@ class CompletionTracker:
 
     # ---- WIP ----------------------------------------------------------------------
     def save_wip(self, job):
-        """Backup commit of tracked edits before another AI takes the folder. Untracked files stay on disk."""
+        """Checkpoint only owned task files; retain unrelated staged and local work."""
         cwd = job.get("cwd")
         if not (self.d.has_git and cwd) or is_protected_branch(job.get("branch", "")):
             return
-        self.d._default_git("add", "-u", "--", ".", ":(exclude)reports", cwd=cwd)
-        rc, _, _ = self.d._default_git("commit", "-m", "WIP: %s stopped early, saved by ai_watch (%s)"
-                                       % (job.get("agent"), job.get("task")), cwd=cwd)
+        relative_task = "handoff/tasks/%s.md" % job.get("task", "")
+        task_path = Path(cwd) / relative_task
+        if not task_path.is_file():
+            self.d.event("WIP_LOCAL %s: no task ownership table" % job.get("task"))
+            return
+        import handoff_fields as HF
+        body = task_path.read_text(encoding="utf-8")
+        table = body.split("## File status", 1)[1].split("\n## ", 1)[0] if "## File status" in body else ""
+        owned = {name for name, (change, _) in HF._written(table).items()
+                 if change.strip() and not any(word in change.casefold() for word in ("other-owned", "unowned", "unrelated"))}
+        owned.add(relative_task)
+        rc, tracked, _ = self.d._default_git("diff", "--name-only", "HEAD", cwd=cwd)
+        rc_new, untracked, _ = self.d._default_git("ls-files", "--others", "--exclude-standard", cwd=cwd)
+        if rc or rc_new:
+            self.d.event("WIP_LOCAL %s: cannot inspect Git changes" % job.get("task"))
+            return
+        changed = set(tracked.splitlines()) | set(untracked.splitlines())
+        paths = sorted(name for name in changed & owned if not name.startswith("reports/"))
+        if changed - set(paths):
+            self.d.event("WIP_LOCAL %s: unowned changes retained on disk" % job.get("task"))
+        if not paths:
+            return
+        if self.d._default_git("add", "--", *paths, cwd=cwd)[0] != 0:
+            self.d.event("WIP_LOCAL %s: staging failed; files retained" % job.get("task"))
+            return
+        rc, _, _ = self.d._default_git("commit", "--only", "-m", "WIP: %s stopped early, saved by ai_watch (%s)"
+                                       % (job.get("agent"), job.get("task")), "--", *paths, cwd=cwd)
         if rc == 0:
             pushed = self.d._default_git("push", "-u", "origin", "HEAD", cwd=cwd)[0] == 0
             self.d.event("WIP_SAVED %s (%s)" % (job.get("task"), "pushed" if pushed else "local only"))
@@ -335,6 +365,9 @@ class CompletionTracker:
             if job.get("after"):
                 actions += self._take_when_free(name, job, now, quotas)
                 continue
+            if job.get("awaiting_merge"):
+                actions += self._follow_merge(name, job, now, quotas)
+                continue
             if job.get("waiting"):
                 if job.get("not_before") and now < _t(job["not_before"]):
                     continue
@@ -348,9 +381,62 @@ class CompletionTracker:
                 actions += self._check_ended(name, job, rc, now, quotas)
         return actions
 
+    def _follow_merge(self, name, job, now, quotas):
+        d = self.d
+        branch = job.get("branch", "")
+        if branch in d._merged_branches and branch not in d._open_prs:
+            d.state["auto_jobs"].pop(name, None)
+            d.failover.record_success(job["agent"], name)
+            d.event("AUTO_DONE %s: merged delivery verified" % name)
+            return []
+        if d._unsure_reason:
+            return []
+        pr = d._open_prs.get(branch)
+        if pr:
+            labels = {node.get("name") for node in (pr.get("labels") or {}).get("nodes") or []}
+            if "auto-merge" in labels:
+                job["saw_auto_merge"] = True
+            elif job.get("saw_auto_merge"):
+                # An operator removed opt-in, so do not undo the explicit stop.
+                d.event("PR_PAUSED %s: auto-merge label removed" % name)
+                return []
+            if not d.pr_needs_repair(pr):
+                return []
+        # Recover the task file if the worker removed it before the PR merged.
+        cwd = Path(job.get("cwd") or d.repo_root)
+        relative = "handoff/tasks/%s.md" % name
+        path = cwd / relative
+        if not path.is_file():
+            rc, deletion, _ = d._default_git("log", "-1", "--diff-filter=D", "--format=%H", "--", relative, cwd=cwd)
+            rc_head, text, _ = d._default_git("show", "HEAD:" + relative, cwd=cwd)
+            if rc_head != 0 and rc == 0 and deletion.strip():
+                rc_head, text, _ = d._default_git("show", deletion.strip() + "^:" + relative, cwd=cwd)
+            if rc_head == 0:
+                path.write_bytes(text.encode("utf-8"))
+        if not path.is_file():
+            d.event("MISSING_TASK %s: no recoverable task or merged proof" % name)
+            return []
+        job.pop("awaiting_merge", None)
+        return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+
     def _check_running(self, name, job, popen, now, quotas):
         d, agent = self.d, job["agent"]
+        task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        if task_path.is_file():
+            task = L.Task(name, task_path.read_text(encoding="utf-8"))
+            if task.f.get("Queue") == "paused":
+                if not self.procs.stop(job, popen):
+                    return []
+                if d.registry.resolve(task.owner) == agent:
+                    task_path.write_bytes(L.release(task.text, now).encode("utf-8"))
+                self.save_wip(job)
+                d.state["auto_jobs"].pop(name, None)
+                d.event("PAUSED %s: managed worker stopped; work retained" % name)
+                return []
         reset = self.near_limit(agent, quotas, now)
+        reported_limit = _t(d.state.get("limited", {}).get(agent))
+        if reported_limit and reported_limit > now:
+            reset = reported_limit
         if reset:
             if not self.procs.stop(job, popen):
                 return []
@@ -366,8 +452,7 @@ class CompletionTracker:
         if why:
             d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
             self.save_wip(job)
-            job["tier"] = "hard"
-            return self._again(name, job, now, quotas, False)
+            return self._again(name, job, now, quotas, False, force_hard=True)
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
 
@@ -384,21 +469,39 @@ class CompletionTracker:
         self._record_round_usage(job, rc, now)
         jobs = d.state["auto_jobs"]
         path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
-        if not path.is_file():                              # removed = finished (handoff.py done)
-            jobs.pop(name, None)
-            d.event("AUTO_DONE %s (%s): task file is gone" % (name, agent))
-            return []
+        branch = job.get("branch", "")
+        if d._cloud_delivery and branch in d._open_prs:
+            if path.is_file() and L.Task(name, path.read_text(encoding="utf-8")).f.get("Queue") == "paused":
+                jobs.pop(name, None)
+                return []
+            job.update(awaiting_merge=True, pid=None)
+            return self._follow_merge(name, job, now, quotas)
+        if not path.is_file():
+            branch = job.get("branch", "")
+            import handoff_live as HL
+            if branch in d._merged_branches or (d.has_git and HL.branch_merged_in_git(d.repo_root, branch)):
+                jobs.pop(name, None)
+                d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
+                return []
+            d.event("MISSING_TASK %s: task removed without merged proof; attempting recovery" % name)
+            job.update(awaiting_merge=True, pid=None)
+            return self._follow_merge(name, job, now, quotas)
         task = L.Task(name, path.read_text(encoding="utf-8"))
-        if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or self.pushed_done(task, job):
+        if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job)):
             jobs.pop(name, None)
             d.failover.record_success(agent, name)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
+            return []
+        if task.f.get("Queue") == "paused":
+            jobs.pop(name, None)
+            d.event("PAUSED %s: explicit user pause" % name)
             return []
         if task.status == "blocked":
             jobs.pop(name, None)
             d.event("BLOCKED %s: needs a person (see its ## Blocked)" % name)
             return [("blocked", name, agent, job.get("tier"))]
-        worked = self.code_signature(job) != job.get("start_code") if "start_code" in job else (self.work_signature(job) != job.get("start_work"))
+        # New documented findings and acceptance evidence count, not only code.
+        worked = self.work_signature(job) != job.get("start_work")
         log, err = _tail(job.get("log")), _tail("%s.err" % job.get("log"))
         output = err
         if rc not in (0, None):
@@ -416,28 +519,62 @@ class CompletionTracker:
         error = lines[-1][-300:] if (rc not in (0, None) or (rc is None and not worked)) and lines else ""
         job["same_error"] = int(job.get("same_error") or 0) + 1 if error and error == job.get("error") else 1
         job["error"] = error
-        if error and job["same_error"] >= self.max_same_error:
+        repeated = bool(error and job["same_error"] >= self.max_same_error and kind != "transient")
+        if repeated:
             d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
-            job["tier"], res, worked = "hard", None, False
-        return self._again(name, job, now, quotas, worked, res)
+            res, worked = None, False
+        return self._again(name, job, now, quotas, worked, res, force_hard=repeated)
 
-    def _again(self, name, job, now, quotas, worked, res=None):
-        """Not finished: same AI after real progress, another AI after an empty round."""
+    def _again(self, name, job, now, quotas, worked, res=None, force_hard=False):
+        """Continue work; distinguish a weak approach/tier from provider outage."""
         job["rounds"] = int(job.get("rounds") or 0) + 1
         job["strikes"] = 0 if worked else int(job.get("strikes") or 0) + 1
-        if job["strikes"] >= self.max_no_progress or job["rounds"] > self.max_rounds:
-            return self._give_up(name, job, now)
         agent = job["agent"]
-        if job["strikes"] and job["strikes"] >= self.max_no_progress - 1:
-            job["tier"] = "hard"         # last try before giving up: the strongest model of the next AI
         retry = bool(res and res.get("action") == "retry")
+        transient = bool(res and res.get("kind") == "transient")
+        old_tier = job.get("tier") or self.d.registry.default_tier
+        if transient:
+            # Network/server failures do not consume the reasoning recovery budget.
+            job["strikes"] = 0
+            if retry:
+                return self._start_next(name, job, agent, now, quotas, "RETRY")
+            return self._start_next(name, job, res.get("next_agent") or agent, now, quotas, "FAILOVER")
+        upgraded = False
+        if not worked and not transient:
+            next_tier = ({"simple": "hard", "normal": "hard", "hard": "architect"}.get(old_tier, old_tier) if force_hard else {"simple": "normal", "normal": "hard", "hard": "architect"}.get(old_tier, old_tier))
+            if next_tier in self.d.registry.tiers and next_tier != old_tier:
+                job["tier"] = next_tier
+                job.pop("hard_failed", None)
+                upgraded = True
+                self.d.event("ESCALATE %s: %s %s -> %s; change approach" % (name, agent, old_tier, next_tier))
+        if worked:
+            job.pop("hard_failed", None)
+        elif old_tier in ("hard", "architect") and not upgraded:
+            hard_failed = job.setdefault("hard_failed", [])
+            if agent not in hard_failed:
+                hard_failed.append(agent)
+        # A round budget is a diagnostic checkpoint; progress may continue.
+        if self.max_rounds and job["rounds"] > self.max_rounds and not worked:
+            self.d.event("REPLAN %s: diagnostic round checkpoint; assess remaining methods" % name)
+        if job["strikes"] >= self.max_no_progress and not upgraded:
+            # Remaining eligible architect workers get a materially different attempt.
+            # Exhausted reasoning attempts and temporarily unavailable capacity differ.
+            hard_failed = set(job.get("hard_failed") or [])
+            target = self._other(job, now, quotas, exclude=hard_failed)
+            if job.get("tier") in ("hard", "architect") and target != agent:
+                job["hard_rescue_used"] = True
+                return self._start_next(name, job, target, now, quotas, "RESCUE")
+            return self._give_up(name, job, now)
         if worked and not retry and not (res and res.get("paused")):
             return self._start_next(name, job, agent, now, quotas, "RESEND")
+        if upgraded:
+            target = self._other(job, now, quotas) if force_hard else agent
+            return self._start_next(name, job, target, now, quotas, "ESCALATE")
         target = agent if retry else self._other(job, now, quotas)
         if target == agent and job["strikes"] > 1:   # the first retry is at once; do not spin after that
             wait = self.backoff_seconds * 2 ** (job["strikes"] - 2)
             path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
-            self.d._requeue_task(path, agent, "backoff", now)
+            self.d._requeue_task(path, agent, "backoff", now, tier=job.get("tier"))
             job.update(waiting=True, pid=None, next=agent, not_before=_iso(now + dt.timedelta(seconds=wait)))
             self.d.event("BACKOFF %s: %s again in %ds" % (name, agent, wait))
             return []
@@ -445,14 +582,18 @@ class CompletionTracker:
 
     def _give_up(self, name, job, now):
         self.d.state["auto_jobs"].pop(name, None)
-        why = "ai_watch gave up after %d round(s), %d without progress" % (job["rounds"], job["strikes"])
+        why = "ai_watch retry budget exhausted after %d round(s), %d without progress; task is unfinished, review evidence and change approach before restarting" % (job["rounds"], job["strikes"])
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if path.is_file():
             text = path.read_text(encoding="utf-8")
             task = L.Task(name, text)
+            if task.f.get("Queue") == "paused" or (task.owner and self.d.registry.resolve(task.owner) != job["agent"]):
+                return [("paused", name, job["agent"], job.get("tier"))]
             if self.d.registry.resolve(task.owner) == job["agent"]:
                 text = L.release(text, now, done=False)
             text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", why)
+            if job.get("tier") in self.d.registry.tiers:
+                text = L.set_field(text, "Tier", job["tier"])
             path.write_bytes(text.encode("utf-8"))
         self.d.event("GIVE_UP %s: %s" % (name, why))
         return [("gave_up", name, job["agent"], job.get("tier"))]
@@ -461,8 +602,8 @@ class CompletionTracker:
         return (self.d._is_ready(agent, now, quotas)
                 and self.d.has_capacity(agent, now, quotas, job.get("task"), job.get("tier")))
 
-    def _other(self, job, now, quotas, role="", wrote=""):
-        for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"]]):
+    def _other(self, job, now, quotas, role="", wrote="", exclude=()):
+        for a in self.d.registry.prefer_order(job.get("tier"), exclude=[job["agent"], *exclude]):
             if self.d.registry.takes(a, role, wrote) and self._free(a, job, now, quotas):
                 return a
         return job["agent"]
@@ -473,6 +614,10 @@ class CompletionTracker:
         wt = Path(job.get("cwd") or d.repo_root)
         path = wt / "handoff" / "tasks" / (name + ".md")
         fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+        if fields.get("Queue") == "paused":
+            jobs.pop(name, None)
+            d.event("PAUSED %s: explicit user pause" % name)
+            return []
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
         # the agent already on the job may go on; a different one must be allowed the task's role
         if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
@@ -482,18 +627,21 @@ class CompletionTracker:
             return []
         if not self._free(agent, job, now, quotas):
             if not job.get("waiting"):
-                d._requeue_task(path, job["agent"], "wait", now)
+                d._requeue_task(path, job["agent"], "wait", now, tier=job.get("tier"))
                 d.event("WAIT %s: no AI is free; it starts by itself after a reset" % name)
             job.update(waiting=True, pid=None, next=agent)
             return []
         job.pop("not_before", None)
-        d._requeue_task(path, job["agent"], tag.lower(), now)
+        if not d._requeue_task(path, job["agent"], tag.lower(), now, tier=job.get("tier")):
+            jobs.pop(name, None)
+            d.event("HANDS_OFF %s: requeue refused" % name)
+            return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
         if d.is_done(task):
             jobs.pop(name, None)
             return []
         old = job["agent"]
-        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error") if k in job}
+        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used") if k in job}
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch)
         if not proc:

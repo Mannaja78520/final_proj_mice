@@ -1,6 +1,6 @@
 {
  "_why": "AI agent registry for lease-aware dispatch and cheap periodic pings (user 2026-12-02). Add a new AI = add one entry under agents and list its id in fallback_order; no code edit.",
- "_order_why": "User 2026-12-11: save Claude quota. Others take the work, even if it has to wait for their reset; Claude is last and only takes tasks with a Role: in its auto_roles (decide, final review). Remove auto_roles to give Claude all work again.",
+ "_order_why": "Choose eligible providers by task capability, current capacity and measured cost; no reserved provider roles.",
  "fallback_order": [
   "codex",
   "gemini",
@@ -21,6 +21,11 @@
    "claude"
   ],
   "hard": [
+   "codex",
+   "gemini",
+   "claude"
+  ],
+  "architect": [
    "codex",
    "gemini",
    "claude"
@@ -56,34 +61,42 @@
  "quota_parallel": {
   "unknown": 1,
   "max_age_minutes": 30,
-  "tier_weights": {"simple": 1, "normal": 2, "hard": 3},
+  "tier_weights": {
+   "simple": 1,
+   "normal": 2,
+   "hard": 3,
+   "architect": 3
+  },
   "bands": [
-   {"below_percent": 25, "max_parallel": 1},
-   {"below_percent": 50, "max_parallel": 2}
+   {
+    "below_percent": 25,
+    "max_parallel": 1
+   },
+   {
+    "below_percent": 50,
+    "max_parallel": 2
+   }
   ]
  },
- "default_tier": "simple",
+ "default_tier": "normal",
  "tiers": [
   "simple",
   "normal",
-  "hard"
+  "hard",
+  "architect"
  ],
  "prompts": {
   "ping": "ok",
-  "reassign": "Read CLAUDE.md, HANDOFF.md (board only), then {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}, continue from Doing now / Next, and push WIP commits.",
-  "return": "You are back. Read {task_file} (head {head}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}, then continue from Next and push WIP commits.",
+  "reassign": "Read tools/ai_brief.txt, live board and {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}; resume assessed work from evidence.",
+  "return": "Read tools/ai_brief.txt, live board and {task_file}. Run python tools/handoff.py check {task} --agent {agent} --seen {head}; resume assessed work from evidence.",
   "status_check": "Status check on {task}: what step are you on, any blocker, and is your last commit pushed? Reply in 2 short lines.",
-  "fresh_resume": "Challenge unclear or risky asks first. Continue, never restart: read git log and the board first. Read tools/ai_brief.txt and {task_file} (board: {board_line}). First run python tools/handoff.py check {task} --agent {agent} --seen {head}; on STOP or HANDS_OFF exit at once. Otherwise claim/continue from Next and push WIP commits. If stuck, ask once: python tools/ai_advisor.py --provider codex|gemini --ask '<question>'.",
-  "unattended": "Unattended: do the work now, commit and push each step, end with Status: done (or blocked).",
-  "split": "Read {task_file} and the code it names. Do not edit anything. Split the work into 1 to {max_parts} small parts, each finishable in one short session, parts that touch different files where possible. Each part becomes its own pull request, so it carries its own test, change-log entry and help text; never a part that is only tests, docs or change log. Answer with only a JSON list, one object per line, keys: slug (short-lowercase), goal, files (list), done (how to check), tier (simple, normal or hard), after (slugs of earlier parts it needs, usually empty)."
+  "fresh_resume": "Read tools/ai_brief.txt and current AI rules, live board, git, and {task_file} (board: {board_line}). Run python tools/handoff.py check {task} --agent {agent} --seen {head}; STOP/HANDS_OFF ends this claim. Assess difficulty and acceptance; challenge normal work and plan/grill hard or architectural work. Use an advisor before guessing when uncertain. Preserve prior evidence, change failed approaches, verify output and follow PR through merge. Checkpoint meaningful stages. Honor explicit pauses and authorized scope.",
+  "unattended": "Continue authorized work to evidenced delivery; respect pauses and concrete blockers.",
+  "split": "Read {task_file} and named code. Assess whether splitting is beneficial; keep coupled files together and independent parts separate. Include actual acceptance checks and assessed tier. Respect dependency ordering and parent integration. Return JSON list objects: slug, goal, files, done, tier, after. Do not edit files."
  },
  "agents": {
   "claude": {
    "id": "claude",
-   "auto_roles": [
-    "planner",
-    "reviewer"
-   ],
    "vendor": "claude",
    "cli": "claude",
    "models": {
@@ -143,12 +156,14 @@
    "tier_models": {
     "simple": "haiku",
     "normal": "sonnet",
-    "hard": "opus"
+    "hard": "opus",
+    "architect": "opus"
    },
    "tier_efforts": {
     "simple": "low",
     "normal": "medium",
-    "hard": "medium"
+    "hard": "medium",
+    "architect": "high"
    },
    "usage": {
     "kind": "claude_usage",
@@ -375,7 +390,7 @@
   "handoff_floor_percent": 1,
   "burn_window_minutes": 20,
   "start_stall_minutes": 8,
-    "backoff_seconds": 15,
+  "backoff_seconds": 15,
   "checkpoint_minutes": 20,
   "max_flat_checkpoints": 2,
   "max_same_error": 2,
@@ -383,7 +398,6 @@
  },
  "split": {
   "_why": "User 2026-12-11: long work is planned once by the strongest AI, then each part runs in a short session of its own.",
-  "max_parts": 8,
   "timeout_seconds": 600
  }
 }

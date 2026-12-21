@@ -95,6 +95,8 @@ class Task:
         """(code, why): STOP | HANDS_OFF | NEWER_HEAD | CONTINUE | CLAIM. `head` = branch head now, `seen` = what the caller remembers."""
         if self.status == "done" and done_on_origin is not False:
             return "STOP", "Status done" + (" and its last commit is on origin" if done_on_origin else "")
+        if self.f.get("Queue") == "paused":
+            return "BLOCKED", "explicit user pause"
         if self.status == "blocked" or self.f.get("Waiting-for", "").strip():
             return "BLOCKED", "task is waiting: %s" % (self.f.get("Waiting-for", "").strip() or "Status blocked")
         if self.owner and self.owner != agent and self.live(now):
