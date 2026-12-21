@@ -364,6 +364,16 @@ class OptionalPackages(Step):
                 with self.ctx.manifest.programs(w.get("name") or re.escape(w["id"].split(".")[-1])):
                     ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
                                   "--accept-source-agreements"], timeout=900).ok and ok
+        if g.get("driver") == "virtual_cam" and self.ctx.is_windows:
+            from . import virtual_cam_driver
+            drv_ok, _msg = virtual_cam_driver.install(
+                self.ctx.ours,
+                manifest=self.ctx.manifest,
+                ask_consent=not bool(self.ctx.opt.optional),
+                lang=self.ctx.say.lang,
+                runner=lambda cmd: self.sh(cmd, timeout=180).ok,
+            )
+            ok = drv_ok and ok
         return ok
 
     def imports_ok(self, g):

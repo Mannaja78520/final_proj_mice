@@ -23,13 +23,21 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import urllib.parse
 from pathlib import Path
 
-import cam_relay
-import peers
+_HERE = Path(__file__).resolve().parent
+_MAIN_PYTHON = _HERE.parent.parent / "main_python"
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
+    sys.path.insert(0, str(_MAIN_PYTHON))
+
+import cam_relay                                           # noqa: E402
+import peers                                               # noqa: E402
 
 _hub = None
 _lock = threading.Lock()

@@ -7,13 +7,36 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Add QR face enrollment page with PDPA consent, alias check, and Sheet backup — `faces`
+  - *Problem:* Guests at events needed a no-Google-login way to self-enroll their face with PDPA consent and real-time alias duplicate check before using Photobooth or games.
+  - *Method:* Added `apps/faces/enroll.py` (`EnrollConfig`, `SheetBackup`, `FaceEnroller`), mobile-first 4-language `apps/faces/enroll.html`, Apps Script backup template `apps/faces/enroll_backup_script.gs`, and dual-mode endpoints on both `:8769` (`/enroll`, `/enroll/check`) and MICE Hub (`/api/faces/present`, `/api/faces/enroll`, `/api/faces/enroll/check`), plus 4-language Help and `qc/checks/check_face_enroll.py`. Web skills: webapp-design
+  - *By:* 2026-12-22 02:18 gemini - Add QR face enrollment page with PDPA consent, alias check, and Sheet backup
 - Document how apps get face-recognition data — `docs`
   - *Problem:* Needed a clear map of whether each app reads face-recognition data through MICE Hub or directly from Face_Regonize / apps/faces.
   - *Method:* Read-only code trace documented in docs/face_data_flow.md (Thai) with Mermaid diagram, file:line table, and mock face_now() check for the gacha who/name mismatch.
   - *By:* 2026-12-22 06:21 gemini - Document how apps get face-recognition data
+- Add virtual camera device output to apps/camera with optional installer add-on — `camera`
+  - *Problem:* MICE shared cameras could only be viewed via HTTP MJPEG links and could not be selected directly as a camera device in Discord, Zoom, Teams, or OBS without running OBS.
+  - *Method:* Added apps/camera/virtual_cam.py (pyvirtualcam reading from the shared cam_relay, default OFF, UnityCapture/OBS on Windows and v4l2loopback on Linux), GET/POST /api/cameras/virtual, toggle + missing-driver notice in apps/camera UI with 4-language Help/i18n, and optional installer add-on with clean uninstall in uninstall.ps1. Web skills: webapp-design, agent-browser
+  - *By:* 2026-12-22 05:43 gemini - Add virtual camera device output to apps/camera with optional installer add-on
+
+**Improved**
+
+- Move camera capture, relay, and stream handler into apps/camera — `camera`
+  - *Problem:* Camera capture (cam_sources.py), shared relay (cam_relay.py), and MJPEG/JPEG streaming lived inside main_python/ instead of apps/camera/.
+  - *Method:* Moved cam_sources.py and cam_relay.py into apps/camera/, extracted CameraStreamService into apps/camera/cam_stream.py, and kept /api/dev/cam.stream, /api/dev/cam.jpg, --alone camera, and MiceHub.exe working via thin hub delegation.
+  - *By:* 2026-12-22 05:20 gemini - Move camera capture, relay, and stream handler into apps/camera
+- Add integration READMEs for all 12 MICE apps and ecosystem map — `docs`
+  - *Problem:* None of the 12 folders under `apps/` had a `README.md` explaining standalone vs Hub endpoints or which apps connect to each other.
+  - *Method:* Added `apps/README.md` with a Mermaid ecosystem integration map and per-app `README.md` files for all 12 apps under `apps/`, registered in `docs/systems.json`.
+  - *By:* 2026-12-22 02:23 gemini - Add integration READMEs for all 12 MICE apps and ecosystem map
 
 **Fixed**
 
+- Fix gacha @face lookup reading 'who' from faces /present — `gacha`
+  - *Problem:* `main_python/hub_api_gacha.py:face_now()` read `"name"` from `apps/faces` `/present`, which returns `"who"`, causing `@face` game/gacha lookups to return empty.
+  - *Method:* Read `"who"` first with fallback to `"name"` in `face_now()` and added regression assertions in `qc/checks/check_gacha_routes.py`.
+  - *By:* 2026-12-22 02:12 gemini - Fix gacha @face lookup reading 'who' from faces /present
 - Resume newly queued work after historical branch merges — `ai`
   - *Problem:* A branch name merged earlier made a newly queued project look delivered, so AI Watch incorrectly stopped.
   - *Method:* Compare task and managed-run timestamps with actual historical merge evidence, as the live board does, and claim a newer explicitly released queue copy only when the target file is clean.

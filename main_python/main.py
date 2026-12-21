@@ -108,6 +108,7 @@ def asset(*parts):
 # Registries: data files that describe things, so adding a web app / servo /
 # command is one edit in one place. See code/tools/registry.py.
 sys.path.insert(0, str(asset("tools")))
+sys.path.insert(0, str(asset("apps", "camera")))
 try:
     import registry
 except Exception as _e:            # a broken registry must not stop the hub
@@ -118,6 +119,7 @@ import app_window                                          # noqa: E402
 import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+import cam_stream                                          # noqa: E402
 import lang_packs                                         # noqa: E402
 import lang_settings                                      # noqa: E402
 import children                                            # noqa: E402
@@ -1708,6 +1710,7 @@ import hub_api_tables  # noqa: E402
 hub_api_tables.bind(sys.modules[__name__])
 import hub_api_cameras  # noqa: E402
 hub_api_cameras.bind(sys.modules[__name__])
+cam_stream.bind(sys.modules[__name__])
 import hub_api_peers  # noqa: E402
 import alone  # noqa: E402
 import peers  # noqa: E402
@@ -2097,102 +2100,14 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 except Exception:
                     return self.send_json([])
             if what == "cam.stream":
-                # The live view, piped straight through. An <img> cannot go
-                # through the fetch shim, so the page addresses this URL
-                # itself; the hub copies the module's multipart body to the
-                # browser until one of them goes away.
-                if cam_sources.is_hub_read(dev):
-                    # This PC's own webcam, or a camera someone added by its link
-                    # (cam_sources): opened once here and shared, so Voice, the
-                    # face app and a watch window are not fighting over it.
-                    stream = (q.get("stream") or [""])[0]
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
-                    if relay is None:
-                        return self.send_err(why, 503)
-                    # Busy a moment ago: say so, start nothing. A clear 503
-                    # rather than an empty 200, which the page could not read.
-                    left = relay.cooling()
-                    if left > 0:
-                        return self.send_bytes(
-                            json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                            code=503, headers=[("Retry-After", str(int(left) + 1))])
-                else:
-                    kind, addr, bus, peer = parse_dev(dev)
-                    if kind != "wifi" or peer:
-                        return self.send_err(
-                            "a live view cannot come down the USB/RS485 cable — "
-                            "open this module over WiFi", 501)
-                    # THROUGH THE RELAY, so the board is watched once however
-                    # many people are looking. Piping each browser straight to
-                    # the board meant the second viewer opened a second stream
-                    # and was refused - correctly: the board has one frame
-                    # buffer and take() reclaims the frame already on loan.
-                    relay = cam_relay.CamRelay.get(addr)
-                relay.join()
-                seen, jpeg = 0, b""
-                if cam_sources.is_hub_read(dev):
-                    # The first picture before the 200: a webcam that gives
-                    # none answers 503 with the reason, not an empty stream.
-                    seen, jpeg = relay.next_frame(0)
-                    if jpeg is None:
-                        relay.leave()
-                        return self.send_bytes(
-                            json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                            code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
-                self.send_response(200)
-                self.send_header("Content-Type",
-                                 "multipart/x-mixed-replace; boundary=MICE")
-                self.send_header("Cache-Control", "no-store")
-                # No length is possible: it ends when the viewer leaves. So
-                # this one response opts out of keep-alive explicitly,
-                # rather than leaving the browser waiting for a length.
-                self.send_header("Connection", "close")
+                # Thin hub delegation: apps/camera/cam_stream.py owns capture,
+                # relay, and MJPEG delivery. Endless streams opt out of HTTP/1.1
+                # keep-alive (`close_connection = True`).
                 self.close_connection = True
-                self.end_headers()
-                try:
-                    while True:
-                        if not jpeg:
-                            seen, jpeg = relay.next_frame(seen)
-                        if jpeg is None:
-                            break        # the camera went quiet; end honestly
-                        self.wfile.write(
-                            b"\r\n--mice\r\nContent-Type: image/jpeg\r\n"
-                            b"Content-Length: " + str(len(jpeg)).encode() +
-                            b"\r\n\r\n" + jpeg)
-                        jpeg = b""
-                except Exception:            # noqa: BLE001 - the browser
-                    pass                      # closed the tab; that is normal
-                finally:
-                    relay.leave()
-                return
+                return cam_stream.serve_stream(self, dev, q)
             if what == "cam.jpg":
-                # A camera frame, for the module site served BY the hub.
-                # The page asks for /api/cam.jpg; the shim rewrites it to
-                # here, and this fetches it from the board.
-                if cam_sources.is_hub_read(dev):
-                    # One picture from a camera the hub reads itself: the next
-                    # frame of its shared relay, never a second open of it.
-                    stream = (q.get("stream") or [""])[0]
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
-                    if relay is None:
-                        return self.send_err(why, 503)
-                    relay.join()
-                    try:
-                        _seen, jpeg = relay.next_frame(0)
-                    finally:
-                        relay.leave()
-                    if jpeg is None:
-                        return self.send_err(relay.why(), 503)
-                    return self.send_bytes(jpeg, "image/jpeg")
-                kind, addr, bus, peer = parse_dev(dev)
-                if kind != "wifi" or peer:
-                    # Not a limitation worth hiding: a JPEG cannot travel on
-                    # a one-line command channel, which is all a cable is.
-                    return self.send_err(
-                        "a picture cannot come down the USB/RS485 cable — "
-                        "open this module over WiFi to see the camera", 501)
-                return self.send_bytes(
-                    wifi_get(addr, "/api/cam.jpg"), "image/jpeg")
+                # Thin hub delegation to apps/camera/cam_stream.py.
+                return cam_stream.serve_jpg(self, dev, q)
             if what == "download":
                 return self.send_bytes(dev_download(dev, (q.get("path") or [""])[0]),
                                        "application/octet-stream")

@@ -1,0 +1,31 @@
+{
+  // Virtual camera device output for apps/camera/virtual_cam.py.
+  // Exposes any shared MICE camera relay (USB, ESP32-CAM, network link, demo)
+  // as a real system virtual camera for Discord, Zoom, Teams, OBS, and browsers
+  // without requiring OBS to be running.
+  "defaultEnabled": false,
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "backends": {
+    "windows": ["unitycapture", "obs"],
+    "linux": ["v4l2loopback"]
+  },
+  "windowsDrivers": {
+    "unitycapture": {
+      "label": "Unity Video Capture",
+      "clsid": "{5C2CD55C-92AD-4999-8666-912BD3E70010}",
+      "dllName": "UnityCaptureFilter64.dll",
+      "url": "https://raw.githubusercontent.com/schellingb/UnityCapture/master/Install/UnityCaptureFilter64.dll",
+      "installSubdir": ".local/virtual_camera",
+      "consent": {
+        "en": "Install UnityCapture virtual camera driver (downloads UnityCaptureFilter64.dll from GitHub and registers it with Windows administrator permission).",
+        "th": "ติดตั้งไดรเวอร์กล้องเสมือน UnityCapture (ดาวน์โหลด UnityCaptureFilter64.dll จาก GitHub และลงทะเบียนด้วยสิทธิ์ผู้ดูแลระบบ Windows)"
+      }
+    },
+    "obs": {
+      "label": "OBS Virtual Camera",
+      "clsid": "{A3FCE0F5-3493-419F-958A-ABA1250EC20B}"
+    }
+  }
+}
