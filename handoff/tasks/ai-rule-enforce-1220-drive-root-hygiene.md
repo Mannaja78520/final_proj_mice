@@ -53,10 +53,15 @@ Baseline: 088ef566
 | `tools/pc_assistant_ensure.py` | - | modified | not run | uncommitted |
 
 ## Next
-1. Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
+1. Reconcile latest main after #584, verify changed QC, push and open auto-merge PR.
 
 ## Requirements and decisions
 2026-12-21 user approved task-start detection and safe scratch routing. Never delete or modify existing drive-root entries, never claim every new entry was created by AI, preserve baseline per worktree. Parent owns LeaseDispatcher; integrate through shared helper after PR availability.
 
 ## Doing now
-Build read-only immediate-entry inventory and compare it with immutable worktree baseline; route managed temporary paths under .local; fixture test absent drives and unrelated entries.
+Wait for #584 to land, then reconcile latest main; run final changed QC and publish this narrow PR.
+
+## Done
+- Captured immutable immediate-entry baseline per worktree, Windows drives only; fixture 11 passed, 0 failed.
+- Scoped QC 2026-12-21 after main d59c108b: 1081 passed, 0 failed in 62.7s. Earlier broad selection was corrected by naming the exact implementation path in its check; unrelated unbuilt firmware was excluded by normal scope resolution, no checks weakened. Previous watcher duplicate failure did not repeat under normal QC mutex.
+- No actual drive-root files modified or deleted.
