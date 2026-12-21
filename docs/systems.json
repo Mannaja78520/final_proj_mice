@@ -494,16 +494,14 @@
     },
     {
       "id": "hub-media",
-      "summary": "Camera relay, camera board pinouts, and audio streaming to boards.",
+      "summary": "Camera board pinouts, UVC/capability probes, and audio streaming to boards.",
       "files": [
-        "main_python/cam_relay.py",
         "main_python/cam_caps.py",
         "main_python/cam_uvc.py",
         "main_python/cam_xu.py",
         "config/camera_profiles.json",
         "main_python/stream_audio.py",
         "main_python/hub_cam.py",
-        "main_python/cam_sources.py",
         "main_python/hub_api_cameras.py",
         "config/cameras.json",
         "main_python/cam_ir.py",
@@ -811,7 +809,7 @@
     },
     {
       "id": "app-camera",
-      "summary": "Camera viewer app.",
+      "summary": "Camera app: capture, shared relay, MJPEG/JPEG stream, and viewer.",
       "files": [
         "tools/cam_day.py",
         "apps/camera/",
@@ -819,10 +817,13 @@
       ],
       "checks": [
         "check_camera_hub",
+        "check_cam*",
+        "check_pc_camera",
         "check_friend_camera_turn"
       ],
       "depends": [
-        "shared-web"
+        "shared-web",
+        "hub-media"
       ]
     },
     {

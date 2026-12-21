@@ -36,8 +36,14 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
+
+_MAIN_PYTHON = Path(__file__).resolve().parent.parent.parent / "main_python"
+if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
+    sys.path.insert(0, str(_MAIN_PYTHON))
 
 try:
     from . import cam_caps, cam_uvc
@@ -315,7 +321,12 @@ def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
     faceStream.profileJob (realtime_face) and emits a single-ffmpeg two-output
     command (preview on stdout + full-res or ROI-tiled face stream on face_sink).
     """
-    dev = device if isinstance(device, cam_caps.CameraDevice) else cam_caps.CameraDevice(name=str(device or ""))
+    if isinstance(device, cam_caps.CameraDevice):
+        dev = device
+    elif hasattr(device, "name") and hasattr(device, "usb_id") and hasattr(device, "alt_name"):
+        dev = cam_caps.CameraDevice(name=device.name, alt_name=device.alt_name, usb_id=device.usb_id)
+    else:
+        dev = cam_caps.CameraDevice(name=str(device or ""))
     run_template = cfg.get("run") or []
     probe_cmd = cfg.get("probe")
     dual_on = cam_caps.DualOutputBuilder.is_enabled(cfg)

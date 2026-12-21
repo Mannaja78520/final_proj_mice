@@ -239,6 +239,21 @@ def run(t):
              "a removed camera leaves the list")
         code, _ = F.get(base + "/api/dev/cam.stream?dev=" + demo["dev"])
         t.ok(code == 503, "and cannot be watched any more", code)
+
+        # ---- camera app owns capture, relay and stream (no hub duplicates) --
+        cam_app_dir = (F.CODE / "apps" / "camera").resolve()
+        for mod_name in ("cam_sources", "cam_relay", "cam_stream"):
+            mod = sys.modules.get(mod_name)
+            mod_path = Path(mod.__file__).resolve() if mod and getattr(mod, "__file__", None) else None
+            t.ok(mod_path is not None and mod_path.parent == cam_app_dir,
+                 f"{mod_name} lives in apps/camera/ (single camera owner)",
+                 str(mod_path))
+        t.ok(not (F.CODE / "main_python" / "cam_sources.py").exists()
+             and not (F.CODE / "main_python" / "cam_relay.py").exists(),
+             "no duplicate cam_sources.py or cam_relay.py remains in main_python/")
+        t.ok(Path(L.cam_relay.__file__).resolve().parent == cam_app_dir,
+             "apps/faces/look.py imports cam_relay from apps/camera/",
+             str(L.cam_relay.__file__))
     finally:
         for k in ("MICE_FACES_CONFIG", "MICE_CAMERAS_CONFIG", "MICE_CAMERAS_DATA"):
             os.environ.pop(k, None)

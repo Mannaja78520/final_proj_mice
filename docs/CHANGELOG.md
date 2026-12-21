@@ -14,6 +14,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Move camera capture, relay, and stream handler into apps/camera — `camera`
+  - *Problem:* Camera capture (cam_sources.py), shared relay (cam_relay.py), and MJPEG/JPEG streaming lived inside main_python/ instead of apps/camera/.
+  - *Method:* Moved cam_sources.py and cam_relay.py into apps/camera/, extracted CameraStreamService into apps/camera/cam_stream.py, and kept /api/dev/cam.stream, /api/dev/cam.jpg, --alone camera, and MiceHub.exe working via thin hub delegation.
+  - *By:* 2026-12-22 05:20 gemini - Move camera capture, relay, and stream handler into apps/camera
 - Add integration READMEs for all 12 MICE apps and ecosystem map — `docs`
   - *Problem:* None of the 12 folders under `apps/` had a `README.md` explaining standalone vs Hub endpoints or which apps connect to each other.
   - *Method:* Added `apps/README.md` with a Mermaid ecosystem integration map and per-app `README.md` files for all 12 apps under `apps/`, registered in `docs/systems.json`.

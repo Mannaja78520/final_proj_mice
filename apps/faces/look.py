@@ -29,6 +29,7 @@ from urllib.parse import quote, urlparse
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "camera"))
 sys.path.insert(0, str(HERE.parent.parent / "main_python"))
 import friend_api                                        # noqa: E402
 import cam_relay                                         # noqa: E402
