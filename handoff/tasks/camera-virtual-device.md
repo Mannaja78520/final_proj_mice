@@ -1,0 +1,54 @@
+# Camera app: real virtual camera device for Discord/Zoom/Teams/OBS
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner:
+Kind: project
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-22 00:46 +0700
+Branch: gemini/camera-virtual-device
+Last commit: -
+Plan: -
+
+## Goal
+Expose the shared camera as a real virtual camera device, so Discord / Zoom / Teams / OBS can pick it by name without OBS running.
+
+## Requirements and decisions
+- 2026-12-22 user (project thread): make the virtual camera; installing a driver is accepted; it must not be OBS-only.
+- 2026-12-22 coordinator: the virtual camera belongs to the camera app (apps/camera), not the hub. The hub only links/starts it and shows its toggle if needed. Current stream code (main_python/cam_sources.py, main.py /api/dev/cam.stream) stays; the virtual output reads from that same single camera owner (cam_relay). No duplicate functions.
+- Output e.g. pyvirtualcam with a Windows virtual-camera driver backend; v4l2loopback on Linux.
+- Toggle in the camera app, default OFF; status and a clear message if the driver is missing.
+- Installer offers the driver as an optional add-on in the add-ons picker: normal admin prompt, clear consent, downloaded at install time (no third-party driver in the public repo); uninstall removes what we added.
+- Must work with the Windows 11 multiple-apps camera setting.
+- Help text + lang th/en/zh/ja for every user-visible change; brand MICE uppercase; one PR per app; changelog entry; full QC once; label auto-merge after QC green.
+- Test on the laptop, NUC untouched, scratch only under E:\final_proj\MICE\.scratch\<name>.
+- Verify that another app (browser getUserMedia page or OBS) lists and receives the virtual camera; report verified or not.
+- PR description: mention the known risk that the camera stream URL is served without login on the LAN. Do not change auth.
+- PR 593 (handoff tooling) merged 2026-12-21T17:33Z, so no wait is left.
+
+## Doing now
+Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+
+No code edits yet.
+
+## Facts found
+- main_python/cam_sources.py lists cameras and gives the shared relay (relay_for); cam_relay.py holds one connection per camera.
+- apps/camera/ is the camera web app (app.json, alonePort 8653); it has no Python process of its own today.
+
+## Done
+- Task created.
+
+## Next
+1. Choose the driver backend (check licence and install method on the web), then design inside the camera app.
+
+## Blocked
+- nothing
