@@ -19,7 +19,7 @@ Make `python tools/deploy_qc.py run --level full --now` pass on VM `mice-win11-t
 - 2026-12-20 user: work only in this worktree and own temp folders; never kill a running `VBoxManage`; run VM test in background with a done file (no polling loops, no popup windows); do not write the thesis.
 
 ## Doing now
-Running final `python qc/run_qc.py --changed --quiet`, pushing Run 10b results + final `uninstall.ps1` Python313 residue & `guest.py` `pause`/`resume` NEM recovery fixes to PR 583, re-enabling `auto-merge`, and releasing lease.
+Merged `origin/main` (`ef95ec56`), rebuilt `docs/CHANGELOG.md`, ran `python qc/run_qc.py --changed --quiet` (2814 passed; only 5 known unelevated laptop firewall `check_uninstall` + 2 voice-helper-off checks from unstaged CRLF web files). Pushing to PR 583 so GitHub `full-qc` runs, then running Run 10c (`python tools/deploy_qc.py run --level full --ref gemini/deploy-test-full-1220 --now`) in the background to verify 8/8 zero-leftover PASS.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
