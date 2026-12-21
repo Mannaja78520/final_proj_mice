@@ -43,6 +43,12 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
   3. A versioned status/health endpoint per app; no circular calls (voice -> faces -> voice).
   4. Tests per app: with/without hub, with/without camera app.
 - 2026-12-22 user (project thread) "move": after the camera move PR merges, move the gacha webhook/game code (main_python/gacha.py, related hub_api_gacha.py parts) from the hub into apps/gacha, same method as the camera move: one app per PR, existing URLs keep working through a hub link, no duplicate functions, tests, 4-language Help if user-visible, changelog.
+- 2026-12-22 user (project thread) yes: the online APOE page (Kittifirst/APOE, https://kittifirst.github.io/APOE/, not Photobooth-APOE) may read who is in front of the camera from the faces service. After PR 1 (camera move) merges, its own PR (faces app):
+  - apps/faces/service.py /present: Access-Control-Allow-Origin only for origins listed in config (default the kittifirst.github.io origin), never '*' (PR 134 removed it). Cross-origin answer carries names/ids only, no photos, no box. Other paths stay closed. Keep the loopback-only bind.
+  - Read-only check 2026-12-22: APOE deploys by .github/workflows/pages.yml; service.py _json sends no CORS header today (~line 941); Chrome 142+ asks the user for local network access for public page -> loopback and exempts it from mixed content (developer.chrome.com/blog/local-network-access). Not tested in a real browser yet.
+  - Works only when the browser runs on the same PC as the faces service.
+  - APOE side (friend repo, documented request only, no push): fetch http://127.0.0.1:8769/present after a user click, handle refusal/offline silently.
+- Later, not approved to build yet: photo in the response (needs consent, PDPA); LAN trusted by private-range check of the socket peer address with camera image/settings still login-only; shared admin password login first, per-machine key later.
 
 ## Doing now
 Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
@@ -68,6 +74,7 @@ No code edits yet.
 2. PR 2: choose the driver backend and add the virtual output.
 3. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR), after PR 1 merges.
 4. PR: move gacha webhook/game code into apps/gacha, after PR 1 merges.
+5. PR: faces /present CORS allowlist for APOE, after PR 1 merges.
 
 ## Blocked
 - nothing
