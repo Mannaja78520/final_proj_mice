@@ -2,8 +2,8 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
-Queue-reason: explicit user pause
-Queue: paused
+Queue-reason: ai_watch gave up after 1 round(s), 3 without progress
+Queue:
 Tier: normal
 Kind: project
 Conversation: send-202612220028
@@ -21,6 +21,7 @@ Map how every app (voice, tv, camera, gacha, game, faces, Photobooth) gets face-
 (cam_relay, proxy, /api/look, config/partners.json) or directly from apps/faces (port 8769) / Face_Regonize.
 
 ## Requirements and decisions
+- 2026-12-22, project chat, supersedes the wait: PR 593 is on main, so continue to the end. Check the gacha name/who finding; do not fix it in this task.
 - 2026-12-22, project chat: Gemini does this work because Claude quota is nearly used up.
 - No code edits. No push to friend repos. Do not start, stop or change running apps.
 - Deliverable: a Thai report in docs/ (file name face_data_flow.md) with a Mermaid or text who-talks-to-whom diagram,
@@ -28,7 +29,7 @@ Map how every app (voice, tv, camera, gacha, game, faces, Photobooth) gets face-
   Normal PR from this branch.
 
 ## Doing now
-Paused. Report draft is written; no PR opened.
+Resumed: finish the report, QC, PR.
 
 ## File status
 Baseline: origin/main
@@ -48,7 +49,8 @@ Baseline: origin/main
 - Created `docs/face_data_flow.md` in Thai with Mermaid diagram and summary tables.
 
 ## Next
-1. After GPT's rules/tooling work is done (check the board; PR 593 touches tools/handoff*.py): run `python qc/run_qc.py --changed --quiet`, then open the PR.
+1. Check the gacha finding with a small run (hub_api_gacha.face_now with a fake /present answer holding `who`), no real robot, no running app touched, no code edit. Put command and result in the report.
+2. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR, label `auto-merge`, follow to merge.
 
 ## Blocked
-User, 2026-12-22 project chat: wait until GPT has checked and fixed the core AI rules.
+nothing
