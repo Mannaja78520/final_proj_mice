@@ -43,7 +43,7 @@
     "^service (edgeupdate.*|Microsoft.*|MDCoreSvc|Wd.*|WinDefend|Sense|WMPNetworkSvc|GameInput.*)$",
     "^firewall C:\\\\Program Files( \\(x86\\))?\\\\Microsoft\\\\(Edge|EdgeWebView|Copilot)\\\\",
     "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed|PlatformExperiencesHelper_|SoftLanding(Deferral|Trigger)Task-)",
-    "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
+    "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365|Windows Application Compatibility Fix Database).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
     "^shortcut .*\\\\(Microsoft Edge|OneDrive|.*Copilot.*|Microsoft Store|Outlook.*|LinkedIn)\\.lnk$"
   ]
 }

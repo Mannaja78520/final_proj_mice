@@ -3953,3 +3953,17 @@ Setup: task worktree `claude/ai-rule-enforce-1220-gemini-permissions`, isolated 
 Changed QC at 326e08df, `python qc/run_qc.py --changed --quiet`: 739 passed / 1 failed in 92.2s. Sole failure: stale `docs/systems/hub-web.md` and `docs/systems/ai-watch.md`. Regenerated both with `python tools/systems.py build`. Verdict: source assertions passed; generated system map failed before regeneration.
 
 Final changed QC at a8e1f2c2: 740 passed / 0 failed in 104.5s, local raw `qc/last_run.log`. Clean PyInstaller 6.21.0 build (`python -m PyInstaller --clean --noconfirm --distpath .local/gemini-permissions-build/dist --workpath .local/gemini-permissions-build/work MiceHub.spec`) exit 0, 67.666s PyInstaller log, 38,657,927 bytes, SHA256 `8ba6c8d62396ae89d230243671141b11d5bb28b7b3661ea2b103266faedf2e57`. Local log `.local/gemini-permissions-build/build.log`. Verdict: scoped QC and packaging pass; no live provider invocation.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10c, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.0, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220` (`76001aff`), `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-134619_full_auto/result.json` and `_out/deploy_qc/run10c.done.json` (`code=1`).
+- Run 10c (`mice-deploy-1221-134619`, 252.1 min total, **100% hands-free**, **7/8 steps PASS**, **0 MICE leftovers**):
+  - `1/8 install`: **ok** (207.8 min, 12356s; `preflight 3s`, `hardware 38s`, `node 28s`, `ffmpeg 6s`, `python_env 980s`, `optional_packages 42s`, `ollama 1927s`, `models 2874s`, `speech_model 231s`, `friend_apps 4982s`, `launchers 16s`, `keep_awake 3s`, `firewall 91s`, `autostart 13s`, `first_start 21s`; 12.4 GB used). Non-fatal friend/optional warnings: `ffmpeg` not on PATH/WinGet, `Photobooth` (`Refusing to run: expected <project>\Sandbox\app layout`), `All-Jao Games` clone error, `Reconize` not running on port 8000 during probe.
+  - `2/8 check`: **ok** (3.8 min; hub `/api/version` ok, `MICE Hub` task ok, all 3 shortcuts ok including `Fix MICE network.lnk`).
+  - `3/8 reboot`: **ok** (10.4 min; hands-free).
+  - `4/8 check`: **ok** (3.8 min).
+  - `5/8 repeat`: **ok** (2.3 min; zero NEM spinlock stalls).
+  - `6/8 check`: **ok** (1.4 min).
+  - `7/8 uninstall`: **ok** (11.2 min, 649s script time, `result='clean'`, `left=[]`; removed 23 items including `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.8 min; **0 MICE leftovers** — `AppData\Local\Programs\Python` residue from Run 10b is **verified fixed** on the VM. Sole item was background Windows Update OS noise: `program Microsoft Windows Application Compatibility Fix Database`, added to `config/deploy_qc.json` `windowsNoise`).
+- Verdict: Full VM deploy test ran 100% hands-free with 0 freezes and 0 MICE leftovers (verified `uninstall.ps1` `AppData\Local\Programs\Python` cleanup fix on real Win11 VM); sole `leftovers` hit was Windows 11 OS background noise (`Microsoft Windows Application Compatibility Fix Database`), now filtered in `config/deploy_qc.json`. Paper comparison: not applicable.
