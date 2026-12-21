@@ -1,11 +1,11 @@
 # Use current task evidence when a project branch was merged before
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: codex
 Tier: normal
 Kind: rules
-Conversation:
-Lease-until:
+Conversation: final-watch-reopened-1222
+Lease-until: 2026-12-22 01:04 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-22 00:19 +0700
