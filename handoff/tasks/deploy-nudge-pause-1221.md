@@ -4,15 +4,15 @@
 Owner: gemini
 Kind: project
 Tier: hard
-Queue-reason: authorized queued continuation after merged PR #590; fresh worktree
+Queue-reason: resend
 Queue: auto
-Conversation: auto-202612211735
-Lease-until: 2026-12-22 01:20 +0700
+Conversation: auto-202612211820
+Lease-until: 2026-12-22 02:05 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 00:35 +0700
+Updated: 2026-12-22 01:20 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: -
+Last commit: 458de327
 Plan: -
 
 ## Goal
@@ -25,12 +25,13 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 Running full 8/8 VM deploy test (`Run 13`, `--level full --profile auto --ref main`) after quick probe passed (11 min, 0 freezes) and `tools/deploy_vm/guest.py` pre-install reset + unfreeze logging fix passed `check_deploy_qc` (37/37).
 
 ## File status
-Baseline: origin/main (`166b60cc`)
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 166b60cc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `tools/deploy_vm/guest.py` | log `_unfreeze()`, surface `last_err` in `take_rights()`, 1x `controlvm reset` fallback before install if freeze survives pause/resume | modified | `check_deploy_qc` 37/37 pass | this checkpoint |
-| `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset recovery | modified | `check_deploy_qc` 37/37 pass | this checkpoint |
+| `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset recovery | modified | `check_deploy_qc` 37/37 pass | 458de327 |
+| `tools/deploy_vm/guest.py` | log `_unfreeze()`, surface `last_err` in `take_rights()`, 1x `controlvm reset` fallback before install if freeze survives pause/resume | modified | `check_deploy_qc` 37/37 pass | 458de327 |
 
 ## Facts found
 - Run 11 froze about 4 min after start, run 12 about 6 min; both before `00_ready.done`. Guest taskbar clock stops.
