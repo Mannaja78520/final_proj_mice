@@ -484,9 +484,15 @@ def truth(root, name, agent, now):
     latest, unsure = resolve_copy(name, copies)
     if unsure:
         raise RuntimeError("live task state ambiguous: %s" % unsure)
-    task_branch = L.Task(name, latest["text"]).branch
+    task = L.Task(name, latest["text"])
+    task_branch = task.branch
     if task_branch and task_branch not in ("main", "master") and task_branch in merged_branches:
-        raise RuntimeError("task branch already merged: %s" % task_branch)
+        repo = origin_slug(root)
+        data, error = github(root, [repo]) if repo else ({}, "merge timestamp unavailable")
+        if error or not data.get(repo):
+            raise RuntimeError("live merge evidence unavailable: %s" % (error or "repo not read"))
+        if merged_task(task, latest, _merged_at(data[repo])):
+            raise RuntimeError("task branch already merged: %s" % task_branch)
     live = live_copies(name, copies, now)
     if len(live) > 1:
         raise RuntimeError("live task state ambiguous: multiple live leases")
@@ -680,7 +686,7 @@ def _merged_at(info):
 
 
 def merged_task(task, copy, merged):
-    """Branch of a task whose PR already merged, else "". Display only: a merged task is not WORKING, running or STALE
+    """Branch of a task whose PR already merged, else "". A merged task is not WORKING, running or STALE
     (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
     for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
         if not branch or branch in ("main", "master") or branch not in merged:
