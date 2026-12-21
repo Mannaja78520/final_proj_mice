@@ -24,7 +24,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-21 20:27 claude - Record the second failed VM install test run of the evening
 - Assess AI tasks, preserve progress and verify delivery — `ai`
   - *Problem:* AI tasks could be assigned without assessment, use outdated provider roles, and stop before verified delivery.
-  - *Method:* Align shared rules, tier policy, task queue and completion evidence; preserve work on escalation.
+  - *Method:* Align shared rules, tier policy, task queue and completion evidence; preserve work on escalation and wait for untried providers across quota resets. The diagnostic token budget only stops a flat attempt.
   - *By:* 2026-12-21 02:56 codex - Assess AI tasks, preserve progress and verify delivery
 - Record requested AI model and effort, add Claude advisor — `tools`
   - *Problem:* Per-round token records lacked the model request, effort and elapsed time; Claude could not be selected as advisor.

@@ -380,7 +380,14 @@ def run(t):
         job["check_at"], job["flat"] = NOW.isoformat(), 1
         t.ok(not c.looping(job, NOW + dt.timedelta(minutes=21)), "quiet (waiting on a long test) is not a loop", "")
         Path(job["log"]).write_text(json.dumps({"message": {"id": "m1", "usage": {"output_tokens": 999999}}}) + "\n")
-        t.ok("budget" in (c.looping(job, NOW) or ""), "over the token budget: stopped", "")
+        job.update(check_at=NOW.isoformat(), check_size=0, check_work=c.work_signature(job), flat=0)
+        t.ok("budget" in (c.looping(job, NOW + dt.timedelta(minutes=21)) or ""),
+             "over diagnostic token budget with no evidence: change approach")
+        w.task.write_text(w.task.read_text() + "\n## Facts found\nNew verified progress.\n", encoding="utf-8")
+        with Path(job["log"]).open("a", encoding="utf-8") as f:
+            f.write("another result\n")
+        t.ok(not c.looping(job, NOW + dt.timedelta(minutes=42)),
+             "meaningful evidence progress prevents token-budget termination")
         w.stop_all()
 
         w = World(tmp, "sameerr")
@@ -455,6 +462,27 @@ def run(t):
         t.ok(got == [] and "demo" not in w.jobs,
              "merged proof completes the tracked PR", repr(got))
 
+
+        # A model that has never attempted the strongest tier may be quota-limited.
+        # Wait and resume it automatically; never declare the task exhausted.
+        w = World(tmp, "untried-limit")
+        w.start("ack", agent="claude")
+        w.wait()
+        job = w.jobs["demo"]
+        job.update(tier="architect", strikes=w.d.completion.max_no_progress - 1,
+                   hard_failed=["codex"])
+        w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=1)).isoformat()}
+        got = w.d.completion._again("demo", job, NOW + dt.timedelta(minutes=1), None, False)
+        t.ok(got == [] and w.jobs["demo"].get("waiting") and "Queue: auto" in w.task.read_text(),
+             "untried strongest provider's quota limit preserves the queue", repr(got))
+        w.state["limited"].clear()
+        w.mode.write_text("work")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(hours=2))
+        t.ok(got and got[0][2] == "gemini", "untried provider takes over when its quota returns", repr(got))
+        w.wait()
+        w.d.check_auto_jobs(NOW + dt.timedelta(hours=2, minutes=1))
+        t.ok("demo" not in w.jobs, "recovered provider completes the tracked task")
+        w.stop_all()
 
         # A reported account limit transfers a managed project immediately;
         # neither a new user instruction nor a provider quota estimate is needed.

@@ -221,8 +221,6 @@ class CompletionTracker:
     def looping(self, job, now):
         """Why a busy-looking job is going nowhere, else None. Only output counts here, not CPU: a job
         waiting on a long test or training run writes little and is left alone."""
-        if self.token_budget and _tokens(job.get("log")) > self.token_budget:
-            return "over the budget of %d output tokens" % self.token_budget
         since = _t(job.get("check_at"))
         if not since or now - since < dt.timedelta(minutes=self.checkpoint_minutes):
             return None
@@ -230,6 +228,8 @@ class CompletionTracker:
         flat = work == job.get("check_work") and size > int(job.get("check_size") or 0)
         job.update(flat=int(job.get("flat") or 0) + 1 if flat else 0,
                    check_at=_iso(now), check_work=work, check_size=size)
+        if flat and self.token_budget and _tokens(job.get("log")) > self.token_budget:
+            return "over the diagnostic token budget with no new evidence"
         if job["flat"] >= self.max_flat:
             return "%d checkpoints of talk with no commit or file change" % job["flat"]
         return None
@@ -560,11 +560,12 @@ class CompletionTracker:
         if job["strikes"] >= self.max_no_progress and not upgraded:
             # Remaining eligible architect workers get a materially different attempt.
             # Exhausted reasoning attempts and temporarily unavailable capacity differ.
-            hard_failed = set(job.get("hard_failed") or [])
-            target = self._other(job, now, quotas, exclude=hard_failed)
-            if job.get("tier") in ("hard", "architect") and target != agent:
-                job["hard_rescue_used"] = True
-                return self._start_next(name, job, target, now, quotas, "RESCUE")
+            path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+            fields = L.Task(name, path.read_text(encoding="utf-8")).f if path.is_file() else {}
+            remaining = self.untried_providers(job, fields)
+            if job.get("tier") in ("hard", "architect") and remaining:
+                job["untried_only"] = True
+                return self._start_next(name, job, remaining[0], now, quotas, "RESCUE")
             return self._give_up(name, job, now)
         if worked and not retry and not (res and res.get("paused")):
             return self._start_next(name, job, agent, now, quotas, "RESEND")
@@ -583,7 +584,10 @@ class CompletionTracker:
 
     def _give_up(self, name, job, now):
         self.d.state["auto_jobs"].pop(name, None)
-        why = "ai_watch retry budget exhausted after %d round(s), %d without progress; task is unfinished, review evidence and change approach before restarting" % (job["rounds"], job["strikes"])
+        attempted = ", ".join(job.get("hard_failed") or ()) or "recorded attempts"
+        why = ("ai_watch exhausted evaluated approaches after %d round(s), %d without progress; "
+               "task is unfinished; attempted %s; last error: %s; review evidence and change approach before restarting"
+               % (job["rounds"], job["strikes"], attempted, job.get("error") or "no new progress"))
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if path.is_file():
             text = path.read_text(encoding="utf-8")
@@ -609,6 +613,10 @@ class CompletionTracker:
                 return a
         return job["agent"]
 
+    def untried_providers(self, job, fields):
+        return [agent for agent in self.d.registry.prefer_order(job.get("tier"), exclude=job.get("hard_failed") or ())
+                if self.d.registry.takes(agent, fields.get("Role"), fields.get("Written-by"))]
+
     def _start_next(self, name, job, agent, now, quotas, tag):
         d = self.d
         jobs = d.state["auto_jobs"]
@@ -620,8 +628,12 @@ class CompletionTracker:
             d.event("PAUSED %s: explicit user pause" % name)
             return []
         role, wrote = fields.get("Role", ""), fields.get("Written-by", "")
-        # the agent already on the job may go on; a different one must be allowed the task's role
-        if not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
+        if job.get("untried_only"):
+            remaining = self.untried_providers(job, fields)
+            if not remaining:
+                return self._give_up(name, job, now)
+            agent = next((candidate for candidate in remaining if self._free(candidate, job, now, quotas)), remaining[0])
+        elif not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
             agent = self._other(job, now, quotas, role, wrote)
         if not path.is_file():
             jobs.pop(name, None)
@@ -646,11 +658,9 @@ class CompletionTracker:
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
                                 cwd=wt, branch=job.get("branch") or task.branch)
         if not proc:
-            job.update(waiting=True, pid=None, next=self._other(job, now, quotas))
-            job["strikes"] = int(job.get("strikes") or 0) + 1
-            if job["strikes"] >= self.max_no_progress:
-                job.setdefault("rounds", 0)
-                return self._give_up(name, job, now)
+            # A failed launch did not attempt the work; keep the task queued.
+            job.update(waiting=True, pid=None, next=agent,
+                       not_before=_iso(now + dt.timedelta(seconds=max(15, self.backoff_seconds))))
             jobs[name] = job
             return []
         jobs[name].update(keep)
