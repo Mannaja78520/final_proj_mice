@@ -1,13 +1,13 @@
 # Deploy test: wake a frozen VM with pause/resume (run 11)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Kind: project
 Tier: hard
 Queue-reason: authorized queued continuation after merged PR #590; fresh worktree
 Queue: auto
-Conversation: deploy-run11
-Lease-until:
+Conversation: auto-202612211735
+Lease-until: 2026-12-22 01:20 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-22 00:35 +0700
