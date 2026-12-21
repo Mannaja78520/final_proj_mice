@@ -1,13 +1,13 @@
 # ai-rule-enforce-1220-merge-conflict-timeout
 
-Owner:
+Owner: codex
 Conversation: merge-conflict-timeout-1221
-Lease-until:
+Lease-until: 2026-12-21 14:21 +0700
 Status: doing
 Waiting-for:
 Queue:
 Tier: normal
-Updated: 2026-12-21 03:07 +0700
+Updated: 2026-12-21 13:36 +0700
 Branch: claude/ai-rule-enforce-1220-merge-conflict-timeout
 Last commit: 9185b076
 Plan: -
