@@ -106,7 +106,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True)
     ap.add_argument("--log", default="")
-    ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
+    ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
     ap.add_argument("--model", default=None)
     ap.add_argument("--effort", default=None)
     ap.add_argument("--project", default="mice")

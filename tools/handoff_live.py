@@ -291,6 +291,8 @@ def merged_prs(root):
     if err or not data.get(repo):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
+    open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
+    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -412,7 +414,7 @@ def task_copies(root, now, branches):
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
             task = L.Task(f.stem, text)
-            queued = task.f.get("Queue", "").strip().lower() == "auto"
+            queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
             if mine or task.live(now) or queued or recent_lease:
@@ -442,7 +444,7 @@ def resolve_copy(name, copies):
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])
-        sigs.add((t.owner, t.status, t.f.get("Lease-until", "")))
+        sigs.add((t.owner, t.status, t.f.get("Lease-until", ""), t.f.get("Queue", "")))
     if len(sigs) > 1:
         return best, "conflicting copies share the newest Updated timestamp"
     # Prefer a copy with a non-main branch or worktree path when content is identical; keep on_main flag if present.

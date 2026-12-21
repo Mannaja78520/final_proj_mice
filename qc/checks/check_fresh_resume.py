@@ -90,13 +90,13 @@ def run(t):
             _task_text(owner="codex:2", lease="2026-12-02 12:30 +0700", last_commit="bbbb2222").replace("Status:", "Tier: simple\nStatus:"), encoding="utf-8"
         )
         (tasks_dir / "t-claude.md").write_text(
-            _task_text(owner="claude:3", lease="2026-12-02 11:00 +0700", last_commit="cccc3333"), encoding="utf-8"
+            _task_text(owner="claude:3", lease="2026-12-02 11:00 +0700", last_commit="cccc3333").replace("Status:", "Tier: hard\nStatus:"), encoding="utf-8"
         )
         (tasks_dir / "t-codex.md").write_text(
-            _task_text(owner="codex:4", lease="", last_commit="eeee4444"), encoding="utf-8"
+            _task_text(owner="codex:4", lease="", last_commit="eeee4444").replace("Status:", "Queue: auto\nTier: normal\nStatus:"), encoding="utf-8"
         )
         (tasks_dir / "t-gemini.md").write_text(
-            _task_text(owner="gemini:5", lease="2026-12-02 10:00 +0700", last_commit="ffff5555"), encoding="utf-8"
+            _task_text(owner="gemini:5", lease="2026-12-02 10:00 +0700", last_commit="ffff5555").replace("Status:", "Tier: normal\nStatus:"), encoding="utf-8"
         )
 
         launched = []
@@ -118,13 +118,15 @@ def run(t):
             reg, pinger, root, state, now=clock, quota_reader=FullQuota(),
             popen_fn=fake_popen, git_fn=_make_git({"dddd1111"}),
         )
+        t.eq(disp.fresh_resume_board(now), [], "never resume an expired owner without termination evidence")
+        disp.owner_stopped = lambda *args: True
         actions = disp.fresh_resume_board(now)
         names = [a[1] for a in actions]
         t.ok("t-done" not in names, f"DONE task must be skipped, got {names}")
         t.ok("t-live" not in names, f"live-lease task must be skipped, got {names}")
         t.ok(set(names) == {"t-claude", "t-codex", "t-gemini"}, f"expected 3 unfinished tasks, got {names}")
         t.ok(("fresh_resume", "t-codex", "codex") in actions,
-             f"task without Tier uses the default tier for admission, got {actions}")
+             f"assessed normal task resumes at matching admission tier, got {actions}")
         t.ok(len(launched) == 3, f"expected 3 Popen launches, got {len(launched)}")
 
         for argv in launched:
@@ -140,7 +142,7 @@ def run(t):
 
         # Verify Claude uses cheap model, Codex uses codex_dispatch.py, Gemini uses gemini_dispatch.py
         claude_argv = [a for a in launched if a[0] == "claude"][0]
-        t.ok("haiku" in claude_argv, f"claude fresh_resume must use cheap model, got {claude_argv}")
+        t.ok("opus" in claude_argv, f"hard Claude fresh_resume retains assessed model, got {claude_argv}")
         t.ok(any("codex_dispatch.py" in " ".join(a) for a in launched), "codex must use codex_dispatch.py")
         t.ok(any("gemini_dispatch.py" in " ".join(a) for a in launched), "gemini must use gemini_dispatch.py")
 

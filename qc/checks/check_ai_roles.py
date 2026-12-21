@@ -32,7 +32,7 @@ def run(t):
     plain = L.Task("a", "# a\n\nOwner: x\n")
     review = L.Task("b", "# b\n\nRole: reviewer\n")
     forced = L.Task("c", "# c\n\nTier: hard\nRole: explorer\n")
-    t.eq(d.task_tier(plain), registry.default_tier, "no Role: tier unchanged")
+    t.eq(d.task_tier(plain), None, "no valid Role or Tier requires assessment")
     t.eq(d.task_tier(review), "normal", "the role gives the tier")
     t.eq(d.task_tier(forced), "hard", "a Tier line wins over the role")
     base = registry.prompt("status_check", task="b")

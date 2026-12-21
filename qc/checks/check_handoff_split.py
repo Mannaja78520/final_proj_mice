@@ -138,13 +138,13 @@ def run(t):
             name = f"{parent}-{slug}"
             remote_branch = f"origin/claude/{name}"
             mb = _git(repo, "merge-base", "origin/" + parent_branch, remote_branch)
-            t.eq(mb, parent_sha, f"{name} branches from the parent task branch, not stale origin/main")
+            t.eq(mb, _git(repo, "rev-parse", "origin/main"), f"{name} branches from fetched origin/main without parent changes")
 
             has_parent = subprocess.run(
                 ["git", "cat-file", "-e", f"{remote_branch}:handoff/tasks/{parent}.md"],
                 cwd=str(repo), capture_output=True, creationflags=NO_WIN,
             ).returncode == 0
-            t.ok(has_parent, f"{name} branch contains the parent task file", remote_branch)
+            t.ok(not has_parent, f"{name} branch does not leak parent task changes", remote_branch)
 
             body = _git(repo, "show", f"{remote_branch}:handoff/tasks/{name}.md")
             probs = HF.problems(body)
@@ -154,5 +154,5 @@ def run(t):
                 t.ok(f"After: {dep}" in body, f"{name} waits for {dep}", body[:200])
 
         updated_parent = parent_task.read_text(encoding="utf-8")
-        t.ok("Queue-reason: split into 3 parts" in updated_parent,
-             "parent task records split into 3 parts", updated_parent[:220])
+        t.ok("Queue: auto" in updated_parent and "After: big-task-parse, big-task-wire, big-task-ui" in updated_parent,
+             "parent remains queued for integration after every child merges", updated_parent[:400])

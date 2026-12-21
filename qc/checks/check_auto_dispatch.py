@@ -134,8 +134,7 @@ def run(t):
 
         finish("b-simple")
         got = disp.auto_dispatch(later + dt.timedelta(minutes=2))
-        t.ok(got == [("auto_dispatch", "e-default", "codex", "simple")], "no Tier line: default tier", repr(got))
-        finish("e-default")
+        t.ok(got == [], "no Tier line: assessment required before dispatch", repr(got))
         rest = disp.auto_dispatch(later + dt.timedelta(minutes=3))
         t.ok(rest == [], "nothing queued is left: nothing starts", repr(rest))
         names = {a[-1] for a in launched}

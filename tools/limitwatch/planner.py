@@ -33,7 +33,7 @@ def parse_plan(answer, tiers, max_parts):
             continue
         if "slug" in obj:
             parts.append(obj)
-    if not 1 <= len(parts) <= max_parts:
+    if not parts or (max_parts and len(parts) > max_parts):
         raise ValueError("%d parts; allowed 1 to %d" % (len(parts), max_parts))
     seen = []
     for p in parts:
@@ -56,7 +56,7 @@ class Planner:
         self.repo_root = Path(repo_root)
         self.run_fn = run_fn or self._run
         cfg = registry.cfg.get("split") or {}
-        self.max_parts = int(cfg.get("max_parts", 8))
+        self.max_parts = int(cfg.get("max_parts", 0))
         self.timeout = int(cfg.get("timeout_seconds", 600))
 
     def _run(self, argv, cwd):
@@ -94,7 +94,7 @@ class Planner:
         after = ", ".join("%s-%s" % (parent, a) for a in part.get("after") or [])
         files = "\n".join("- `%s`" % f for f in part.get("files") or []) or "- not named"
         return ("# %s\n\nOwner:\nConversation:\nLease-until:\nStatus: doing\nQueue: auto\nTier: %s\n%s"
-                "Updated: %s\nBranch: %s\nLast commit: -\n\n## Goal\n%s\n\nPart of `%s`. Done when: %s\n\n"
+                "Updated: %s\nBranch: %s\nLast commit: -\nPlan: -\n\n## Goal\n%s\n\nPart of `%s`. Done when: %s\n\n"
                 "Only these files:\n%s\n\n## Next\n1. %s\n"
                 % (name, part["tier"], ("After: %s\n" % after) if after else "", L.stamp(now), branch,
                    part["goal"], parent, part["done"], files, part["goal"]))
@@ -112,14 +112,7 @@ class Planner:
         made = []
         self._git(self.repo_root, "fetch", "-q", "origin")
         start_ref = "origin/main"
-        if base:
-            for candidate in ("origin/" + base, base):
-                p = subprocess.run(["git", "rev-parse", "--verify", "--quiet", candidate],
-                                   cwd=str(self.repo_root), capture_output=True, text=True,
-                                   creationflags=NO_WINDOW)
-                if p.returncode == 0:
-                    start_ref = candidate
-                    break
+        # Children start clean from origin/main; dependencies are merged before dispatch.
         for part in parts:
             name = "%s-%s" % (parent, part["slug"])
             branch = "claude/" + name

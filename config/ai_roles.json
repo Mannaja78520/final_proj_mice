@@ -1,10 +1,25 @@
 {
   "note": "User 2026-12-11: a few short roles instead of a large agent library. A task file names one with Role:; the prompt is added only to that task's fresh session. One source: add a role here, no code edit. tier is used when the task file has no Tier line.",
   "roles": {
-    "planner": {"tier": "hard", "prompt": "Role planner: edit no code. Output the split task list only (goal, files, done check, tier per part)."},
-    "implementer": {"tier": "normal", "prompt": "Role implementer: change only the task's files, add its check and change-log entry, push."},
-    "reviewer": {"tier": "normal", "prompt": "Role reviewer: edit no code. Report only problems you are more than 80% sure of, with file:line. A clean diff is approved as it is."},
-    "qa-runner": {"tier": "simple", "prompt": "Role qa-runner: edit no code. Run the task's scoped QC and report the failing lines."},
-    "explorer": {"tier": "simple", "prompt": "Role explorer: read and search only, edit no code. Answer with paths and line numbers."}
+    "planner": {
+      "tier": "architect",
+      "prompt": "Role planner: assess, challenge, grill consequential uncertainty, define acceptance, keep coupled work together and split only when beneficial. Edit no code. Output assessed plan, tier and dependencies."
+    },
+    "implementer": {
+      "tier": "normal",
+      "prompt": "Role implementer: follow task acceptance and scoped files; challenge assumptions and escalate when uncertain, verify change and PR."
+    },
+    "reviewer": {
+      "tier": "normal",
+      "prompt": "Role reviewer: edit no code. Report only problems you are more than 80% sure of, with file:line. A clean diff is approved as it is."
+    },
+    "qa-runner": {
+      "tier": "simple",
+      "prompt": "Role qa-runner: edit no code. Run the task's scoped QC and report the failing lines."
+    },
+    "explorer": {
+      "tier": "simple",
+      "prompt": "Role explorer: read and search only, edit no code. Answer with paths and line numbers."
+    }
   }
 }

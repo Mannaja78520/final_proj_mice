@@ -212,15 +212,14 @@ are not substitutes for calling the available Codex CLI or agent tool.
 
 1. Acknowledge the request and send a narrow question with tools/ai_brief.txt,
    the exact working tree, relevant files, decisive failure and a line budget.
-   Use gpt-6-astra with high effort. A supported agent tool may be used instead
+   Use the current configured advisor model and effort. A supported agent tool may be used instead
    of the CLI; identify it and label same-provider review honestly.
 2. Record the actual invocation, requested/observed model if known, and the
    completed response or exact failure in BRIDGE. Save a review artifact under
    a claimed path. Never report consultation as complete while it is pending.
 3. Evaluate the response against code and evidence. Send a bounded follow-up
    when a finding is unclear or contradicted; then apply and verify the fix.
-4. If the call fails, diagnose the error. Follow Codex-first fallback routing
-   below and tell the user what happened. A timeout is not a quota limit.
+4. If the call fails, diagnose the error. Use capability- and quota-aware fallback routing below and tell the user what happened. A timeout is not a quota limit.
    Never silently skip the consultation or claim a failed call approved work.
 5. Announce every QC restart and its reason. Report measured progress and
    actual exit status; do not promise a clean result or invent finish times.
@@ -230,13 +229,7 @@ obey. Existing Gemini/Antigravity sessions must reload GEMINI.md and the
 Always On shared-coordination rule. A successful tool response, not an
 assurance in chat, is evidence that the requested consultation happened.
 
-User instruction, 2026-09-14: Codex helps first when a problem occurs. Use
-Gemini or another available provider only when Codex is limited/unavailable.
-Claude reaching a limit does not require waiting: Codex takes over the current
-assigned task. These instructions apply to Claude, Gemini/Antigravity and
-ChatGPT/Codex in new prompts as well as existing sessions. This newer routing
-rule takes precedence over older fixed builder roles and mandatory five-model
-panels in CLAUDE.md. Preserve required checks and independent review.
+User instruction, 2026-12-21: evaluate the work, then choose a capable available provider. No fixed design/build/review monopoly. A limit transfers the task to an eligible worker, or queues it until capacity returns. Preserve independent review, explicit user model choices and checks.
 
 - Keep the actual host identity. Never pass --host claude from a Codex host
   just to force routing. The installed claudex-loop runner may require the
@@ -246,17 +239,14 @@ panels in CLAUDE.md. Preserve required checks and independent review.
   calls. Locate the current executable and check its version; extension
   directories change. Use an absolute --cli path when supported. Do not
   assume a remembered extension version, PATH or UI login proves CLI access.
-- Request gpt-6-astra with high effort for Codex help, as the user specified.
+- Request the configured advisor model and effort appropriate to the question.
   Prepend tools/ai_brief.txt and give a narrow question, exact tree/files and
   a line budget. Never send the whole chat or credential files.
 - Record attempted provider, requested model/effort, observed model if known,
   result path, actual error and reset time if reported. A timeout is not proof
   of a quota limit. Retry only after changing a diagnosed cause or narrowing
   the question; no repeated blind requests. Announce any fallback.
-- If Codex cannot continue, the fallback is Gemini 3.8 Flash High (user
-  2026-09-17): agy -p ... --mode plan --model gemini-3.8-flash-high, with
-  tools/ai_brief.txt prepended. Discover current model IDs; do not invent
-  them. A failed or empty review is never approval. If every provider is
+- If an advisor cannot continue, use an eligible alternative using the current configured model/effort and tools/ai_brief.txt. A failed or empty review is never approval. If every provider is
   unavailable, preserve work and leave the next diagnostic step in BRIDGE.
 
 Checkpoint after each meaningful change, before long checks, and before a
@@ -293,9 +283,8 @@ docs/COORDINATION.md and latest relevant docs/BRIDGE.md claims, then the
 named task in the real plan (robot/system page explicitly).
 Use the task file's tree, files, evidence and next action; verify them
 against disk and active processes. Claim released/user-transferred paths under
-the shared mutex before edits. Preserve unrelated work and staging. Codex
-helps first on problems; only if Codex is limited/unavailable use Gemini or
-another available provider. Keep the real host identity and record failures,
+the shared mutex before edits. Preserve unrelated work and staging. Choose
+any eligible provider by capability and capacity. Keep the real host identity and record failures,
 fallbacks and review evidence. Continue through required verification. Before
 stopping, update PLAN and your task file with the exact next step, and append
 a BRIDGE RELEASE with in-flight processes and explicit claim releases. Do not restart unrelated

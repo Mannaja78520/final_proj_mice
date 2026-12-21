@@ -70,7 +70,7 @@ def _task_text(owner="", conv="", lease="", status="doing", updated="2026-12-02 
         f"Owner: {owner}\n"
         f"Conversation: {conv}\n"
         f"Lease-until: {lease}\n"
-        f"Status: {status}\n"
+        f"Status: {status}\nTier: normal\n"
         f"Updated: {updated}\n"
         f"Branch: {branch}\n"
         f"Last commit: {last_commit}\n\n"
