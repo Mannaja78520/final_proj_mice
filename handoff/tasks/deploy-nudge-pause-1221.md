@@ -3,16 +3,16 @@
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
 Kind: project
-Tier: hard
-Queue-reason: resend
+Tier: architect
+Queue-reason: escalate
 Queue: auto
-Conversation: auto-202612211820
-Lease-until: 2026-12-22 02:05 +0700
+Conversation: auto-202612211851
+Lease-until: 2026-12-22 02:36 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 01:20 +0700
+Updated: 2026-12-22 01:51 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: 458de327
+Last commit: b2dfbd58
 Plan: -
 
 ## Goal
