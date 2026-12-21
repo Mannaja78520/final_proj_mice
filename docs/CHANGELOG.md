@@ -19,6 +19,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Persist one trusted bot tracker, pause auto-merge after one hour of confirmed conflict, preserve the branch, and explain the repair/QC/relabel step.
   - *Numbers:* Fake GitHub workflow tests cover first observation, repeated sweep, expiry, relabel, resolution, unknown mergeability and concurrent repair.
   - *By:* 2026-12-21 02:56 codex - Pause auto-merge after persistent conflicts
+- Installer uninstall timeout, .ollama manifest, and Win11 26300 noise — `installer`
+  - *Problem:* VM Run 9 failed 7/8 uninstall (Python 3.13 took >3 min, triggering the 180s break and skipping Python Launcher, VC++ 2022, and FFmpeg) and 8/8 leftovers (unrecorded .ollama folder plus Win11 26300 OS noise); Run 10 hit Sticky Keys from Shift nudges, a hard NEM spinlock during repeat, and a leftover empty-exe Python313 folder.
+  - *Method:* Raise Remove-Tools per-program timeout to 10 min with /norestart, remove dead Python313 residue and empty parent folder, record fresh %USERPROFILE%\.ollama in install_manifest.jsonl, add genuine Win11 26300 noise to config/deploy_qc.json, and switch guest.py keepalive to Left Ctrl with pause/resume NEM deadlock recovery.
+  - *Numbers:* Run 10b (docs/experiments/experiment-records.md) passed 7/8 full steps (196 min, uninstall 316s clean) and cut leftovers from 21 to 1 before the final Python313 residue fix.
+  - *By:* 2026-12-21 02:57 gemini - Installer uninstall timeout, .ollama manifest, and Win11 26300 noise
 - Show stale leases and quota freshness on the live board — `agents`
   - *Problem:* Old expired leases and merged task leftovers were missing from Problems; quota percentages lacked explicit labels and timestamps.
   - *Method:* Report both task anomalies and show remaining quota with source, observation and reset timezone, plus stale markers.
@@ -44,6 +49,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* install.ps1 passed a single option in MICE_ARGS (for example --no-signin) to install_MICE.py letter by letter, so the install stopped with a usage error.
   - *Method:* the list of options is always built as an array, even with one item.
   - *By:* 2026-12-20 12:15 claude - Installer accepts a single extra option in MICE_ARGS
+- Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive) — `tools`
+  - *Problem:* Windows 11 test VM clones under VirtualBox 7.2 NEM (`WinHvPlatform.dll`) froze solid (taskbar clock stopped, vCPU spinning at 100%, `guestcontrol` stuck on `Error starting guest session (current status is: starting)`) until a keyboard interrupt arrived.
+  - *Method:* Set `--graphicscontroller vboxsvga` on throwaway clones in `tools/deploy_vm/vbox.py`, send a harmless PS/2 Shift tap (`2a aa`) on guest-session retries and phase/boot polls plus a `controlvm reset` fallback after 5 min in `reboot()` in `tools/deploy_vm/guest.py`, include the configured `network` shortcut (`Fix MICE network.lnk`) in `tools/deploy_vm/guest.ps1`, and assert them in `qc/checks/check_deploy_qc.py`.
+  - *By:* 2026-12-20 23:20 gemini - Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive)
 - Deploy test waits for the sign-in before talking to the test PC — `tools`
   - *Problem:* the full deploy test hung 15 minutes on "Error starting guest session (current status is: starting)" because it talked to Windows before the sign-in finished.
   - *Method:* it now waits for the Guest Additions sign-in property first, then asks for the desktop.
