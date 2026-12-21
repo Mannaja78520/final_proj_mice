@@ -1,16 +1,16 @@
 # Deploy test: wake a frozen VM with pause/resume (run 11)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner: codex
 Kind: project
 Tier: architect
 Queue-reason: wake
 Queue: auto
-Conversation: auto-202612211901
-Lease-until: 2026-12-22 04:29 +0700
+Conversation: auto-202612212136
+Lease-until: 2026-12-22 05:21 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 03:29 +0700
+Updated: 2026-12-22 04:36 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
 Last commit: e0312830
 Plan: -
