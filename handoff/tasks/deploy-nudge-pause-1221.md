@@ -7,12 +7,12 @@ Tier: architect
 Queue-reason: wake
 Queue: auto
 Conversation: auto-202612212136
-Lease-until: 2026-12-22 05:24 +0700
+Lease-until: 2026-12-22 05:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 04:41 +0700
+Updated: 2026-12-22 04:46 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: 87ce5524
+Last commit: 01107070
 Plan: -
 
 ## Goal
@@ -23,17 +23,19 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 - 2026-12-22 acceptance: full deploy 8/8 with zero leftovers, freeze recovery regression proof, changed QC and independent review, PR merged. Retain optional installer warnings and distinguish the installed ref from subsequent host-harness fixes.
 
 ## Doing now
-Run 13 finished 8/8 PASS. Recording the result, then reviewing the final host-harness diff and running changed QC before PR/merge. Remaining delivery work is scoped verification and integration (normal); original freeze investigation was hard. Avoid repeating the 139.6-minute full run solely for bookkeeping; the post-reset path requires its own regression evidence.
+Run 13 finished 8/8 PASS. Independent review approved the runtime diff, and local changed QC reached 436/442 assertions. Rerun the full changed gate on a disposable clean Windows clone to isolate the host firewall and managed TEMP path. Track PR CI concurrently; no test weakening or live firewall removal.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 166b60cc
+Baseline: 78da3f6c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | regenerated changelog page | modified | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-22-deploy-preinstall-freeze-reset.md` | changelog entry for pre-install freeze logging and reset recovery | added | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
-| `docs/experiments/experiment-records.md` | append Run 13 setup, timings, warnings, and verdict | modified | raw `result.json` 8/8, zero leftovers | uncommitted |
+| `docs/experiments/experiment-records.md` | append Run 13 setup, timings, warnings, and verdict | modified | raw `result.json` 8/8, zero leftovers | 3421cfca |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset + `C:\qc` restore | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
 | `tools/deploy_vm/guest.py` | unify `SESSION_STUCK`, log `_unfreeze()`, surface `last_err`, 1x `controlvm reset` + `_copy_qc_files()` restore in `take_rights()` | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
 
@@ -48,10 +50,12 @@ Baseline: 166b60cc
 - PR 590 merged; runs 11 and 12 recorded.
 - Quick probe passed and `VBox.log` inspected; `guest.py` + `check_deploy_qc.py` updated, verified (`37 passed, 0 failed`), proven with 3/3 `tools/sabotage.py` catches, and changelog built.
 - Run 13 completed successfully, raw phase evidence inspected, and experiment record appended.
+- Merged `origin/main` at `78da3f6c` into task branch (`01107070`); regenerated conflicting changelog, check passed. Codex hard advisor reviewed `3421cfca` and approved the unchanged runtime/test diff (verified identical to `01107070`). It noted the independent `put()` reset allowance and persistent-failure/one-reset assertion coverage gap; no severe findings.
+- Host `--changed --quiet` at 04:44 returned 436 pass/6 fail. Deploy regression 37/37. Failures: `check_drive_root_guard` sandbox is nested in managed TEMP; five `check_uninstall` assertions encounter the live PC's `MICE-LAN` rule. Neither check nor the relevant uninstall/guard code changed in this PR. Raw `qc/last_run.log` and `_out/deploy_qc/run13-changed-qc.done.json`. Do not remove/modify the live firewall. Isolated Windows gate is the recovery path.
 
 ## Next
-1. Checkpoint evidence; independent review of the freeze recovery patch, `--changed` QC, and reconcile latest main.
-2. Push, open PR with `auto-merge`, track quick/full QC and merge; archive acceptance and release lease.
+1. Run changed QC on a clean disposable VM, using the exact branch and default guest TEMP path; capture results and delete only the owned clone.
+2. Open draft PR for CI, then mark ready and add `auto-merge` after the gate passes; track quick/full QC and merge; archive acceptance and release lease.
 
 ## Blocked
 - nothing
