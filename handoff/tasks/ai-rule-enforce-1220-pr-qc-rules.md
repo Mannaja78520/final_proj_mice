@@ -1,8 +1,8 @@
 # ai-rule-enforce-1220-pr-qc-rules
 
-Owner: codex
+Owner:
 Conversation: pr-qc-rules-20261221-final
-Lease-until: 2026-12-21 19:58 +0700
+Lease-until:
 Status: doing
 Queue:
 Tier: normal
