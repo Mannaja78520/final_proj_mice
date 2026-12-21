@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-22
 
+**Improved**
+
+- Add integration READMEs for all 12 MICE apps and ecosystem map — `docs`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-22 02:24 gemini - Add integration READMEs for all 12 MICE apps and ecosystem map
+
 **Fixed**
 
 - Fix gacha @face lookup reading 'who' from faces /present — `gacha`
