@@ -19,6 +19,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Managed AI commands could leave temporary files outside the worktree and root additions were untracked.
   - *Method:* Capture a read-only baseline and report new root entries while routing managed temporary files into the worktree.
   - *By:* 2026-12-21 03:02 codex - Report unexpected drive root additions and route AI scratch locally
+- Record the second failed VM install test run of the evening — `tools`
+  - *Numbers:* run 12 stopped after 14.5 minutes; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-21 20:27 claude - Record the second failed VM install test run of the evening
 - Record requested AI model and effort, add Claude advisor — `tools`
   - *Problem:* Per-round token records lacked the model request, effort and elapsed time; Claude could not be selected as advisor.
   - *Method:* Resolve provider requests from the existing model config, store requested fields and measured elapsed time, and support Claude plan-only advice.
