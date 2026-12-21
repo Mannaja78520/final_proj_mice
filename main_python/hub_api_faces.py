@@ -50,14 +50,14 @@ def pc_camera():
         return {}
 
 
-def ask(method, body=None, what="/rules"):
+def ask(method, body=None, what="/rules", timeout=5):
     """(answer, http code). The hub is a program on this PC to the watcher:
     JSON, and no Origin, which is exactly what the watcher lets in."""
     req = urllib.request.Request(watcher() + what, method=method,
                                  data=json.dumps(body).encode("utf-8") if body is not None else None,
                                  headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8")), 200
     except urllib.error.HTTPError as e:
         try:
@@ -148,6 +148,25 @@ class FacesRoutes:
             # What the watcher sees, asked by the hub (A41-2). The page used to
             # fetch localhost:8769 itself, which from a phone is the phone.
             got, code = ask("GET", what="/state")
+            return self.send_json(got, code)
+        if path == "/api/faces/present":
+            from urllib.parse import urlencode
+            qs = urlencode({k: v[0] for k, v in (q or {}).items() if v})
+            got, code = ask("GET", what="/present" + ("?" + qs if qs else ""))
+            return self.send_json(got, code)
+        if path == "/api/faces/enroll/check":
+            from urllib.parse import urlencode
+            alias = (q.get("alias") or [""])[0]
+            got, code = ask("GET", what="/enroll/check?" + urlencode({"alias": alias}), timeout=10)
+            return self.send_json(got, code)
+        if path == "/api/faces/enroll":
+            if method != "POST":
+                return self.send_err("use POST to enroll", 405)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/enroll", timeout=25)
             return self.send_json(got, code)
         if path != "/api/faces/rules":
             return NOT_MINE

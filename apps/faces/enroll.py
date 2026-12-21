@@ -1,0 +1,272 @@
+"""Self-service QR face enrollment with PDPA consent and optional Sheet/Drive backup.
+
+Runs behind both the face watcher (`apps/faces/service.py` :8769, standalone mode)
+and MICE Hub (`main_python/hub_api_faces.py` :8642, integrated mode). Guests scan a
+QR code on their phone without a Google login, capture a selfie, accept PDPA consent,
+check alias availability in real time, and enroll directly into Face_Regonize.
+"""
+import base64
+import json
+import random
+import re
+import string
+import threading
+import time
+import urllib.error
+import urllib.request
+
+from apps.faces import friend_api
+
+MAX_PHOTO_BYTES = 4 * 1024 * 1024
+ALIAS_RE = re.compile(r"^[\w\-\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF ]{1,40}$")
+
+
+class EnrollConfig:
+    """Configuration slice under `enroll` in config/faces.json."""
+
+    def __init__(self, raw=None):
+        d = (raw or {}).get("enroll") if isinstance(raw, dict) else {}
+        if not isinstance(d, dict):
+            d = {}
+        self.enabled = bool(d.get("enabled", True))
+        self.require_consent = bool(d.get("requireConsent", True))
+        self.alias_prefix = str(d.get("aliasPrefix") or "Guest").strip() or "Guest"
+        self.max_photo_bytes = int(d.get("maxPhotoBytes") or MAX_PHOTO_BYTES)
+        self.sheet_backup_url = str(d.get("sheetBackupUrl") or "").strip()
+        self.sheet_backup_secret = str(d.get("sheetBackupSecret") or "").strip()
+
+
+class SheetBackup:
+    """Non-blocking backup writer to a Google Apps Script Web App (Sheet + Drive)."""
+
+    def __init__(self, url, secret="", timeout=15.0):
+        self.url = (url or "").strip()
+        self.secret = (secret or "").strip()
+        self.timeout = float(timeout)
+
+    def send_async(self, payload):
+        if not self.url:
+            return False
+        t = threading.Thread(target=self._send_once, args=(dict(payload),), daemon=True)
+        t.start()
+        return True
+
+    def _send_once(self, payload):
+        if self.secret:
+            payload["secret"] = self.secret
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            self.url,
+            data=body,
+            method="POST",
+            headers={"Content-Type": "text/plain;charset=utf-8"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout):
+                return True
+        except Exception:                                    # noqa: BLE001
+            return False
+
+
+class FaceEnroller:
+    """Validates guest input, checks duplicates, enrolls into Face_Regonize, records PDPA."""
+
+    def __init__(self, api_base, get_token, config=None, backup=None):
+        self.api_base = str(api_base or "").rstrip("/")
+        self.get_token = get_token
+        self.config = config if isinstance(config, EnrollConfig) else EnrollConfig(config)
+        self.backup = backup if backup is not None else SheetBackup(
+            self.config.sheet_backup_url, self.config.sheet_backup_secret
+        )
+
+    def _headers(self, extra=None):
+        h = {}
+        tok = self.get_token() if callable(self.get_token) else ""
+        if tok:
+            h["Authorization"] = "Bearer %s" % tok
+        if extra:
+            h.update(extra)
+        return h
+
+    def _req_json(self, method, path, body=None, timeout=10.0):
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = self._headers({"Content-Type": "application/json"} if data is not None else None)
+        req = urllib.request.Request(self.api_base + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8") or "{}"), r.getcode()
+        except urllib.error.HTTPError as e:
+            try:
+                return json.loads(e.read().decode("utf-8") or "{}"), e.code
+            except Exception:                                # noqa: BLE001
+                return {"detail": "HTTP %s" % e.code}, e.code
+        except Exception as e:                               # noqa: BLE001
+            return {"detail": str(e)}, 503
+
+    def _existing_names(self):
+        got, code = self._req_json("GET", "/api/people?page=1&page_size=500")
+        if code != 200:
+            return None, got.get("detail") or ("HTTP %s" % code)
+        items = got.get("items") if isinstance(got, dict) else got
+        if not isinstance(items, list):
+            items = []
+        names = set()
+        for row in items:
+            if not isinstance(row, dict):
+                continue
+            for k in ("first_name", "participant_id", "call_as"):
+                v = str(row.get(k) or "").strip().lower()
+                if v:
+                    names.add(v)
+        return names, ""
+
+    def suggest_alias(self, base, taken):
+        clean = (base or "").strip() or self.config.alias_prefix
+        if clean.lower() not in taken:
+            return clean
+        for n in range(2, 999):
+            cand = "%s-%d" % (clean, n)
+            if cand.lower() not in taken:
+                return cand
+        suffix = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
+        return "%s-%s" % (clean, suffix)
+
+    def check_alias(self, alias):
+        clean = (alias or "").strip()
+        if not clean:
+            return {"ok": True, "available": True, "alias": "", "suggested": self._random_alias(set())}, 200
+        if not ALIAS_RE.match(clean):
+            return {"ok": False, "available": False, "error": "alias has unsupported characters"}, 400
+        taken, err = self._existing_names()
+        if taken is None:
+            return {"ok": False, "available": False, "error": "face server unavailable: %s" % err}, 503
+        avail = clean.lower() not in taken
+        return {
+            "ok": True,
+            "available": avail,
+            "alias": clean,
+            "suggested": clean if avail else self.suggest_alias(clean, taken),
+        }, 200
+
+    def _random_alias(self, taken):
+        for _ in range(20):
+            code = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
+            cand = "%s-%s" % (self.config.alias_prefix, code)
+            if cand.lower() not in taken:
+                return cand
+        return "%s-%d" % (self.config.alias_prefix, int(time.time()) % 10000)
+
+    def _decode_photo(self, photo_b64):
+        raw = str(photo_b64 or "").strip()
+        if not raw:
+            return None, "photo is required"
+        if "," in raw and raw.startswith("data:"):
+            raw = raw.split(",", 1)[1]
+        try:
+            data = base64.b64decode(raw, validate=True)
+        except Exception:                                    # noqa: BLE001
+            return None, "photo is not valid base64"
+        if len(data) < 256:
+            return None, "photo is too small"
+        if len(data) > self.config.max_photo_bytes:
+            return None, "photo exceeds max size (%d bytes)" % self.config.max_photo_bytes
+        return data, ""
+
+    def enroll(self, payload):
+        if not self.config.enabled:
+            return {"ok": False, "error": "QR enrollment is disabled"}, 403
+        if not isinstance(payload, dict):
+            return {"ok": False, "error": "invalid request body"}, 400
+        consent = bool(payload.get("consent"))
+        if self.config.require_consent and not consent:
+            return {"ok": False, "error": "PDPA consent is required before enrollment"}, 400
+
+        photo_bytes, photo_err = self._decode_photo(payload.get("photo_b64"))
+        if photo_err:
+            return {"ok": False, "error": photo_err}, 400
+
+        taken, err = self._existing_names()
+        if taken is None:
+            return {"ok": False, "error": "face server unavailable: %s" % err}, 503
+
+        alias = str(payload.get("alias") or "").strip()
+        if alias:
+            if not ALIAS_RE.match(alias):
+                return {"ok": False, "error": "alias has unsupported characters"}, 400
+            if alias.lower() in taken:
+                return {
+                    "ok": False,
+                    "duplicate": True,
+                    "suggested": self.suggest_alias(alias, taken),
+                    "error": "alias is already taken",
+                }, 409
+        else:
+            alias = self._random_alias(taken)
+
+        party_mode = "group" if str(payload.get("party_mode") or "").lower() == "group" else "solo"
+        try:
+            group_size = max(1, min(20, int(payload.get("group_size") or 1)))
+        except (TypeError, ValueError):
+            group_size = 1
+
+        next_got, next_code = self._req_json("GET", "/api/people/next-id")
+        pid = str((next_got or {}).get("next_id") or "").strip() if next_code == 200 else ""
+        if not pid:
+            pid = "QR%d" % (int(time.time() * 1000) % 10000000)
+
+        tags = "qr,%s" % party_mode
+        body, ctype = friend_api.multipart(
+            {"participant_id": pid, "first_name": alias, "last_name": "", "tags": tags},
+            "photo",
+            photo_bytes,
+        )
+        req = urllib.request.Request(
+            self.api_base + "/api/people",
+            data=body,
+            method="POST",
+            headers=self._headers({"Content-Type": ctype}),
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20.0) as r:
+                person = json.loads(r.read().decode("utf-8") or "{}")
+        except urllib.error.HTTPError as e:
+            try:
+                err_body = json.loads(e.read().decode("utf-8") or "{}")
+                msg = err_body.get("detail") or ("HTTP %s" % e.code)
+            except Exception:                                # noqa: BLE001
+                msg = "HTTP %s" % e.code
+            return {"ok": False, "error": str(msg)}, e.code
+        except Exception as e:                               # noqa: BLE001
+            return {"ok": False, "error": "could not reach face server: %s" % e}, 503
+
+        person_id = str(person.get("id") or "")
+        consent_ok = False
+        if person_id:
+            _, pdpa_code = self._req_json(
+                "POST",
+                "/api/pdpa/record",
+                {"person_ids": [person_id], "choice": "consented", "source": "kiosk"},
+            )
+            consent_ok = pdpa_code == 200
+
+        backed_up = self.backup.send_async({
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "participant_id": person.get("participant_id") or pid,
+            "person_id": person_id,
+            "alias": alias,
+            "consent": "consented" if consent else "declined",
+            "party_mode": party_mode,
+            "group_size": group_size,
+            "photo_b64": str(payload.get("photo_b64") or ""),
+        })
+
+        return {
+            "ok": True,
+            "person_id": person_id,
+            "participant_id": person.get("participant_id") or pid,
+            "alias": alias,
+            "party_mode": party_mode,
+            "group_size": group_size,
+            "consent_recorded": consent_ok,
+            "backup_queued": backed_up,
+        }, 200
