@@ -86,6 +86,7 @@ class LeaseDispatcher:
         self.fetch_fn = fetch_fn
         self.merged_prs_fn = merged_prs_fn
         self._merged_branches = set()
+        self._merged_when = {}
         self._merged_oids = set()
         self._open_prs = {}
         self._cloud_delivery = False
@@ -117,12 +118,38 @@ class LeaseDispatcher:
             if (not self._cloud_delivery or report_role) and L.on_origin(task.last_commit, task.branch, git=self._git_rc):
                 return True
         branches = {b for b in (task.branch, (copy or {}).get("branch", "")) if b and not is_protected_branch(b)}
-        if branches & self._merged_branches:
+        if self._cloud_delivery:
+            import handoff_live as HL
+            evidence = dict(copy or {}, text=task.text)
+            if HL.merged_task(task, evidence, self._merged_when):
+                return True
+            # A task updated after its historical merge is new work.
+            branches -= set(self._merged_when)
+        elif branches & self._merged_branches:
             return True
         if not self._custom_git and is_git_repo(self.repo_root) and branches:
             import handoff_live as HL
             if any(HL.branch_merged_in_git(self.repo_root, b) for b in branches):
                 return True
+        return False
+
+    def job_merged(self, job):
+        """A merge must belong to this run, not an earlier use of its branch."""
+        branch = job.get("branch", "")
+        if branch in self._open_prs:
+            return False
+        if self._cloud_delivery and branch in self._merged_when:
+            when = self._merged_when[branch]
+            try:
+                started = dt.datetime.fromisoformat(job.get("started_at") or job["at"])
+            except (KeyError, ValueError, TypeError):
+                return False
+            return bool(when and started.tzinfo and when >= started)
+        if not self._cloud_delivery and branch in self._merged_branches:
+            return True
+        if self.has_git:
+            import handoff_live as HL
+            return HL.branch_merged_in_git(self.repo_root, branch)
         return False
 
     def discover_tasks(self, now=None, do_fetch=False):
@@ -138,13 +165,15 @@ class LeaseDispatcher:
             repo = HL.origin_slug(self.repo_root)
             self._cloud_delivery = bool(repo and not self.merged_prs_fn)
             self._open_prs = {}
+            self._merged_when = {}
             if self._cloud_delivery:
                 data, gh_err = HL.github(self.repo_root, [repo])
                 record = data.get(repo) or {}
                 if not record and not gh_err:
                     gh_err = "GitHub repo not read"
                 merged = (record.get("merged") or {}).get("nodes") or []
-                self._merged_branches = {n["headRefName"] for n in merged if n.get("headRefName")}
+                self._merged_when = HL._merged_at(record)
+                self._merged_branches = set(self._merged_when)
                 self._merged_oids = {n["headRefOid"] for n in merged if n.get("headRefOid")}
                 self._open_prs = {n["headRefName"]: n for n in (record.get("open") or {}).get("nodes") or [] if n.get("headRefName")}
                 self._merged_branches.difference_update(self._open_prs)
@@ -270,9 +299,26 @@ class LeaseDispatcher:
         block = L.board(tasks, now, verify=lambda t: self.is_done(t, by_name.get(t.name)))
         out.write_bytes((block + "\n").encode("utf-8"))
 
-    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None, tier=None):
+    def _queued_copy(self, path, local, authoritative, now, cwd):
+        """Use a newer released task copy only if the target task file is clean."""
+        if (not authoritative or authoritative.name != local.name or authoritative.branch != local.branch
+                or authoritative.owner or authoritative.status != "doing"
+                or authoritative.f.get("Queue") != "auto" or local.live(now)):
+            return local
+        old = L.parse_stamp(local.f.get("Updated", ""))
+        new = L.parse_stamp(authoritative.f.get("Updated", ""))
+        if not old or not new or new <= old or self._custom_git:
+            return local
+        rc, dirty, _ = self._default_git("status", "--porcelain", "--", str(path), cwd=cwd)
+        if rc or dirty.strip():
+            self.event("HANDS_OFF %s: target task file has uncommitted edits" % local.name)
+            return local
+        return authoritative
+
+    def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None, tier=None, authoritative=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
-        task = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        local = L.Task(path.stem, path.read_text(encoding="utf-8"))
+        task = self._queued_copy(path, local, authoritative, now, cwd)
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
             return False, "owner termination is unverified"
         done = self.is_done(task) if task.status == "done" else None
@@ -290,12 +336,12 @@ class LeaseDispatcher:
             return False, "lock held"
         try:
             old = path.read_text(encoding="utf-8")
-            current = L.Task(path.stem, old)
+            current = self._queued_copy(path, L.Task(path.stem, old), authoritative, now, cwd)
             if current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
                 return False, "task paused or ownership changed"
             if self.is_done(current):
                 return False, "already delivered"
-            updated = L.claim(old, new_owner, now, conversation, self.registry.lease_minutes)
+            updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
                 updated = L.set_field(updated, "Tier", tier)
             if current.f.get("Kind", "project") == "project" and tier in self.registry.tiers:
@@ -613,7 +659,8 @@ class LeaseDispatcher:
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused":
             return None
-        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=job_cwd, tier=tier)
+        ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
+                                       cwd=job_cwd, tier=tier, authoritative=task)
         if not ok:
             self.event("AUTO_SKIP %s -> %s: %s" % (task.name, target, why))
             return None

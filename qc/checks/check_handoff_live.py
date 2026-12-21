@@ -154,6 +154,16 @@ def _untrusted_truth(t, HL, now):
         else:
             t.ok(False, 'conflicting latest copies block task decisions', 'no error')
 
+    branch = "claude/reopened"
+    reopened = dict(copy, text=text.replace("Branch: main", "Branch: " + branch), branch=branch)
+    old_merge = (now - datetime.timedelta(days=1)).isoformat()
+    cloud = {"o/main": {"merged": {"nodes": [{"headRefName": branch, "mergedAt": old_merge}]}}}
+    with patch.object(HL, "fetch", return_value=""), patch.object(HL, "merged_prs", return_value=({branch}, set(), "")), \
+         patch.object(HL, "origin_slug", return_value="o/main"), patch.object(HL, "github", return_value=(cloud, "")), \
+         patch.object(HL, "refs", return_value=[]), patch.object(HL, "task_copies", return_value={"t": [reopened]}):
+        t.eq(HL.truth(Path("."), "t", "codex", now), reopened["text"],
+             "task updated after historical merge can be claimed and sent again")
+
 
 def L_stamp(now):
     return now.strftime('%Y-%m-%d %H:%M %z')
