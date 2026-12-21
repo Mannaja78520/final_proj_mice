@@ -2,13 +2,15 @@
 
 Owner: codex
 Conversation: drive-root-hygiene-1221
-Lease-until: 2026-12-21 03:45 +0700
+Lease-until: 2026-12-21 14:21 +0700
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-21 03:00 +0700
+Updated: 2026-12-21 13:36 +0700
 Branch: claude/ai-rule-enforce-1220-drive-root-hygiene
-Last commit: -
+Last commit: 12a175d3
+
+Plan: -
 
 ## Goal
 Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
@@ -29,6 +31,26 @@ Only these files:
 - `main_python/web/help/parts/qc.html`
 - `main_python/web/help.html`
 - `shared/web/lang/help/*.json`
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 088ef566
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-21-drive-root-hygiene.md` | - | added | not run | uncommitted |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/systems.json` | - | modified | not run | uncommitted |
+| `docs/systems/full-test.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
+| `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
+| `qc/checks/check_drive_root_guard.py` | - | added | not run | uncommitted |
+| `qc/data/scope.json` | - | modified | not run | uncommitted |
+| `tools/drive_root_guard.py` | - | added | not run | uncommitted |
+| `tools/limitwatch/jobs.py` | - | modified | not run | uncommitted |
+| `tools/pc_assistant_ensure.py` | - | modified | not run | uncommitted |
 
 ## Next
 1. Add a Windows drive-root QC guard using a task-start baseline to detect new loose entries on C: and E:. Route managed AI scratch files into repo .local and report unexpected additions without deleting existing files.
