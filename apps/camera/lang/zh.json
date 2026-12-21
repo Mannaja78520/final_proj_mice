@@ -40,6 +40,11 @@
   "this camera is only on a cable — pictures need WiFi": "这个摄像头只通过数据线连接，画面需要 WiFi",
   "Saved. The picture follows in a few seconds.": "已保存。画面几秒后会跟着改变。",
   "That was not saved": "没有保存成功",
-  "live camera view": "摄像头实时画面"
+  "live camera view": "摄像头实时画面",
+  "Share as virtual camera (Discord / Zoom / Teams / OBS)": "共享为虚拟摄像头（Discord / Zoom / Teams / OBS）",
+  "Virtual camera is on. Pick it in Discord, Zoom, Teams, or OBS.": "虚拟摄像头已开启，可在 Discord、Zoom、Teams 或 OBS 中选择。",
+  "Virtual camera is off.": "虚拟摄像头已关闭。",
+  "Virtual camera could not start.": "无法启动虚拟摄像头。",
+  "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "尚未安装虚拟摄像头驱动。请运行 MICE 安装程序并勾选虚拟摄像头附加组件进行安装。"
  }
 }

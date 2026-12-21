@@ -11,6 +11,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Guests at events needed a no-Google-login way to self-enroll their face with PDPA consent and real-time alias duplicate check before using Photobooth or games.
   - *Method:* Added `apps/faces/enroll.py` (`EnrollConfig`, `SheetBackup`, `FaceEnroller`), mobile-first 4-language `apps/faces/enroll.html`, Apps Script backup template `apps/faces/enroll_backup_script.gs`, and dual-mode endpoints on both `:8769` (`/enroll`, `/enroll/check`) and MICE Hub (`/api/faces/present`, `/api/faces/enroll`, `/api/faces/enroll/check`), plus 4-language Help and `qc/checks/check_face_enroll.py`. Web skills: webapp-design
   - *By:* 2026-12-22 02:18 gemini - Add QR face enrollment page with PDPA consent, alias check, and Sheet backup
+- Add virtual camera device output to apps/camera with optional installer add-on — `camera`
+  - *Problem:* MICE shared cameras could only be viewed via HTTP MJPEG links and could not be selected directly as a camera device in Discord, Zoom, Teams, or OBS without running OBS.
+  - *Method:* Added apps/camera/virtual_cam.py (pyvirtualcam reading from the shared cam_relay, default OFF, UnityCapture/OBS on Windows and v4l2loopback on Linux), GET/POST /api/cameras/virtual, toggle + missing-driver notice in apps/camera UI with 4-language Help/i18n, and optional installer add-on with clean uninstall in uninstall.ps1. Web skills: webapp-design, agent-browser
+  - *By:* 2026-12-22 05:43 gemini - Add virtual camera device output to apps/camera with optional installer add-on
 
 **Improved**
 
