@@ -5,8 +5,20 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-21
 
+**Improved**
+
+- Allow authorized headless Gemini permission bypass — `ai`
+  - *Problem:* Managed Gemini jobs could stall when agy denied headless tools.
+  - *Method:* Added an explicit wrapper flag and enabled it for managed dispatch and watcher jobs; default direct calls remain guarded.
+  - *By:* 2026-12-21 02:37 codex - Allow authorized headless Gemini permission bypass
+
 **Fixed**
 
+- Pause auto-merge after persistent conflicts — `tools`
+  - *Problem:* A conflicting PR could keep its auto-merge label indefinitely, with no actionable status.
+  - *Method:* Persist one trusted bot tracker, pause auto-merge after one hour of confirmed conflict, preserve the branch, and explain the repair/QC/relabel step.
+  - *Numbers:* Fake GitHub workflow tests cover first observation, repeated sweep, expiry, relabel, resolution, unknown mergeability and concurrent repair.
+  - *By:* 2026-12-21 02:56 codex - Pause auto-merge after persistent conflicts
 - Installer uninstall timeout, .ollama manifest, and Win11 26300 noise — `installer`
   - *Problem:* VM Run 9 failed 7/8 uninstall (Python 3.13 took >3 min, triggering the 180s break and skipping Python Launcher, VC++ 2022, and FFmpeg) and 8/8 leftovers (unrecorded .ollama folder plus Win11 26300 OS noise); Run 10 hit Sticky Keys from Shift nudges, a hard NEM spinlock during repeat, and a leftover empty-exe Python313 folder.
   - *Method:* Raise Remove-Tools per-program timeout to 10 min with /norestart, remove dead Python313 residue and empty parent folder, record fresh %USERPROFILE%\.ollama in install_manifest.jsonl, add genuine Win11 26300 noise to config/deploy_qc.json, and switch guest.py keepalive to Left Ctrl with pause/resume NEM deadlock recovery.
