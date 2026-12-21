@@ -76,5 +76,8 @@
     "maxPhotoBytes": 4194304,
     "sheetBackupUrl": "",
     "sheetBackupSecret": ""
-  }
+  },
+
+  // Origins allowed to read GET /present (alias/id only, never photos or boxes).
+  "presentCorsOrigins": ["https://kittifirst.github.io"]
 }

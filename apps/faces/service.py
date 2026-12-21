@@ -949,15 +949,27 @@ class State:
 class Handler(BaseHTTPRequestHandler):
     state = None
 
-    def _json(self, body, code=200):
+    def _json(self, body, code=200, cors_origin=""):
         raw = json.dumps(body).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        # No Access-Control-Allow-Origin (2026-11-20): "*" let ANY website open in
-        # this PC's browser read who is at the door. Pages here use /api/faces via the hub.
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def _present_cors_origin(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return ""
+        cfg_path = Path(os.environ.get("MICE_FACES_CONFIG") or (ROOT / "config" / "faces.json"))
+        try:
+            allowed = (registry.load(cfg_path) or {}).get("presentCorsOrigins") or []
+        except Exception:                                    # noqa: BLE001
+            allowed = []
+        return origin if origin in allowed and origin != "*" else ""
 
     def do_GET(self):                                        # noqa: N802
         path = urlparse(self.path).path
@@ -983,8 +995,15 @@ class Handler(BaseHTTPRequestHandler):
                 secs = float((q.get("seconds") or ["10"])[0])
             except ValueError:
                 secs = 10.0
-            return self._json(dict({"ok": True}, **self.state.present(
-                (q.get("camera") or [""])[0], secs)))
+            cors = self._present_cors_origin()
+            res = dict({"ok": True}, **self.state.present((q.get("camera") or [""])[0], secs))
+            if cors:
+                # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
+                res["people"] = [
+                    {"who": p.get("who") or "", "id": p.get("id") or "", "known": bool(p.get("known"))}
+                    for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
+                ]
+            return self._json(res, cors_origin=cors)
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
