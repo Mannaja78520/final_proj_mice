@@ -32,6 +32,12 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - PR description: mention the known risk that the camera stream URL is served without login on the LAN. Do not change auth.
 - PR 593 (handoff tooling) merged 2026-12-21T17:33Z, so no wait is left.
 
+- 2026-12-22 user (project thread) asked why capture and stream are not in the camera app. Coordinator decision, supersedes the 'stream code stays in the hub' line and 'one PR per app' stays: two PRs.
+  - PR 1: move capture (main_python/cam_sources.py) and relay/stream (main_python/cam_relay.py, the cam.stream endpoint code) into the camera app, which becomes the single camera owner. Keep the URL /api/dev/cam.stream and every consumer (cameras page, voice, faces, face service) working through a thin hub proxy/link. No duplicate functions. Tests for the old URL.
+  - PR 2: the virtual camera output on top of PR 1.
+  - First check why it sits in the hub (git log/blame, docs). If there is a real blocker, report it and do not move.
+- Importers seen 2026-12-22: main_python/main.py:119-120, main_python/hub_api_cameras.py:19-20, apps/faces/look.py:34, main_python/cam_sources.py:31; also check main_python/hub_auth.py. --alone camera (main_python/alone.py) and the frozen exe (MiceHub.spec) must keep working.
+
 ## Doing now
 Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
 
@@ -52,7 +58,8 @@ No code edits yet.
 - Task created.
 
 ## Next
-1. Choose the driver backend (check licence and install method on the web), then design inside the camera app.
+1. PR 1: check history and consumers, then plan the move into apps/camera.
+2. PR 2: choose the driver backend and add the virtual output.
 
 ## Blocked
 - nothing
