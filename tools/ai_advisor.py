@@ -42,6 +42,18 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
         model, effort = _advisor_model_effort(provider, mod)
         return ["node", mod.codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
                 "-s", "read-only", "--skip-git-repo-check", "-C", cwd, prompt]
+    if provider == "claude":
+        from limitwatch.agents import AgentRegistry
+        registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json")
+        model, effort = registry.resolve_tier("claude", "architect")
+        if not model:
+            model, effort = registry.resolve_tier("claude", "hard")
+        if not model or not effort:
+            raise ValueError("Claude advisor requires a configured model and effort")
+        return [registry.get("claude")["cli"], "-p", "--model", model, "--effort", effort,
+                "--permission-mode", "plan", prompt]
+    if provider != "gemini":
+        raise ValueError("Unknown advisor provider: " + provider)
     mod = _load("gemini_dispatch")
     model, effort = _advisor_model_effort(provider, mod)
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
@@ -70,7 +82,7 @@ def _advisor_model_effort(provider, mod):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
+    ap.add_argument("--provider", choices=("codex", "gemini", "claude"), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)

@@ -87,9 +87,20 @@ def run(t):
         # 6. Structured JSONL record writer
         rec_file = tmp / "token_usage.jsonl"
         now = dt.datetime(2026, 12, 14, 15, 0, tzinfo=UTC)
-        record_run_usage(rec_file, {"task": "demo-review", "agent": "codex", "tier": "normal", "rc": 0}, xu, now=now)
+        record_run_usage(rec_file, {"task": "demo-review", "agent": "codex", "tier": "normal", "rc": 0,
+                                    "requested_model": "chosen-model", "requested_effort": "high",
+                                    "started_at": "2026-12-14T14:59:48.500000+00:00"}, xu, now=now)
         record_run_usage(rec_file, {"task": "demo-plain", "agent": "gemini", "tier": "simple", "rc": 0}, uu, now=now)
         rows = [json.loads(line) for line in rec_file.read_text(encoding="utf-8").splitlines() if line.strip()]
         t.eq(len(rows), 2, "two structured usage rows written")
         t.eq(rows[0]["usage"]["input_tokens"], 19075, "first row preserves reported tokens")
         t.eq(rows[1]["usage"]["status"], "unreported", "second row preserves unreported status")
+
+        t.eq(rows[0]["requested_model"], "chosen-model", "requested model stored without guessing observed model")
+        t.eq(rows[0]["requested_effort"], "high", "configured effort recorded exactly")
+        t.eq(rows[0]["elapsed_seconds"], 11.5, "elapsed time measured from round start")
+        t.eq(rows[1]["requested_model"], None, "legacy job does not guess a model")
+        t.eq(rows[1]["requested_effort"], None, "legacy job does not guess effort")
+        t.eq(rows[1]["elapsed_seconds"], None, "legacy job without timestamp does not guess time")
+        future = record_run_usage(rec_file, {"started_at": "2026-12-14T16:00:00+00:00"}, uu, now=now)
+        t.eq(future["elapsed_seconds"], None, "future start timestamp is not an elapsed duration")

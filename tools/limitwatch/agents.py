@@ -13,8 +13,11 @@ PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 
 
 class AgentRegistry:
-    def __init__(self, cfg):
+    def __init__(self, cfg, model_tiers=None):
         self.cfg = cfg or {}
+        if model_tiers is None:
+            model_tiers = json.loads((Path(__file__).resolve().parents[2] / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
+        self.model_tiers = model_tiers
         self.agents = {k: v for k, v in self.cfg.get("agents", {}).items() if not k.startswith("_")}
         self._limit_re = {
             aid: [re.compile(p) for p in a.get("limit_patterns", [])]
@@ -23,7 +26,10 @@ class AgentRegistry:
 
     @classmethod
     def load(cls, path):
-        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+        path = Path(path)
+        tiers = path.with_name("ai_model_tiers.json")
+        return cls(json.loads(path.read_text(encoding="utf-8")),
+                   json.loads(tiers.read_text(encoding="utf-8")) if tiers.is_file() else None)
 
     def ids(self):
         return list(self.agents.keys())
@@ -115,6 +121,8 @@ class AgentRegistry:
             "tools": Path(__file__).resolve().parent.parent.as_posix(),
         }
         fill.update(values)
+        if "tier_model" not in fill:
+            fill["tier_model"] = self.tier_model(agent_id, fill.get("tier", ""))
         if "tier_effort" not in fill:
             fill["tier_effort"] = self.tier_effort(agent_id, fill.get("tier", ""))
         raw = spec.get(section, {}).get("argv", [])
@@ -177,15 +185,23 @@ class AgentRegistry:
                 return min(limit, max(0, int(tier["max_parallel"])))
         return limit
 
-    def tier_model(self, agent_id, tier):
-        """Model for a tier where the CLI takes --model (Claude); codex/gemini read --tier themselves."""
+    def resolve_tier(self, agent_id, tier):
+        """Configured requested model and effort; wrappers share ai_model_tiers.json."""
         spec = self.agents.get(agent_id) or {}
-        return (spec.get("tier_models") or {}).get(tier) or spec.get("models", {}).get("work", "")
+        provider = self.model_tiers.get(agent_id) or {}
+        if provider:
+            model = (provider.get("tiers") or {}).get(tier) or {}
+            return model.get("model"), model.get("effort")
+        return ((spec.get("tier_models") or {}).get(tier),
+                (spec.get("tier_efforts") or {}).get(tier))
+
+    def tier_model(self, agent_id, tier):
+        model, _ = self.resolve_tier(agent_id, tier)
+        return model or (self.agents.get(agent_id) or {}).get("models", {}).get("work", "")
 
     def tier_effort(self, agent_id, tier):
-        """Effort level for a tier when configured under tier_efforts (Claude)."""
-        spec = self.agents.get(agent_id) or {}
-        return (spec.get("tier_efforts") or {}).get(tier) or ""
+        _, effort = self.resolve_tier(agent_id, tier)
+        return effort or ""
 
     @property
     def fresh_resume(self):

@@ -19,6 +19,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Managed AI commands could leave temporary files outside the worktree and root additions were untracked.
   - *Method:* Capture a read-only baseline and report new root entries while routing managed temporary files into the worktree.
   - *By:* 2026-12-21 03:02 codex - Report unexpected drive root additions and route AI scratch locally
+- Record requested AI model and effort, add Claude advisor — `tools`
+  - *Problem:* Per-round token records lacked the model request, effort and elapsed time; Claude could not be selected as advisor.
+  - *Method:* Resolve provider requests from the existing model config, store requested fields and measured elapsed time, and support Claude plan-only advice.
+  - *Numbers:* Synthetic checks cover all configured provider tiers, read-only advisor arguments, exact requested fields and unknown prior usage.
+  - *By:* 2026-12-21 13:46 codex - Record requested AI model and effort, add Claude advisor
 
 **Fixed**
 
