@@ -169,6 +169,7 @@
     }
     function Get-Reg([string]$key) { return Get-Item ("Registry::" + ($key -replace '^HKCU', 'HKEY_CURRENT_USER' -replace '^HKLM', 'HKEY_LOCAL_MACHINE')) -ErrorAction SilentlyContinue }
     function Get-Tools { return @($Rows | Where-Object { $_.kind -eq 'program' -and (Get-Reg $_.key) }) }
+    function Get-ComDlls { return @($Rows | Where-Object { $_.kind -eq 'com_dll' -and $_.path -and (Test-Path -LiteralPath $_.path -PathType Leaf) }) }
 
     function Find-All {
         $o = @()
@@ -176,6 +177,7 @@
         foreach ($x in (Get-Tasks))         { $o += [pscustomobject]@{ kind = 'auto-start'; what = $x.TaskName } }
         foreach ($x in (Get-Shortcuts))     { $o += [pscustomobject]@{ kind = 'shortcut'; what = $x } }
         foreach ($x in (Get-FirewallNames)) { $o += [pscustomobject]@{ kind = 'firewall'; what = $x } }
+        foreach ($x in (Get-ComDlls))       { $o += [pscustomobject]@{ kind = 'driver'; what = $x.path } }
         foreach ($x in (Get-PathEntries))   { $o += [pscustomobject]@{ kind = 'PATH'; what = $x } }
         foreach ($x in (Get-Folders))       { $o += [pscustomobject]@{ kind = 'folder'; what = $x } }
         foreach ($x in (Get-Files))         { $o += [pscustomobject]@{ kind = 'file'; what = $x } }
@@ -376,6 +378,20 @@
     Say 'remove'
     foreach ($x in (Get-Shortcuts)) { Remove-Item -Force -LiteralPath $x -ErrorAction SilentlyContinue; $script:Done += "shortcut $x" }
     foreach ($x in (Get-FirewallNames)) { Remove-NetFirewallRule -Name $x -ErrorAction SilentlyContinue; $script:Done += "firewall $x" }
+    foreach ($x in (Get-ComDlls)) {
+        try {
+            $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            if ($isAdminNow) {
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Wait -PassThru -ErrorAction Stop
+            } else {
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Verb RunAs -Wait -PassThru -ErrorAction Stop
+            }
+            if ($p.ExitCode -eq 0) {
+                Remove-Item -Force -LiteralPath $x.path -ErrorAction SilentlyContinue
+                $script:Done += "driver $($x.path)"
+            }
+        } catch { }
+    }
     $gone = @(Get-PathEntries)
     if ($gone.Count) {
         $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)     # raw value: %USERPROFILE% in the other entries stays as it is

@@ -809,16 +809,18 @@
     },
     {
       "id": "app-camera",
-      "summary": "Camera app: capture, shared relay, MJPEG/JPEG stream, and viewer.",
+      "summary": "Camera app: capture, shared relay, MJPEG/JPEG stream, virtual camera output, and viewer.",
       "files": [
         "tools/cam_day.py",
         "apps/camera/",
+        "config/virtual_camera.json",
         "tools/friend_camera_turn/"
       ],
       "checks": [
         "check_camera_hub",
         "check_cam*",
         "check_pc_camera",
+        "check_virtual_cam",
         "check_friend_camera_turn"
       ],
       "depends": [

@@ -40,6 +40,11 @@
   "this camera is only on a cable — pictures need WiFi": "このカメラはケーブル接続のみです。映像には WiFi が必要です",
   "Saved. The picture follows in a few seconds.": "保存しました。数秒で映像に反映されます。",
   "That was not saved": "保存できませんでした",
-  "live camera view": "カメラのライブ映像"
+  "live camera view": "カメラのライブ映像",
+  "Share as virtual camera (Discord / Zoom / Teams / OBS)": "仮想カメラとして共有（Discord / Zoom / Teams / OBS）",
+  "Virtual camera is on. Pick it in Discord, Zoom, Teams, or OBS.": "仮想カメラをオンにしました。Discord、Zoom、Teams、OBS で選択できます。",
+  "Virtual camera is off.": "仮想カメラをオフにしました。",
+  "Virtual camera could not start.": "仮想カメラを開始できませんでした。",
+  "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "仮想カメラドライバーが未インストールです。MICE インストーラーの追加機能からインストールしてください。"
  }
 }

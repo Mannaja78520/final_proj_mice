@@ -15,6 +15,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     };
     this.cams = [];
     this.kinds = [];
+    this.vcam = {available: false, active: false, dev: '', device: '', missing_reason: ''};
     this.KIND_WORDS = {esp32: 'Camera board', usb: 'USB camera on this PC',
                        link: 'Network camera', demo: 'Demo camera'};
   }
@@ -74,9 +75,16 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     let data = null;
     try {
       if (force) await fetch('/api/scan?force=1');
-      const r = await fetch('/api/cameras');
+      const [r, vr] = await Promise.all([
+        fetch('/api/cameras'),
+        fetch('/api/cameras/virtual').catch(() => null),
+      ]);
       data = await r.json();
       if (!r.ok || data.ok === false || !Array.isArray(data.cameras)) data = null;
+      if (vr && vr.ok) {
+        const vd = await vr.json().catch(() => null);
+        if (vd && vd.ok !== false) this.vcam = vd;
+      }
     } catch (_) { data = null; }
     if (generation !== this.loadGeneration) return;
     this.$('looking').hidden = true;     // the first answer, good or bad, ends the waiting message
@@ -119,6 +127,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       `</div>` +
       `<div class="row">` +
         `<label><input type="checkbox" class="face"> Recognise faces with this camera</label>` +
+        (live ? `<label class="vcam-lbl"><input type="checkbox" class="vcam"> Share as virtual camera (Discord / Zoom / Teams / OBS)</label>` : '') +
         `<span class="mini">In use right now:</span> <b>${c.viewers || 0}</b>` +
         (c.kind === 'esp32' ? `<a href="/mod?dev=${enc}">settings</a>` : '') +
         (c.kind !== 'esp32' ? `<label>How is it mounted? <select class="turn">` +
@@ -126,6 +135,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
           `<option value="270">On its side (turn the picture left)</option><option value="180">Upside down</option></select></label>` : '') +
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
       `</div>` +
+      (live ? `<div class="mini vcam-status" aria-live="polite"></div>` : '') +
       `<div class="mini say"></div>` +
       (c.kind === 'usb' || c.kind === 'esp32' ? `<div class="mini">Use this camera for faces only through the switch above. Do not also pick the same camera inside Face_Regonize: a USB camera can be held by one program only, and a camera board allows one connection.</div>` : '') +
       (live ? '' : `<div class="mini">Reachable only on a cable. Pictures need WiFi — a JPEG does not fit down a command line. Put this camera on the network to see it here; its settings still work over the cable.</div>`) +
@@ -185,6 +195,39 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       } catch (_) { face.checked = !face.checked; say.textContent = 'the hub did not answer'; }
     };
 
+    const vcam = card.querySelector('.vcam');
+    const vcamStatus = card.querySelector('.vcam-status');
+    if (vcam && vcamStatus) {
+      this._syncVcamCard(vcam, vcamStatus, c.dev);
+      vcam.onchange = async () => {
+        const want = vcam.checked;
+        vcam.disabled = true;
+        try {
+          const r = await fetch('/api/cameras/virtual',
+            {method: 'POST', body: JSON.stringify({dev: c.dev, on: want})});
+          const d = await r.json().catch(() => ({}));
+          if (r.status === 401) {
+            vcam.checked = !want;
+            say.textContent = 'Log in first (the box at the top)';
+          } else if (!r.ok || d.ok === false) {
+            vcam.checked = !want;
+            say.textContent = d.error || 'Virtual camera could not start.';
+          } else {
+            this.vcam = d;
+            this._syncAllVcamCards();
+            say.textContent = want
+              ? 'Virtual camera is on. Pick it in Discord, Zoom, Teams, or OBS.'
+              : 'Virtual camera is off.';
+          }
+        } catch (_) {
+          vcam.checked = !want;
+          say.textContent = 'the hub did not answer';
+        } finally {
+          vcam.disabled = !this.vcam.available;
+        }
+      };
+    }
+
     const turn = card.querySelector('.turn');
     if (turn) turn.value = String(c.turn || 0);
     if (turn) turn.onchange = async () => {
@@ -204,6 +247,33 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
       this.load(false);
     };
+  }
+
+  _syncVcamCard(box, statusEl, dev) {
+    const v = this.vcam || {};
+    const activeHere = !!(v.active && v.dev === dev);
+    box.checked = activeHere;
+    box.disabled = !v.available && !activeHere;
+    if (activeHere) {
+      statusEl.className = 'mini vcam-status vcam-on';
+      statusEl.textContent = 'Virtual camera active: ' + (v.device || v.backend || 'Virtual Camera');
+    } else if (!v.available) {
+      statusEl.className = 'mini vcam-status vcam-missing';
+      statusEl.textContent = v.missing_reason || 'Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.';
+    } else {
+      statusEl.className = 'mini vcam-status';
+      statusEl.textContent = '';
+    }
+  }
+
+  _syncAllVcamCards() {
+    const cards = this.$('cams').querySelectorAll('.card.cam');
+    cards.forEach((card, i) => {
+      const c = this.cams[i];
+      const box = card.querySelector('.vcam');
+      const statusEl = card.querySelector('.vcam-status');
+      if (c && box && statusEl) this._syncVcamCard(box, statusEl, c.dev);
+    });
   }
 }
 
