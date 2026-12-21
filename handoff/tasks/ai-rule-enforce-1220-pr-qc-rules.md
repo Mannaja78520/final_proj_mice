@@ -2,13 +2,13 @@
 
 Owner: codex
 Conversation: pr-qc-rules-20261221-fix
-Lease-until: 2026-12-21 03:51 +0700
+Lease-until: 2026-12-21 14:22 +0700
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-21 03:06 +0700
+Updated: 2026-12-21 13:37 +0700
 Branch: claude/ai-rule-enforce-1220-pr-qc-rules
-Last commit: -
+Last commit: 9a54cf30
 
 Plan: -
 
@@ -41,20 +41,24 @@ Only these files:
 Commit and open the labeled PR following green scoped QC. Parent monitors merge and integration.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 088ef566
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| qc/checks/check_ui_needs_lang.py | visible changes and 4-locale checks | implemented | changed QC 413/0 | this checkpoint |
-| qc/checks/check_one_app_per_pr.py | multi-app exception checks | implemented | changed QC 413/0 | this checkpoint |
-| qc/data/scope.json | always run branch guard | implemented | changed QC 413/0 | this checkpoint |
-| .github/workflows/ci.yml | quick gate | implemented | changed QC 413/0 | this checkpoint |
-
-| docs/changelog/entries/2026-12-21-pr-qc-rules.md | change log | implemented | changed QC 413/0 | this checkpoint |
-| docs/CHANGELOG.md | generated changelog | implemented | changed QC 413/0 | this checkpoint |
-| docs/systems/qc.md | generated map | implemented | changed QC 413/0 | this checkpoint |
-| docs/systems/app-faces.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
-| docs/systems/app-voice.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
-| docs/systems/motion-smooth.md | generated check references | implemented | changed QC 413/0 | this checkpoint |
-| handoff/tasks/ai-rule-enforce-1220-pr-qc-rules.md | decisions and evidence | implemented | changed QC 413/0 | this checkpoint |
+| `.github/workflows/ci.yml` | quick gate | modified | changed QC 413/0 | f53ea3cd |
+| `docs/CHANGELOG.md` | generated changelog | modified | changed QC 413/0 | f53ea3cd |
+| `docs/PLAN.html` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-21-pr-qc-rules.md` | change log | added | changed QC 413/0 | f53ea3cd |
+| `docs/plan_state.js` | - | modified | not run | uncommitted |
+| `docs/systems/app-faces.md` | generated check references | modified | changed QC 413/0 | f53ea3cd |
+| `docs/systems/app-voice.md` | generated check references | modified | changed QC 413/0 | f53ea3cd |
+| `docs/systems/motion-smooth.md` | generated check references | modified | changed QC 413/0 | f53ea3cd |
+| `docs/systems/qc.md` | generated map | modified | changed QC 413/0 | f53ea3cd |
+| `handoff/tasks/ai-rule-enforce-1220.md` | - | added | not run | aeab3db5 |
+| `qc/checks/check_one_app_per_pr.py` | multi-app exception checks | added | changed QC 413/0 | f53ea3cd |
+| `qc/checks/check_ui_needs_lang.py` | visible changes and 4-locale checks | added | changed QC 413/0 | f53ea3cd |
+| `qc/data/scope.json` | always run branch guard | modified | changed QC 413/0 | f53ea3cd |
 
 ## Done
 Focused fixture run 15 checks passed; changed QC 413 passed, 0 failed (95.8s). New checks recognized by quick CI and full QC's discovery, and always run in scoped branch QC.
