@@ -93,6 +93,7 @@ class VBox:
                   "--basefolder", folder, "--register", timeout=600)
         self.call("modifyvm", name, "--memory", memory, "--cpus", cpus, "--audio-enabled", "off", "--clipboard-mode", "disabled",
                   "--drag-and-drop", "disabled", "--nic1", "nat", "--cpuexecutioncap", "100",
+                  "--graphicscontroller", "vboxsvga",        # Windows 11 WDDM Guest Additions freezes on Linux vmsvga at VIDEOIDLE (2026-12-20)
                   "--boot1", "disk", "--boot2", "none", "--boot3", "none", "--boot4", "none")
         self.eject(name)
 

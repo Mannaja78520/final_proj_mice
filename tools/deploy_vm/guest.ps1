@@ -78,10 +78,13 @@ sys.path.insert(0, str(repo / "tools"))
 from registry import load
 
 config = repo / "config"
-hub = load(config / "install.json")["shortcuts"]["hub"]
+sc = load(config / "install.json")["shortcuts"]
 optional = load(config / "install_optional.json", {}).get("shortcuts", [])
-names = [hub] + [item["name"].strip() for item in optional
-                 if isinstance(item, dict) and item.get("name", "").strip() and item.get("launcher", "").strip()]
+names = [sc["hub"]]
+if sc.get("network", "").strip():
+    names.append(sc["network"].strip())
+names += [item["name"].strip() for item in optional
+          if isinstance(item, dict) and item.get("name", "").strip() and item.get("launcher", "").strip()]
 print(json.dumps([name + ".lnk" for name in names]))
 '@
     $out = $reader | & $python - $repo 2>&1 | Out-String

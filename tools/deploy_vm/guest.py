@@ -18,12 +18,21 @@ ASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfi
        "Start-ScheduledTask -TaskName miceqc0 -ErrorAction Stop; 'asked'")
 NEXT = "[IO.File]::WriteAllText('C:\\qc\\next.json', '%s'); Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'"
 ALT_Y, LEFT_ENTER = ("38", "15", "95", "b8"), ("e0", "4b", "e0", "cb", "1c", "9c")      # keyboard codes: Alt+Y (English), or Left then Enter
+CTRL = ("1d", "9d")                                          # harmless PS/2 Left Ctrl tap: breaks VirtualBox 7.2 NEM vCPU spinlock freezes without triggering Sticky Keys (2026-12-21)
 
 
 class Guest:
     def __init__(self, vbox, vm, login, out, say, sleep=time.sleep, clock=time.time):
         self.vbox, self.vm, self.login, self.out, self.say = vbox, vm, login, Path(out), say
         self.sleep, self.clock = sleep, clock
+
+    def _nudge(self):
+        """Wake a Windows 11 guest stuck in a VirtualBox 7.2 NEM vCPU spinlock.
+        If the PS/2 queue is full (guest completely frozen), pause+resume breaks the WinHvPlatform deadlock (2026-12-21)."""
+        if not self.vbox.keys(self.vm, CTRL):
+            self.vbox.call("controlvm", self.vm, "pause", ok=True)
+            self.sleep(2)
+            self.vbox.call("controlvm", self.vm, "resume", ok=True)
 
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
@@ -32,6 +41,7 @@ class Guest:
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
             if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
                 break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
+            self._nudge()                                        # wake a Windows 11 guest frozen in a VirtualBox NEM spinlock before retrying
             self.sleep(15)
         return worked, out
 
@@ -43,12 +53,15 @@ class Guest:
     def wait_signed_in(self, seconds=600):
         """Windows says (Guest Additions property) that somebody is signed in, before any guestcontrol call.
         Calls made earlier pile up as half-open guest sessions ("current status is: starting") that never finish (2026-12-20)."""
-        end = self.clock() + seconds
+        end, n = self.clock() + seconds, 0
         while self.clock() < end:
             worked, out = self.vbox.call("guestproperty", "get", self.vm, "/VirtualBox/GuestInfo/OS/LoggedInUsersList", ok=True, timeout=30)
             if worked and "No value set" not in out:
                 self.sleep(20)                               # the guest-session service needs a moment after the sign-in
                 return
+            if n % 6 == 5:
+                self._nudge()
+            n += 1
             self.sleep(5)
 
     def wait_desktop(self, seconds=900):
@@ -65,11 +78,23 @@ class Guest:
 
     def put(self, settings):
         (self.out / "settings.json").write_text(json.dumps(settings, indent=1), encoding="utf-8")
-        self.ps("New-Item -ItemType Directory -Force C:\\qc | Out-Null")
-        for f in (HERE / "guest.ps1", self.out / "settings.json"):
-            worked, out = self._control("copyto", "--target-directory", "C:\\qc\\", str(f))
-            if not worked:
-                raise Problem("Could not copy %s into the test VM: %s" % (f.name, out.strip()[-300:]))
+        for attempt in range(2):
+            self.ps("New-Item -ItemType Directory -Force C:\\qc | Out-Null")
+            failed = None
+            for f in (HERE / "guest.ps1", self.out / "settings.json"):
+                worked, out = self._control("copyto", "--target-directory", "C:\\qc\\", str(f))
+                if not worked:
+                    failed = (f.name, out)
+                    break
+            if not failed:
+                return
+            if attempt == 0 and "starting guest session" in failed[1]:
+                # Early VirtualBox 7.2 NEM freeze right after logon: reset once before anything is installed.
+                self.vbox.call("controlvm", self.vm, "reset", ok=True)
+                self.sleep(10)
+                self.wait_desktop()
+                continue
+            raise Problem("Could not copy %s into the test VM: %s" % (failed[0], failed[1].strip()[-300:]))
 
     def take_rights(self, seconds=600):
         """Administrator rights for the test's own task, by pressing Yes as a person does. All phases then run without a question."""
@@ -80,7 +105,7 @@ class Guest:
                 self.sleep(8)
             self.vbox.keys(self.vm, ALT_Y if n % 2 == 0 else LEFT_ENTER)
             self.sleep(5)
-            worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 60)
+            worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 120)
             if worked and "finished" in got:
                 return
             if self.clock() > end:
@@ -104,6 +129,7 @@ class Guest:
         while self.clock() < end:
             self.sleep(wait)
             wait = min(30, wait + 5)
+            self._nudge()                                    # keep the headless VM out of VirtualBox NEM timer spinlocks during long phases
             worked, out = self.ps("if (Test-Path C:\\qc\\%s.done) { 'finished' }" % name, 60)
             if worked and "finished" in out:
                 break
@@ -124,12 +150,17 @@ class Guest:
         self.ps("Remove-Item C:\\qc\\up.txt -ErrorAction SilentlyContinue; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
         before = self._boot()
         self.ps("shutdown.exe /r /t 2 /f")
-        end = self.clock() + 3600
+        t0, end, reset_done = self.clock(), self.clock() + 3600, False
         while self.clock() < end:
+            self._nudge()
             self.sleep(10)
             now = self._boot()
             if now and now != before:
                 return self.wait_desktop()
+            if not reset_done and self.clock() - t0 > 300:
+                # Windows 11 under VirtualBox 7.2 NEM can hang on the final ACPI reset ("Restarting" screen) after stopping services (2026-12-20).
+                self.vbox.call("controlvm", self.vm, "reset", ok=True)
+                reset_done = True
         raise Problem("Windows in the test VM did not come back after the restart")
 
     def _boot(self):
