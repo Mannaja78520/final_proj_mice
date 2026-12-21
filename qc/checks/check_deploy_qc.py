@@ -146,6 +146,7 @@ def run(t):
     import registry
     import deploy_qc
     from deploy_vm import session as S
+    from deploy_vm import guest as GUEST
     from deploy_vm.vbox import Problem, VBox
     real = registry.load(F.CODE / "config" / "deploy_qc.json")
 
@@ -219,6 +220,22 @@ def run(t):
          "the Windows copy uses vboxsvga (not Linux vmsvga, which freezes Windows 11 at display idle)", repr(mod))
     t.ok(any(c[0] == "controlvm" and c[2] == "keyboardputscancode" and c[3:] == ["1d", "9d"] for c in fake.calls),
          "guest control nudges the VM with a harmless Left Ctrl keystroke on session retry / phase polling to break VirtualBox NEM freezes")
+
+    class Frozen:                                            # takes every key, but opens no session until pause + resume (run 11)
+        calls, awake = [], False
+
+        def keys(self, vm, codes):
+            return True
+
+        def call(self, *a, **kw):
+            self.calls.append(a)
+            self.awake = self.awake or (a[0] == "controlvm" and a[2] == "resume")
+            return (True, "") if a[0] != "guestcontrol" or self.awake else (False, "Error starting guest session (current status is: starting)")
+
+    stuck = Frozen()
+    worked, _ = GUEST.Guest(stuck, "vm", ("u", "p"), box, print, lambda s: None).ps("'x'")
+    t.ok(worked and [c[2] for c in stuck.calls if c[0] == "controlvm"] == ["pause", "resume"],
+         "a frozen test PC that still takes keys is woken with pause and resume", repr(stuck.calls))
     s = json.loads((box / "ok_full" / "settings.json").read_text())
     t.ok("c0ffee" in s["installUrl"] and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_PROFILE"] == "cpu", "the test PC gets exactly the asked version and kind of PC", repr(s))
     t.ok(secret not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in (box / "ok_full").rglob("*") if p.is_file()) and secret not in said,

@@ -3967,3 +3967,15 @@ Final changed QC at a8e1f2c2: 740 passed / 0 failed in 104.5s, local raw `qc/las
   - `7/8 uninstall`: **ok** (11.2 min, 649s script time, `result='clean'`, `left=[]`; removed 23 items including `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, Python TCP/UDP firewall rules, and power settings).
   - `8/8 leftovers`: **PROBLEM** (2.8 min; **0 MICE leftovers** — `AppData\Local\Programs\Python` residue from Run 10b is **verified fixed** on the VM. Sole item was background Windows Update OS noise: `program Microsoft Windows Application Compatibility Fix Database`, added to `config/deploy_qc.json` `windowsNoise`).
 - Verdict: Full VM deploy test ran 100% hands-free with 0 freezes and 0 MICE leftovers (verified `uninstall.ps1` `AppData\Local\Programs\Python` cleanup fix on real Win11 VM); sole `leftovers` hit was Windows 11 OS background noise (`Microsoft Windows Application Compatibility Fix Database`), now filtered in `config/deploy_qc.json`. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (Run 11, claude)
+
+- Setup: same laptop and base VM as Run 10c, clone `mice-deploy-1221-193832`, main `2283f835`, `level=full`, `profile=auto`, started 19:38. Raw files (local): `.staging/deploy-confirm-1221/_out/deploy_qc/20261221-193832_full_auto/` (`result.json`, `problem.png`).
+- Raw: stopped 19:56 (18 min), `The test PC did not give administrator rights in 10 minutes` with `Error starting guest session (current status is: starting)`. Guest taskbar clock in `problem.png` showed 19:42.
+- Verdict: **fail** before install. Reading: guest frozen; inferred that it still accepted scancodes, so the pause/resume fallback did not run. Not yet confirmed by a real run. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (Run 12, claude)
+
+- Setup: same as Run 11 plus the pause/resume change (PR 590), clone `mice-deploy-1221-201120`, installed ref `main` `2283f835`, `level=full`, started 20:11. Host after the run: 10.7 of 31.4 GB RAM free, CPU 27%, charger state on battery status 2, Balanced plan. Raw files (local): `.staging/deploy-confirm-1221/_out/deploy_qc/20261221-201120_full_auto/`.
+- Raw: stopped 20:25 (14.5 min), `The test PC did not give administrator rights in 10 minutes: asked`. `problem.png` shows an empty elevated PowerShell window (Yes was accepted) and a guest clock of 20:17.
+- Verdict: **fail** before install. Guest frozen again about 6 min after start; pause/resume did not get it through. Second run in a row with a freeze at this stage (Run 11: about 4 min). Run 10c passed this stage with vboxsvga and key nudges. Paper comparison: not applicable.

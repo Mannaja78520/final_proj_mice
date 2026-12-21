@@ -19,6 +19,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Managed AI commands could leave temporary files outside the worktree and root additions were untracked.
   - *Method:* Capture a read-only baseline and report new root entries while routing managed temporary files into the worktree.
   - *By:* 2026-12-21 03:02 codex - Report unexpected drive root additions and route AI scratch locally
+- Record the second failed VM install test run of the evening — `tools`
+  - *Numbers:* run 12 stopped after 14.5 minutes; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-21 20:27 claude - Record the second failed VM install test run of the evening
 - Assess AI tasks, preserve progress and verify delivery — `ai`
   - *Problem:* AI tasks could be assigned without assessment, use outdated provider roles, and stop before verified delivery.
   - *Method:* Align shared rules, tier policy, task queue and completion evidence; preserve work on escalation.
@@ -41,6 +44,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Raise Remove-Tools per-program timeout to 10 min with /norestart, remove dead Python313 residue and empty parent folder, record fresh %USERPROFILE%\.ollama in install_manifest.jsonl, add genuine Win11 26300 noise to config/deploy_qc.json, and switch guest.py keepalive to Left Ctrl with pause/resume NEM deadlock recovery.
   - *Numbers:* Run 10b (docs/experiments/experiment-records.md) passed 7/8 full steps (196 min, uninstall 316s clean) and cut leftovers from 21 to 1 before the final Python313 residue fix.
   - *By:* 2026-12-21 02:57 gemini - Installer uninstall timeout, .ollama manifest, and Win11 26300 noise
+- The VM install test wakes a frozen test PC with pause and resume — `tools`
+  - *Problem:* the test PC froze 4 minutes after start and still took key presses, so the key nudge did not wake it.
+  - *Method:* pause and resume the test PC after every third failed attempt to open a session.
+  - *Numbers:* run 11 stopped after 18 minutes; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-21 20:01 claude - The VM install test wakes a frozen test PC with pause and resume
 - Show stale leases and quota freshness on the live board — `agents`
   - *Problem:* Old expired leases and merged task leftovers were missing from Problems; quota percentages lacked explicit labels and timestamps.
   - *Method:* Report both task anomalies and show remaining quota with source, observation and reset timezone, plus stale markers.
