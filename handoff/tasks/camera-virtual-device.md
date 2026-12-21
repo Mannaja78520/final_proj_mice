@@ -8,12 +8,12 @@ Tier: hard
 Queue: auto
 Kind: project
 Conversation: auto-202612212214
-Lease-until: 2026-12-22 06:11 +0700
+Lease-until: 2026-12-22 06:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 05:26 +0700
+Updated: 2026-12-22 05:31 +0700
 Branch: gemini/camera-virtual-device
-Last commit: e03c5f8d
+Last commit: d3a4c8c4
 Plan: -
 
 ## Goal
@@ -52,7 +52,9 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
-PR 1 verified locally (378/378 targeted camera/hub/alone/latency/systems/changelog/onefile checks pass); rebuilding MiceHub.exe, then committing, pushing, opening PR 1 with auto-merge, and tracking CI merge.
+Part of `camera-virtual-device`.
+Cross-app reason: Moving cam_relay.py into apps/camera/ requires updating apps/faces/look.py sys.path atomically so the face watcher keeps importing the single camera owner.
+PR 1 (#598) opened with auto-merge; pushing cross-app justification so check_one_app_per_pr passes on CI.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -60,24 +62,24 @@ Baseline: 78da3f6c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `MICEHub.spec` | add apps/camera to pathex | modified | 10-check QC 378/378 | uncommitted |
-| `apps/camera/cam_relay.py` | moved from main_python; path bootstrap + duck-typed CameraDevice | added | 10-check QC 378/378 | uncommitted |
-| `apps/camera/cam_sources.py` | moved from main_python; path bootstrap | added | 10-check QC 378/378 | uncommitted |
-| `apps/camera/cam_stream.py` | extracted CameraStreamService (cam.stream, cam.jpg) | added | 10-check QC 378/378 | uncommitted |
-| `apps/faces/look.py` | add apps/camera to sys.path for cam_relay | modified | 10-check QC 378/378 | uncommitted |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog pass | uncommitted |
-| `docs/changelog/entries/2026-12-22-camera-app-owner.md` | PR 1 changelog entry | added | check_changelog pass | uncommitted |
-| `docs/systems.json` | move cam_relay/cam_sources ownership to app-camera | modified | check_systems pass | uncommitted |
-| `docs/systems/README.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
-| `docs/systems/ai-watch.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
-| `docs/systems/app-camera.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
-| `docs/systems/hub-media.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
-| `main_python/cam_relay.py` | moved to apps/camera/ | deleted | check_camera_hub pass | uncommitted |
-| `main_python/cam_sources.py` | moved to apps/camera/ | deleted | check_camera_hub pass | uncommitted |
-| `main_python/main.py` | thin delegation for cam.stream and cam.jpg to apps/camera | modified | 10-check QC 378/378 | uncommitted |
-| `qc/checks/check_cam_caps.py` | import cam_caps + cam_relay cleanly | modified | check_cam_caps pass | uncommitted |
-| `qc/checks/check_camera.py` | inspect apps/camera/cam_stream.py for cam.jpg 501 | modified | check_camera pass | uncommitted |
-| `qc/checks/check_camera_hub.py` | assert apps/camera ownership & no hub duplicates | modified | check_camera_hub pass | uncommitted |
+| `MICEHub.spec` | add apps/camera to pathex | modified | 10-check QC 378/378 | d3a4c8c4 |
+| `apps/camera/cam_relay.py` | moved from main_python; path bootstrap + duck-typed CameraDevice | added | 10-check QC 378/378 | d3a4c8c4 |
+| `apps/camera/cam_sources.py` | moved from main_python; path bootstrap | added | 10-check QC 378/378 | d3a4c8c4 |
+| `apps/camera/cam_stream.py` | extracted CameraStreamService (cam.stream, cam.jpg) | added | 10-check QC 378/378 | d3a4c8c4 |
+| `apps/faces/look.py` | add apps/camera to sys.path for cam_relay | modified | 10-check QC 378/378 | d3a4c8c4 |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog pass | d3a4c8c4 |
+| `docs/changelog/entries/2026-12-22-camera-app-owner.md` | PR 1 changelog entry | added | check_changelog pass | d3a4c8c4 |
+| `docs/systems.json` | move cam_relay/cam_sources ownership to app-camera | modified | check_systems pass | d3a4c8c4 |
+| `docs/systems/README.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
+| `docs/systems/ai-watch.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
+| `docs/systems/app-camera.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
+| `docs/systems/hub-media.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
+| `main_python/cam_relay.py` | moved to apps/camera/ | deleted | check_camera_hub pass | d3a4c8c4 |
+| `main_python/cam_sources.py` | moved to apps/camera/ | deleted | check_camera_hub pass | d3a4c8c4 |
+| `main_python/main.py` | thin delegation for cam.stream and cam.jpg to apps/camera | modified | 10-check QC 378/378 | d3a4c8c4 |
+| `qc/checks/check_cam_caps.py` | import cam_caps + cam_relay cleanly | modified | check_cam_caps pass | d3a4c8c4 |
+| `qc/checks/check_camera.py` | inspect apps/camera/cam_stream.py for cam.jpg 501 | modified | check_camera pass | d3a4c8c4 |
+| `qc/checks/check_camera_hub.py` | assert apps/camera ownership & no hub duplicates | modified | check_camera_hub pass | d3a4c8c4 |
 
 ## Facts found
 - History check (no blocker): main_python/cam_relay.py (2026-08-21) started as the ESP32-CAM single-buffer relay; main_python/cam_sources.py (2026-11-23, aa329f68) was added beside it while apps/camera/ was static HTML and `--alone camera` ran main_python/main.py on port 8653.
