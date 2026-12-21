@@ -74,7 +74,11 @@ CHEAP_OPTIONS = "\n".join([
 def run(t):
     if str(F.CODE) not in sys.path:
         sys.path.insert(0, str(F.CODE))
-    from main_python import cam_caps, cam_relay
+    for extra in (F.CODE / "main_python", F.CODE / "apps" / "camera"):
+        if str(extra) not in sys.path:
+            sys.path.insert(0, str(extra))
+    import cam_caps
+    import cam_relay
     from tools import registry
 
     # 1. Device parsing + USB id extraction (and audio alt-name isolation)

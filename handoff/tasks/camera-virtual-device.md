@@ -8,12 +8,12 @@ Tier: hard
 Queue: auto
 Kind: project
 Conversation: auto-202612212214
-Lease-until: 2026-12-22 05:59 +0700
+Lease-until: 2026-12-22 06:11 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 05:14 +0700
+Updated: 2026-12-22 05:26 +0700
 Branch: gemini/camera-virtual-device
-Last commit: -
+Last commit: e03c5f8d
 Plan: -
 
 ## Goal
@@ -52,27 +52,45 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
-Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
+PR 1 verified locally (378/378 targeted camera/hub/alone/latency/systems/changelog/onefile checks pass); rebuilding MiceHub.exe, then committing, pushing, opening PR 1 with auto-merge, and tracking CI merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 78da3f6c
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-
-No code edits yet.
+| `MICEHub.spec` | add apps/camera to pathex | modified | 10-check QC 378/378 | uncommitted |
+| `apps/camera/cam_relay.py` | moved from main_python; path bootstrap + duck-typed CameraDevice | added | 10-check QC 378/378 | uncommitted |
+| `apps/camera/cam_sources.py` | moved from main_python; path bootstrap | added | 10-check QC 378/378 | uncommitted |
+| `apps/camera/cam_stream.py` | extracted CameraStreamService (cam.stream, cam.jpg) | added | 10-check QC 378/378 | uncommitted |
+| `apps/faces/look.py` | add apps/camera to sys.path for cam_relay | modified | 10-check QC 378/378 | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog pass | uncommitted |
+| `docs/changelog/entries/2026-12-22-camera-app-owner.md` | PR 1 changelog entry | added | check_changelog pass | uncommitted |
+| `docs/systems.json` | move cam_relay/cam_sources ownership to app-camera | modified | check_systems pass | uncommitted |
+| `docs/systems/README.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
+| `docs/systems/ai-watch.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
+| `docs/systems/app-camera.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
+| `docs/systems/hub-media.md` | rebuilt via systems.py | modified | check_systems pass | uncommitted |
+| `main_python/cam_relay.py` | moved to apps/camera/ | deleted | check_camera_hub pass | uncommitted |
+| `main_python/cam_sources.py` | moved to apps/camera/ | deleted | check_camera_hub pass | uncommitted |
+| `main_python/main.py` | thin delegation for cam.stream and cam.jpg to apps/camera | modified | 10-check QC 378/378 | uncommitted |
+| `qc/checks/check_cam_caps.py` | import cam_caps + cam_relay cleanly | modified | check_cam_caps pass | uncommitted |
+| `qc/checks/check_camera.py` | inspect apps/camera/cam_stream.py for cam.jpg 501 | modified | check_camera pass | uncommitted |
+| `qc/checks/check_camera_hub.py` | assert apps/camera ownership & no hub duplicates | modified | check_camera_hub pass | uncommitted |
 
 ## Facts found
-- main_python/cam_sources.py lists cameras and gives the shared relay (relay_for); cam_relay.py holds one connection per camera.
-- apps/camera/ is the camera web app (app.json, alonePort 8653); it has no Python process of its own today.
+- History check (no blocker): main_python/cam_relay.py (2026-08-21) started as the ESP32-CAM single-buffer relay; main_python/cam_sources.py (2026-11-23, aa329f68) was added beside it while apps/camera/ was static HTML and `--alone camera` ran main_python/main.py on port 8653.
+- apps/camera/ now owns cam_sources.py, cam_relay.py, and cam_stream.py (CameraStreamService). main_python/main.py adds asset("apps", "camera") to sys.path and delegates /api/dev/cam.stream and /api/dev/cam.jpg to cam_stream; MiceHub.spec adds apps/camera to pathex (datas already ships apps/).
+- cam_caps.py, cam_uvc.py, cam_xu.py, cam_ir.py stay in main_python/ (shared with lab tools tools/cam_lab.py, tools/lab_menu.py, tools/cam_mode_bench.py).
 
 ## Done
 - Task created.
+- PR 1 code move, thin hub delegation, tests, systems registry, and changelog complete (10-check QC: 378/378 pass).
 
 ## Next
-1. PR 1: check history and consumers, then plan the move into apps/camera.
-2. PR 2: choose the driver backend and add the virtual output.
+1. PR 1: finish MiceHub.exe build check, push gemini/camera-virtual-device, open PR 1, label auto-merge, track CI to merge.
+2. PR 2: virtual camera output (pyvirtualcam + UnityCapture on Windows / v4l2loopback on Linux, toggle in apps/camera, optional installer add-on, 4-lang Help).
 3. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR), after PR 1 merges.
 4. PR: move gacha webhook/game code into apps/gacha, after PR 1 merges.
 5. PR: faces /present CORS allowlist for APOE, after PR 1 merges.

@@ -315,8 +315,8 @@ def run(t):
     hub = F.hub_src()
     t.contains(hub, 'what == "cam.jpg"',
                "the hub can fetch a frame for a module it is serving")
-    dev_cam = hub[hub.find('what == "cam.jpg"'):]
-    dev_cam = dev_cam[:dev_cam.find('if what == "download"')]
+    cam_stream_src = (F.CODE / "apps" / "camera" / "cam_stream.py").read_text(encoding="utf-8", errors="replace")
+    dev_cam = cam_stream_src[cam_stream_src.find("def serve_jpg"):]
     t.contains(dev_cam, "501",
                "and refuses over a cable rather than pretending")
     t.contains(dev_cam, "open this module over WiFi",
