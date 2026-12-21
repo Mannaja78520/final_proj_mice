@@ -18,7 +18,7 @@ Implement approved decisions 26–37 and 87–92: provider-neutral advisor and e
 - User 2026-12-21 approved all workflow decisions; parent task delegates resolver, telemetry writer, Claude read-only advisor. Parent owns completion/dispatch wiring, not changed here. No guessed observed model/effort or tokens.
 
 ## Doing now
-Implement AgentRegistry.resolve_tier and usage writer fields, Claude advisor plan-mode command from config; use synthetic QC assertions.
+Integrate current origin/main, rebuild generated conflict files if needed, rerun changed QC, open PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -41,7 +41,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - tools/limitwatch/agents.py:180 delegates Codex/Gemini model IDs to wrappers without resolving them; jobs.py:224 usage rows lack metadata; ai_advisor.py:31 currently supports only Codex and Gemini.
 
 ## Done
-- Task created and leased.
+- Implemented resolver/writer/advisor and synthetic assertions. Changed QC 1077/0 in 67.4s. Requested fields null if absent; elapsed derived only from timezone-aware started_at and end. Claude uses configured architect tier, falling back to configured hard on older registry.
 
 ## Next
 1. Implement, run affected checks and changed QC, add changelog, open PR auto-merge.

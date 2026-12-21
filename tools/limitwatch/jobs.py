@@ -223,12 +223,25 @@ def parse_token_usage(provider, log_path=None, rollout_path=None, text=None):
 
 def record_run_usage(record_path, job, usage, now=None):
     """Append one structured per-round token usage record as JSONL."""
-    ts = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    ended = now or dt.datetime.now(dt.timezone.utc)
+    elapsed = None
+    try:
+        started = dt.datetime.fromisoformat(job["started_at"])
+        if started.tzinfo is not None and ended.tzinfo is not None:
+            seconds = (ended - started).total_seconds()
+            if seconds >= 0:
+                elapsed = seconds
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    ts = ended.isoformat()
     entry = {
         "ts": ts,
         "task": job.get("task", ""),
         "agent": job.get("agent", ""),
         "tier": job.get("tier", ""),
+        "requested_model": job.get("requested_model") or None,
+        "requested_effort": job.get("requested_effort") or None,
+        "elapsed_seconds": elapsed,
         "rc": job.get("rc"),
         "usage": usage,
     }
