@@ -453,11 +453,15 @@ def run(t):
         t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
              "open PR is tracked without redispatch or declaring done", repr(got))
         w.d._merged_branches.add("claude/demo")
+        w.d._merged_when["claude/demo"] = NOW - dt.timedelta(days=1)
         t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())),
              "historical merge cannot complete a reopened branch")
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
         t.ok(got == [] and "demo" in w.jobs, "reopened PR remains tracked", repr(got))
         w.d._open_prs.clear()
+        t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())), "a queued task updated after an old merge remains runnable")
+        t.ok(not w.d.job_merged(w.jobs["demo"]), "old merge does not complete a newer managed run")
+        w.d._merged_when["claude/demo"] = NOW + dt.timedelta(minutes=2)
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
         t.ok(got == [] and "demo" not in w.jobs,
              "merged proof completes the tracked PR", repr(got))
@@ -483,6 +487,24 @@ def run(t):
         w.d.check_auto_jobs(NOW + dt.timedelta(hours=2, minutes=1))
         t.ok("demo" not in w.jobs, "recovered provider completes the tracked task")
         w.stop_all()
+
+        # The board may have a newer explicit release in main while the previous
+        # branch still has a clean, expired owner's task copy.
+        w = World(tmp, "newer-queue")
+        old = L.claim(w.task.read_text(), "claude", NOW - dt.timedelta(hours=2), "old", 30)
+        w.task.write_text(old, encoding="utf-8")
+        _git(w.repo, "add", "handoff/tasks/demo.md")
+        _git(w.repo, "commit", "-qm", "old task owner")
+        _git(w.repo, "push", "-q", "origin", "HEAD")
+        newer = L.set_field(L.release(old, NOW), "Queue", "auto")
+        newer += "\n## Facts found\nNew handover evidence.\n"
+        authority = L.Task("demo", newer)
+        w.mode.write_text("work")
+        proc = w.d._dispatch_task(w.task, authority, "gemini", "hard", NOW, w.jobs, {}, cwd=w.repo,
+                                  branch="claude/demo")
+        t.ok(proc is not None, "newer explicit release authorizes the managed launch", repr(w.events[-3:]))
+        w.wait()
+        t.ok("New handover evidence." in w.task.read_text(), "newest queued task evidence is retained")
 
         # A reported account limit transfers a managed project immediately;
         # neither a new user instruction nor a provider quota estimate is needed.

@@ -385,7 +385,7 @@ class CompletionTracker:
     def _follow_merge(self, name, job, now, quotas):
         d = self.d
         branch = job.get("branch", "")
-        if branch in d._merged_branches and branch not in d._open_prs:
+        if d.job_merged(job):
             d.state["auto_jobs"].pop(name, None)
             d.failover.record_success(job["agent"], name)
             d.event("AUTO_DONE %s: merged delivery verified" % name)
@@ -478,9 +478,7 @@ class CompletionTracker:
             job.update(awaiting_merge=True, pid=None)
             return self._follow_merge(name, job, now, quotas)
         if not path.is_file():
-            branch = job.get("branch", "")
-            import handoff_live as HL
-            if branch in d._merged_branches or (d.has_git and HL.branch_merged_in_git(d.repo_root, branch)):
+            if d.job_merged(job):
                 jobs.pop(name, None)
                 d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
                 return []

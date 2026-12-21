@@ -557,7 +557,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
         print("argv:", " ".join(shlex.quote(x) for x in argv_out))
         return
 
-    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=work, tier=tier)
+    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now,
+                                          cwd=work, tier=tier, authoritative=task)
     if not ok:
         sys.exit("not sent: %s" % why)
     try:
