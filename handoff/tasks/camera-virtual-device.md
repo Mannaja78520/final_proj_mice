@@ -2,12 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Queue-reason: explicit queue
+Priority: urgent
+Tier: hard
+Queue: auto
 Kind: project
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 00:46 +0700
+Updated: 2026-12-22 00:47 +0700
 Branch: gemini/camera-virtual-device
 Last commit: -
 Plan: -
