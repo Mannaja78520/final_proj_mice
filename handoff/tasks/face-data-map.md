@@ -1,15 +1,16 @@
 # Read-only: map how apps get face-recognition data
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
-Queue: auto
+Owner:
+Queue-reason: explicit user pause
+Queue: paused
 Tier: normal
 Kind: project
 Conversation: send-202612220028
-Lease-until: 2026-12-22 01:13 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 00:28 +0700
+Updated: 2026-12-22 00:32 +0700
 Branch: claude/face-data-map
 Last commit: -
 Plan: -
@@ -27,7 +28,7 @@ Map how every app (voice, tv, camera, gacha, game, faces, Photobooth) gets face-
   Normal PR from this branch.
 
 ## Doing now
-Waiting for dispatch.
+Paused. Report draft is written; no PR opened.
 
 ## File status
 Baseline: origin/main
@@ -35,15 +36,19 @@ Baseline: origin/main
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/face-data-map.md` | task file | done | not run | this checkpoint |
+| `docs/face_data_flow.md` | new Thai report mapping face data flows | draft | QC not run | this checkpoint |
 
 ## Facts found
-- none yet
+- Partly: web UIs (`faces`, `camera`, `gacha`, `all-jao`) go through MICE Hub (`:8642`). `apps/voice/face_link.py` and `apps/faces/service.py` (`:8769`) talk directly to `Face_Regonize` (`:8000`); Voice also talks directly to `:8769`.
+- `apps/tv/` and `apps/photobooth/` have no face-data calls in this repo. No `apps/game/` folder exists; the game partner is `apps/all-jao/`.
+- Bug noticed (read-only, not edited): `main_python/hub_api_gacha.py:196` reads `people[0].get("name")` from `/present?seconds=10`, while `apps/faces/friend_api.py:92` and `apps/faces/service.py:546` return key `"who"`.
 
 ## Done
-- nothing yet
+- Mapped all apps and endpoints with `file:line` evidence and `verified-in-code` / `inferred` tags.
+- Created `docs/face_data_flow.md` in Thai with Mermaid diagram and summary tables.
 
 ## Next
-1. `python tools/systems.py find face`, then follow each app's face calls; write the report.
+1. After GPT's rules/tooling work is done (check the board; PR 593 touches tools/handoff*.py): run `python qc/run_qc.py --changed --quiet`, then open the PR.
 
 ## Blocked
-nothing
+User, 2026-12-22 project chat: wait until GPT has checked and fixed the core AI rules.
