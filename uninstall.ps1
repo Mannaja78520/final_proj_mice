@@ -154,10 +154,15 @@
     function Remove-DeadPythonRules {
         if (-not $PyHome -or (Test-Path -LiteralPath (Join-Path $PyHome 'python.exe'))) { return }
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
-        if (-not $item) { return }
-        foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
-            Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
+        if ($item) {
+            foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
+                Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
+            }
         }
+        if ((Test-Path -LiteralPath $PyHome) -and (Norm $PyHome) -match '\\appdata\\local\\programs\\python\\python\d+$') {
+            Remove-Tree $PyHome
+        }
+        Remove-EmptyUp (Split-Path $PyHome -Parent)
     }
     function Get-PathEntries {
         return @("$([Environment]::GetEnvironmentVariable('Path', 'User'))" -split ';' | Where-Object { Test-Inside $_ })
@@ -285,7 +290,10 @@
             if (-not $cmd) { $cmd = "$($k.GetValue('UninstallString'))" }
             if ($cmd -match 'msiexec' -and $cmd -match '(\{[0-9A-Fa-f\-]+\})') { $cmd = "msiexec.exe /x $($Matches[1]) /qn /norestart" }
             elseif ($cmd -match 'unins\d+\.exe') { $cmd = ($cmd -replace '(?i)/(VERY)?SILENT', '').Trim() + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
-            elseif ($cmd -match '(?i)/uninstall' -and $cmd -notmatch '(?i)/quiet') { $cmd = "$cmd /quiet /norestart" }
+            elseif ($cmd -match '(?i)/uninstall') {
+                if ($cmd -notmatch '(?i)/quiet') { $cmd = "$cmd /quiet" }
+                if ($cmd -notmatch '(?i)/norestart') { $cmd = "$cmd /norestart" }
+            }
             elseif ($cmd -match '(?i)^\s*winget\b' -and $cmd -notmatch '(?i)--silent') { $cmd = "$cmd --silent --disable-interactivity --accept-source-agreements" }
             if (-not $cmd) { continue }
             Write-Host "    - $($r.name)"
@@ -298,7 +306,7 @@
                 } else {
                     $process = Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$cmd`"" -PassThru -NoNewWindow -ErrorAction Stop
                 }
-                if (-not $process.WaitForExit(180000)) {
+                if (-not $process.WaitForExit(600000)) {
                     $script:Left += "program $($r.name)"
                     break
                 }
