@@ -1,16 +1,16 @@
 # Read-only: map how apps get face-recognition data
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Queue-reason: explicit user pause
 Queue: paused
 Tier: normal
 Kind: project
-Conversation: send-202612220028
-Lease-until:
+Conversation: auto-202612211730
+Lease-until: 2026-12-22 01:15 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 00:32 +0700
+Updated: 2026-12-22 00:30 +0700
 Branch: claude/face-data-map
 Last commit: -
 Plan: -
