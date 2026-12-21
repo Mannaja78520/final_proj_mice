@@ -12,6 +12,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Check changed markup and UI actions for four locales, and require justified exceptions for cross-app pull requests.
   - *By:* 2026-12-21 02:56 codex - Check visible UI language parity and coupled app changes
 
+**Fixed**
+
+- Show stale leases and quota freshness on the live board — `agents`
+  - *Problem:* Old expired leases and merged task leftovers were missing from Problems; quota percentages lacked explicit labels and timestamps.
+  - *Method:* Report both task anomalies and show remaining quota with source, observation and reset timezone, plus stale markers.
+  - *By:* 2026-12-21 02:56 codex - Show stale leases and quota freshness on the live board
+
 ## 2026-12-20
 
 **Improved**
