@@ -37,6 +37,11 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
   - PR 2: the virtual camera output on top of PR 1.
   - First check why it sits in the hub (git log/blame, docs). If there is a real blocker, report it and do not move.
 - Importers seen 2026-12-22: main_python/main.py:119-120, main_python/hub_api_cameras.py:19-20, apps/faces/look.py:34, main_python/cam_sources.py:31; also check main_python/hub_auth.py. --alone camera (main_python/alone.py) and the frozen exe (MiceHub.spec) must keep working.
+- 2026-12-22 user (project thread) approved: after PR 1 and PR 2, do standalone/integrated fallback for voice, faces, camera. Start only after PR 1 (camera move) is merged; one app per PR; same rules (Help th/en/zh/ja, changelog, full QC, auto-merge label).
+  1. Each app works alone. With no camera app, the first app takes the physical camera; a second app sees it has an owner and shows a clear 4-language notice (camera busy, install or open the camera app to share), not an open error. Camera app / hub absent must not break an app.
+  2. One small shared camera-sharing module imported by all; no copied code (check the existing one-owner claims in main_python/alone.py and hub_api_peers.py first).
+  3. A versioned status/health endpoint per app; no circular calls (voice -> faces -> voice).
+  4. Tests per app: with/without hub, with/without camera app.
 
 ## Doing now
 Not started. First: check the board and lease, read docs/systems/app-camera.md, then design.
@@ -60,6 +65,7 @@ No code edits yet.
 ## Next
 1. PR 1: check history and consumers, then plan the move into apps/camera.
 2. PR 2: choose the driver backend and add the virtual output.
+3. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR), after PR 1 merges.
 
 ## Blocked
 - nothing
