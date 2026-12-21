@@ -1,12 +1,12 @@
 # ai-rule-enforce-1220-drive-root-hygiene
 
 Owner: codex
-Conversation: drive-root-hygiene-1221
-Lease-until: 2026-12-21 14:21 +0700
+Conversation: drive-root-hygiene-final
+Lease-until: 2026-12-21 20:05 +0700
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-21 13:36 +0700
+Updated: 2026-12-21 19:20 +0700
 Branch: claude/ai-rule-enforce-1220-drive-root-hygiene
 Last commit: 12a175d3
 
