@@ -103,10 +103,19 @@ flowchart LR
 
 ## ข้อสังเกตสำคัญที่พบระหว่างตรวจสอบ (ไม่ได้แก้โค้ด)
 
-- **คีย์ไม่ตรงกันใน `gacha` / `all-jao` (`@face`)**:
+- **คีย์ไม่ตรงกันใน `gacha` / `all-jao` (`@face`)** (ยืนยันด้วยการรันจริงแล้ว):
   - `main_python/hub_api_gacha.py:196` อ่าน `(people[0].get("name") or "")` จากคำตอบของ `GET /present?seconds=10`
   - แต่ `apps/faces/friend_api.py:92` (เส้นทาง `look`) และ `apps/faces/service.py:546` (เส้นทาง `feed`) ส่งคีย์ `"who"` (ไม่มีคีย์ `"name"`)
-  - ผลคือ `face_now()` มีโอกาสคืนค่า `""` เสมอเมื่อแปลง `@face` (verified-in-code ทั้งสองฝั่ง; แนะนำเปิด task แยกเพื่อแก้และเพิ่ม regression test)
+  - ทดสอบแบบจำลองคำตอบ `/present` (ไม่แตะหุ่นยนต์หรือแอปที่รันอยู่, ไม่แก้โค้ด):
+    ```powershell
+    python -c "import sys, types; sys.path.insert(0, 'main_python'); import hub_api_gacha as g; g._hub = types.SimpleNamespace(hub_api_faces=types.SimpleNamespace(ask=lambda method, what: ({'people': [{'who': 'Alice', 'known': True}]}, 200))); print('with who:', repr(g.face_now())); g._hub.hub_api_faces.ask = lambda method, what: ({'people': [{'name': 'Alice', 'known': True}]}, 200); print('with name:', repr(g.face_now()))"
+    ```
+  - ผลลัพธ์:
+    ```text
+    with who: ''
+    with name: 'Alice'
+    ```
+  - สรุป: `face_now()` คืนค่า `""` เมื่อ `/present` ส่งคีย์ `"who"` ตามสัญญาปัจจุบัน จึงทำให้ `@face` หาชื่อคนไม่เจอ (แนะนำเปิด task แยกเพื่อแก้และเพิ่ม regression test)
 - **ความซ้ำซ้อนของทางผ่าน**:
   - `hub_api_faces.py` เป็นตัวกลางให้หน้าเว็บ (`apps/faces/index.html`) และ `hub_api_gacha.py`
   - แต่ `apps/voice/face_link.py` ไม่ผ่าน Hub โดยต่อตรงไปทั้ง `:8769` และ `:8000` (รวมถึงเก็บ login/token และ fallback poll `/api/history` เอง)

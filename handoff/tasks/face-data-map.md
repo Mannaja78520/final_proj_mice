@@ -30,28 +30,31 @@ Map how every app (voice, tv, camera, gacha, game, faces, Photobooth) gets face-
   Normal PR from this branch.
 
 ## Doing now
-Resumed: finish the report, QC, PR.
+Changelog entry added (`docs/changelog/entries/2026-12-22-face-data-map.md`); re-checking `check_changelog`, then committing, pushing, and opening PR with `auto-merge`.
 
 ## File status
 Baseline: origin/main
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/face-data-map.md` | task file | done | not run | this checkpoint |
-| `docs/face_data_flow.md` | new Thai report mapping face data flows | draft | QC not run | this checkpoint |
+| `handoff/tasks/face-data-map.md` | task file | done | pending commit | uncommitted |
+| `docs/face_data_flow.md` | new Thai report mapping face data flows + mock `face_now()` verification | done | QC `changed` passed 105/107 (2 fails: missing changelog fixed; `check_drive_root_guard` env quirk because runner sets `TEMP` to `.local/ai-scratch`) | uncommitted |
+| `docs/changelog/entries/2026-12-22-face-data-map.md` | changelog entry for docs report | done | pending `check_changelog` | uncommitted |
+| `docs/CHANGELOG.md` | rebuilt by `tools/changelog.py build` | done | pending `check_changelog` | uncommitted |
 
 ## Facts found
 - Partly: web UIs (`faces`, `camera`, `gacha`, `all-jao`) go through MICE Hub (`:8642`). `apps/voice/face_link.py` and `apps/faces/service.py` (`:8769`) talk directly to `Face_Regonize` (`:8000`); Voice also talks directly to `:8769`.
 - `apps/tv/` and `apps/photobooth/` have no face-data calls in this repo. No `apps/game/` folder exists; the game partner is `apps/all-jao/`.
-- Bug noticed (read-only, not edited): `main_python/hub_api_gacha.py:196` reads `people[0].get("name")` from `/present?seconds=10`, while `apps/faces/friend_api.py:92` and `apps/faces/service.py:546` return key `"who"`.
+- Bug confirmed (read-only, not edited): `main_python/hub_api_gacha.py:196` reads `people[0].get("name")` from `/present?seconds=10`, while `apps/faces/friend_api.py:92` and `apps/faces/service.py:546` return key `"who"`. Mock test: `with who: ''`, `with name: 'Alice'`.
 
 ## Done
 - Mapped all apps and endpoints with `file:line` evidence and `verified-in-code` / `inferred` tags.
 - Created `docs/face_data_flow.md` in Thai with Mermaid diagram and summary tables.
+- Confirmed `hub_api_gacha.face_now()` returns `''` for `{'who': 'Alice', 'known': True}` and `'Alice'` for `{'name': 'Alice', 'known': True}`; command and result added to `docs/face_data_flow.md`.
 
 ## Next
-1. Check the gacha finding with a small run (hub_api_gacha.face_now with a fake /present answer holding `who`), no real robot, no running app touched, no code edit. Put command and result in the report.
-2. Run `python qc/run_qc.py --changed --quiet`, commit, push, open PR, label `auto-merge`, follow to merge.
+1. Run `python qc/run_qc.py --changed --quiet`.
+2. Commit, push, open PR, label `auto-merge`, follow to merge.
 
 ## Blocked
 nothing
