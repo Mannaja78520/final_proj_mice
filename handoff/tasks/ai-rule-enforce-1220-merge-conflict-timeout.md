@@ -1,13 +1,13 @@
 # ai-rule-enforce-1220-merge-conflict-timeout
 
-Owner: codex
+Owner:
 Conversation: merge-conflict-timeout-1221
-Lease-until: 2026-12-21 14:21 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Queue:
 Tier: normal
-Updated: 2026-12-21 13:36 +0700
+Updated: 2026-12-21 13:38 +0700
 Branch: claude/ai-rule-enforce-1220-merge-conflict-timeout
 Last commit: 9185b076
 Plan: -
@@ -64,3 +64,5 @@ Baseline: a09e2065
 
 - 2026-12-21 03:05 GitHub full QC linux (8) failed 1963/1: inherited child task lacked Plan header. Added Plan: - and optional Waiting-for header; no code regression.
 - Retest: changed QC 415/0 in 35.0s; check_handoff_first 249/0.
+
+- 2026-12-21 13:37: integrated origin/main d59c108b, rebuilt conflicting generated CHANGELOG from both entry sets; changed QC 793/0 (71.6s). Next: GitHub full QC and auto-merge.

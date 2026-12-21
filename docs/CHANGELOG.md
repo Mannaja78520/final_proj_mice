@@ -12,6 +12,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Persist one trusted bot tracker, pause auto-merge after one hour of confirmed conflict, preserve the branch, and explain the repair/QC/relabel step.
   - *Numbers:* Fake GitHub workflow tests cover first observation, repeated sweep, expiry, relabel, resolution, unknown mergeability and concurrent repair.
   - *By:* 2026-12-21 02:56 codex - Pause auto-merge after persistent conflicts
+- Show stale leases and quota freshness on the live board — `agents`
+  - *Problem:* Old expired leases and merged task leftovers were missing from Problems; quota percentages lacked explicit labels and timestamps.
+  - *Method:* Report both task anomalies and show remaining quota with source, observation and reset timezone, plus stale markers.
+  - *By:* 2026-12-21 02:56 codex - Show stale leases and quota freshness on the live board
 
 ## 2026-12-20
 
