@@ -2,15 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Kind: project
 Tier: hard
-Queue-reason: same freeze in runs 11 and 12
+Queue-reason: authorized queued continuation after merged PR #590; fresh worktree
 Queue: auto
 Conversation: deploy-run11
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 20:27 +0700
-Branch: claude/deploy-nudge-pause-1221
+Updated: 2026-12-22 00:35 +0700
+Branch: gemini/deploy-nudge-pause-1221-resume-1222
 Last commit: -
 Plan: -
 
