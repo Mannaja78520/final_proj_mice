@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-21
 
+**Improved**
+
+- Allow authorized headless Gemini permission bypass — `ai`
+  - *Problem:* Managed Gemini jobs could stall when agy denied headless tools.
+  - *Method:* Added an explicit wrapper flag and enabled it for managed dispatch and watcher jobs; default direct calls remain guarded.
+  - *By:* 2026-12-21 02:37 codex - Allow authorized headless Gemini permission bypass
+
 **Fixed**
 
 - Pause auto-merge after persistent conflicts — `tools`

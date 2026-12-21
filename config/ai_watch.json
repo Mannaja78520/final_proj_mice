@@ -143,6 +143,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "simple",
      "--cwd",
@@ -155,6 +156,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "simple",
      "--cwd",
@@ -211,6 +213,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "hard",
      "--cwd",
@@ -223,6 +226,7 @@
     "argv": [
      "python",
      "{tools}/gemini_dispatch.py",
+     "--skip-permissions",
      "--tier",
      "hard",
      "--cwd",
