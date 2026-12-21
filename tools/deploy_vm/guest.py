@@ -33,6 +33,7 @@ class Guest:
             self._unfreeze()
 
     def _unfreeze(self):
+        self.say("Test PC froze; pausing and resuming ...")
         self.vbox.call("controlvm", self.vm, "pause", ok=True)
         self.sleep(2)
         self.vbox.call("controlvm", self.vm, "resume", ok=True)
@@ -103,18 +104,33 @@ class Guest:
 
     def take_rights(self, seconds=600):
         """Administrator rights for the test's own task, by pressing Yes as a person does. All phases then run without a question."""
-        end, out = self.clock() + seconds, ""
-        for n in range(1000):
+        end, out, last_err, reset_done = self.clock() + seconds, "", "", False
+        n = 0
+        while n < 1000:
             if n % 6 == 0:                                   # the window can be missed while Windows is still busy signing in
                 worked, out = self.ps(ASK)
+                if not worked:
+                    last_err = out
                 self.sleep(8)
             self.vbox.keys(self.vm, ALT_Y if n % 2 == 0 else LEFT_ENTER)
             self.sleep(5)
             worked, got = self.ps("if (Test-Path C:\\qc\\00_ready.done) { 'finished' }", 120)
             if worked and "finished" in got:
                 return
+            if not worked:
+                last_err = got
+                if not reset_done and any(w in got for w in ("starting guest session", "no answer in")):
+                    # Early NEM freeze survived pause/resume before anything is installed (runs 11-12): reset once and retry.
+                    self.say("Test PC still frozen before install; resetting once ...")
+                    self.vbox.call("controlvm", self.vm, "reset", ok=True)
+                    self.sleep(10)
+                    self.wait_desktop()
+                    reset_done, end, n = True, self.clock() + seconds, 0
+                    continue
             if self.clock() > end:
-                raise Problem("The test PC did not give administrator rights in %d minutes: %s" % (seconds // 60, out.strip()[-300:]))
+                detail = (last_err or out).strip()[-300:]
+                raise Problem("The test PC did not give administrator rights in %d minutes: %s" % (seconds // 60, detail))
+            n += 1
 
     def get(self, name):
         """Copy C:\\qc\\<name> to the result folder; False when it is not there."""

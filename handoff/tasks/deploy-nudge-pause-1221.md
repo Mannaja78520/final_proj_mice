@@ -22,26 +22,29 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 - 2026-12-20/21 user (project chat): finish the VM test; Gemini or Codex may do it because Claude is near its limit.
 
 ## Doing now
-Stopped (same error twice, runs 11 and 12). No more runs until the freeze cause is understood.
+Running full 8/8 VM deploy test (`Run 13`, `--level full --profile auto --ref main`) after quick probe passed (11 min, 0 freezes) and `tools/deploy_vm/guest.py` pre-install reset + unfreeze logging fix passed `check_deploy_qc` (37/37).
 
 ## File status
-Baseline: origin/main after PR 590
+Baseline: origin/main (`166b60cc`)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/experiments/experiment-records.md` | run 12 record | modified | not run | this checkpoint |
+| `tools/deploy_vm/guest.py` | log `_unfreeze()`, surface `last_err` in `take_rights()`, 1x `controlvm reset` fallback before install if freeze survives pause/resume | modified | `check_deploy_qc` 37/37 pass | this checkpoint |
+| `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset recovery | modified | `check_deploy_qc` 37/37 pass | this checkpoint |
 
 ## Facts found
 - Run 11 froze about 4 min after start, run 12 about 6 min; both before `00_ready.done`. Guest taskbar clock stops.
-- PR 590 (pause/resume every third failed session) is merged; run 12 still failed. Not logged whether it fired.
-- Untested idea: guest display idle (diag probe 1 froze at VIDEOIDLE 300 s). `guest.ps1` keeps the VM awake only during phases, so setting display timeout to never in the base snapshot, or before rights are taken, is the next thing to try.
+- Run 12 `problem.png` showed an empty elevated PowerShell window (UAC accepted) with taskbar clock frozen at 8:17 PM while run stopped at 8:25 PM; `take_rights()` masked the real `00_ready.done` error by printing `ASK`'s `'asked'` and `_unfreeze()` logged nothing.
+- Quick probe `mice-deploy-1222-003922` (`--level quick --steps leftovers --keep`, `vboxsvga`, `166b60cc`) passed in 11 min with 0 freezes; `VBox.log` showed clean boot and UAC acceptance (`00_baseline.json`: `VIDEOIDLE 300`, `STANDBYIDLE 900`, `HIBERNATEIDLE 10800`); clone deleted.
+- Added `_unfreeze()` logging, `last_err` surfacing, and 1x `controlvm reset` + `wait_desktop()` recovery in `take_rights()` (matching `put()`) so an early NEM freeze that survives pause/resume recovers instead of aborting.
 
 ## Done
 - PR 590 merged; runs 11 and 12 recorded.
+- Quick probe passed and `VBox.log` inspected; `guest.py` + `check_deploy_qc.py` updated and verified (`37 passed, 0 failed`).
 
 ## Next
-1. Keep the clone (`--keep`) on the next run and read `VBox.log` for the freeze time before changing code.
-2. Try the display-idle idea, then one full run.
+1. Finish Run 13 (`python tools/deploy_qc.py run --level full --profile auto --ref main`) and confirm 8/8 PASS.
+2. Record Run 13 in `docs/experiments/experiment-records.md`, add changelog, run `--changed` QC, push, open PR with `auto-merge`, and follow to merge.
 
 ## Blocked
 - nothing
