@@ -1,15 +1,17 @@
 # ai-rule-enforce-1220-gemini-permissions
 
-Owner:
-Queue-reason: failover
-Conversation: auto-202612201946
-Lease-until:
-Status: done
-Queue: auto
+Owner: codex
+Queue-reason: wake
+Conversation: gemini-permissions-ci-repair
+Lease-until: 2026-12-21 14:22 +0700
+Status: doing
+Queue:
+Waiting-for:
 Tier: simple
-Updated: 2026-12-21 03:02 +0700
+Updated: 2026-12-21 13:37 +0700
 Branch: claude/ai-rule-enforce-1220-gemini-permissions
-Last commit: b57b919f
+Last commit: 6e83c613
+Plan: -
 
 ## Goal
 Add --skip-permissions to Gemini dispatch and enable it for authorized managed headless jobs. Preserve explicit settings support, existing guards and hidden-window execution.
@@ -34,9 +36,10 @@ Only these files:
 - Open questions: none.
 
 ## Doing now
-- Release completed lease. PR #587 ready for required GitHub QC.
+- Reopened on the user's restart: prior task status was done but PR #587 remains open and full QC failed on missing Plan field. Add missing metadata, merge latest main, regenerate changelog and run changed QC before re-enabling auto-merge.
 
 ## Done
+- 2026-12-21 13:39: PR #587 prior Linux (8) failed 1963/1, sole failure missing Plan field. Restored metadata and merged main d59c108b; regenerated shared changelog. Changed QC 825 passed, 0 failed in 73.3s.
 - Opened ready PR #587: https://github.com/Mannaja78520/final_proj_mice/pull/587
 - Final changed QC at a8e1f2c2: 740 passed, 0 failed, 104.5s. Required PyInstaller clean build passed (38,657,927 bytes; SHA256 8ba6c8d62396ae89d230243671141b11d5bb28b7b3661ea2b103266faedf2e57). Artifact and log in `.local/gemini-permissions-build/`; tracked dist unchanged.
 - Changed QC at 326e08df: 739 passed / 1 failed, 92.2s. Only stale generated subsystem headers; rebuilt both with `tools/systems.py build`.
@@ -79,4 +82,4 @@ Baseline: 088ef566
 | `docs/plan_state.js` | generated QC marker only | local | excluded from PR | uncommitted |
 
 ## Next
-1. Mark PR #587 auto-merge. GitHub runs required quick/full QC and merges when green.
+1. Commit the repaired merge, close task file in PR, enable auto-merge and monitor full QC.
