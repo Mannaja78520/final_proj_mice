@@ -1,12 +1,12 @@
 # ai-rule-enforce-1220-pr-qc-rules
 
-Owner:
-Conversation: pr-qc-rules-20261221-fix
-Lease-until:
+Owner: codex
+Conversation: pr-qc-rules-20261221-final
+Lease-until: 2026-12-21 19:58 +0700
 Status: doing
 Queue:
 Tier: normal
-Updated: 2026-12-21 13:44 +0700
+Updated: 2026-12-21 19:13 +0700
 Branch: claude/ai-rule-enforce-1220-pr-qc-rules
 Last commit: 6ff4bd62
 
