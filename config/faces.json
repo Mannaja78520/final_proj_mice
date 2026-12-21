@@ -65,5 +65,16 @@
     "list": ["ffmpeg", "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
     // Phone and screen-share cameras that show black (measured on the PC).
     "skip": ["Virtual Camera"]
+  },
+
+  // Self-service QR face enrollment (apps/faces/enroll.py, /app/faces/enroll.html).
+  // Works via Hub (/api/faces/enroll) or standalone watcher (:8769 /enroll).
+  "enroll": {
+    "enabled": true,
+    "requireConsent": true,
+    "aliasPrefix": "Guest",
+    "maxPhotoBytes": 4194304,
+    "sheetBackupUrl": "",
+    "sheetBackupSecret": ""
   }
 }

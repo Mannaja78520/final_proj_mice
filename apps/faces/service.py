@@ -933,6 +933,18 @@ class State:
             "error": self.partners_error or self.last_error or "",
         }
 
+    def enroller(self):
+        """Lazy FaceEnroller bound to the partner API and live config/faces.json."""
+        from apps.faces.enroll import EnrollConfig, FaceEnroller
+        p = self.partner()
+        api = str((p or {}).get("api") or "http://127.0.0.1:8000").rstrip("/")
+        cfg_path = Path(os.environ.get("MICE_FACES_CONFIG") or (ROOT / "config" / "faces.json"))
+        try:
+            raw = registry.load(cfg_path)
+        except Exception:                                    # noqa: BLE001
+            raw = {}
+        return FaceEnroller(api, lambda: self.token_now()[0], config=EnrollConfig(raw))
+
 
 class Handler(BaseHTTPRequestHandler):
     state = None
@@ -973,9 +985,26 @@ class Handler(BaseHTTPRequestHandler):
                 secs = 10.0
             return self._json(dict({"ok": True}, **self.state.present(
                 (q.get("camera") or [""])[0], secs)))
+        if path in ("/enroll", "/enroll.html"):
+            page = Path(__file__).resolve().parent / "enroll.html"
+            if not page.is_file():
+                return self._json({"ok": False, "error": "enroll page missing"}, 404)
+            raw = page.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if path == "/enroll/check":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            alias = (q.get("alias") or [""])[0]
+            got, code = self.state.enroller().check_alias(alias)
+            return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
                            "try": ["/health", "/state", "/presence", "/present",
-                                   "/rules"]}, 404)
+                                   "/rules", "/enroll", "/enroll/check"]}, 404)
 
     def do_POST(self):                                       # noqa: N802
         """A6-3: another Python program on this PC needs ONE address and ONE
@@ -989,14 +1018,26 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         origin = self.headers.get("Origin") or ""
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
-        if origin or ctype != "application/json":
+        same_loopback = (
+            path == "/enroll"
+            and origin in (
+                "http://127.0.0.1:%d" % self.server.server_port,
+                "http://localhost:%d" % self.server.server_port,
+            )
+        )
+        if (origin and not same_loopback) or ctype != "application/json":
             return self._json({"ok": False, "error": "only a program on this PC, "
                                "sending JSON, may ask this"}, 403)
         try:
             n = int(self.headers.get("Content-Length") or 0)
+            if n > 6 * 1024 * 1024:
+                return self._json({"ok": False, "error": "request body too large"}, 413)
             d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         except (ValueError, UnicodeDecodeError):
             return self._json({"ok": False, "error": "that request was not readable"}, 400)
+        if path == "/enroll":
+            got, code = self.state.enroller().enroll(d)
+            return self._json(got, code)
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
         if path == "/rules":
