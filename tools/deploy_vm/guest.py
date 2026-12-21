@@ -19,6 +19,7 @@ ASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfi
 NEXT = "[IO.File]::WriteAllText('C:\\qc\\next.json', '%s'); Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'"
 ALT_Y, LEFT_ENTER = ("38", "15", "95", "b8"), ("e0", "4b", "e0", "cb", "1c", "9c")      # keyboard codes: Alt+Y (English), or Left then Enter
 CTRL = ("1d", "9d")                                          # harmless PS/2 Left Ctrl tap: breaks VirtualBox 7.2 NEM vCPU spinlock freezes without triggering Sticky Keys (2026-12-21)
+SESSION_STUCK = ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")
 
 
 class Guest:
@@ -38,12 +39,15 @@ class Guest:
         self.sleep(2)
         self.vbox.call("controlvm", self.vm, "resume", ok=True)
 
+    def _stuck(self, out):
+        return any(w in out for w in SESSION_STUCK)
+
     def _control(self, verb, *args, timeout=60):
         user, password = self.login
         timeout = max(timeout, 180)                          # the first session on a fresh Windows takes minutes; killing VBoxManage early leaves a half-open session that blocks the next one
         for n in range(8):
             worked, out = self.vbox.call("guestcontrol", self.vm, verb, "--username", user, "--password", password, *args, ok=True, timeout=timeout)
-            if worked or not any(w in out for w in ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")):
+            if worked or not self._stuck(out):
                 break                                            # a busy test PC answers "current status is: starting" or times out opening the session: it did nothing yet
             self._nudge()                                        # wake a Windows 11 guest frozen in a VirtualBox NEM spinlock before retrying
             if n % 3 == 2:                                       # a frozen guest can still accept the key and stay frozen (run 11, 2026-12-21)
@@ -82,20 +86,26 @@ class Guest:
             self.sleep(10)
         raise Problem("Windows in the test VM did not reach its desktop in %d minutes: %s" % (seconds // 60, out.strip()[-300:]))
 
+    def _copy_qc_files(self):
+        self.ps("New-Item -ItemType Directory -Force C:\\qc | Out-Null")
+        files = [HERE / "guest.ps1"]
+        if (self.out / "settings.json").exists():
+            files.append(self.out / "settings.json")
+        for f in files:
+            worked, out = self._control("copyto", "--target-directory", "C:\\qc\\", str(f))
+            if not worked:
+                return (f.name, out)
+        return None
+
     def put(self, settings):
         (self.out / "settings.json").write_text(json.dumps(settings, indent=1), encoding="utf-8")
         for attempt in range(2):
-            self.ps("New-Item -ItemType Directory -Force C:\\qc | Out-Null")
-            failed = None
-            for f in (HERE / "guest.ps1", self.out / "settings.json"):
-                worked, out = self._control("copyto", "--target-directory", "C:\\qc\\", str(f))
-                if not worked:
-                    failed = (f.name, out)
-                    break
+            failed = self._copy_qc_files()
             if not failed:
                 return
-            if attempt == 0 and "starting guest session" in failed[1]:
+            if attempt == 0 and self._stuck(failed[1]):
                 # Early VirtualBox 7.2 NEM freeze right after logon: reset once before anything is installed.
+                self.say("Test PC froze while copying setup files; resetting once ...")
                 self.vbox.call("controlvm", self.vm, "reset", ok=True)
                 self.sleep(10)
                 self.wait_desktop()
@@ -119,12 +129,15 @@ class Guest:
                 return
             if not worked:
                 last_err = got
-                if not reset_done and any(w in got for w in ("starting guest session", "no answer in")):
-                    # Early NEM freeze survived pause/resume before anything is installed (runs 11-12): reset once and retry.
+                if not reset_done and self._stuck(got):
+                    # Early NEM freeze survived pause/resume before anything is installed (runs 11-12): reset once, restore C:\qc files, and retry.
                     self.say("Test PC still frozen before install; resetting once ...")
                     self.vbox.call("controlvm", self.vm, "reset", ok=True)
                     self.sleep(10)
                     self.wait_desktop()
+                    failed = self._copy_qc_files()
+                    if failed:
+                        raise Problem("Could not restore %s after pre-install reset: %s" % (failed[0], failed[1].strip()[-300:]))
                     reset_done, end, n = True, self.clock() + seconds, 0
                     continue
             if self.clock() > end:
