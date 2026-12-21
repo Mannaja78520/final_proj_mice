@@ -192,7 +192,9 @@ def face_now():
     except Exception:                                        # noqa: BLE001
         return ""
     people = (got or {}).get("people") or []
-    return (people[0].get("name") or "") if code == 200 and people else ""
+    if code != 200 or not people or not isinstance(people[0], dict):
+        return ""
+    return people[0].get("who") or people[0].get("name") or ""
 
 
 class GachaRoutes:

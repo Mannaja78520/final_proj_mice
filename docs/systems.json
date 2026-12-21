@@ -1060,6 +1060,7 @@
         "tools/layout.py",
         "tools/tidy_pc.py",
         "docs/LAYOUT.md",
+        "apps/README.md",
         "tools/handoff.py",
         "tools/handoff_live.py",
         "tools/handoff_fields.py",
