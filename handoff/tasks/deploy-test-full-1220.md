@@ -1,12 +1,12 @@
 # Finish VM full deploy test (run 9+)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Conversation: gemini-deploy-run10c
-Lease-until: 2026-12-21 18:19 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-21 17:34 +0700
+Updated: 2026-12-21 18:02 +0700
 Branch: gemini/deploy-test-full-1220
 Last commit: b5fb0b4d
 Plan: -
