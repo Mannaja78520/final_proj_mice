@@ -2,7 +2,7 @@
 
 Downloads the UnityCapture DirectShow filter DLL from upstream GitHub at
 install time (never bundled in the public repo), prompts for consent, registers
-it with Windows admin permission (normal UAC prompt via Start-Process -Verb RunAs),
+it with Windows admin permission (normal UAC elevation prompt),
 and records the DLL in the install manifest (kind="com_dll") so uninstall.ps1
 unregisters and removes exactly what we added.
 """
@@ -72,11 +72,7 @@ def regsvr32_command(dll_path, unregister=False, elevated=True):
         args += ["/s", str(dll_path)]
         return args
     ps_args = "'/u', '/s', '%s'" % quoted if unregister else "'/s', '%s'" % quoted
-    ps = (
-        "$p = Start-Process -FilePath 'regsvr32.exe' "
-        "-ArgumentList @(%s) -Verb RunAs -Wait -PassThru; "
-        "exit $p.ExitCode" % ps_args
-    )
+    ps = "$p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @(%s) -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode" % ps_args
     return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps]
 
 

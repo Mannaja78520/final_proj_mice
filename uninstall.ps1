@@ -382,9 +382,9 @@
         try {
             $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
             if ($isAdminNow) {
-                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Wait -PassThru -ErrorAction Stop
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
             } else {
-                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Verb RunAs -Wait -PassThru -ErrorAction Stop
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
             }
             if ($p.ExitCode -eq 0) {
                 Remove-Item -Force -LiteralPath $x.path -ErrorAction SilentlyContinue
