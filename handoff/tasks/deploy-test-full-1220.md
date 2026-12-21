@@ -1,9 +1,9 @@
 # Finish VM full deploy test (run 9+)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Conversation: gemini-deploy-run10
-Lease-until: 2026-12-21 07:02 +0700
+Lease-until:
 Status: doing
 Waiting-for:
 Updated: 2026-12-21 06:42 +0700
