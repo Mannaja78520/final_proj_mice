@@ -41,12 +41,12 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - nong 2026-12-19: WiFi .4 (the IP moves), RS485 adapter is now COM15 (CH340). Hub dev for a bus board is `usb:COM15:67`; the hub adds `#67`, so `#* PING` through it fails.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- 2026-12-22: merged origin/main into the branch (9925775d), both experiment record blocks kept, 0 lines lost from either parent. QC --changed: 6092 pass, 14 fail because temp was inside the worktree; the 5 affected checks re-run with temp outside: 262 pass, 0 fail.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. When nong is reachable (plug the CH340 adapter or join hotspot manny): `python tools/rs485_test.py --dev usb:<COM>:67`, then OTA, SD, dance, netdrop, TV. Do not call `/api/files?dir=/moves` (blocks the robot).
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Robot: 2026-12-22 no CH340 COM port and this computer is on another WiFi.
 
 - 2026-12-22 (project thread): resolve the PR 575 conflict with origin/main. This worktree has local commits that are not on GitHub: keep every one, never reset, rebase-drop or force-push.
