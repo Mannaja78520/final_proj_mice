@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (259)
+## Checks that test it (260)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -143,6 +143,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_memory`
 - `check_mice_ids`
 - `check_mice_keys`
+- `check_models_list`
 - `check_modsite_answers`
 - `check_modsite_errors`
 - `check_modsite_glance`

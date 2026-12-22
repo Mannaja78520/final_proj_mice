@@ -11,6 +11,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Guests at events needed a no-Google-login way to self-enroll their face with PDPA consent and real-time alias duplicate check before using Photobooth or games.
   - *Method:* Added `apps/faces/enroll.py` (`EnrollConfig`, `SheetBackup`, `FaceEnroller`), mobile-first 4-language `apps/faces/enroll.html`, Apps Script backup template `apps/faces/enroll_backup_script.gs`, and dual-mode endpoints on both `:8769` (`/enroll`, `/enroll/check`) and MICE Hub (`/api/faces/present`, `/api/faces/enroll`, `/api/faces/enroll/check`), plus 4-language Help and `qc/checks/check_face_enroll.py`. Web skills: webapp-design
   - *By:* 2026-12-22 02:18 gemini - Add QR face enrollment page with PDPA consent, alias check, and Sheet backup
+- Each AI finds newer models and uses them after a test — `agents`
+  - *Problem:* model ids were fixed in config; the Claude CLI aliases still gave 5.5 while 5.6 was available.
+  - *Method:* tools/check_models.py --update asks every AI that is ON, takes a newer id only after a small task passes, keeps the config id as fallback.
+  - *By:* 2026-12-22 12:04 claude - Each AI finds newer models and uses them after a test
 - Document how apps get face-recognition data — `docs`
   - *Problem:* Needed a clear map of whether each app reads face-recognition data through MICE Hub or directly from Face_Regonize / apps/faces.
   - *Method:* Read-only code trace documented in docs/face_data_flow.md (Thai) with Mermaid diagram, file:line table, and mock face_now() check for the gacha who/name mismatch.

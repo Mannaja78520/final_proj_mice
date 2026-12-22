@@ -73,7 +73,8 @@ class Watcher:
         self.state = self._load()
         self.sources = [KINDS[s["kind"]](name, s, self.matcher, self._expand)
                         for name, p in self.providers.items() for s in p.get("sources", [])]
-        self.registry = AgentRegistry(agents_cfg, control_dir=self.out / "provider_disabled") if agents_cfg else None
+        self.registry = AgentRegistry(agents_cfg, control_dir=self.out / "provider_disabled",
+                                      picks=Path(__file__).resolve().parents[2]) if agents_cfg else None
         self.quota_reader = quota_reader or (
             QuotaReader(self.registry, home=self.home, now=self.now) if self.registry else None
         )

@@ -16,6 +16,7 @@ Standard library only. Never edits the user's config.toml.
 import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 from pathlib import Path
 
+from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
 
 HOME = os.path.expanduser("~/.codex")
@@ -27,7 +28,7 @@ TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers
 def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     cfg_path = Path(config_path) if config_path else TIERS_PATH
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    provider = data["codex"]
+    provider = model_choice.apply("codex", data["codex"])
     chosen_tier = tier or provider["default_tier"]
     tiers = provider["tiers"]
     if chosen_tier not in tiers:
