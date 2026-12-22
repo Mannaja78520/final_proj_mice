@@ -81,7 +81,7 @@ Face recognition app.
 - `apps/faces/lang/ja.json`
 - `apps/faces/lang/th.json`
 - `apps/faces/lang/zh.json`
-- `apps/faces/look.py` - The rig's own cameras, asked who is standing there (system A13-2).  [Looker]
+- `apps/faces/look.py` - The rig's own cameras, asked who is standing there (system A13-2).  [CameraFrameSource, Looker]
 - `apps/faces/ov_pipeline.py` - Staged multi-camera face pipeline: detect -> align -> embed -> match across devices.  [FrameJob, CameraSlot, CameraBank, StageQueue, DeviceLane, WorkerPool]
 - `apps/faces/ov_session.py` - An onnxruntime.InferenceSession look-alike that runs on OpenVINO (Intel iGPU / NPU / CPU).  [_Meta, OVSession]
 - `apps/faces/rules.json`
@@ -115,7 +115,7 @@ Face recognition app.
 
 - [app-gacha](app-gacha.md)
 
-## Checks that test it (38)
+## Checks that test it (39)
 
 - `check_ai_jobs`
 - `check_alone_apps`
@@ -139,6 +139,7 @@ Face recognition app.
 - `check_faces_loopback`
 - `check_faces_presence`
 - `check_faces_rules`
+- `check_faces_standalone`
 - `check_faces_start`
 - `check_faces_ws`
 - `check_friend_api`
@@ -156,4 +157,4 @@ Face recognition app.
 - `check_scale_robust`
 - `check_voice_view`
 
-Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_app_modes check_cam_caps check_cam_lab check_cam_liveness check_cam_range_sim check_camera_hub check_face_enroll check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_count check_faces_cursor check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_git_guard check_hub_stop check_old_browser check_one_app_per_pr check_partner_version check_pc_camera check_photo_mode check_polite check_press_feedback check_read_rules check_scale_robust check_voice_view`
+Run them: `python qc/run_qc.py --no-build check_ai_jobs check_alone_apps check_app_help check_app_modes check_cam_caps check_cam_lab check_cam_liveness check_cam_range_sim check_camera_hub check_face_enroll check_face_openvino check_face_ov_pipeline check_face_photos check_faces_app check_faces_count check_faces_cursor check_faces_greet check_faces_login check_faces_login_default check_faces_loopback check_faces_presence check_faces_rules check_faces_standalone check_faces_start check_faces_ws check_friend_api check_friend_ov_lane check_git_guard check_hub_stop check_old_browser check_one_app_per_pr check_partner_version check_pc_camera check_photo_mode check_polite check_press_feedback check_read_rules check_scale_robust check_voice_view`

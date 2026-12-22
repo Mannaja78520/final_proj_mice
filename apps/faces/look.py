@@ -33,6 +33,8 @@ sys.path.insert(0, str(HERE.parent / "camera"))
 sys.path.insert(0, str(HERE.parent.parent / "main_python"))
 import friend_api                                        # noqa: E402
 import cam_relay                                         # noqa: E402
+import camera_share                                      # noqa: E402
+import peers                                             # noqa: E402
 
 
 def face_stream_name(cfg):
@@ -69,6 +71,109 @@ def hub_frames(hub, dev, stream=""):
     return frames
 
 
+class CameraFrameSource:
+    """Standalone/integrated camera source backed by main_python/camera_share.py.
+
+    - With the Camera app (or Hub) running, reads its shared /api/dev/cam.stream.
+    - Without the Camera app, claims the physical camera as first owner.
+    - If another app already holds the physical camera, returns a structured
+      4-language busy notice instead of opening the webcam twice.
+    """
+
+    def __init__(self, dev, port, fallback_hub="", stream="", pc_cfg=None,
+                 owner_factory=None):
+        self.dev = str(dev)
+        self.port = int(port or 0)
+        self.fallback_hub = str(fallback_hub or "")
+        self.stream = str(stream or "")
+        self.pc_cfg = pc_cfg or {}
+        self._owner_factory = owner_factory
+        self._mode = ""
+        self._stream_url = ""
+        self._inner = None
+        self._pc_relay = None
+        self.last_acquire = None
+        self.busy_notice = None
+        self.path = stream_path(self.dev, stream=self.stream)
+
+    def _release_inner(self):
+        if self._inner is not None:
+            getattr(self._inner, "rest", lambda: None)()
+            self._inner = None
+        if self._pc_relay is not None:
+            try:
+                if self._pc_relay.viewers:
+                    self._pc_relay.leave()
+            except Exception:                            # noqa: BLE001
+                pass
+            self._pc_relay = None
+        if self._mode == "owner" and self.port:
+            camera_share.release(self.dev, self.port)
+        self._mode = ""
+        self._stream_url = ""
+
+    def _attach(self):
+        got = camera_share.acquire(self.dev, self.port, app_id="faces",
+                                   stream=self.stream)
+        self.last_acquire = got
+        mode = got.get("mode") or ""
+        if mode == "busy":
+            self._release_inner()
+            self._mode = "busy"
+            self.busy_notice = got.get("notice") or camera_share.busy_notice()
+            return False
+        self.busy_notice = None
+        if mode == "shared" and got.get("streamUrl"):
+            url = got["streamUrl"]
+            if self._mode != "shared" or self._stream_url != url or self._inner is None:
+                self._release_inner()
+                parsed = urlparse(url)
+                path = parsed.path + (("?" + parsed.query) if parsed.query else "")
+                relay = cam_relay.CamRelay(parsed.netloc or "127.0.0.1:8642", path)
+
+                def _shared(seen, timeout):
+                    if not relay.viewers:
+                        relay.join()
+                    return relay.next_frame(seen, timeout)
+
+                _shared.rest = lambda: relay.viewers and relay.leave()
+                self._inner = _shared
+                self._mode = "shared"
+                self._stream_url = url
+                self.path = path
+            return True
+        if mode == "owner":
+            if self._mode != "owner" or (self._inner is None and self._pc_relay is None):
+                self._release_inner()
+                self._mode = "owner"
+                if self._owner_factory is not None:
+                    self._inner = self._owner_factory(self.dev, self.stream)
+                elif self.dev.startswith("pc:"):
+                    self._pc_relay = cam_relay.pc_relay(
+                        self.pc_cfg, self.dev[3:], stream=self.stream)
+                elif self.fallback_hub:
+                    self._inner = hub_frames(self.fallback_hub, self.dev,
+                                             stream=self.stream)
+            return self._inner is not None or self._pc_relay is not None
+        return False
+
+    def __call__(self, seen, timeout):
+        if self._mode in ("", "busy") or (self._inner is None and self._pc_relay is None):
+            if not self._attach():
+                return seen, None
+        if self._pc_relay is not None:
+            if not self._pc_relay.viewers:
+                self._pc_relay.join()
+            return self._pc_relay.next_frame(seen, timeout)
+        if self._inner is not None:
+            return self._inner(seen, timeout)
+        return seen, None
+
+    def rest(self):
+        self._release_inner()
+        self.busy_notice = None
+
+
 class Looker:
     """One camera. step() is one round, so a check can drive it frame by frame."""
 
@@ -102,8 +207,18 @@ class Looker:
             return seen, self.idle
         seq, jpeg = self.frames(seen, 5.0)
         if jpeg is None:
+            busy = getattr(self.frames, "busy_notice", None)
+            if busy:
+                self.status["code"] = busy.get("code") or camera_share.BUSY_CODE
+                self.status["notice"] = busy
+                self._say("busy", busy.get("message") or camera_share.busy_notice()["message"])
+                return seen, 2.0
+            self.status.pop("code", None)
+            self.status.pop("notice", None)
             self._say("no picture", "camera %s sent nothing through the hub" % self.camera)
             return seen, 1.0
+        self.status.pop("code", None)
+        self.status.pop("notice", None)
         token, why = self.state.token_now()
         if not token:
             self._say("no login", why)
@@ -159,7 +274,7 @@ class Looker:
         return self
 
 
-def sync(state, hub, every=10.0, ask=None, stream=""):
+def sync(state, hub, every=10.0, ask=None, stream="", port=0):
     """Follow the Cameras page (user 2026-11-23): a camera switched on there for
     face recognition starts being looked at within `every` seconds, and one
     switched off is let go - no restart of this watcher. Cameras named in
@@ -169,22 +284,27 @@ def sync(state, hub, every=10.0, ask=None, stream=""):
     import urllib.request
 
     def from_hub(h):
-        with urllib.request.urlopen(h.rstrip("/") + "/api/cameras?face=1", timeout=5) as r:
+        target = peers.where(h, "camera")
+        with urllib.request.urlopen(target.rstrip("/") + "/api/cameras?face=1", timeout=5) as r:
             return [{"name": c["name"], "dev": c["dev"]}
                     for c in json.loads(r.read().decode()).get("cameras") or []]
 
     mine = {}                                  # dev -> Looker started here
     fixed = {c.get("dev") for c in state.look.get("cameras") or []}
     use_stream = stream or getattr(state, "face_stream", "")
+    use_port = int(port or getattr(state, "port", 0) or 0)
 
     def once():
         try:
             want = {c["dev"]: c for c in (ask or from_hub)(hub) if c.get("dev") and c.get("name")}
         except Exception:                                    # noqa: BLE001
             return                              # the hub is away: keep what runs
+        target = peers.where(hub, "camera") if ask is None else hub
         for dev, c in want.items():
             if dev not in mine and dev not in fixed:
-                mine[dev] = Looker(state, c["name"], hub_frames(hub, dev, stream=use_stream),
+                src = (CameraFrameSource(dev, use_port, fallback_hub=target, stream=use_stream)
+                       if use_port else hub_frames(target, dev, stream=use_stream))
+                mine[dev] = Looker(state, c["name"], src,
                                    per_second=state.look.get("perSecond") or 4).start()
                 state.lookers.append(mine[dev])
         for dev in [d for d in mine if d not in want]:

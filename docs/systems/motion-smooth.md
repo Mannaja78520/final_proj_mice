@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (263)
+## Checks that test it (264)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -89,6 +89,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_faces_login_default`
 - `check_faces_loopback`
 - `check_faces_poll`
+- `check_faces_standalone`
 - `check_faces_ws`
 - `check_firmware_build`
 - `check_flaky_retry`

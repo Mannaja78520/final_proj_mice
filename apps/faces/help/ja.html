@@ -206,4 +206,7 @@
     <p>Hub 経由で <code>/app/faces/enroll.html</code>（または単体ウォッチャーの <code>/enroll</code>）を開くと、来場者が QR から自撮り・ニックネーム重複チェック・PDPA 同意を行い、フォトブースやゲームをすぐに開始できます。</p>
     <p>Google スプレッドシートとドライブへの自動バックアップを使う場合は <code>apps/faces/enroll_backup_script.gs</code> を公開し、URL を <code>config/faces.json</code> に設定します。</p>
   </div>
+  <div class="f"><h3>単体動作と他の MICE アプリとのカメラ共有<span class="tag t-new">new</span></h3>
+    <p>顔認識ウォッチャーは MICE Hub や Camera アプリがなくても単体で動作し、<code>GET /health</code> でバージョン付きヘルス情報（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）を返します。MICE Camera アプリが開いている場合は共有ストリームを読み取り、開いていない場合は最初のアプリが物理カメラを使用し、2 つ目のアプリには共有のため MICE Camera アプリのインストールまたは起動を促す通知を表示します。</p>
+  </div>
 </section>
