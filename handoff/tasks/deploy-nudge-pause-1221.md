@@ -7,12 +7,12 @@ Tier: architect
 Queue-reason: failover
 Queue: auto
 Conversation: auto-202612220338
-Lease-until: 2026-12-22 11:23 +0700
+Lease-until: 2026-12-22 11:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 10:38 +0700
+Updated: 2026-12-22 10:47 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
-Last commit: 2c11a5c5
+Last commit: 63621916
 Plan: -
 
 ## Goal
@@ -23,7 +23,7 @@ Finish the VM full deploy test: run 11 froze again before install; wake it with 
 - 2026-12-22 acceptance: full deploy 8/8 with zero leftovers, freeze recovery regression proof, changed QC and independent review, PR merged. Retain optional installer warnings and distinguish the installed ref from subsequent host-harness fixes.
 
 ## Doing now
-Run 13 finished 8/8 PASS. PR #597 draft and GitHub quick/full QC green on `0cb81e76`. Local gate recovery now uses the same clean Windows QC clone with full Git binaries and adequate guest CPU/RAM; rerun serial changed QC with unchanged checks and guards.
+Resume owned clean clone `mice-deploy-1222-055513-final-qc` (proven 4 vCPUs/6 GB shape with `C:\qc\runtime`, `C:\qc\full-git`, and `C:\qc\repo` already extracted), warm PowerShell/CLR, sync `C:\qc\repo` to current branch HEAD, and run serial `python qc/run_qc.py --changed --quiet --jobs 1 --browsers 1` (`MICE_POLITE=0`); collect logs and delete only the owned clone.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -32,10 +32,8 @@ Baseline: 78da3f6c
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | regenerated changelog page | modified | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
-| `docs/PLAN.html` | - | modified | not run | uncommitted |
 | `docs/changelog/entries/2026-12-22-deploy-preinstall-freeze-reset.md` | changelog entry for pre-install freeze logging and reset recovery | added | `changelog.py check` ok (`qc/last_run.log`) | b162f948 |
 | `docs/experiments/experiment-records.md` | append Run 13 setup, timings, warnings, and verdict | modified | raw `result.json` 8/8, zero leftovers | 3421cfca |
-| `docs/plan_state.js` | - | modified | not run | uncommitted |
 | `qc/checks/check_deploy_qc.py` | verify `_unfreeze()` logging and `take_rights()` 1x pre-install reset + `C:\qc` restore | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
 | `tools/deploy_vm/guest.py` | unify `SESSION_STUCK`, log `_unfreeze()`, surface `last_err`, 1x `controlvm reset` + `_copy_qc_files()` restore in `take_rights()` | modified | `check_deploy_qc` 37/37 + `sabotage.py` 3/3 (`qc/last_run.log`) | b162f948 |
 
