@@ -19,6 +19,7 @@ reached Popen:
 - DONE: trusted only when Last commit is on origin (handoff_lease.on_origin),
   never on a self-reported Status: done alone.
 """
+import copy
 import datetime as dt
 import json
 import shutil
@@ -143,6 +144,22 @@ def _check_ping(t, reg, ResetClock):
         clk.advance(minutes=2)
         pinger.tick()
         t.ok(len(seen_argvs) == 0, "no re-ping before ping_interval_seconds", repr(seen_argvs))
+
+        # A known later reset is waited for, with one rare backstop ping
+        saved = copy.deepcopy(state)
+        state["availability"]["claude"].update(unavailable_until="2026-12-05T02:00:00+00:00")
+        clk.advance(hours=3)
+        pinger.tick()
+        t.ok(not any("haiku" in a for a in seen_argvs),
+             "no ping of a limited AI hours before its known reset", repr(seen_argvs))
+        clk.advance(hours=4)
+        pinger.tick()
+        t.ok(any("haiku" in a for a in seen_argvs),
+             "one backstop ping after unavailable_recheck_seconds (a limit can lift early)", repr(seen_argvs))
+        state.clear()
+        state.update(saved)          # the pinger holds this same dict
+        clk.t = dt.datetime(2026, 12, 2, 10, 2, tzinfo=BKK)
+        events.clear()
 
         # After reset passes: claude is re-pinged and becomes available
         responses["claude"] = (0, "ok")
