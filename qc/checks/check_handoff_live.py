@@ -154,6 +154,16 @@ def _untrusted_truth(t, HL, now):
         else:
             t.ok(False, 'conflicting latest copies block task decisions', 'no error')
 
+    branch = "claude/reopened"
+    reopened = dict(copy, text=text.replace("Branch: main", "Branch: " + branch), branch=branch)
+    old_merge = (now - datetime.timedelta(days=1)).isoformat()
+    cloud = {"o/main": {"merged": {"nodes": [{"headRefName": branch, "mergedAt": old_merge}]}}}
+    with patch.object(HL, "fetch", return_value=""), patch.object(HL, "merged_prs", return_value=({branch}, set(), "")), \
+         patch.object(HL, "origin_slug", return_value="o/main"), patch.object(HL, "github", return_value=(cloud, "")), \
+         patch.object(HL, "refs", return_value=[]), patch.object(HL, "task_copies", return_value={"t": [reopened]}):
+        t.eq(HL.truth(Path("."), "t", "codex", now), reopened["text"],
+             "task updated after historical merge can be claimed and sent again")
+
 
 def L_stamp(now):
     return now.strftime('%Y-%m-%d %H:%M %z')
@@ -312,13 +322,19 @@ def _merged_task_not_working(t, L, HL, now):
 
     later = now + datetime.timedelta(hours=3)      # lease ended long ago: a merged task is not a STALE lease alarm
     d = HL.digest(board(copies, [("codex/done", merged_at)], at=later))
-    t.ok(not any("done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))
+    t.ok(not any("STALE lease, task done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))
+    t.ok(any("MERGED task file still open, task done" in p for p in d["problems"]), "merged leftover is a board problem", str(d["problems"]))
+    old = HL.digest(board(copies, [("codex/done", merged_at)], at=now + datetime.timedelta(days=4)))
+    t.ok(any("STALE lease, task live" in p and "expired over 3 days" in p for p in old["problems"]),
+         "old expired lease remains a board problem", str(old["problems"]))
     t.ok(any("STALE lease, task live" in p for p in d["problems"]), "an unmerged lapsed task is still flagged STALE", str(d["problems"]))
 
     # Same branch name reused after the merge: a copy written later, or a new open PR, is live work again.
     reused = task("codex/done", now - datetime.timedelta(minutes=2), "codex:A")
     d = HL.digest(board({"done": [{"text": reused, "source": "codex/done", "branch": "codex/done"}]}, [("codex/done", merged_at)]))
     t.eq(d["running"], ["done (gpt)"], "work written after the merge on a reused branch name is still running")
+    t.ok(not any("MERGED task file still open" in p or "STALE lease" in p for p in d["problems"]),
+         "renewed or reopened work does not raise a false leftover alarm", str(d["problems"]))
     d = HL.digest(board(copies, [("codex/done", merged_at)], open_heads=["codex/done"]))
     t.ok("done (gpt)" in d["running"], "a merged branch with a new open PR is still running", str(d["running"]))
 

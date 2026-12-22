@@ -131,6 +131,7 @@ GATED_POST = {
     # adding, removing and choosing cameras (cam_sources): a camera link can
     # carry a password, and what the face watcher reads is a privacy choice
     "/api/cameras/add", "/api/cameras/remove", "/api/cameras/face",
+    "/api/cameras/virtual",
     "/api/settings",      # GET reads the shared settings, POST writes them
     "/api/play",          # GET reports the show, POST starts it
     "/api/play/home",     # epoch-fenced selected-robot HOME

@@ -3,6 +3,7 @@
 Uses a saved listing and temp files only: no agy call, no real .local data.
 """
 import importlib.util
+import json
 import tempfile
 from pathlib import Path
 import qc as F
@@ -31,3 +32,32 @@ def run(t):
         t.contains(report.read_text(encoding="utf-8"), "MISSING", "report names the missing id")
         listing.write_text("", encoding="utf-8")
         t.eq(mod.main(args), 2, "empty listing -> exit 2")
+    check_update(t, mod)
+
+
+def check_update(t, mod):
+    """--update takes a newer model only after its test passes, and skips an AI that is OFF."""
+    t.eq(mod.newest("gemini-4-neon-medium", ["gemini-4.1-neon-medium", "gemini-4.1-neon-high", "gemini-3-neon-medium"]),
+         ["gemini-4.1-neon-medium"], "newer = same family and effort, higher version")
+    t.eq(mod.newest("gpt-6.2-sol", ["gpt-6.3-astra", "gpt-6.2-sol"], "gpt-astra"), ["gpt-6.3-astra"],
+         "follow moves a tier to the named family")
+    agents = {"agents": {
+        "a": {"models": {"work": "a-1-big"}, "discover": {"kind": "command", "argv": ["x"]}, "ping": {"argv": ["x"]}},
+        "off": {"models": {"work": "b-1"}, "discover": {"kind": "command", "argv": ["x"]}, "ping": {"argv": ["x"]}}}}
+    answers = {"a-3-big": False, "a-2-big": True}
+    mod.list_models = lambda discover: ["a-1-big", "a-2-big", "a-3-big"]
+    mod.test_model = lambda spec, model: answers[model]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / "off_flags").mkdir()
+        (tmp / "off_flags" / "off").touch()
+        choice = tmp / "model_choice.json"
+        out = mod.update(choice_path=choice, agents=agents, tiers={}, control_dir=tmp / "off_flags")
+        picked = json.loads(choice.read_text(encoding="utf-8"))
+        t.eq(picked.get("a"), {"a-1-big": "a-2-big"}, "the newest model that passes is chosen")
+        t.ok("off" not in picked and "- off: skipped (OFF)" in out, "an AI that is OFF is not called", repr(out))
+        t.eq(mod.model_choice.swap(agents["agents"]["a"]["models"], picked["a"]), {"work": "a-2-big"},
+             "the choice is laid over the config")
+        mod.list_models = lambda discover: ["a-1-big"]
+        mod.update(choice_path=choice, agents=agents, tiers={}, control_dir=tmp / "off_flags")
+        t.eq(json.loads(choice.read_text(encoding="utf-8"))["a"], {}, "a model that disappears falls back to config")

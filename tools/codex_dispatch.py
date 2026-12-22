@@ -16,6 +16,9 @@ Standard library only. Never edits the user's config.toml.
 import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 from pathlib import Path
 
+from limitwatch import model_choice
+from limitwatch.agents import managed_provider_enabled
+
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
 PFX = chr(92) * 2 + "?" + chr(92)  # Windows long-path prefix
@@ -25,12 +28,19 @@ TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers
 def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     cfg_path = Path(config_path) if config_path else TIERS_PATH
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    provider = data["codex"]
+    provider = model_choice.apply("codex", data["codex"])
     chosen_tier = tier or provider["default_tier"]
     tiers = provider["tiers"]
     if chosen_tier not in tiers:
         raise ValueError(f"Unknown codex tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
+    # An explicit configured model without a tier should retain that model's
+    # configured effort, not silently borrow the cheap default tier's effort.
+    if tier is None and model and not effort:
+        for candidate in tiers.values():
+            if candidate.get("model") == model:
+                spec = candidate
+                break
     return (model or spec["model"]), (effort or spec["effort"])
 
 
@@ -76,10 +86,12 @@ def flip(tid, rollout=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
-    ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
+    ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
+        raise SystemExit("codex is disabled by the user")
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     bk = HOME + "/backups_visible"; os.makedirs(bk, exist_ok=True)

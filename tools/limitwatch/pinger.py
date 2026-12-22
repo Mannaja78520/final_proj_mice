@@ -64,6 +64,8 @@ class AgentPinger:
 
     def is_available(self, agent_id, now=None):
         now = now or self.now()
+        if not self.registry.enabled(agent_id):
+            return False
         rec = self.state["availability"].get(agent_id)
         if rec and rec.get("status") == "unavailable":
             until = _t(rec.get("unavailable_until"))
@@ -89,12 +91,14 @@ class AgentPinger:
         now = now or self.now()
         results = {}
         for aid in self.registry.ids():
-            if self.due(aid, now):
+            if self.registry.enabled(aid) and self.due(aid, now):
                 results[aid] = self.ping(aid, now)
         return results
 
     def ping(self, agent_id, now=None):
         now = now or self.now()
+        if not self.registry.enabled(agent_id):
+            return None
         argv = self.registry.format_argv(agent_id, "ping", prompt=self.registry.prompt("ping"))
         rc, output = self._run(argv)
         limited = self.registry.is_limit(agent_id, output)

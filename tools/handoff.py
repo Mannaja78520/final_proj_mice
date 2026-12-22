@@ -5,7 +5,8 @@
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
-    python tools/handoff.py queue <name> [simple|normal|hard]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
+    python tools/handoff.py queue <name> [simple|normal|hard|architect]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
+    python tools/handoff.py pause <name>        explicitly pause the task in its own worktree
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
@@ -104,7 +105,7 @@ def cmd_list():
             print("  " + b)
 
 
-def cmd_new(name, title):
+def cmd_new(name, title, kind="project", tier=None):
     path = task_path(name)
     if path.exists():
         sys.exit("%s already exists - take it or pick another name" % _shown(path))
@@ -116,6 +117,14 @@ def cmd_new(name, title):
                        ("Waiting-for", ""), ("Updated", now()),
                        ("Branch", handoff_fields.current_branch(ROOT) or "main"), ("Last commit", "-"), ("Plan", "-")):
         text = L.set_field(text, key, value)
+    from limitwatch.agents import AgentRegistry
+    if kind not in ("project", "rules"):
+        sys.exit("kind must be project or rules")
+    if tier and tier not in AgentRegistry.load(_live().agents_config_path(ROOT)).tiers:
+        sys.exit("assess the task using a configured tier")
+    text = L.set_field(text, "Kind", kind)
+    if tier:
+        text = L.set_field(text, "Tier", tier)
     TASKS.mkdir(parents=True, exist_ok=True)
     write(path, text)
     print("made", _shown(path))
@@ -126,28 +135,73 @@ def cmd_take(name, agent):
     if not path.is_file():
         sys.exit("no such task: %s" % _shown(path))
     text = path.read_text(encoding="utf-8")
+    task = _lease().Task(name, text)
+    if task.f.get("Queue") == "paused" or (task.owner and task.owner != agent):
+        sys.exit("refused: task paused or owned; use check/claim")
     text = set_field(set_field(text, "Owner", agent), "Updated", now())
     write(path, text)
     print("%s owned by %s" % (_shown(path), agent))
 
 
-def cmd_queue(name, tier="simple"):
+def cmd_queue(name, tier=None):
     """Queue: auto = the watchdog (tools/ai_watch.py auto-dispatch) starts it on the next free AI.
 
     Explicit, because handoff/tasks/ holds ~90 old unfinished files (2026-12-03) that
     nobody wants restarted; only queued tasks are started without a person.
     """
-    if tier not in ("simple", "normal", "hard"):
-        sys.exit("tier must be simple, normal, or hard")
     L = _lease()
     path = task_path(name)
     if not path.is_file():
         sys.exit("no such task: %s" % _shown(path))
     text = path.read_text(encoding="utf-8")
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.roles import Roles
+    tiers = AgentRegistry.load(_live().agents_config_path(ROOT)).tiers
+    task = L.Task(name, text)
+    tier = tier or task.f.get("Tier") or Roles().tier(task)
+    if tier not in tiers:
+        sys.exit("assess this task first: specify an eligible tier: " + ", ".join(tiers))
     text = L.set_field(L.set_field(L.set_field(text, "Queue", "auto"), "Tier", tier), "Updated", now())
+    # Explicit new work/resume is urgent; automatic handovers retain their priority.
+    text = L.set_field(text, "Priority", task.f.get("Priority") or "urgent")
+    text = L.set_field(text, "Queue-reason", "explicit queue")
+    text = L.set_field(text, "Kind", task.f.get("Kind") or "project")
     write(path, text)
     _maybe_start_watcher()
     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
+
+
+def cmd_pause(name):
+    """Pause in the task's authoritative worktree, not a stale main copy."""
+    path = task_path(name)
+    from limitwatch.worktrees import is_git_repo
+    if is_git_repo(ROOT) and TASKS.resolve() == (ROOT / "handoff/tasks").resolve():
+        from limitwatch.agents import AgentRegistry
+        from limitwatch.lease_dispatch import LeaseDispatcher
+        live = _live()
+        now_t = datetime.datetime.now().astimezone()
+        registry = AgentRegistry.load(live.agents_config_path(ROOT))
+        finder = LeaseDispatcher(registry, None, ROOT, live.load_watch_state(ROOT))
+        entries = finder.discover_tasks(now_t, do_fetch=True)
+        if finder._unsure_reason:
+            sys.exit("pause refused: " + finder._unsure_reason)
+        for key, task, copy in entries:
+            if key != name:
+                continue
+            if copy.get("unsure"):
+                sys.exit("pause refused: " + copy["unsure"])
+            _, target, _ = finder._resolve_task_target(task, copy)
+            if not target:
+                sys.exit("pause refused: task worktree unavailable")
+            path = target
+            break
+    if not path.is_file():
+        sys.exit("no such task: %s" % _shown(path))
+    L = _lease()
+    text = L.set_field(path.read_text(encoding="utf-8"), "Queue", "paused")
+    text = L.set_field(L.set_field(text, "Queue-reason", "explicit user pause"), "Updated", now())
+    write(path, text)
+    print("paused", name)
 
 
 def cmd_done(name):
@@ -259,7 +313,13 @@ def lease_cmd(argv):
         sys.exit("needs <name> and --agent (or MICE_AGENT)")
     path = task_path(a.name)
     task = _truth(path, a.agent, now)
-    done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
+    done = None
+    if task.status == "done":
+        live = _live()
+        if live.origin_slug(ROOT) and task.branch not in ("main", "master") and task.f.get("Role") not in ("explorer", "qa-runner", "reviewer", "planner"):
+            done = live.branch_merged_in_git(ROOT, task.branch)
+        else:
+            done = L.on_origin(task.last_commit, task.branch)
     if a.act == "check":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         print(code, "-", why)
@@ -276,10 +336,15 @@ def lease_cmd(argv):
             sys.exit("not claimed: another claim of %s is in progress right now" % path.stem)
         try:
             old = path.read_text(encoding="utf-8")
-            write(path, L.claim(task.text, a.agent, now, a.conversation, a.minutes))
+            current = L.Task(path.stem, old)
+            if current.f.get("Queue") == "paused" or (current.owner and current.owner != a.agent and current.live(now)):
+                sys.exit("not claimed: task paused or ownership changed")
+            if old.replace("\r\n", "\n") != task.text.replace("\r\n", "\n"):
+                sys.exit("not claimed: task copy advanced; reconcile current worktree")
+            write(path, L.claim(old, a.agent, now, a.conversation, a.minutes))
             if a.push:
                 _git("add", str(path))
-                if _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent)).returncode != 0:
+                if _git("commit", "-m", "claim %s for %s" % (path.stem, a.agent), "--only", "--", str(path)).returncode != 0:
                     _git("reset", "HEAD", "--", str(path))
                     write(path, old)
                     sys.exit("not claimed: git commit failed")
@@ -328,8 +393,8 @@ def yield_cmd(argv):
     a = ap.parse_args(argv)
     if not a.agent:
         sys.exit("needs --agent (or MICE_AGENT)")
-    if a.tier and a.tier not in ("simple", "normal", "hard"):
-        sys.exit("tier must be simple, normal, or hard")
+    if a.tier and a.tier not in ("simple", "normal", "hard", "architect"):
+        sys.exit("tier must be simple, normal, hard, or architect")
     path = task_path(a.name)
     if not path.is_file():
         sys.exit("task not found: %s" % _shown(path))
@@ -339,8 +404,9 @@ def yield_cmd(argv):
         sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
     reason = a.reason.strip() or ("yielded by %s" % a.agent)
     text = L.release(local.text, now_t, done=False)
-    text = L.set_field(text, "Queue", "auto")
-    text = L.set_field(text, "Queue-reason", reason)
+    if local.f.get("Queue") != "paused":
+        text = L.set_field(text, "Queue", "auto")
+        text = L.set_field(text, "Queue-reason", reason)
     if a.tier:
         text = L.set_field(text, "Tier", a.tier)
     write(path, text)
@@ -370,6 +436,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
 
 def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
+    from limitwatch.worktrees import main_worktree
     L = _lease()
     live = _live()
     from limitwatch.agents import AgentRegistry
@@ -380,7 +447,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)
-    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT),
+                                  main_worktree(ROOT) / "_out" / "ai_watch" / "provider_disabled")
     if a.tier and a.tier not in registry.tiers:
         sys.exit("tier must be one of: %s" % ", ".join(registry.tiers))
 
@@ -388,7 +456,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
     state = live.load_watch_state(ROOT)
     finder = LeaseDispatcher(registry, AgentPinger(registry, None, ROOT, state, now=lambda: now), ROOT, state,
                              now=lambda: now, popen_fn=popen_fn, git_fn=git_fn)
-    entries = finder.discover_tasks(now)
+    entries = finder.discover_tasks(now, do_fetch=True)
     if finder._unsure_reason:
         sys.exit("refused: live task state unavailable: %s" % finder._unsure_reason)
     if finder.has_git:                       # the task file may live only on its own branch
@@ -400,10 +468,11 @@ def _send(a, popen_fn, git_fn, quota_reader):
     if not path.is_file():
         sys.exit("task not found: %s" % _shown(path))
     task = _truth(path, a.agent, now)
-    done = L.on_origin(task.last_commit, task.branch) if task.status == "done" else None
-    if task.status == "done" and done is not False:
+    if finder.is_done(task):
         sys.exit("refused: STOP - %s is already done" % path.stem)
     held = task.owner and task.live(now) and task.owner != a.agent
+    if held and a.dry_run:
+        sys.exit("refused: HANDS_OFF - %s holds a live lease until %s" % (task.owner, task.f.get("Lease-until", "")))
 
     pinger = AgentPinger(registry, None, ROOT, state, now=lambda: now)
     failover = FailoverPolicy(registry, state)
@@ -412,12 +481,21 @@ def _send(a, popen_fn, git_fn, quota_reader):
                                  popen_fn=popen_fn, git_fn=git_fn, quota_reader=qreader, failover=failover)
 
     dispatcher._capacity_entries = entries
+    dispatcher._cloud_delivery = finder._cloud_delivery
+    dispatcher._merged_branches = finder._merged_branches
+    dispatcher._open_prs = finder._open_prs
     tier = a.tier or dispatcher.task_tier(task)
+    if task.f.get("Queue") == "paused":
+        sys.exit("task is explicitly paused; queue it after user resumes")
+    if not tier:
+        sys.exit("assess the task before dispatch: specify --tier")
     owner_id = registry.resolve(task.owner)
     if a.agent:
         aid = registry.resolve(a.agent)
         if not aid:
             sys.exit("unknown agent: %s" % a.agent)
+        if not registry.enabled(aid):
+            sys.exit("%s disabled by user; enable it with ai_watch.py provider %s on" % (aid, aid))
         candidates = [aid]
     else:
         candidates = registry.prefer_order(tier, exclude=[owner_id] if held and owner_id else ())
@@ -426,6 +504,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
     for aid in candidates:
         q = qreader.read(aid, now) if qreader else None
         why = live.ai_skip_reason(state, registry, pinger, failover, q, aid, now)
+        if not why and not registry.takes(aid, task.f.get("Role"), task.f.get("Written-by")):
+            why = "role requires an independent reviewer"
         if not why and not dispatcher.has_capacity(aid, now, {aid: q}, task.name, tier):
             why = "quota-weighted parallel capacity reached"
         if not why:
@@ -433,6 +513,18 @@ def _send(a, popen_fn, git_fn, quota_reader):
             break
         print("skipped %s: %s" % (aid, why))
     if not chosen:
+        if not a.dry_run and task.f.get("Kind", "project") == "project":
+            text = path.read_text(encoding="utf-8")
+            current = L.Task(path.stem, text)
+            if current.f.get("Queue") == "paused" or current.owner:
+                sys.exit("no free AI; task is paused or owned")
+            for key, value in (("Queue", "auto"), ("Tier", tier), ("Kind", "project"),
+                               ("Queue-reason", "waiting for provider capacity"), ("Updated", L.stamp(now))):
+                text = L.set_field(text, key, value)
+            write(path, text)
+            _maybe_start_watcher()
+            print("queued: no free AI; AI Watch will dispatch when capacity returns")
+            return
         sys.exit("no free AI available")
 
     if held:             # keep the order; the watcher hands it over on release or when the owner hits its limit
@@ -469,14 +561,25 @@ def _send(a, popen_fn, git_fn, quota_reader):
         print("argv:", " ".join(shlex.quote(x) for x in argv_out))
         return
 
-    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now, cwd=work)
+    ok, why = dispatcher._claim_and_push(path, chosen, "send-%s" % now.strftime("%Y%m%d%H%M"), now,
+                                          cwd=work, tier=tier, authoritative=task)
     if not ok:
         sys.exit("not sent: %s" % why)
-    proc = dispatcher._launch(
-        chosen, task.name, prompt, section=section, cwd=work,
-        tier=tier, tier_model=registry.tier_model(chosen, tier),
-    )
+    try:
+        proc = dispatcher._launch(
+            chosen, task.name, prompt, section=section, cwd=work,
+            tier=tier, tier_model=registry.tier_model(chosen, tier),
+        )
+    except OSError as exc:
+        dispatcher._requeue_task(path, chosen, "launch failed", now, tier=tier)
+        dispatcher.failover.record_outcome(chosen, task.name, 127, str(exc), now, tier=tier)
+        _maybe_start_watcher()
+        print("queued: launch failed; recover through AI Watch: %s" % exc)
+        return
+    model, effort = registry.resolve_tier(chosen, tier)
     dispatcher.completion.hand_in({"task": path.stem, "agent": chosen, "tier": tier, "at": now.isoformat(),
+                                   "started_at": datetime.datetime.now().astimezone().isoformat(),
+                                   "requested_model": model, "requested_effort": effort,
                                    "pid": getattr(proc, "pid", None), "log": log, "cwd": str(work),
                                    "branch": task.branch})
     _maybe_start_watcher()
@@ -506,14 +609,15 @@ def split_cmd(argv, run_fn=None):
                            capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         b = p.stdout.strip() if p.returncode == 0 else ""
         parent_branch = b if b and b not in ("HEAD", "main", "master") else ""
-    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT),
+                                  main_worktree(ROOT) / "_out" / "ai_watch" / "provider_disabled")
     planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
     try:
         if a.plan:
             text = pathlib.Path(a.plan).read_text(encoding="utf-8")
             who, parts = "plan file", parse_plan(text, registry.tiers, planner.max_parts)
         else:
-            who, parts = planner.plan(str(path), registry.prefer_order("hard"))
+            who, parts = planner.plan(str(path), registry.prefer_order("architect"))
         print("plan by %s:" % who)
         for p in parts:
             print("  %s-%s [%s]%s %s" % (a.name, p["slug"], p["tier"],
@@ -525,7 +629,9 @@ def split_cmd(argv, run_fn=None):
         sys.exit("not split: %s" % e)
     L = _lease()
     text = path.read_text(encoding="utf-8")
-    text = L.set_field(L.set_field(text, "Queue", ""), "Queue-reason", "split into %d parts" % len(parts))
+    children = ", ".join("%s-%s" % (a.name, part["slug"]) for part in parts)
+    text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", "parent integration waits for %d parts" % len(parts))
+    text = L.set_field(L.set_field(text, "After", children), "Tier", "architect")
     write(path, text)
     _maybe_start_watcher()
     print("queued %d part(s): %s" % (len(made), ", ".join(made) or "all existed"))
@@ -580,12 +686,21 @@ def main(argv):
     act, rest = argv[0], argv[1:]
     if act == "list" and not rest:
         cmd_list()
-    elif act == "new" and len(rest) == 2:
-        cmd_new(*rest)
+    elif act == "new":
+        import argparse
+        parser = argparse.ArgumentParser(prog="handoff.py new")
+        parser.add_argument("name")
+        parser.add_argument("title")
+        parser.add_argument("--kind", choices=("project", "rules"), default="project")
+        parser.add_argument("--tier")
+        new_args = parser.parse_args(rest)
+        cmd_new(new_args.name, new_args.title, new_args.kind, new_args.tier)
     elif act == "take" and len(rest) == 2:
         cmd_take(*rest)
     elif act == "queue" and len(rest) in (1, 2):
         cmd_queue(*rest)
+    elif act == "pause" and len(rest) == 1:
+        cmd_pause(*rest)
     elif act == "sync" and len(rest) == 1:
         cmd_sync(*rest)
     elif act == "done" and len(rest) == 1:

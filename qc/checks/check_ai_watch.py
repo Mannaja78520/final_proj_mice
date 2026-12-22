@@ -165,7 +165,34 @@ def _on_off(t, ai_watch):
              "a long poll, but the loop wakes when a resume falls due", "%s s, poll %s" % (ai_watch.wake_in(w), cfg["poll_seconds"]))
 
 
+def _provider_switches(t):
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.watcher import Watcher
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        cfg = _cfg(root)
+        agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+        out = root / "_out" / "ai_watch"
+        w = Watcher(cfg, out, root, agents_cfg=agents)
+        w.registry.set_enabled("gpt", False)
+        fresh = AgentRegistry(agents, control_dir=out / "provider_disabled")
+        t.ok(not fresh.enabled("codex") and fresh.enabled("gemini"), "provider OFF persists across registries")
+        pinger = AgentPinger(fresh, w.clock, root, {})
+        t.ok(not pinger.is_available("codex") and pinger.ping("codex") is None,
+             "OFF skips availability and direct ping")
+        t.ok(not w._free("codex", w.now()), "legacy handoff cannot select OFF provider")
+        job = w._job("resume", "codex", cfg["providers"]["codex"]["start"], str(root), "", "test", w.now())
+        w.state["jobs"].append(job)
+        w._fire_due(w.now())
+        t.eq(job["status"], "pending", "legacy pending worker cannot launch while provider OFF")
+        w.registry.set_enabled("codex", True)
+        t.ok(fresh.enabled("gpt") and w._free("codex", w.now()), "ON restores eligibility without restarting")
+
+
 def run(t):
+    _provider_switches(t)
     from limitwatch.watcher import Watcher
     from limitwatch.reset_time import ResetClock
     from limitwatch import brief
@@ -196,6 +223,7 @@ def run(t):
             ("You’ve hit your usage limit. ... or try again at 3:26 AM.", dt.datetime(2026, 10, 29, 3, 26, tzinfo=BKK)),
             ("You've hit your session limit · resets 11:50am (Asia/Bangkok)", dt.datetime(2026, 10, 29, 11, 50, tzinfo=BKK)),
             ("You've hit your session limit · resets 1am (Asia/Bangkok)", dt.datetime(2026, 10, 30, 1, 0, tzinfo=BKK)),
+            ("or try again at Dec 21st, 2026 1:36 AM.", dt.datetime(2026, 12, 21, 1, 36, tzinfo=BKK)),  # a year must not be read as hour 20 (2026-12-20)
             ("You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)", dt.datetime(2026, 11, 3, 9, 0, tzinfo=BKK)),
             ("RESOURCE_EXHAUSTED: Quota exceeded. Please retry in 1h2m3.5s.", at + dt.timedelta(seconds=3723.5))]:
         got = clk.parse(text, at)

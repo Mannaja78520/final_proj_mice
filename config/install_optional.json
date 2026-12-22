@@ -32,6 +32,22 @@
       "winget": [],
       "imports": ["comtypes", "pygrabber.dshow_graph", "winrt.windows.media.capture.frames", "winrt.windows.graphics.imaging"],
       "windowsOnly": true
+    },
+    {
+      "id": "virtual-camera",
+      "name": {
+        "th": "กล้องเสมือน MICE (ใช้ใน Discord / Zoom / Teams / OBS)",
+        "en": "Virtual camera device (Discord / Zoom / Teams / OBS)"
+      },
+      "about": {
+        "th": "ติดตั้ง pyvirtualcam และไดรเวอร์ UnityCapture (ดาวน์โหลดตอนติดตั้ง ขอสิทธิ์ผู้ดูแลระบบปกติ) เพื่อแชร์กล้องจากแอปกล้องของ MICE ออกเป็นกล้องเสมือนโดยไม่ต้องเปิด OBS",
+        "en": "Installs pyvirtualcam and downloads the UnityCapture virtual camera driver (with normal Windows admin prompt) so Discord, Zoom, Teams, and OBS can pick MICE's shared camera without OBS running"
+      },
+      "pip": ["pyvirtualcam"],
+      "winget": [],
+      "driver": "virtual_cam",
+      "imports": ["pyvirtualcam"],
+      "windowsOnly": true
     }
   ],
   // Optional Desktop shortcuts created alongside the hub shortcuts by tools/installer/steps.py (Launchers)

@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 from .pinger import _resolve_exe
+from drive_root_guard import managed_env
 
 NO_WINDOW = 0x08000000 | 0x00000200 if os.name == "nt" else 0  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 
@@ -36,7 +37,7 @@ class Launcher:
         p = subprocess.Popen(argv, cwd=job.get("cwd") or None, stdout=log,
                              stderr=subprocess.STDOUT,
                              stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
-                             creationflags=NO_WINDOW)
+                             creationflags=NO_WINDOW, env=managed_env(job.get("cwd")))
         if stdin:
             p.stdin.write(stdin.encode("utf-8"))
             p.stdin.close()
@@ -223,12 +224,25 @@ def parse_token_usage(provider, log_path=None, rollout_path=None, text=None):
 
 def record_run_usage(record_path, job, usage, now=None):
     """Append one structured per-round token usage record as JSONL."""
-    ts = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    ended = now or dt.datetime.now(dt.timezone.utc)
+    elapsed = None
+    try:
+        started = dt.datetime.fromisoformat(job["started_at"])
+        if started.tzinfo is not None and ended.tzinfo is not None:
+            seconds = (ended - started).total_seconds()
+            if seconds >= 0:
+                elapsed = seconds
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    ts = ended.isoformat()
     entry = {
         "ts": ts,
         "task": job.get("task", ""),
         "agent": job.get("agent", ""),
         "tier": job.get("tier", ""),
+        "requested_model": job.get("requested_model") or None,
+        "requested_effort": job.get("requested_effort") or None,
+        "elapsed_seconds": elapsed,
         "rc": job.get("rc"),
         "usage": usage,
     }

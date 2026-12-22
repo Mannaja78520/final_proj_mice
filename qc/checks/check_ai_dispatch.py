@@ -94,6 +94,7 @@ def _check_codex_dispatch(t):
             "    return real_popen([sys.executable, args[2], args[3], args[4], args[5]],\n"
             "                      stdout=kw.get('stdout'), stderr=kw.get('stderr'))\n"
             "with mock.patch.object(codex_dispatch, 'codex_js', return_value='fake.js'), \\\n"
+            "     mock.patch.object(codex_dispatch, 'managed_provider_enabled', return_value=True), \\\n"
             "     mock.patch.object(codex_dispatch.subprocess, 'Popen', side_effect=fake_popen), \\\n"
             "     mock.patch.object(sys, 'argv', ['codex_dispatch.py', '--cwd', args[4], '--log', args[6], 'do task']):\n"
             "    raise SystemExit(codex_dispatch.main())\n",
@@ -138,6 +139,7 @@ def _check_codex_dispatch(t):
 
 def _check_gemini_dispatch(t):
     gemini = _load_mod("mice_gemini_dispatch_qc", "tools/gemini_dispatch.py")
+    gemini.managed_provider_enabled = lambda repo, provider: True  # fake worker uses isolated files
 
     try:
         gemini.resolve_model_effort(tier="nonexistent")
@@ -209,6 +211,42 @@ def _check_gemini_dispatch(t):
              "gemini_dispatch writes stderr to --log.err")
         t.ok(len(captured_cmds) == 1 and '"' not in captured_cmds[0][-1] and "'hello'" in captured_cmds[0][-1],
              "gemini_dispatch replaces double quotes with single quotes in prompt")
+        t.ok("--dangerously-skip-permissions" not in captured_cmds[0],
+             "gemini_dispatch keeps permission bypass opt-in")
+
+        with mock.patch.dict(os.environ, {"PATH": env_path}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_ok), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "--skip-permissions", "--log", str(log_file),
+                 "--tier", "simple", "managed job",
+             ]):
+            try:
+                gemini.main()
+                rc_skip = 0
+            except SystemExit as e:
+                rc_skip = e.code
+        t.eq(rc_skip, 0, "gemini_dispatch accepts --skip-permissions")
+        t.ok("--dangerously-skip-permissions" in captured_cmds[-1],
+             "gemini_dispatch maps opt-in to agy permission flag")
+
+        settings_file = root / "settings.json"
+        settings_file.write_text("{}", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"PATH": env_path, "MICE_GEMINI_SETTINGS": str(settings_file)}), \
+             mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_ok), \
+             mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_ok), \
+             mock.patch.object(gemini.sys, "argv", [
+                 "gemini_dispatch.py", "--cwd", str(cwd), "--skip-permissions", "settings job",
+             ]):
+            try:
+                gemini.main()
+                rc_settings = 0
+            except SystemExit as e:
+                rc_settings = e.code
+        t.eq(rc_settings, 0, "gemini settings remain accepted with permission bypass")
+        settings_index = captured_cmds[-1].index("--settings")
+        t.eq(captured_cmds[-1][settings_index + 1], str(settings_file),
+             "explicit settings path is retained")
 
         def fake_run_fail(cmd, **kw):
             captured_cmds.append(list(cmd))
@@ -221,6 +259,7 @@ def _check_gemini_dispatch(t):
 
         fake_stdin = mock.MagicMock()
         fake_stdin.buffer = io.BytesIO(b"line one\n  line two\n")
+        commands_before_stdin = len(captured_cmds)
         with mock.patch.dict(os.environ, {"PATH": env_path}), \
              mock.patch.object(gemini.subprocess, "run", side_effect=fake_run_fail), \
              mock.patch.object(gemini.subprocess, "Popen", side_effect=fake_popen_fail), \
@@ -234,10 +273,36 @@ def _check_gemini_dispatch(t):
             except SystemExit as e:
                 rc_fail = e.code
         t.eq(rc_fail, 3, "gemini_dispatch propagates non-zero exit code from agy")
-        t.ok(len(captured_cmds) == 2 and "line one line two" in captured_cmds[-1][-1],
+        t.ok(len(captured_cmds) == commands_before_stdin + 1 and "line one line two" in captured_cmds[-1][-1],
              "stdin prompt mode reads and normalizes whitespace")
 
 
+def _check_provider_off(t):
+    from limitwatch.agents import managed_provider_enabled
+    with tempfile.TemporaryDirectory() as tmp:
+        disabled = Path(tmp) / "_out" / "ai_watch" / "provider_disabled"
+        disabled.mkdir(parents=True)
+        for provider in ("codex", "gemini"):
+            (disabled / provider).touch()
+            module = _load_mod("off_" + provider, "tools/" + provider + "_dispatch.py")
+            with mock.patch("limitwatch.worktrees.main_worktree", return_value=Path(tmp)), \
+                 mock.patch.object(module.subprocess, "Popen") as launch, \
+                 mock.patch.object(sys, "argv", [provider + "_dispatch.py", "--cwd", tmp, "--log",
+                                                str(Path(tmp) / "job.log"), "test"]):
+                t.ok(not managed_provider_enabled(F.CODE, provider), provider + " marker read by direct wrapper")
+                try:
+                    module.main()
+                    t.ok(False, provider + " OFF must refuse direct dispatch")
+                except SystemExit as exc:
+                    t.ok("disabled by the user" in str(exc) and not launch.called,
+                         provider + " OFF refuses before starting CLI")
+
+
 def run(t):
+    _check_provider_off(t)
     _check_codex_dispatch(t)
     _check_gemini_dispatch(t)
+    agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    for action in ("dispatch", "tier_dispatch"):
+        argv = agents["agents"]["gemini"][action]["argv"]
+        t.ok("--skip-permissions" in argv, f"Gemini managed {action} enables authorized bypass", repr(argv))

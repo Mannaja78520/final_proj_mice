@@ -364,6 +364,16 @@ class OptionalPackages(Step):
                 with self.ctx.manifest.programs(w.get("name") or re.escape(w["id"].split(".")[-1])):
                     ok = self.sh(["winget", "install", "--id", w["id"], "-e", "--silent", "--accept-package-agreements",
                                   "--accept-source-agreements"], timeout=900).ok and ok
+        if g.get("driver") == "virtual_cam" and self.ctx.is_windows:
+            from . import virtual_cam_driver
+            drv_ok, _msg = virtual_cam_driver.install(
+                self.ctx.ours,
+                manifest=self.ctx.manifest,
+                ask_consent=not bool(self.ctx.opt.optional),
+                lang=self.ctx.say.lang,
+                runner=lambda cmd: self.sh(cmd, timeout=180).ok,
+            )
+            ok = drv_ok and ok
         return ok
 
     def imports_ok(self, g):
@@ -380,6 +390,8 @@ class OllamaStep(Step):
     def run(self):
         c = self.ctx
         oc = self.cfg["ollama"]
+        dot_ollama = Path(os.environ.get("USERPROFILE") or Path.home()) / ".ollama"
+        fresh_dot = not dot_ollama.exists()
         folder = c.ours / oc["folder"]
         exe = folder / ("ollama.exe" if c.is_windows else "ollama")
         models = c.ours / oc["modelsFolder"]
@@ -400,6 +412,8 @@ class OllamaStep(Step):
                     zf.extractall(str(folder))
         if not self.sh([str(exe), "--version"]).ok:
             raise Abort("tool_broken", what="Ollama")
+        if fresh_dot and dot_ollama.exists():
+            c.manifest.add("folder", path=str(dot_ollama))
 
     def write_override(self, models):
         """This PC's own settings over config/local_ai.json (git-ignored): where the models live.
@@ -428,6 +442,8 @@ class ModelsStep(Step):
         env.update(OLLAMA_HOST=host, OLLAMA_MODELS=str(self.ctx.ours / oc["modelsFolder"]))
         exe = c.facts["ollamaExe"]
         base = "http://" + host
+        dot_ollama = Path(os.environ.get("USERPROFILE") or Path.home()) / ".ollama"
+        fresh_dot = not dot_ollama.exists()
         started = None
         if not self.http_ok(base + "/api/tags"):
             self.say("models_server")
@@ -464,6 +480,8 @@ class ModelsStep(Step):
         finally:
             if started is not None:
                 self.ctx.run.kill(started)
+            if fresh_dot and dot_ollama.exists():
+                c.manifest.add("folder", path=str(dot_ollama))
 
     def tags(self, base):
         try:

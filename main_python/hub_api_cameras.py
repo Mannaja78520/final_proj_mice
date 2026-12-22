@@ -8,6 +8,8 @@
     POST /api/cameras/remove         {id}                 (login)
     POST /api/cameras/face           {dev, on}            (login)
     POST /api/cameras/turn           {dev, deg}           (login)
+    GET  /api/cameras/virtual        virtual camera status and driver readiness
+    POST /api/cameras/virtual        {dev, on}            (login, default OFF)
 
 Pictures are not here: any camera in the list is watched at
 /api/dev/cam.stream?dev=<dev> (live) and /api/dev/cam.jpg?dev=<dev> (one
@@ -18,6 +20,7 @@ import json
 
 import cam_relay
 import cam_sources
+import virtual_cam
 
 NOT_MINE = object()
 _hub = None
@@ -27,6 +30,7 @@ def bind(hub):
     global _hub
     _hub = hub
     cam_sources.bind(hub)
+    virtual_cam.bind(hub)
 
 
 def boards():
@@ -65,8 +69,11 @@ class CamerasRoutes:
             return self.send_json({"ok": True, "kinds": [
                 {"kind": k, "label": v.get("label", k), "hint": v.get("hint", ""),
                  "needs": v.get("needs", "")} for k, v in kinds.items()]})
+        if path == "/api/cameras/virtual" and method == "GET":
+            return self.send_json(virtual_cam.status())
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
-                                             "/api/cameras/face", "/api/cameras/turn"):
+                                             "/api/cameras/face", "/api/cameras/turn",
+                                             "/api/cameras/virtual"):
             return NOT_MINE
         try:
             d = json.loads(self.body().decode() or "{}")
@@ -74,6 +81,17 @@ class CamerasRoutes:
             return self.send_err("that request was not readable")
         if not isinstance(d, dict):
             return self.send_err("that request was not readable")
+        if path == "/api/cameras/virtual":
+            if not bool(d.get("on")):
+                virtual_cam.stop()
+                return self.send_json(virtual_cam.status())
+            dev = str(d.get("dev") or "")
+            if not dev or len(dev) > 200:
+                return self.send_err("which camera?")
+            ok, why = virtual_cam.start(dev)
+            if not ok:
+                return self.send_err(why, 503)
+            return self.send_json(virtual_cam.status())
         if path == "/api/cameras/add":
             src, why = cam_sources.add(d.get("name"), str(d.get("kind") or ""),
                                        str(d.get("value") or ""))

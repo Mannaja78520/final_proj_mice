@@ -494,16 +494,14 @@
     },
     {
       "id": "hub-media",
-      "summary": "Camera relay, camera board pinouts, and audio streaming to boards.",
+      "summary": "Camera board pinouts, UVC/capability probes, and audio streaming to boards.",
       "files": [
-        "main_python/cam_relay.py",
         "main_python/cam_caps.py",
         "main_python/cam_uvc.py",
         "main_python/cam_xu.py",
         "config/camera_profiles.json",
         "main_python/stream_audio.py",
         "main_python/hub_cam.py",
-        "main_python/cam_sources.py",
         "main_python/hub_api_cameras.py",
         "config/cameras.json",
         "main_python/cam_ir.py",
@@ -811,18 +809,23 @@
     },
     {
       "id": "app-camera",
-      "summary": "Camera viewer app.",
+      "summary": "Camera app: capture, shared relay, MJPEG/JPEG stream, virtual camera output, and viewer.",
       "files": [
         "tools/cam_day.py",
         "apps/camera/",
+        "config/virtual_camera.json",
         "tools/friend_camera_turn/"
       ],
       "checks": [
         "check_camera_hub",
+        "check_cam*",
+        "check_pc_camera",
+        "check_virtual_cam",
         "check_friend_camera_turn"
       ],
       "depends": [
-        "shared-web"
+        "shared-web",
+        "hub-media"
       ]
     },
     {
@@ -981,6 +984,7 @@
         "tools/rc_heartbeat.py",
         "tools/resume_hint.py",
         "tools/pc_assistant_ensure.py",
+        "tools/drive_root_guard.py",
         "config/rc_watchdog.json",
         "config/extra_launchers.json",
         "docs/pc_assistant.md",
@@ -1020,6 +1024,7 @@
         "tools/codex_dispatch.py",
         "tools/gemini_dispatch.py",
         "tools/check_models.py",
+        "tools/limitwatch/model_choice.py",
         "tools/check_models_install.ps1",
         "tools/check_models_uninstall.ps1",
         "qc/checks/check_models_list.py",
@@ -1059,6 +1064,7 @@
         "tools/layout.py",
         "tools/tidy_pc.py",
         "docs/LAYOUT.md",
+        "apps/README.md",
         "tools/handoff.py",
         "tools/handoff_live.py",
         "tools/handoff_fields.py",

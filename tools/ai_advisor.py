@@ -42,6 +42,18 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
         model, effort = _advisor_model_effort(provider, mod)
         return ["node", mod.codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
                 "-s", "read-only", "--skip-git-repo-check", "-C", cwd, prompt]
+    if provider == "claude":
+        from limitwatch.agents import AgentRegistry
+        registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json")
+        model, effort = registry.resolve_tier("claude", "architect")
+        if not model:
+            model, effort = registry.resolve_tier("claude", "hard")
+        if not model or not effort:
+            raise ValueError("Claude advisor requires a configured model and effort")
+        return [registry.get("claude")["cli"], "-p", "--model", model, "--effort", effort,
+                "--permission-mode", "plan", prompt]
+    if provider != "gemini":
+        raise ValueError("Unknown advisor provider: " + provider)
     mod = _load("gemini_dispatch")
     model, effort = _advisor_model_effort(provider, mod)
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
@@ -62,7 +74,8 @@ def _advisor_model_effort(provider, mod):
     """Use explicit `advisor` model/effort in config/ai_model_tiers.json when set, else `advisor_tier`."""
     import json
     cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
-    adv = cfg[provider].get("advisor") or {}
+    from limitwatch import model_choice
+    adv = model_choice.apply(provider, cfg[provider].get("advisor") or {})
     if adv.get("model"):
         return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
     return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))
@@ -70,7 +83,7 @@ def _advisor_model_effort(provider, mod):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
+    ap.add_argument("--provider", choices=("codex", "gemini", "claude"), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)
@@ -78,6 +91,12 @@ def main():
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.worktrees import main_worktree
+    registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json",
+                                  main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
+    if not registry.enabled(a.provider):
+        raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
     cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

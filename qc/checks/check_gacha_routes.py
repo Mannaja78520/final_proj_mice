@@ -109,6 +109,21 @@ def run(t):
         for name in ("start", "start_ota", "start_bus"):
             t.ok(callable(getattr(hf.Flasher, name, None)),
                  "a gacha can be flashed by %s, the shared path" % name)
+
+        # @face lookup: faces /present returns key 'who' (keep 'name' fallback too)
+        orig_ask = main.hub_api_faces.ask
+        try:
+            main.hub_api_faces.ask = lambda *a, **k: ({"people": [{"who": "Alice"}]}, 200)
+            t.ok(main.hub_api_gacha.face_now() == "Alice",
+                 "face_now reads 'who' from faces /present", main.hub_api_gacha.face_now())
+            main.hub_api_faces.ask = lambda *a, **k: ({"people": [{"name": "Bob"}]}, 200)
+            t.ok(main.hub_api_gacha.face_now() == "Bob",
+                 "face_now keeps fallback for legacy 'name' key", main.hub_api_gacha.face_now())
+            main.hub_api_faces.ask = lambda *a, **k: ({"people": []}, 200)
+            t.ok(main.hub_api_gacha.face_now() == "",
+                 "face_now returns empty string when nobody is present")
+        finally:
+            main.hub_api_faces.ask = orig_ask
     finally:
         fake_wifi.MODULE.gacha = None
         fake_serial.gacha_port_listed[0] = False

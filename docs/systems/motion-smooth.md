@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (255)
+## Checks that test it (260)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -75,6 +75,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_diagnostics`
 - `check_discovery`
 - `check_driver_waits`
+- `check_face_enroll`
 - `check_face_openvino`
 - `check_face_ov_pipeline`
 - `check_face_photos`
@@ -142,6 +143,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_memory`
 - `check_mice_ids`
 - `check_mice_keys`
+- `check_models_list`
 - `check_modsite_answers`
 - `check_modsite_errors`
 - `check_modsite_glance`
@@ -165,6 +167,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_no_window`
 - `check_nong_dupes`
 - `check_offset`
+- `check_one_app_per_pr`
 - `check_one_cable`
 - `check_one_hub`
 - `check_one_module_list`
@@ -243,6 +246,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_theme_packs`
 - `check_time_bar`
 - `check_translate`
+- `check_ui_needs_lang`
 - `check_ui_states`
 - `check_uninstall`
 - `check_upload_login`
@@ -253,6 +257,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_usb_close`
 - `check_video_group`
 - `check_video_page`
+- `check_virtual_cam`
 - `check_visual_language`
 - `check_voice`
 - `check_voice_answers`

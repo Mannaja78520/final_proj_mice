@@ -30,7 +30,7 @@ from limitwatch.worktrees import list_worktrees, main_worktree
 CONFIG = "config/board_repos.json"
 CLOUD_CONFIG = "config/cloud_board.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
-RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
+RECENT_DAYS = 3         # only recent unpushed and PR-less branches are alarms
 RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 REQUIRED = ("quick-qc", "full-qc")      # .github/workflows/auto-merge.yml merges only on these
 OLDEST = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
@@ -291,6 +291,8 @@ def merged_prs(root):
     if err or not data.get(repo):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
+    open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
+    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -412,7 +414,7 @@ def task_copies(root, now, branches):
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
             task = L.Task(f.stem, text)
-            queued = task.f.get("Queue", "").strip().lower() == "auto"
+            queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
             if mine or task.live(now) or queued or recent_lease:
@@ -442,7 +444,7 @@ def resolve_copy(name, copies):
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])
-        sigs.add((t.owner, t.status, t.f.get("Lease-until", "")))
+        sigs.add((t.owner, t.status, t.f.get("Lease-until", ""), t.f.get("Queue", "")))
     if len(sigs) > 1:
         return best, "conflicting copies share the newest Updated timestamp"
     # Prefer a copy with a non-main branch or worktree path when content is identical; keep on_main flag if present.
@@ -482,9 +484,15 @@ def truth(root, name, agent, now):
     latest, unsure = resolve_copy(name, copies)
     if unsure:
         raise RuntimeError("live task state ambiguous: %s" % unsure)
-    task_branch = L.Task(name, latest["text"]).branch
+    task = L.Task(name, latest["text"])
+    task_branch = task.branch
     if task_branch and task_branch not in ("main", "master") and task_branch in merged_branches:
-        raise RuntimeError("task branch already merged: %s" % task_branch)
+        repo = origin_slug(root)
+        data, error = github(root, [repo]) if repo else ({}, "merge timestamp unavailable")
+        if error or not data.get(repo):
+            raise RuntimeError("live merge evidence unavailable: %s" % (error or "repo not read"))
+        if merged_task(task, latest, _merged_at(data[repo])):
+            raise RuntimeError("task branch already merged: %s" % task_branch)
     live = live_copies(name, copies, now)
     if len(live) > 1:
         raise RuntimeError("live task state ambiguous: multiple live leases")
@@ -548,6 +556,8 @@ def ai_limit_reason(state, agent_id, now):
 
 def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
     """Empty string when `agent_id` can take work now, else a plain reason why it is skipped."""
+    if not reg.enabled(agent_id):
+        return "disabled by user"
     if failover and failover.is_paused(agent_id, now):
         until = failover.pause_until(agent_id, now)
         why = failover.pause_reason(agent_id)
@@ -565,7 +575,7 @@ def ai_statuses(root, now, quota_reader=None):
     cfg_path = agents_config_path(root)
     if not cfg_path.is_file():
         return []
-    reg = AgentRegistry.load(cfg_path)
+    reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
     state = load_watch_state(root)
     avail = state.get("availability") or {}
     limited = state.get("limited") or {}
@@ -574,7 +584,9 @@ def ai_statuses(root, now, quota_reader=None):
     qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
     lines, extras = [], []
     for aid in reg.ids():
-        if failover.is_paused(aid, now):
+        if not reg.enabled(aid):
+            base = "disabled by user"
+        elif failover.is_paused(aid, now):
             until = failover.pause_until(aid, now)
             why = failover.pause_reason(aid)
             base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
@@ -585,10 +597,11 @@ def ai_statuses(root, now, quota_reader=None):
         else:
             base = ai_limit_reason(state, aid, now)
         q = qreader.read(aid, now) if qreader else None
-        qtext = q.format_summary(now, reg.min_left_percent) if q else "quota unknown"
+        max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
+        qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
         lines.append("%s | %s | %s" % (aid, base, qtext))
         if q:
-            extras.extend(q.format_extra_pools(now))
+            extras.extend(q.format_extra_pools(now, max_age_minutes=max_age))
     return lines + extras
 
 
@@ -677,7 +690,7 @@ def _merged_at(info):
 
 
 def merged_task(task, copy, merged):
-    """Branch of a task whose PR already merged, else "". Display only: a merged task is not WORKING, running or STALE
+    """Branch of a task whose PR already merged, else "". A merged task is not WORKING, running or STALE
     (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
     for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
         if not branch or branch in ("main", "master") or branch not in merged:
@@ -710,6 +723,7 @@ def digest(data):
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+            problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
             working.append(row)
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
@@ -718,8 +732,10 @@ def digest(data):
             reason = task.f.get("Queue-reason", "").strip() or "queued"
             queued.append("%s | tier %s | reason: %s | %s | on %s" % (
                 name, tier, reason, L.next_step(task.text), copy["source"]))
-        elif task.lost(now) and (now - end.astimezone()).days < RECENT_DAYS:
-            problems.append("STALE lease, task %s: %s stopped, lease ended %s" % (name, task.owner, task.f.get("Lease-until")))
+        elif task.lost(now):
+            age = now - end.astimezone()
+            age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
+            problems.append("STALE lease, task %s: %s stopped, lease ended %s%s" % (name, task.owner, task.f.get("Lease-until"), age_note))
         else:
             idle.append(row)
     for i, repo in enumerate(repos):
@@ -789,7 +805,8 @@ def brief(data):
         left = ["%s %s" % w for w in re.findall(r"(\w+) (\d+%)", text.split(" [LOW")[0])]
         word = state.split(" until")[0]
         quota.append("%s %s%s%s" % (aid, " ".join(left) or "quota ?", " LOW" if "[LOW" in text else "",
-                                    "" if word in ("free", "unknown") else " " + word))
+                                    "" if word in ("free", "unknown") else " " + word)
+                     + (" STALE" if "[STALE]" in text else ""))
     warn = [w for w, bad in (("git fetch failed, branches may be old", data["fetch_error"]),
                              ("GitHub NOT read, say nothing about PR or CI", data["github_error"])) if bad]
     unread = "unknown" if data["github_error"] else None

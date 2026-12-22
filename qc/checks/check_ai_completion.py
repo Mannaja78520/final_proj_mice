@@ -111,6 +111,30 @@ def run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # An operator can reserve one provider without stopping a difficult task.
+        w = World(tmp, "provider-off")
+        w.reg.control_dir = Path(tmp) / "provider-off-switches"
+        original = w.start("hang", agent="codex")
+        try:
+            w.reg.set_enabled("codex", False)
+            w.reg.set_enabled("claude", False)
+            w.reg.set_enabled("gemini", False)
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+            t.ok(original.poll() is not None and w.jobs["demo"].get("waiting"),
+                 "OFF stops managed worker and retains a waiting hard task")
+            remote_task = _git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md")
+            import handoff_lease as L
+            t.ok(not L.Task("demo", remote_task).owner and L.Task("demo", remote_task).f.get("Queue") == "auto",
+                 "stopped worker's lease is released and queued on origin")
+            w.reg.set_enabled("gemini", True)
+            w.mode.write_text("work")
+            actions = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+            t.ok(actions and w.jobs["demo"]["agent"] == "gemini" and w.jobs["demo"]["tier"] == "hard",
+                 "enabled provider takes the hard task at its original tier", repr(actions))
+            w.wait()
+        finally:
+            w.stop_all()
+
         # 1. an AI that only answers and exits is not "done": sent again, then another AI, then give up
         w = World(tmp, "ack")
         w.start("ack")
@@ -118,16 +142,16 @@ def run(t):
         log = Path(w.jobs["demo"]["log"])
         t.ok("received" in log.read_text(), "the AI's own output is kept in its job log", log.read_text()[:100])
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
-        t.ok(got and got[0][0] == "failover" and got[0][2] != "claude" and "demo" in w.jobs,
-             "answered and exited without work: sent again to another AI", repr(got))
+        t.ok(got and got[0][0] == "escalate" and got[0][3] == "architect" and "demo" in w.jobs,
+             "answered and exited without work: escalated to architect", repr(got))
         for i in range(2, 6):
             w.wait()
             got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=i))
             if got and got[0][0] == "gave_up":
                 break
         body = w.task.read_text()
-        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "gave up" in body,
-             "three rounds with no work: it stops and says so in the task file", repr((got, body[:300])))
+        t.ok(got and got[0][0] == "gave_up" and "demo" not in w.jobs and "Queue: auto" not in body and "task is unfinished" in body,
+             "all evaluated methods exhausted: unfinished evidence retained", repr((got, body[:300])))
 
         import handoff_fields as HF
         t.ok(not HF.problems(body) if hasattr(HF, "problems") else True, "the stopped task file is still a valid one", body[:200])
@@ -176,10 +200,14 @@ def run(t):
         # 4. near the limit: stop, keep the work, hand to the next AI
         w = World(tmp, "limit")
         (w.repo / "kept.py").write_text("a = 1\n")
-        _git(w.repo, "add", "kept.py")
+        (w.repo / "unowned.py").write_text("original\n")
+        w.task.write_text(w.task.read_text() + "\n## File status\n| File | Change | State | Verification | Commit |\n| kept.py | owned edit | modified | not run | uncommitted |\n", encoding="utf-8")
+        _git(w.repo, "add", "kept.py", "unowned.py", "handoff/tasks/demo.md")
         _git(w.repo, "commit", "-qm", "kept")
         first = w.start("hang", agent="gemini")
         (w.repo / "kept.py").write_text("a = 2\n")
+        (w.repo / "unowned.py").write_text("someone else\n")
+        _git(w.repo, "add", "unowned.py")
         w.mode.write_text("hang")
         reset = NOW + dt.timedelta(hours=2)
         def reading(left, minute, until=reset):
@@ -194,6 +222,10 @@ def run(t):
              "30% a minute with 10% left: stopped before the limit, handed to another AI", repr((got, w.events[-4:])))
         t.ok("WIP: gemini" in subjects and _git(w.repo, "show", "HEAD~1:kept.py") == "a = 2\n",
              "its unfinished edit is committed before the hand-over", subjects)
+        t.eq(_git(w.repo, "show", "HEAD:unowned.py"), "original\n",
+             "WIP and claim commits preserve unrelated staged edits")
+        t.eq((w.repo / "unowned.py").read_text(), "someone else\n",
+             "unowned content remains on disk")
         w.stop_all()
 
         from limitwatch.burn import BurnRate
@@ -283,7 +315,7 @@ def run(t):
         import handoff_lease as L
         w = World(tmp, "held")
         held = L.claim(w.task.read_text(), "gemini:app", NOW, "app", 600)
-        w.task.write_text(held, newline="\n")
+        w.task.write_text(held + "\n## File status\n| File | Change | State | Verification | Commit |\n| kept.py | owned edit | modified | not run | uncommitted |\n", newline="\n")
         (w.repo / "kept.py").write_text("a = 1\n")
         _git(w.repo, "add", "-A")
         _git(w.repo, "commit", "-qm", "owner work")
@@ -372,7 +404,14 @@ def run(t):
         job["check_at"], job["flat"] = NOW.isoformat(), 1
         t.ok(not c.looping(job, NOW + dt.timedelta(minutes=21)), "quiet (waiting on a long test) is not a loop", "")
         Path(job["log"]).write_text(json.dumps({"message": {"id": "m1", "usage": {"output_tokens": 999999}}}) + "\n")
-        t.ok("budget" in (c.looping(job, NOW) or ""), "over the token budget: stopped", "")
+        job.update(check_at=NOW.isoformat(), check_size=0, check_work=c.work_signature(job), flat=0)
+        t.ok("budget" in (c.looping(job, NOW + dt.timedelta(minutes=21)) or ""),
+             "over diagnostic token budget with no evidence: change approach")
+        w.task.write_text(w.task.read_text() + "\n## Facts found\nNew verified progress.\n", encoding="utf-8")
+        with Path(job["log"]).open("a", encoding="utf-8") as f:
+            f.write("another result\n")
+        t.ok(not c.looping(job, NOW + dt.timedelta(minutes=42)),
+             "meaningful evidence progress prevents token-budget termination")
         w.stop_all()
 
         w = World(tmp, "sameerr")
@@ -419,10 +458,99 @@ def run(t):
             bad = True
         t.ok(bad, "a broken plan is refused, not queued", "")
 
+        # An explicit user pause is honored even when a tracked worker ends.
+        w = World(tmp, "paused")
+        w.start("ack")
+        w.wait()
+        w.task.write_text(w.task.read_text().replace("Queue: auto", "Queue: paused"), encoding="utf-8")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(got == [] and "demo" not in w.jobs and "Queue: paused" in w.task.read_text(),
+             "paused task never requeues after worker exit", repr(got))
+
+        # A pushed implementation remains pending while its PR is open.
+        w = World(tmp, "merge-pending")
+        w.start("ack")
+        w.wait()
+        w.d._cloud_delivery = True
+        w.d._open_prs = {"claude/demo": {"mergeable": "MERGEABLE"}}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(got == [] and w.jobs["demo"].get("awaiting_merge"),
+             "open PR is tracked without redispatch or declaring done", repr(got))
+        w.d._merged_branches.add("claude/demo")
+        w.d._merged_when["claude/demo"] = NOW - dt.timedelta(days=1)
+        t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())),
+             "historical merge cannot complete a reopened branch")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+        t.ok(got == [] and "demo" in w.jobs, "reopened PR remains tracked", repr(got))
+        w.d._open_prs.clear()
+        t.ok(not w.d.is_done(L.Task("demo", w.task.read_text())), "a queued task updated after an old merge remains runnable")
+        t.ok(not w.d.job_merged(w.jobs["demo"]), "old merge does not complete a newer managed run")
+        w.d._merged_when["claude/demo"] = NOW + dt.timedelta(minutes=2)
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=3))
+        t.ok(got == [] and "demo" not in w.jobs,
+             "merged proof completes the tracked PR", repr(got))
+
+
+        # A model that has never attempted the strongest tier may be quota-limited.
+        # Wait and resume it automatically; never declare the task exhausted.
+        w = World(tmp, "untried-limit")
+        w.start("ack", agent="claude")
+        w.wait()
+        job = w.jobs["demo"]
+        job.update(tier="architect", strikes=w.d.completion.max_no_progress - 1,
+                   hard_failed=["codex"])
+        w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=1)).isoformat()}
+        got = w.d.completion._again("demo", job, NOW + dt.timedelta(minutes=1), None, False)
+        t.ok(got == [] and w.jobs["demo"].get("waiting") and "Queue: auto" in w.task.read_text(),
+             "untried strongest provider's quota limit preserves the queue", repr(got))
+        w.state["limited"].clear()
+        w.mode.write_text("work")
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(hours=2))
+        t.ok(got and got[0][2] == "gemini", "untried provider takes over when its quota returns", repr(got))
+        w.wait()
+        w.d.check_auto_jobs(NOW + dt.timedelta(hours=2, minutes=1))
+        t.ok("demo" not in w.jobs, "recovered provider completes the tracked task")
+        w.stop_all()
+
+        # The board may have a newer explicit release in main while the previous
+        # branch still has a clean, expired owner's task copy.
+        w = World(tmp, "newer-queue")
+        old = L.claim(w.task.read_text(), "claude", NOW - dt.timedelta(hours=2), "old", 30)
+        w.task.write_text(old, encoding="utf-8")
+        _git(w.repo, "add", "handoff/tasks/demo.md")
+        _git(w.repo, "commit", "-qm", "old task owner")
+        _git(w.repo, "push", "-q", "origin", "HEAD")
+        newer = L.set_field(L.release(old, NOW), "Queue", "auto")
+        newer += "\n## Facts found\nNew handover evidence.\n"
+        authority = L.Task("demo", newer)
+        w.mode.write_text("work")
+        proc = w.d._dispatch_task(w.task, authority, "gemini", "hard", NOW, w.jobs, {}, cwd=w.repo,
+                                  branch="claude/demo")
+        t.ok(proc is not None, "newer explicit release authorizes the managed launch", repr(w.events[-3:]))
+        w.wait()
+        t.ok("New handover evidence." in w.task.read_text(), "newest queued task evidence is retained")
+
+        # A reported account limit transfers a managed project immediately;
+        # neither a new user instruction nor a provider quota estimate is needed.
+        w = World(tmp, "reported-limit")
+        first = w.start("hang", agent="gemini")
+        w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=2)).isoformat()}
+        got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+        t.ok(first.poll() is not None and got and got[0][0] == "handoff" and got[0][2] != "gemini",
+             "managed project transfers when its provider reports a limit", repr(got))
+        t.ok("Queue: auto" in w.task.read_text() and "Kind: project" in w.task.read_text(),
+             "managed project remains registered across provider handoff")
+        w.stop_all()
+
+
     cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
     for name in ("gemini", "gemini_argon"):
-        argv = " ".join(cfg["providers"][name]["start"]["argv"])
-        t.ok("gemini_dispatch.py" in argv, name + " limit handoff runs through agy, not the logged-out gemini CLI", argv)
+        for action in ("start", "resume"):
+            argv = cfg["providers"][name][action]["argv"]
+            t.ok(any("gemini_dispatch.py" in arg for arg in argv),
+                 f"{name} limit {action} runs through agy", repr(argv))
+            t.ok("--skip-permissions" in argv,
+                 f"{name} managed headless {action} enables authorized bypass", repr(argv))
     jobs_py = (F.CODE / "tools" / "limitwatch" / "jobs.py").read_text(encoding="utf-8")
     t.ok("_resolve_exe(argv[0])" in jobs_py, "limit jobs find CLIs outside PATH too", "jobs.py")
 

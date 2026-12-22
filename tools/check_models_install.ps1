@@ -1,7 +1,7 @@
 <#
-Installs (or refreshes) the Scheduled Task "MICE Model List Check": runs tools\check_models.py --quiet once a day
+Installs (or refreshes) the Scheduled Task "MICE Model List Check": runs tools\check_models.py --quiet --update once a day
 (default 09:00, -Time HH:mm to change), as the current user, no admin, no window (pythonw.exe + CREATE_NO_WINDOW).
-The report is written to .local\model_check.md; the task never edits config.
+The report is written to .local\model_check.md; newer models that pass a small test are picked for this PC; config is never edited.
   -TaskName   use another name (QC uses a throwaway one)
   -Time       daily start time, default 09:00
 Safe to run twice: the old task is replaced. Remove it with tools\check_models_uninstall.ps1.
@@ -20,11 +20,11 @@ $script = Join-Path $ToolsDir "check_models.py"
 $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
 if (-not $pyw) { throw "pythonw.exe not found on PATH: install Python or add it to PATH, then run this again" }
 # pythonw has no console; the python child is started with CREATE_NO_WINDOW, so agy does not flash a window either
-$arg = "`"$script`" --quiet"
+$arg = "`"$script`" --quiet --update"
 $action = New-ScheduledTaskAction -Execute $pyw.Source -Argument $arg -WorkingDirectory $Repo
 $trigger = New-ScheduledTaskTrigger -Daily -At $Time
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -Hidden `
-    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 $settings.Priority = 7
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {

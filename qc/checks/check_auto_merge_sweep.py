@@ -25,7 +25,7 @@ def run(t):
     t.ok("\n  workflow_dispatch:" in on, "workflow can be run by hand", on[-300:])
     t.ok("\n  pull_request_target:" not in on, "no pull_request_target trigger (blocked on public repos)", on[-400:])
     t.ok("\n  workflow_run:" in on, "CI finishing still triggers a merge at once", on[-300:])
-    t.ok("'sweep'" in text, "sweep runs share one concurrency group", "")
+    t.ok("group: auto-merge-sweep" in text, "all auto-merge runs share one concurrency group", "")
     m = re.search(r"else if \(SWEEP\) \{(.*?)\} else \{", text, re.S)
     t.ok(m is not None and "l.name === LABEL" in m.group(1), "sweep picks only PRs with the auto-merge label",
          m.group(1) if m else "no sweep branch")

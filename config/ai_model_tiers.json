@@ -1,6 +1,6 @@
 {
   "codex": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
         "model": "gpt-6-luna",
@@ -9,7 +9,7 @@
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
         "effort": "medium",
         "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
       },
@@ -19,15 +19,15 @@
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       },
       "architect": {
-        "model": "gpt-6.2-sol",
-        "effort": "medium",
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
+        "effort": "high",
         "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard"
   },
   "gemini": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
         "model": "gemini-helium-low",
