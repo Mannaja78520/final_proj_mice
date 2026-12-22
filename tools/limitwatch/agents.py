@@ -25,8 +25,10 @@ def managed_provider_enabled(repo, provider):
 
 
 class AgentRegistry:
-    def __init__(self, cfg, model_tiers=None, control_dir=None):
+    def __init__(self, cfg, model_tiers=None, control_dir=None, picks=None):
         self.cfg = cfg or {}
+        # repo whose per-PC model picks apply; None = config ids only. Read on each use: the watcher runs for days.
+        self.picks = picks
         self.control_dir = Path(control_dir) if control_dir is not None else None
         if model_tiers is None:
             model_tiers = json.loads(TIERS.read_text(encoding="utf-8"))
@@ -41,14 +43,9 @@ class AgentRegistry:
     def load(cls, path, control_dir=None):
         path = Path(path)
         tiers = path.with_name("ai_model_tiers.json")
-        cfg = json.loads(path.read_text(encoding="utf-8"))
-        data = json.loads((tiers if tiers.is_file() else TIERS).read_text(encoding="utf-8"))
-        for aid, mapping in model_choice.load(path.resolve().parents[1]).items():
-            if aid in cfg.get("agents", {}):
-                cfg["agents"][aid] = model_choice.swap(cfg["agents"][aid], mapping)
-            if aid in data:
-                data[aid] = model_choice.swap(data[aid], mapping)
-        return cls(cfg, data, control_dir)
+        return cls(json.loads(path.read_text(encoding="utf-8")),
+                   json.loads(tiers.read_text(encoding="utf-8")) if tiers.is_file() else None, control_dir,
+                   picks=path.resolve().parents[1])
 
     def enabled(self, agent_id):
         aid = self.resolve(agent_id)
@@ -160,7 +157,8 @@ class AgentRegistry:
         if "tier_effort" not in fill:
             fill["tier_effort"] = self.tier_effort(agent_id, fill.get("tier", ""))
         raw = spec.get(section, {}).get("argv", [])
-        return [PLACEHOLDER.sub(lambda m: str(fill.get(m.group(1), m.group(0))), part) for part in raw]
+        return self._pick(agent_id, [PLACEHOLDER.sub(lambda m: str(fill.get(m.group(1), m.group(0))), part)
+                                     for part in raw])
 
     @property
     def ping_interval(self):
@@ -225,13 +223,16 @@ class AgentRegistry:
         provider = self.model_tiers.get(agent_id) or {}
         if provider:
             model = (provider.get("tiers") or {}).get(tier) or {}
-            return model.get("model"), model.get("effort")
-        return ((spec.get("tier_models") or {}).get(tier),
+            return self._pick(agent_id, model.get("model")), model.get("effort")
+        return (self._pick(agent_id, (spec.get("tier_models") or {}).get(tier)),
                 (spec.get("tier_efforts") or {}).get(tier))
 
     def tier_model(self, agent_id, tier):
         model, _ = self.resolve_tier(agent_id, tier)
-        return model or (self.agents.get(agent_id) or {}).get("models", {}).get("work", "")
+        return model or self._pick(agent_id, (self.agents.get(agent_id) or {}).get("models", {}).get("work", ""))
+
+    def _pick(self, agent_id, node):
+        return model_choice.apply(agent_id, node, self.picks) if self.picks else node
 
     def tier_effort(self, agent_id, tier):
         _, effort = self.resolve_tier(agent_id, tier)

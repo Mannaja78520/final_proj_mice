@@ -49,6 +49,8 @@ def split_id(model):
     """('gemini-4-neon-medium') -> (('gemini', 'neon', 'medium'), (4,)): family and version."""
     family, version = [], []
     for part in model.split("-"):
+        if re.fullmatch(r"\d{8}", part):
+            continue  # snapshot date, not a version
         if re.fullmatch(r"\d+(\.\d+)*", part):
             version += [int(n) for n in part.split(".")]
         else:
@@ -104,14 +106,18 @@ def claude_candidates(alias, current):
     resolved = claude_resolve(alias)
     if not resolved:
         return [], None
-    base = max([resolved, current], key=lambda i: split_id(i)[1] if i.startswith("claude-") else ())
+    base = max([resolved, current], key=lambda i: split_id(i)[1])
     version = split_id(base)[1]
     major, minor = version[0], version[1] if len(version) > 1 else 0
     stem = "claude-%s-" % alias
     names = [stem + "%d-%d" % (major, minor + n) for n in (1, 2)] + [stem + "%d" % (major + 1),
                                                                      stem + "%d-%d" % (major + 1, 5)]
-    found = [n for n in names if claude_resolve(n) == n]
-    if base != current and base != resolved:
+    found = []
+    for name in names:
+        got = claude_resolve(name)
+        if got and (got == name or got.startswith(name + "-")):  # a dated id also counts
+            found.append(got)
+    if base != current:
         found.append(base)
     return sorted(found, key=lambda i: split_id(i)[1], reverse=True), resolved
 
@@ -182,6 +188,10 @@ def update(now=None, choice_path=None, agents=None, tiers=None, control_dir=None
             if offered is None:
                 if base not in discover["aliases"]:
                     continue
+                if current != base and claude_resolve(current) is None:
+                    chosen.pop(base)
+                    changes.append("%s: `%s` is gone, back to `%s`" % (aid, current, base))
+                    current = base
                 candidates, resolved = claude_candidates(base, current)
                 if resolved is None:
                     lines.append("- %s: `%s` could not be checked" % (aid, base))
