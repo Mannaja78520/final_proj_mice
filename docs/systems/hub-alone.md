@@ -34,12 +34,13 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 
 - [hub](hub.md)
 
-## Checks that test it (10)
+## Checks that test it (11)
 
 - `check_alone_apps`
 - `check_board_auth`
 - `check_cam_lab`
 - `check_camera_standalone`
+- `check_faces_standalone`
 - `check_no_visible_browser`
 - `check_pc_assistant_ensure`
 - `check_rc_watchdog`
@@ -47,4 +48,4 @@ Every app works alone (MiceHub.exe --alone <app>, own port) AND together: the pe
 - `check_split_app`
 - `check_ways_in`
 
-Run them: `python qc/run_qc.py --no-build check_alone_apps check_board_auth check_cam_lab check_camera_standalone check_no_visible_browser check_pc_assistant_ensure check_rc_watchdog check_reach check_split_app check_ways_in`
+Run them: `python qc/run_qc.py --no-build check_alone_apps check_board_auth check_cam_lab check_camera_standalone check_faces_standalone check_no_visible_browser check_pc_assistant_ensure check_rc_watchdog check_reach check_split_app check_ways_in`

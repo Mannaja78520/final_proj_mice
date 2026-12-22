@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wsclient                                          # noqa: E402
 import rules                                             # noqa: E402
 import peers                                             # noqa: E402,F401  (rules puts main_python on the path)
+import camera_share                                      # noqa: E402
 import friend_api                                        # noqa: E402
 from face_history import HistoryCursor, local_when        # noqa: E402
 
@@ -870,30 +871,38 @@ class State:
 
     def health(self):
         p = self.partner()
-        return {
-            "ok": True,
-            "watching": self.watching,
-            "partner": self.partner_id,
-            "partnerKnown": bool(p),
-            "seenPeople": len(self.people),
-            "polls": self.polls,
-            "pollError": self.poll_error,
-            "upSeconds": round(time.time() - STARTED, 1),
-            # Whether we are logged in, and how long that lasts - never the
-            # token and never the password. This answer is read by a page.
-            "loggedIn": bool(self.token),
-            "tokenExpiresIn": (max(0, round(self.token_dies - time.time()))
-                               if self.token else 0),
-            "loginError": self.login_error,
-            # "machine" = their robot account (can only read what we read);
-            # "admin" works but can change everything in their app.
-            "accountRole": self.role if self.token else "",
-            "live": self.live,
-            "liveError": self.live_error,
-            # Say what is wrong in the same answer, rather than leaving a
-            # screen to guess from a healthy-looking silence.
-            "error": self.partners_error or self.last_error or "",
-        }
+        port = int(getattr(self, "port", 0) or 0)
+        hub_present = bool(camera_share.hub_peer(skip_port=port or None))
+        busy = [lk.status["notice"] for lk in self.lookers
+                if lk.status.get("state") == "busy" and lk.status.get("notice")]
+        return camera_share.health(
+            "faces", port=port, standalone=not hub_present,
+            extra={
+                "watching": self.watching,
+                "partner": self.partner_id,
+                "partnerKnown": bool(p),
+                "seenPeople": len(self.people),
+                "polls": self.polls,
+                "pollError": self.poll_error,
+                "upSeconds": round(time.time() - STARTED, 1),
+                # Whether we are logged in, and how long that lasts - never the
+                # token and never the password. This answer is read by a page.
+                "loggedIn": bool(self.token),
+                "tokenExpiresIn": (max(0, round(self.token_dies - time.time()))
+                                   if self.token else 0),
+                "loginError": self.login_error,
+                # "machine" = their robot account (can only read what we read);
+                # "admin" works but can change everything in their app.
+                "accountRole": self.role if self.token else "",
+                "live": self.live,
+                "liveError": self.live_error,
+                "cameraBusy": bool(busy),
+                "cameraNotice": busy[0] if busy else None,
+                # Say what is wrong in the same answer, rather than leaving a
+                # screen to guess from a healthy-looking silence.
+                "error": self.partners_error or self.last_error or "",
+            },
+        )
 
     def snapshot(self):
         with self._events_lock:
@@ -1115,24 +1124,29 @@ def main(argv=None):
         return 2
 
     state = State(a.partner)
+    state.port = port
     state.greeter = rules.Greeter(hub=(cfg or {}).get("hub") or "http://127.0.0.1:8642")
     fired = Path(os.environ.get("MICE_FACES_FIRED") or (CODE / FIRED_FILE))
     milestones = rules.Milestones(fired, state.greeter.post)
     Handler.state = state
     # Our own cameras, each asked of their /api/look once it exists (A13-2).
     # No hub on this PC: read them from whichever program shows cameras (the
-    # Cameras app by itself, say) - the same pictures at the same addresses.
+    # Cameras app by itself, say) - or claim the physical webcam directly via
+    # main_python/camera_share.py.
     state.look = (cfg or {}).get("look") or {}
     import look
     state.face_stream = look.face_stream_name(cfg)
     cam_hub = peers.where(state.greeter.hub, "camera")
+    pc_cfg = (cfg or {}).get("pcCamera") or {}
     for cam in state.look.get("cameras") or []:
         if cam.get("name") and cam.get("dev"):
             state.lookers.append(look.Looker(
-                state, cam["name"], look.hub_frames(cam_hub, cam["dev"], stream=state.face_stream),
+                state, cam["name"],
+                look.CameraFrameSource(cam["dev"], port, fallback_hub=cam_hub,
+                                       stream=state.face_stream, pc_cfg=pc_cfg),
                 per_second=state.look.get("perSecond") or 4).start())
     # Cameras switched on for faces on the Cameras page (cam_sources).
-    look.sync(state, cam_hub, stream=state.face_stream)
+    look.sync(state, state.greeter.hub, stream=state.face_stream, port=port)
     if state.partners_error:
         print("[faces] %s" % state.partners_error)
     elif not state.partner():
@@ -1224,6 +1238,11 @@ def main(argv=None):
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
     httpd = ThreadingHTTPServer((host, port), Handler)
+    try:
+        peers.announce("faces", port, caps=["faces"], name="Faces",
+                       alone=not bool(camera_share.hub_peer(skip_port=port)))
+    except Exception:                                        # noqa: BLE001
+        pass
     print("[faces] answering on http://%s:%d  (/health, /state; POST /count, /act)"
           % (host, port))
     print("[faces] reading their history every %ss; greeting is %s"
@@ -1233,6 +1252,15 @@ def main(argv=None):
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n[faces] stopped")
+    finally:
+        for lk in list(state.lookers):
+            lk.retire()
+            getattr(lk.frames, "rest", lambda: None)()
+        try:
+            peers.release_all(port)
+            peers.withdraw("faces", port)
+        except Exception:                                    # noqa: BLE001
+            pass
     return 0
 
 

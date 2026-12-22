@@ -206,4 +206,7 @@
     <p>通过 Hub 打开 <code>/app/faces/enroll.html</code>（或独立模式访问 <code>/enroll</code>），来宾扫码自拍、实时检查昵称是否重复并勾选 PDPA 同意后，即可解锁拍照亭和游戏。</p>
     <p>如需自动备份到 Google 表格和云端硬盘，可部署 <code>apps/faces/enroll_backup_script.gs</code> 并在 <code>config/faces.json</code> 填入地址。</p>
   </div>
+  <div class="f"><h3>独立运行或与其他 MICE 应用共享摄像头<span class="tag t-new">new</span></h3>
+    <p>人脸监听服务可在没有 MICE Hub 或 Camera 应用的情况下独立运行，并通过 <code>GET /health</code> 返回带版本号的健康状态（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）。当 MICE Camera 应用运行时，人脸服务会读取其共享视频流；若未打开 Camera 应用，首个应用占用物理摄像头，第二个应用会显示提示信息，提醒安装或打开 MICE Camera 应用以共享摄像头。</p>
+  </div>
 </section>
