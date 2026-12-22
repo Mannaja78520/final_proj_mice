@@ -105,7 +105,7 @@ HEAVY = ["torch", "torchvision", "torchaudio", "transformers", "accelerate", "bi
 
 a = Analysis(                                            # noqa: F821
     [str(ROOT / "main_python" / "main.py")],
-    pathex=[str(ROOT / "main_python"), str(ROOT / "apps" / "camera")],
+    pathex=[str(ROOT / "main_python"), str(ROOT / "apps" / "camera"), str(ROOT / "apps" / "gacha")],
     binaries=[],
     datas=datas,
     hiddenimports=["hub_auth", "discovery", "mdns", "qr"],

@@ -109,6 +109,7 @@ def asset(*parts):
 # command is one edit in one place. See code/tools/registry.py.
 sys.path.insert(0, str(asset("tools")))
 sys.path.insert(0, str(asset("apps", "camera")))
+sys.path.insert(0, str(asset("apps", "gacha")))
 try:
     import registry
 except Exception as _e:            # a broken registry must not stop the hub

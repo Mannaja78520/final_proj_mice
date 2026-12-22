@@ -28,10 +28,17 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import urllib.request
 from pathlib import Path
+
+_APP_DIR = Path(__file__).resolve().parent
+_TOOLS_DIR = _APP_DIR.parent.parent / "tools"
+for _p in (_APP_DIR, _TOOLS_DIR):
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import gacha_sheet as gs
 from gacha_stock import GachaStock, MODES, MESSAGES as STOCK_MESSAGES

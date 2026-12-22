@@ -26,6 +26,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Move gacha core, stock, sheet, and trial modules into apps/gacha — `gacha`
+  - *Problem:* Gacha core, stock, Google Sheet, and trial logic lived in main_python/ instead of apps/gacha/.
+  - *Method:* Moved gacha.py, gacha_sheet.py, gacha_stock.py, and gacha_trial.py into apps/gacha/ while keeping hub_api_gacha.py as a thin hub route binder and updating MICEHub.spec, docs/systems.json, and QC checks.
+  - *By:* 2026-12-22 21:30 gemini - Move gacha core, stock, sheet, and trial modules into apps/gacha
 - Move camera capture, relay, and stream handler into apps/camera — `camera`
   - *Problem:* Camera capture (cam_sources.py), shared relay (cam_relay.py), and MJPEG/JPEG streaming lived inside main_python/ instead of apps/camera/.
   - *Method:* Moved cam_sources.py and cam_relay.py into apps/camera/, extracted CameraStreamService into apps/camera/cam_stream.py, and kept /api/dev/cam.stream, /api/dev/cam.jpg, --alone camera, and MiceHub.exe working via thin hub delegation.

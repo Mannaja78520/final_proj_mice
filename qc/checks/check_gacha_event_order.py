@@ -13,7 +13,7 @@ TITLE = "an uncertain Gacha open finishes before close and concurrent config wri
 
 
 def run(t):
-    source = F.CODE / "main_python"
+    source = F.CODE / "apps" / "gacha"
     sys.path.insert(0, str(source))
     try:
         spec = importlib.util.spec_from_file_location("_qc_event_gacha", source / "gacha.py")

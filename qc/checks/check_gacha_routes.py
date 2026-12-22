@@ -110,6 +110,15 @@ def run(t):
             t.ok(callable(getattr(hf.Flasher, name, None)),
                  "a gacha can be flashed by %s, the shared path" % name)
 
+        # ownership: gacha core modules live in apps/gacha/ with no hub duplicates
+        for mod in ("gacha.py", "gacha_sheet.py", "gacha_stock.py", "gacha_trial.py"):
+            t.ok((F.CODE / "apps" / "gacha" / mod).is_file(),
+                 "apps/gacha owns %s" % mod)
+            t.ok(not (F.CODE / "main_python" / mod).exists(),
+                 "no duplicate %s left in main_python" % mod)
+        t.ok(Path(main.hub_api_gacha.gm.__file__).resolve().parent == (F.CODE / "apps" / "gacha").resolve(),
+             "hub_api_gacha delegates to apps/gacha/gacha.py", main.hub_api_gacha.gm.__file__)
+
         # @face lookup: faces /present returns key 'who' (keep 'name' fallback too)
         orig_ask = main.hub_api_faces.ask
         try:

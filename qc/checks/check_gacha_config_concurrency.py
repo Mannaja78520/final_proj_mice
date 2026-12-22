@@ -34,7 +34,11 @@ class ObservedLock:
 
 
 def run(t):
-    from main_python.gacha import Gacha
+    import sys
+    gacha_dir = str(Path(__file__).resolve().parents[2] / "apps" / "gacha")
+    if gacha_dir not in sys.path:
+        sys.path.insert(0, gacha_dir)
+    from gacha import Gacha
 
     with tempfile.TemporaryDirectory(prefix="qc_gacha_cfg_") as box:
         cfg = Path(box) / "config.json"
