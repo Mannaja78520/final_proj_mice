@@ -21,12 +21,17 @@ class Rs485Test(LabTest):
         # census: how many answered a broadcast PING, every round (the unreliable part past ~12 boards)
         want = {str(m.get("id")) for m, _ in bus}
         got_all, ms = [], []
-        dev0 = bus[0][1]["dev"]
+        # The hub already addresses a board ("usb:COM15:67" -> "#67 ..."), so a "#* PING" broadcast through it
+        # reaches the board as a literal command ("ERR unknown cmd: #*", 2026-12-19). Ask each board in turn.
         for _ in range(p["censusRounds"]):
             t0 = s.clock.now()
-            reply = hub.cmd(dev0, "#* PING")
+            seen = set()
+            for m, r in bus:
+                reply = hub.cmd(r["dev"], "PING")
+                if "PONG %s " % m.get("id") in reply:
+                    seen.add(str(m.get("id")))
             ms.append((s.clock.now() - t0) * 1000)
-            got_all.append({w for w in want if "PONG %s " % w in reply or "@%s " % w in reply})
+            got_all.append(seen)
         missed = sorted(want - set.intersection(*got_all)) if got_all else sorted(want)
         s.check("every board in every census", not missed, "missing: %s" % (", ".join(missed) or "none"))
         s.note("census ms p50 / p95", "%.0f / %.0f" % (pct(ms, 50), pct(ms, 95)))
