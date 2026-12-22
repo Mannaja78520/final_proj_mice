@@ -17,8 +17,10 @@ from pathlib import Path
 CODE = Path(__file__).resolve().parents[2]
 import sys                                           # noqa: E402
 sys.path.insert(0, str(CODE / "tools"))
+sys.path.insert(0, str(CODE / "main_python"))
 sys.path.insert(0, str(CODE / "apps" / "faces"))
 import registry                                      # noqa: E402
+import camera_share                                  # noqa: E402
 import friend_api                                    # noqa: E402
 from face_history import HistoryCursor, local_when    # noqa: E402
 
@@ -266,7 +268,21 @@ class FaceLink:
         self._reconize_token_exp = now + 1800
         return tok
 
-    def camera_choice(self):
+    def camera_access(self, dev, lang="en"):
+        """Acquire or share a physical camera via main_python/camera_share.py."""
+        port = int(getattr(self, "port", 0) or 0)
+        got = camera_share.acquire(dev, port, app_id="voice")
+        if got.get("mode") == "busy":
+            notice = camera_share.busy_notice(lang=lang, owner=got.get("owner"))
+            got = dict(got, notice=notice, error=notice["message"])
+        return got
+
+    def release_camera(self, dev):
+        port = int(getattr(self, "port", 0) or 0)
+        if port:
+            camera_share.release(dev, port)
+
+    def camera_choice(self, dev="", lang="en"):
         """Which camera the Voice page should open, and how often to look.
 
         The camera is NOT a new setting here: Reconize already stores an
@@ -279,10 +295,17 @@ class FaceLink:
         """
         import urllib.request
         face = self.cfg.get("face") or {}
+        port = int(getattr(self, "port", 0) or 0)
+        hub_present = bool(camera_share.hub_peer(skip_port=port or None))
+        cam_present = hub_present or bool(camera_share.camera_peer(skip_port=port or None))
         if not self.faces_on():                   # nothing to look with, nobody asked
-            return {"on": False, "label": "", "from": "", "stations": [],
-                    "seconds": float(face.get("autoSeconds") or 5),
-                    "look": {"ok": False, "why": "face recognition is switched off", "detail": ""}}
+            out = {"on": False, "label": "", "from": "", "stations": [],
+                   "seconds": float(face.get("autoSeconds") or 5),
+                   "hubPresent": hub_present, "cameraAppPresent": cam_present,
+                   "look": {"ok": False, "why": "face recognition is switched off", "detail": ""}}
+            if dev:
+                out["share"] = self.camera_access(dev, lang=lang)
+            return out
         label = str(face.get("cameraLabel") or "")
         where = "voice.json" if label else ""
         if not label:
@@ -298,9 +321,13 @@ class FaceLink:
             except Exception:                           # noqa: BLE001
                 pass                                    # no default is fine - the browser picks
         ok, why, detail = self.look_allowed()
-        return {"on": self.faces_on(), "label": label, "from": where, "stations": self.face_stations(),
-                "seconds": float(face.get("autoSeconds") or 5),
-                "look": {"ok": ok, "why": why, "detail": detail}}
+        out = {"on": self.faces_on(), "label": label, "from": where, "stations": self.face_stations(),
+               "seconds": float(face.get("autoSeconds") or 5),
+               "hubPresent": hub_present, "cameraAppPresent": cam_present,
+               "look": {"ok": ok, "why": why, "detail": detail}}
+        if dev:
+            out["share"] = self.camera_access(dev, lang=lang)
+        return out
 
     def face_stations(self):
         """The cameras the face app is ALREADY watching.
