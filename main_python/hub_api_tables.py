@@ -12,7 +12,12 @@ Backups of the rows from before an import: <data>/.local/table_backups/.
 import base64
 import binascii
 import os
+import sys
 from pathlib import Path
+
+_GACHA_DIR = Path(__file__).resolve().parent.parent / "apps" / "gacha"
+if _GACHA_DIR.is_dir() and str(_GACHA_DIR) not in sys.path:
+    sys.path.insert(0, str(_GACHA_DIR))
 
 import gacha as gm
 import hub_api_faces

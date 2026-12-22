@@ -17,7 +17,7 @@
   // the event every machine is told about (Start / Close / New event)
   "event": {"name": "", "open": true},
   // rules: kept on the page; a Google Sheet can hold them too (A47-15,
-  // main_python/gacha_sheet.py). sheet_link = the pasted sheet address;
+  // apps/gacha/gacha_sheet.py). sheet_link = the pasted sheet address;
   // sheet_way auto | script | service | link (read only); sheet_write_url = the
   // sheet's Apps Script web app (apps/gacha/sheet_script.gs); sheet_key_file =
   // a service account key, default .local/gacha/google_service.json (never git);

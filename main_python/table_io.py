@@ -23,12 +23,17 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import time
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
+
+_GACHA_DIR = Path(__file__).resolve().parent.parent / "apps" / "gacha"
+if _GACHA_DIR.is_dir() and str(_GACHA_DIR) not in sys.path:
+    sys.path.insert(0, str(_GACHA_DIR))
 
 import gacha_sheet as gs
 

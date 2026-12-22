@@ -47,6 +47,10 @@ import os
 import sys
 from pathlib import Path
 
+_GACHA_DIR = Path(__file__).resolve().parent.parent / "apps" / "gacha"
+if _GACHA_DIR.is_dir() and str(_GACHA_DIR) not in sys.path:
+    sys.path.insert(0, str(_GACHA_DIR))
+
 import gacha as gm
 import gacha_trial
 import gacha_sheet as gs

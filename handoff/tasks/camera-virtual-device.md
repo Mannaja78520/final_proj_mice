@@ -52,51 +52,53 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
-PR 1 (#598) merged to main (9cc4f3dc). PR 2 (virtual camera device in apps/camera + installer optional add-on + 4-lang Help) implemented and verified; opening PR 2 with auto-merge and tracking CI.
+Moving `gacha.py`, `gacha_sheet.py`, `gacha_stock.py`, and `gacha_trial.py` from `main_python/` into `apps/gacha/` on branch `gemini/gacha-app-owner` with thin hub delegation, `MICEHub.spec` + `docs/systems.json` + QC updates, and changelog entry.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 78da3f6c
+Baseline: 1685c288
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `MICEHub.spec` | add apps/camera to pathex | modified | 10-check QC 378/378 | d3a4c8c4 |
-| `apps/camera/cam_relay.py` | moved from main_python; path bootstrap + duck-typed CameraDevice | added | 10-check QC 378/378 | d3a4c8c4 |
-| `apps/camera/cam_sources.py` | moved from main_python; path bootstrap | added | 10-check QC 378/378 | d3a4c8c4 |
-| `apps/camera/cam_stream.py` | extracted CameraStreamService (cam.stream, cam.jpg) | added | 10-check QC 378/378 | d3a4c8c4 |
-| `apps/faces/look.py` | add apps/camera to sys.path for cam_relay | modified | 10-check QC 378/378 | d3a4c8c4 |
-| `docs/CHANGELOG.md` | rebuilt changelog | modified | check_changelog pass | d3a4c8c4 |
-| `docs/changelog/entries/2026-12-22-camera-app-owner.md` | PR 1 changelog entry | added | check_changelog pass | d3a4c8c4 |
-| `docs/systems.json` | move cam_relay/cam_sources ownership to app-camera | modified | check_systems pass | d3a4c8c4 |
-| `docs/systems/README.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
-| `docs/systems/ai-watch.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
-| `docs/systems/app-camera.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
-| `docs/systems/hub-media.md` | rebuilt via systems.py | modified | check_systems pass | d3a4c8c4 |
-| `main_python/cam_relay.py` | moved to apps/camera/ | deleted | check_camera_hub pass | d3a4c8c4 |
-| `main_python/cam_sources.py` | moved to apps/camera/ | deleted | check_camera_hub pass | d3a4c8c4 |
-| `main_python/main.py` | thin delegation for cam.stream and cam.jpg to apps/camera | modified | 10-check QC 378/378 | d3a4c8c4 |
-| `qc/checks/check_cam_caps.py` | import cam_caps + cam_relay cleanly | modified | check_cam_caps pass | d3a4c8c4 |
-| `qc/checks/check_camera.py` | inspect apps/camera/cam_stream.py for cam.jpg 501 | modified | check_camera pass | d3a4c8c4 |
-| `qc/checks/check_camera_hub.py` | assert apps/camera ownership & no hub duplicates | modified | check_camera_hub pass | d3a4c8c4 |
+| `MICEHub.spec` | add apps/gacha to pathex | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `apps/gacha/gacha.py` | moved from main_python; path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `apps/gacha/gacha_sheet.py` | moved from main_python | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `apps/gacha/gacha_stock.py` | moved from main_python | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `apps/gacha/gacha_trial.py` | moved from main_python; path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `config/gacha.json` | update gacha_sheet.py comment path | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `docs/CHANGELOG.md` | rebuilt changelog | done | check_changelog pass | this checkpoint |
+| `docs/changelog/entries/2026-12-22-gacha-app-owner.md` | changelog entry for gacha move | done | check_changelog pass | this checkpoint |
+| `docs/systems.json` | drop main_python/gacha*.py (covered by apps/gacha/) | done | check_systems pass | this checkpoint |
+| `docs/systems/app-gacha.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
+| `docs/systems/bench.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
+| `main_python/gacha.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
+| `main_python/gacha_sheet.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
+| `main_python/gacha_stock.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
+| `main_python/gacha_trial.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
+| `main_python/hub_api_gacha.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `main_python/hub_api_tables.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `main_python/main.py` | add apps/gacha to sys.path | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `main_python/table_io.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `qc/checks/check_gacha_config_concurrency.py` | import Gacha from apps/gacha | done | check_gacha_config_concurrency pass | this checkpoint |
+| `qc/checks/check_gacha_event_order.py` | load gacha.py from apps/gacha | done | check_gacha_event_order pass | this checkpoint |
+| `qc/checks/check_gacha_routes.py` | assert apps/gacha ownership & no hub duplicates | done | check_gacha_routes pass | this checkpoint |
+| `qc/checks/check_game_friend_contract.py` | load gacha.py from apps/gacha | done | check_game_friend_contract pass | this checkpoint |
+| `handoff/tasks/camera-virtual-device.md` | update progress for PR #599, CORS/APOE, and gacha move | done | check_handoff_first pass | this checkpoint |
 
 ## Facts found
 - History check (no blocker): main_python/cam_relay.py (2026-08-21) started as the ESP32-CAM single-buffer relay; main_python/cam_sources.py (2026-11-23, aa329f68) was added beside it while apps/camera/ was static HTML and `--alone camera` ran main_python/main.py on port 8653.
 - apps/camera/ now owns cam_sources.py, cam_relay.py, and cam_stream.py (CameraStreamService). main_python/main.py adds asset("apps", "camera") to sys.path and delegates /api/dev/cam.stream and /api/dev/cam.jpg to cam_stream; MiceHub.spec adds apps/camera to pathex (datas already ships apps/).
 - cam_caps.py, cam_uvc.py, cam_xu.py, cam_ir.py stay in main_python/ (shared with lab tools tools/cam_lab.py, tools/lab_menu.py, tools/cam_mode_bench.py).
+- gacha.py, gacha_sheet.py, gacha_stock.py, and gacha_trial.py are pure Python with no hub imports (only tools/registry.py); hub_api_gacha.py stays as the thin hub route binder delegating into apps/gacha/.
 
 ## Done
-- Task created.
-- PR 1 (#598) merged 2026-12-21T22:38:43Z (`9cc4f3dc`): moved `cam_sources.py`, `cam_relay.py`, and `cam_stream.py` into `apps/camera/` with thin hub delegation and full CI green.
-- PR 2 implemented: `apps/camera/virtual_cam.py`, `config/virtual_camera.json`, `/api/cameras/virtual` (GET + auth-gated POST), `apps/camera/` toggle UI + 4-language Help/i18n, `tools/installer/virtual_cam_driver.py` + `config/install_optional.json` + `uninstall.ps1` `com_dll` removal, `qc/checks/check_virtual_cam.py`.
-- Laptop verification: `agent-browser` `/app/camera/` PASS (`overflow1280: false`, `overflow390: false`, 0 errors); UnityCapture DLL download verified (157,696 bytes); `pyvirtualcam` pushed 156 RGB frames without OBS running (other-app capture on UnityCapture not yet verified on this laptop because non-admin shell cannot elevate `regsvr32` and existing OBS Virtual Camera filter showed `(none)` in DirectShow).
+- PR 1 (#598) merged 2026-12-21T22:38:43Z (`9cc4f3dc`): moved `cam_sources.py`, `cam_relay.py`, and `cam_stream.py` into `apps/camera/`.
+- PR 2 (#599) merged 2026-12-21T22:58:06Z (`5b85099c`): virtual camera device output in `apps/camera/` + optional installer add-on + 4-lang Help.
+- Faces `/present` CORS allowlist (on `origin/main` in `apps/faces/service.py`) and APOE link (`Kittifirst/APOE` `5a4c27a2`) already landed.
 
 ## Next
-1. PR 2: push `gemini/camera-virtual-device-vcam`, open PR 2, label `auto-merge`, track CI to merge.
+1. PR (gacha move): run changed QC, push `gemini/gacha-app-owner`, open PR, label `auto-merge`, track CI to merge.
 2. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR).
-3. PR: move gacha webhook/game code into `apps/gacha`.
-4. PR: faces `/present` CORS allowlist for APOE, then APOE repo button.
-5. PR: faces /present CORS allowlist for APOE, after PR 1 merges.
-6. APOE repo: button that reads /present, after step 5.
 
 ## Blocked
 - nothing

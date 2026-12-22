@@ -8,9 +8,14 @@ of every trial is appended to <data>/trials/<run>.jsonl and never removed.
 import json
 import random
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
+
+_APP_DIR = Path(__file__).resolve().parent
+if str(_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(_APP_DIR))
 
 import gacha as gm
 

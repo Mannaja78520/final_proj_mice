@@ -749,13 +749,9 @@
         "config/gacha.json",
         "config/voice_topics.json",
         "config/voice_prizes.json",
-        "main_python/gacha.py",
-        "main_python/gacha_sheet.py",
         "main_python/hub_api_gacha.py",
         "main_python/voice_prizes.py",
         "main_python/play_proxy.py",
-        "main_python/gacha_stock.py",
-        "main_python/gacha_trial.py",
         "docs/gacha/",
         "apps/all-jao/link.js"
       ],
