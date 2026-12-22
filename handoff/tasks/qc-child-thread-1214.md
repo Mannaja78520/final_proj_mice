@@ -1,11 +1,14 @@
 ﻿# Isolate QC fake child processes
 
-Owner:
-Conversation:
-Lease-until:
-Status: todo
+Owner: gemini
+Queue: auto
+Kind: project
+Tier: normal
+Conversation: send-202612222035
+Lease-until: 2026-12-22 21:20 +0700
+Status: doing
 Waiting-for:
-Updated: 2026-12-14 00:03 +0700
+Updated: 2026-12-22 20:35 +0700
 Branch: codex/qc-child-thread-1214
 Last commit: -
 Plan: -
