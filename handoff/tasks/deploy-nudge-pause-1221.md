@@ -4,13 +4,13 @@
 Owner: gemini
 Kind: project
 Tier: architect
-Queue-reason: ai_watch gave up after 5 round(s), 4 without progress
+Queue-reason: failover
 Queue: auto
-Conversation: auto-202612220330
-Lease-until: 2026-12-22 11:15 +0700
+Conversation: auto-202612220338
+Lease-until: 2026-12-22 11:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-22 10:30 +0700
+Updated: 2026-12-22 10:38 +0700
 Branch: gemini/deploy-nudge-pause-1221-resume-1222
 Last commit: 2c11a5c5
 Plan: -
