@@ -1,4 +1,4 @@
-﻿# Isolate QC fake child processes
+# Isolate QC fake child processes
 
 Owner: gemini
 Queue: auto
