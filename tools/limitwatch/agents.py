@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 
+from . import model_choice
+
+TIERS = Path(__file__).resolve().parents[2] / "config" / "ai_model_tiers.json"
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 
 
@@ -26,7 +29,7 @@ class AgentRegistry:
         self.cfg = cfg or {}
         self.control_dir = Path(control_dir) if control_dir is not None else None
         if model_tiers is None:
-            model_tiers = json.loads((Path(__file__).resolve().parents[2] / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
+            model_tiers = json.loads(TIERS.read_text(encoding="utf-8"))
         self.model_tiers = model_tiers
         self.agents = {k: v for k, v in self.cfg.get("agents", {}).items() if not k.startswith("_")}
         self._limit_re = {
@@ -38,8 +41,14 @@ class AgentRegistry:
     def load(cls, path, control_dir=None):
         path = Path(path)
         tiers = path.with_name("ai_model_tiers.json")
-        return cls(json.loads(path.read_text(encoding="utf-8")),
-                   json.loads(tiers.read_text(encoding="utf-8")) if tiers.is_file() else None, control_dir)
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads((tiers if tiers.is_file() else TIERS).read_text(encoding="utf-8"))
+        for aid, mapping in model_choice.load(path.resolve().parents[1]).items():
+            if aid in cfg.get("agents", {}):
+                cfg["agents"][aid] = model_choice.swap(cfg["agents"][aid], mapping)
+            if aid in data:
+                data[aid] = model_choice.swap(data[aid], mapping)
+        return cls(cfg, data, control_dir)
 
     def enabled(self, agent_id):
         aid = self.resolve(agent_id)

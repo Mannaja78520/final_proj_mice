@@ -97,6 +97,7 @@
  "agents": {
   "claude": {
    "id": "claude",
+   "discover": {"kind": "claude_probe", "aliases": ["haiku", "sonnet", "opus"]},
    "vendor": "claude",
    "cli": "claude",
    "models": {
@@ -206,6 +207,7 @@
   },
   "codex": {
    "id": "codex",
+   "discover": {"kind": "codex_cache", "file": "~/.codex/models_cache.json"},
    "vendor": "gpt",
    "cli": "codex",
    "models": {
@@ -289,6 +291,7 @@
   },
   "gemini": {
    "id": "gemini",
+   "discover": {"kind": "command", "argv": ["agy", "models"], "prefix": "gemini-"},
    "vendor": "gemini",
    "cli": "agy",
    "models": {

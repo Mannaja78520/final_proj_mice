@@ -74,7 +74,8 @@ def _advisor_model_effort(provider, mod):
     """Use explicit `advisor` model/effort in config/ai_model_tiers.json when set, else `advisor_tier`."""
     import json
     cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
-    adv = cfg[provider].get("advisor") or {}
+    from limitwatch import model_choice
+    adv = model_choice.apply(provider, cfg[provider].get("advisor") or {})
     if adv.get("model"):
         return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
     return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))

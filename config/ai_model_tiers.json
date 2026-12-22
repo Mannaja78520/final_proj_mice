@@ -9,7 +9,7 @@
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
         "effort": "medium",
         "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
       },
@@ -19,7 +19,7 @@
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       },
       "architect": {
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
         "effort": "high",
         "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }

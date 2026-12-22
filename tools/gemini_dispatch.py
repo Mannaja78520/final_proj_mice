@@ -24,6 +24,7 @@ import sys
 import threading
 from pathlib import Path
 
+from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
 
 TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
@@ -88,7 +89,7 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None):
 def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     cfg_path = Path(config_path) if config_path else TIERS_PATH
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    provider = data["gemini"]
+    provider = model_choice.apply("gemini", data["gemini"])
     chosen_tier = tier or provider["default_tier"]
     tiers = provider["tiers"]
     if chosen_tier not in tiers:
