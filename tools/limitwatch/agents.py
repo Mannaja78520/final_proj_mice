@@ -12,9 +12,19 @@ from pathlib import Path
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 
 
+def managed_provider_enabled(repo, provider):
+    """Direct wrappers honor the same local controls as the dispatcher."""
+    from .worktrees import main_worktree
+    root = Path(repo)
+    registry = AgentRegistry.load(root / "config" / "ai_agents.json",
+                                  main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
+    return registry.enabled(provider)
+
+
 class AgentRegistry:
-    def __init__(self, cfg, model_tiers=None):
+    def __init__(self, cfg, model_tiers=None, control_dir=None):
         self.cfg = cfg or {}
+        self.control_dir = Path(control_dir) if control_dir is not None else None
         if model_tiers is None:
             model_tiers = json.loads((Path(__file__).resolve().parents[2] / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
         self.model_tiers = model_tiers
@@ -25,11 +35,26 @@ class AgentRegistry:
         }
 
     @classmethod
-    def load(cls, path):
+    def load(cls, path, control_dir=None):
         path = Path(path)
         tiers = path.with_name("ai_model_tiers.json")
         return cls(json.loads(path.read_text(encoding="utf-8")),
-                   json.loads(tiers.read_text(encoding="utf-8")) if tiers.is_file() else None)
+                   json.loads(tiers.read_text(encoding="utf-8")) if tiers.is_file() else None, control_dir)
+
+    def enabled(self, agent_id):
+        aid = self.resolve(agent_id)
+        return bool(aid and (self.control_dir is None or not (self.control_dir / aid).exists()))
+
+    def set_enabled(self, agent_id, enabled):
+        aid = self.resolve(agent_id)
+        if aid is None or self.control_dir is None:
+            raise ValueError("unknown agent or missing provider control directory")
+        self.control_dir.mkdir(parents=True, exist_ok=True)
+        flag = self.control_dir / aid
+        if enabled:
+            flag.unlink(missing_ok=True)
+        else:
+            flag.touch()
 
     def ids(self):
         return list(self.agents.keys())

@@ -556,6 +556,8 @@ def ai_limit_reason(state, agent_id, now):
 
 def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
     """Empty string when `agent_id` can take work now, else a plain reason why it is skipped."""
+    if not reg.enabled(agent_id):
+        return "disabled by user"
     if failover and failover.is_paused(agent_id, now):
         until = failover.pause_until(agent_id, now)
         why = failover.pause_reason(agent_id)
@@ -573,7 +575,7 @@ def ai_statuses(root, now, quota_reader=None):
     cfg_path = agents_config_path(root)
     if not cfg_path.is_file():
         return []
-    reg = AgentRegistry.load(cfg_path)
+    reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
     state = load_watch_state(root)
     avail = state.get("availability") or {}
     limited = state.get("limited") or {}
@@ -582,7 +584,9 @@ def ai_statuses(root, now, quota_reader=None):
     qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
     lines, extras = [], []
     for aid in reg.ids():
-        if failover.is_paused(aid, now):
+        if not reg.enabled(aid):
+            base = "disabled by user"
+        elif failover.is_paused(aid, now):
             until = failover.pause_until(aid, now)
             why = failover.pause_reason(aid)
             base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")

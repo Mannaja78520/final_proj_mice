@@ -111,6 +111,30 @@ def run(t):
     from limitwatch.quota import AgentQuota, QuotaBucket
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # An operator can reserve one provider without stopping a difficult task.
+        w = World(tmp, "provider-off")
+        w.reg.control_dir = Path(tmp) / "provider-off-switches"
+        original = w.start("hang", agent="codex")
+        try:
+            w.reg.set_enabled("codex", False)
+            w.reg.set_enabled("claude", False)
+            w.reg.set_enabled("gemini", False)
+            w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
+            t.ok(original.poll() is not None and w.jobs["demo"].get("waiting"),
+                 "OFF stops managed worker and retains a waiting hard task")
+            remote_task = _git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md")
+            import handoff_lease as L
+            t.ok(not L.Task("demo", remote_task).owner and L.Task("demo", remote_task).f.get("Queue") == "auto",
+                 "stopped worker's lease is released and queued on origin")
+            w.reg.set_enabled("gemini", True)
+            w.mode.write_text("work")
+            actions = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=2))
+            t.ok(actions and w.jobs["demo"]["agent"] == "gemini" and w.jobs["demo"]["tier"] == "hard",
+                 "enabled provider takes the hard task at its original tier", repr(actions))
+            w.wait()
+        finally:
+            w.stop_all()
+
         # 1. an AI that only answers and exits is not "done": sent again, then another AI, then give up
         w = World(tmp, "ack")
         w.start("ack")

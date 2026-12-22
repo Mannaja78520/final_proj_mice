@@ -94,6 +94,7 @@ def _check_codex_dispatch(t):
             "    return real_popen([sys.executable, args[2], args[3], args[4], args[5]],\n"
             "                      stdout=kw.get('stdout'), stderr=kw.get('stderr'))\n"
             "with mock.patch.object(codex_dispatch, 'codex_js', return_value='fake.js'), \\\n"
+            "     mock.patch.object(codex_dispatch, 'managed_provider_enabled', return_value=True), \\\n"
             "     mock.patch.object(codex_dispatch.subprocess, 'Popen', side_effect=fake_popen), \\\n"
             "     mock.patch.object(sys, 'argv', ['codex_dispatch.py', '--cwd', args[4], '--log', args[6], 'do task']):\n"
             "    raise SystemExit(codex_dispatch.main())\n",
@@ -138,6 +139,7 @@ def _check_codex_dispatch(t):
 
 def _check_gemini_dispatch(t):
     gemini = _load_mod("mice_gemini_dispatch_qc", "tools/gemini_dispatch.py")
+    gemini.managed_provider_enabled = lambda repo, provider: True  # fake worker uses isolated files
 
     try:
         gemini.resolve_model_effort(tier="nonexistent")
@@ -275,7 +277,29 @@ def _check_gemini_dispatch(t):
              "stdin prompt mode reads and normalizes whitespace")
 
 
+def _check_provider_off(t):
+    from limitwatch.agents import managed_provider_enabled
+    with tempfile.TemporaryDirectory() as tmp:
+        disabled = Path(tmp) / "_out" / "ai_watch" / "provider_disabled"
+        disabled.mkdir(parents=True)
+        for provider in ("codex", "gemini"):
+            (disabled / provider).touch()
+            module = _load_mod("off_" + provider, "tools/" + provider + "_dispatch.py")
+            with mock.patch("limitwatch.worktrees.main_worktree", return_value=Path(tmp)), \
+                 mock.patch.object(module.subprocess, "Popen") as launch, \
+                 mock.patch.object(sys, "argv", [provider + "_dispatch.py", "--cwd", tmp, "--log",
+                                                str(Path(tmp) / "job.log"), "test"]):
+                t.ok(not managed_provider_enabled(F.CODE, provider), provider + " marker read by direct wrapper")
+                try:
+                    module.main()
+                    t.ok(False, provider + " OFF must refuse direct dispatch")
+                except SystemExit as exc:
+                    t.ok("disabled by the user" in str(exc) and not launch.called,
+                         provider + " OFF refuses before starting CLI")
+
+
 def run(t):
+    _check_provider_off(t)
     _check_codex_dispatch(t)
     _check_gemini_dispatch(t)
     agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))

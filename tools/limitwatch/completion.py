@@ -434,6 +434,15 @@ class CompletionTracker:
                 d.state["auto_jobs"].pop(name, None)
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
                 return []
+        if not d.registry.enabled(agent):
+            if not self.procs.stop(job, popen):
+                return []
+            d.event("PROVIDER_OFF %s: %s stopped; preserving work and transferring" % (name, agent))
+            # Release the stopped lease on origin together with the owned WIP.
+            # The waiting path uses this same reason, avoiding conflicting copies.
+            d._requeue_task(task_path, agent, "wait", now, tier=job.get("tier"))
+            self.save_wip(job)
+            return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "PROVIDER_OFF")
         reset = self.near_limit(agent, quotas, now)
         reported_limit = _t(d.state.get("limited", {}).get(agent))
         if reported_limit and reported_limit > now:

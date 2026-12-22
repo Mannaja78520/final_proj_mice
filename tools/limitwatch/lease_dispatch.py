@@ -363,6 +363,8 @@ class LeaseDispatcher:
             lock.unlink(missing_ok=True)
 
     def _launch(self, agent_id, task_name, prompt, section="dispatch", cwd=None, **extra):
+        if not self.registry.enabled(agent_id):
+            raise PermissionError("%s is disabled by the user" % agent_id)
         job_cwd = str(cwd or self.repo_root)
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (agent_id, task_name)))
         Path(log).parent.mkdir(parents=True, exist_ok=True)
@@ -622,7 +624,7 @@ class LeaseDispatcher:
         return tier if tier in self.registry.tiers else None
 
     def _is_ready(self, agent_id, now, quotas=None):
-        if not self.pinger.is_available(agent_id, now):
+        if not self.registry.enabled(agent_id) or not self.pinger.is_available(agent_id, now):
             return False
         if self.failover.is_paused(agent_id, now):
             return False
@@ -657,7 +659,7 @@ class LeaseDispatcher:
 
     def _dispatch_task(self, path, task, target, tier, now, jobs, counts, cwd=None, branch=""):
         job_cwd = Path(cwd) if cwd else self.repo_root
-        if not tier or task.f.get("Queue") == "paused":
+        if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
         ok, why = self._claim_and_push(path, target, "auto-%s" % now.strftime("%Y%m%d%H%M"), now,
                                        cwd=job_cwd, tier=tier, authoritative=task)
