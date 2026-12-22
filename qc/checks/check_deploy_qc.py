@@ -232,10 +232,53 @@ def run(t):
             self.awake = self.awake or (a[0] == "controlvm" and a[2] == "resume")
             return (True, "") if a[0] != "guestcontrol" or self.awake else (False, "Error starting guest session (current status is: starting)")
 
-    stuck = Frozen()
-    worked, _ = GUEST.Guest(stuck, "vm", ("u", "p"), box, print, lambda s: None).ps("'x'")
-    t.ok(worked and [c[2] for c in stuck.calls if c[0] == "controlvm"] == ["pause", "resume"],
-         "a frozen test PC that still takes keys is woken with pause and resume", repr(stuck.calls))
+    stuck, said_unfreeze = Frozen(), []
+    worked, _ = GUEST.Guest(stuck, "vm", ("u", "p"), box, said_unfreeze.append, lambda s: None).ps("'x'")
+    t.ok(worked and [c[2] for c in stuck.calls if c[0] == "controlvm"] == ["pause", "resume"] and any("pausing and resuming" in s for s in said_unfreeze),
+         "a frozen test PC that still takes keys is woken with pause and resume and logs it", repr((stuck.calls, said_unfreeze)))
+
+    class StuckBeforeInstall:                                # stays frozen past pause/resume in take_rights until reset (runs 11-12)
+        def __init__(self):
+            self.calls, self.reset_seen, self.copied_after_reset, self.asked_after_reset = [], False, [], False
+
+        def keys(self, vm, codes):
+            return True
+
+        def call(self, *a, **kw):
+            self.calls.append(a)
+            if a[0] == "guestproperty":
+                return True, "Value: mice"
+            if a[0] == "controlvm" and a[2] == "reset":
+                self.reset_seen = True
+                return True, ""
+            if a[0] == "guestcontrol":
+                if a[2] == "copyto" and self.reset_seen:
+                    self.copied_after_reset.append(Path(a[-1]).name)
+                    return True, ""
+                cmd = base64.b64decode(a[-1]).decode("utf-16-le") if "-EncodedCommand" in a else ""
+                if not self.reset_seen:
+                    if "miceqc0" in cmd:
+                        return True, "asked"
+                    return False, "VBoxManage.exe: error: VBOX_E_IPRT_ERROR"
+                if "explorer" in cmd:
+                    return True, "desktop"
+                if "miceqc0" in cmd and "guest.ps1" in self.copied_after_reset and "settings.json" in self.copied_after_reset:
+                    self.asked_after_reset = True
+                    return True, "asked"
+                if "00_ready.done" in cmd and self.asked_after_reset:
+                    return True, "finished"
+            return True, ""
+
+    stuck_dir = box / "stuck_reset"
+    stuck_dir.mkdir(exist_ok=True)
+    (stuck_dir / "settings.json").write_text("{}", encoding="utf-8")
+    hard_stuck, said_reset = StuckBeforeInstall(), []
+    GUEST.Guest(hard_stuck, "vm", ("u", "p"), stuck_dir, said_reset.append, lambda s: None).take_rights(seconds=60)
+    ctrl = [c[2] for c in hard_stuck.calls if c[0] == "controlvm"]
+    t.ok("reset" in ctrl and "pause" in ctrl and any("resetting once" in s for s in said_reset)
+         and hard_stuck.copied_after_reset == ["guest.ps1", "settings.json"],
+         "take_rights resets once, restores C:\\qc files, and retries when a pre-install freeze survives pause/resume",
+         repr((ctrl, hard_stuck.copied_after_reset, said_reset)))
     s = json.loads((box / "ok_full" / "settings.json").read_text())
     t.ok("c0ffee" in s["installUrl"] and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_PROFILE"] == "cpu", "the test PC gets exactly the asked version and kind of PC", repr(s))
     t.ok(secret not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in (box / "ok_full").rglob("*") if p.is_file()) and secret not in said,
