@@ -1,12 +1,15 @@
 # Lab tests on laptop: Nong, RS485, SD, show, OTA, ESP-NOW
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: codex
-Conversation: 01a293b0-6627-7972-bac1-c4bd0becf5e6
-Lease-until: 2026-12-20 21:30 +0700
+Owner: claude
+Queue: auto
+Kind: project
+Tier: normal
+Conversation: send-202612222039
+Lease-until: 2026-12-22 21:24 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-20 20:45 +0700
+Updated: 2026-12-22 20:39 +0700
 Branch: claude/lab-test-1219
 Last commit: -
 Plan: -
@@ -45,3 +48,5 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+- 2026-12-22 (project thread): resolve the PR 575 conflict with origin/main. This worktree has local commits that are not on GitHub: keep every one, never reset, rebase-drop or force-push.
