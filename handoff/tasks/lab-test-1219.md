@@ -8,7 +8,7 @@ Tier: normal
 Conversation: send-202612222039
 Lease-until: 2026-12-22 21:24 +0700
 Status: doing
-Waiting-for:
+Waiting-for: person
 Updated: 2026-12-22 20:39 +0700
 Branch: claude/lab-test-1219
 Last commit: -
