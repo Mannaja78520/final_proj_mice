@@ -70,6 +70,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/health",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/kinds",
    "method": "GET",
    "what": "",

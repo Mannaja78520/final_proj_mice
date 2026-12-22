@@ -37,6 +37,7 @@ if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
     sys.path.insert(0, str(_MAIN_PYTHON))
 
 import cam_relay                                           # noqa: E402
+import camera_share                                        # noqa: E402
 import peers                                               # noqa: E402
 
 _hub = None
@@ -248,19 +249,17 @@ def _pc_or_peer(dev, pc_cfg, stream=""):
     now = time.time()
     when, got = _claims.get(dev, (0.0, None))
     if not got or now - when > 5:
-        got = peers.claim_camera(dev, _hub.PORT)
+        got = camera_share.acquire(dev, _hub.PORT, app_id="camera", stream=stream, can_share_stream=True)
         _claims[dev] = (now, got)
-    mine, owner = got
-    if mine:
+    if got.get("mode") == "owner":
         return _turn_of(dev, cam_relay.pc_relay(pc_cfg, dev[3:], stream=stream))
-    spec = (config().get("kinds") or {}).get("link")
-    if not spec:
-        return None, "another MICE program has this camera open"
-    link = owner["url"].rstrip("/") + "/api/dev/cam.stream?dev=" + urllib.parse.quote(dev)
-    if stream:
-        link += "&stream=" + urllib.parse.quote(stream)
-    key = dev + "@peer" + ((":" + stream) if stream else "")
-    return UrlCamRelay.get(key, run=_expand(spec, link)), ""
+    if got.get("mode") == "shared" and got.get("streamUrl"):
+        spec = (config().get("kinds") or {}).get("link")
+        if not spec:
+            return None, camera_share.busy_notice()["message"]
+        key = dev + "@peer" + ((":" + stream) if stream else "")
+        return UrlCamRelay.get(key, run=_expand(spec, got["streamUrl"])), ""
+    return None, got.get("error") or camera_share.busy_notice()["message"]
 
 
 def is_hub_read(dev):

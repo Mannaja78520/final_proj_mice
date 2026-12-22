@@ -52,53 +52,48 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
-Moving `gacha.py`, `gacha_sheet.py`, `gacha_stock.py`, and `gacha_trial.py` from `main_python/` into `apps/gacha/` on branch `gemini/gacha-app-owner` with thin hub delegation, `MICEHub.spec` + `docs/systems.json` + QC updates, and changelog entry.
+Implementing PR 3 (camera app standalone/integrated fallback + shared `main_python/camera_share.py`, `/api/cameras/health`, 4-language Help, and `qc/checks/check_camera_standalone.py`) on branch `gemini/camera-standalone-fallback`.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 1685c288
+Baseline: ef35ecc0
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `MICEHub.spec` | add apps/gacha to pathex | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `apps/gacha/gacha.py` | moved from main_python; path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `apps/gacha/gacha_sheet.py` | moved from main_python | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `apps/gacha/gacha_stock.py` | moved from main_python | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `apps/gacha/gacha_trial.py` | moved from main_python; path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `config/gacha.json` | update gacha_sheet.py comment path | done | 51-check --changed QC 2237 pass | this checkpoint |
+| `MICEHub.spec` | bundle camera_share.py in raw datas | done | 11-check QC pass | this checkpoint |
+| `apps/camera/cam_sources.py` | delegate camera acquire/share/busy to camera_share | done | 11-check QC pass | this checkpoint |
+| `apps/camera/help/en.html` | document standalone mode, health endpoint, and busy notice | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/camera/help/ja.html` | document standalone mode, health endpoint, and busy notice (ja) | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/camera/help/th.html` | document standalone mode, health endpoint, and busy notice (th) | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/camera/help/zh.html` | document standalone mode, health endpoint, and busy notice (zh) | done | check_app_help + check_help_drift pass | this checkpoint |
 | `docs/CHANGELOG.md` | rebuilt changelog | done | check_changelog pass | this checkpoint |
-| `docs/changelog/entries/2026-12-22-gacha-app-owner.md` | changelog entry for gacha move | done | check_changelog pass | this checkpoint |
-| `docs/systems.json` | drop main_python/gacha*.py (covered by apps/gacha/) | done | check_systems pass | this checkpoint |
-| `docs/systems/app-gacha.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
-| `docs/systems/bench.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
-| `main_python/gacha.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
-| `main_python/gacha_sheet.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
-| `main_python/gacha_stock.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
-| `main_python/gacha_trial.py` | moved to apps/gacha/ | deleted | check_gacha_routes pass | this checkpoint |
-| `main_python/hub_api_gacha.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `main_python/hub_api_tables.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `main_python/main.py` | add apps/gacha to sys.path | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `main_python/table_io.py` | add apps/gacha sys.path bootstrap | done | 51-check --changed QC 2237 pass | this checkpoint |
-| `qc/checks/check_gacha_config_concurrency.py` | import Gacha from apps/gacha | done | check_gacha_config_concurrency pass | this checkpoint |
-| `qc/checks/check_gacha_event_order.py` | load gacha.py from apps/gacha | done | check_gacha_event_order pass | this checkpoint |
-| `qc/checks/check_gacha_routes.py` | assert apps/gacha ownership & no hub duplicates | done | check_gacha_routes pass | this checkpoint |
-| `qc/checks/check_game_friend_contract.py` | load gacha.py from apps/gacha | done | check_game_friend_contract pass | this checkpoint |
-| `handoff/tasks/camera-virtual-device.md` | update progress for PR #599, CORS/APOE, and gacha move | done | check_handoff_first pass | this checkpoint |
+| `docs/HUB_API.md` | rebuilt via tools/api_index.py | done | check_api_index pass | this checkpoint |
+| `docs/changelog/entries/2026-12-22-camera-standalone-fallback.md` | changelog entry | done | check_changelog pass | this checkpoint |
+| `docs/systems.json` | add main_python/camera_share.py to hub-alone | done | check_systems pass | this checkpoint |
+| `docs/systems/hub-alone.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
+| `main_python/api_index.json` | rebuilt via tools/api_index.py | done | check_api_index pass | this checkpoint |
+| `main_python/camera_share.py` | shared standalone/integrated camera claim + 4-lang busy notice + versioned health | done | check_camera_standalone pass | this checkpoint |
+| `main_python/hub_api_cameras.py` | add GET /api/cameras/health | done | check_camera_standalone + check_api_index pass | this checkpoint |
+| `qc/checks/check_camera_standalone.py` | test standalone/integrated camera health and busy/share fallback | done | check_camera_standalone pass | this checkpoint |
+| `handoff/tasks/camera-virtual-device.md` | record PR #604 merged and PR 3 progress | done | check_handoff_first pass | this checkpoint |
 
 ## Facts found
 - History check (no blocker): main_python/cam_relay.py (2026-08-21) started as the ESP32-CAM single-buffer relay; main_python/cam_sources.py (2026-11-23, aa329f68) was added beside it while apps/camera/ was static HTML and `--alone camera` ran main_python/main.py on port 8653.
 - apps/camera/ now owns cam_sources.py, cam_relay.py, and cam_stream.py (CameraStreamService). main_python/main.py adds asset("apps", "camera") to sys.path and delegates /api/dev/cam.stream and /api/dev/cam.jpg to cam_stream; MiceHub.spec adds apps/camera to pathex (datas already ships apps/).
 - cam_caps.py, cam_uvc.py, cam_xu.py, cam_ir.py stay in main_python/ (shared with lab tools tools/cam_lab.py, tools/lab_menu.py, tools/cam_mode_bench.py).
-- gacha.py, gacha_sheet.py, gacha_stock.py, and gacha_trial.py are pure Python with no hub imports (only tools/registry.py); hub_api_gacha.py stays as the thin hub route binder delegating into apps/gacha/.
+- gacha.py, gacha_sheet.py, gacha_stock.py, and gacha_trial.py moved to apps/gacha/ in PR #604 (`ef35ecc0`); hub_api_gacha.py delegates into apps/gacha/.
+- main_python/camera_share.py wraps main_python/peers.py so camera, faces, and voice share one claim/busy-notice/health module with no copied code and no circular imports.
 
 ## Done
 - PR 1 (#598) merged 2026-12-21T22:38:43Z (`9cc4f3dc`): moved `cam_sources.py`, `cam_relay.py`, and `cam_stream.py` into `apps/camera/`.
 - PR 2 (#599) merged 2026-12-21T22:58:06Z (`5b85099c`): virtual camera device output in `apps/camera/` + optional installer add-on + 4-lang Help.
 - Faces `/present` CORS allowlist (on `origin/main` in `apps/faces/service.py`) and APOE link (`Kittifirst/APOE` `5a4c27a2`) already landed.
+- PR #604 merged 2026-12-22T14:48:19Z (`ef35ecc0`): moved `gacha.py`, `gacha_sheet.py`, `gacha_stock.py`, and `gacha_trial.py` into `apps/gacha/`.
 
 ## Next
-1. PR (gacha move): run changed QC, push `gemini/gacha-app-owner`, open PR, label `auto-merge`, track CI to merge.
-2. PR 3+: voice, faces, camera standalone/integrated fallback (one app per PR).
+1. PR 3 (camera standalone/integrated fallback + `camera_share.py`): run QC, push `gemini/camera-standalone-fallback`, open PR, label `auto-merge`, track CI to merge.
+2. PR 4 (faces standalone/integrated fallback): wire `apps/faces/service.py` to `camera_share.py` + versioned `/health` + tests.
+3. PR 5 (voice standalone/integrated fallback): wire `apps/voice/` to `camera_share.py` + versioned `/health` + tests.
 
 ## Blocked
 - nothing
