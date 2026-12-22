@@ -1,7 +1,10 @@
 """QR face enrollment: PDPA consent, real-time alias check, standalone & Hub routes."""
 import base64
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import threading
 import urllib.error
 import urllib.request
@@ -12,7 +15,7 @@ _ROOT = str(Path(__file__).resolve().parents[2])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from apps.faces.enroll import EnrollConfig, FaceEnroller, SheetBackup
+from apps.faces.enroll import BackupSettings, EnrollConfig, FaceEnroller, SheetBackup
 
 AREA = "faces"
 TITLE = "QR face enrollment enforces PDPA consent, checks duplicates, and backs up to Sheet"
@@ -64,7 +67,60 @@ class _FakeReconize(BaseHTTPRequestHandler):
         pass
 
 
+def _backup_switch(t):
+    with tempfile.TemporaryDirectory() as tmp:
+        store = BackupSettings(Path(tmp) / "faces_backup.json")
+        plain = EnrollConfig({"enroll": {}})
+        url = "https://script.google.com/macros/s/fake/exec"
+        got, code = store.save({"on": True}, plain)
+        t.ok(code == 400, "backup cannot be switched on with no address", got)
+        got, code = store.save({"on": True, "url": "https://example.com/x"}, plain)
+        t.ok(code == 400, "only a Google web app address is accepted", got)
+        got, code = store.save({"on": True, "url": url, "secret": "s1"}, plain)
+        t.ok(code == 200 and got["on"] and got["secretSet"], "address and secret save", got)
+        t.ok(url not in json.dumps(got) and "s1" not in json.dumps(got),
+             "the answer never carries the address or secret", got)
+        used = store.apply(EnrollConfig({"enroll": {}}))
+        t.ok(used.sheet_backup_url == url and used.sheet_backup_secret == "s1",
+             "the saved choice reaches the enroller", used.sheet_backup_url)
+        store.save({"on": False}, plain)
+        used = store.apply(EnrollConfig({"enroll": {"sheetBackupUrl": url}}))
+        t.ok(used.sheet_backup_url == "", "off beats the address in config", used.sheet_backup_url)
+        got, code = store.save({"on": True}, plain)
+        t.ok(code == 200 and got["on"], "switching on again keeps the address", got)
+        got, _ = store.save({"on": True, "url": url + "2"}, plain)
+        t.ok(not got["secretSet"], "a new address drops the old secret", got)
+
+
+def _as_the_hub_runs_it(t):
+    """The watcher as a program sees it: only apps/faces on the path, no
+    MICE_FACES_CONFIG, started from another folder (#595 crashed exactly here)."""
+    code = (
+        "import sys, threading, json, urllib.request\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import service\n"
+        "from http.server import ThreadingHTTPServer\n"
+        "service.Handler.state = service.State('reconize')\n"
+        "service.Handler.state.enroller()\n"
+        "w = ThreadingHTTPServer(('127.0.0.1', 0), service.Handler)\n"
+        "threading.Thread(target=w.serve_forever, daemon=True).start()\n"
+        "base = 'http://127.0.0.1:%d' % w.server_address[1]\n"
+        "for path, head in (('/backup', {}), ('/presence', {'Origin': 'http://example.invalid'})):\n"
+        "    with urllib.request.urlopen(urllib.request.Request(base + path, headers=head), timeout=10) as r:\n"
+        "        print('ANSWER', path, r.status)\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k != "MICE_FACES_CONFIG"}
+    with tempfile.TemporaryDirectory() as away:
+        got = subprocess.run([sys.executable, "-c", code, str(Path(_ROOT) / "apps" / "faces")],
+                             cwd=away, env=env, capture_output=True, text=True, timeout=60)
+    for path in ("/backup", "/presence"):
+        t.ok("ANSWER %s 200" % path in got.stdout,
+             "the watcher run as a program answers " + path, got.stderr[-600:])
+
+
 def run(t):
+    _as_the_hub_runs_it(t)
+    _backup_switch(t)
     _FakeReconize.people = [{"id": "id-0", "participant_id": "P000", "first_name": "MiceFan"}]
     _FakeReconize.consents = []
     _FakeReconize.backups = []

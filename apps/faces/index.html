@@ -152,6 +152,32 @@ p.warn{color:var(--warn)}
   </div>
 </div>
 
+<!-- Guests sign up from their own phone (enroll.html). -->
+<div class="card" data-tab="join">
+  <h2>Sign up a face</h2>
+  <p class="mini">A guest scans this code with a phone on the same Wi-Fi, takes a photo and agrees to the privacy notice.</p>
+  <div class="row"><span class="statline" id="jStat" role="status" aria-live="polite">loading…</span></div>
+  <div id="jBody" hidden>
+    <img id="jQr" alt="QR code of the sign-up page" width="220" height="220"
+         style="display:block;background:#fff;border-radius:var(--r-md);padding:var(--sp-2);max-width:100%">
+    <div class="row"><a id="jOpen" target="_blank" rel="noopener">Open the sign-up page</a></div>
+    <p class="mini tech" id="jUrl" style="overflow-wrap:anywhere"></p>
+  </div>
+  <h3>Copy to Google Sheet and Drive</h3>
+  <p class="mini">When this is on, each new sign-up, with the photo, is also sent to your own Google Sheet and Drive.</p>
+  <div class="row"><label><input type="checkbox" id="bOn"> Keep a copy in Google Sheet and Drive</label></div>
+  <details id="bSetup">
+    <summary class="mini">Google web app address and secret</summary>
+    <p class="mini">Put the script <span class="tech">apps/faces/enroll_backup_script.gs</span> in your Google account, deploy it as a web app, and paste its address here. Leave a box empty to keep what is saved.</p>
+    <div class="row"><label style="flex:1 1 16rem">Web app address
+      <input id="bUrl" type="url" autocomplete="off" style="width:100%" placeholder="https://script.google.com/…"></label></div>
+    <div class="row"><label style="flex:1 1 16rem">Web app secret
+      <input id="bSecret" type="password" autocomplete="new-password" style="width:100%"></label></div>
+  </details>
+  <div class="row"><button class="primary" id="bSave" onclick="saveBackup()" disabled>Save copy setting</button></div>
+  <div class="row"><span class="statline" id="bStat" role="status" aria-live="polite">loading…</span></div>
+</div>
+
 </div></div>
 
 <script>
@@ -431,6 +457,52 @@ function drawRules(camsSeen){
   free.forEach(p => pp.appendChild(el("option", {value: p.id, text: p.who || p.id})));
   window._camsSeen = camsSeen;
 }
+// ---- sign-up QR and the Sheet backup switch ------------------------------
+function line(id, msg, cls){
+  const s = document.getElementById(id);
+  s.textContent = msg;
+  s.className = "statline " + (cls || "");
+  s.hidden = !msg;
+}
+async function loadJoin(){
+  const a = await MICE.Api.get("/api/faces/enroll/link");
+  if (!a.ok) return line("jStat", "cannot reach the hub — is it still running?", "err");
+  const url = a.data.url;
+  const qr = document.getElementById("jQr");     // a code no phone can open, or a broken picture, is not shown
+  qr.onerror = () => { qr.style.display = "none"; };
+  qr.style.display = a.data.lan ? "block" : "none";
+  qr.src = "/api/qr?text=" + encodeURIComponent(url);
+  document.getElementById("jOpen").href = url;
+  document.getElementById("jUrl").textContent = url;
+  document.getElementById("jBody").hidden = false;
+  line("jStat", a.data.lan ? "" : "This PC is not on a network, so a phone cannot open the page. Join Wi-Fi and reload.", "warn");
+}
+function showBackup(got){
+  document.getElementById("bOn").checked = got.on;
+  document.getElementById("bSave").disabled = false;
+  if (!got.urlSet) document.getElementById("bSetup").open = true;
+  line("bStat", got.on ? "The copy is on." : got.urlSet ? "The copy is off." : "The copy is not set up yet.",
+       got.on ? "ok" : "warn");
+}
+async function loadBackup(){
+  const a = await MICE.Api.get("/api/faces/backup");
+  if (a.ok) return showBackup(a.data);
+  line("bStat", "The face helper is not running on this PC. Press Start following Reconize, then reload.", "err");
+}
+async function saveBackup(){
+  const btn = document.getElementById("bSave");
+  btn.disabled = true;
+  line("bStat", "saving…");
+  const a = await MICE.Api.post("/api/faces/backup", {on: document.getElementById("bOn").checked,
+      url: document.getElementById("bUrl").value.trim(), secret: document.getElementById("bSecret").value});
+  btn.disabled = false;
+  if (a.needLogin) return line("bStat", "Sign in on the hub page first: changing where photos are copied needs it.", "warn");
+  if (!a.ok) return line("bStat", "Not saved: " + ((a.data && a.data.error) || a.says || "the face helper refused it."), "err");
+  document.getElementById("bUrl").value = "";
+  document.getElementById("bSecret").value = "";
+  showBackup(a.data);
+}
+
 // OOP FacesApp (A48-17) - encapsulated application lifecycle
 class FacesApp extends MICE.App {
   constructor() {
@@ -442,8 +514,11 @@ class FacesApp extends MICE.App {
     this.tabs = new MICE.Tabs("tabs", [
       {id: "open", label: "Open it", icon: "👁"},
       {id: "follow", label: "Is the rig following it?", icon: "🔗"},
-      {id: "say", label: "What the rig says", icon: "💬"}
+      {id: "say", label: "What the rig says", icon: "💬"},
+      {id: "join", label: "Sign up a face", icon: "📝"}
     ]);
+    loadJoin();
+    loadBackup();
     await loadRules();
   }
 

@@ -204,7 +204,8 @@
   </div>
   <div class="f"><h3>ลงทะเบียนใบหน้าด้วย QR (ไม่ต้องล็อกอิน Google)<span class="tag t-new">new</span></h3>
     <p>เปิดหน้า <code>/app/faces/enroll.html</code> ผ่าน Hub (หรือ <code>/enroll</code> บนตัวติดตามเดี่ยว) ให้ผู้ร่วมงานสแกน QR ถ่ายรูปหน้า ตั้งชื่อเล่นพร้อมตรวจชื่อซ้ำทันที และกดยินยอม PDPA เพื่อปลดล็อก Photobooth และเกม</p>
-    <p>หากต้องการสำเนาอัตโนมัติลง Google Sheet และ Drive ให้คัดลอกสคริปต์ <code>apps/faces/enroll_backup_script.gs</code> ไปปรับใช้แล้วใส่ URL ใน <code>config/faces.json</code></p>
+    <p>หากต้องการสำเนาอัตโนมัติลง Google Sheet และ Drive ให้นำสคริปต์ <code>apps/faces/enroll_backup_script.gs</code> ไปใส่ในบัญชี Google แล้ว deploy เป็นเว็บแอป จากนั้นเปิดแท็บ <b>ลงทะเบียนใบหน้า</b> ในหน้า Faces วางที่อยู่เว็บแอปและรหัสลับ ติ๊ก <b>เก็บสำเนาใน Google Sheet และ Drive</b> แล้วกด <b>บันทึกการตั้งค่าสำเนา</b> (ต้องเข้าสู่ระบบก่อน) แท็บเดียวกันมีคิวอาร์โค้ดและลิงก์ไปหน้าลงทะเบียน</p>
+    <p>การตั้งค่าอยู่ใต้หัวข้อ <b>สำรองลง Google Sheet และ Drive</b> (Copy to Google Sheet and Drive) เปิด <b>ที่อยู่เว็บแอปของ Google และรหัสลับ</b> (Google web app address and secret) เพื่อกรอกที่อยู่และ <b>รหัสลับ</b> (Web app secret)</p>
   </div>
   <div class="f"><h3>ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่น<span class="tag t-new">new</span></h3>
     <p>ตัวติดตามใบหน้าทำงานได้เองแม้ไม่ได้เปิด MICE Hub หรือแอป Camera และรายงานสถานะแบบมีเวอร์ชันที่ <code>GET /health</code> (<code>schemaVersion</code>, <code>standalone</code>, <code>hubPresent</code>, <code>cameraAppPresent</code>) เมื่อเปิดแอป MICE Camera ไว้ ตัวติดตามใบหน้าจะอ่านภาพจากสตรีมที่แชร์ แต่ถ้าไม่ได้เปิดแอป Camera แอปแรกจะได้ใช้กล้องจริง และแอปที่สองจะแสดงข้อความแจ้งเตือนให้ติดตั้งหรือเปิดแอป MICE Camera เพื่อแชร์กล้อง</p>

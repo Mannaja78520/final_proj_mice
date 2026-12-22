@@ -7,6 +7,7 @@ check alias availability in real time, and enroll directly into Face_Regonize.
 """
 import base64
 import json
+import os
 import random
 import re
 import string
@@ -14,6 +15,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from apps.faces import friend_api
 
@@ -34,6 +36,75 @@ class EnrollConfig:
         self.max_photo_bytes = int(d.get("maxPhotoBytes") or MAX_PHOTO_BYTES)
         self.sheet_backup_url = str(d.get("sheetBackupUrl") or "").strip()
         self.sheet_backup_secret = str(d.get("sheetBackupSecret") or "").strip()
+
+
+class BackupSettings:
+    """This PC's Sheet/Drive backup switch, set on the faces page.
+
+    config/faces.json is in a public repo, so the address and secret a person
+    types are kept in a file that is never committed (.local/). With no such
+    file the values in config/faces.json apply, as before.
+    """
+
+    HOST = "https://script.google.com/"
+
+    def __init__(self, path=None):
+        cfg = os.environ.get("MICE_FACES_CONFIG")
+        self.path = Path(path) if path else (
+            Path(cfg).parent / "faces_backup.local.json" if cfg else
+            Path(__file__).resolve().parents[2] / ".local" / "faces_backup.json")
+
+    def load(self):
+        try:
+            d = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return d if isinstance(d, dict) else None
+
+    def apply(self, config):
+        """Put this PC's choice over an EnrollConfig. Returns it."""
+        d = self.load()
+        if d is None:
+            return config
+        url = str(d.get("url") or "") or config.sheet_backup_url
+        if d.get("url"):
+            config.sheet_backup_secret = str(d.get("secret") or "")
+        config.sheet_backup_url = url if d.get("on") else ""
+        return config
+
+    def view(self, config):
+        """What the page may know: never the address, never the secret."""
+        d = self.load() or {}
+        url = str(d.get("url") or "") or config.sheet_backup_url
+        secret = str(d.get("secret") or "") if d.get("url") else config.sheet_backup_secret
+        on = bool(d.get("on")) if d else bool(url)
+        return {"ok": True, "on": on and bool(url), "urlSet": bool(url), "secretSet": bool(secret)}
+
+    def save(self, body, config):
+        """(answer, code). An empty address or secret keeps the saved one."""
+        if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+            return {"ok": False, "error": "send on: true or false"}, 400
+        url = str(body.get("url") or "").strip()
+        secret = str(body.get("secret") or "").strip()
+        if url and not url.startswith(self.HOST):
+            return {"ok": False, "error": "the address must start with " + self.HOST}, 400
+        d = self.load() or {}
+        if url and url != d.get("url"):
+            d = {"url": url}                 # an old secret never goes to a new address
+        if secret:
+            d["url"] = d.get("url") or config.sheet_backup_url
+            d["secret"] = secret
+        d["on"] = body["on"]
+        if d["on"] and not (d.get("url") or config.sheet_backup_url):
+            return {"ok": False, "error": "add the web app address first"}, 400
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d), encoding="utf-8")
+            os.replace(tmp, self.path)
+        except OSError as e:
+            return {"ok": False, "error": "could not save the setting: %s" % e}, 500
+        return self.view(config), 200
 
 
 class SheetBackup:

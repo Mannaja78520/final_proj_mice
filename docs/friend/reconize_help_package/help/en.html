@@ -200,7 +200,8 @@
   </div>
   <div class="f"><h3>QR Face Check-in (no Google sign-in)<span class="tag t-new">new</span></h3>
     <p>Open <code>/app/faces/enroll.html</code> via the Hub (or <code>/enroll</code> on the standalone watcher) so guests can scan a QR code, take a selfie, check alias availability in real time, and accept PDPA consent to unlock Photobooth and games.</p>
-    <p>To keep an automatic copy in Google Sheets and Drive, deploy <code>apps/faces/enroll_backup_script.gs</code> and set its URL in <code>config/faces.json</code>.</p>
+    <p>To keep an automatic copy in Google Sheets and Drive, put <code>apps/faces/enroll_backup_script.gs</code> in your Google account and deploy it as a web app. Then open the <b>Sign up a face</b> tab on the Faces page, paste the web app address and secret, tick <b>Keep a copy in Google Sheet and Drive</b> and press <b>Save copy setting</b> (you must be logged in). The same tab shows the QR code and a link to the sign-up page.</p>
+    <p>The settings are under <b>Copy to Google Sheet and Drive</b>. Open <b>Google web app address and secret</b> to type the address and the <b>Web app secret</b>.</p>
   </div>
   <div class="f"><h3>Running alone or sharing a camera<span class="tag t-new">new</span></h3>
     <p>The Faces watcher runs by itself without the MICE Hub or Camera app and reports versioned health at <code>GET /health</code> (<code>schemaVersion</code>, <code>standalone</code>, <code>hubPresent</code>, <code>cameraAppPresent</code>). When the MICE Camera app is open, Faces reads its shared stream. Without the Camera app, the first app takes the physical camera and a second app shows a busy notice asking you to install or open the MICE Camera app to share it.</p>

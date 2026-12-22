@@ -56,6 +56,7 @@ HERE = Path(__file__).resolve().parent
 # The tree this copy belongs to. A working copy runs its own copy of this file
 # and reads the config beside it, which is what lets QC boot the real thing.
 CODE = HERE.parent.parent
+sys.path.append(str(CODE))          # enroll.py is imported as apps.faces.enroll
 
 STARTED = time.time()
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
@@ -115,6 +116,11 @@ def load(rel, default=None):
         return registry.load(path), ""
     except Exception as e:                                   # noqa: BLE001
         return (default if default is not None else {}), "%s: %s" % (rel, e)
+
+
+def faces_config():
+    """config/faces.json as it is now ({} if unreadable); MICE_FACES_CONFIG wins."""
+    return load(os.environ.get("MICE_FACES_CONFIG") or "config/faces.json", {})[0] or {}
 
 
 class State:
@@ -944,15 +950,19 @@ class State:
 
     def enroller(self):
         """Lazy FaceEnroller bound to the partner API and live config/faces.json."""
-        from apps.faces.enroll import EnrollConfig, FaceEnroller
+        from apps.faces.enroll import BackupSettings, EnrollConfig, FaceEnroller
         p = self.partner()
         api = str((p or {}).get("api") or "http://127.0.0.1:8000").rstrip("/")
-        cfg_path = Path(os.environ.get("MICE_FACES_CONFIG") or (ROOT / "config" / "faces.json"))
-        try:
-            raw = registry.load(cfg_path)
-        except Exception:                                    # noqa: BLE001
-            raw = {}
-        return FaceEnroller(api, lambda: self.token_now()[0], config=EnrollConfig(raw))
+        return FaceEnroller(api, lambda: self.token_now()[0],
+                            config=BackupSettings().apply(EnrollConfig(faces_config())))
+
+    def backup_settings(self, body=None):
+        """(answer, code): read the Sheet backup switch, or save it (body)."""
+        from apps.faces.enroll import BackupSettings, EnrollConfig
+        config = EnrollConfig(faces_config())
+        if body is None:
+            return BackupSettings().view(config), 200
+        return BackupSettings().save(body, config)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -973,11 +983,7 @@ class Handler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip()
         if not origin:
             return ""
-        cfg_path = Path(os.environ.get("MICE_FACES_CONFIG") or (ROOT / "config" / "faces.json"))
-        try:
-            allowed = (registry.load(cfg_path) or {}).get("presentCorsOrigins") or []
-        except Exception:                                    # noqa: BLE001
-            allowed = []
+        allowed = faces_config().get("presentCorsOrigins") or []
         return origin if origin in allowed and origin != "*" else ""
 
     def do_GET(self):                                        # noqa: N802
@@ -1013,6 +1019,9 @@ class Handler(BaseHTTPRequestHandler):
                     for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
                 ]
             return self._json(res, cors_origin=cors)
+        if path == "/backup":
+            got, code = self.state.backup_settings()
+            return self._json(got, code)
         if path in ("/enroll", "/enroll.html"):
             page = Path(__file__).resolve().parent / "enroll.html"
             if not page.is_file():
@@ -1065,6 +1074,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "that request was not readable"}, 400)
         if path == "/enroll":
             got, code = self.state.enroller().enroll(d)
+            return self._json(got, code)
+        if path == "/backup":
+            got, code = self.state.backup_settings(d)
             return self._json(got, code)
         if path == "/count":
             return self._json(dict({"ok": True}, **self.state.count_today()))
