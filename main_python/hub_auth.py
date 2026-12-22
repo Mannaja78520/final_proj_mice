@@ -147,6 +147,8 @@ GATED_POST = {
     # What the rig says to people the face app sees (A8-1): reading is open,
     # saving changes what a robot says aloud to a guest - admin only.
     "/api/faces/rules",
+    # Where guests' face photos are copied to (Sheet/Drive backup): admin only.
+    "/api/faces/backup",
     "/api/flash",         # GET reports progress, POST starts a reflash
     # Voice endpoints: asked 2026-09-14 to require login first before doing anything
     "/api/voice/start",

@@ -2,6 +2,9 @@
 
     GET  /api/faces/rules     the words, cameras and milestones, as the watcher has them
     POST /api/faces/rules     {rules}: save them (login - hub_auth GATED_POST)
+    GET  /api/faces/enroll/link   the sign-up page's address for a phone (for the QR)
+    GET  /api/faces/backup    is the Sheet/Drive backup on (never the address or secret)
+    POST /api/faces/backup    {on, url, secret}: set it (login - hub_auth GATED_POST)
     POST /api/faces/start     start Reconize (their start file) AND our watcher (A11-1)
                               ?only=watcher: just ours (Voice, A42-4)
 
@@ -153,6 +156,20 @@ class FacesRoutes:
             from urllib.parse import urlencode
             qs = urlencode({k: v[0] for k, v in (q or {}).items() if v})
             got, code = ask("GET", what="/present" + ("?" + qs if qs else ""))
+            return self.send_json(got, code)
+        if path == "/api/faces/enroll/link":
+            ip = _hub.lan_ip()
+            return self.send_json({"ok": True, "lan": not ip.startswith("127."),
+                                   "url": "http://%s:%d/app/faces/enroll.html" % (ip, _hub.PORT)})
+        if path == "/api/faces/backup":
+            if method != "POST":
+                got, code = ask("GET", what="/backup")
+                return self.send_json(got, code)
+            try:
+                d = json.loads(self.body().decode("utf-8") or "{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_err("that request was not readable")
+            got, code = ask("POST", d if isinstance(d, dict) else {}, what="/backup")
             return self.send_json(got, code)
         if path == "/api/faces/enroll/check":
             from urllib.parse import urlencode

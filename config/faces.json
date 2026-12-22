@@ -68,6 +68,8 @@
   },
 
   // Self-service QR face enrollment (apps/faces/enroll.py, /app/faces/enroll.html).
+  // The Sheet backup is switched on the faces page and saved in .local/ on this
+  // PC; never put a real address or secret here (public repo).
   // Works via Hub (/api/faces/enroll) or standalone watcher (:8769 /enroll).
   "enroll": {
     "enabled": true,

@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-23
 
+**New**
+
+- Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch — `faces`
+  - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
+  - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
+  - *By:* 2026-12-23 04:48 claude - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch
+
 **Improved**
 
 - Voice app standalone/integrated camera sharing fallback and versioned /health — `voice`

@@ -204,7 +204,7 @@
   </div>
   <div class="f"><h3>QR 顔登録チェックイン（Google ログイン不要）<span class="tag t-new">new</span></h3>
     <p>Hub 経由で <code>/app/faces/enroll.html</code>（または単体ウォッチャーの <code>/enroll</code>）を開くと、来場者が QR から自撮り・ニックネーム重複チェック・PDPA 同意を行い、フォトブースやゲームをすぐに開始できます。</p>
-    <p>Google スプレッドシートとドライブへの自動バックアップを使う場合は <code>apps/faces/enroll_backup_script.gs</code> を公開し、URL を <code>config/faces.json</code> に設定します。</p>
+    <p>Google スプレッドシートとドライブに自動でコピーを残すには、<code>apps/faces/enroll_backup_script.gs</code> を Google アカウントに入れてウェブアプリとしてデプロイします。次に Faces ページの<b>顔を登録する</b>タブを開き、ウェブアプリのアドレスとシークレットを貼り付け、<b>Google スプレッドシートとドライブにコピーを残す</b>にチェックを入れて<b>コピー設定を保存</b>を押します（ログインが必要です）。同じタブに QR コードと登録ページへのリンクがあります。</p>
   </div>
   <div class="f"><h3>単体動作と他の MICE アプリとのカメラ共有<span class="tag t-new">new</span></h3>
     <p>顔認識ウォッチャーは MICE Hub や Camera アプリがなくても単体で動作し、<code>GET /health</code> でバージョン付きヘルス情報（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）を返します。MICE Camera アプリが開いている場合は共有ストリームを読み取り、開いていない場合は最初のアプリが物理カメラを使用し、2 つ目のアプリには共有のため MICE Camera アプリのインストールまたは起動を促す通知を表示します。</p>
