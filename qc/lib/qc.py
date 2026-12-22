@@ -492,13 +492,34 @@ def cmd(base, c, port="COM99", bus=0, timeout=30):
 # ---------------------------------------------------------------- runner
 def run_check(mod):
     """Run one check module, return (Case, seconds, crash-or-None)."""
+    import threading
     t = Case(getattr(mod, "TITLE", mod.__name__))
     t0 = time.time()
     crash = None
+    thread_errors = []
+    err_lock = threading.Lock()
+    prev_hook = threading.excepthook
+
+    def _on_thread_error(args):
+        if args.exc_type is SystemExit:
+            return
+        name = getattr(args.thread, "name", "") or "unknown"
+        tb = "".join(traceback.format_exception(
+            args.exc_type, args.exc_value, args.exc_traceback))
+        with err_lock:
+            thread_errors.append((name, tb.strip()))
+
+    threading.excepthook = _on_thread_error
     try:
         mod.run(t)
     except Failure as e:
         crash = "gave up: %s" % e
     except Exception:
         crash = traceback.format_exc(limit=6)
+    finally:
+        threading.excepthook = prev_hook
+        with err_lock:
+            caught = list(thread_errors)
+        for name, detail in caught:
+            t.ok(False, "unhandled exception in background thread %s" % name, detail)
     return t, time.time() - t0, crash
