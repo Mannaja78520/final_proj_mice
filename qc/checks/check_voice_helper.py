@@ -76,7 +76,7 @@ def _helper(vh, root, port, mode="ok", delay=0, **cfg):
 
 def _check_expired_start(t, vh):
     """A timeout reports an error; only an exited child may be replaced."""
-    from unittest import mock
+    import children
 
     class Process:
         returncode = None
@@ -90,9 +90,9 @@ def _check_expired_start(t, vh):
         spawned.append(Process())
         return spawned[-1]
 
-    global_before = list(vh.children.CHILDREN._items)
-    local_children = vh.children.Children()
-    with mock.patch.object(vh.children, "CHILDREN", local_children):
+    orig_children = children.CHILDREN
+    children.CHILDREN = children.Children()
+    try:
         h = vh.VoiceHelper(lambda: ("", ""), lambda: {"startSeconds": 60},
                            F.CODE, F.CODE, popen=spawn, clock=lambda: now[0], frozen=False)
         h.alive = lambda *args, **kwargs: ready[0]
@@ -123,16 +123,91 @@ def _check_expired_start(t, vh):
         previous = len(spawned)
         t.ok(h.start().get("started") and len(spawned) == previous + 1,
              "a child that really exited can be restarted")
-    t.eq(list(vh.children.CHILDREN._items), global_before,
-         "fake child processes are not registered on global children.CHILDREN")
-    t.ok("voice helper" in local_children.names(),
-         "expired-start check adopts fake processes into its isolated Children registry")
+    finally:
+        children.CHILDREN = orig_children
+    t.ok(all(p not in spawned for _, p, _ in orig_children._items),
+         "fake child processes never leak into global children.CHILDREN")
+
+
+def _check_slow_health(t, vh):
+    """A slow /health is not a dead helper (2026-12-17: it reads the GPU on every call)."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    for has_alive in (True, False):
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                if self.path == "/alive" and not has_alive:
+                    return self.send_error(404)
+                if self.path == "/health":
+                    time.sleep(3.5 if has_alive else 1.5)
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Length", "2")
+                    self.end_headers()
+                    self.wfile.write(b"{}")
+                except OSError:
+                    pass
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d" % srv.server_address[1]
+        h = vh.VoiceHelper(lambda: (url, ""), lambda: {}, F.CODE, F.CODE, frozen=False)
+        try:
+            t.ok(h.alive(), "a helper whose /health is slow still counts as running"
+                 if has_alive else "an older helper without /alive is still found through /health")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+def _check_press_replaces_stuck(t, vh):
+    """A person's Start replaces a child that has answered nothing past the limit."""
+    import children
+
+    class Process:
+        returncode = None
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self):
+            self.returncode = -9
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+    now, spawned = [0.0], []
+
+    def spawn(*args, **kwargs):
+        spawned.append(Process())
+        return spawned[-1]
+
+    orig_children = children.CHILDREN
+    children.CHILDREN = children.Children()
+    try:
+        h = vh.VoiceHelper(lambda: ("", ""), lambda: {"startSeconds": 60},
+                           F.CODE, F.CODE, popen=spawn, clock=lambda: now[0], frozen=False)
+        h.alive = lambda *args, **kwargs: False
+        h._open_log = lambda: io.BytesIO()
+        h.start()
+        now[0] = 30
+        t.ok(h.start(replace_stuck=True).get("starting") and len(spawned) == 1,
+             "a press before the limit does not touch the child that is coming up")
+        now[0] = 61
+        got = h.start(replace_stuck=True)
+        t.ok(got.get("started") and len(spawned) == 2 and spawned[0].returncode == -9,
+             "a press after the limit stops the silent child and starts a new one", got)
+    finally:
+        children.CHILDREN = orig_children
 
 
 def run(t):
     sys.path.insert(0, str(F.CODE / "main_python"))
     import voice_helper as vh
     _check_expired_start(t, vh)
+    _check_slow_health(t, vh)
+    _check_press_replaces_stuck(t, vh)
     procs = []
     try:
         # ---- 1 + 2: one start, then it answers ----------------------------

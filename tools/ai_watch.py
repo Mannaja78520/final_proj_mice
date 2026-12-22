@@ -3,6 +3,8 @@
 
     python tools/ai_watch.py start | stop        turn the watcher ON / OFF (in the background, low priority)
     python tools/ai_watch.py status              ON/OFF, limits, scheduled and running jobs, last events
+    python tools/ai_watch.py providers           show the local provider switches
+    python tools/ai_watch.py provider codex off  disable managed Codex/GPT use (on to enable)
     python tools/ai_watch.py install | uninstall put / remove the desktop shortcuts AI Watch ON and OFF
     python tools/ai_watch.py run                 the watcher loop itself, in this window (start runs it hidden)
     python tools/ai_watch.py tick                one pass, then exit
@@ -110,6 +112,9 @@ def wake_in(w):
         wait = min(wait, w.cfg.get("job_poll_seconds", 60))    # quota speed needs fresh readings
         if j.get("not_before"):
             wait = min(wait, max(2, (dt.datetime.fromisoformat(j["not_before"]) - now).total_seconds()))
+    disp = getattr(w, "dispatcher", None)
+    if disp and disp.completion.incoming_jobs():
+        wait = min(wait, 5)
     return wait
 
 
@@ -119,7 +124,11 @@ def nap(w, stop):
     end = time.time() + wake_in(w)
     step = control(w.cfg).get("stop_check_seconds", 2)
     running = [j["pid"] for j in w.state.get("auto_jobs", {}).values() if j.get("pid") and pid_alive(j["pid"])]
+    registry = getattr(w, "registry", None)
+    switches = tuple(registry.enabled(aid) for aid in registry.ids()) if registry else ()
     while time.time() < end and not stop.exists() and all(pid_alive(p) for p in running):
+        if registry and switches != tuple(registry.enabled(aid) for aid in registry.ids()):
+            break
         time.sleep(max(0.05, min(step, end - time.time())))
 
 
@@ -148,6 +157,23 @@ def refresh_board(w):
         w.event("BOARD ERROR %r" % e)
 
 
+def code_mtimes(tools_dir=None):
+    """Snapshot mtimes of ai_watch.py and limitwatch/*.py so a long-lived watcher reloads after main updates."""
+    base = Path(tools_dir) if tools_dir else Path(__file__).resolve().parent
+    files = [base / "ai_watch.py"] + sorted((base / "limitwatch").glob("*.py"))
+    out = {}
+    for p in files:
+        try:
+            out[str(p)] = p.stat().st_mtime
+        except OSError:
+            pass
+    return out
+
+
+def code_changed(baseline, tools_dir=None):
+    return code_mtimes(tools_dir) != baseline
+
+
 def cmd_run(args):
     w = make(args)
     pidf, stop = w.out / "watcher.pid", w.out / "stop"
@@ -158,6 +184,8 @@ def cmd_run(args):
     lower_priority(control(w.cfg).get("priority", "idle"))
     stop.unlink(missing_ok=True)
     pidf.write_text(str(os.getpid()))
+    baseline = code_mtimes()
+    reload_now = False
     w.event("WATCHER START pid=%d" % os.getpid())
     w.save()
     try:
@@ -173,11 +201,18 @@ def cmd_run(args):
                 w.event("WATCHER AUTO-STOP: no live lease, no queued task, no running job")
                 w.save()
                 break
+            if code_changed(baseline) and not stop.exists():
+                w.event("WATCHER RELOAD: watcher code changed on disk")
+                w.save()
+                reload_now = True
+                break
             nap(w, stop)
     finally:
         pidf.unlink(missing_ok=True)
         w.event("WATCHER STOP pid=%d" % os.getpid())
         w.save()
+    if reload_now:
+        os.execv(sys.executable, [sys.executable] + sys.argv)
     return 0
 
 
@@ -197,6 +232,9 @@ def cmd_start(args):
     w = make(args)
     if watcher_pid(w):
         say(args, w.cfg, "already_on")
+        return 0
+    if getattr(args, "if_work", False) and w.providers and not w.has_active_work():
+        print("no work: the watcher stays off")
         return 0
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
@@ -283,10 +321,32 @@ def cmd_tick(args):
     return cmd_status(args)
 
 
+def cmd_providers(args):
+    w = make(args)
+    if not w.registry:
+        raise SystemExit("No agent registry configured")
+    for aid in w.registry.ids():
+        print("%s: %s" % (aid, "ON" if w.registry.enabled(aid) else "OFF"))
+
+
+def cmd_provider(args):
+    w = make(args)
+    if not w.registry:
+        raise SystemExit("No agent registry configured")
+    try:
+        w.registry.set_enabled(args.agent, args.switch == "on")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    cmd_providers(args)
+
+
 def cmd_status(args):
     w = make(args)
     pid = watcher_pid(w)
     print("AI Watch: %s" % ("ON (pid %d)" % pid if pid else "OFF"))
+    if w.registry:
+        for aid in w.registry.ids():
+            print("provider %s: %s" % (aid, "ON" if w.registry.enabled(aid) else "OFF"))
     for p, until in w.state["limited"].items():
         t = dt.datetime.fromisoformat(until)
         if t > w.now():
@@ -356,8 +416,15 @@ def roots(layout=LAYOUT):
 LAUNCHER = '''import os, subprocess, sys
 # Written by tools/ai_watch.py install. Runs the first watcher found with the
 # shortcut's words (start / stop), so the rename and the merge need no reinstall.
-for root in %r:
-    script = os.path.join(root, "tools", "ai_watch.py")
+roots = %r
+scripts = [(root, os.path.join(root, "tools", "ai_watch.py")) for root in roots]
+for root, script in scripts:
+    if os.path.isfile(script):
+        with open(script, encoding="utf-8") as f:
+            supports_switches = "def cmd_provider(" in f.read()
+        if supports_switches:
+            sys.exit(subprocess.call([sys.executable, script] + sys.argv[1:], cwd=root))
+for root, script in scripts:
     if os.path.isfile(script):
         sys.exit(subprocess.call([sys.executable, script] + sys.argv[1:], cwd=root))
 '''
@@ -439,7 +506,14 @@ def main(argv=None):
     ap.add_argument("--out")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("run", "tick", "install", "uninstall", "start", "stop"):
-        sub.add_parser(name).add_argument("--popup", action="store_true", help="show a box (desktop shortcut)")
+        cp = sub.add_parser(name)
+        cp.add_argument("--popup", action="store_true", help="show a box (desktop shortcut)")
+        if name == "start":
+            cp.add_argument("--if-work", action="store_true", help="start only when a lease, queued task or job exists")
+    sub.add_parser("providers")
+    provider = sub.add_parser("provider")
+    provider.add_argument("agent")
+    provider.add_argument("switch", choices=("on", "off"))
     st = sub.add_parser("status")
     st.add_argument("--all", action="store_true")
     st.add_argument("--events", type=int, default=15)

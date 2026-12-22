@@ -70,11 +70,8 @@ class QuotaCalibrator:
                     "snapshot_max_points": 200, "sources": {}, "defaults": {}}
 
     def _expand(self, path_str):
-        if not path_str:
-            return ""
-        if path_str.startswith("~"):
-            return self.home + path_str[1:]
-        return path_str
+        from .quota import expand_home
+        return expand_home(path_str, self.home)
 
     def load_state(self):
         try:

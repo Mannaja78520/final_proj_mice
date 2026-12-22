@@ -123,7 +123,9 @@
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     $needVc  = -not ((Test-Path "$env:SystemRoot\System32\msvcp140.dll") -and (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll"))
     $needGit = -not (Get-Command git -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:ProgramFiles\Git\cmd\git.exe") -and -not (Test-Path "$Root\.tools\git\cmd\git.exe")
-    if (-not $isAdmin -and -not $env:MICE_NO_ELEVATE -and ($needVc -or $needGit)) {
+    # the firewall rule that lets phones and other PCs open MICE rides on the same Yes press (user 2026-12-19)
+    $needFw  = -not (Get-NetFirewallRule -Name 'MICE-LAN' -ErrorAction SilentlyContinue)
+    if (-not $isAdmin -and -not $env:MICE_NO_ELEVATE -and ($needVc -or $needGit -or $needFw)) {
         Write-Host ([regex]::Unescape('  \u0e01\u0e33\u0e25\u0e31\u0e07\u0e02\u0e2d\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e1c\u0e39\u0e49\u0e14\u0e39\u0e41\u0e25\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 (\u0e01\u0e14 Yes \u0e23\u0e2d\u0e1a\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e19\u0e31\u0e49\u0e19\u0e08\u0e30\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07\u0e43\u0e2b\u0e49\u0e08\u0e19\u0e08\u0e1a)...'))
         Write-Host '  Asking for administrator permission ONCE (press Yes once; everything else installs automatically)...'
         $setEnv = "`$env:MICE_NO_ELEVATE='1'; `$env:MICE_ROOT='$($Root -replace "'","''")'; `$env:MICE_BRANCH='$($Branch -replace "'","''")';"
@@ -304,7 +306,7 @@
     # 5. hand over
     Say 'go'
     $extra = @()
-    if ($env:MICE_ARGS) { $extra = $env:MICE_ARGS -split '\s+' | Where-Object { $_ } }
+    if ($env:MICE_ARGS) { $extra = @($env:MICE_ARGS -split '\s+' | Where-Object { $_ }) }
     if ($git) { $env:Path = "$(Split-Path $git -Parent);$env:Path" }
     $pyLauncherDir = "$env:LOCALAPPDATA\Programs\Python\Launcher"
     if (Test-Path "$pyLauncherDir\py.exe") { $env:Path = "$pyLauncherDir;$env:Path" }

@@ -10,6 +10,8 @@ sources named in config/ai_agents.json (`usage` per agent):
 Never reads, prints, or stores tokens, cookies, or credential files. Never calls
 any private web API.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import datetime as dt
 import glob as globmod
 import json
@@ -48,8 +50,8 @@ def _fmt_reset(reset_at, now):
     local = reset_at.astimezone()
     now_local = now.astimezone()
     if local.date() == now_local.date():
-        return local.strftime("%H:%M")
-    return local.strftime("%m-%d %H:%M")
+        return local.strftime("%H:%M %z")
+    return local.strftime("%Y-%m-%d %H:%M %z")
 
 
 def _fmt_age(observed_at, now):
@@ -106,9 +108,9 @@ class QuotaBucket:
     def format(self, now):
         pct = "%d%%" % round(self.left_percent)
         if self.reset_at:
-            tag = "reset passed" if self.is_expired(now) else ("reset %s" % _fmt_reset(self.reset_at, now))
-            return "%s %s (%s)" % (self.window, pct, tag)
-        return "%s %s" % (self.window, pct)
+            tag = "reset %s%s" % (_fmt_reset(self.reset_at, now), " passed" if self.is_expired(now) else "")
+            return "%s %s left (%s)" % (self.window, pct, tag)
+        return "%s %s left" % (self.window, pct)
 
 
 class AgentQuota:
@@ -137,24 +139,45 @@ class AgentQuota:
         left = self.min_left_percent(now)
         return left is not None and left < float(threshold)
 
-    def format_summary(self, now, min_left=3):
+    def _observation(self, now, max_age_minutes):
+        parts = [_fmt_age(self.observed_at, now)]
+        if self.observed_at:
+            parts.append("observed " + self.observed_at.astimezone().strftime("%Y-%m-%d %H:%M %z"))
+            age = (now - self.observed_at).total_seconds()
+            if age < 0 or age > max_age_minutes * 60:
+                parts.append("[STALE]")
+        else:
+            parts.append("[STALE]")
+        parts.append("source " + (self.source or "unknown"))
+        return parts
+
+    def format_summary(self, now, min_left=3, max_age_minutes=30):
         if self.status != "ok" or not self.buckets:
-            return "quota unknown"
+            return "quota unknown, source " + (self.source or "unknown")
         parts = [b.format(now) for b in self.buckets]
-        parts.append(_fmt_age(self.observed_at, now))
+        parts.extend(self._observation(now, max_age_minutes))
         text = ", ".join(parts)
         if self.is_low(min_left, now):
             text += " [LOW <%d%%]" % int(min_left)
         return text
 
-    def format_extra_pools(self, now):
+    def format_extra_pools(self, now, max_age_minutes=30):
         lines = []
         for name, buckets in self.extra_pools.items():
             if not buckets:
                 continue
-            parts = [b.format(now) for b in buckets] + [_fmt_age(self.observed_at, now)]
+            parts = [b.format(now) for b in buckets] + self._observation(now, max_age_minutes)
             lines.append("agy:%s | pool | %s" % (name, ", ".join(parts)))
         return lines
+
+
+def expand_home(path_str, home):
+    """Expand a leading '~' against an explicit home directory."""
+    if not path_str:
+        return ""
+    if path_str.startswith("~"):
+        return home + path_str[1:]
+    return path_str
 
 
 class QuotaReader:
@@ -174,11 +197,7 @@ class QuotaReader:
             return 1, "", str(e)
 
     def _expand(self, path_str):
-        if not path_str:
-            return ""
-        if path_str.startswith("~"):
-            return self.home + path_str[1:]
-        return path_str
+        return expand_home(path_str, self.home)
 
     def read_all(self, now=None):
         now = now or self.now()
@@ -204,7 +223,7 @@ class QuotaReader:
         hit = self._cache.get(agent_id)
         if hit and dt.timedelta(0) <= now - hit.observed_at < dt.timedelta(seconds=spec.get("cache_seconds", 45)):
             return hit
-        argv = list(spec.get("argv") or ["claude", "-p", "/usage"])
+        argv = list(spec.get("argv") or ["claude", "-p", "/usage", "--settings", '{"disableAllHooks": true}'])
         argv[0] = _resolve_exe(argv[0]) or argv[0]
         rc, out, err = self.run_fn(argv, int(spec.get("timeout_seconds", 30)))
         buckets = [QuotaBucket("5h" if kind == "session" else "week", 100.0 - float(used),

@@ -49,7 +49,7 @@ def group_of(cmd, groups):
 def gpu_whole():
     q = "utilization.gpu,memory.used,utilization.encoder,utilization.decoder"
     out = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"],
-                         capture_output=True, text=True, timeout=10).stdout.strip()
+                         capture_output=True, text=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
     try:
         a = [float(x) for x in out.split(",")]
         return dict(zip(["gpu_util", "vram_used", "enc_util", "dec_util"], a))
@@ -63,7 +63,7 @@ def gpu_per_pid():
           " ForEach-Object { $_.InstanceName + ',' + $_.CookedValue }")
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                             capture_output=True, text=True, timeout=20).stdout
+                             capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     except Exception:
         return {}
     res = {}

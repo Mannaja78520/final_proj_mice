@@ -54,10 +54,13 @@ def fields(text):
 
 def set_field(text, name, value):
     """Set a header field, adding the line under Updated/Owner when the file predates it."""
+    head, sep, tail = text.partition("\n## ")
     line = ("%s: %s" % (name, value)).rstrip()
-    if re.search(r"^%s:" % re.escape(name), text, re.M):
-        return re.sub(r"^%s:.*$" % re.escape(name), lambda m: line, text, count=1, flags=re.M)
-    return re.sub(r"^(Owner:.*)$", lambda m: m.group(1) + "\n" + line, text, count=1, flags=re.M)
+    if re.search(r"^%s:" % re.escape(name), head, re.M):
+        head = re.sub(r"^%s:.*$" % re.escape(name), lambda m: line, head, count=1, flags=re.M)
+    else:
+        head = re.sub(r"^(Owner:.*)$", lambda m: m.group(1) + "\n" + line, head, count=1, flags=re.M)
+    return head + sep + tail
 
 
 def vendor(agent):
@@ -92,6 +95,8 @@ class Task:
         """(code, why): STOP | HANDS_OFF | NEWER_HEAD | CONTINUE | CLAIM. `head` = branch head now, `seen` = what the caller remembers."""
         if self.status == "done" and done_on_origin is not False:
             return "STOP", "Status done" + (" and its last commit is on origin" if done_on_origin else "")
+        if self.f.get("Queue") == "paused":
+            return "BLOCKED", "explicit user pause"
         if self.status == "blocked" or self.f.get("Waiting-for", "").strip():
             return "BLOCKED", "task is waiting: %s" % (self.f.get("Waiting-for", "").strip() or "Status blocked")
         if self.owner and self.owner != agent and self.live(now):

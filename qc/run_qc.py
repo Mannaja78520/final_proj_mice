@@ -28,6 +28,8 @@ import time
 from pathlib import Path
 # Hubs a check starts never launch a real voice helper (A55-1, main_python/voice_helper.py).
 os.environ.setdefault("MICE_VOICE_AUTOSTART", "0")
+# checks assert the config ids, not this PC's newer-model picks (tools/limitwatch/model_choice.py)
+os.environ.setdefault("MICE_MODEL_CHOICE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "no-model-choice.json"))
 
 QC = Path(__file__).resolve().parent
 CODE = QC.parent
@@ -276,7 +278,7 @@ def _plan(msg):
     try:
         subprocess.run([sys.executable, str(CODE / "tools" / "plan.py"),
                         "running", msg],
-                       capture_output=True, timeout=20)
+                       capture_output=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except Exception:                              # noqa: BLE001
         pass
 
@@ -482,7 +484,7 @@ def main(argv):
     # --no-build: promote.py has just built these assets itself.
     if not listing and "--no-build" not in argv:
         print('Building web assets before QC...', flush=True)
-        built = subprocess.run([sys.executable, str(CODE / 'tools/build_web.py'), str(CODE)])
+        built = subprocess.run([sys.executable, str(CODE / 'tools/build_web.py'), str(CODE)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if built.returncode:
             print('QC REFUSED: web build failed.', flush=True)
             RECEIPT.unlink(missing_ok=True)

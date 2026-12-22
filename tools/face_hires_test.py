@@ -4,10 +4,10 @@
     python tools/face_hires_test.py jpeg [--tag round1] [--samples 125]
     python tools/face_hires_test.py report [--tag round1]
 
-Run with the friend's python (E:/final_proj/mice/Face_Regonize/backend/.venv/Scripts/python.exe)
-and PYTHONPATH=D:/mice_tmp/ovpkg (OpenVINO). Uses tools/face_ov_bench.py helpers without editing them.
+Run with the friend's python (<parent of repo>/Face_Regonize/backend/.venv/Scripts/python.exe)
+and PYTHONPATH=<your openvino package folder> (OpenVINO). Uses tools/face_ov_bench.py helpers without editing them.
 Registered people are real: only aggregate counts and numbers are ever printed or saved (under
-.local/face/hires/, git-ignored). Timing runs acquire E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK,
+.local/face/hires/, git-ignored). Timing runs acquire <repo>/.local/perf/BENCH_LOCK,
 check `python tools/plan.py show` for RUNNING camcaps timing, and run at low priority.
 """
 import argparse
@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import face_ov_bench as bench  # noqa: E402
 
 OUT = ROOT / ".local" / "face" / "hires"
-LOCK = Path(os.environ.get("MICE_BENCH_LOCK", "E:/final_proj/mice/mice_system/.local/perf/BENCH_LOCK"))
+import bench_lock as _bl  # noqa: E402
+LOCK = Path(os.environ.get("MICE_BENCH_LOCK") or _bl.PC_ROOT / ".local" / "perf" / "BENCH_LOCK")
 MATCH_THRESHOLD = 0.45
 IOU_THRESHOLD = 0.3
 FACE_PX = (12, 16, 20, 24, 32)
@@ -57,7 +58,7 @@ class BenchLock:
     def _plan_camcaps_running(self):
         try:
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "plan.py"), "show"],
-                               capture_output=True, text=True, timeout=15)
+                               capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             for line in (r.stdout or "").splitlines():
                 if line.startswith("RUNNING:") and "camcaps" in line.lower():
                     return True
@@ -134,7 +135,7 @@ class JpegCodec:
         for i in range(0, len(frames), chunk_size):
             batch = frames[i:i + chunk_size]
             payload = b"".join(np.ascontiguousarray(f).tobytes() for f in batch)
-            proc = subprocess.run(cmd, input=payload, capture_output=True, check=True)
+            proc = subprocess.run(cmd, input=payload, capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             jpegs = self._split_jpegs(proc.stdout)
             if len(jpegs) != len(batch):
                 raise RuntimeError("ffmpeg mjpeg returned %d frames for %d inputs" % (len(jpegs), len(batch)))

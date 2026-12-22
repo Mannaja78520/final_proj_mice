@@ -108,6 +108,7 @@ def asset(*parts):
 # Registries: data files that describe things, so adding a web app / servo /
 # command is one edit in one place. See code/tools/registry.py.
 sys.path.insert(0, str(asset("tools")))
+sys.path.insert(0, str(asset("apps", "camera")))
 try:
     import registry
 except Exception as _e:            # a broken registry must not stop the hub
@@ -118,7 +119,9 @@ import app_window                                          # noqa: E402
 import build_stamp                                         # noqa: E402
 import cam_relay                                           # noqa: E402
 import cam_sources                                         # noqa: E402
+import cam_stream                                          # noqa: E402
 import lang_packs                                         # noqa: E402
+import lang_settings                                      # noqa: E402
 import children                                            # noqa: E402
 import extensions                                          # noqa: E402
 import web_apps                                            # noqa: E402
@@ -1703,8 +1706,11 @@ import hub_api_faces  # noqa: E402
 hub_api_faces.bind(sys.modules[__name__])
 import hub_api_gacha  # noqa: E402
 hub_api_gacha.bind(sys.modules[__name__])
+import hub_api_tables  # noqa: E402
+hub_api_tables.bind(sys.modules[__name__])
 import hub_api_cameras  # noqa: E402
 hub_api_cameras.bind(sys.modules[__name__])
+cam_stream.bind(sys.modules[__name__])
 import hub_api_peers  # noqa: E402
 import alone  # noqa: E402
 import peers  # noqa: E402
@@ -1714,7 +1720,7 @@ ALONE = [None]      # the AloneMode when started with --alone <app>, else None
 
 # ---------------------------------------------------------------- handler
 class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoutes, hub_api_apps.AppRoutes, hub_api_help.HelpRoutes,
-              hub_api_extensions.ExtensionRoutes, hub_api_themes.ThemeRoutes, hub_api_support.SupportRoutes, hub_api_flash.FlashRoutes, hub_busmap.BusMapRoutes, hub_api_play.PlayRoutes, hub_api_studio.StudioRoutes, hub_api_speak.SpeakRoutes, hub_api_faces.FacesRoutes, hub_api_gacha.GachaRoutes, hub_api_cameras.CamerasRoutes, hub_api_peers.PeersRoutes, BaseHTTPRequestHandler):
+              hub_api_extensions.ExtensionRoutes, hub_api_themes.ThemeRoutes, hub_api_support.SupportRoutes, hub_api_flash.FlashRoutes, hub_busmap.BusMapRoutes, hub_api_play.PlayRoutes, hub_api_studio.StudioRoutes, hub_api_speak.SpeakRoutes, hub_api_faces.FacesRoutes, hub_api_gacha.GachaRoutes, hub_api_tables.TableRoutes, hub_api_cameras.CamerasRoutes, hub_api_peers.PeersRoutes, BaseHTTPRequestHandler):
     # HTTP/1.1, so a browser can KEEP ITS CONNECTION.
     #
     # BaseHTTPRequestHandler defaults to HTTP/1.0, which means every response
@@ -2094,102 +2100,14 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 except Exception:
                     return self.send_json([])
             if what == "cam.stream":
-                # The live view, piped straight through. An <img> cannot go
-                # through the fetch shim, so the page addresses this URL
-                # itself; the hub copies the module's multipart body to the
-                # browser until one of them goes away.
-                if cam_sources.is_hub_read(dev):
-                    # This PC's own webcam, or a camera someone added by its link
-                    # (cam_sources): opened once here and shared, so Voice, the
-                    # face app and a watch window are not fighting over it.
-                    stream = (q.get("stream") or [""])[0]
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
-                    if relay is None:
-                        return self.send_err(why, 503)
-                    # Busy a moment ago: say so, start nothing. A clear 503
-                    # rather than an empty 200, which the page could not read.
-                    left = relay.cooling()
-                    if left > 0:
-                        return self.send_bytes(
-                            json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                            code=503, headers=[("Retry-After", str(int(left) + 1))])
-                else:
-                    kind, addr, bus, peer = parse_dev(dev)
-                    if kind != "wifi" or peer:
-                        return self.send_err(
-                            "a live view cannot come down the USB/RS485 cable — "
-                            "open this module over WiFi", 501)
-                    # THROUGH THE RELAY, so the board is watched once however
-                    # many people are looking. Piping each browser straight to
-                    # the board meant the second viewer opened a second stream
-                    # and was refused - correctly: the board has one frame
-                    # buffer and take() reclaims the frame already on loan.
-                    relay = cam_relay.CamRelay.get(addr)
-                relay.join()
-                seen, jpeg = 0, b""
-                if cam_sources.is_hub_read(dev):
-                    # The first picture before the 200: a webcam that gives
-                    # none answers 503 with the reason, not an empty stream.
-                    seen, jpeg = relay.next_frame(0)
-                    if jpeg is None:
-                        relay.leave()
-                        return self.send_bytes(
-                            json.dumps({"ok": False, "busy": True, "error": relay.why()}).encode(),
-                            code=503, headers=[("Retry-After", str(int(relay.retry_wait()) + 1))])
-                self.send_response(200)
-                self.send_header("Content-Type",
-                                 "multipart/x-mixed-replace; boundary=MICE")
-                self.send_header("Cache-Control", "no-store")
-                # No length is possible: it ends when the viewer leaves. So
-                # this one response opts out of keep-alive explicitly,
-                # rather than leaving the browser waiting for a length.
-                self.send_header("Connection", "close")
+                # Thin hub delegation: apps/camera/cam_stream.py owns capture,
+                # relay, and MJPEG delivery. Endless streams opt out of HTTP/1.1
+                # keep-alive (`close_connection = True`).
                 self.close_connection = True
-                self.end_headers()
-                try:
-                    while True:
-                        if not jpeg:
-                            seen, jpeg = relay.next_frame(seen)
-                        if jpeg is None:
-                            break        # the camera went quiet; end honestly
-                        self.wfile.write(
-                            b"\r\n--mice\r\nContent-Type: image/jpeg\r\n"
-                            b"Content-Length: " + str(len(jpeg)).encode() +
-                            b"\r\n\r\n" + jpeg)
-                        jpeg = b""
-                except Exception:            # noqa: BLE001 - the browser
-                    pass                      # closed the tab; that is normal
-                finally:
-                    relay.leave()
-                return
+                return cam_stream.serve_stream(self, dev, q)
             if what == "cam.jpg":
-                # A camera frame, for the module site served BY the hub.
-                # The page asks for /api/cam.jpg; the shim rewrites it to
-                # here, and this fetches it from the board.
-                if cam_sources.is_hub_read(dev):
-                    # One picture from a camera the hub reads itself: the next
-                    # frame of its shared relay, never a second open of it.
-                    stream = (q.get("stream") or [""])[0]
-                    relay, why = cam_sources.relay_for(dev, hub_api_faces.pc_camera(), stream=stream)
-                    if relay is None:
-                        return self.send_err(why, 503)
-                    relay.join()
-                    try:
-                        _seen, jpeg = relay.next_frame(0)
-                    finally:
-                        relay.leave()
-                    if jpeg is None:
-                        return self.send_err(relay.why(), 503)
-                    return self.send_bytes(jpeg, "image/jpeg")
-                kind, addr, bus, peer = parse_dev(dev)
-                if kind != "wifi" or peer:
-                    # Not a limitation worth hiding: a JPEG cannot travel on
-                    # a one-line command channel, which is all a cable is.
-                    return self.send_err(
-                        "a picture cannot come down the USB/RS485 cable — "
-                        "open this module over WiFi to see the camera", 501)
-                return self.send_bytes(
-                    wifi_get(addr, "/api/cam.jpg"), "image/jpeg")
+                # Thin hub delegation to apps/camera/cam_stream.py.
+                return cam_stream.serve_jpg(self, dev, q)
             if what == "download":
                 return self.send_bytes(dev_download(dev, (q.get("path") or [""])[0]),
                                        "application/octet-stream")
@@ -2371,19 +2289,14 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             folder = SHARED_WEB / "lang"
             name = path[len("/lang/"):-len(".json")]
             if name == "index":
-                langs = []
-                for f in sorted(folder.glob("*.json")):
-                    try:
-                        langs.append({"code": f.stem, "name": json.loads(
-                            f.read_text(encoding="utf-8")).get("name", f.stem)})
-                    except (OSError, ValueError):
-                        continue
-                # The page's language until someone picks one: this PC's own choice
-                # (env MICE_LANG, QC sets "en" so its English text matches stay put).
-                if not any(l["code"] == "en" for l in langs):
-                    langs.insert(0, {"code": "en", "name": "English"})
-                return self.send_json({"default": os.environ.get("MICE_LANG", "th"),
-                                       "languages": langs})
+                # The page's language until someone picks one, and the language its app
+                # is locked to, if any (Hub Settings, user 2026-12-13; lang_settings.py).
+                chosen = lang_settings.current(sys.modules[__name__])
+                page = (urllib.parse.parse_qs(url.query).get("page") or [""])[0]
+                app = lang_packs.app_for_page(registry.apps(), page) if (page and registry) else None
+                return self.send_json({"default": lang_settings.start_language(chosen),
+                                       "locked": lang_settings.locked_for(chosen, app),
+                                       "languages": lang_settings.languages(folder)})
             # The Help pages are written in Thai; their texts live in lang/help/<code>.json (keyed by the
             # Thai text) so the other pages do not download them.
             if name.startswith("help/"):
@@ -3079,6 +2992,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         r = self.api_gacha(method, path, q)   # hub_api_gacha.py
         if r is not hub_api_gacha.NOT_MINE:
             return r
+        r = self.api_tables(method, path, q)   # hub_api_tables.py
+        if r is not hub_api_tables.NOT_MINE:
+            return r
         r = self.api_faces(method, path, q)   # hub_api_faces.py
         if r is not hub_api_faces.NOT_MINE:
             return r
@@ -3180,6 +3096,8 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
         if path == "/api/robot/upload" and method == "POST":
             data = json.loads(self.body().decode())
             ip = data["ip"]
+            if not re.match(r"^[A-Za-z0-9._-]+(:\d+)?$", ip):
+                return self.send_err("bad module address", 400)
             name = pc_name(data["name"])
             payload = data["yaml"].encode()
             boundary = "----micehub%d" % int(time.time())
@@ -3187,12 +3105,11 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 ("--%s\r\nContent-Disposition: form-data; name=\"file\"; "
                  "filename=\"%s\"\r\nContent-Type: text/yaml\r\n\r\n" % (boundary, name)).encode()
                 + payload + ("\r\n--%s--\r\n" % boundary).encode())
-            req = urllib.request.Request(
-                "http://%s/api/upload?dir=/moves" % ip, data=body, method="POST",
-                headers={"Content-Type": "multipart/form-data; boundary=" + boundary})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return self.send_json({"ok": resp.status == 200,
-                                       "reply": resp.read().decode(errors="replace")})
+            reply = _robot_post(
+                ip, "/api/upload?dir=/moves", body,
+                "multipart/form-data; boundary=" + boundary, timeout=10
+            ).decode(errors="replace")
+            return self.send_json({"ok": True, "reply": reply})
 
         return self.send_err("unknown endpoint " + path + " - GET /api lists every endpoint", 404)
 

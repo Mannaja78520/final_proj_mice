@@ -45,7 +45,7 @@ class FakeProc:
 
 
 def _git(cwd, *args):
-    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.stdout.strip()
 
 
@@ -127,6 +127,11 @@ def _check_quota_readers(t, reg, QuotaReader, now):
              "codex_rollout skips null premium record and flags 2% left as low", cq.format_summary(now))
         t.ok("age 5m" in cq.format_summary(now) and "reset " in cq.format_summary(now),
              "codex quota summary includes local reset time and age", cq.format_summary(now))
+        summary = cq.format_summary(now)
+        t.ok("2% left" in summary and "source codex rollout" in summary and "observed " in summary,
+             "quota describes remaining percent, source and observation", summary)
+        stale = cq.format_summary(now + dt.timedelta(minutes=31))
+        t.ok("[STALE]" in stale, "old quota explicitly marked stale", stale)
 
         newer = sess / "rollout-new.jsonl"
         newer.write_text(json.dumps({"timestamp": (now - dt.timedelta(minutes=1)).astimezone(UTC).isoformat(),
@@ -160,9 +165,9 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
     reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")      # the real policy
     t.eq(reg.prefer_order("normal")[0], "codex", "normal tier prefers codex first")
     t.eq(reg.prefer_order("hard"), ["codex", "gemini", "claude"], "hard work goes to the others first, Claude last")
-    t.ok(not reg.takes("claude", "") and not reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
+    t.ok(reg.takes("claude", "") and reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
          and reg.takes("codex", "") and reg.takes("gemini", "implementer"),
-         "Claude is kept for decision and review roles; others take any task")
+         "All capable providers can implement; explicit independent review is enforced")
     reg = AgentRegistry(json.loads(json.dumps(cfg)))
 
     with tempfile.TemporaryDirectory(prefix="qc_failover_") as d:
@@ -218,30 +223,47 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
                        status="doing", queue="", tier="normal", updated="2026-12-10 21:00 +0700"))
         t.eq(disp.running_jobs(entries + [("stale", stale, {})], now), {"gemini": 1}, "expired lease is not active")
         got = disp.auto_dispatch(now)
-        t.eq(got, [("auto_dispatch", "t-norm", "claude", "normal")],
+        t.eq(got, [("auto_dispatch", "t-norm", "gemini", "normal")],
              "auto_dispatch skips low-quota codex, picks next in normal prefer order, ignores unqueued")
 
-        tracked = L.Task("t-norm", BASE_TASK.format(owner="claude", lease="2026-12-11 00:00 +0700",
+        tracked = L.Task("t-norm", BASE_TASK.format(owner="gemini", lease="2026-12-11 00:00 +0700",
                          status="doing", queue="auto", tier="normal", updated="2026-12-10 22:00 +0700"))
-        t.eq(disp.running_jobs([("t-norm", tracked, {})], now), {"claude": 1},
+        t.eq(disp.running_jobs([("t-norm", tracked, {})], now), {"gemini": 1},
              "tracked job and its live lease count once")
 
         # Claude kept for decision / review work (user 2026-12-11): a plain task skips it, a review task may use it
         held, started = (tasks / "t-norm.md").read_bytes(), len(procs)
         kept = json.loads(json.dumps(cfg))
         kept["agents"]["claude"]["auto_roles"] = ["reviewer"]
-        for role, want in (("", "gemini"), ("reviewer", "claude")):
+        # A reviewer of another vendor than the author (review-routing-1213): Written-by: names who wrote the work.
+        # None free -> no dispatch and a NO_INDEPENDENT_REVIEW event, never a pass.
+        usual = {"codex": 2, "claude": 75, "gemini": 90}
+        for role, wrote, left, want in (("", "", usual, "gemini"), ("reviewer", "", usual, "gemini"),
+                                        ("reviewer", "codex:ai-watch", usual, "gemini"),
+                                        ("reviewer", "claude", usual, "gemini"),
+                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90}, "gemini"),
+                                        ("reviewer", "claude", {"codex": 2, "claude": 75, "gemini": 2}, None)):
+            extra = ("Role: %s\n" % role if role else "") + ("Written-by: %s\n" % wrote if wrote else "")
             (tasks / "t-norm.md").write_text(
                 BASE_TASK.format(owner="", lease="", status="doing", queue="auto", tier="normal",
                                  updated="2026-12-10 22:00 +0700")
-                .replace("Tier:", ("Role: %s\n" % role if role else "") + "Tier:", 1), encoding="utf-8")
-            kreg, kstate = AgentRegistry(kept), {}
+                .replace("Tier:", extra + "Tier:", 1), encoding="utf-8")
+            kreg, kstate, said = AgentRegistry(kept), {}, []
             kpinger = AgentPinger(kreg, ResetClock({}), root, kstate, now=lambda: now)
             kdisp = LeaseDispatcher(kreg, kpinger, root, kstate, now=lambda: now, popen_fn=fake_popen, git_fn=fake_git,
-                                    quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90}),
+                                    quota_reader=FakeQR(left), event_fn=said.append,
                                     failover=FailoverPolicy(kreg, kstate, clock=ResetClock({})))
-            t.eq(kdisp.auto_dispatch(now), [("auto_dispatch", "t-norm", want, "normal")],
-                 "a kept agent takes only its roles (role %r goes to %s)" % (role, want))
+            got = kdisp.auto_dispatch(now)
+            if want:
+                t.eq(got, [("auto_dispatch", "t-norm", want, "normal")],
+                     "role %r written by %r goes to %s" % (role, wrote, want))
+            else:
+                t.eq(got, [], "a Claude-written review waits when only Claude is free")
+                t.ok(any(s.startswith("NO_INDEPENDENT_REVIEW t-norm") and "Claude Duet" in s for s in said),
+                     "the wait says no independent reviewer is free", str(said))
+        t.ok(reg.same_vendor("claude:x", "claude") and not reg.same_vendor("codex", "gemini")
+             and not reg.same_vendor("claude", "") and not reg.same_vendor("nobody", "claude"),
+             "same_vendor matches owners by vendor; unknown or empty is never the same")
         (tasks / "t-norm.md").write_bytes(held)      # the cases below go on from the first dispatch
         del procs[started:]
 
@@ -252,7 +274,7 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         procs[-1][1]._alive = False
         procs[-1][1]._rc = 1
         got2 = disp.check_auto_jobs(now + dt.timedelta(minutes=1))
-        t.eq(got2, [("retry", "t-norm", "claude", "normal")], "transient error retries the same AI")
+        t.eq(got2, [("retry", "t-norm", "gemini", "normal")], "transient error retries the same AI")
 
         # Limit hit: moves immediately to next AI of the same tier (gemini; codex still low)
         log_path = Path(state["auto_jobs"]["t-norm"]["log"])
@@ -260,7 +282,7 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         procs[-1][1]._alive = False
         procs[-1][1]._rc = 1
         got3 = disp.check_auto_jobs(now + dt.timedelta(minutes=2), quotas=disp.quota_reader.read_all(now))
-        t.eq(got3, [("failover", "t-norm", "gemini", "normal")], "limit hit moves task to next AI of same tier")
+        t.eq(got3, [("failover", "t-norm", "claude", "normal")], "limit hit moves task to next AI of same tier")
 
         # N consecutive failures -> pause AI for cooldown
         fo2 = FailoverPolicy(reg, state)
@@ -289,8 +311,8 @@ def _check_board_send_yield_and_autostart(t, ai_watch, handoff, L, HL, cfg, Agen
     old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
     old_watch_setting = os.environ.get("MICE_NO_AUTO_WATCH")
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(repo, "config", "user.email", "qc@example.com")
         _git(repo, "config", "user.name", "QC")
         _git(repo, "checkout", "-b", "main")
@@ -453,8 +475,8 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     main_repo = tmp / "main_repo"
     wt_a = tmp / "wt_task_a"
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(main_repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(main_repo, "config", "user.email", "qc@example.com")
         _git(main_repo, "config", "user.name", "QC")
         _git(main_repo, "checkout", "-b", "main")
@@ -605,7 +627,7 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
     finally:
         # Remove linked worktrees before rmtree so Windows git handles release cleanly
         try:
-            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True)
+            subprocess.run(["git", "worktree", "prune"], cwd=str(main_repo), capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except Exception:
             pass
         shutil.rmtree(tmp, ignore_errors=True)

@@ -5,17 +5,540 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-22
 
-**Fixed**
+**New**
 
-- Isolate fake voice helper child processes and fail QC on background thread errors — `qc`
-  - *Problem:* `check_voice_helper._check_expired_start` left fake `Process` objects (no `pid`) in global `children.CHILDREN`, causing an `AttributeError` thread traceback at worker exit while `run_check` still reported pass.
-  - *Method:* Patched `vh.children.CHILDREN` to an isolated `Children()` instance inside `_check_expired_start` and wrapped `qc.run_check` with `threading.excepthook` so unhandled background-thread exceptions fail the check; added `check_qc_thread_errors`.
-  - *By:* 2026-12-22 20:40 gemini - Isolate fake voice helper child processes and fail QC on background thread errors
-
-## 2026-12-13
+- Add QR face enrollment page with PDPA consent, alias check, and Sheet backup — `faces`
+  - *Problem:* Guests at events needed a no-Google-login way to self-enroll their face with PDPA consent and real-time alias duplicate check before using Photobooth or games.
+  - *Method:* Added `apps/faces/enroll.py` (`EnrollConfig`, `SheetBackup`, `FaceEnroller`), mobile-first 4-language `apps/faces/enroll.html`, Apps Script backup template `apps/faces/enroll_backup_script.gs`, and dual-mode endpoints on both `:8769` (`/enroll`, `/enroll/check`) and MICE Hub (`/api/faces/present`, `/api/faces/enroll`, `/api/faces/enroll/check`), plus 4-language Help and `qc/checks/check_face_enroll.py`. Web skills: webapp-design
+  - *By:* 2026-12-22 02:18 gemini - Add QR face enrollment page with PDPA consent, alias check, and Sheet backup
+- Each AI finds newer models and uses them after a test — `agents`
+  - *Problem:* model ids were fixed in config; the Claude CLI aliases still gave 5.5 while 5.6 was available.
+  - *Method:* tools/check_models.py --update asks every AI that is ON, takes a newer id only after a small task passes, keeps the config id as fallback.
+  - *By:* 2026-12-22 12:04 claude - Each AI finds newer models and uses them after a test
+- Document how apps get face-recognition data — `docs`
+  - *Problem:* Needed a clear map of whether each app reads face-recognition data through MICE Hub or directly from Face_Regonize / apps/faces.
+  - *Method:* Read-only code trace documented in docs/face_data_flow.md (Thai) with Mermaid diagram, file:line table, and mock face_now() check for the gacha who/name mismatch.
+  - *By:* 2026-12-22 06:21 gemini - Document how apps get face-recognition data
+- Add virtual camera device output to apps/camera with optional installer add-on — `camera`
+  - *Problem:* MICE shared cameras could only be viewed via HTTP MJPEG links and could not be selected directly as a camera device in Discord, Zoom, Teams, or OBS without running OBS.
+  - *Method:* Added apps/camera/virtual_cam.py (pyvirtualcam reading from the shared cam_relay, default OFF, UnityCapture/OBS on Windows and v4l2loopback on Linux), GET/POST /api/cameras/virtual, toggle + missing-driver notice in apps/camera UI with 4-language Help/i18n, and optional installer add-on with clean uninstall in uninstall.ps1. Web skills: webapp-design, agent-browser
+  - *By:* 2026-12-22 05:43 gemini - Add virtual camera device output to apps/camera with optional installer add-on
 
 **Improved**
 
+- Move camera capture, relay, and stream handler into apps/camera — `camera`
+  - *Problem:* Camera capture (cam_sources.py), shared relay (cam_relay.py), and MJPEG/JPEG streaming lived inside main_python/ instead of apps/camera/.
+  - *Method:* Moved cam_sources.py and cam_relay.py into apps/camera/, extracted CameraStreamService into apps/camera/cam_stream.py, and kept /api/dev/cam.stream, /api/dev/cam.jpg, --alone camera, and MiceHub.exe working via thin hub delegation.
+  - *By:* 2026-12-22 05:20 gemini - Move camera capture, relay, and stream handler into apps/camera
+- Add integration READMEs for all 12 MICE apps and ecosystem map — `docs`
+  - *Problem:* None of the 12 folders under `apps/` had a `README.md` explaining standalone vs Hub endpoints or which apps connect to each other.
+  - *Method:* Added `apps/README.md` with a Mermaid ecosystem integration map and per-app `README.md` files for all 12 apps under `apps/`, registered in `docs/systems.json`.
+  - *By:* 2026-12-22 02:23 gemini - Add integration READMEs for all 12 MICE apps and ecosystem map
+- AI Watch provider switches — `tools`
+  - *Problem:* AI Watch had one global switch, so reserving one provider for direct use stopped automatic project recovery.
+  - *Method:* add shared local provider switches, enforce them at managed dispatch, resume, advisor, planning and ping entry points, and preserve or transfer running managed tasks.
+  - *By:* 2026-12-22 10:10 codex - AI Watch provider switches
+
+**Fixed**
+
+- Fail QC on unhandled background-thread exceptions — `qc`
+  - *Problem:* Unhandled exceptions inside background threads during a QC check only printed to stderr and `run_check` still reported pass (seen during `check_voice_helper` fake child cleanup before `origin/main` isolated `children.CHILDREN`).
+  - *Method:* Wrapped `qc.run_check` with a thread-safe `threading.excepthook` (ignoring `SystemExit`) so unhandled background-thread exceptions fail the check with thread name and traceback, and added `check_qc_thread_errors`. Kept `origin/main`'s `children.CHILDREN` isolation in `check_voice_helper.py`.
+  - *By:* 2026-12-22 20:40 gemini - Fail QC on unhandled background-thread exceptions
+- Fix gacha @face lookup reading 'who' from faces /present — `gacha`
+  - *Problem:* `main_python/hub_api_gacha.py:face_now()` read `"name"` from `apps/faces` `/present`, which returns `"who"`, causing `@face` game/gacha lookups to return empty.
+  - *Method:* Read `"who"` first with fallback to `"name"` in `face_now()` and added regression assertions in `qc/checks/check_gacha_routes.py`.
+  - *By:* 2026-12-22 02:12 gemini - Fix gacha @face lookup reading 'who' from faces /present
+- Deploy test pre-install freeze logging and one-time reset recovery — `installer`
+  - *Problem:* VM deploy Runs 11 and 12 froze under VirtualBox 7.2 NEM during pre-install UAC elevation (`take_rights()`), where `_unfreeze()` pause/resume logged nothing, `take_rights()` masked the last guest-session error behind `asked`, and no `controlvm reset` fallback existed when an early freeze survived pause/resume.
+  - *Method:* Log `_unfreeze()` pause/resume events, unify guest-session freeze detection (`SESSION_STUCK`), surface `last_err` in `take_rights()`, and reset the VM once before install while re-copying `C:\qc\{guest.ps1,settings.json}` when a pre-install freeze survives pause/resume.
+  - *Numbers:* `check_deploy_qc` 37/37 pass + 3/3 `tools/sabotage.py` catches; quick VM probe `mice-deploy-1222-003922` passed in 11 min with 0 freezes (`docs/experiments/experiment-records.md`).
+  - *By:* 2026-12-22 02:10 gemini - Deploy test pre-install freeze logging and one-time reset recovery
+- Resume newly queued work after historical branch merges — `ai`
+  - *Problem:* A branch name merged earlier made a newly queued project look delivered, so AI Watch incorrectly stopped.
+  - *Method:* Compare task and managed-run timestamps with actual historical merge evidence, as the live board does, and claim a newer explicitly released queue copy only when the target file is clean.
+  - *By:* 2026-12-22 00:21 codex - Resume newly queued work after historical branch merges
+
+## 2026-12-21
+
+**Improved**
+
+- Check visible UI language parity and coupled app changes — `tools`
+  - *Problem:* Visible UI and multi-app changes could miss existing review requirements.
+  - *Method:* Check changed markup and UI actions for four locales, and require justified exceptions for cross-app pull requests.
+  - *By:* 2026-12-21 02:56 codex - Check visible UI language parity and coupled app changes
+- Allow authorized headless Gemini permission bypass — `ai`
+  - *Problem:* Managed Gemini jobs could stall when agy denied headless tools.
+  - *Method:* Added an explicit wrapper flag and enabled it for managed dispatch and watcher jobs; default direct calls remain guarded.
+  - *By:* 2026-12-21 02:37 codex - Allow authorized headless Gemini permission bypass
+- Report unexpected drive root additions and route AI scratch locally — `tools`
+  - *Problem:* Managed AI commands could leave temporary files outside the worktree and root additions were untracked.
+  - *Method:* Capture a read-only baseline and report new root entries while routing managed temporary files into the worktree.
+  - *By:* 2026-12-21 03:02 codex - Report unexpected drive root additions and route AI scratch locally
+- Record the second failed VM install test run of the evening — `tools`
+  - *Numbers:* run 12 stopped after 14.5 minutes; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-21 20:27 claude - Record the second failed VM install test run of the evening
+- Assess AI tasks, preserve progress and verify delivery — `ai`
+  - *Problem:* AI tasks could be assigned without assessment, use outdated provider roles, and stop before verified delivery.
+  - *Method:* Align shared rules, tier policy, task queue and completion evidence; preserve work on escalation and wait for untried providers across quota resets. The diagnostic token budget only stops a flat attempt.
+  - *By:* 2026-12-21 02:56 codex - Assess AI tasks, preserve progress and verify delivery
+- Record requested AI model and effort, add Claude advisor — `tools`
+  - *Problem:* Per-round token records lacked the model request, effort and elapsed time; Claude could not be selected as advisor.
+  - *Method:* Resolve provider requests from the existing model config, store requested fields and measured elapsed time, and support Claude plan-only advice.
+  - *Numbers:* Synthetic checks cover all configured provider tiers, read-only advisor arguments, exact requested fields and unknown prior usage.
+  - *By:* 2026-12-21 13:46 codex - Record requested AI model and effort, add Claude advisor
+
+**Fixed**
+
+- Pause auto-merge after persistent conflicts — `tools`
+  - *Problem:* A conflicting PR could keep its auto-merge label indefinitely, with no actionable status.
+  - *Method:* Persist one trusted bot tracker, pause auto-merge after one hour of confirmed conflict, preserve the branch, and explain the repair/QC/relabel step.
+  - *Numbers:* Fake GitHub workflow tests cover first observation, repeated sweep, expiry, relabel, resolution, unknown mergeability and concurrent repair.
+  - *By:* 2026-12-21 02:56 codex - Pause auto-merge after persistent conflicts
+- Installer uninstall timeout, .ollama manifest, and Win11 26300 noise — `installer`
+  - *Problem:* VM Run 9 failed 7/8 uninstall (Python 3.13 took >3 min, triggering the 180s break and skipping Python Launcher, VC++ 2022, and FFmpeg) and 8/8 leftovers (unrecorded .ollama folder plus Win11 26300 OS noise); Run 10 hit Sticky Keys from Shift nudges, a hard NEM spinlock during repeat, and a leftover empty-exe Python313 folder.
+  - *Method:* Raise Remove-Tools per-program timeout to 10 min with /norestart, remove dead Python313 residue and empty parent folder, record fresh %USERPROFILE%\.ollama in install_manifest.jsonl, add genuine Win11 26300 noise to config/deploy_qc.json, and switch guest.py keepalive to Left Ctrl with pause/resume NEM deadlock recovery.
+  - *Numbers:* Run 10b (docs/experiments/experiment-records.md) passed 7/8 full steps (196 min, uninstall 316s clean) and cut leftovers from 21 to 1 before the final Python313 residue fix.
+  - *By:* 2026-12-21 02:57 gemini - Installer uninstall timeout, .ollama manifest, and Win11 26300 noise
+- The VM install test wakes a frozen test PC with pause and resume — `tools`
+  - *Problem:* the test PC froze 4 minutes after start and still took key presses, so the key nudge did not wake it.
+  - *Method:* pause and resume the test PC after every third failed attempt to open a session.
+  - *Numbers:* run 11 stopped after 18 minutes; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-21 20:01 claude - The VM install test wakes a frozen test PC with pause and resume
+- Show stale leases and quota freshness on the live board — `agents`
+  - *Problem:* Old expired leases and merged task leftovers were missing from Problems; quota percentages lacked explicit labels and timestamps.
+  - *Method:* Report both task anomalies and show remaining quota with source, observation and reset timezone, plus stale markers.
+  - *By:* 2026-12-21 02:56 codex - Show stale leases and quota freshness on the live board
+
+## 2026-12-20
+
+**Improved**
+
+- Match 120 mm Gachapong connector covers to the updated 65 mm design — `hardware`
+  - *Problem:* The larger cover variants still used the previous connector geometry.
+  - *Method:* Recreated the updated connector profiles and their fillets on the original larger base; stored native CAD and its backups locally.
+  - *Numbers:* Both parts rebuilt as single solids; 11 aperture checks passed and 21 assembly interference candidates had zero intersections. See docs/experiments/experiment-records.md.
+  - *By:* 2026-12-20 22:35 codex - Match 120 mm Gachapong connector covers to the updated 65 mm design
+
+**Fixed**
+
+- AI Watch reads a reset time that has a year — `ai-watch`
+  - *Problem:* Codex wrote "try again at Dec 21st, 2026 1:36 AM"; the year 2026 was read as hour 20, so AI Watch held Codex until 20:00, 18 hours too long.
+  - *Method:* the reset pattern in config/ai_watch.json now skips an optional year; a check covers the real wording.
+  - *By:* 2026-12-20 23:46 claude - AI Watch reads a reset time that has a year
+- Installer accepts a single extra option in MICE_ARGS — `installer`
+  - *Problem:* install.ps1 passed a single option in MICE_ARGS (for example --no-signin) to install_MICE.py letter by letter, so the install stopped with a usage error.
+  - *Method:* the list of options is always built as an array, even with one item.
+  - *By:* 2026-12-20 12:15 claude - Installer accepts a single extra option in MICE_ARGS
+- Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive) — `tools`
+  - *Problem:* Windows 11 test VM clones under VirtualBox 7.2 NEM (`WinHvPlatform.dll`) froze solid (taskbar clock stopped, vCPU spinning at 100%, `guestcontrol` stuck on `Error starting guest session (current status is: starting)`) until a keyboard interrupt arrived.
+  - *Method:* Set `--graphicscontroller vboxsvga` on throwaway clones in `tools/deploy_vm/vbox.py`, send a harmless PS/2 Shift tap (`2a aa`) on guest-session retries and phase/boot polls plus a `controlvm reset` fallback after 5 min in `reboot()` in `tools/deploy_vm/guest.py`, include the configured `network` shortcut (`Fix MICE network.lnk`) in `tools/deploy_vm/guest.ps1`, and assert them in `qc/checks/check_deploy_qc.py`.
+  - *By:* 2026-12-20 23:20 gemini - Deploy test: fix Windows 11 VM freezes (vboxsvga + NEM Shift keepalive)
+- Deploy test waits for the sign-in before talking to the test PC — `tools`
+  - *Problem:* the full deploy test hung 15 minutes on "Error starting guest session (current status is: starting)" because it talked to Windows before the sign-in finished.
+  - *Method:* it now waits for the Guest Additions sign-in property first, then asks for the desktop.
+  - *By:* 2026-12-20 11:50 claude - Deploy test waits for the sign-in before talking to the test PC
+- Deploy test retries a guest session that times out — `tools`
+  - *Problem:* copying a file into the test PC failed once with a guest-session timeout and ended the whole run.
+  - *Method:* the same retry used for a session that is still starting now also covers a session timeout.
+  - *By:* 2026-12-20 18:29 claude - Deploy test retries a guest session that times out
+- Deploy test gives the first guest session minutes, not seconds — `tools`
+  - *Problem:* VBoxManage was killed after 60-90 seconds while opening the first guest session, which left a half-open session and made every later call answer 'starting'.
+  - *Method:* every guest call now gets at least 180 seconds, the desktop wait 240.
+  - *By:* 2026-12-20 19:31 claude - Deploy test gives the first guest session minutes, not seconds
+
+## 2026-12-19
+
+**New**
+
+- MICE asks Windows once at install to let phones and other PCs open it — `installer`
+  - *Problem:* a phone could not open Photobooth on a PC until someone typed a firewall command by hand.
+  - *Method:* the installer adds one port-based rule MICE-LAN (all profiles) after one Windows Allow popup; the Fix MICE network shortcut repeats it; uninstall removes it.
+  - *By:* 2026-12-19 02:39 claude - MICE asks Windows once at install to let phones and other PCs open it
+
+**Improved**
+
+- Gemini jobs use Helium; models checked daily — `tools`
+  - *Problem:* Gemini Helium appeared in agy on 2026-12-18 (30% less quota per task than Hydrogen, Google's claim); nothing told us when a model id appears or disappears.
+  - *Method:* simple and normal Gemini tiers use gemini-helium-low/medium; tools/check_models.py compares config ids with agy models once a day and writes .local/model_check.md.
+  - *By:* 2026-12-19 13:07 claude - Gemini jobs use Helium; models checked daily
+- No PC-specific paths in code or config — `tools`
+  - *Problem:* files installed on the NUC pointed at laptop paths (E:/final_proj, a .staging worktree, a D: models folder).
+  - *Method:* paths now come from the script's own place, env vars or git-ignored .local/; scheduled-task installers point at the main checkout; new check_machine_paths fails on new ones.
+  - *By:* 2026-12-19 13:34 claude - No PC-specific paths in code or config
+
+**Fixed**
+
+- Remote page and Help no longer jump while loading — `web`
+  - *Problem:* the Remote (TV) page and the Help page moved content down while loading (login strip, Hub link and language corner, app sections of Help arrive late).
+  - *Method:* the login strip keeps its height; on a phone two empty boxes hold the Hub link and language corner until they arrive; Help keeps its text unpainted until the app sections are in.
+  - *Numbers:* layout shift, cold load, local hub on the laptop: TV desktop 0.19 to 0.01, TV phone 0.30 to 0.01, Help desktop 0.12 to 0, Help phone 0.10 to 0. Studio 0.17-0.6 and hub 0.07-0.16 still above 0.1 (see docs/experiments/experiment-records.md). Web skills: agent-browser, fix-layout-shift, break-ui
+  - *By:* 2026-12-19 11:04 claude - Remote page and Help no longer jump while loading
+- Nong Studio no longer jumps while it loads — `studio`
+  - *Problem:* Nong Studio moved its 3D view and header down while loading (timeline panel grew ~100px, tab row went from one row to two, header re-wrapped on a phone when the placeholder boxes were removed).
+  - *Method:* the timeline keeps its capped height from the first paint; the tab row starts at three across until the panel is measured; the Load list has a fixed width below 900 px; Studio opts out of the placeholder boxes.
+  - *Numbers:* layout shift, cold load, local laptop: 360 px 0.40 to 0.08, 768 px 0.10 to 0.07 (was 0.61 in the first audit), 1440 px 0.25 to 0.05. Hub still 0.11 / 0.19 / 0.07 on a first logged-out visit (the first-run hint banner arrives late). Web skills: agent-browser, fix-layout-shift, break-ui
+  - *By:* 2026-12-19 11:42 claude - Nong Studio no longer jumps while it loads
+- Nong: listing a big SD folder can no longer freeze the robot — `nong`
+  - *Problem:* GET /api/files?dir=/moves on a folder with hundreds of files froze nong #67 (WiFi and RS485 silent, power cycle needed).
+  - *Method:* the listing reads name and size in one FatFs pass (was one path search per file, O(n squared)) and returns a bounded page (files, bytes, time, entries); X-More/X-Next or offset/limit fetch the rest.
+  - *Numbers:* host test only (7 cases); not measured on a robot yet.
+  - *By:* 2026-12-19 18:21 claude - Nong: listing a big SD folder can no longer freeze the robot
+
+## 2026-12-18
+
+**Improved**
+
+- Web pages are always made and checked with the web skills — `tools`
+  - *Problem:* the rule to use web skills was only text; in past logs agent-browser, break-ui and fix-layout-shift were called 0 times.
+  - *Method:* the UI rule pack names the skills per step, and check_web_skills fails a screen change whose change-log entry has no Web skills line.
+  - *By:* 2026-12-18 01:37 claude - Web pages are always made and checked with the web skills
+- Upload speed and dance smoothness measured on the real robot — `nong`
+  - *Problem:* Uploads to the robot run at about 52 KB/s; it was unclear whether the SD card or WiFi was the limit.
+  - *Method:* Measured upload and download with SD at 4, 10 and 20 MHz, and checked the dance poses and camera recordings for stops.
+  - *Numbers:* WiFi limit is 100-135 KB/s with or without SD; SD at 10 MHz gains 10 %, 20 MHz does not mount, so nothing was shipped. No unplanned stops in 3 dances. See docs/experiments/experiment-records.md.
+  - *By:* 2026-12-18 12:22 claude - Upload speed and dance smoothness measured on the real robot
+- Dance export also writes each dance as one file — `tooling`
+  - *Problem:* exported dances were chained files, and the robot stopped about 0.25 s at every file change.
+  - *Method:* to_sequence also writes <prefix><cap>all_00.yaml with the whole dance in one file.
+  - *Numbers:* worst frame gap 253-273 ms chained, 90-116 ms as one file; docs/experiments/experiment-records.md (2026-12-17).
+  - *By:* 2026-12-18 00:32 claude - Dance export also writes each dance as one file
+
+**Fixed**
+
+- Pages jump less while they load — `web`
+  - *Problem:* pages jumped while loading (language picker, hub login card, lab-test list, help topic list arrive late).
+  - *Method:* keep the space from the first paint; hub login card shows at once unless this browser was signed in; voice language buttons animate colours only.
+  - *Numbers:* layout shift, one run per page: lab-test phone 0.797 to 0.296, help phone 0.334 to 0.109, hub desktop 0.284 to 0.167. See docs/experiments/experiment-records.md. Web skills: agent-browser, break-ui, fix-layout-shift, review-animations
+  - *By:* 2026-12-18 01:53 claude - Pages jump less while they load
+- No more Python or agy windows popping up while checks and AI helpers run — `tooling`
+  - *Problem:* check_polite used PowerShell Start-Process without -WindowStyle Hidden, and agy's background updater re-ran agy with no console.
+  - *Method:* hide that Start-Process, set AGY_CLI_DISABLE_AUTO_UPDATE where MICE starts agy, and make check_no_window catch both.
+  - *Numbers:* 3 runs of check_polite after the fix opened 0 windows; 5 runs of agy usage started 0 updater processes.
+  - *By:* 2026-12-18 00:30 claude - No more Python or agy windows popping up while checks and AI helpers run
+
+## 2026-12-17
+
+**New**
+
+- Edit answers and prize tables in Excel: export, import with preview, undo — `hub`
+  - *Problem:* answers, prize lists and face titles could only be typed in one box at a time.
+  - *Method:* Export CSV / Export Excel / Import file / Undo last import under 11 tables; import shows the changes and bad rows first and keeps a backup.
+  - *By:* 2026-12-17 10:14 claude - Edit answers and prize tables in Excel: export, import with preview, undo
+- A module can start a command at a later time — `nong`
+  - *Problem:* on a slow or far network, the moment a show starts depends on when the command happens to arrive.
+  - *Method:* `IN <ms> <command>` makes the board wait on its own clock; STOP and MOVE STOP cancel what is waiting.
+  - *Numbers:* on nong #67, asked 3000 / 5000 / 8000 ms, seen at 3275 / 5169 / 8197 ms (HTTP polling included).
+  - *By:* 2026-12-17 14:54 claude - A module can start a command at a later time
+- Robot file transfers can continue after a dropped connection — `firmware`
+  - *By:* 2026-12-17 14:42 claude - firmware resume endpoints
+
+**Improved**
+
+- Full-song dance test results on the real robot — `robot`
+  - *Problem:* dances stopped about 0.2 s at every change to the next chained file.
+  - *Method:* each full-speed dance joined into one file; no firmware change.
+  - *Numbers:* worst frame gap 253-273 ms before, 90-116 ms after; see docs/experiments/experiment-records.md (2026-12-17).
+  - *By:* 2026-12-17 18:32 claude - Full-song dance test results on the real robot
+- Lab Test links to the prize machine tests — `lab-test`
+  - *Problem:* technicians had no way from Lab Test to the dispenser test pages.
+  - *Method:* two links to the existing Prize machines tabs (#gametest, #trial), no new functions.
+  - *By:* 2026-12-17 09:51 claude - Lab Test links to the prize machine tests
+
+**Fixed**
+
+- Voice no longer says the helper did not answer while it is running — `voice`
+  - *Problem:* the hub waited 0.8 s for a status page that reads the GPU and can take over 2 s, so a working helper was shown as off.
+  - *Method:* the hub asks a new /alive that does no work; pressing Start also replaces a helper that stays silent past 60 s.
+  - *Numbers:* false "not running" 3 of 149 checks before, 0 of 149 after (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-17 10:00 claude - Voice no longer says the helper did not answer while it is running
+- Update MICE runs without a command window — `hub`
+  - *Problem:* pressing Update MICE opened a cmd window on the screen.
+  - *Method:* run the update hidden and write its output to MICE update.log; the no-window check now also refuses CREATE_NEW_CONSOLE.
+  - *By:* 2026-12-17 10:53 claude - Update MICE runs without a command window
+- Nong sim uses the servos' real stall torques — `nong`
+  - *Problem:* the shoulder and waist stall torques in the Nong sim and URDF were about 10 times too high.
+  - *Method:* datasheet values at 4.8 V; the old table stays selectable (`servo.torqueTable`) so older runs reproduce.
+  - *Numbers:* before/after on five sequences in docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:03 claude - Nong sim uses the servos' real stall torques
+- Nong servo torque figures corrected in the URDF notes — `nong`
+  - *Problem:* the URDF notes gave the waist servo as 33.4 N·m and the shoulder servo as 3.6 N·m, about ten times the rated torque.
+  - *Method:* wrote the catalogue stall torque of each servo with its voltage and source. The URDF file and simulator limits are unchanged.
+  - *Numbers:* waist 3.21-3.45 N·m, shoulder 0.29-0.34 N·m, elbow 0.18-0.22 N·m.
+  - *By:* 2026-12-17 14:20 claude - Nong servo torque figures corrected in the URDF notes
+- Home translates the module card buttons, and firmware checks run without a firmware build — `hub`
+  - *Problem:* with a module online, Home showed English buttons and tooltips in Thai, Chinese and Japanese; two firmware checks failed in any checkout where the firmware was not built.
+  - *Method:* added the missing translations; the two checks use placeholder image files when there is no build.
+  - *By:* 2026-12-17 14:32 claude - Home translates the module card buttons, and firmware checks run without a firmware build
+- Test fix: health timing check no longer depends on the graphics card — `qc`
+  - *Problem:* a test timed the real graphics card and failed on a laptop whose card was asleep.
+  - *Method:* the test runs without the graphics tool.
+  - *By:* 2026-12-17 16:35 claude - Test fix: health timing check no longer depends on the graphics card
+- Two more background starts no longer open a python or agy window — `tooling`
+  - *Problem:* the model list (agy) and the web build in promote.py (python) started without the hidden-window flag.
+  - *Method:* both start with CREATE_NO_WINDOW and keep printing to the caller.
+  - *By:* 2026-12-17 14:49 claude - Two more background starts no longer open a python or agy window
+- A file upload that did not fully reach the SD card now says so instead of looking finished — `firmware`
+  - *Problem:* About 1 in 8 uploads to the robot lost the end of the file, and the robot still said OK.
+  - *Method:* After the upload closes, the robot compares the size on the card with what arrived and answers 500 if they differ.
+  - *Numbers:* Before: 4 of 30 uploads stored short. After: 0 of 30 stored short (2 answered 500). Robot #67, 512 KB files.
+  - *By:* 2026-12-17 12:17 claude - A file upload that did not fully reach the SD card now says so instead of looking finished
+- Robot no longer freezes mid-dance while reading its moves — `nong`
+  - *Problem:* music and arms froze for 0.1 to 2 seconds during a dance.
+  - *Method:* the robot keeps the moves file open instead of looking it up on the memory card every few lines.
+  - *Numbers:* longest freeze while music plays 265 ms before, 40-55 ms after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:41 claude - Robot no longer freezes mid-dance while reading its moves
+- Big files now save to the robot's memory card reliably — `nong`
+  - *Problem:* uploading a song or other big file to the robot often failed partway.
+  - *Method:* the card driver checked for the wrong error codes and never tried a rejected write again; it does now.
+  - *Numbers:* 16 uploads of 64 KB to 3 MB: 9 failed before, 0 failed after; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-17 15:56 claude - Big files now save to the robot's memory card reliably
+- Nong: a new pose mid-move no longer stops the arm first — `nong`
+  - *Problem:* a POSE, JOINT or JOG that arrived while the arm was moving restarted the move from speed 0, so the arm stopped dead and set off again.
+  - *Method:* the firmware keeps each joint's current speed when the new pose is the same way, cut so the joint never passes the new pose or its speed cap; a joint that turns back starts from rest as before. Needs a firmware flash.
+  - *By:* 2026-12-17 15:25 claude - Nong: a new pose mid-move no longer stops the arm first
+- No more cmd or PowerShell windows popping up from background helpers — `tooling`
+  - *Problem:* helpers started with DETACHED_PROCESS had no console, so every program they ran opened its own window; the 3-minute watchdog also started the AI watcher with no work to do.
+  - *Method:* start them with CREATE_NO_WINDOW only, start the watcher with `--if-work`, and fail QC on either pattern.
+  - *By:* 2026-12-17 01:31 claude - No more cmd or PowerShell windows popping up from background helpers
+- Voice and faces: stuck Start button and small save bugs fixed — `voice`
+  - *Problem:* the faces Start button stayed disabled when the Hub did not answer, and the voice list was never re-read after one failure.
+  - *Method:* reset the button in finally, retry the voice list, unique temp file for key saves, close a log handle.
+  - *By:* 2026-12-17 10:55 claude - Voice and faces: stuck Start button and small save bugs fixed
+- Handoff and dispatch tools: no lost commits on a failed claim push — `tooling`
+  - *Problem:* a failed commit plus failed push in claim --push reset a real commit, and several commands crashed on missing files.
+  - *Method:* check the commit result before any reset and guard the missing-file paths.
+  - *By:* 2026-12-17 11:11 claude - Handoff and dispatch tools: no lost commits on a failed claim push
+- Studio: smoothing follows limit changes, a 0 ms delay can be saved — `studio`
+  - *Problem:* changing speed or clearance limits kept old cached smoothing, and typing 0 in Rig setup was ignored.
+  - *Method:* add the limits to the cache key and accept 0 as a value.
+  - *By:* 2026-12-17 11:07 claude - Studio: smoothing follows limit changes, a 0 ms delay can be saved
+- Updates and installs survive a failed download or write — `installer`
+  - *Problem:* a failed Hub update could leave no MiceHub.exe, Update MICE.bat lost the portable git, and a resumed download could be corrupt.
+  - *Method:* write the new exe first and roll back, add portable git to PATH, resume with If-Range and restart on 416.
+  - *By:* 2026-12-17 10:33 claude - Updates and installs survive a failed download or write
+- Hub: bus fix needs a login, safer robot upload and module checks — `hub`
+  - *Problem:* the RS485 bus check/fix routes answered without a login, /api/flash/at took any address text, and uploads to a module with a password failed.
+  - *Method:* gate the two routes, validate the address, send uploads with the module login, and close leaked handles.
+  - *By:* 2026-12-17 10:24 claude - Hub: bus fix needs a login, safer robot upload and module checks
+- Prize machine: blocked games stay blocked, smaller screen bugs fixed — `gacha`
+  - *Problem:* a disabled game source could still dispense and two new machines got the same id.
+  - *Method:* check the source before a game win, unique ids, key boxes by machine id, check HTTP status.
+  - *By:* 2026-12-17 10:42 claude - Prize machine: blocked games stay blocked, smaller screen bugs fixed
+
+## 2026-12-16
+
+**New**
+
+- Gachapon: a Test 100 times tab that shows wins, empty machines, refusals and jams one try at a time on simulated machines — `gacha`
+  - *Problem:* there was no way to watch how the prize rules act in many mixed cases without a real machine.
+  - *Method:* a tab that runs 100 shuffled tries (10 situations x 10) against the real prize code with simulated machines; each try is saved as a raw row.
+  - *Numbers:* 100/100 as expected on the simulated board; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-16 17:23 claude - Gachapon: a Test 100 times tab that shows wins, empty machines, refusals and jams one try at a time on simulated machines
+- Test every game's prize in one press — `gacha`
+  - *Problem:* installing at a new venue meant setting each game's prize row by hand and playing every game to test it.
+  - *Method:* new Test my games tab: one press sets up the four games on one prize machine and sends a win from each through /api/gacha/game.
+  - *Numbers:* 4/4 games gave on a fake USB dispenser; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-16 22:38 claude - Test every game's prize in one press
+
+**Fixed**
+
+- Prevent ESP32 watchdog reset when listing large or fragmented SD folders — `firmware`
+  - *Problem:* Calling GET /api/files?dir=/moves or FILES /moves on real nong #67 stalled >12 s without yielding, tripping the ESP32 Task Watchdog (reset=WATCHDOG) and blocking RS485 replies.
+  - *Method:* Yield with vTaskDelay(1) every >=20 ms inside SDStore::listJson, reserve output buffer without per-entry temporary Strings, and cap entry/byte count (512 entries / 16 KB).
+  - *Numbers:* Observed >12.13 s stall + WATCHDOG reboot before; regression check added in qc/checks/check_no_data_loss.py (docs/experiments/experiment-records.md 2026-12-16).
+  - *By:* 2026-12-16 17:04 gemini - Prevent ESP32 watchdog reset when listing large or fragmented SD folders
+
+## 2026-12-15
+
+**New**
+
+- Add conservative Cloud candidate selection to handoff live board — `tools`
+  - *Problem:* cloud-board-1213 Part 1 tracked explicit GitHub PRs but lacked conservative Cloud candidate selection to identify safe, unassigned pure-software tasks while excluding active leases, open PRs, protected rule/firmware paths, and hardware/lab tasks.
+  - *Method:* Added data-driven selection rules in config/cloud_board.json, implemented cloud_candidates() with fail-closed eligible/blocked/unknown classification and actionable briefs in tools/handoff_live.py, rendered the summary on handoff.py board, and added regression tests in qc/checks/check_handoff_live.py.
+  - *By:* 2026-12-15 03:20 gemini - Add conservative Cloud candidate selection to handoff live board
+
+**Improved**
+
+- Update MICE folder path casing and reorganized D:/E: workspace paths — `tools`
+  - *Problem:* Hardcoded paths used lowercase `final_proj/mice` and scattered `D:\`/`E:\` folders after renaming to `E:\final_proj\MICE` and reorganizing MICE/VM/AI directories.
+  - *Method:* Updated active rule files, configs, docs, and helper tool paths to `E:\final_proj\MICE` and the new `D:\Projects\MICE` / `D:\AI` hierarchy, and rebuilt `AI_RULES.md`, `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`.
+  - *By:* 2026-12-15 03:47 gemini - Update MICE folder path casing and reorganized D:/E: workspace paths
+- Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix — `tools`
+  - *Problem:* Inkling-2-Mini IQ4_NL had not been tested end-to-end with updated Prasan (OpenAI-compatible provider) or benchmarked across coding, planning, tool calling, code review, and Thai voice/multi-turn roles.
+  - *Method:* Fast-forwarded E:/final_proj/prasan to 9f986a0 (preserving local edits in stash) and ran a 9-test benchmark against live llama-server (RTX 5070 Ti 12 GB + 32 GB RAM) and Prasan LocalAI/Chat.
+  - *Numbers:* 7.7s warm load, 8.8 GB VRAM, 18.0-23.8 tok/s warm; Prasan e2e PASS (4.49s, single-turn), coding 5/5 (8.66s), JSON planning PASS (8.82s), code review PASS (11.42s), tool abstain PASS (3.07s); multi-turn Thai recall hit repetition loop at temp 0.1; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-15 00:46 gemini - Record Inkling-2-Mini + Prasan end-to-end benchmark and capability matrix
+- Deduplicate shared JSONC and path-expansion helpers — `tools`
+  - *Problem:* Four modules in main_python duplicated _load_jsonc (three with regex-only fallback) and three modules in tools/limitwatch duplicated home-directory ~ expansion.
+  - *Method:* Centralized string-safe load_jsonc in main_python/app_modes.py (reused by photo_mode, cam_caps, cam_liveness) and expand_home in tools/limitwatch/quota.py (reused by calibration and watcher).
+  - *By:* 2026-12-15 00:04 gemini - Deduplicate shared JSONC and path-expansion helpers
+- Close 67 merged task files in handoff/tasks — `tools`
+  - *Problem:* 67 task files in handoff/tasks/ remained open on main after their PRs merged, cluttering handoff.py board and inflating rc_watchdog DoingTasks counts.
+  - *Method:* Removed the 67 cleanly merged task files reported by handoff.py board --all while retaining the 3 blocked tasks with active follow-ups (cloud-board-1213, mice-ids-1210, split-apps-repos-1210).
+  - *By:* 2026-12-15 01:42 gemini - Close 67 merged task files in handoff/tasks
+
+**Fixed**
+
+- Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden — `hub`
+  - *Problem:* apps/all-jao/help/{en,zh,ja}.html contained 7 untranslated Thai UI labels (causing check_visual_language Thai-leak failures on PCs with All-Jao installed), and Studio save_state.js polled every 1s even when the browser tab was hidden.
+  - *Method:* Translated all Thai UI button names in apps/all-jao/help/{en,zh,ja}.html, guarded save_state.js interval with document.hidden + visibilitychange refresh, and rebuilt web assets.
+  - *By:* 2026-12-15 01:44 gemini - Remove Thai leaks in All-Jao Help (en/zh/ja) and pause Studio save_state poll when hidden
+- Isolate fake child processes in check_voice_helper from global children.CHILDREN — `qc`
+  - *Problem:* qc/checks/check_voice_helper.py:_check_expired_start registered fake Process objects (with no pid) into global main_python.children.CHILDREN, causing background-thread errors during later cleanup in shared QC workers.
+  - *Method:* Swapped children.CHILDREN with an isolated Children() instance inside a try/finally block in _check_expired_start and asserted no fake process leaks into the global registry.
+  - *By:* 2026-12-15 01:48 gemini - Isolate fake child processes in check_voice_helper from global children.CHILDREN
+- Stop rc_watchdog from respawning ai_watch every 3 minutes when idle — `tools`
+  - *Problem:* rc_watchdog.ps1 checked .local/ai_watch/watcher.pid instead of _out/ai_watch/watcher.pid and launched ai_watch.py whenever stale handoff/tasks/*.md files had non-empty Doing now, causing an infinite 3-minute start/auto-stop respawn loop with background console flashes.
+  - *Method:* Check both _out/ai_watch/watcher.pid and .local/ai_watch/watcher.pid in rc_watchdog.ps1, gate ai_watch startup on ActiveAiWork (live future Lease-until, Queue: auto, or pending/running ai_watch jobs), and set ProcessWindowStyle::Hidden.
+  - *By:* 2026-12-15 01:40 gemini - Stop rc_watchdog from respawning ai_watch every 3 minutes when idle
+
+## 2026-12-14
+
+**New**
+
+- Make your own theme on the Settings page (#501) — `hub`
+  - *Problem:* A new look needed a hand-written theme.json; nobody could see the colours before installing.
+  - *Method:* Settings has Make your own theme: four colours on top, all colours under More colours, a live preview and readability lines; Save installs it like any pack, and Change edits it.
+  - *By:* 2026-12-14 12:23 claude - Make your own theme on the Settings page
+- Hub default theme, event themes, and per-app follow-Hub toggle — `hub`
+  - *Method:* Added config/themes.json, main_python/theme_settings.py, /api/themes/settings, MICE.js Hub sync, and Hub Settings > Themes UI for default theme, seasonal/event themes, and per-app follow-Hub overrides (4 languages + Help).
+  - *By:* 2026-12-14 14:54 gemini - Hub default theme, event themes, and per-app follow-Hub toggle
+- Add non-browser QC check for Hub Video API — `qc`
+  - *Problem:* main_python/hub_video.py had only 11% non-browser coverage (only exercised via browser check_video_page).
+  - *Method:* Added qc/checks/check_hub_video.py using a local HTTP server, fake yt-dlp script, and direct /api/video/* calls without a browser.
+  - *Numbers:* -
+  - *By:* 2026-12-14 13:32 gemini - Add non-browser QC check for Hub Video API
+- Add QC check for handoff split_cmd and planner — `qc`
+  - *Problem:* `Planner.create` always branched from `origin/main` instead of the parent task branch, and `handoff.py split_cmd` had 0% QC coverage.
+  - *Method:* Pass the parent task branch as `base` from `split_cmd` into `Planner.create` (falling back to `origin/main`), and add `qc/checks/check_handoff_split.py` with a temp bare-origin git repo and fake 3-part planner.
+  - *By:* 2026-12-14 13:34 gemini - Add QC check for handoff split_cmd and planner
+- Add QC check for AI dispatchers — `qc`
+  - *Problem:* tools/codex_dispatch.py DB/backup/rollout logic and tools/gemini_dispatch.py CLI/log/exit-code handling had no dedicated QC check.
+  - *Method:* Added qc/checks/check_ai_dispatch.py using isolated temp HOME/USERPROFILE, fake SQLite state_5.sqlite, and mocked agy CLI runs.
+  - *By:* 2026-12-14 13:32 gemini - Add QC check for AI dispatchers
+- Bounded reviewer brief and per-round token usage logging — `tools`
+  - *Problem:* Reviewer tasks received full handoff prompts without a bounded diff brief, and dispatched runs did not record per-round token usage.
+  - *Method:* Added `build_review_brief` in `tools/limitwatch/brief.py` (wired into `lease_dispatch.py` for `Role: reviewer`) and `parse_token_usage`/`record_run_usage` in `tools/limitwatch/jobs.py` (wired into `completion.py`).
+  - *By:* 2026-12-14 14:52 gemini - Bounded reviewer brief and per-round token usage logging
+- handoff.py brief + architect tier — `tools`
+  - *Problem:* new sessions spent turns reading multiple files to recover task context, and heavy architectural planning lacked a dedicated Carbon-medium tier.
+  - *Method:* added tools/handoff_brief.py (handoff.py brief <task>, auto-written on send) and added the on-demand architect tier in config/ai_model_tiers.json.
+  - *By:* 2026-12-14 14:02 gemini - handoff.py brief + architect tier
+
+**Improved**
+
+- Close the finished video-lan-remove-flake-1214 task — `qc`
+  - *By:* 2026-12-14 07:08 claude - Close the finished video-lan-remove-flake-1214 task
+- A review task goes to an AI from another company than the one that wrote the work — `tools`
+  - *Problem:* a review task could go back to the same company's AI that wrote the work (for example Claude reviewing Claude), so the review was not independent.
+  - *Method:* a reviewer task names who wrote the work in a new `Written-by:` line; AI Watch then skips AIs of that company, and when none other is free the review waits (never counts as passed) and says the brief can go to Claude Duet by hand.
+  - *By:* 2026-12-14 12:28 claude - A review task goes to an AI from another company than the one that wrote the work
+- Suppress Windows console window flashes in tools and qc subprocesses — `tools`
+  - *Problem:* Non-interactive subprocess calls in tools/ and qc/ lacked CREATE_NO_WINDOW on Windows, flashing console windows when run from background scripts or AI agents.
+  - *Method:* Added creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) to 311 non-interactive subprocess calls across 146 files in tools/ and qc/, leaving interactive foreground CLI calls untouched.
+  - *By:* 2026-12-14 13:41 gemini - Suppress Windows console window flashes in tools and qc subprocesses
+- Lift: dual 3-wire MOSFET RGB panels without SD card — `firmware`
+  - *Problem:* Lift used a 1-pin WS2812B strip and reserved 4 SD card pins (5, 18, 19, 23), leaving too few output pins for two 3-wire MOSFET RGB panels.
+  - *Method:* Disabled SD on mice_lift (using LittleFS on internal flash for sequences) to free GPIO 18/19/23, replaced FastLED with 6-channel LEDC PWM (13/25/26 + 18/19/23), and added per-panel + sync controls in firmware and web UI.
+  - *By:* 2026-12-14 19:12 gemini - Lift: dual 3-wire MOSFET RGB panels without SD card
+- Prefer pythonw for background ai_watch launch in rc_watchdog — `tools`
+  - *Problem:* rc_watchdog.ps1 launched ai_watch.py via console `python` instead of `pythonw.exe`.
+  - *Method:* Prefer `pythonw.exe` when available alongside `CreateNoWindow = $true`.
+  - *By:* 2026-12-14 19:34 gemini - Prefer pythonw for background ai_watch launch in rc_watchdog
+- Check cloud changes before resuming work — `agents`
+  - *Problem:* Cloud work can advance while a local checkout contains uncommitted work.
+  - *Method:* Check the board, lease and relevant remote refs before work and handoff, preserving local changes.
+  - *By:* 2026-12-14 11:45 codex - Check cloud changes before resuming work
+- Add Challenge unclear or risky asks first to ai_brief and dispatch prompts — `tools`
+  - *Problem:* workers and cheap models defaulted to passive agreement without challenging unclear or risky instructions.
+  - *Method:* added 'Challenge unclear or risky asks first.' to docs/ai_rules/brief_style.md (tools/ai_brief.txt) and config/ai_agents.json (fresh_resume, unattended) without moving the top 6 rules.
+  - *By:* 2026-12-14 14:53 gemini - Add Challenge unclear or risky asks first to ai_brief and dispatch prompts
+- Auto-merge rules now have a test that runs the real workflow script — `tools`
+  - *Problem:* the rules that decide which PR merges itself (label, who added it, draft, fork, base, quick-qc and full-qc green on the newest commit) were only checked as text, so a broken rule could merge a PR nobody meant to merge.
+  - *Method:* check_auto_merge_rules takes the script out of .github/workflows/auto-merge.yml and runs it under node against a fake GitHub, through 24 cases of what may and may not merge. The workflow itself is unchanged.
+  - *Numbers:* 73 checks pass; breaking the rules one at a time (13 edits) makes the check fail 12 times. The 13th, the sweep's own label filter, is also covered by the label re-check, so removing it alone changes nothing.
+  - *By:* 2026-12-14 13:18 claude - Auto-merge rules now have a test that runs the real workflow script
+- ai_advisor --raw for plan/split + Claude tier_effort — `tools`
+  - *Problem:* codex.plan and gemini.plan routed through ai_advisor.py injected the 25-line advisor wrapper into JSON split plans, and Claude tier_dispatch did not pass --effort.
+  - *Method:* added --raw and --lines to tools/ai_advisor.py, wired --raw into codex.plan/gemini.plan, and added tier_efforts (low/medium/medium) to claude in config/ai_agents.json and tools/limitwatch/agents.py.
+  - *By:* 2026-12-14 14:46 gemini - ai_advisor --raw for plan/split + Claude tier_effort
+
+**Fixed**
+
+- Video page: a removed network device stays removed (#502) — `studio`
+  - *Problem:* opening the allowed-device list and pressing Remove at once could bring the device back, because an older list answer arrived last (Full QC failed at random).
+  - *Method:* only the newest list answer is drawn; the QC check also waits and checks the device stays gone.
+  - *By:* 2026-12-14 05:37 claude - Video page: a removed network device stays removed
+- TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader — `tv`
+  - *Problem:* Refresh always ended with "Updated <time>", even with the hub down, because the show list and the status check swallowed their errors. The now-playing line, a live region, was rewritten on every poll (600 ms while playing), so screen readers repeated it; the progress bar, the chosen mode and the speech box had no accessible name or state, and the Mute button was a small tap target.
+  - *Method:* loadSequences and poll now report whether they got an answer, and Refresh says "Updated" only when both did; otherwise it says the hub did not answer, Nong did not answer, or it is still checking. The now-playing line is written only when its words change; the progress bar has role=progressbar with its value, mode buttons carry aria-pressed, the speech box has a label, joint bars are hidden from screen readers (their values are text) and Mute is at least 32 px tall. check_press_feedback runs the TV script under node for the four Refresh cases.
+  - *By:* 2026-12-14 12:20 claude - TV Refresh no longer says "Updated" when the hub or Nong did not answer, and the page reads better with a screen reader
+- Guard children.kill_tree against missing pid and add Windows paths QC check — `tooling`
+  - *Problem:* children.kill_tree raised AttributeError when a process object lacked pid, and Windows-only paths (kill_tree with a real process + installer --dry-run) had no dedicated QC check.
+  - *Method:* Guarded proc.pid in main_python/children.py kill_tree and added qc/checks/check_windows_paths.py (registered in windowsOnly).
+  - *By:* 2026-12-14 13:33 gemini - Guard children.kill_tree against missing pid and add Windows paths QC check
+- App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set — `tools`
+  - *Problem:* the 2026-12-11 `publish_split.py --update` deleted every file the split repo had added itself; it wiped the full AI rule set (user-requested PR #1) from 5 app repos, and it pushed straight to their main.
+  - *Method:* the build writes the full shared rules + AI_RULES.md and a .mice-split.json record of its files; a sync changes or deletes only files that record says it wrote and nobody edited, keeps the rest, and opens a draft PR on a new branch.
+  - *By:* 2026-12-14 05:19 claude - App repos: a sync no longer deletes a repo's own files and keeps the full AI rule set
+- Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW — `agents`
+  - *Problem:* Launching powershell.exe via wscript.exe in MICE PC Assistant Watchdog flashed a brief PowerShell console window every 3 minutes on Windows 11.
+  - *Method:* Updated tools/rc_watchdog_install.ps1 to prefer pythonw.exe with CREATE_NO_WINDOW (0x08000000) when available, falling back to wscript.exe rc_watchdog_run.vbs, and added a check in qc/checks/check_rc_watchdog.py.
+  - *By:* 2026-12-14 13:18 gemini - Run MICE PC Assistant Watchdog via pythonw CREATE_NO_WINDOW
+- Fix LabTestCatalog exe DATA layout and add QC check — `hub`
+  - *Problem:* LabTestCatalog only read DATA/config/lab_tests.d and MiceHub.spec did not bundle tools/lab_noncam.py or tools/lab_tests, so installed exe users saw an empty Lab Test list and could not run noncam tests.
+  - *Method:* Search both DATA and bundled _ROOTS/asset_root in LabTestCatalog, resolve Python/cwd safely when frozen, bundle lab_noncam.py and lab_tests in MiceHub.spec, and add qc/checks/check_lab_test_api.py.
+  - *By:* 2026-12-14 13:33 gemini - Fix LabTestCatalog exe DATA layout and add QC check
+- Hide console window when watchdog launches Hub — `tools`
+  - *Problem:* `tools/rc_watchdog.ps1` launched Hub (`MiceHub.exe` / `python`) with `Start-Process -WindowStyle Hidden`, which still flashed a console window on Windows startup.
+  - *Method:* Replaced `Start-Process` with `System.Diagnostics.ProcessStartInfo` (`UseShellExecute = $false`, `CreateNoWindow = $true`).
+  - *By:* 2026-12-14 18:58 gemini - Hide console window when watchdog launches Hub
+- Hide leftover terminal spawns in watchdog and QC ensure — `tooling`
+  - *Problem:* `rc_watchdog.ps1` started `ai_watch.py` via `Start-Process python -WindowStyle Hidden` and `rc_watchdog_install.ps1` `-Script` tasks ran `powershell.exe` directly, flashing console windows; killed `check_pc_assistant_ensure.py` runs could also leave `MiceEnsureQC*` tasks behind.
+  - *Method:* Use `ProcessStartInfo` with `CreateNoWindow = $true` in `rc_watchdog.ps1`, wrap `-Script` scheduled tasks with `pythonw.exe` + `CREATE_NO_WINDOW` in `rc_watchdog_install.ps1`, and sweep dead-PID `MiceEnsureQC*` tasks in `check_pc_assistant_ensure.py`.
+  - *By:* 2026-12-14 17:29 gemini - Hide leftover terminal spawns in watchdog and QC ensure
+- Keep Gemini dispatch permissions scoped — `agents`
+  - *Problem:* Gemini dispatch bypassed the CLI permission checks for every job, and agy exited 0 when a headless command was auto-denied while backoff/wait kept the worker lease.
+  - *Method:* Use accept-edits mode with optional session-scoped MICE_GEMINI_SETTINGS, stream agy output and return exit 1 on auto-denied tool errors, and release the task lease when completion enters backoff or wait.
+  - *By:* 2026-12-14 11:45 codex - Keep Gemini dispatch permissions scoped
+- Wait for board reboot drop before polling PING in ota test — `bench`
+  - *Problem:* `tools/lab_tests/ota.py` polled `PING` immediately after `/api/flash` finished, catching the board 0.1 s before `ESP.restart()` and failing `slot flipped` / `rebooted exactly once`.
+  - *Method:* Wait for `PING` to fail or `boots` to increment before polling for post-reboot recovery.
+  - *By:* 2026-12-14 19:21 gemini - Wait for board reboot drop before polling PING in ota test
+- Mock agy executable in check_ai_dispatch for Linux CI — `qc`
+  - *Problem:* check_ai_dispatch.py crashed on Linux CI when gemini_dispatch invoked agy via subprocess.Popen without an agy binary on PATH.
+  - *Method:* Add a temp PATH stub for agy and mock subprocess.Popen alongside subprocess.run in qc/checks/check_ai_dispatch.py.
+  - *By:* 2026-12-14 14:42 gemini - Mock agy executable in check_ai_dispatch for Linux CI
+- Close merged task files and audit pushed Codex branches — `handoff`
+  - *Problem:* Stale task files from already-merged PRs cluttered the board, and 3 pushed Codex branches needed inspection.
+  - *Method:* Removed 5 fully merged task files (`ui-pass-tv-1212`, `prasan-context-1212`, `prasan-local-rules`, `task-decisions-1213`, `voice-local-slots-1212`), marked `checkout-guard-1212` done, and audited the 3 pushed Codex branches and PR #517/#497.
+  - *Numbers:* -
+  - *By:* 2026-12-14 14:51 gemini - Close merged task files and audit pushed Codex branches
+- Auto-reload AI Watch when code changes and guard watchdog start — `agents`
+  - *Problem:* Long-lived ai_watch processes kept running stale in-memory code across main updates (dispatching already-merged PRs), and rc_watchdog.ps1 spawned python ai_watch.py start every 3 minutes even when ai_watch was already running or stopped via .local/ai_watch/stop.
+  - *Method:* Added code_mtimes()/code_changed() auto-reload via os.execv in tools/ai_watch.py, guarded rc_watchdog.ps1 against .local/ai_watch/stop and a live watcher.pid, and added unit tests in qc/checks/check_ai_watch.py.
+  - *By:* 2026-12-14 12:45 gemini - Auto-reload AI Watch when code changes and guard watchdog start
+- ai_watch: fix rc=None/worked limit detection and loop guards — `tools`
+  - *Problem:* detached send jobs (rc=None) and worked+limit logs skipped failover/same_error guards, task.md chatter reset strikes, CPU-only loops hid stalls, and merge conflicts still dispatched stale After: tasks.
+  - *Method:* added code_signature (excluding task.md), stopped CPU-only progress_at resets, always scanned trailing log for limits, shortened wake_in for inbox, and skipped After: dispatch on merge conflict.
+  - *By:* 2026-12-14 14:03 gemini - ai_watch: fix rc=None/worked limit detection and loop guards
+
+## 2026-12-13
+
+**New**
+
+- Hub Settings now sets the starting language and can lock an app to one language (#490) — `hub`
+  - *Problem:* Every app followed one shared language pick, so one app could not stay in another language for an event.
+  - *Method:* A Language card on the Hub's Settings tab sets the starting language and locks chosen apps; locked pages grey out their picker (check_lang_lock).
+  - *By:* 2026-12-13 14:03 claude - Hub Settings now sets the starting language and can lock an app to one language
+
+**Improved**
+
+- TV remote: status words now follow your language, calmer hover and keyboard focus — `tv`
+  - *Problem:* 14 TV status texts (loading, refresh, PLAYING/ENTERING/ERROR, robot errors) stayed English in th/zh/ja, and the show name area changed without being translated.
+  - *Method:* added th/zh/ja entries in apps/tv/lang, made the now-playing line a live status so the shared "Starting {}…" pattern applies, and limited hover transitions to colours with a visible keyboard focus ring.
+  - *By:* 2026-12-13 20:54 claude - TV remote: status words now follow your language, calmer hover and keyboard focus
 - Preserve task decisions and their sources — `agents`
   - *Problem:* Task handoffs could omit decisions already made in prior conversations.
   - *Method:* Record requirements, decisions and their sources in each task before asking again.
@@ -29,11 +552,32 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Queued work could fill fixed concurrency caps even when provider quota was low.
   - *Method:* Limit managed dispatch using configurable task weights and fresh provider quota. Use conservative capacity for stale or missing quota. Serialize local automatic and manual dispatch so they cannot reserve the same capacity.
   - *By:* 2026-12-13 09:16 codex - Adjust AI dispatch concurrency to available quota
+- Make motion skills available in cloud checkouts — `tooling`
+  - *Problem:* Cloud checkouts could not read motion skills installed only on a PC.
+  - *Method:* Bundle upstream MIT motion skills and their license with a checkout loading guide.
+  - *Numbers:* 22 upstream skill entry points are available in the checkout.
+  - *By:* 2026-12-13 09:36 codex - Make motion skills available in cloud checkouts
+- Record Photobooth APOE conflict resolution checks — `qc`
+  - *Method:* Preserved both sides of the Photobooth APOE PR 2 merge and verified the supplied commit.
+  - *Numbers:* Frontend tests 426 passed in 39 files; typecheck, lint and build passed.
+  - *By:* 2026-12-13 19:05 codex - Record Photobooth APOE conflict resolution checks
+- Record Inkling local evaluation — `agents`
+  - *Problem:* Local Inkling compatibility was unmeasured.
+  - *Method:* Record isolated model evaluation and its limitations.
+  - *By:* 2026-12-13 15:10 codex - Record Inkling local evaluation
+- Close the finished fail-closed board task — `coordination`
+  - *Problem:* The board still listed the fail-closed task as free with its first step open after PR #476 merged, so an AI could redo it.
+  - *Method:* Re-ran its checks on main (86/86, sabotage caught) and removed the finished task file; Prasan dispatch stays with prasan-board-guard-1212.
+  - *By:* 2026-12-13 20:51 claude - Close the finished fail-closed board task
 - Records: why Come and Cheer arms did not open wide, show playback and arm jerk (#443) — `lab`
   - *Problem:* On the robot the Come and Cheer arms did not open as wide as the clip; the RL set it played lets the right arm drop in wide moments.
   - *Method:* Records only (no code): a direct retarget per 400 ms move (grid per arm, Viterbi, same speed cap, Studio check at 5 mm), plus notes on show playback, songs and arm jerk from the 2026-12-11 session.
   - *Numbers:* In simulation the wide-hold hand span went from 371 mm to 542 mm (clip 609 mm) and upper-arm error from 30.5 to 19.4 deg, 0 collisions; not yet played on the robot (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-13 08:07 claude - Records: why Come and Cheer arms did not open wide, show playback and arm jerk
+- Track Cloud work by repository and pull request — `agents`
+  - *Problem:* Cloud work on older or other repositories could not be reliably associated with its PR.
+  - *Method:* Query each explicitly tracked repository and PR number directly and show unknown when GitHub cannot confirm it.
+  - *By:* 2026-12-13 14:59 codex - Track Cloud work by repository and pull request
 
 **Fixed**
 
@@ -42,11 +586,32 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Wait for a verifiable stop before reassigning an owned task.
   - *Numbers:* See the watcher regression checks and experiment records.
   - *By:* 2026-12-13 09:21 codex - Wait for proof before quota handoff
+- Prasan recovers interrupted plans without a second agent — `coordination`
+  - *Problem:* After Prasan closed mid-plan, an AI turn could keep running while continuing the plan started a second agent on the same work.
+  - *Method:* Prasan PR 14 keeps each turn's process id and start time in the plan; block continue while it runs, Stop ends only it, and the coordinator is told which tasks were cut off.
+  - *Numbers:* Prasan tests 70/71 on a Linux clone (1 Windows-only, same on main), 2/2 sabotages caught; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-13 13:56 claude - Prasan recovers interrupted plans without a second agent
+- Hub: 18 more messages and the Guest theme names follow your language — `hub`
+  - *Problem:* 13 Hub messages (pick a cable, could not check modules, tick the modules first, looking for other PCs, pin titles...), 5 short status words, the Pair button and the Guest theme options (Night, Christmas, Light) had no th/zh/ja or en entry.
+  - *Method:* added them to shared/web/lang (where the Hub's texts live); no page change, so open PR #326 (Hub UI tidy) is not touched.
+  - *By:* 2026-12-13 22:00 claude - Hub: 18 more messages and the Guest theme names follow your language
+- Remove the finished Prasan Help task files and keep their follow-ups (#486) — `coordination`
+  - *Problem:* After PRs #479 and #463 merged, their task files stayed on main; one still said "doing" with an ended lease, so the board showed a stale task another AI could redo, and the other held the only note of two follow-ups.
+  - *Method:* Moved the two follow-ups into new task files (prasan-plan-recovery-1213, lang-default-rollout-1213), then removed both finished task files with tools/handoff.py done.
+  - *By:* 2026-12-13 08:24 claude - Remove the finished Prasan Help recovery task → 2026-12-13 08:40 claude - Move #463 follow-ups to new task files and remove its task file
+- Gacha: status messages, preset buttons and motion tests now follow your language, and dark themes stay readable — `gacha`
+  - *Problem:* about 60 gacha status texts (saved, asking, machines answering, board done...) had no th/zh/ja entry; the preset notice buttons and the empty prize log were Thai only; motion test labels never translated; the machine buttons (Force Drop, Drain, Test, Tune) and the tuning panel were English only; Hall, phase and tuning rows and the machine test buttons used fixed light colours that were unreadable in dark themes.
+  - *Method:* added the texts and {} patterns to apps/gacha/lang (th/zh/ja, plus en/zh/ja for the Thai texts); motion.js translates its label with MICELang.say; the machine buttons and tuning panel texts are in th/zh/ja too; the fixed colours now use themes.css tokens (--ok, --mut, --sunk, --line, --txt, --warn, --acc) and Force Drop uses the danger button.
+  - *By:* 2026-12-13 21:40 claude - Gacha: status messages, preset buttons and motion tests now follow your language, and dark themes stay readable
 - Hardware list cache no longer reports a refresh done before it saved to disk — `hub`
   - *Problem:* The hardware list cache (`DeviceCache`) marked a background refresh as done before it wrote its disk copy, so a new process right after could find no file and query again; Full QC linux shard 3 failed `check_health_fast` on PR #443.
   - *Method:* Clear the busy flag only after the disk copy is written (also when the read fails), and write it to a temp file then rename so no reader sees half a file; `check_health_fast` gained a 40-round check for the race.
   - *Numbers:* Repro on a Linux cloud clone: 63 of 200 refreshes had no file yet before, 0 of 300 after (`docs/experiments/experiment-records.md`).
   - *By:* 2026-12-13 08:24 claude - Hardware list cache no longer reports a refresh done before it saved to disk
+- Cameras: the watch window now speaks your language, and four more camera messages are translated — `camera`
+  - *Problem:* apps/camera/watch.html loaded no language script, so its words stayed English in every language although apps/camera/lang already had them; 5 card texts (picture saved / not saved, cable-only tip, picture alt text) had no th/zh/ja entry.
+  - *Method:* watch.html loads /MICE-lang.js (plain ES5, so old TV browsers still work); added the 5 texts to th/zh/ja and one Help sentence in 4 languages.
+  - *By:* 2026-12-13 20:57 claude - Cameras: the watch window now speaks your language, and four more camera messages are translated
 - Live board no longer shows a task as working after its PR merged — `tools`
   - *Problem:* `handoff.py board` showed grill-one-round-1212 as running after PR #477 merged, then as a STALE lease.
   - *Method:* the board treats a task whose branch PR merged (and was not reopened or rewritten after the merge) as merged, not working; claim/dispatch unchanged.
@@ -325,6 +890,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* One app started quietly opens nothing; test runs block and report any open; one shared firmware build cache.
   - *Numbers:* docs/experiments/experiment-records.md, 2026-12-11.
   - *By:* 2026-12-11 01:14 claude - Test runs open no browser tabs and skip a second firmware compile
+- The robot speaker keeps more sound in reserve so moves and web requests do not cut it — `nong`
+  - *Problem:* the speaker had only about 23 ms of sound buffered, so a busy loop cut the song.
+  - *Method:* 48 I2S DMA buffers instead of 8 (about 140 ms, 24 KB more RAM).
+  - *Numbers:* build only so far; not yet heard on a robot.
+  - *By:* 2026-12-11 19:10 claude - The robot speaker keeps more sound in reserve so moves and web requests do not cut it
 - Full QC on main no longer fails on generated plan data — `qc`
   - *Problem:* a test run rewrote a generated file, which then counted as a code change with no log entry.
   - *Method:* the generated plan data is not counted as code.

@@ -24,13 +24,14 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (248)
+## Checks that test it (260)
 
 - `check_accounts`
 - `check_accounts_firmware`
 - `check_adapter_fast_fail`
 - `check_advanced`
 - `check_ai_completion`
+- `check_ai_dispatch`
 - `check_ai_failover`
 - `check_ai_fallback`
 - `check_ai_jobs`
@@ -38,6 +39,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_ai_watch_lease`
 - `check_app_lifecycle`
 - `check_app_window`
+- `check_auto_merge_rules`
 - `check_batch_land`
 - `check_bench_nongpins`
 - `check_board_auth`
@@ -73,6 +75,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_diagnostics`
 - `check_discovery`
 - `check_driver_waits`
+- `check_face_enroll`
 - `check_face_openvino`
 - `check_face_ov_pipeline`
 - `check_face_photos`
@@ -107,6 +110,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_guards_armed`
 - `check_handler_scope`
 - `check_handoff_fields`
+- `check_handoff_split`
 - `check_hub_auth`
 - `check_hub_clock`
 - `check_hub_login`
@@ -116,6 +120,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_hub_reach`
 - `check_hub_stop`
 - `check_hub_users`
+- `check_hub_video`
 - `check_id3_skip`
 - `check_identity`
 - `check_installer`
@@ -138,6 +143,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_memory`
 - `check_mice_ids`
 - `check_mice_keys`
+- `check_models_list`
 - `check_modsite_answers`
 - `check_modsite_errors`
 - `check_modsite_glance`
@@ -158,8 +164,10 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_no_orphans`
 - `check_no_shift`
 - `check_no_undefined_names`
+- `check_no_window`
 - `check_nong_dupes`
 - `check_offset`
+- `check_one_app_per_pr`
 - `check_one_cable`
 - `check_one_hub`
 - `check_one_module_list`
@@ -238,6 +246,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_theme_packs`
 - `check_time_bar`
 - `check_translate`
+- `check_ui_needs_lang`
 - `check_ui_states`
 - `check_uninstall`
 - `check_upload_login`
@@ -248,6 +257,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_usb_close`
 - `check_video_group`
 - `check_video_page`
+- `check_virtual_cam`
 - `check_visual_language`
 - `check_voice`
 - `check_voice_answers`
@@ -272,7 +282,9 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_tts`
 - `check_ways_in`
 - `check_web_apps`
+- `check_web_skills`
 - `check_wifi_ssid`
+- `check_windows_paths`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch_lease check_app_lifecycle check_app_window check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches check_crash_gate check_data_isolation`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_cast_mix check_changelog check_chatty_board check_ci_shards check_code_patches`

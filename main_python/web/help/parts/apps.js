@@ -157,8 +157,13 @@ class HelpApps {
 }
 
 (async function(){
-  var groups = await new HelpApps().load();
-  initHelpTopics(groups);
-  window.MICEHelp = new window.MICEHelpNavigator();
-  window.MICEHelp.init();
+  try {
+    var groups = await new HelpApps().load();
+    initHelpTopics(groups);
+    window.MICEHelp = new window.MICEHelpNavigator();
+    window.MICEHelp.init();
+  } finally {
+    var main = document.querySelector("main.help-loading");
+    if (main) requestAnimationFrame(function(){ main.classList.remove("help-loading"); });
+  }
 })();

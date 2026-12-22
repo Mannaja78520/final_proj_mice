@@ -9,6 +9,8 @@ The advisor reads and answers; it never edits files (codex `-s read-only`, agy `
 `advisor_tier` from config/ai_model_tiers.json, so the model name lives in one place. Answer is printed to stdout.
 Ask one narrow question with the facts it needs; the answer is capped by the line budget in the prompt.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import argparse
 import importlib.util
 import subprocess
@@ -26,16 +28,32 @@ def _load(name):
     return mod
 
 
-def build_cmd(provider, question, cwd):
+def build_cmd(provider, question, cwd, lines=LINES, raw=False):
     """Return the read-only advisor command for a provider (pure, so QC can test it)."""
-    prompt = f"{question.replace(chr(34), chr(39))} Answer as an advisor in at most {LINES} lines: recommendation first, then why. Do not edit files. "
-    prompt += "In a review report only findings you are over 80% sure of, merge repeats, and say approve when the diff is clean. "
-    prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
+    clean_q = question.replace(chr(34), chr(39))
+    if raw:
+        prompt = clean_q
+    else:
+        prompt = f"{clean_q} Answer as an advisor in at most {lines} lines: recommendation first, then why. Do not edit files. "
+        prompt += "In a review report only findings you are over 80% sure of, merge repeats, and say approve when the diff is clean. "
+        prompt += "Read files with your file tools only; do not run shell commands (none can be approved here)."
     if provider == "codex":
         mod = _load("codex_dispatch")
         model, effort = _advisor_model_effort(provider, mod)
         return ["node", mod.codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
                 "-s", "read-only", "--skip-git-repo-check", "-C", cwd, prompt]
+    if provider == "claude":
+        from limitwatch.agents import AgentRegistry
+        registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json")
+        model, effort = registry.resolve_tier("claude", "architect")
+        if not model:
+            model, effort = registry.resolve_tier("claude", "hard")
+        if not model or not effort:
+            raise ValueError("Claude advisor requires a configured model and effort")
+        return [registry.get("claude")["cli"], "-p", "--model", model, "--effort", effort,
+                "--permission-mode", "plan", prompt]
+    if provider != "gemini":
+        raise ValueError("Unknown advisor provider: " + provider)
     mod = _load("gemini_dispatch")
     model, effort = _advisor_model_effort(provider, mod)
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
@@ -56,7 +74,8 @@ def _advisor_model_effort(provider, mod):
     """Use explicit `advisor` model/effort in config/ai_model_tiers.json when set, else `advisor_tier`."""
     import json
     cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
-    adv = cfg[provider].get("advisor") or {}
+    from limitwatch import model_choice
+    adv = model_choice.apply(provider, cfg[provider].get("advisor") or {})
     if adv.get("model"):
         return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
     return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))
@@ -64,13 +83,21 @@ def _advisor_model_effort(provider, mod):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=("codex", "gemini"), required=True)
+    ap.add_argument("--provider", choices=("codex", "gemini", "claude"), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
+    ap.add_argument("--lines", type=int, default=LINES)
+    ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    cmd = build_cmd(a.provider, a.ask, a.cwd)
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.worktrees import main_worktree
+    registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json",
+                                  main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
+    if not registry.enabled(a.provider):
+        raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
+    cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sys.stdout.write(r.stdout)

@@ -33,7 +33,7 @@ def write_lnk(lnk, target, args, workdir):
           "$s.IconLocation=%s;$s.Save()"
           % (q(lnk), q(target), q(args), q(workdir), q(target + ",0")))
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True,
-                   capture_output=True, timeout=60)
+                   capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def main(argv=None):

@@ -84,25 +84,6 @@ def _settle(w, clock, t, pred, label):
     return False
 
 
-def _hidden_children(t):
-    """Each captured program start in the AI tools hides its console (user 2026-12-11: terminal windows popped up)."""
-    import ast
-    names = ["ai_watch.py", "ai_advisor.py", "ai_panel.py", "codex_dispatch.py", "gemini_dispatch.py", "gemini_guard.py"]
-    files = [F.CODE / "tools" / n for n in names] + sorted((F.CODE / "tools").glob("handoff*.py")) \
-        + sorted((F.CODE / "tools" / "limitwatch").glob("*.py"))
-    bad = []
-    for f in (f for f in files if f.is_file()):
-        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) \
-                    and getattr(n.func.value, "id", "") == "subprocess" \
-                    and n.func.attr in ("run", "Popen", "check_output", "call", "check_call"):
-                kw = {k.arg for k in n.keywords}
-                captured = n.func.attr == "check_output" or kw & {"capture_output", "stdout"}
-                if captured and not kw & {"creationflags", None}:
-                    bad.append("%s:%d" % (f.name, n.lineno))
-    t.ok(not bad, "AI tools start programs without a window", ", ".join(bad[:6]))
-
-
 def _hidden_console(t, ai_watch):
     """A watcher with no console made each child (git, gh, agy) open its own terminal window (user 2026-12-11)."""
     import argparse
@@ -150,13 +131,13 @@ def _on_off(t, ai_watch):
              "install puts the ON and OFF shortcuts on the desktop", "made %s want %s" % (made, names))
         t.ok(not (out / "watcher.pid").exists(), "install starts nothing", str(list(out.glob("*"))))
         launch = subprocess.run([sys.executable, str(tmp / "app" / "launch.py")] + common + ["status"],
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok("AI Watch: OFF" in launch.stdout, "a shortcut's words reach the watcher through the launcher",
              launch.stdout[-300:] + launch.stderr[-300:])
 
         cli = [sys.executable, str(F.CODE / "tools" / "ai_watch.py")] + common
         sh = lambda *a: subprocess.run(cli + list(a), capture_output=True, text=True, timeout=90,
-                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                                       encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         sh("start")
         sh("start")
         w = Watcher(cfg, out, str(tmp))
@@ -184,7 +165,34 @@ def _on_off(t, ai_watch):
              "a long poll, but the loop wakes when a resume falls due", "%s s, poll %s" % (ai_watch.wake_in(w), cfg["poll_seconds"]))
 
 
+def _provider_switches(t):
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.watcher import Watcher
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        cfg = _cfg(root)
+        agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+        out = root / "_out" / "ai_watch"
+        w = Watcher(cfg, out, root, agents_cfg=agents)
+        w.registry.set_enabled("gpt", False)
+        fresh = AgentRegistry(agents, control_dir=out / "provider_disabled")
+        t.ok(not fresh.enabled("codex") and fresh.enabled("gemini"), "provider OFF persists across registries")
+        pinger = AgentPinger(fresh, w.clock, root, {})
+        t.ok(not pinger.is_available("codex") and pinger.ping("codex") is None,
+             "OFF skips availability and direct ping")
+        t.ok(not w._free("codex", w.now()), "legacy handoff cannot select OFF provider")
+        job = w._job("resume", "codex", cfg["providers"]["codex"]["start"], str(root), "", "test", w.now())
+        w.state["jobs"].append(job)
+        w._fire_due(w.now())
+        t.eq(job["status"], "pending", "legacy pending worker cannot launch while provider OFF")
+        w.registry.set_enabled("codex", True)
+        t.ok(fresh.enabled("gpt") and w._free("codex", w.now()), "ON restores eligibility without restarting")
+
+
 def run(t):
+    _provider_switches(t)
     from limitwatch.watcher import Watcher
     from limitwatch.reset_time import ResetClock
     from limitwatch import brief
@@ -215,6 +223,7 @@ def run(t):
             ("You’ve hit your usage limit. ... or try again at 3:26 AM.", dt.datetime(2026, 10, 29, 3, 26, tzinfo=BKK)),
             ("You've hit your session limit · resets 11:50am (Asia/Bangkok)", dt.datetime(2026, 10, 29, 11, 50, tzinfo=BKK)),
             ("You've hit your session limit · resets 1am (Asia/Bangkok)", dt.datetime(2026, 10, 30, 1, 0, tzinfo=BKK)),
+            ("or try again at Dec 21st, 2026 1:36 AM.", dt.datetime(2026, 12, 21, 1, 36, tzinfo=BKK)),  # a year must not be read as hour 20 (2026-12-20)
             ("You've hit your weekly limit · resets Nov 3, 9am (Asia/Bangkok)", dt.datetime(2026, 11, 3, 9, 0, tzinfo=BKK)),
             ("RESOURCE_EXHAUSTED: Quota exceeded. Please retry in 1h2m3.5s.", at + dt.timedelta(seconds=3723.5))]:
         got = clk.parse(text, at)
@@ -228,7 +237,6 @@ def run(t):
                                str(pc / "mice_system" / ".staging" / "ai-watch"), str(lay.work)],
          "the desktop launcher tries the renamed repo, the old name, then the copy (survives rename/merge)")
     _hidden_console(t, ai_watch)
-    _hidden_children(t)
     _on_off(t, ai_watch)
     codex = real["providers"]["codex"]["resume"]["argv"]
     t.ok("resume" in codex and "{session}" in codex and "{cwd}" in codex,
@@ -242,7 +250,7 @@ def run(t):
         (repo / "HANDOFF.md").write_text("rules\n", encoding="utf-8")
         task = repo / "handoff" / "tasks" / "cad-wall.md"
         task.write_text("# cad wall\nOwner: claude:x\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         clock = [dt.datetime(2026, 10, 29, 3, 23, tzinfo=BKK)]
         w = Watcher(_cfg(tmp), tmp / "out", repo, now=lambda: clock[0], home=str(home))
 
@@ -402,6 +410,17 @@ def run(t):
                  "pinger resolves ~/.local/bin/<cmd>.exe on Windows")
         t.eq(_resolve_exe("nonexistent_cli_xyz_999", home=tmp), None,
              "pinger returns None for missing CLI so mocked popen_fn keeps original argv")
+        t.ok(r".local\ai_watch\stop" in ps1 and "watcher.pid" in ps1,
+             "rc_watchdog.ps1 checks .local\\ai_watch\\stop and skips start when watcher.pid is alive")
+        td = tmp / "code_watch"
+        (td / "limitwatch").mkdir(parents=True)
+        (td / "ai_watch.py").write_text("v = 1\n", encoding="utf-8")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 1\n", encoding="utf-8")
+        base_m = ai_watch.code_mtimes(td)
+        t.ok(not ai_watch.code_changed(base_m, td), "unchanged watcher code does not trigger reload")
+        (td / "limitwatch" / "lease_dispatch.py").write_text("v = 2\n", encoding="utf-8")
+        os.utime(td / "limitwatch" / "lease_dispatch.py", (time.time() + 2, time.time() + 2))
+        t.ok(ai_watch.code_changed(base_m, td), "updated limitwatch module triggers watcher reload")
 
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()

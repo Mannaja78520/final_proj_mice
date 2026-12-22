@@ -55,11 +55,18 @@ input[type=range]{min-width:120px}
 
 <div class="card" data-needs-login="lights">
   <h2>Pick a colour</h2>
-  <p class="mini">Choose a colour and the strip follows. Adjust the brightness to suit your space.</p>
+  <p class="mini">Choose colours for both panels, or keep them synced as one. Adjust the brightness to suit your space.</p>
   <div class="row">
-    <input type="color" id="col" aria-label="Strip colour" value="#0050ff" oninput="manualColor()"
-           title="pick a colour and the strip changes as you drag">
-    <button onclick="manualColor()">Set</button>
+    <label class="lbl" for="col" style="min-width:auto">Panel 1</label>
+    <input type="color" id="col" aria-label="Panel 1 colour" value="#0050ff" oninput="manualColor(1)"
+           title="pick a colour for panel 1">
+    <label class="lbl" for="col2" style="min-width:auto;margin-left:8px">Panel 2</label>
+    <input type="color" id="col2" aria-label="Panel 2 colour" value="#0050ff" oninput="manualColor(2)"
+           title="pick a colour for panel 2">
+    <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px">
+      <input type="checkbox" id="syncPanels" checked onchange="toggleSync()"> Same colour
+    </label>
+    <button onclick="manualColor(1)">Set</button>
     <button onclick="cmd('RGB EFFECT off')">Off</button>
   </div>
   <div class="row"><label class="lbl" for="bri">Brightness</label>
@@ -187,7 +194,24 @@ function say(msg,tech,target="manStat"){
   }
 }
 function hex2rgb(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
-function manualColor(){const[r,g,b]=hex2rgb($('col').value);cmd(`RGB ${r} ${g} ${b}`,1);}
+function manualColor(panel){
+  const sync=$('syncPanels').checked;
+  if(sync){
+    const h=$('col').value;
+    $('col2').value=h;
+    const[r,g,b]=hex2rgb(h);
+    cmd(`RGB ${r} ${g} ${b}`,1);
+    return;
+  }
+  const p=(panel===2)?2:1;
+  const[r,g,b]=hex2rgb($(p===2?'col2':'col').value);
+  cmd(`RGB ${p} ${r} ${g} ${b}`,1);
+}
+function toggleSync(){
+  const on=$('syncPanels').checked;
+  if(on){$('col2').value=$('col').value;}
+  cmd('RGB SYNC '+(on?'on':'off'));
+}
 
 // ---- the sequence list, in all five states ------------------------------
 // It used to have two: a list, or the guess "(no SD card?)" — which was put in

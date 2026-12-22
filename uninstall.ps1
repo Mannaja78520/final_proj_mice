@@ -143,7 +143,8 @@
     function Get-FirewallNames {
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
         if (-not $item) { return @() }
-        return @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Test-Inside $Matches[1]) })
+        # MICE-LAN = the one port-based rule the installer makes (tools/installer/firewall.py); the others follow a program inside our folder
+        return @($item.GetValueNames() | Where-Object { $_ -eq 'MICE-LAN' -or ("$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Test-Inside $Matches[1])) })
     }
     # "Allow Python on the network?" makes a rule for the Python the hub's own one starts, which is outside our folder.
     # It goes only when that Python goes: rules for a program that is no longer there.
@@ -153,15 +154,22 @@
     function Remove-DeadPythonRules {
         if (-not $PyHome -or (Test-Path -LiteralPath (Join-Path $PyHome 'python.exe'))) { return }
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
-        foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
-            Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
+        if ($item) {
+            foreach ($n in @($item.GetValueNames() | Where-Object { "$($item.GetValue($_))" -match '\|App=([^|]+)' -and (Norm ([Environment]::ExpandEnvironmentVariables($Matches[1]))).StartsWith((Norm $PyHome) + '\') })) {
+                Remove-NetFirewallRule -Name $n -ErrorAction SilentlyContinue; $script:Done += "firewall $n"
+            }
         }
+        if ((Test-Path -LiteralPath $PyHome) -and (Norm $PyHome) -match '\\appdata\\local\\programs\\python\\python\d+$') {
+            Remove-Tree $PyHome
+        }
+        Remove-EmptyUp (Split-Path $PyHome -Parent)
     }
     function Get-PathEntries {
         return @("$([Environment]::GetEnvironmentVariable('Path', 'User'))" -split ';' | Where-Object { Test-Inside $_ })
     }
     function Get-Reg([string]$key) { return Get-Item ("Registry::" + ($key -replace '^HKCU', 'HKEY_CURRENT_USER' -replace '^HKLM', 'HKEY_LOCAL_MACHINE')) -ErrorAction SilentlyContinue }
     function Get-Tools { return @($Rows | Where-Object { $_.kind -eq 'program' -and (Get-Reg $_.key) }) }
+    function Get-ComDlls { return @($Rows | Where-Object { $_.kind -eq 'com_dll' -and $_.path -and (Test-Path -LiteralPath $_.path -PathType Leaf) }) }
 
     function Find-All {
         $o = @()
@@ -169,6 +177,7 @@
         foreach ($x in (Get-Tasks))         { $o += [pscustomobject]@{ kind = 'auto-start'; what = $x.TaskName } }
         foreach ($x in (Get-Shortcuts))     { $o += [pscustomobject]@{ kind = 'shortcut'; what = $x } }
         foreach ($x in (Get-FirewallNames)) { $o += [pscustomobject]@{ kind = 'firewall'; what = $x } }
+        foreach ($x in (Get-ComDlls))       { $o += [pscustomobject]@{ kind = 'driver'; what = $x.path } }
         foreach ($x in (Get-PathEntries))   { $o += [pscustomobject]@{ kind = 'PATH'; what = $x } }
         foreach ($x in (Get-Folders))       { $o += [pscustomobject]@{ kind = 'folder'; what = $x } }
         foreach ($x in (Get-Files))         { $o += [pscustomobject]@{ kind = 'file'; what = $x } }
@@ -283,7 +292,10 @@
             if (-not $cmd) { $cmd = "$($k.GetValue('UninstallString'))" }
             if ($cmd -match 'msiexec' -and $cmd -match '(\{[0-9A-Fa-f\-]+\})') { $cmd = "msiexec.exe /x $($Matches[1]) /qn /norestart" }
             elseif ($cmd -match 'unins\d+\.exe') { $cmd = ($cmd -replace '(?i)/(VERY)?SILENT', '').Trim() + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
-            elseif ($cmd -match '(?i)/uninstall' -and $cmd -notmatch '(?i)/quiet') { $cmd = "$cmd /quiet /norestart" }
+            elseif ($cmd -match '(?i)/uninstall') {
+                if ($cmd -notmatch '(?i)/quiet') { $cmd = "$cmd /quiet" }
+                if ($cmd -notmatch '(?i)/norestart') { $cmd = "$cmd /norestart" }
+            }
             elseif ($cmd -match '(?i)^\s*winget\b' -and $cmd -notmatch '(?i)--silent') { $cmd = "$cmd --silent --disable-interactivity --accept-source-agreements" }
             if (-not $cmd) { continue }
             Write-Host "    - $($r.name)"
@@ -296,7 +308,7 @@
                 } else {
                     $process = Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$cmd`"" -PassThru -NoNewWindow -ErrorAction Stop
                 }
-                if (-not $process.WaitForExit(180000)) {
+                if (-not $process.WaitForExit(600000)) {
                     $script:Left += "program $($r.name)"
                     break
                 }
@@ -366,6 +378,20 @@
     Say 'remove'
     foreach ($x in (Get-Shortcuts)) { Remove-Item -Force -LiteralPath $x -ErrorAction SilentlyContinue; $script:Done += "shortcut $x" }
     foreach ($x in (Get-FirewallNames)) { Remove-NetFirewallRule -Name $x -ErrorAction SilentlyContinue; $script:Done += "firewall $x" }
+    foreach ($x in (Get-ComDlls)) {
+        try {
+            $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            if ($isAdminNow) {
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
+            } else {
+                $p = Start-Process -FilePath 'regsvr32.exe' -ArgumentList @('/u', '/s', $x.path) -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
+            }
+            if ($p.ExitCode -eq 0) {
+                Remove-Item -Force -LiteralPath $x.path -ErrorAction SilentlyContinue
+                $script:Done += "driver $($x.path)"
+            }
+        } catch { }
+    }
     $gone = @(Get-PathEntries)
     if ($gone.Count) {
         $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)     # raw value: %USERPROFILE% in the other entries stays as it is

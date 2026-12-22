@@ -17,7 +17,7 @@ from .board_clock import BoardClock
 from .kinematics import NongTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from make_urdf import EFFORT_NM  # noqa: E402  stall torque per joint, one source
+from make_urdf import EFFORT_DEFAULT, EFFORT_TABLES  # noqa: E402  stall torque per joint, one source
 
 MM = 0.001
 FRAME_S = 0.02            # the board writes the servos at 50 Hz (frameHz)
@@ -59,7 +59,8 @@ class NongWorld:
 
     def _torque(self, j):
         gear = (self.rig["gearGear"][j] or 1) / (self.rig["gearPinion"][j] or 1)
-        return EFFORT_NM[j] * gear
+        table = self.cfg["servo"].get("torqueTable") or EFFORT_DEFAULT
+        return EFFORT_TABLES[table][j] * gear
 
     def _robot_xml(self, k):
         p, body_xml, close = "r%d_" % k, [], {}

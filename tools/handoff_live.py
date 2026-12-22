@@ -28,8 +28,9 @@ from limitwatch.quota import QuotaReader
 from limitwatch.worktrees import list_worktrees, main_worktree
 
 CONFIG = "config/board_repos.json"
+CLOUD_CONFIG = "config/cloud_board.json"
 BRANCH_DAYS = 14        # older unmerged branches are history, not live work
-RECENT_DAYS = 3         # lost leases, unpushed and PR-less branches older than this are not alarms
+RECENT_DAYS = 3         # only recent unpushed and PR-less branches are alarms
 RED = ("FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")
 REQUIRED = ("quick-qc", "full-qc")      # .github/workflows/auto-merge.yml merges only on these
 OLDEST = datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc)
@@ -132,6 +133,8 @@ def ci_state(commit, required=()):
 
 def github(root, repos):
     """({slug: data or None}, error text). None = not found or no access."""
+    if not repos:
+        return {}, ""
     parts = []
     for i, s in enumerate(repos):
         owner, name = s.split("/")
@@ -144,6 +147,133 @@ def github(root, repos):
     if not data:
         return {}, (err.strip().splitlines() or ["gh gave no answer (rc %s)" % rc])[0][:160]
     return {s: data.get("r%d" % i) for i, s in enumerate(repos)}, ""
+
+
+def cloud_github(root, items):
+    """Fetch explicitly linked PRs by repository and number, including closed or old PRs."""
+    queries, keys = [], []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            continue
+        owner, name = repo.split("/")
+        i = len(keys)
+        keys.append((repo.lower(), number))
+        queries.append('p%d: repository(owner: %s, name: %s) { pullRequest(number: %d) { number state isDraft mergeable headRefOid mergedAt commits(last: 1) { nodes { commit { %s } } } } }' %
+                       (i, json.dumps(owner), json.dumps(name), number, _CHECKS))
+    if not queries:
+        return {}, ""
+    rc, out, err = run(["gh", "api", "graphql", "-F", "query=@-"], root, ("query {\n%s\n}" % "\n".join(queries)).encode())
+    try:
+        payload = json.loads(out)
+        if rc or payload.get("errors") or not isinstance(payload.get("data"), dict):
+            raise ValueError("incomplete GitHub response")
+        data = payload["data"]
+        return {key: (data.get("p%d" % i) or {}).get("pullRequest") for i, key in enumerate(keys)}, ""
+    except (ValueError, TypeError, AttributeError):
+        return {}, (err.strip().splitlines() or ["GitHub cloud PR lookup failed"])[0][:160]
+
+
+def cloud_rows(items, prs, error):
+    """Render exact linked PR status; missing data never means completion."""
+    rows = []
+    for item in items:
+        repo, number = slug(item.get("repo")), item.get("pr")
+        if not repo or type(number) is not int or number < 1:
+            rows.append("INVALID cloud tracking entry")
+            continue
+        label = "%s#%d" % (repo, number)
+        pr = None if error else prs.get((repo.lower(), number))
+        if not pr:
+            rows.append("%s | UNKNOWN (GitHub lookup unavailable or PR inaccessible)" % label)
+            continue
+        state = pr.get("state")
+        if state == "MERGED" and pr.get("mergedAt"):
+            result = "MERGED"
+        elif state == "CLOSED":
+            result = "CLOSED without merge"
+        elif state == "OPEN":
+            commits = (pr.get("commits") or {}).get("nodes") or []
+            ci, _ = ci_state((commits[-1].get("commit") or {}) if commits else {})
+            result = "OPEN | CI %s%s%s" % (ci, " | draft" if pr.get("isDraft") else "", " | conflict" if pr.get("mergeable") == "CONFLICTING" else "")
+        else:
+            result = "UNKNOWN (incomplete PR state)"
+        rows.append("%s | %s | head %s | %s" % (label, result, (pr.get("headRefOid") or "?")[:12], item.get("note", "")))
+    return rows
+
+
+_DEFAULT_CLOUD_SELECTION = {
+    "max_candidates": 5,
+    "exclude_paths": ["docs/ai_rules/", "AI_RULES.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "tools/ai_brief.txt", "firmware/"],
+    "exclude_keywords": ["lab", "hardware", "robot", "hotspot", "bench", "com21", "solidwork", "urdf", "virtualbox", "pyinstaller", "micehub.exe", "windows-only", "servo", "esp32", "ota"],
+}
+
+
+def cloud_candidates(data, cfg=None):
+    """Conservatively select Cloud-suitable tasks with explicit eligible/blocked/unknown lists.
+
+    Never selects tasks when git/GitHub freshness is unavailable, when a task is already leased,
+    queued, merged, has an open PR, touches protected rule/firmware paths, or needs local PC/lab hardware.
+    """
+    sel = dict(_DEFAULT_CLOUD_SELECTION)
+    if isinstance(cfg, dict):
+        sel.update({k: v for k, v in cfg.items() if v is not None})
+    if data.get("fetch_error") or data.get("github_error") or data.get("cloud_error"):
+        reasons = [r for r in (data.get("fetch_error"), data.get("github_error"), data.get("cloud_error")) if r]
+        return {"eligible": [], "blocked": [], "unknown": ["freshness unavailable (%s)" % "; ".join(reasons)]}
+
+    now = data.get("now")
+    d = digest(data)
+    active_names = {r.split(" (", 1)[0].strip() for r in (d.get("running") or [])}
+    for row in d.get("queued") or []:
+        active_names.add(row.split(" | ", 1)[0].strip())
+    for row in d.get("merged") or []:
+        active_names.add(row.split(" | ", 1)[0].strip())
+    open_branches = set()
+    for repo_data in (data.get("github") or {}).values():
+        if not isinstance(repo_data, dict):
+            continue
+        for pr in ((repo_data.get("open") or {}).get("nodes") or []):
+            if pr.get("headRefName"):
+                open_branches.add(pr["headRefName"])
+
+    ex_paths = [p.lower() for p in sel.get("exclude_paths") or []]
+    ex_words = [w.lower() for w in sel.get("exclude_keywords") or []]
+    max_n = max(1, int(sel.get("max_candidates", 5)))
+    eligible, blocked, unknown = [], [], []
+
+    for name, copies in sorted((data.get("copies") or {}).items()):
+        if not copies:
+            continue
+        copy = newest(copies)
+        task = L.Task(name, copy["text"])
+        status = (task.f.get("Status") or "").strip().lower()
+        waiting = (task.f.get("Waiting-for") or "").strip()
+        branch = (task.f.get("Branch") or "").strip()
+        if status == "done" or name in active_names or (branch and branch in open_branches) or (copy.get("branch") and copy["branch"] in open_branches):
+            blocked.append("%s | already active, queued, merged, or has open PR" % name)
+            continue
+        if status == "blocked" or waiting:
+            blocked.append("%s | blocked or waiting-for (%s)" % (name, waiting or status))
+            continue
+        body_low = (name + "\n" + task.text).lower()
+        hit_path = next((p for p in ex_paths if p in body_low), None)
+        if hit_path:
+            blocked.append("%s | touches protected or firmware path (%s)" % (name, hit_path))
+            continue
+        hit_kw = next((w for w in ex_words if re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", body_low)), None)
+        if hit_kw:
+            blocked.append("%s | requires local PC or hardware (%s)" % (name, hit_kw))
+            continue
+        nxt = (L.next_step(task.text) or "").strip()
+        if not nxt or nxt.startswith("<") or nxt.lower() in ("nothing", "none", "-", "(no next)"):
+            unknown.append("%s | missing concrete Next step" % name)
+            continue
+        title = (task.text.splitlines()[0].lstrip("# ").strip() if task.text.splitlines() else name)
+        brief_txt = "Task %s (%s): %s%s" % (name, title, nxt[:120], (" [branch %s]" % branch) if branch and branch != "-" else "")
+        eligible.append({"task": name, "branch": branch, "title": title, "next": nxt[:120], "brief": brief_txt})
+
+    return {"eligible": eligible[:max_n], "blocked": blocked, "unknown": unknown}
 
 
 def origin_slug(root):
@@ -161,6 +291,8 @@ def merged_prs(root):
     if err or not data.get(repo):
         return set(), set(), err or "GitHub repo not read"
     nodes = ((data[repo].get("merged") or {}).get("nodes") or [])
+    open_heads = {n.get("headRefName") for n in (data[repo].get("open") or {}).get("nodes") or []}
+    nodes = [n for n in nodes if n.get("headRefName") not in open_heads]
     names = {n["headRefName"] for n in nodes if n.get("headRefName")}
     oids = {n["headRefOid"] for n in nodes if n.get("headRefOid")}
     return names, oids, ""
@@ -282,7 +414,7 @@ def task_copies(root, now, branches):
                 if upd is None or upd.timestamp() <= gone[f.stem]:
                     continue
             task = L.Task(f.stem, text)
-            queued = task.f.get("Queue", "").strip().lower() == "auto"
+            queued = task.f.get("Queue", "").strip().lower() in ("auto", "paused")
             end = task.lease_end()
             recent_lease = end is not None and now - end.astimezone() <= datetime.timedelta(hours=24)
             if mine or task.live(now) or queued or recent_lease:
@@ -312,7 +444,7 @@ def resolve_copy(name, copies):
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])
-        sigs.add((t.owner, t.status, t.f.get("Lease-until", "")))
+        sigs.add((t.owner, t.status, t.f.get("Lease-until", ""), t.f.get("Queue", "")))
     if len(sigs) > 1:
         return best, "conflicting copies share the newest Updated timestamp"
     # Prefer a copy with a non-main branch or worktree path when content is identical; keep on_main flag if present.
@@ -352,9 +484,15 @@ def truth(root, name, agent, now):
     latest, unsure = resolve_copy(name, copies)
     if unsure:
         raise RuntimeError("live task state ambiguous: %s" % unsure)
-    task_branch = L.Task(name, latest["text"]).branch
+    task = L.Task(name, latest["text"])
+    task_branch = task.branch
     if task_branch and task_branch not in ("main", "master") and task_branch in merged_branches:
-        raise RuntimeError("task branch already merged: %s" % task_branch)
+        repo = origin_slug(root)
+        data, error = github(root, [repo]) if repo else ({}, "merge timestamp unavailable")
+        if error or not data.get(repo):
+            raise RuntimeError("live merge evidence unavailable: %s" % (error or "repo not read"))
+        if merged_task(task, latest, _merged_at(data[repo])):
+            raise RuntimeError("task branch already merged: %s" % task_branch)
     live = live_copies(name, copies, now)
     if len(live) > 1:
         raise RuntimeError("live task state ambiguous: multiple live leases")
@@ -418,6 +556,8 @@ def ai_limit_reason(state, agent_id, now):
 
 def ai_skip_reason(state, reg, pinger, failover, quota, agent_id, now):
     """Empty string when `agent_id` can take work now, else a plain reason why it is skipped."""
+    if not reg.enabled(agent_id):
+        return "disabled by user"
     if failover and failover.is_paused(agent_id, now):
         until = failover.pause_until(agent_id, now)
         why = failover.pause_reason(agent_id)
@@ -435,7 +575,7 @@ def ai_statuses(root, now, quota_reader=None):
     cfg_path = agents_config_path(root)
     if not cfg_path.is_file():
         return []
-    reg = AgentRegistry.load(cfg_path)
+    reg = AgentRegistry.load(cfg_path, main_worktree(root) / "_out" / "ai_watch" / "provider_disabled")
     state = load_watch_state(root)
     avail = state.get("availability") or {}
     limited = state.get("limited") or {}
@@ -444,7 +584,9 @@ def ai_statuses(root, now, quota_reader=None):
     qreader = quota_reader if quota_reader is not None else QuotaReader(reg, now=lambda: now)
     lines, extras = [], []
     for aid in reg.ids():
-        if failover.is_paused(aid, now):
+        if not reg.enabled(aid):
+            base = "disabled by user"
+        elif failover.is_paused(aid, now):
             until = failover.pause_until(aid, now)
             why = failover.pause_reason(aid)
             base = "paused until %s%s" % (L.stamp(until), " (%s)" % why if why else "")
@@ -455,10 +597,11 @@ def ai_statuses(root, now, quota_reader=None):
         else:
             base = ai_limit_reason(state, aid, now)
         q = qreader.read(aid, now) if qreader else None
-        qtext = q.format_summary(now, reg.min_left_percent) if q else "quota unknown"
+        max_age = float(reg.cfg.get("quota_parallel", {}).get("max_age_minutes", 30))
+        qtext = q.format_summary(now, reg.min_left_percent, max_age_minutes=max_age) if q else "quota unknown"
         lines.append("%s | %s | %s" % (aid, base, qtext))
         if q:
-            extras.extend(q.format_extra_pools(now))
+            extras.extend(q.format_extra_pools(now, max_age_minutes=max_age))
     return lines + extras
 
 
@@ -489,11 +632,15 @@ def collect(root, now, brief=False):
     """Everything render() / brief() need, read now. brief skips what its 5 lines do not print."""
     repos = repo_list(root)
     data = {"now": now, "repos": repos, "fetch_error": fetch(root)}
+    config = registry.load(pathlib.Path(root) / CLOUD_CONFIG, {})
+    data["cloud_items"] = config.get("items", []) if isinstance(config, dict) else []
+    data["cloud_selection"] = config.get("selection", {}) if isinstance(config, dict) else {}
     with concurrent.futures.ThreadPoolExecutor(2) as pool:      # GitHub and the AI quota readers are the slow parts
         hub = pool.submit(github, root, repos)
         ais = pool.submit(ai_statuses, root, now)
         data["github"], data["github_error"] = hub.result()
         data["ais"] = ais.result()
+    data["cloud_prs"], data["cloud_error"] = cloud_github(root, data["cloud_items"])
     main = data["github"].get(repos[0]) if repos else None
     merged = {n["headRefOid"] for n in ((main or {}).get("merged") or {}).get("nodes", [])}
     branches = refs(root, now, merged)
@@ -543,7 +690,7 @@ def _merged_at(info):
 
 
 def merged_task(task, copy, merged):
-    """Branch of a task whose PR already merged, else "". Display only: a merged task is not WORKING, running or STALE
+    """Branch of a task whose PR already merged, else "". A merged task is not WORKING, running or STALE
     (user 2026-12-13: grill-one-round-1212 showed as working after PR #477 merged). A copy written after the merge is new work."""
     for branch in (task.f.get("Branch", ""), copy.get("branch", "")):
         if not branch or branch in ("main", "master") or branch not in merged:
@@ -576,6 +723,7 @@ def digest(data):
         end = task.lease_end()
         if done_branch:
             merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+            problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
             working.append(row)
             running.append("%s (%s)" % (name, L.vendor(task.owner)))
@@ -584,8 +732,10 @@ def digest(data):
             reason = task.f.get("Queue-reason", "").strip() or "queued"
             queued.append("%s | tier %s | reason: %s | %s | on %s" % (
                 name, tier, reason, L.next_step(task.text), copy["source"]))
-        elif task.lost(now) and (now - end.astimezone()).days < RECENT_DAYS:
-            problems.append("STALE lease, task %s: %s stopped, lease ended %s" % (name, task.owner, task.f.get("Lease-until")))
+        elif task.lost(now):
+            age = now - end.astimezone()
+            age_note = " (expired over %d days)" % RECENT_DAYS if age > datetime.timedelta(days=RECENT_DAYS) else ""
+            problems.append("STALE lease, task %s: %s stopped, lease ended %s%s" % (name, task.owner, task.f.get("Lease-until"), age_note))
         else:
             idle.append(row)
     for i, repo in enumerate(repos):
@@ -624,7 +774,7 @@ def digest(data):
                 task = tasks[name][0]
                 owners.append("%s (%s)" % (name, task.owner if task.live(now) else "no live lease"))
             prs.append("%s | %s | %s | %s | updated %s ago | %s | %s%s" % (
-                ref, p["headRefName"], p["headRefOid"][:8], _ci_text(state, names), _age(p.get("updatedAt"), now),
+                ref, p["headRefName"], (p.get("headRefOid") or "?")[:8], _ci_text(state, names), _age(p.get("updatedAt"), now),
                 ",".join(labels) or "no label", p["title"][:60], " | task " + "; ".join(owners) if owners else ""))
             if "auto-merge" in labels and state == "RED":
                 problems.append("RULE %s: label auto-merge on red CI (%s)" % (ref, ", ".join(names[:3])))
@@ -655,7 +805,8 @@ def brief(data):
         left = ["%s %s" % w for w in re.findall(r"(\w+) (\d+%)", text.split(" [LOW")[0])]
         word = state.split(" until")[0]
         quota.append("%s %s%s%s" % (aid, " ".join(left) or "quota ?", " LOW" if "[LOW" in text else "",
-                                    "" if word in ("free", "unknown") else " " + word))
+                                    "" if word in ("free", "unknown") else " " + word)
+                     + (" STALE" if "[STALE]" in text else ""))
     warn = [w for w, bad in (("git fetch failed, branches may be old", data["fetch_error"]),
                              ("GitHub NOT read, say nothing about PR or CI", data["github_error"])) if bad]
     unread = "unknown" if data["github_error"] else None
@@ -678,6 +829,16 @@ def render(data, show_all=False):
         out.append("WARNING git fetch failed (%s): branch data may be OLD" % data["fetch_error"])
     if data["github_error"]:
         out.append("WARNING GitHub not read (%s): do NOT report any PR or CI status" % data["github_error"])
+    tracked = cloud_rows(data.get("cloud_items", []), data.get("cloud_prs", {}), data.get("cloud_error", "") or data.get("github_error", ""))
+    if tracked:
+        out.append("\n== CLOUD PR TRACKING (%d)" % len(tracked))
+        out += tracked
+    cands = cloud_candidates(data, data.get("cloud_selection"))
+    if cands["eligible"] or cands["unknown"]:
+        out.append("\n== CLOUD CANDIDATES (eligible %d | blocked %d | unknown %d)" % (
+            len(cands["eligible"]), len(cands["blocked"]), len(cands["unknown"])))
+        out += [c["brief"] for c in cands["eligible"]]
+        out += ["UNKNOWN: " + u for u in cands["unknown"][:3]]
     for title, rows in (("PROBLEMS", problems), ("WORKING NOW (live lease): task | owner | until | sha | next | source", working),
                         ("QUEUED (auto-dispatch): task | tier | reason | next | source", queued),
                         ("OPEN PRS", prs), ("REPOS", summary)):

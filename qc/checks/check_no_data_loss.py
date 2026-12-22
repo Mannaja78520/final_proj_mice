@@ -118,6 +118,29 @@ def run(t):
     t.contains(body_close, "SD.rename",
                "and only renamed over the real file once it all arrived")
 
+    # ---- 5b. SD directory listing yields to FreeRTOS and bounds output ---
+    # Observed 2026-12-16 on nong #67: GET /api/files?dir=/moves stalled >12 s
+    # inside async_tcp without yielding, tripping the ESP32 Task Watchdog
+    # (reset=WATCHDOG). taskYIELD()/yield() does not let lower-priority IDLE
+    # run, so listJson must call vTaskDelay(1) and bound entry/byte count.
+    # 2026-12-19: the walk moved into core/DirList.h (paged, tested on the
+    # host) and SDStore::listPage feeds it from FatFs f_readdir in one pass.
+    dl = (F.CODE / "firmware/src/core/DirList.h").read_text(
+        encoding="utf-8", errors="replace")
+    lp = sd.find("bool SDStore::listPage(")
+    body_list = sd[lp:sd.find("\n}", lp)] if lp >= 0 else ""
+    body_list_code = "\n".join(ln.split("//", 1)[0] for ln in body_list.splitlines())
+    t.contains(body_list_code, "vTaskDelay(1)",
+               "SDStore::listPage yields with vTaskDelay(1) so slow SD scans cannot trip WDT")
+    t.contains(body_list_code, "tryLock(",
+               "SDStore::listPage never waits forever for the SD lock")
+    t.contains(dl, "lim.maxScan",
+               "DirList bounds raw entries scanned (folders too) against corrupt/huge FAT dirs")
+    t.contains(dl, "lim.maxBytes",
+               "DirList bounds JSON byte size against ESP32 heap exhaustion")
+    t.contains(dl, "lim.budgetMs",
+               "DirList bounds the wall-clock time of one listing")
+
     portal = (F.CODE / "firmware/src/core/WebPortal.cpp").read_text(
         encoding="utf-8", errors="replace")
     k = portal.find('server_.on("/api/upload"')

@@ -70,6 +70,8 @@ datas = [
     # or a servo is one entry in these files, so they are not optional extras.
     (str(ROOT / "tools" / "registry.py"), "tools"),
     (str(ROOT / "tools" / "jobsched.py"), "tools"),   # shared priority scheduler (Voice imports it)
+    (str(ROOT / "tools" / "lab_noncam.py"), "tools"),
+    (str(ROOT / "tools" / "lab_tests"), "tools/lab_tests"),
     (str(ROOT / "firmware" / "config"), "firmware/config"),
     # The hub's OWN config: config/voice.json (where the voice helper answers)
     # and config/page_access.json (which pages work with no login). Missing
@@ -103,7 +105,7 @@ HEAVY = ["torch", "torchvision", "torchaudio", "transformers", "accelerate", "bi
 
 a = Analysis(                                            # noqa: F821
     [str(ROOT / "main_python" / "main.py")],
-    pathex=[str(ROOT / "main_python")],
+    pathex=[str(ROOT / "main_python"), str(ROOT / "apps" / "camera")],
     binaries=[],
     datas=datas,
     hiddenimports=["hub_auth", "discovery", "mdns", "qr"],

@@ -1,0 +1,78 @@
+/**
+ * MICE QR Face Enrollment — Google Sheet & Drive Backup Web App
+ *
+ * Setup (once):
+ * 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this file.
+ * 2. Run setupSheetAndFolder() once to create the header row & Drive photo folder.
+ * 3. Deploy -> New deployment -> Web app -> Execute as: Me, Who has access: Anyone.
+ * 4. Copy the /exec URL into config/faces.json -> "enroll": { "sheetBackupUrl": "<url>" }.
+ */
+
+var SHEET_NAME = 'FaceEnrollLog';
+var FOLDER_NAME = 'MICE_Face_Enroll_Photos';
+var SHARED_SECRET = ''; // Optional: match config/faces.json -> enroll.sheetBackupSecret
+
+function setupSheetAndFolder() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      'Timestamp',
+      'Participant ID',
+      'Person ID',
+      'Alias',
+      'Consent',
+      'Party Mode',
+      'Group Size',
+      'Drive Photo URL'
+    ]);
+  }
+  getOrCreateFolder_();
+}
+
+function getOrCreateFolder_() {
+  var it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (SHARED_SECRET && payload.secret !== SHARED_SECRET) {
+      return jsonOut_({ ok: false, error: 'unauthorized' });
+    }
+    var photoUrl = '';
+    if (payload.photo_b64) {
+      var raw = String(payload.photo_b64);
+      var idx = raw.indexOf(',');
+      if (idx !== -1) raw = raw.slice(idx + 1);
+      var bytes = Utilities.base64Decode(raw);
+      var safeName = (payload.participant_id || 'guest') + '_' + (payload.alias || 'face') + '.jpg';
+      var blob = Utilities.newBlob(bytes, 'image/jpeg', safeName);
+      var file = getOrCreateFolder_().createFile(blob);
+      photoUrl = file.getUrl();
+    }
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    if (sheet.getLastRow() === 0) setupSheetAndFolder();
+    sheet.appendRow([
+      payload.timestamp || new Date().toISOString(),
+      payload.participant_id || '',
+      payload.person_id || '',
+      payload.alias || '',
+      payload.consent || 'consented',
+      payload.party_mode || 'solo',
+      payload.group_size || 1,
+      photoUrl
+    ]);
+    return jsonOut_({ ok: true, photo_url: photoUrl });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: String(err) });
+  }
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

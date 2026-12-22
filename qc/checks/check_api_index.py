@@ -27,6 +27,6 @@ def run(t):
     code, text = F.get(base + "/api/zzz-typo")
     t.ok(code == 404 and "GET /api" in text, "an unknown URL says where the list is", text[:90])
     out = subprocess.run([sys.executable, str(F.CODE / "tools" / "api_index.py"), "--check"],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(out.returncode == 0, "api_index.json and docs/HUB_API.md match the code",
          (out.stdout + out.stderr)[:200])

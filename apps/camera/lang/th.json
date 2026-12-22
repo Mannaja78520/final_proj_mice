@@ -35,6 +35,16 @@
   "Straight": "ตั้งตรง",
   "On its side (turn the picture right)": "ตะแคงข้าง (หมุนภาพไปขวา)",
   "On its side (turn the picture left)": "ตะแคงข้าง (หมุนภาพไปซ้าย)",
-  "Upside down": "กลับหัว"
+  "Upside down": "กลับหัว",
+  "the view from {}": "ภาพจาก {}",
+  "this camera is only on a cable — pictures need WiFi": "กล้องนี้ต่อผ่านสายเท่านั้น ภาพต้องใช้ WiFi",
+  "Saved. The picture follows in a few seconds.": "บันทึกแล้ว ภาพจะหมุนตามในไม่กี่วินาที",
+  "That was not saved": "ยังไม่ได้บันทึก",
+  "live camera view": "ภาพสดจากกล้อง",
+  "Share as virtual camera (Discord / Zoom / Teams / OBS)": "แชร์เป็นกล้องเสมือน (Discord / Zoom / Teams / OBS)",
+  "Virtual camera is on. Pick it in Discord, Zoom, Teams, or OBS.": "เปิดกล้องเสมือนแล้ว เลือกใช้ได้ใน Discord, Zoom, Teams หรือ OBS",
+  "Virtual camera is off.": "ปิดกล้องเสมือนแล้ว",
+  "Virtual camera could not start.": "เปิดกล้องเสมือนไม่สำเร็จ",
+  "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "ยังไม่ได้ติดตั้งไดรเวอร์กล้องเสมือน รันตัวติดตั้ง MICE แล้วเลือกส่วนเสริมกล้องเสมือนเพื่อติดตั้ง"
  }
 }

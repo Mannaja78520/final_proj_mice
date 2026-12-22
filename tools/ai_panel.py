@@ -64,6 +64,8 @@ THE TWO TRAPS THIS TOOL EXISTS TO AVOID
   answers confidently about the half it saw. Quotes are replaced here rather
   than hoping the caller remembered.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import argparse
 import json
 import shutil
@@ -502,7 +504,9 @@ def main(argv):
     a = ap.parse_args(argv)
 
     if a.list:
-        subprocess.run(["agy", "models"])
+        # stdin given, so the output handles are passed on; no window when the caller has no console
+        subprocess.run(["agy", "models"], stdin=subprocess.DEVNULL,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return 0
     if not a.ask:
         ap.print_help()

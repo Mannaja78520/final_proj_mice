@@ -5,9 +5,7 @@
 // Runtime hardware pin map, stored in the ESP32's own memory (NVS) so each
 // board is WIRED-configured from its website — no recompiling before flash.
 // Loaded at boot before any service touches a pin; changes need a reboot to
-// take effect. The RGB data pin is chosen from a SHORT LIST (config/rgb_pins
-// .json -> RgbPins.h): FastLED fixes a pin at build time, so the firmware
-// carries one instantiation per allowed pin and the page offers exactly those.
+// take effect.
 struct Pins {
     int motorA, motorB, motorPwm;    // lift / gacha motor driver
     int hall;                        // gacha hall sensor (-1 = none)
@@ -16,7 +14,8 @@ struct Pins {
     int rs485Rx, rs485Tx, rs485De;   // RS485 transceiver
     int sdCs, sdSck, sdMiso, sdMosi; // microSD (VSPI)
     int i2sBclk, i2sLrc, i2sDout;    // I2S audio amp
-    int rgbData;                     // WS2812 strip, one of RGB_PINS
+    int rgb1R, rgb1G, rgb1B;         // RGB panel 1 MOSFET PWM (-1 = disabled)
+    int rgb2R, rgb2G, rgb2B;         // RGB panel 2 MOSFET PWM (-1 = disabled)
     int servo[10];                   // nong servos 1-8 arms, 9 WAIST, 10 SHRUG
                                      // (-1 = joint on another board)
 };

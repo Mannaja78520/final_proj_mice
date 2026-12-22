@@ -21,20 +21,20 @@ Fix the repeated QC background-thread exception and make such failures visible t
 - Never assign a fake PID that Windows cleanup could target. Preserve existing experiment records.
 
 ## Doing now
-Fixed both issues and verified targeted checks (`check_voice_helper` 24/0 with no `AttributeError` thread traceback, `check_qc_thread_errors` 8/0, `check_systems` 20/0). Next: commit owned files, run `check_changelog` / `check_root_tidy`, push branch, open PR with `auto-merge`, and wait for GitHub CI/merge.
+PR #603 opened with `auto-merge`. Merged `origin/main` (`b8b890ef`) to resolve conflicts: kept `origin/main`'s already-landed `children.CHILDREN` isolation in `qc/checks/check_voice_helper.py` and retained our `qc/lib/qc.py` `threading.excepthook` error capture + `qc/checks/check_qc_thread_errors.py`. Next: commit merge, re-verify targeted checks, push, and monitor PR #603 CI to merge.
 
 ## File status
-Baseline: 4ace240d
+Baseline: 4ace240d (merged `origin/main` `b8b890ef`)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `handoff/tasks/qc-child-thread-1214.md` | Separate QC task + findings | updated | - | uncommitted |
-| `qc/checks/check_voice_helper.py` | Isolate `children.CHILDREN` in `_check_expired_start` | edited | `check_voice_helper` 24/0, no thread traceback | uncommitted |
-| `qc/lib/qc.py` | Fail `run_check` on unhandled background-thread exceptions | edited | `check_qc_thread_errors` 8/0 | uncommitted |
-| `qc/checks/check_qc_thread_errors.py` | Regression check for `run_check` thread exception capture | added | `check_qc_thread_errors` 8/0 | uncommitted |
-| `docs/systems/qc.md` | Generated file count & entry for `check_qc_thread_errors.py` | updated | `check_systems` 20/0 | uncommitted |
-| `docs/changelog/entries/2026-12-22-qc-child-thread-1214.md` | Change-log entry | added | `check_changelog` pending commit | uncommitted |
-| `docs/CHANGELOG.md` | Rebuilt changelog index | updated | `check_changelog` pending commit | uncommitted |
+| `qc/checks/check_voice_helper.py` | Kept `origin/main` isolation of `children.CHILDREN` | merged | pending post-merge check | merge |
+| `qc/lib/qc.py` | Fail `run_check` on unhandled background-thread exceptions | edited | `check_qc_thread_errors` 8/0 (pre-merge) | `a4149988` |
+| `qc/checks/check_qc_thread_errors.py` | Regression check for `run_check` thread exception capture | added | `check_qc_thread_errors` 8/0 (pre-merge) | `a4149988` |
+| `docs/systems/qc.md` | Rebuilt file count & entry for `check_qc_thread_errors.py` | rebuilt | pending post-merge `check_systems` | merge |
+| `docs/changelog/entries/2026-12-22-qc-child-thread-1214.md` | Updated change-log entry | updated | pending post-merge `check_changelog` | merge |
+| `docs/CHANGELOG.md` | Rebuilt changelog index | rebuilt | pending post-merge `check_changelog` | merge |
 
 ## Facts found
 - Cloud-board PR #485: three changed-QC runs reported 936/0 but printed AttributeError for a fake Process with no pid in main_python/children.py:94. Original traceback unavailable.

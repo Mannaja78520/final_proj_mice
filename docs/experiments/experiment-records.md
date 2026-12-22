@@ -3561,6 +3561,9 @@ Setup: Windows PC, isolated worktree (`codex/checkout-guard-1212`), temporary gi
 
 - 2026-12-13: root-ownership-audit-1213 isolated Windows worktree, Python, changed QC: 72 passed, 0 failed, 31.8 s; verdict PASS. Raw log: qc/last_run.log. Root checkout inventory was read-only.
 
+- 2026-12-13: portable-skills-1213 isolated Windows worktree, Python, changed QC after adding 22 upstream MIT skill entry points: 72 passed, 0 failed in 22.9s; verdict PASS. Raw log qc/last_run.log.
+
+- 2026-12-13: portable-skills-1213 isolated Windows worktree, Python, changed QC after browser skill and rule generation: 792 passed, 0 failed in 64.4s; verdict PASS. Raw log qc/last_run.log.
 - 2026-12-13 quota takeover safety, Windows isolated worktree, Python 3.12, changed QC: round 1 578 passed/8 failed in 115.3 s; after updating regression fixtures, round 2 597 passed/0 failed in 79.9 s. Fake process and quota state, no live AI dispatch. Verdict: PASS for scoped checks; cross-machine fencing and real worker termination not tested. Raw: [qc-results.txt](2026-12-13_quota_takeover/qc-results.txt).
 - 2026-12-13: board-merged-status-1213 Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py check_handoff_live`: 31 passed, 0 failed, 2.7 s with the fix; same check on unfixed tools/handoff_live.py: 13 passed, 3 failed (merged task shown running/working, KeyError). Real-data replay of origin/main grill-one-round-1212 + PR #477 mergedAt 01:50:49Z: before, digest at 01:55Z listed it running; at 03:30Z STALE lease; after, listed only as merged. Verdict PASS; live `handoff.py board` not run (GitHub GraphQL unavailable here).
 - 2026-12-13: board-merged-status-1213 same Linux cloud clone, Python 3.13; `python qc/run_qc.py --changed --quiet`: 276 passed, 0 failed, 19.4 s (first run 275/1: change-log entry not yet committed). Verdict PASS; Windows-only checks not run here.
@@ -3588,3 +3591,399 @@ Follow-up (`prasan` commits `38ba2dc`, `1e472f3`, `8787926`, PR #9): added evide
 - 2026-12-13: PR #479 / #463 conflict resolution, Linux cloud clone (not the PC), Python 3.13. Merged origin/main `7390b168` into both branches; line check: 0 lines of main or of either PR missing from this file. Squash-merge simulation in both orders (#479 then #463, #463 then #479): clean, and the Prasan Help, changelog and record lines appear once. `python qc/run_qc.py --changed --quiet`: 1723 passed, 6 failed in 39 s on each branch; all 6 are browser checks that crashed because headless Edge is not installed here. Eight Help, language and changelog checks: 300 passed, 2 failed (same missing browser). Verdict: PASS for non-browser checks; browser checks not run.
 
 - 2026-12-13: `DeviceCache` disk-copy race (Full QC linux shard 3 failed `check_health_fast` on PR #443 run 49085448686: "a new process starts from the disk copy" got [], "disk copy avoids the query after a restart" got 2 reads). Setup: Linux cloud clone (not the PC), Python 3.13, script that starts a background refresh with a 10 ms fake read, waits until `_busy` is false, then opens a new cache on the same file. Before the fix (main `7390b16`: 77 of 300; main `11d61cc`: 63 of 200) runs found no disk copy. After (busy cleared after the write, temp file + rename): 0 of 300. New check (40 rounds) on the old code failed 3 of 3 runs (1, 2, 1 missing files); on the fix passed 5 of 5. Verdict: race in the code, not in the test or in PR #443; fixed.
+
+- 2026-12-13: handoff cleanup after PR #479 merged (removed finished task file prasan-help-463-1213), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed, 15.7 s. Verdict PASS.
+
+- 2026-12-13: handoff cleanup step 2 (moved PR #463 follow-ups to prasan-plan-recovery-1213 and lang-default-rollout-1213, removed prasan-project-context-1212), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed, 13.4 s; `check_changelog check_handoff_fields check_handoff_first check_handoff_lease check_handoff_live`: 387 passed, 0 failed, 3.4 s. Verdict PASS.
+
+- 2026-12-13: Prasan interrupted-plan recovery (prasan PR #14, branch claude/prasan-plan-recovery-1213, commit see PR), Linux cloud clone (not the PC), Python 3.13, Windows-only `ctypes.windll` stubbed so the suite imports. `python -m unittest` on tests.test_app + tests.test_handoff_context: 70 passed, 1 error, 1 skipped of 71 in 20.0 s; the error is `test_guard_stand_ins_and_claude_hook` (runs a Windows `.cmd`), same error on Prasan main 5f28c59 here (65 tests, 1 error). OrchestratorTest 23/23. Sabotage 2/2 caught (continue not blocked; turn process not recorded). Real process check: a Python child was seen alive, a wrong start time was told apart, it was ended and then seen gone. Verdict PASS on Linux; Windows `OpenProcess`/`taskkill` path left to Prasan Windows CI and the PC; a real AI turn left running after killing the app is not tested. MICE side (this task's branch, same Linux clone): `python qc/run_qc.py --changed --quiet` 72 passed, 0 failed, 13.8 s; `check_changelog check_handoff_fields check_handoff_first check_handoff_lease` 356 passed, 0 failed, 1.0 s.
+
+- 2026-12-14: PR #486 merge of origin/main 4d611cf (conflicts in CHANGELOG.md rebuilt with `tools/changelog.py build`, experiment-records.md kept every line from both sides), Linux cloud clone (not the PC), Python 3.13; `python qc/run_qc.py --changed --quiet`: 1062 passed, 1 failed in 23.2s. The one failure is the Edge-only resource settings browser journey (no Edge on this Linux clone), so browser checks are left to GitHub full-qc. Verdict: merge clean, nothing lost; GitHub CI decides the browser checks.
+
+- 2026-12-13: Photobooth-APOE PR #2, Windows isolated clone, Node 24.19.0, bundle commit 8bf799f and main ccc5e03d. Frontend typecheck, lint and build passed; Vitest 426/426 passed in 39 files, 71.84 s. Build output 591.64 kB JS, warning over 500 kB. MICE changed QC 72/72 passed in 11.1 s; raw MICE log `qc/last_run.log` (ephemeral). Browser preview rendered home page without backend; proxy `/api/brand` unavailable. Verdict: frontend checks pass; embedded Hub, backend and actual booth not tested. PR: https://github.com/Kittifirst/Photobooth-APOE/pull/2.
+
+- 2026-12-14: prasan-plan-recovery-1213 merge of origin/main 0844a3b after PR #486 merged and closed PR #492 (conflicts: task file kept this branch's version, CHANGELOG.md rebuilt with `tools/changelog.py build`, this file kept every line of both sides; line check 0 missing from either side), Linux cloud clone (not the PC), Python 3.13. QC results in the PR.
+
+### 2026-12-13: Inkling local first load
+
+- Setup: Windows laptop, RTX 5070 Ti Laptop GPU 12,199 MiB, ~32 GiB RAM, llama.cpp b13171, IQ4_NL GGUF (SHA-256 cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4), context 4096, 128 output tokens, forced 99 GPU layers, fixed Python coding prompt. Shared BENCH_LOCK used.
+- Result: process exit 3221226505 after 115.610 s; no answer. GPU memory observed 11,862 MiB. Log reported automatic fitting could not adjust manually set GPU layers; it reached conversation setup before terminating. No tokens/s result. Raw: `D:/local-ai/inkling-eval-1212/trial-20261213-01.log`.
+- Verdict: forced configuration failed; cause not established. Try automatic fitting with identical prompt and limits. No paper comparison applies to failed inference.
+
+- Trial 2: identical model, prompt, context and output cap, automatic GPU fitting; exit 3221226505 in 34.563 s after conversation setup, no answer and no tokens/s. Raw: `D:/local-ai/inkling-eval-1212/trial-20261213-02.log`. Verdict: same failure with automatic fit; cause unresolved, stop per repeated-error rule.
+
+- Trial 3 (2026-12-13): same b13171 and IQ4_NL, matching official CUDA 12.4 DLLs, loopback llama-server, 2,048 context, one slot, eight CPU threads, all expert weights on CPU, shared BENCH_LOCK. Startup: 38.140 s. Raw: 5 prompt tokens (0.77 tok/s), 8 generated (1.20 tok/s), 12.313 s end to end; raw continuation started with the incorrect digit 5. Coding: 48.281 s, 128 generated at 7.55 tok/s, empty final answer. Thai context: 20.547 s, 128 generated at 10.23 tok/s, correct recall in reasoning only and empty final answer. Mock weather: 33.484 s, correct structured get_weather(city=Bangkok) call with no tool executed. Sampled 4,140 MiB total GPU usage and 8,348,659,712-byte server working set while coding ran; these are snapshots. Verdict: inference and structured calls work with this combined setup; no single crash cause isolated. Raw: `D:/local-ai/inkling-eval-1212/trial-20261213-03-server.log`, `D:/local-ai/inkling-eval-1212/trial-20261213-03-results.jsonl`.
+
+- Trial 4 (2026-12-13): same model, CUDA, server, prompts and shared lock as trial 3. Used 16 initial layers of CPU experts, disabled automatic fit, and applied a server reasoning budget of 24 tokens. Startup: 31.422 s. Raw: 5 prompt tokens at 2.36 tok/s, 8 generated at 2.70 tok/s, 4.734 s end to end. Raw continuation again began with 5. Coding: 17.563 s, 88 generated at 11.04 tok/s, valid Python with 4/4 cases passing (empty, stable order, iterator, mixed hashable inputs). Thai context: 4.718 s, 42 generated at 16.21 tok/s, correct one-sentence Thai recall. Mock tool: 6.125 s, 59 generated at 20.08 tok/s, correct structured get_weather(city=Bangkok) call. No tool executed. Sampled 10,127 MiB total GPU usage during coding and a 15,886,618,624-byte server working set later in the run. These are snapshots, and the working set includes mapped pages.
+- Verdict: partial placement was 2.25x as fast on the matched eight-token raw generation test, with one sample per setting. Chat elapsed times also improved, but reasoning budget and answer lengths changed, so they do not isolate the effect of placement. Starting the server on demand costs 31?38 seconds in these runs. Both servers shut down and released the shared lock. No idle eviction policy or repeated cold/warm distribution was tested. Coding, Thai recall and tool results are smoke checks, and do not establish general agent quality. The installed Prasan local adapter at the inspected checkout sends only the latest user text to Ollama /api/chat and omits tool definitions. The isolated llama-server endpoint used /v1/chat/completions. End-to-end Prasan integration was not exercised. Keep production defaults for this setup.
+- Raw trial 4: `D:/local-ai/inkling-eval-1212/trial-20261213-04-server.log`, `D:/local-ai/inkling-eval-1212/trial-20261213-04-results.jsonl`, `D:/local-ai/inkling-eval-1212/trial-20261213-04-score.txt`. Both result files are UTF-16 with a BOM from PowerShell Tee-Object.
+
+## 2026-12-13: Cloud board exact PR lookup
+
+Setup: Windows, worktree codex/cloud-board-1213, Python 3.12, mocked GitHub test data in qc/checks/check_handoff_live.py; real read-only GitHub GraphQL query for the five user-selected repository/PR pairs.
+Result: changed QC 285 passed, 0 failed, 81.6 s before the final CI-blocker assertion; live query returned 5/5 PR identities with no GraphQL error. CI and commit details are time-sensitive.
+Verdict: exact repo/number lookup worked on this sample; the final diff requires a fresh QC and full GitHub CI. Cloud agent execution and completion cannot be inferred from a PR alone.
+- Windows exe rebuild: `python -m PyInstaller --clean MiceHub.spec` completed successfully in the isolated cloud-board worktree; no launch or UI verification.
+
+### 2026-12-11 audio-buffer firmware flashed over WiFi (nong #67, real robot)
+
+Setup: image of this branch (1,669,232 bytes, md5 f292ef073a8c108b115ea6a32758c736) sent with `POST /api/ota` on hotspot manny; MAX98357A I2S amp; DMA buffers 48 (about 140 ms). Raw (local): `.local/lab_1211/flash.py`, `backup_pre_flash/`, `stutter.txt`, `play_wc_fit_newfw.txt`.
+
+| step | result |
+|---|---|
+| upload and reboot | accepted, 19.1 s; running app1; answered 6 s after the reply; `nong_cal.yaml`, `module.yaml`, neutral and amp unchanged; boots 4 to 5 |
+| no motion, song only | loop_max 33 ms |
+| no motion, song + file reads | loop_max 31 to 42 ms |
+| `wc_fit` (215 moves, song 86.05 s) | wall 92.0 s, 9 files, ended neutral, boots 5 to 5, loop_max 216,660 us, lock_max 214,741 us, heap_min 67,692 |
+
+Verdict: stalls with no motion are far below the 140 ms buffer. During the dance the worst single stall (217 ms) is above it, cause not yet located; whether the speaker still stutters is not yet confirmed by a person. Automatic rollback and the QEMU boot test were not run.
+
+### 2026-12-11 where the loop stalls during a dance file (nong #67, new audio-buffer firmware, arm still)
+
+Method: sequences of neutral poses only (the arm does not move; joints checked every sample) playing `wc.mp3`, `PERF?` read every 0.5 s. Raw (local): `.local/lab_1211/nomo.txt`, `nomo_one.txt`.
+
+| layout | MOVE (before the song) | worst stall while the song plays | other stalls |
+|---|---|---|---|
+| 6 chained files of 25 moves in `/data` (about 110 files) | 489 ms | 372 ms at each file change | 110 to 150 ms every 3 to 4 s (next 512-byte block of the file) |
+| one file of 215 moves in the SD root | 278 ms | 64 ms | one more sample at 61 ms |
+
+Cause (from code and the numbers): each 512-byte block opens the file by path again (`SDStore::readChunk`), and a file change indexes the new file the same way, so a folder with many files makes every open slow.
+Fix without firmware: one file per song in the SD root (`/show_wc|fc|en|lp|mc.yaml`, same moves as the checked chains, 14.7 to 37.8 KB, read back byte for byte). Verdict: 64 ms is below the 140 ms buffer; not yet repeated with the arm moving.
+
+### 2026-12-11 one file per song, arm moving (nong #67, real robot)
+
+Raw (local): `.local/lab_1211/play_show_wc.txt`, `play_show_fc.txt`.
+
+| file | wall s (song s) | worst stall while the song plays | samples over 60 ms | MOVE (before the song) | boots | heap_min | end |
+|---|---|---|---|---|---|---|---|
+| `/show_wc.yaml` | 92 (86.05) | 78 ms | 8 | 371 ms | 5 to 5 | 67672 | neutral |
+| `/show_fc.yaml` | 164 (159.49) | 66 ms | 9 | 654 ms | 5 to 5 | 60496 | neutral |
+
+Verdict: every stall during the song is below the 140 ms buffer. Whether the speaker now sounds smooth is waiting for the user's report.
+- 2026-12-13: handoff-fail-closed-1212 close-out check after PR #476 merged (c86e5e37), Linux cloud clone of main 11d61cc (not the PC), Python 3.13, TZ Asia/Bangkok. `python qc/run_qc.py --quiet handoff_live handoff_lease handoff_fields`: 86 passed, 0 failed in 2.7 s. Sabotage in the same clone (fetch-error guard in `tools/handoff_live.py` truth() disabled, then restored): `handoff_live` 30 passed, 1 failed ("fetch failure blocks task decisions"), so the regression still catches it. Live `handoff.py check handoff-fail-closed-1212` here printed `UNSURE - live task state unavailable: GitHub not read` (cloud gh has no GraphQL), i.e. the guard refuses as designed. Verdict: PASS on fakes; real multi-agent dispatch on the PC not tested. Close-out branch `python qc/run_qc.py --changed --quiet`: 72 passed, 0 failed in 11.2 s. 2026-12-14 after merging main 4d611cf: `--changed` 813 passed, 0 failed in 23.8 s.
+
+- 2026-12-13: lang-default-rollout-1213, Hub starting language and per-app language lock (PR #490), Linux cloud clone (not the PC), Python 3.13. New `check_lang_lock`: 25 passed, 0 failed, 1.1 s. Sabotage: dropping `/api/lang/settings` from the login gate and the `locked` read in MICE-lang.js turned it red (23 passed, 2 failed); restored green. `check_lang_lock check_lang_shared check_language check_hub_auth check_app_help check_systems check_test_isolation check_changelog`: 364 passed, 0 failed, 20.5 s. `python qc/run_qc.py --changed --quiet`: 4513 passed, 23 failed, 187 s; 19 are browser checks that crashed because headless Edge is not installed here, and the other 4 (`check_alone_apps`, `check_cam_lab`, `check_extensions`, `check_old_browser`) fail the same way on the branch before this change in this cloud clone. Not tested: a real browser on the Hub PC or the TV (Chrome 75), the alone apps in their own repos, and the NUC. Verdict: PASS for non-browser checks; browser checks left to CI.
+
+- 2026-12-14: theme maker on the hub Settings page (web-design-skills-1210), Linux cloud clone (not the PC), Python 3.13, Node 22. `check_theme_packs`: 23 passed, 0 failed (was 17 assertions; new: a maker theme.json installs, Change replaces under the same id, floors match `theme_packs.py`, colours the maker works out pass its own lines for 4 starting themes, new ids never clash). Sabotage: text floor 7.0 -> 6.0 in themes.js caught (1 failed). Node test of the ThemeBuilder logic: 16/16 (state colours >= 3:1 on #ffffff, #fafafa, #172036, #23252b; derived themes from #f6f7fb, #18191d, #fff7e6, #0e1424 pass all 5 lines). `python qc/run_qc.py --changed --quiet`: 2835 passed, 9 failed in 150 s; all 9 are browser checks that crashed because no headless Edge or Playwright browser is installed here. Not measured: page load time, layout at 1280/390, light/dark screenshots, Chrome 93. Verdict: logic verified; real browser check left to the laptop. Full QC run 49223146232 (head af9a5dda) then failed one check, `check_keyboard_only` "hub: focus is visible on every control": "More colours" (a summary inside the still-closed "Make your own theme") read as having no focus ring. The check exempted every summary from the closed-details skip, so a nested summary that is not on screen was tested and `focus()` did nothing. Fixed the check to exempt only the summary of that same details; Node test of `visible()` with a fake DOM: 7/7 (outer closed hides inner summary and inputs; outer open shows inner summary; own summary and a button in it stay reachable).
+
+
+- 2026-12-14: video-lan-remove-flake-1214, flaky Full QC "Remove takes the device off the list" (`check_video_page`, Linux shard 8), PR #502. Before: failed on #458, #485, split-sync-safe-1214 and on the first fix (runs 49221057276, 49221770649): list still showed `192.168.77.5 Remove`, status line unchanged, so the remove answer was never drawn and a list read answered with the old list. Setup of the simulation: Node 22, Linux cloud clone (not the PC), a fake parallel server with random 0-40 ms delays before and after reading state, two list reads (dispatched toggle + native toggle one task later) and Remove clicked 0-3 ms after, 400 runs each. Old code: device came back in 69/400; fixed code (a read waits for a change in flight, only the newest ask draws): 0/400. CI on head 127790a: all 8 Linux shards, Windows, quick-qc and full-qc green, linux (8) rerun green (2/2). Verdict: race fixed; a real browser on the Hub PC was not tried.
+
+## 2026-12-14 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.9)
+- type: nong
+- hardware run through the hub, 27 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.9", "type": "nong", "percent": 0, "stage": "starting", "ok":  | PASS |
+| image written | 21 s  | PASS |
+| write seconds | 21.3 | - |
+| board came back after reboot | 0 s | PASS |
+| reboot seconds | 4.9 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 4 -> 5 | PASS |
+| after: loop_max_us / heap_min | 496093 / 140616 | - |
+
+Verdict: all checks passed
+
+
+### 2026-12-15: Inkling-2-Mini IQ4_NL + Prasan end-to-end & replacement capability matrix
+- Setup: Windows laptop (RTX 5070 Ti Laptop 12,227 MiB VRAM, 32 GiB RAM), `llama.cpp b13171` CUDA 12.4 (`D:/local-ai/inkling-eval-1212/runtime/llama-server.exe`), `Inkling-2-Mini-IQ4_NL.gguf` (17.6 GB), `-ngl 99 -ot "^blk\.([0-9]|1[0-5])\.ffn_.*_exps\.=CPU" --fit off -c 4096 -np 1 -t 8 --reasoning-budget 24`, updated `E:/final_proj/prasan` (`9f986a0`, `LocalAI(provider="openai")` + `Ollama` + `Chat.send` against isolated temp config).
+- Startup & resources: warm disk startup **7.724 s** (cold ~31.4 s in Trial 4); VRAM **8,809–8,853 MiB / 12,227 MiB**; RAM working set **9,539 MB idle -> 17,689 MB peak**.
+- Results (raw: `D:/local-ai/inkling-eval-1212/trial-20261215-05-prasan-e2e.jsonl`, `trial-20261215-05-server.log`):
+  - **Prasan e2e (`LocalAI(openai)` + `Chat.send`)**: **PASS** (4.485 s), discovered model via `/v1/models` and streamed Thai reply (`"2+2 เท่ากับ 4"`). Confirmed `prasan_local_keeps_history=False` because Prasan `core/chat.py:112` sends only `[system, latest_user_message]` with no tool loop.
+  - **Voice short Thai reply**: **PASS** (6.069 s, 18.02 tok/s) — natural Thai, but 6.1 s is too slow for real-time voice vs Typhoon 2.5 4B.
+  - **Multi-turn Thai recall (direct API, temp 0.1)**: **FAIL (0/3)** (9.511 s, 19.58 tok/s) — entered a Thai repetition loop in reasoning and returned empty `content`.
+  - **Coding (`merge_intervals`)**: **PASS (5/5 assertions)** (8.658 s, 23.07 tok/s).
+  - **Coding bugfix (`add_capped`)**: fixed both bugs (removed mutable default `items=[]`, changed `<=` to `<`) in 5.118 s (23.82 tok/s); harness failed only on passing `None` for `items`.
+  - **Tool call select (3 tools)**: **PARTIAL/FAIL** (5.186 s, 21.88 tok/s) — valid OpenAI tool JSON, but called `search_code("check_changelog")` to explore instead of `run_tests("check_changelog")`.
+  - **Tool call abstain (no tool needed)**: **PASS** (3.073 s, 0 tool calls).
+  - **Planning / JSON task split (3 tasks)**: **PASS** (8.817 s, 23.22 tok/s) — exact valid JSON array matching schema.
+  - **Code review (2 real bugs)**: **PASS** (11.415 s, 23.16 tok/s) — caught both file-handle leak and unsafe path concatenation.
+- Verdict: Works end-to-end with updated Prasan (`openai` provider) at 18–23.8 tok/s warm. **Can replace** offline/no-quota simple coding helpers, JSON task splitting/planning, basic code review, and single-turn Prasan local chat. **Cannot replace** live Voice think (6 s latency + 8.8 GB VRAM), autonomous multi-step coding agents (Prasan local adapter has no multi-turn history or tool execution loop; model also over-explores tool selection), or reliability-critical Thai multi-turn chat at low temperature (repetition loop risk observed). Keep production defaults unchanged.
+
+- Head-to-head vs `qwen2.5-coder:7b` (2026-12-15, same Windows laptop, baseline RAM 14.01/31.41 GiB, VRAM 6/12,227 MiB; raw: `D:/local-ai/inkling-eval-1212/trial-20261215-06-vs-qwen.jsonl`, `trial-20261215-06-server.log`):
+  - `qwen2.5-coder:7b` (Ollama): VRAM 5,057–5,061 MiB, RAM 13.9–14.12 GiB (**17.3–17.5 GiB free**), GPU burst **138.5–140.4 W** (92–95% util, 56–58°C), CPU 10–27%, speed **84–93 tok/s**. Scores: Multi-turn Thai history **PASS 4/4** (6.4s incl. load), Tool loop **FAIL (0 steps, raw JSON text)**, Orchestrator/router **FAIL** (assigned limited AI), Code review **FAIL** (1/2, missed off-by-one), Coding `parse_ranges` **PASS 5/5** (0.99s).
+  - `Inkling-2-Mini IQ4_NL` (`llama-server`, `--repeat-penalty 1.1`): VRAM 8,843 MiB, RAM **30.3–30.65 GiB / 31.41 GiB (only 0.76–1.10 GiB free)**, GPU **21.2–44.3 W** (0–33% util, 43–46°C), CPU **18.4–44.6%**, speed **21.3–23.2 tok/s**. Scores: Multi-turn Thai history **PASS 4/4** (12.9s; repeat-penalty 1.1 + temp 0.5 eliminated Thai loop), Tool loop **4/4 chained tool calls** (`search_code`->`search_code`->`read_file`->`run_tests(check_net)`, 20.2s; hit 4-step cap before final text), Orchestrator/router **PASS 4/4** (12.0s; obeyed quota limits & tiers), Code review **PASS 2/2** (11.1s), Coding `parse_ranges` **FAIL** (hit 260-token cap before closing fence).
+  - Resource verdict: Inkling is dramatically smarter than `qwen2.5-coder:7b` at orchestration/routing, multi-step tool loops, and code review, and draws lower peak GPU watts (21–44 W vs 140 W), **but** consumes ~16.6 GiB system RAM + 8.8 GiB VRAM (leaving <1.1 GiB RAM free on 32 GiB). Therefore Inkling **cannot** stay resident during heavy coding/QC/browsers/Hub; it must run **on-demand only** (load -> plan/route/review -> unload immediately before workers/QC start).
+
+### 2026-12-16: Real `nong` #67 RS485, all audio modes, MiceHub integration, and `/moves` watchdog fix
+- Setup: Windows laptop, real `nong` board #67 (`chip=B4BFE91C5A74`, `fw=1.0.0`, `AMP=max98357a` I2S mono BCLK=12 LRC=0 DOUT=2, `SD=true`), USB-SERIAL CH340 RS485 dongle (`COM15` / `COM9` at 115200 8N1), PC Mobile Hotspot `manny` (`192.168.137.105` / `192.168.137.145`, RSSI `-41` to `-47` dBm), MiceHub `main_python/main.py` on port 8642.
+- RS485 results:
+  - Direct `#67 PING` reliability: **60/60 PASS (100%)** across 0 / 50 / 200 ms inter-command gaps (`first_byte min=5.9 ms, avg=11.1 ms, max=12.5 ms, 0 fails`).
+  - `BusIds.census()` found `{67: {'name': 'nong', 'type': 'nong'}}`, `garbled=0, unclean=[]` (`CHIPS` not yet supported on the board's current firmware: `ERR unknown cmd: CHIPS`).
+  - Bulk RS485 file transfer (`FBEGIN`/`FDATA`/`FEND`, 240-char base64 chunks): **89/89 chunks PASS (15,984 B MP3, 0 errors)**; 600-char chunks returned `ERR bad base64` as expected (`CommandRouter.cpp:517` `uint8_t buf[192]`).
+  - MiceHub `GET /api/scanusb` discovered `#67` on `COM15` automatically; Hub `/api/dev/cmd?dev=usb:COM15:67` RTT **35–60 ms** (~2x faster than WiFi `77–106 ms`).
+- Audio results (all modes confirmed audible by user on real speaker, `lrc="lrc"`, 0 reboots during playback):
+  - `STREAM TEST` (440 Hz 3 s): PASS (`underruns=0, max_gap_ms=4 ms`, user confirmed audible).
+  - Live UDP stream (`stream_audio.py Sender` -> `192.168.137.145:4210`, 22050 Hz mono, Thai neural speech `th-TH-NiwatNeural` 6.65 s): **333/333 packets PASS, `dropped=0, trims=0, lrc="lrc", max_gap_ms=9 ms`** (user confirmed Thai speech audible).
+  - Hub `/api/stream/start` -> `/api/stream/feed` (15/15) -> `/api/stream/stop`: **75/75 packets PASS, `dropped=0, max_gap_ms=9 ms`**.
+  - SD WAV (`/music/test_tone.wav`), SD MP3 (`/music/wc.mp3`, `loop_max=22–48 ms < 140 ms DMA buffer`, `heap_min=115 KB`), SD LOOP (`/music/qc_upload.wav`), and uploaded SD Thai speech MP3 (`PLAY /music/sd_voice_test.mp3`): **PASS** (user confirmed SD Thai speech audible on speaker).
+  - `TALK ON`/`OFF` (`https://192.168.137.105/talk`, `heap=142 KB`): PASS.
+  - Hub `/api/speak` (Thai TTS -> `nong`): audible on robot speaker; cold start stayed in `state="making"` for >22 s while TTS initialized.
+- Critical bug found on real hardware:
+  - `#67 FILES /moves` stalled `loopTask` for **12.13 s** (`slow_part=rs485:12130709`), `#67 FILES /data` stalled **3.335 s** (`slow_part=rs485:3335068`), and `GET /api/files?dir=/moves` (in `async_tcp`) timed out at 20 s and tripped the **ESP32 Task Watchdog (`boots=2 reset=WATCHDOG`)** because `SDStore::listJson()` looped `dir.openNextFile()` without yielding (`vTaskDelay(1)`) or bounding output.
+- Fix & verification (`gemini/sd-list-wdt-1216`):
+  - Updated `firmware/src/core/SDStore.cpp` (`SDStore::listJson`) to reserve output buffer, avoid per-entry temporary `String` allocations, cap `MAX_LIST_ENTRIES=512` / `MAX_LIST_BYTES=16384`, and call `vTaskDelay(1)` every >=20 ms so `IDLE` feeds the TWDT.
+  - Added regression assertions in `qc/checks/check_no_data_loss.py`; verified build and QC on PC (not yet flashed to real `nong` #67 — waiting for user go per robot-lab rules).
+
+## 2026-12-16 Gachapon "Test 100 times" tab, simulated machines
+
+- Setup: throwaway hub on 127.0.0.1 with temporary data, tab clicked in a browser (375 px wide, Thai), 100 tries, 10 situations x 10, shuffled. Real `Gacha.game_event` code, simulated machines.
+- Raw rows: [data/2026-12-16-gacha-trial100.jsonl](data/2026-12-16-gacha-trial100.jsonl)
+
+| What happened | Tries |
+| --- | --- |
+| Prize came out (win 10, first machine empty 10) | 20 |
+| No prize, nothing sent (no-prize slot 10, low score 10) | 20 |
+| Same win sent twice, given once | 10 |
+| Every machine empty, nothing sent | 10 |
+| Event closed, refused | 10 |
+| Guest at the limit, refused | 10 |
+| Machines not connected, refused | 10 |
+| Command sent, machine reported a jam | 10 |
+
+- Verdict: 100/100 as expected. Not tested on a real gachapon machine.
+- Paper comparison: not applicable (functional test).
+
+## 2026-12-16 Prize machines: "Test my games" one-press test
+
+- Setup: Windows PC, throwaway hub with temporary config and data, one fake USB dispenser (`qc/lib/fake_serial.py`, id 72), no real board. Pressed "Set up and test all games" in the browser, config started with no games, no kinds, machine without a kind.
+- Result: 4 game rows created; wheel, claw, memory, quiz each sent one `GDISPENSE` on the wire; 4/4 ended `done` (machine seq 4, given 4). With the event closed, "Test this game" showed the closed-event message in Thai; "Set up only" reopened the event; a second full run passed. 375 px Thai: no sideways overflow.
+- Raw: [2026-12-16-gacha-gametest.txt](data/2026-12-16-gacha-gametest.txt) (wire log after the first full run).
+- Verdict: pass on the fake board. Real dispenser: not run.
+
+## 2026-12-17 Voice helper liveness check: /health at 0.8 s vs /alive
+
+- Setup: user's PC (RTX 5070 Ti Laptop), real `apps/voice/service.py` cold-started on a spare port, both checks asked every ~0.5 s for 100 s.
+- Old check (`GET /health`, 0.8 s timeout): 3 of 149 checks said "not running" while the helper was up. A separate run saw the first `/health` take 2.27 s.
+- New check (`GET /alive`, 2.5 s read timeout): 0 of 149.
+- Verdict: the false "did not answer" came from the check, not from a dead helper. Raw output is the two lines above; no paper comparison.
+
+## 2026-12-17 Nong #67 WiFi file speed: SD clock, TCP window, and short uploads
+
+- Setup: nong #67 (ESP32, SD on SPI) joined to the PC's 2.4 GHz hotspot, RSSI about -35 dBm, ping avg 15-22 ms, 0% loss. Each run uploads 512 KB of random bytes to `/api/upload`, downloads it from `/api/download`, and compares SHA-1. No servo motion. Firmware flashed over `/api/ota`.
+- Method: firmware based on `b26a480e`. TCP variants are the same firmware linked against an Arduino core whose `liblwip.a` was rebuilt with ESP-IDF 4.4.7 (PlatformIO `espressif32@5.4.0`, framework `3.40407.240606`) from the core's own sdkconfig, changing only `CONFIG_LWIP_TCP_WND_DEFAULT`, `CONFIG_LWIP_TCP_SND_BUF_DEFAULT`, `CONFIG_LWIP_TCP_RECVMBOX_SIZE`.
+
+| Firmware (WND / SND_BUF / RECVMBOX) | Runs | Upload KB/s | Download KB/s | Result |
+| --- | --- | --- | --- | --- |
+| stock 5760 / 5760 / 6, SD 4 MHz | 3 | 99-106 | 103-107 | 3/3 intact |
+| stock, SD 20 MHz | 3 | 103-109 | 91-109 | 3/3 intact, no gain |
+| 28720 / 28720 / 24, SD 20 MHz | 13 | 127-213 | 243-250 | 5 short files, all answered 200 |
+| 28720 / 28720 / 24, SD 4 MHz | 6+ | 125-127 | 217-233 | 3 short files, then WiFi stopped answering until reboot |
+| 11488 / 23040 / 12, write-return check | 10 | 102-147 | 179-209 | 4 intact, then 6 x 500 in a row |
+| 5760 / 23040 / 6 | 10 | 90-104 | 178-221 | 10/10 intact |
+| 5760 / 23040 / 6, no upload check, later run | 20 | 78-109 | 193-218 | 4 short files, answered 200 |
+| 5760 / 23040 / 6, write-return check | 20 | 99-104 | 196-223 | 16 intact, 4 x 500 |
+| stock, unmodified, run 1 | 20 | 78-104 | 78-108 | 20/20 intact |
+| **stock, unmodified, run 2** | 30 | 83-114 | 88-107 | **4 short files, answered 200** |
+| stock, write-return check | 20 | 97-105 | 90-106 | 14 intact, 6 x 500 |
+| stock, size check after close | 20 | 99-108 | 95-108 | 17 intact, 3 x 500 |
+| **5760 / 23040 / 6, size check after close (kept)** | 30 | 83-105 | 189-226 | **28 intact, 2 x 500, 0 short files stored** |
+
+- Verdict: a 23040-byte TCP send buffer doubles download speed (about 105 to 210 KB/s) with the receive window unchanged. A larger receive window is not safe on this board. The SD clock is not the limit. Separately, uploads sometimes lose data on the SD card **with stock firmware** and the old handler still answered 200; comparing the closed file's size with the bytes received turns that into a 500 so the client can retry. The cause of the failed SD writes is not found.
+- Audio and RS485, same day: `mc.mp3` (-6.2 LUFS) played at volume 70 and 100. Ping over RS485: idle 98/98 answered (median 5 ms), playing at 70 146/146 (8 ms), playing at 100 133/137 (9 ms). `STOP` while playing at 70: 25/25 on the first try, 9-15 ms. One earlier run at 100 had the robot silent on RS485 for about 45 s with audio still playing and no reboot; not reproduced.
+- Paper comparison: not applicable (engineering measurement).
+
+## 2026-12-17 nong #67: resumable upload and Range download
+
+- Setup: nong #67 on a 2.4 GHz hotspot, SD on SPI 4 MHz, firmware `claude/nong-resume-upload-1217` linked against rebuilt lwIP (SND_BUF 23040). 1 MB random file, `POST /api/resume` in pieces, then full `GET /api/download` and SHA-1 compare. No servo motion.
+- Deliberate cuts: socket closed halfway through the pieces at 256 KB and 640 KB; second run also cut the download at 400000 bytes and continued with `Range: bytes=400000-` (206). Both uploads and the joined download matched SHA-1.
+
+| TCP_WND / RECVMBOX | Piece KB | Upload KB/s per run | 409 retries per run | Download KB/s per run | SHA-1 ok |
+|---|---|---|---|---|---|
+| 5760 / 6 | 64 | 68, 77 | 1, 0 | 182, 192 | 2/2 |
+| 5760 / 6 | 256 | 78, 84 | 0, 1 | 138, 215 | 2/2 |
+| 5760 / 6 | 1024 | 81, 64 | 1, 1 | 194, 192 | 2/2 |
+| 11520 / 12 | 256 | 130, 112, 118, 93, 94, 119 | 0, 1, 1, 4, 4, 0 | 196, 155, 116, 174, 196, 56 | 6/6 |
+
+- Verdict: resume works; with it the doubled receive window is usable (mean upload 111 KB/s against 75) because a missed SD write costs a retry instead of the file. The cause of the missed SD writes is still open. Paper comparison: not applicable.
+
+## 2026-12-17 nong 67: freeze while a show plays (sequence file reopened per refill)
+
+- Setup: nong 67 (ESP32, SD over SPI 4 MHz), WiFi, mc_clean.mp3 playing, a sequence that moves nothing, `loop_max` read from `PERF`. Firmware with lwIP window 11520 in the "after" run.
+- Before: loop_max 259-271 ms, 2057 ms at the start, `MOVE` call 2.24 s, one reboot with reset=CRASH during the run.
+- After (handle kept open, `SDStore::readAt`): loop_max 39-56 ms, 210 ms at the start, `MOVE` call 0.55 s, no reboot.
+- Verdict: the per-refill open by name was the main stall. Not measured yet: a full-length dance with servos moving. No paper comparison.
+
+## 2026-12-17 mc dance with PASS (smoothing), in the sim only
+
+Question: does the existing `pass:` smoothing remove the stops of the mc dance on the robot without new touches?
+Setup: the 23 files `mc_fit_00..22.yaml` (local: `.local/lab_1211/fit_mc120/`, no `pass:` lines), `tools/smooth_sequence.py` smoother, source rl, default rig, `uncheckedOffLineDeg` 1 / 3 / 6; touches and following from `python -m tools.nong_sim.play` (MuJoCo, datasheet or config torques as on main cdcb6f3e). No robot motion, no flashing.
+
+| off-line limit deg | stops (of 556 keys) | mean rms jerk deg/s3 | sim hits | sim mean worst follow deg | sim mean peak accel deg/s2 | sim mean peak jerk deg/s3 |
+|---|---|---|---|---|---|---|
+| none (as is) | 484 | 6477 | 0 | 20.14 | 2698 | 118892 |
+| 1 (repo default) | 322 | 6391 | - | - | - | - |
+| 3 | 19 | 5581 | 0 | 19.59 | 2810 | 124467 |
+| 6 | 11 | 4425 | 0 | 20.40 | 3042 | 146389 |
+
+Verdict: 3 deg removes 96 % of the stops with no sim touch and about +4 % peak accel; 6 deg buys little more and raises peak jerk 23 %. Not yet tried on the robot.
+
+## 2026-12-17 nong 67: SD write failures on large uploads
+
+- Setup: nong 67 (ESP32, SD over SPI 4 MHz, arduino-esp32 SD library 2.0.0), WiFi, random-data uploads to `/data`, 4 rounds of 64 / 256 / 1024 / 3072 KB, sha256 compared after each. Same card, same day, no hardware change.
+- Before: 9 of 16 failed (64 KB 0/4 failed, 256 KB 3/4, 1024 KB 2/4, 3072 KB 4/4), at a different offset each time. Completed files matched sha256.
+- After (`firmware/lib/SD`: data response 0x0B/0x0D handled, failed write repeated): 0 of 16 failed, all sha256 equal, 111-173 KB/s for 256 KB and up. `PERF?` `sd_retries` 0 -> 23 over the run.
+- Verdict: the card or wiring rejects a block now and then; the stock driver compared the response with 0x0A/0x0C and never retried. The retry count says the electrical cause is still present. No paper comparison.
+
+## 2026-12-17 Lab: full songs with dance on nong 67 (claude, camera + mic)
+- Setup: nong #67 over WiFi, firmware from origin/main of 2026-12-17 (incl. PRs 559, 560, 561) plus lwIP TCP window 11520, VOL 70, dances of 2026-12-11 (`rl-songs-1211`), user in the lab. Laptop camera 640 px 15 fps + mic recorded each run; `PERF?` and `INFO` read every ~4 s; raw recordings stay private on the laptop.
+- `frame` = worst servo frame gap (`frame_max_ms`) over the run, first window excluded. `run` = MOVE to the sequence reporting not running, so it includes the start pose before the music.
+
+| dance | files | song s | run s | frame gaps over 150 ms |
+|---|---|---:|---:|---|
+| Entaneer 240 deg/s | 15 chained | 192 | 260 | at each file change, worst 210 ms |
+| Mor Chor 240 deg/s | 15 chained | 224 | 302 | at each file change, worst 187 ms |
+| La Phu 240 deg/s | 15 chained | 205 | 294 | at each file change, worst 232 ms |
+| Entaneer full speed | 15 chained | 192 | 204 | 14 windows, worst 253 ms |
+| Mor Chor full speed | 15 chained | 224 | 233 | 14 windows, worst 273 ms |
+| La Phu full speed | 15 chained | 205 | 218 | 14 windows, worst 265 ms |
+| Entaneer full speed | 1 file, 134 KB | 192 | 197 | none, worst 116 ms |
+| Mor Chor full speed | 1 file, 183 KB | 224 | 230 | none, worst 90 ms |
+| La Phu full speed | 1 file, 165 KB | 205 | 210 | none, worst 105 ms |
+
+- All 9 runs finished by themselves; no reboot. No collision seen in contact sheets (one frame per 6-8 s plus the laptop view only; touches between samples or hidden from the camera are not excluded).
+- The 240 deg/s sets outlast the song by 56-89 s because of the speed cap. The full-speed single files end 5-6 s after the song length.
+- The ~0.2 s hitch is the switch to the next chained file. Concatenating the 15 files into one (only `next:` and the header removed) removes it; the current firmware streams the file, so 183 KB plays.
+- Still sections of 4-11 s in the dances were compared with the measured dancer pose at the same times: the dancer's arms moved 2-4 cm there (typical 4 s window: 61-69 cm). All 7 are real holds in the choreography, not tracking loss or playback stalls.
+- Verdict: use `en000all_00.yaml`, `mc000all_00.yaml`, `lp000all_00.yaml` for shows.
+
+## 2026-12-17 Nong sim: stall torques corrected (sim limits changed on this date)
+
+- **Every `tools/nong_sim/world.py` result, film or report made before 2026-12-17 used the old torques.** Label them pre-fix. To reproduce one, set `"torqueTable": "legacy-pre-2026-12-17"` under `servo` in the sim config. No old result was changed or deleted.
+- Change: `EFFORT_NM` at the servo shaft went from `[3.6, 3.6, .31, .31, 3.6, 3.6, .31, .31, 33.4, 33.4]` to `[.29, .29, .18, .18, .29, .29, .18, .18, 3.21, 3.21]` N·m (datasheet values at 4.8 V, sources in `docs/urdf_nong.md`). The fitted shrug servo is unconfirmed. `kp` scales with torque (`fullTorqueDeg` unchanged).
+- Setup: MuJoCo 3.17.0, default `config/nong_sim.json`, default rig, 1 robot, sequences from `nong/main_python_set_nong/sequences/`, one deterministic run per row, main `e5f3bcdd` plus this change.
+
+| Sequence | Hits old / new | Near misses old / new | Worst follow error old / new (deg) |
+| --- | --- | --- | --- |
+| all_move | 2 / 2 | 39 / 54 | 5.76 (R_EL_P) / 8.94 (R_SH_R) |
+| hello | 3 / 2 | 66 / 20 | 24.40 (R_EL_P) / 27.94 (R_EL_P) |
+| NookYung | 0 / 0 | 0 / 0 | 4.36 (R_SH_R) / 8.96 (R_SH_R) |
+| WonderWomen | 0 / 0 | 0 / 11 | 5.75 (WAIST) / 8.19 (R_SH_R) |
+| yakyai | 1 / 1 | 144 / 150 | 6.91 (L_EL_R) / 6.39 (L_EL_R) |
+
+- Verdict: the correction is visible, mostly at the shoulders (NookYung's worst error doubles). Still not calibrated against the real robot: part density, lag and speed-up remain estimates.
+- Paper comparison: not applicable (parameter correction).
+## 2026-12-17 nong #67: delayed start command `IN`
+
+- Setup: nong #67 over the 2.4 GHz hotspot. `IN <ms> VOL <n>` sent over `/api/cmd`, then `INFO` polled every 50 ms plus round trip until the volume changed. No servo motion.
+- Asked 3000 ms: seen after 3275 ms. Asked 5000: 5169. Asked 8000: 8197. One run each. The excess includes up to one poll and HTTP round trip.
+- Cancel: `STOP`, `MOVE STOP` and `IN CLEAR`, each sent right after `IN 3000 VOL 49`; volume still 40 after 5 s in all three.
+- Verdict: works. Paper comparison: not applicable.
+
+## 2026-12-18 nong #67: upload/download speed, SD clock, and dance smoothness
+
+- Setup: nong #67 on the PC 2.4 GHz hotspot (RSSI -38 dBm, ping avg 14 ms, max 35 ms, 0 of 20 lost), firmware = main `2bfdef83`. Upload = `/api/resume`, 256 KB pieces, sha1 checked after. Download = `/api/download`. 1 MB test file, one robot, no other traffic.
+- Baseline (SD at library default 4 MHz): upload 1 MB 20.1 s, 19.8 s, 20.4 s, 19.0 s (about 52 KB/s, 0 retries); 183 KB yaml 4.8 s (38 KB/s); download 1 MB 11.5 s and 9.7 s (89 and 106 KB/s). Web page from flash (no SD): 135, 137, 122 KB/s.
+- SD at 20 MHz: the card did not mount (`"sd":false`, `/moves` listed empty; files were intact and came back after reflash).
+- SD at 10 MHz (mounted, 0 retries): upload 1 MB 18.1 s (58 KB/s); download 10.2 s and 8.8 s (101 and 117 KB/s). About 10 % better than baseline.
+- Verdict: the limit is WiFi / hotspot, near 100-135 KB/s with or without the SD card. Raising the SD clock gains about 10 %, and 20 MHz fails on this wiring, so the change was not shipped and the robot runs the unchanged firmware. Patch kept locally in `.local/sd10mhz.patch`.
+- RS485: COM9 (CH340 adapter) present; no reply to `#* PING`, `#67 PING`, `PING`; 20 s passive listen 0 bytes. Speed not measured. Cause not found; wiring (A/B, GND, DE) must be checked by eye.
+- Dance smoothness, commanded poses (`merged/*000all_00.yaml`): en 982 poses 191.6 s, mc 1261 / 224.1 s, lp 1186 / 205.5 s. Pose time min 120 ms, median 160 ms; 0 poses with no movement; peak joint speed 400-412 deg/s; speed jump between neighbouring poses p95 345-378 deg/s, max 593-631 deg/s (the `pass` curves smooth these in firmware).
+- Camera (15 fps, motion between frames, still runs of 1 s or longer): the still runs line up with the slow stretches in the poses (mc 134 s = the 10.3 s slow stretch at 128 s with about 6 s video lead; also song start and end). Real run results from earlier today: worst frame 74-80 ms, 0 windows over 150 ms, no reboot.
+- Verdict: no unplanned stops. Motion is continuous apart from pauses written into the dance. Jerk from the single-point mount is the user's own fix. Paper comparison: not applicable.
+
+## 2026-12-18 web pages: layout shift on load, before and after
+
+- Setup: isolated staging hub on a free port, logged out, headless Chrome (agent-browser 0.45.0), PerformanceObserver `layout-shift` summed over about 5 s per page, no network throttling, one run per page unless noted. Before = main at 3048032d.
+- 390x844, before / after: hub 0.599 x3 / 0.498, 0.314, 0.549 (three runs each); help 0.334 / 0.109; studio 0.517 / 0.415; tv 0.551 / 0.507; camera 0.032 / 0.018; voice 0.103 / 0.052; game 0.083 / 0.038; gacha 0.447 / 0.448; ai-status 0.021 / 0.008; lab-test 0.797 / 0.296; faces 0.097 / 0.000; photobooth 0.206 / 0.156.
+- 1280x800, before / after: hub 0.284 / 0.167; help 0.001 / 0.000; studio 0.352 / 0.315; tv 0.056 / 0.056; camera 0.017 / 0.004; voice 0.033 / 0.032; game 0.018 / 0.017; gacha 0.366 / 0.394; ai-status 0.004 / 0.003; lab-test 0.138 / 0.001; faces 0.016 / 0.015; photobooth 0.013 / 0.012.
+- Verdict: clear gain on lab-test, help, faces and hub desktop; hub phone varies between runs. Still jumping (separate causes, not fixed here): studio, gacha, tv phone.
+- Paper comparison: not applicable. Raw files: none kept beyond these numbers.
+
+## 2026-12-19 Layout shift (cls) before and after, TV, Help, Studio, Hub (laptop, claude)
+
+Setup: laptop, worktree claude/laptop-finish-1219, apps started alone (tv 8655, studio 8651, help 8656) and the hub on port 8700 with a temp auth file; `agent-browser vitals <url>` (cold load, cls), same run twice. Viewports 360x740, 768x1024, 1440x900.
+
+| Page | Before (desktop / phone) | After 360 | After 768 | After 1440 |
+| --- | --- | --- | --- | --- |
+| TV (remote) | 0.19 / 0.30 | 0.01 | 0.07 | 0.01-0.03 |
+| Help | 0.12 / 0.10 | 0 | 0 | 0 |
+| Studio | 0.08 / 0.31 | 0.17 | 0.61 | 0.26 |
+| Hub home | 0.04 / 0.18 | 0.12 | 0.16 | 0.07 |
+
+Verdict: TV and Help fixed. Studio still shifts (its header wraps when the Thai language pack replaces the English text, and the 3D/timeline panel moves 45 px); not fixed in this change. Hub phone 0.12 is near the 0.1 line.
+
+## 2026-12-20 local Gachapong connector cover CAD verification (A47-22)
+
+- Setup: SolidWorks 2025 SP4, derived local 120 mm parts rebuilt with the approved 65 mm connector profiles and radial placement; original 120 mm mating geometry retained. Native and STL outputs saved and reopened; original derivative files backed up. No physical robot or printer was used.
+- Native: data 54 checked features and power 101 checked features; both rebuilt, one solid each, zero feature errors/warnings and zero extrusion parameter mismatches. The original recessed band and both bolt-bore surface signatures were unchanged. All 11 outer-skin aperture centre probes passed.
+- Mesh: data 4,236 triangles, power 6,564 triangles; zero nonmanifold edges each. STL/native volume error 0.056% and 0.150%, respectively. Assembly: 102 components, 100 visible solids, zero unresolved components, zero changed transforms, zero mate errors; 21 bounding-box candidate pairs tested with native body intersection, zero intersections and zero boolean errors. Top-level and recursive rebuilds passed; canonical assembly saved and reopened successfully.
+- Raw evidence is retained in the local hardware CAD tools folder (wall_cover_120_match65_verification.json); private model files, geometry and hashes are not checked into this repository. Verdict: CAD fit passed. Physical component clearance and print fit were not tested. Paper comparison: not applicable.
+
+## 2026-12-20 Windows 11 VM full deploy test (mice-win11-test, Run 9 + NEM freeze diagnosis, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI), `ref=main` (`a09e2065`), `level=full`, `profile=auto`. Raw files: `_out/diag_probe/` and `_out/deploy_qc/20261220-221550_full_auto/result.json`.
+- Diag probe 1 (base `vmsvga`): `wait_desktop` 97.4s, `put` 39s, `ASK` 77.3s, then entire Windows 11 guest froze at 5 min after logon (`VIDEOIDLE 300s`, clock frozen `9:52 PM -> 10:00 PM`, `guestcontrol` returned `Error starting guest session (current status is: starting)`).
+- Diag probe 2 (`--graphicscontroller vboxsvga`): `wait_desktop` 55.0s, `put` 12.1s, `take_rights` 174s, `baseline` ok (10 min uptime; recovered from one 50s `vmmDevHeartbeatFlatlinedTimer` stall via `_control` retry).
+- Run 9 (`mice-deploy-1220-221550`, `vboxsvga`, 202.9 min total, first run to complete all 8 steps):
+  - `1/8 install`: **ok** (125.9 min; `preflight 3s`, `hardware 40s`, `node 26s`, `ffmpeg 231s`, `python_env 420s`, `optional_packages 1745s`, `ollama 117s`, `models 857s`, `speech_model 241s`, `friend_apps 2764s`, `launchers 7s`, `keep_awake 1s`, `firewall 36s`, `autostart 9s`, `first_start 26s`; 12.4 GB used). Hit one NEM vCPU spinlock freeze at 35 min (2.0 cores @ 100% CPU, clock frozen `10:51 PM -> 11:20 PM`), instantly revived by one PS/2 Shift tap (`2a aa`).
+  - `2/8 check` (3.5 min), `4/8 check` (2.7 min), `6/8 check` (1.1 min): hub `/api/version` ok, auto-start task `MICE Hub` ok, voice packages ok, 20 manifest items; only failure was `unexpected shortcut: Fix MICE network.lnk` (missing from `guest.ps1:Get-ExpectedShortcuts`, fixed in this branch).
+  - `3/8 reboot`: **ok** (47.9 min; hung on Windows "Restarting" screen under NEM until `controlvm reset`; 5-min fallback added to `guest.py:reboot()`).
+  - `5/8 repeat`: **ok** (1.7 min).
+  - `7/8 uninstall`: **PROBLEM** (9.8 min, `result='left'`, left `program Python 3.13.17 (64-bit)`).
+  - `8/8 leftovers`: **PROBLEM** (2.3 min; real leftovers: `folder C:\Users\mice\.ollama`, `AppData\Local\MICE`, `AppData\Local\Programs\Python`, `Python Launcher`, `FFmpeg`, `VC++ 2022 Redistributable`, Python firewall rule; Windows 11 26300 noise: `EdgeWebView`/`Copilot` firewall rules, `IconCache.db`, `Package Cache`, `PlatformExperiencesHelper_*`, `SoftLanding*` tasks).
+- Verdict: VM harness root causes (`vmsvga` freeze, VirtualBox 7.2 NEM spinlock freeze, NEM reboot hang, `Fix MICE network.lnk` shortcut check) are identified and fixed in `tools/deploy_vm/*`. Remaining `7/8 uninstall` + `8/8 leftovers` failures are real `uninstall.ps1` / `windowsNoise` issues to fix before re-running Run 10 to 8/8 PASS. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10a + Run 10b, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.9457, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220`, `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-025931_full_auto/` (Run 10a) and `_out/deploy_qc/20261221-032041_full_auto/result.json` (Run 10b).
+- Run 10a (`mice-deploy-1221-025931`, commit `de89aa54`, 17 min): `wait_signed_in()` Shift nudges (`2a aa`) triggered Windows Sticky Keys dialog; VM froze at `3:03 AM` right before `copyto guest.ps1` (`Error starting guest session`). Fixed in `7756c5c3`: switched `_nudge()` to Left Ctrl (`1d 9d`), throttled boot nudges to 30s, added 1x `controlvm reset` fallback in `put()`.
+- Run 10b (`mice-deploy-1221-032041`, commit `7756c5c3`, 196 min total, **7/8 steps PASS**):
+  - `1/8 install`: **ok** (100.5 min).
+  - `2/8 check`: **ok** (3.8 min; `Fix MICE network.lnk` shortcut check passed).
+  - `3/8 reboot`: **ok** (10.5 min; 5-min `controlvm reset` fallback worked hands-free).
+  - `4/8 check`: **ok** (3.2 min).
+  - `5/8 repeat`: **ok** (49.2 min; hit one NEM vCPU spinlock where `keyboardputscancode` returned `Failed to send a scancode`; `controlvm pause` + 3s + `controlvm resume` instantly revived the VM with clock jump `5:27 AM -> 6:37 AM` and zero data loss; added automatic `pause`/`resume` fallback to `guest.py:_nudge()`).
+  - `6/8 check`: **ok** (1.7 min).
+  - `7/8 uninstall`: **ok** (11.7 min, 316s script time, `result='clean'`, `left=[]`; removed `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, FFmpeg, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.7 min; dropped from 21 items in Run 9 to **1 item**: `folder C:\Users\mice\AppData\Local\Programs\Python` — non-empty residue left by Python 3.13 uninstaller after `python.exe` was deleted; fixed in `uninstall.ps1:Remove-DeadPythonRules` by removing the dead `$PyHome` dir matching `...\AppData\Local\Programs\Python\Python\d+` before `Remove-EmptyUp`).
+- Verdict: 7/8 full deploy steps passed (`install`, `check` x3, `reboot`, `repeat`, `uninstall` all `ok`) and leftovers reduced from 21 to 1 (`AppData\Local\Programs\Python`), plus `controlvm pause`/`resume` proved effective against hard NEM spinlocks. Paper comparison: not applicable.
+
+## 2026-12-21 Managed Gemini dispatch permission QC (Codex)
+
+Setup: task worktree `claude/ai-rule-enforce-1220-gemini-permissions`, isolated mock subprocesses and temporary settings; `python qc/run_qc.py --quiet ai_dispatch ai_completion ai_watch` at 8d3a44b5, 161 passed / 0 failed, 74.4s. `python tools/sabotage.py --check ai_dispatch --spec -` at b57b919f with `if a.skip_permissions:` replaced by `if False:`: 1/1 caught by `gemini_dispatch maps opt-in to agy permission flag`, restored and green. Verdict: dispatch regression reproduced under mutation and detected. Raw QC log `qc/last_run.log` (local, overwritten by later runs).
+
+Changed QC at 326e08df, `python qc/run_qc.py --changed --quiet`: 739 passed / 1 failed in 92.2s. Sole failure: stale `docs/systems/hub-web.md` and `docs/systems/ai-watch.md`. Regenerated both with `python tools/systems.py build`. Verdict: source assertions passed; generated system map failed before regeneration.
+
+Final changed QC at a8e1f2c2: 740 passed / 0 failed in 104.5s, local raw `qc/last_run.log`. Clean PyInstaller 6.21.0 build (`python -m PyInstaller --clean --noconfirm --distpath .local/gemini-permissions-build/dist --workpath .local/gemini-permissions-build/work MiceHub.spec`) exit 0, 67.666s PyInstaller log, 38,657,927 bytes, SHA256 `8ba6c8d62396ae89d230243671141b11d5bb28b7b3661ea2b103266faedf2e57`. Local log `.local/gemini-permissions-build/build.log`. Verdict: scoped QC and packaging pass; no live provider invocation.
+
+## 2026-12-21 Windows 11 VM full deploy test (mice-win11-test, Run 10c, gemini)
+
+- Setup: laptop, VirtualBox 7.2.22r175245 under NEM (`WinHvPlatform.dll`), base VM `mice-win11-test` snapshot `clean-win11` (Win11 Pro 10.0.26300.0, GA 7.2.22, 6 GB RAM, 4 vCPUs, EFI, `--graphicscontroller vboxsvga`), `ref=gemini/deploy-test-full-1220` (`76001aff`), `level=full`, `profile=auto`. Raw files: `_out/deploy_qc/20261221-134619_full_auto/result.json` and `_out/deploy_qc/run10c.done.json` (`code=1`).
+- Run 10c (`mice-deploy-1221-134619`, 252.1 min total, **100% hands-free**, **7/8 steps PASS**, **0 MICE leftovers**):
+  - `1/8 install`: **ok** (207.8 min, 12356s; `preflight 3s`, `hardware 38s`, `node 28s`, `ffmpeg 6s`, `python_env 980s`, `optional_packages 42s`, `ollama 1927s`, `models 2874s`, `speech_model 231s`, `friend_apps 4982s`, `launchers 16s`, `keep_awake 3s`, `firewall 91s`, `autostart 13s`, `first_start 21s`; 12.4 GB used). Non-fatal friend/optional warnings: `ffmpeg` not on PATH/WinGet, `Photobooth` (`Refusing to run: expected <project>\Sandbox\app layout`), `All-Jao Games` clone error, `Reconize` not running on port 8000 during probe.
+  - `2/8 check`: **ok** (3.8 min; hub `/api/version` ok, `MICE Hub` task ok, all 3 shortcuts ok including `Fix MICE network.lnk`).
+  - `3/8 reboot`: **ok** (10.4 min; hands-free).
+  - `4/8 check`: **ok** (3.8 min).
+  - `5/8 repeat`: **ok** (2.3 min; zero NEM spinlock stalls).
+  - `6/8 check`: **ok** (1.4 min).
+  - `7/8 uninstall`: **ok** (11.2 min, 649s script time, `result='clean'`, `left=[]`; removed 23 items including `C:\MICE`, `.ollama`, huggingface models, `.insightface`, Git, Python 3.13.17, Python Launcher, VC++ 2022 Redistributable, Python TCP/UDP firewall rules, and power settings).
+  - `8/8 leftovers`: **PROBLEM** (2.8 min; **0 MICE leftovers** — `AppData\Local\Programs\Python` residue from Run 10b is **verified fixed** on the VM. Sole item was background Windows Update OS noise: `program Microsoft Windows Application Compatibility Fix Database`, added to `config/deploy_qc.json` `windowsNoise`).
+- Verdict: Full VM deploy test ran 100% hands-free with 0 freezes and 0 MICE leftovers (verified `uninstall.ps1` `AppData\Local\Programs\Python` cleanup fix on real Win11 VM); sole `leftovers` hit was Windows 11 OS background noise (`Microsoft Windows Application Compatibility Fix Database`), now filtered in `config/deploy_qc.json`. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (Run 11, claude)
+
+- Setup: same laptop and base VM as Run 10c, clone `mice-deploy-1221-193832`, main `2283f835`, `level=full`, `profile=auto`, started 19:38. Raw files (local): `.staging/deploy-confirm-1221/_out/deploy_qc/20261221-193832_full_auto/` (`result.json`, `problem.png`).
+- Raw: stopped 19:56 (18 min), `The test PC did not give administrator rights in 10 minutes` with `Error starting guest session (current status is: starting)`. Guest taskbar clock in `problem.png` showed 19:42.
+- Verdict: **fail** before install. Reading: guest frozen; inferred that it still accepted scancodes, so the pause/resume fallback did not run. Not yet confirmed by a real run. Paper comparison: not applicable.
+
+## 2026-12-21 Windows 11 VM full deploy test (Run 12, claude)
+
+- Setup: same as Run 11 plus the pause/resume change (PR 590), clone `mice-deploy-1221-201120`, installed ref `main` `2283f835`, `level=full`, started 20:11. Host after the run: 10.7 of 31.4 GB RAM free, CPU 27%, charger state on battery status 2, Balanced plan. Raw files (local): `.staging/deploy-confirm-1221/_out/deploy_qc/20261221-201120_full_auto/`.
+- Raw: stopped 20:25 (14.5 min), `The test PC did not give administrator rights in 10 minutes: asked`. `problem.png` shows an empty elevated PowerShell window (Yes was accepted) and a guest clock of 20:17.
+- Verdict: **fail** before install. Guest frozen again about 6 min after start; pause/resume did not get it through. Second run in a row with a freeze at this stage (Run 11: about 4 min). Run 10c passed this stage with vboxsvga and key nudges. Paper comparison: not applicable.
+
+## 2026-12-22 Windows 11 VM full deploy test (Run 13, gemini/codex)
+
+- Setup: same laptop, VirtualBox 7.2.22 and linked clone of `mice-win11-test` / `clean-win11`, `vboxsvga`, 6 GB RAM, Windows 11 Pro 10.0.26300.0; requested `--level full --profile auto --ref main`, installed commit `166b60cc`. Clone `mice-deploy-1222-012426`, 01:24–03:44 +0700. Raw evidence in the task worktree `_out/deploy_qc/20261222-012426_full_auto/result.json` and phase JSON/logs/screenshots. The host driver started after `458de327` and before `b162f948` (which further improved post-reset QC file restoration).
+- Run 13: **8/8 PASS**, 139.6 min total. `install` 103.6 min (6119s script time; `preflight 2`, `hardware 35`, `node 38`, `ffmpeg 16`, `python_env 363`, `optional_packages 39`, `ollama 213`, `models 767`, `speech_model 233`, `friend_apps 3238`, `launchers 26`, `keep_awake 4`, `firewall 68`, `autostart 17`, `first_start 27` seconds), `check` 3.0 min, `reboot` 5.6 min, `check` 3.0 min, `repeat` 2.4 min, `check` 1.8 min, `uninstall` 10.9 min (583s script time), `leftovers` 0.9 min. All three checks found the Hub responding, task and three expected shortcuts present; 12.4 GB used. Uninstall returned `clean`, removed 23 items, `left=[]`; leftovers returned `new=[]`, `gone=[]`.
+- Non-fatal installer warnings: FFmpeg unavailable on PATH/WinGet, Photobooth layout mismatch, All-Jao Games clone failed, Reconize bridge probe could not connect to port 8000. These optional components have no successful install evidence in this run.
+- Isolated Windows 11 VM `--changed` QC gate (`mice-deploy-1222-055513-final-qc`, 4 vCPUs, 6 GB RAM, Git 2.52.0.windows.1, `MICE_POLITE=0`, `python qc/run_qc.py --changed --quiet --jobs 1 --browsers 1` at `0394f78e` vs `origin/main` `e3de1209`): **15 checks, 441 passed, 0 failed in 572.9s** (local raw `_out/deploy_qc/run13-isolated-gate/gate-resume-qc.log`), including `check_deploy_qc` (37/37), `check_uninstall` (33/33), and `check_drive_root_guard` (11/11). During pre-gate `copyto`, a live VirtualBox 7.2 NEM guest freeze occurred and recovered immediately via `_unfreeze()` (`Test PC froze; pausing and resuming ...`); owned clone `mice-deploy-1222-055513-final-qc` was deleted afterwards.
+- Verdict: full deploy lifecycle passed with zero leftovers, isolated Windows `--changed` QC passed 441/0, and `_unfreeze()` pause/resume recovery woke a live VirtualBox 7.2 NEM guest freeze during gate file copy. Prior quick probe (`20261222-003922_quick_auto/result.json`, 11 min, leftovers PASS) and Run 13 reached the desktop without the earlier pre-install freezes; the 1x `take_rights()` reset + `C:\qc` restoration path is covered by scoped simulated regression + 3/3 `sabotage.py` catches, as Run 13 started before `b162f948`. Routing telemetry: completed by Gemini Carbon (Medium) in ~29 min elapsed (~18 min isolated VM serial QC). Paper comparison: not applicable.

@@ -34,15 +34,16 @@
   // "leftovers" compares the whole PC before the install and after the uninstall. What Windows itself changes in that
   // time (patterns, not case sensitive) is not a leftover of MICE. Anything else that shows up IS one: fix the installer's list, do not add it here.
   "windowsNoise": [
-    "\\\\AppData\\\\Local\\\\(Temp|Microsoft|Packages|ConnectedDevicesPlatform|Comms|PlaceholderTileLogoFolder|D3DSCache|CrashDumps|Publishers|PeerDistRepub|OneDrive|NVIDIA|VirtualStore|Programs)$",
+    "\\\\AppData\\\\Local\\\\(Temp|Microsoft|Packages|Package Cache|ConnectedDevicesPlatform|Comms|PlaceholderTileLogoFolder|D3DSCache|CrashDumps|Publishers|PeerDistRepub|OneDrive|NVIDIA|VirtualStore|Programs|IconCache\\.db)$",
     "\\\\AppData\\\\Roaming\\\\(Microsoft|Adobe)$",
     "\\\\(OneDrive|Contacts|Favorites|Links|Saved Games|Searches|3D Objects|NTUSER\\.DAT.*|ntuser\\.(dat|ini|pol).*|MicrosoftEdgeBackups)$",
     "^folder C:\\\\(Windows\\.old|\\$.*|Config\\.Msi|Recovery|System Volume Information|inetpub|PerfLogs|OneDriveTemp|swapfile\\.sys|pagefile\\.sys|hiberfil\\.sys|DumpStack.*)$",
     "^folder C:\\\\ProgramData\\\\(Microsoft.*|Packages|Package Cache|USOPrivate|USOShared|regid.*|SoftwareDistribution|ssh|WindowsHolographicDevices|Oracle)$",
     "^folder C:\\\\Program Files( \\(x86\\))?\\\\(WindowsApps|ModifiableWindowsApps|Microsoft.*|Windows.*|Common Files|Internet Explorer|Reference Assemblies|MSBuild|RUXIM|Cloudflare.*|PCHealthCheck)$",
     "^service (edgeupdate.*|Microsoft.*|MDCoreSvc|Wd.*|WinDefend|Sense|WMPNetworkSvc|GameInput.*)$",
-    "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed)",
-    "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
+    "^firewall C:\\\\Program Files( \\(x86\\))?\\\\Microsoft\\\\(Edge|EdgeWebView|Copilot)\\\\",
+    "^task .*(OneDrive|MicrosoftEdge|Edge|Copilot|Zero ?Trust|GoogleUpdate|User_Feed|PlatformExperiencesHelper_|SoftLanding(Deferral|Trigger)Task-)",
+    "^program (Microsoft (Edge|OneDrive|Update Health|Teams|365|Windows Application Compatibility Fix Database).*|Update for .*|Microsoft Visual C\\+\\+.*WebView.*)",
     "^shortcut .*\\\\(Microsoft Edge|OneDrive|.*Copilot.*|Microsoft Store|Outlook.*|LinkedIn)\\.lnk$"
   ]
 }

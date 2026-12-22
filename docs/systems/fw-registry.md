@@ -94,13 +94,13 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - `check_reach`
 - `check_registries`
 - `check_relax`
-- `check_rgb_pin`
 - `check_seq_steps`
 - `check_sequences`
 - `check_show_music`
 - `check_shrug_range`
 - `check_stream_audio`
 - `check_uninstall`
+- `check_virtual_cam`
 - `check_voice_bench`
 - `check_voice_identify`
 - `check_voice_user_clips`

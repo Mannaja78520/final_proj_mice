@@ -4916,7 +4916,7 @@ const motionSmooth = {
     let s = K.length;
     for (const k of K) { s = s * 31 + (+k.t || 0) + (+k.hold || 0) * 7; for (const v of k.pose) s = (s * 1.000001 + v) % 1e12; }
     const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + SAFE_DPS + "|" + musicPace.cap(K) + "|" + SAFE.checkDeg + "|" + (CLEAR + (RIG.extraClearanceMm || 0)) + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -6533,7 +6533,7 @@ function renderRigUI() {
       inp.type = "number"; inp.min = min; inp.value = RIG[key][i]; inp.title = title;
       if (max) inp.max = max;
       inp.onchange = () => {
-        let v = +inp.value || RIG[key][i];
+        let v = inp.value.trim() !== "" && Number.isFinite(+inp.value) ? +inp.value : RIG[key][i];
         // the board keeps WHOLE teeth (GEAR parses with toInt: 4.5 became 4),
         // so a fraction here would preview a ratio the robot never uses
         if (key === "gearPinion" || key === "gearGear") v = Math.round(v);
@@ -8617,7 +8617,8 @@ function showSaveState() {
   headStat[kind](says, tech);
 }
 showSaveState();
-setInterval(showSaveState, 1000);
+setInterval(function () { if (!document.hidden) showSaveState(); }, 1000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) showSaveState(); });
 // --- undo / redo for the timeline ---
 // Studio had no way back: one wrong tap on Delete lost a keyframe for good.
 // bumpKeys() (timeline.js) is the one place every edit passes, so this class
@@ -12324,10 +12325,18 @@ function vidLanOffer(host) {
   $("vidLanBox").hidden = !vidLanPending;
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
+// The hub answers asks in parallel, so a list read sent before a Remove, or
+// while it was on its way, could be answered with the old list and bring the
+// removed device back (flaky Full QC, 2026-12-14). So a read waits for a change
+// in flight, and each ask takes a number: only the newest one draws the list.
+let vidLanAsk = 0, vidLanBusy = Promise.resolve();
 async function vidLanChange(body) {
-  const a = await MICE.Api.post("/api/video/lan", body);
+  const mine = ++vidLanAsk;
+  const ask = MICE.Api.post("/api/video/lan", body);
+  vidLanBusy = ask;
+  const a = await ask;
   if (!a.ok) { vidSay(a.needLogin ? VID_LOGIN : a.says, true); return false; }
-  vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
   return true;
 }
 async function vidLanAllow() {
@@ -12344,8 +12353,10 @@ async function vidLanAddNow() {
   if (await vidLanChange({ add: box.value.trim() })) { box.value = ""; vidSay("Allowed. Videos from that device can now be fetched."); }
 }
 async function vidLanLoad() {
+  await vidLanBusy;
+  const mine = ++vidLanAsk;
   const a = await MICE.Api.get("/api/video/lan");
-  if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (a.ok && mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
   const box = $("vidLanItems");

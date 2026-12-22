@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Robot tests happen only in a lab session (lab until 21:00 Thai time). Never wait for or ask for a robot test mid-task; collect board tests for ONE later lab session (handoff/tasks/lab-day.md). Almost nothing is tested on real hardware: say tested against fakes plainly. Never change rig axes, senses, zero, home or servo numbers; never edit URDF/SolidWorks originals.
+Default robot lab session ends 21:00 Thai time; explicit task authorization may extend it. If hardware is unavailable, collect required real tests in handoff/tasks/lab-day.md and continue independent work. Almost nothing is tested on real hardware: say tested against fakes plainly. Explicit user task authorization to change an intended rig/CAD file is sufficient. Preserve recoverability where needed; no duplicate backup for every version.
 
 **Why:** the lab is not always available; a blocked thread wastes the day.
 **How to apply:** build against fakes, list the real test in the lab file.

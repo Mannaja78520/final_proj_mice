@@ -91,6 +91,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/virtual",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/diag",
    "method": "GET",
    "what": "",
@@ -175,6 +182,29 @@
    "what": "",
    "params": [],
    "file": "hub_api_extensions.py"
+  },
+  {
+   "path": "/api/faces/enroll",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/enroll/check",
+   "method": "GET",
+   "what": "",
+   "params": [
+    "alias"
+   ],
+   "file": "hub_api_faces.py"
+  },
+  {
+   "path": "/api/faces/present",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
   },
   {
    "path": "/api/faces/start",
@@ -384,6 +414,13 @@
    "file": "hub_api_gacha.py"
   },
   {
+   "path": "/api/gacha/trial",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_gacha.py"
+  },
+  {
    "path": "/api/gacha/voice",
    "method": "GET",
    "what": "",
@@ -429,6 +466,13 @@
   },
   {
    "path": "/api/lang",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_peers.py"
+  },
+  {
+   "path": "/api/lang/settings",
    "method": "GET",
    "what": "",
    "params": [],
@@ -1010,6 +1054,13 @@
   },
   {
    "path": "/api/themes/remove",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_themes.py"
+  },
+  {
+   "path": "/api/themes/settings",
    "method": "GET",
    "what": "",
    "params": [],

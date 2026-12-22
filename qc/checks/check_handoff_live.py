@@ -35,7 +35,7 @@ BASE = (
 
 
 def _git(cwd, *args):
-    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.stdout.strip()
 
 
@@ -60,8 +60,70 @@ def run(t):
     _merged_pr_commit_accounting(t, HL)
     _copies_clash_ci_and_gh_fail(t, L, HL, now)
     _merged_task_not_working(t, L, HL, now)
+    _cloud_tracking(t, HL)
+    _cloud_candidates(t, HL, L, now)
     _untrusted_truth(t, HL, now)
     _branch_lease_and_send(t, handoff, L, HL, now)
+
+
+def _cloud_tracking(t, HL):
+    items = [{"repo": "owner/one", "pr": 1}, {"repo": "owner/two", "pr": 1}]
+    prs = {("owner/one", 1): {"state": "MERGED", "mergedAt": "2026-01-01T00:00:00Z", "headRefOid": "abc"},
+           ("owner/two", 1): {"state": "CLOSED", "headRefOid": "def"}}
+    rows = HL.cloud_rows(items, prs, "")
+    t.ok("MERGED" in rows[0] and "CLOSED without merge" in rows[1], "cloud tracks exact repo plus number", str(rows))
+    rows = HL.cloud_rows(items, prs, "offline")
+    t.ok(all("UNKNOWN" in row for row in rows), "cloud lookup failure is unknown", str(rows))
+    rows = HL.cloud_rows(items, {("owner/one", 1): {"state": "MERGED"}}, "")
+    t.ok(all("UNKNOWN" in row for row in rows), "missing merge timestamp or PR is unknown", str(rows))
+    open_pr = {"state": "OPEN", "isDraft": True, "mergeable": "CONFLICTING", "headRefOid": "abc",
+               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                   {"name": "build", "conclusion": "FAILURE"}]}}}}]}}
+    row = HL.cloud_rows(items[:1], {("owner/one", 1): open_pr}, "")[0]
+    t.ok("CI RED" in row and "draft" in row and "conflict" in row, "cloud shows current PR CI and blockers", row)
+    out = '{"data":{"p0":{"pullRequest":{"number":1,"state":"MERGED"}}}}'
+    with patch.object(HL, "run", return_value=(0, out, "")):
+        result, error = HL.cloud_github(Path('.'), items[:1])
+        t.ok(not error and result[("owner/one", 1)]["state"] == "MERGED", "exact cloud PR lookup reads GraphQL result", str(result))
+    with patch.object(HL, "run", return_value=(0, '{"errors":[{}],"data":{}}', "")):
+        result, error = HL.cloud_github(Path('.'), items[:1])
+        t.ok(bool(error) and not result, "partial GraphQL errors fail closed", str(result))
+
+
+def _cloud_candidates(t, HL, L, now):
+    def mk(name, status="doing", branch="-", owner="", lease="", waiting="", extra="", nxt="1. Add unit test"):
+        txt = (
+            f"# Title {name}\n\n"
+            f"Owner: {owner}\nLease-until: {lease}\nStatus: {status}\n"
+            f"Waiting-for: {waiting}\nUpdated: {L.stamp(now)}\nBranch: {branch}\n\n"
+            f"## Goal\n{extra or 'Pure Python helper refactor'}\n\n"
+            f"## Next\n{nxt}\n"
+        )
+        return [{"source": "main", "branch": "main", "sha": "abc", "text": txt, "when": now}]
+
+    base = {
+        "now": now, "repos": ["o/r"], "fetch_error": "", "github_error": "", "cloud_error": "",
+        "github": {"o/r": {"open": {"nodes": [{"number": 9, "headRefName": "br/open", "headRefOid": "111", "title": "t", "updatedAt": "2026-12-14T00:00:00Z", "labels": {"nodes": []}, "commits": {"nodes": []}}]}, "merged": {"nodes": []}}},
+        "unpushed": [], "refs": {}, "ais": [],
+        "copies": {
+            "pure-soft": mk("pure-soft", branch="br/soft"),
+            "active-lease": mk("active-lease", owner="claude", lease=L.stamp(now + datetime.timedelta(minutes=30))),
+            "has-open-pr": mk("has-open-pr", branch="br/open"),
+            "touches-rules": mk("touches-rules", extra="Edit docs/ai_rules/start_here.md"),
+            "needs-lab": mk("needs-lab", extra="Verify on real robot COM21 bench"),
+            "is-blocked": mk("is-blocked", status="blocked"),
+            "no-next": mk("no-next", nxt="-"),
+        },
+    }
+    res = HL.cloud_candidates(base)
+    t.eq([c["task"] for c in res["eligible"]], ["pure-soft"], "only safe unassigned pure-software task is eligible")
+    t.ok("Add unit test" in res["eligible"][0]["brief"], "eligible candidate exposes actionable brief", str(res["eligible"]))
+    blocked_names = {b.split(" | ", 1)[0] for b in res["blocked"]}
+    for must_block in ("active-lease", "has-open-pr", "touches-rules", "needs-lab", "is-blocked"):
+        t.ok(must_block in blocked_names, f"{must_block} is excluded from Cloud candidates", str(res["blocked"]))
+    t.ok(any(u.startswith("no-next |") for u in res["unknown"]), "task without concrete Next is marked unknown", str(res["unknown"]))
+    off = HL.cloud_candidates(dict(base, github_error="offline"))
+    t.ok(not off["eligible"] and bool(off["unknown"]), "offline/stale board fails closed with zero eligible candidates", str(off))
 
 
 def _untrusted_truth(t, HL, now):
@@ -91,6 +153,16 @@ def _untrusted_truth(t, HL, now):
             t.ok('ambiguous' in str(exc), 'conflicting latest copies block task decisions', str(exc))
         else:
             t.ok(False, 'conflicting latest copies block task decisions', 'no error')
+
+    branch = "claude/reopened"
+    reopened = dict(copy, text=text.replace("Branch: main", "Branch: " + branch), branch=branch)
+    old_merge = (now - datetime.timedelta(days=1)).isoformat()
+    cloud = {"o/main": {"merged": {"nodes": [{"headRefName": branch, "mergedAt": old_merge}]}}}
+    with patch.object(HL, "fetch", return_value=""), patch.object(HL, "merged_prs", return_value=({branch}, set(), "")), \
+         patch.object(HL, "origin_slug", return_value="o/main"), patch.object(HL, "github", return_value=(cloud, "")), \
+         patch.object(HL, "refs", return_value=[]), patch.object(HL, "task_copies", return_value={"t": [reopened]}):
+        t.eq(HL.truth(Path("."), "t", "codex", now), reopened["text"],
+             "task updated after historical merge can be claimed and sent again")
 
 
 def L_stamp(now):
@@ -250,13 +322,19 @@ def _merged_task_not_working(t, L, HL, now):
 
     later = now + datetime.timedelta(hours=3)      # lease ended long ago: a merged task is not a STALE lease alarm
     d = HL.digest(board(copies, [("codex/done", merged_at)], at=later))
-    t.ok(not any("done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))
+    t.ok(not any("STALE lease, task done" in p for p in d["problems"]), "merged-PR task is not flagged STALE after its lease ends", str(d["problems"]))
+    t.ok(any("MERGED task file still open, task done" in p for p in d["problems"]), "merged leftover is a board problem", str(d["problems"]))
+    old = HL.digest(board(copies, [("codex/done", merged_at)], at=now + datetime.timedelta(days=4)))
+    t.ok(any("STALE lease, task live" in p and "expired over 3 days" in p for p in old["problems"]),
+         "old expired lease remains a board problem", str(old["problems"]))
     t.ok(any("STALE lease, task live" in p for p in d["problems"]), "an unmerged lapsed task is still flagged STALE", str(d["problems"]))
 
     # Same branch name reused after the merge: a copy written later, or a new open PR, is live work again.
     reused = task("codex/done", now - datetime.timedelta(minutes=2), "codex:A")
     d = HL.digest(board({"done": [{"text": reused, "source": "codex/done", "branch": "codex/done"}]}, [("codex/done", merged_at)]))
     t.eq(d["running"], ["done (gpt)"], "work written after the merge on a reused branch name is still running")
+    t.ok(not any("MERGED task file still open" in p or "STALE lease" in p for p in d["problems"]),
+         "renewed or reopened work does not raise a false leftover alarm", str(d["problems"]))
     d = HL.digest(board(copies, [("codex/done", merged_at)], open_heads=["codex/done"]))
     t.ok("done (gpt)" in d["running"], "a merged branch with a new open PR is still running", str(d["running"]))
 
@@ -268,8 +346,8 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
     old = (handoff.ROOT, handoff.TASKS)
     old_run = HL.run
     try:
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(repo, "config", "user.email", "qc@example.com")
         _git(repo, "config", "user.name", "QC")
         _git(repo, "checkout", "-b", "main")

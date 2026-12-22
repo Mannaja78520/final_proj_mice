@@ -75,7 +75,7 @@ class Lab:
 
     def ps(self, text):
         return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", text], capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=120)
+                              encoding="utf-8", errors="replace", timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def made(self, root, *rows):
         self.manifest.parent.mkdir(exist_ok=True)           # the uninstaller removes the empty folder with the last line
@@ -93,7 +93,7 @@ class Lab:
         (ours / "show.json").write_text("factory")
         git = ["git", "-c", "user.name=qc", "-c", "user.email=qc@example.invalid", "-c", "commit.gpgsign=false", "-C", str(ours)]
         for cmd in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "x"]):
-            subprocess.run(git + cmd, check=True, capture_output=True)
+            subprocess.run(git + cmd, check=True, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if shallow:
             (ours / ".git" / "shallow").write_text("")
         (ours / "show.json").write_text("my own show")
@@ -134,7 +134,7 @@ class Lab:
             env.pop(k, None)
         env.update({k: v for k, v in opts.items()})
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(F.CODE / "uninstall.ps1")], env=env, cwd=str(self.box),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         rep = json.loads(report.read_text(encoding="utf-8")) if report.exists() else {"result": "no report"}
         return rep, (r.stdout + r.stderr)[-1500:]
 
@@ -163,7 +163,7 @@ def windows_runs(t, box):
         precious = box / "precious"
         precious.mkdir()
         (precious / "photo.jpg").write_text("not MICE")
-        subprocess.run(["cmd", "/c", "mklink", "/J", str(root / "link"), str(precious)], capture_output=True, check=True)
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(root / "link"), str(precious)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         (root / "Friend_App" / "storage").mkdir(parents=True)
         (root / "Friend_App" / "storage" / "face.db").write_text("faces")
         hub = lab.home / ".cache" / "huggingface" / "hub"
@@ -232,7 +232,7 @@ def windows_runs(t, box):
         ours = lab.code(lock)
         holder = subprocess.Popen(["powershell", "-NoProfile", "-Command",
                                    "$f=[IO.File]::Open($env:QC_HOLD,'Open','ReadWrite','None'); 'held'; Start-Sleep 120"], env=dict(os.environ, QC_HOLD=str(ours / "show.json")),
-                                  stdout=subprocess.PIPE, text=True)
+                                  stdout=subprocess.PIPE, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         lab.procs.append(holder)
         holder.stdout.readline()
         rep, out = lab.uninstall(lock)
@@ -288,7 +288,7 @@ function Start-Sleep { throw 'Registry settling should not run after timeout' }
 $script:uninstallCommand = 'fake.exe'
 $script:Left = @()
 Remove-Tools
-if ($script:budget -eq 180000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
+if ($script:budget -eq 600000 -and $script:launches -eq 1 -and ($script:Left -join ',') -eq 'program Stuck Git') {
     'TIMEOUT_REPORTED'
 } else { exit 1 }
 function Get-Command {
@@ -304,7 +304,7 @@ if ($script:launchFile -eq 'C:\Program Files\WindowsApps\winget.exe' -and
 }
 """
     r = subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                       cwd=F.CODE, capture_output=True, text=True, timeout=15)
+                       cwd=F.CODE, capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0 and "TIMEOUT_REPORTED" in r.stdout,
          "stalled tool is reported without starting the next uninstaller", r.stdout + r.stderr)
     t.ok("WINGET_DIRECT" in r.stdout,
@@ -339,5 +339,5 @@ def run(t):
             windows_runs(t, box)
     finally:
         if os.name == "nt":
-            subprocess.run(["cmd", "/d", "/c", 'rd /s /q "\\\\?\\%s"' % box], capture_output=True)
+            subprocess.run(["cmd", "/d", "/c", 'rd /s /q "\\\\?\\%s"' % box], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         shutil.rmtree(str(box), ignore_errors=True)

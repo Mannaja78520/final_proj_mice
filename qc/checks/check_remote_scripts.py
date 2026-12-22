@@ -20,9 +20,9 @@ def run(t):
             if not script.strip():
                 continue
             r = subprocess.run([node, "--check", "-"], input=script, text=True,
-                               capture_output=True, encoding="utf-8", timeout=10)
+                               capture_output=True, encoding="utf-8", timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             t.ok(r.returncode == 0, "%s inline script %d parses" % (page, i), r.stderr[-800:])
     for helper in ("motion", "presets"):
         p = F.CODE / ("apps/gacha/" + helper + ".js")
-        r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True, timeout=10)
+        r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         t.ok(r.returncode == 0, "Gacha %s helper parses" % helper, r.stderr[-800:])

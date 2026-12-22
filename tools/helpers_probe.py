@@ -65,9 +65,9 @@ def main():
     shutil.copy(ROOT / "apps" / "voice" / "qa_data.json", faq)
     env = {**__import__("os").environ, "PYTHONIOENCODING": "utf-8"}
     vp = subprocess.Popen([sys.executable, str(ROOT / "apps" / "voice" / "service.py"), "--config", str(cfg), "--faq", str(faq), "--port", "18767"],
-                          cwd=str(ROOT), env=env, stdout=open(tmp / "v.log", "w"), stderr=subprocess.STDOUT)
+                          cwd=str(ROOT), env=env, stdout=open(tmp / "v.log", "w"), stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     fp = subprocess.Popen([sys.executable, str(ROOT / "apps" / "faces" / "service.py"), "--port", "18769"],
-                          cwd=str(ROOT), env=env, stdout=open(tmp / "f.log", "w"), stderr=subprocess.STDOUT)
+                          cwd=str(ROOT), env=env, stdout=open(tmp / "f.log", "w"), stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         v_up = wait(18767, "/health")
         rec("VOICE-up", v_up, "voice helper answers /health", call(18767, "/health")[1][:100])

@@ -3,7 +3,7 @@
 
     python tools/gemini_guard.py install | status | remove | parent (only refresh the rule files above the repo)
 
-2026-12-04, why it skipped the rules: its project opens E:/final_proj/mice, the folder ABOVE the repo, and it
+2026-12-04, why it skipped the rules: its project opens E:/final_proj/MICE, the folder ABOVE the repo, and it
 only loads GEMINI.md from that folder upwards. Until 2026-12-03 01:11 no rules file was there. The chat that pushed three
 commits to main had started before that and first opened GEMINI.md after four hours, 80 lines of it. The next chat read
 AI_RULES.md first and made a branch, a PR and a change-log entry, then drifted: its last 9 commits had no QC.
@@ -38,11 +38,11 @@ GIT_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 EDIT_TOOLS = re.compile(r"write|edit|replace|create_file|delete_file", re.I)
 
 RULES = """MICE rules, always on. The repo is %(root)s (this project folder may be the folder above it).
-1. Before the first edit read %(root)s/AI_RULES.md and take a task file (python tools/handoff.py take/new).
+1. Before implementation read the current %(root)s/AI_RULES.md, check the live board and take a task. Assess difficulty, challenge normal work, and plan/grill hard work. Questions alone need no task.
 2. One branch and one worktree per task, from origin/main. Never push to main, however small the change.
-3. After every change: python qc/run_qc.py --changed --quiet. Red means fix it first, never push over it. Use the same python as the repo (python, not py -3.13).
-4. Every code change: one change-log entry (tools/changelog.py new, then build). A visible change: Help in 4 languages.
-5. Push the branch, open the PR, label auto-merge. GitHub runs the full QC and merges when green. Then stop.
+3. At coherent change checkpoints and before push: python qc/run_qc.py --changed --quiet. Red means fix it first, never push over it. Use the same python as the repo (python, not py -3.13).
+4. Every code change: one change-log entry (tools/changelog.py new, then build). User-facing changes require four-language Help parity.
+5. Push the branch, open the PR, label auto-merge. GitHub runs full QC and merges when green. Follow through verified delivery; do not stop at PR creation.
 6. End every turn that changed files with a block that starts with the word CHECKLIST: branch, PR link, change log, checks run with their result, what was NOT run.
 Pushing to main, --no-verify, --no-lock and gh pr merge are blocked by a hook; do not look for another way."""
 

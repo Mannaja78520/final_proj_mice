@@ -127,9 +127,11 @@ Other endpoints:
 |---|---|
 | `GET /api/status` | full status JSON (stage, rgb, audio, wifi, ...) |
 | `GET /api/peers` | all modules found on the network |
-| `GET /api/files?dir=/music` | list SD files (`/music`, `/moves`, `/data`) |
-| `GET /api/download?path=/music/a.mp3` | download a file |
-| `POST /api/upload?dir=/music` | upload (multipart form file) |
+| `GET /api/files?dir=/music[&offset=N][&limit=N]` | list SD files (`/music`, `/moves`, `/data`), one bounded page (default up to 200 files / 16 KB / 1.5 s). `X-More: 1` + `X-Next: <offset>` say the list was cut: ask again with `offset=<X-Next>`. `503` = card busy, retry |
+| `GET /api/download?path=/music/a.mp3` | download a file. `Range: bytes=N-` continues a stopped download (206) |
+| `POST /api/upload?dir=/music` | upload (multipart form file); `500` if the file on the card is shorter than what arrived, send it again |
+| `GET /api/resume?path=/music/a.mp3` | `OK <n>`: bytes of an unfinished resumable upload already on the card |
+| `POST /api/resume?path=/music/a.mp3&offset=N&total=T` | raw body (`application/octet-stream`) = the bytes starting at N. `OK <n>` = piece stored, `OK done <T>` = file complete and in place, `409 ERR at <n>` = send again from byte n. `offset=0` starts over |
 | `GET /api/delete?path=/music/a.mp3` | delete a file |
 | `WS /ws` | WebSocket: status JSON pushed every 500 ms. Push-only — frames sent to it are ignored, because the socket carries no login to check |
 | `GET /api/cam.stream` | the **live view** (cam modules only): MJPEG, many frames down one connection. ~19 fps at QVGA against ~7 for repeated stills, because this server closes a connection after every response. **One viewer at a time** — a second is refused with 503, since the board has four connections in total |
@@ -369,7 +371,7 @@ interchangeably.
 | `PIN VALID` | `[{"g":0,"c":"strap"},...]` | which GPIOs are usable + class (ok/strap/in/flash/rgb) |
 | `PIN <name> <gpio>` | `OK motor_a=33 (reboot to apply)` | wire a function to a GPIO (`-1` = disable). Stored in NVS, applied at boot |
 | `PIN CLEAR [name]` | `OK cleared ...` | reset one / all pins to the compile-time defaults |
-| `FILES [dir]` | `[{"n":"a.mp3","s":1234},...]` | list SD files as JSON (`/music`, `/moves`, `/data`) — same data as `/api/files` |
+| `FILES [dir] [offset] [limit]` | `[{"n":"a.mp3","s":1234},...]` | list SD files as JSON (`/music`, `/moves`, `/data`), one page of at most `limit` (default 40, max 200) files and 3500 bytes so it fits an RS485 line. A reply with `limit` files may have more: ask again with `offset+limit` |
 | `FBEGIN <file>` | `OK writing /moves/wave.yaml` | start writing an SD file over the text channel (bare name → `/moves`) |
 | `FDATA <base64>` | `OK 120` | append a chunk (keep chunks ≤120 bytes so an RS485 frame fits) |
 | `FEND` | `OK wrote /moves/wave.yaml` | finish the write |
@@ -377,6 +379,7 @@ interchangeably.
 | `FDEL <file>` | `OK deleted /moves/wave.yaml` | delete an SD file |
 | `MOVE <file>` | `OK playing /moves/demo.yaml` | run a YAML sequence from SD (`MOVE demo.yaml` looks in `/moves`) |
 | `MOVE STOP` | `OK move stopped` | ends the show, and silences the speaker with it |
+| `IN <ms> <command>` | `OK in 5000 MOVE demo.yaml` | start at a later time: the board waits `<ms>` (0-600000) on its own clock, then runs the command. Put the files on the card first, then this short line is all the network has to carry. 4 can wait at once; `IN CLEAR`, `STOP` and `MOVE STOP` cancel them. Not kept over a reboot |
 | `OTA` | `OTA running=app0 size=1294617 target=app1 room=1966080 free=671463` | where an update over WiFi would go, and whether it fits. Two app slots exist, so the running firmware is never the one being written |
 | `REBOOT` | `OK rebooting` | restarts ~1 s later |
 | `FWBEGIN <bytes> <md5hex>` | `OK FWBEGIN 1294617` | start new **firmware**: reserve the spare app slot for an image of this size. The md5 is **required** — the per-chunk length catches a truncated line and the byte total catches a short image, but only the md5 catches a *corrupted* one |
@@ -384,7 +387,7 @@ interchangeably.
 | `FWEND` | `OK FWEND restarting` | check the whole image against its md5, then reboot into it |
 | `FWABORT` | `OK update abandoned …` | stop, and keep running the firmware already there |
 | `FWSTAT` | `FWSTAT 4500/1294617 next=30` | how far an update has got |
-| `PERF?` | `PERF loop_avg_us=1010 loop_max_us=4200 work_max_us=300 passes=990 frames=50 frame_max_ms=21 heap=150000 heap_min=120000 heap_big=90000 stack_free=5000 window_ms=1000 up_s=600 boots=1 reset=poweron` | is the board keeping up. Loop, frame and stack figures cover the time since the last `PERF?`; `heap_min` is since boot; `boots` counts resets since power-on (above 1 = it restarted); `reset` is why the last one happened (`CRASH`, `WATCHDOG`, `BROWNOUT` mean trouble) |
+| `PERF?` | `PERF loop_avg_us=1010 loop_max_us=4200 work_max_us=300 passes=990 frames=50 frame_max_ms=21 heap=150000 heap_min=120000 heap_big=90000 stack_free=5000 window_ms=1000 up_s=600 boots=1 reset=poweron` | is the board keeping up. Loop, frame and stack figures cover the time since the last `PERF?`; `heap_min` is since boot; `boots` counts resets since power-on (above 1 = it restarted); `reset` is why the last one happened (`CRASH`, `WATCHDOG`, `BROWNOUT` mean trouble); `sd_retries` is how many SD card writes needed another try since boot |
 | `AUTH <user> <pass>` | `OK <user>` / `ERR bad login` | check Setup-page login (accounts stored in NVS) |
 | `USER LIST <user> <pass>` | `["manny",...]` | list accounts (caller must be valid) |
 | `USER ADD <user> <pass> <new> <newpass>` | `OK added ...` | add an account (any logged-in user can) |
@@ -460,7 +463,9 @@ web UI shows only the endpoint stage buttons. `SPEED <v> MS` still works
 | `SPEED?` | mode, pwm, m/s, time per stage | check the current speed setting |
 | `TIME?` | `EST 2.5 s (500 mm @ 200 mm/s)` | estimated time for one full stage |
 | `TIME? <stage>` | `EST 5.0 s (1000 mm to stage 2 @ 200 mm/s)` | estimated time from the current position to `<stage>` |
-| `RGB <r> <g> <b> [bright]` | `OK rgb set` | 0-255 each |
+| `RGB <r> <g> <b> [bright]` | `OK rgb set` | 0-255 each; sets both panels to the same colour and enables sync |
+| `RGB 1\|2 <r> <g> <b>` / `RGB1 <r> <g> <b>` / `RGB2 <r> <g> <b>` | `OK rgb1 set` / `OK rgb2 set` | set panel 1 or panel 2 independently (disables sync) |
+| `RGB SYNC [on\|off]` | `OK sync=on` | sync both panels to the same colour or allow independent colours |
 | `RGB BRIGHT <0-255>` | `OK bright=128` | |
 | `RGB EFFECT <name>` | `OK effect=rainbow` | `solid rainbow chase breathe off` |
 | `PLAY <file> [LOOP]` | `OK playing /music/a.mp3` / `OK looping /music/a.mp3` | mp3/wav from SD; `PLAY a.mp3` looks in `/music`. `LOOP` repeats the track until `PLAY STOP`, `MOVE STOP`, or the show ends. `LOOP` is taken off the END, so a file name may still contain spaces. The lap is not seamless: the file is reopened, so there is a brief gap |
@@ -474,17 +479,14 @@ web UI shows only the endpoint stage buttons. `SPEED <v> MS` still works
 | `STREAM TEST` | `OK test tone 440 Hz 3 s through the stream path` | a tone made on the board, played through the same ring and feed as live sound; stops by itself |
 | `STREAM?` | `{"on":true,"fill":22,"underruns":0,"max_gap_ms":9,…}` | is it playing, and is it breaking up |
 
-### The light strip's data pin — `PIN rgb_data`
+### Dual 3-wire MOSFET RGB panels — `PIN rgb1_r..rgb2_b`
 
-Every pin is set from the board's page and kept in NVS. The strip's was the one
-exception: FastLED takes it as a *template* parameter, so it was fixed when the
-firmware was built. Since 2026-09-08 the firmware carries one instantiation per
-allowed pin, generated from `config/rgb_pins.json`, and `PIN rgb_data <gpio>`
-picks between them — a pin outside that list is refused, because a strip wired
-there would never blink.
-
-Adding a pin to the list is one line in that file and costs a few hundred bytes
-of flash. Lift builds only; a nong has no strip.
+Lift drives two independent 3-wire (R, G, B) MOSFET RGB panels via 6 LEDC PWM
+channels (`rgb1_r`, `rgb1_g`, `rgb1_b` default `13, 25, 26`; `rgb2_r`, `rgb2_g`,
+`rgb2_b` default `18, 19, 23`). All 6 pins are configurable from the board's
+**Hardware pins** page and stored in NVS. Lift disables the SPI microSD card
+(`sd_cs = -1`), freeing GPIOs 18, 19, 23 and storing sequences on internal
+LittleFS flash instead.
 
 ### Live audio from the PC — `STREAM`
 

@@ -13,6 +13,9 @@ Nothing registers it — `run_qc.py` finds every `check_*.py` by itself, so
 adding a new area of the project to QC is just dropping a file in. See
 `qc/README.md`.
 """
+# agy's background updater re-runs itself with no console, which opens a visible window (caught 2026-12-18).
+__import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+import contextlib
 import os
 import sys
 import time
@@ -123,7 +126,7 @@ def generated(rel=""):
     if not _generated_done[0]:
         import subprocess
         r = subprocess.run([sys.executable, str(FIRMWARE / "tools" / "gen_tables.py")],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if r.returncode != 0:
             raise Failure("gen_tables.py failed: %s"
                           % ((r.stderr or r.stdout or "").strip()[-300:]))
@@ -297,6 +300,12 @@ def start_hub(fake=True):
     # This PC's app list (A51-2) is the machine's, like the password
     os.environ["MICE_EXTENSIONS"] = str(Path(tempfile.gettempdir())
                                         / ("mice_qc_ext_%d.json" % _hub_port[0]))
+    # ...and so is its language setting (lang_settings.py): a check that saves one must not change the
+    # language the real hub on this PC starts in
+    os.environ["MICE_LANG_CONFIG"] = str(Path(tempfile.gettempdir())
+                                         / ("mice_qc_lang_%d_%d.json" % (os.getpid(), time.time_ns())))
+    os.environ["MICE_THEME_CONFIG"] = str(Path(tempfile.gettempdir())
+                                          / ("mice_qc_theme_%d_%d.json" % (os.getpid(), time.time_ns())))
     # A hub in QC never starts a real voice helper (A55-1): a check that points
     # the helper at a dead port expects "not running", not a model loading.
     # The apps on this PC find each other through files in one temp folder. A QC hub that shared it
@@ -523,3 +532,38 @@ def run_check(mod):
         for name, detail in caught:
             t.ok(False, "unhandled exception in background thread %s" % name, detail)
     return t, time.time() - t0, crash
+
+
+@contextlib.contextmanager
+def firmware_image(main, module_type="nong"):
+    """A flashable image for a check, whether or not this PC has built the firmware.
+
+    A fresh worktree has no firmware/.pio, and a check about what the hub DOES with an image
+    must not fail because nobody ran `pio run` there. If the real image is complete it is used
+    as is; otherwise the hub is pointed at a temporary firmware folder holding placeholder
+    parts, and pointed back afterwards.
+    """
+    import shutil
+    import tempfile
+
+    import hub_flash
+
+    if main.flash_image(module_type).get("ready"):
+        yield
+        return
+    tmp = Path(tempfile.mkdtemp(prefix="qc_fwimage_"))
+    was_dir, was_app0 = main.FIRMWARE_DIR, hub_flash.BOOT_APP0
+    try:
+        shutil.copytree(was_dir / "config", tmp / "config")
+        d = tmp / ".pio" / "build" / hub_flash.flash_env(module_type)
+        d.mkdir(parents=True)
+        for name in ("bootloader.bin", "partitions.bin", "firmware.bin"):
+            (d / name).write_bytes(b"qc placeholder")
+        if not was_app0.is_file():
+            (tmp / "boot_app0.bin").write_bytes(b"qc placeholder")
+            hub_flash.BOOT_APP0 = tmp / "boot_app0.bin"
+        main.FIRMWARE_DIR = tmp
+        yield
+    finally:
+        main.FIRMWARE_DIR, hub_flash.BOOT_APP0 = was_dir, was_app0
+        shutil.rmtree(tmp, ignore_errors=True)

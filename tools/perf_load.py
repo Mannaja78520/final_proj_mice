@@ -11,6 +11,7 @@ Prints per workload: calls, median ms, p95 ms, errors, for "alone" and "together
 import argparse
 import json
 import statistics
+import sys
 import threading
 import time
 import urllib.parse
@@ -20,6 +21,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONF = ROOT / "config" / "perf_load.json"
+
+
+def _path_of(text):
+    """A config path: absolute as written, else from the real repo folder (e.g. ../Face_Regonize/...),
+    so the same file works on every PC and from a .staging copy."""
+    p = Path(text)
+    if p.is_absolute():
+        return p
+    sys.path.insert(0, str(ROOT / "tools"))
+    import bench_lock
+    return (bench_lock.PC_ROOT / p).resolve()
 
 
 def _token(cfg):
@@ -33,7 +45,7 @@ def _token(cfg):
 
 
 def w_face(cfg, ctx):
-    img = Path(cfg["face_image"]).read_bytes()
+    img = _path_of(cfg["face_image"]).read_bytes()
     b = uuid.uuid4().hex
     body = (f"--{b}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"a.jpg\"\r\n"
             f"Content-Type: image/jpeg\r\n\r\n").encode() + img + f"\r\n--{b}--\r\n".encode()

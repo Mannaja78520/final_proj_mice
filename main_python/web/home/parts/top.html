@@ -83,3 +83,6 @@
     <span class="mini" id="loginBusy" role="status" hidden>checking…</span>
   </form>
 </div>
+<!-- Shown from the first paint unless this browser was signed in last time: waiting for
+     /api/login first pushed the whole page down by the height of this card. -->
+<script>try{if(localStorage.getItem('mice.hub.authed')!=='1')document.getElementById('loginCard').hidden=false}catch(e){}</script>

@@ -32,37 +32,16 @@ _OPT_LINE = re.compile(
 )
 
 
-def _strip_jsonc(text):
-    """Minimal JSONC fallback when tools.registry is not on sys.path."""
-    out = []
-    for line in text.splitlines():
-        in_str, esc, cut = False, False, None
-        for i, ch in enumerate(line):
-            if esc:
-                esc = False
-            elif ch == "\\":
-                esc = True
-            elif ch == '"':
-                in_str = not in_str
-            elif not in_str and ch == "/" and line[i:i + 2] == "//":
-                cut = i
-                break
-        out.append(line[:cut] if cut is not None else line)
-    return re.sub(r",(\s*[}\]])", r"\1", "\n".join(out))
+try:
+    from main_python.app_modes import load_jsonc as _base_load_jsonc
+except ImportError:
+    from app_modes import load_jsonc as _base_load_jsonc
 
 
 def _load_jsonc(path):
-    """Read a JSONC config file via tools.registry when available."""
-    p = Path(path)
-    if not p.is_file():
-        return {}
+    """Read a JSONC config file via shared app_modes.load_jsonc, returning {} on parse error."""
     try:
-        from tools import registry as _reg
-        return _reg.load(p, {}) or {}
-    except Exception:                                        # noqa: BLE001
-        pass
-    try:
-        return json.loads(_strip_jsonc(p.read_text(encoding="utf-8")))
+        return _base_load_jsonc(path) or {}
     except (OSError, ValueError):
         return {}
 

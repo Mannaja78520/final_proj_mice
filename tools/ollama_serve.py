@@ -126,7 +126,8 @@ def main(argv=None):
         # is not slowed, and the result applies from the next start.
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--bench", "--delay", "60"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **ollama_backend.low_priority_kwargs())
-    return subprocess.call([ollama_backend.exe(), "serve"], env=ollama_backend.with_exe_path(env))
+    return subprocess.call([ollama_backend.exe(), "serve"], env=ollama_backend.with_exe_path(env),
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def bench_model():

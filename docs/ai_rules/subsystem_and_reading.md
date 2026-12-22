@@ -4,12 +4,12 @@ Before reading code: `python tools/systems.py which <file>` (or `docs/systems/RE
 
 ## Code map: look up, do not browse (user 2026-12-10)
 
-To find where something lives: `python tools/systems.py find <words>` (headers list every file's purpose and classes), then read ONLY the header or section you need; never open `qc.md`-size headers whole. Read/find/status jobs go to Haiku (`--tier simple`). A new `.py`/`.js` file needs a first docstring/comment line saying what it does; after adding, moving or re-describing files run `systems.py build`.
+Find code with python tools/systems.py find <words>. Read the relevant section; deterministic lookups can use scripts directly or any simple-tier worker. New .py/.js files require a purpose comment/docstring; update systems.json/build for ownership changes.
 
 ## Tests, locks and packages (user 2026-12-10)
 
-- Tests that delete, move or migrate data (a registered face, a store version) use a temporary folder/database and their own free port, removed at the end; never the real folders or a running app's data (`check_test_isolation`). Do not change test data while a person is trying the app.
-- Each app header has `## Do not change without the user`: whatever is listed there needs the user's word first. Empty = everything editable. Check it when you open an app.
+- Destructive/migratory regression tests use isolated disposable data, folder/database and free port so live data is safe. Authorized real migrations may operate on intended data with recoverability appropriate to risk. Routine edits need no duplicate fixtures.
+- Each app header has ## Do not change without the user. Existing explicit authorization covering the listed change is sufficient; ask only for genuinely new consequential scope.
 - Package versions: `requirements.lock` holds the tested versions and the installer installs them exactly. To upgrade, freeze on a PC where QC passes (`python tools/installer/lockfile.py freeze`), commit the lock. `lockfile.py check` says whether a PC matches.
 
 ## How to read (tokens are paid; user 2026-09-22, A26-93)
@@ -18,5 +18,5 @@ To find where something lives: `python tools/systems.py find <words>` (headers l
 - Never re-read a file already read or just edited. Start from `## Facts found` / evidence pointers; reopen only the needed class or method when inputs, settings, or dependencies changed, a check failed, final-diff inspection requires it, or new evidence conflicts.
 - Logs: print the failing line only (tail / grep), never the full run.
 - Moving code: write a script that moves exact lines; do not retype it.
-- Before a trial: state hypothesis, fixed inputs, evaluation/time budget, and stop rule. Reuse cached evidence; retain failures and regressions; negligible gains (< 2%) end that approach rather than starting another sweep.
+- Before a trial: state hypothesis, fixed inputs, evaluation/time budget, and stop rule. Reuse cached evidence; retain failures and regressions; negligible gains (< 2%) end that experimental approach rather than starting another sweep. A failed delivery/repair is governed by shared Completion and recovery, not this optimization threshold.
 - Recurring prompts (only when authorized) point to the current task and next action; the latest human scope wins over stale automation text and does not authorize creating or restarting automations.

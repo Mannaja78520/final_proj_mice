@@ -1,0 +1,38 @@
+{
+  "items": [
+    {"repo": "Mannaja78520/final_proj_mice", "pr": 479, "note": "User plans Claude handoff: reconcile Prasan Help"},
+    {"repo": "Mannaja78520/final_proj_mice", "pr": 463, "note": "User plans Claude handoff: reconcile Prasan Help"},
+    {"repo": "Mannaja78520/final_proj_mice", "pr": 443, "note": "User plans Claude handoff: preserve experiment records"},
+    {"repo": "ChocolateOwO/Photobooth", "pr": 1, "note": "User plans Claude handoff: inspect status and CI"},
+    {"repo": "Kittifirst/Photobooth-APOE", "pr": 2, "note": "User plans Claude handoff: inspect status and CI"}
+  ],
+  "selection": {
+    "max_candidates": 5,
+    "exclude_paths": [
+      "docs/ai_rules/",
+      "AI_RULES.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "tools/ai_brief.txt",
+      "firmware/"
+    ],
+    "exclude_keywords": [
+      "lab",
+      "hardware",
+      "robot",
+      "hotspot",
+      "bench",
+      "com21",
+      "solidwork",
+      "urdf",
+      "virtualbox",
+      "pyinstaller",
+      "micehub.exe",
+      "windows-only",
+      "servo",
+      "esp32",
+      "ota"
+    ]
+  }
+}

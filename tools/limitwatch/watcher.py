@@ -21,7 +21,8 @@ from . import brief
 from .agents import AgentRegistry
 from .calibration import QuotaCalibrator
 from .failover import FailoverPolicy
-from .jobs import Launcher, session_running
+from .completion import Processes
+from .jobs import Launcher, pid_alive, session_running
 from .lease_dispatch import LeaseDispatcher
 from .pinger import AgentPinger
 from .quota import QuotaReader
@@ -67,11 +68,13 @@ class Watcher:
         self.matcher = Matcher(self.providers)
         self.clock = ResetClock(cfg)
         self.launcher = Launcher(self.out / "logs")
+        self.processes = Processes(pid_alive)
         self.state_path = self.out / "state.json"
         self.state = self._load()
         self.sources = [KINDS[s["kind"]](name, s, self.matcher, self._expand)
                         for name, p in self.providers.items() for s in p.get("sources", [])]
-        self.registry = AgentRegistry(agents_cfg) if agents_cfg else None
+        self.registry = AgentRegistry(agents_cfg, control_dir=self.out / "provider_disabled",
+                                      picks=Path(__file__).resolve().parents[2]) if agents_cfg else None
         self.quota_reader = quota_reader or (
             QuotaReader(self.registry, home=self.home, now=self.now) if self.registry else None
         )
@@ -113,10 +116,8 @@ class Watcher:
             f.write(line + "\n")
 
     def _expand(self, s):
-        s = s.replace("{out}", str(self.out)).replace("{repo}", self.repo_root)
-        if s.startswith("~"):
-            s = self.home + s[1:]
-        return s
+        from .quota import expand_home
+        return expand_home(s.replace("{out}", str(self.out)).replace("{repo}", self.repo_root), self.home)
 
     def has_active_work(self, now=None):
         """True when there is a live lease, a queued task, or a pending/running job on any branch/worktree."""
@@ -127,6 +128,8 @@ class Watcher:
             return True              # a job stays ours until its task is done, even while every AI is limited
         if self.dispatcher:
             entries = self.dispatcher.discover_tasks(now)
+            if self.dispatcher._unsure_reason:
+                return True  # an unavailable board cannot prove no authorized work
         else:
             entries = self._discover_local_tasks(now)
         for _, task, copy in entries:
@@ -197,12 +200,21 @@ class Watcher:
 
     # ---- decide ---------------------------------------------------------------
     def on_hit(self, hit, now):
+        if not self.provider_enabled(hit.provider):
+            return  # a disabled provider is not resumed from its transcript
         p = self.providers[hit.provider]
         reset = self.clock.parse(hit.text, hit.written_at)
         far = dt.timedelta(hours=self.cfg["handoff_if_reset_over_hours"])
         long = self.matcher.is_long(hit.provider, hit.text) or bool(reset and reset - hit.written_at > far)
         self.state["limited"][hit.provider] = _iso(reset or now + dt.timedelta(
             minutes=self.cfg["unknown_reset_retry_minutes"]))
+        if self.dispatcher:
+            agent = self.dispatcher.registry.resolve(hit.provider)
+            if agent:
+                self.state["limited"][agent] = self.state["limited"][hit.provider]
+                if any(job.get("agent") == agent for job in self.state.get("auto_jobs", {}).values()):
+                    self.event("LIMIT %s: managed tasks remain tracked; completion handles handoff" % agent)
+                    return
         goal = self._goal_of(hit)
         self.event("LIMIT %s %s reset=%s long=%s session=%s :: %s" % (
             hit.provider, "(handed-off work)" if goal else "", _iso(reset), long, hit.session,
@@ -237,9 +249,14 @@ class Watcher:
                 return self.state["goals"][j["goal"]]
         return None
 
+    def provider_enabled(self, name):
+        if self.registry and self.registry.resolve(name):
+            return self.registry.enabled(name)
+        return not (self.out / "provider_disabled" / name).exists()
+
     def _free(self, name, now):
         until = _t(self.state["limited"].get(name))
-        return name in self.providers and (until is None or until <= now)
+        return name in self.providers and self.provider_enabled(name) and (until is None or until <= now)
 
     def _handoff(self, hit, reset, goal, now):
         if goal is None:
@@ -300,6 +317,8 @@ class Watcher:
         for job in self.state["jobs"]:
             if job["status"] != "pending" or _t(job["due"]) > now:
                 continue
+            if not self.provider_enabled(job["provider"]):
+                continue
             if job["kind"] == "resume" and self.dispatcher:
                 # Old session-based jobs have no reliable task identity. The lease
                 # dispatcher must select current board work instead of replaying them.
@@ -326,6 +345,7 @@ class Watcher:
                 continue
             try:
                 self.launcher.start(job)
+                job["born"] = self.processes.born(job.get("pid"))
             except Exception as e:  # missing CLI etc.: say it, do not loop on it
                 job["status"] = "failed"
                 job["error"] = str(e)
@@ -351,6 +371,11 @@ class Watcher:
                     job["session"] = m.group(1)
             alive, rc = self.launcher.running(job)
             if alive:
+                if not self.provider_enabled(job["provider"]):
+                    popen = self.launcher.procs.get(job["id"])
+                    if self.processes.stop(job, popen):
+                        job.update(status="pending", pid=None, born=None)
+                        self.event("PROVIDER_OFF %s: legacy worker stopped; pending until enabled" % job["id"])
                 continue
             job["status"] = "done"
             job["rc"] = rc

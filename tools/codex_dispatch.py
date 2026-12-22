@@ -7,7 +7,7 @@ same command, then flips the new thread to the app's own source ("vscode") in
 the job's working directory (project "mice" = the mice folder). After the job ends it
 also patches the rollout file's first line. A DB backup goes to ~/.codex/backups_visible.
 
-    python tools/codex_dispatch.py --cwd E:/work/my_worktree --log .local/codex-x.log "Read CLAUDE.md ..."
+    python tools/codex_dispatch.py --cwd <repo>/.staging/<task> --log .local/codex-x.log "Read CLAUDE.md ..."
 
 Run it detached (PowerShell: Start-Process python -ArgumentList ... -WindowStyle Hidden).
 The app may need a restart (or reopening the project) to refresh its list once.
@@ -15,6 +15,9 @@ Standard library only. Never edits the user's config.toml.
 """
 import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 from pathlib import Path
+
+from limitwatch import model_choice
+from limitwatch.agents import managed_provider_enabled
 
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
@@ -25,12 +28,19 @@ TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers
 def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
     cfg_path = Path(config_path) if config_path else TIERS_PATH
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    provider = data["codex"]
+    provider = model_choice.apply("codex", data["codex"])
     chosen_tier = tier or provider["default_tier"]
     tiers = provider["tiers"]
     if chosen_tier not in tiers:
         raise ValueError(f"Unknown codex tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
+    # An explicit configured model without a tier should retain that model's
+    # configured effort, not silently borrow the cheap default tier's effort.
+    if tier is None and model and not effort:
+        for candidate in tiers.values():
+            if candidate.get("model") == model:
+                spec = candidate
+                break
     return (model or spec["model"]), (effort or spec["effort"])
 
 
@@ -45,62 +55,73 @@ def norm(p):
 
 def flip(tid, rollout=False):
     c = sqlite3.connect(DB, timeout=30)
-    row = c.execute("select rollout_path,title from threads where id=?", (tid,)).fetchone()
-    c.execute("update threads set source='vscode', originator='codex_work_desktop' where id=? and source='exec'", (tid,))
-    c.commit()
-    idx = HOME + "/session_index.jsonl"
-    if tid not in open(idx, encoding="utf-8").read():
-        with open(idx, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"id": tid, "thread_name": (row[1] or "")[:60],
-                                "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
-    if rollout and row:
-        p = row[0].replace(PFX, "")
-        lines = open(p, encoding="utf-8").read().split("\n")
-        d = json.loads(lines[0])
-        d["payload"]["source"] = "vscode"; d["payload"]["originator"] = "codex_work_desktop"
-        shutil.copy(p, p + ".bak")
-        lines[0] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
-        open(p, "w", encoding="utf-8", newline="").write("\n".join(lines))
-    c.close()
+    try:
+        row = c.execute("select rollout_path,title from threads where id=?", (tid,)).fetchone()
+        c.execute("update threads set source='vscode', originator='codex_work_desktop' where id=? and source='exec'", (tid,))
+        c.commit()
+        idx = HOME + "/session_index.jsonl"
+        existing = ""
+        if os.path.exists(idx):
+            with open(idx, encoding="utf-8") as f:
+                existing = f.read()
+        if tid not in existing:
+            title = (row[1] or "") if row else ""
+            with open(idx, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"id": tid, "thread_name": title[:60],
+                                    "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+        if rollout and row:
+            p = row[0].replace(PFX, "")
+            with open(p, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            d = json.loads(lines[0])
+            d["payload"]["source"] = "vscode"; d["payload"]["originator"] = "codex_work_desktop"
+            shutil.copy(p, p + ".bak")
+            lines[0] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write("\n".join(lines))
+    finally:
+        c.close()
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
-    ap.add_argument("--tier", choices=("simple", "normal", "hard"), default=None)
+    ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
+        raise SystemExit("codex is disabled by the user")
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     bk = HOME + "/backups_visible"; os.makedirs(bk, exist_ok=True)
     s = sqlite3.connect(DB); d = sqlite3.connect(f"{bk}/state_5.{int(time.time())}.sqlite"); s.backup(d); d.close(); s.close()
     t0 = time.time()
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
-    out = open(a.log, "ab"); err = open(a.log + ".err", "ab")
-    p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
-                          "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    mine, flipped = norm(a.cwd), set()
+    with open(a.log, "ab") as out, open(a.log + ".err", "ab") as err:
+        p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
+                              "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        mine, flipped = norm(a.cwd), set()
 
-    def scan():
-        try:
-            c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=10)
-            rows = c.execute("select id,cwd from threads where source='exec' and thread_source='user' and created_at>=?", (int(t0) - 2,)).fetchall()
-            c.close()
-            for tid, cwd in rows:
-                if norm(cwd) == mine and tid not in flipped:
-                    flip(tid); flipped.add(tid); print("visible:", tid, flush=True)
-        except (sqlite3.Error, OSError) as e:
-            print("scan retry:", e, flush=True)
+        def scan():
+            try:
+                c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=10)
+                rows = c.execute("select id,cwd from threads where source='exec' and thread_source='user' and created_at>=?", (int(t0) - 2,)).fetchall()
+                c.close()
+                for tid, cwd in rows:
+                    if norm(cwd) == mine and tid not in flipped:
+                        flip(tid); flipped.add(tid); print("visible:", tid, flush=True)
+            except (sqlite3.Error, OSError) as e:
+                print("scan retry:", e, flush=True)
 
-    while p.poll() is None:
+        while p.poll() is None:
+            scan()
+            time.sleep(3)
         scan()
-        time.sleep(3)
-    scan()
-    p.wait()
-    for tid in flipped:
-        flip(tid, rollout=True)
-    return p.returncode
+        p.wait()
+        for tid in flipped:
+            flip(tid, rollout=True)
+        return p.returncode
 
 
 if __name__ == "__main__":

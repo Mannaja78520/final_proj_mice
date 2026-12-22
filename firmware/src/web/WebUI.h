@@ -245,10 +245,15 @@ a.peer:hover{border-color:var(--acc)}
   </div>
 
   <div class="card" data-tab="control" id="rgbCard" data-cap="0">
-    <h2>Light strip</h2>
-    <div class="row"><span class="lbl">Color</span>
-      <input type="color" id="rgbc" value="#0050ff" onchange="sendRgb()">
-      <button onclick="sendRgb()">Set</button>
+    <h2>Light panels</h2>
+    <div class="row"><span class="lbl">Panel 1</span>
+      <input type="color" id="rgbc" value="#0050ff" onchange="sendRgb(1)">
+      <span class="lbl" style="min-width:auto;margin-left:8px">Panel 2</span>
+      <input type="color" id="rgbc2" value="#0050ff" onchange="sendRgb(2)">
+      <label style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
+        <input type="checkbox" id="rgbsync" checked onchange="toggleRgbSync()"> Same color
+      </label>
+      <button onclick="sendRgb(1)">Set</button>
       <button onclick="cmd('RGB EFFECT off')">Off</button>
     </div>
     <div class="row"><span class="lbl">Bright</span>
@@ -844,8 +849,11 @@ function liftStatus(m){
     }
   }
   document.querySelectorAll('#liftCard [data-lift-motion], #gotoBtns button').forEach(b => { b.disabled = fault; });
-  if(m.rgb&&document.activeElement.id!=='rgbb'){$('rgbb').value=m.rgb.bright;}
-  if(m.rgb&&document.activeElement.id!=='rgbe'){$('rgbe').value=m.rgb.effect;}
+  if(m.rgb){
+    if(document.activeElement.id!=='rgbb')$('rgbb').value=m.rgb.bright;
+    if(document.activeElement.id!=='rgbe')$('rgbe').value=m.rgb.effect;
+    if(typeof m.rgb.sync==='boolean'&&document.activeElement.id!=='rgbsync')$('rgbsync').checked=m.rgb.sync;
+  }
 }
 // The lift's own buttons, with the answer shown. They threw it away, so on a
 // board that wants a login they did nothing and said nothing - the same fault
@@ -864,9 +872,22 @@ async function setSpeed(){
   const why=refusal(r);
   if(why)$('spdInfo').textContent=why;
 }
-function sendRgb(){
-  const h=$('rgbc').value;
-  cmd('RGB '+parseInt(h.substr(1,2),16)+' '+parseInt(h.substr(3,2),16)+' '+parseInt(h.substr(5,2),16));
+function sendRgb(panel){
+  const sync=$('rgbsync').checked;
+  if(sync){
+    const h=$('rgbc').value;
+    $('rgbc2').value=h;
+    cmd('RGB '+parseInt(h.substr(1,2),16)+' '+parseInt(h.substr(3,2),16)+' '+parseInt(h.substr(5,2),16));
+    return;
+  }
+  const p=(panel===2)?2:1;
+  const h=$(p===2?'rgbc2':'rgbc').value;
+  cmd('RGB '+p+' '+parseInt(h.substr(1,2),16)+' '+parseInt(h.substr(3,2),16)+' '+parseInt(h.substr(5,2),16));
+}
+function toggleRgbSync(){
+  const on=$('rgbsync').checked;
+  if(on){$('rgbc2').value=$('rgbc').value;}
+  cmd('RGB SYNC '+(on?'on':'off'));
 }
 //#end
 // The nong's 10 joints, in joint order: 8 arm (2 per universal joint) + WAIST

@@ -70,7 +70,7 @@ def _task_text(owner="", conv="", lease="", status="doing", updated="2026-12-02 
         f"Owner: {owner}\n"
         f"Conversation: {conv}\n"
         f"Lease-until: {lease}\n"
-        f"Status: {status}\n"
+        f"Status: {status}\nTier: normal\n"
         f"Updated: {updated}\n"
         f"Branch: {branch}\n"
         f"Last commit: {last_commit}\n\n"
@@ -129,7 +129,7 @@ def _check_ping(t, reg, ResetClock):
              "claude ping uses cheap model haiku and tiny prompt", repr(by_cli.get("claude")))
         t.ok("gpt-6-luna" in by_cli["codex"] and "model_reasoning_effort=low" in by_cli["codex"],
              "codex ping uses cheap model and low effort", repr(by_cli.get("codex")))
-        t.ok("gemini-4-hydrogen-low" in by_cli["agy"] and "low" in by_cli["agy"],
+        t.ok("gemini-helium-low" in by_cli["agy"] and "low" in by_cli["agy"],
              "gemini ping uses cheap model and low effort", repr(by_cli.get("agy")))
 
         t.ok(not pinger.is_available("claude") and pinger.is_available("codex") and not pinger.is_available("gemini"),
@@ -368,7 +368,7 @@ def _check_unclear_and_done(t, reg, ResetClock):
 
 
 def _git(cwd, *args):
-    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True)
+    p = subprocess.run(["git"] + list(args), cwd=str(cwd), capture_output=True, text=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return p.stdout.strip()
 
 
@@ -391,8 +391,8 @@ def _check_safe_start(t, reg, ResetClock):
         upd_new = L.stamp(now - dt.timedelta(minutes=2))
         live_lease = L.stamp(now + dt.timedelta(minutes=40))
 
-        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True)
-        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True)
+        subprocess.run(["git", "init", "--bare", str(origin)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(["git", "clone", str(origin), str(repo)], capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         _git(repo, "config", "user.email", "qc@example.com")
         _git(repo, "config", "user.name", "QC")
         _git(repo, "checkout", "-b", "main")
@@ -547,7 +547,7 @@ def _check_safe_start(t, reg, ResetClock):
              repr(reassigned))
     finally:
         try:
-            subprocess.run(["git", "worktree", "prune"], cwd=str(repo), capture_output=True)
+            subprocess.run(["git", "worktree", "prune"], cwd=str(repo), capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except Exception:
             pass
         shutil.rmtree(tmp, ignore_errors=True)

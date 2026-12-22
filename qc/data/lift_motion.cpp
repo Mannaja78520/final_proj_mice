@@ -54,7 +54,10 @@ struct JsonVariant{
 };
 struct JsonObject{};struct JsonArray{};struct JsonDocument{};
 struct RgbStrip{
- void setColor(uint8_t,uint8_t,uint8_t){}void setBrightness(uint8_t){}
+ void setColor(uint8_t,uint8_t,uint8_t){}
+ void setPanelColor(uint8_t,uint8_t,uint8_t,uint8_t){}
+ void setSync(bool){}bool sync()const{return true;}
+ void setBrightness(uint8_t){}
  bool setEffect(const String&){return true;}String effect()const{return "solid";}int brightness()const{return 0;}
 };
 struct AudioPlayer{

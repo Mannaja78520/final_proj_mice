@@ -8,6 +8,8 @@
 <style>
   .lab-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
   .lab-item:first-child { border-top: 0; }
+  /* Room for the list while it loads, so the cards under it do not jump down. */
+  #labList.loading { min-height: 70vh; }
   .lab-info { flex: 1; min-width: 220px; }
   .lab-title { font-weight: 700; }
   .lab-needs { color: var(--mut); font-size: 0.9rem; margin-top: 2px; }
@@ -26,7 +28,16 @@
 <div class="card">
   <h2>รายการทดสอบ</h2>
   <p class="mini">เริ่มจาก <b>เช็กความพร้อม</b> หรือ <b>ซ้อมรัน</b> ก่อน แล้วค่อยกด <b>รันทดสอบจริง</b> เมื่อต่อบอร์ดหรืออุปกรณ์พร้อมแล้ว</p>
-  <div id="labList">กำลังโหลด…</div>
+  <div id="labList" class="loading">กำลังโหลด…</div>
+</div>
+
+<div class="card" id="prizeTests">
+  <h2>ทดสอบตู้รางวัล</h2>
+  <p class="mini">เปิดหน้าทดสอบของแอปตู้รางวัล ใช้เช็กตัวปล่อยของตอนติดตั้งหน้างาน</p>
+  <div class="row">
+    <button type="button" onclick="location.href='/app/gacha/#gametest'">🎯 ทดสอบเกมที่ตั้งค่าไว้</button>
+    <button type="button" onclick="location.href='/app/gacha/#trial'">🧪 ทดสอบ 100 ครั้ง</button>
+  </div>
 </div>
 
 <div class="card">
@@ -62,6 +73,7 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
   }
   render(tests) {
     var box = this.$("labList");
+    box.classList.remove("loading");
     if (!tests || !tests.length) {
       box.textContent = "ไม่พบรายการทดสอบใน config/lab_tests.d/";
       return;
@@ -101,6 +113,7 @@ class LabTestApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obj
     this.status.loading("กำลังโหลดรายการทดสอบ…");
     var ans = await MICE.Api.get("/api/lab-tests");
     if (!ans.ok || !ans.data || !ans.data.ok) {
+      this.$("labList").classList.remove("loading");
       this.status.error("โหลดรายการทดสอบไม่ได้", ans.tech || ans.says);
       return;
     }

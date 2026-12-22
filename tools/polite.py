@@ -190,7 +190,7 @@ def running_names():
         try:
             import subprocess
             out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True,
-                                 text=True, timeout=30).stdout
+                                 text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
             return {l.split(",")[0].strip('"').lower() for l in out.splitlines() if l}
         except (OSError, subprocess.SubprocessError):
             return set()
@@ -332,7 +332,7 @@ class LoadSampler:
             import subprocess
             out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu",
                                   "--format=csv,noheader,nounits"], capture_output=True,
-                                 text=True, timeout=10).stdout.split()
+                                 text=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
             self._gpu = max(float(x) for x in out) if out else None
         except (OSError, ValueError, Exception):    # noqa: BLE001 - no GPU / no tool: no limit
             self._gpu = None

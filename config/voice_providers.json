@@ -133,7 +133,7 @@
       "says": "Ollama on this PC", "kind": "openai",
       // Typhoon 2.5 4B (Q4_K_M, Apache-2.0): 38 questions in th/en/zh/ja/ko/lo on the PC
       // (2026-11-04): Thai 24/30 vs 10/30 for Qwen 0.5B, "ครับ" 15/15 vs 8/15, 0.12 s, 3.2 GB.
-      // Port 11435 = the second Ollama with models on D:\local-ai (the PC's own
+      // Port 11435 = the second Ollama with models on D:\AI\local-ai (the PC's own
       // 11434 holds none of them). Lao is weak in every model tried.
       "base": "http://127.0.0.1:11435/v1",
       // Started by the first call that needs it (apps/voice/local_ai.py), never at Windows login.

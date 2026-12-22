@@ -109,6 +109,31 @@ bool CommandRouter::preemptSequence(const String& line) {
     return true;
 }
 
+int CommandRouter::clearLater() {
+    int n = 0;
+    for (auto& s : later_)
+        if (s.line.length()) { s.line = ""; n++; }
+    return n;
+}
+
+String CommandRouter::scheduleLater(String* argv, int argc) {
+    String a = argc >= 2 ? argv[1] : String("");
+    a.toUpperCase();
+    if (argc == 2 && a == "CLEAR") return "OK in cleared " + String(clearLater());
+    bool digits = argc >= 3 && a.length() > 0 && a.length() <= 6;
+    for (unsigned i = 0; digits && i < a.length(); i++) digits = isdigit(a[i]);
+    if (!digits || a.toInt() > 600000) return "ERR usage: IN <ms 0-600000> <command> | IN CLEAR";
+    if (argv[2].equalsIgnoreCase("IN") || argv[2].startsWith("#"))
+        return "ERR IN takes a plain command for this board";
+    for (auto& s : later_) {
+        if (s.line.length()) continue;
+        s.at = millis() + (uint32_t)a.toInt();
+        s.line = Util::joinFrom(argv, argc, 2);
+        return "OK in " + a + " " + s.line;
+    }
+    return "ERR IN is full (" + String(LATER_SLOTS) + " waiting), send IN CLEAR";
+}
+
 String CommandRouter::handleLocked(const String& line) {
     String argv[16]; // roomy: file names with spaces come through as tokens
     int argc = Util::tokenize(line, argv, 16);
@@ -118,6 +143,12 @@ String CommandRouter::handleLocked(const String& line) {
         strlcpy(what_, argv[0].c_str(), sizeof(what_));   // only the holder names it
     String cmd = argv[0];
     cmd.toUpperCase();
+
+    if (cmd == "IN") return scheduleLater(argv, argc);
+    // The panic button also cancels what has not started yet.
+    // (equals, not ==: STOP belongs to the modules, the router only watches it go by)
+    if (cmd.equals("STOP") || (cmd == "MOVE" && argc >= 2 && argv[1].equalsIgnoreCase("STOP")))
+        clearLater();
 
     if (cmd == "PING") {
         return "PONG " + String(id_->id()) + " " + id_->name() + " " + id_->type();
@@ -465,9 +496,23 @@ String CommandRouter::handleLocked(const String& line) {
 
     if (cmd == "FILES") {
         // same JSON as GET /api/files — so USB/RS485 apps can browse the SD
+        // FILES [dir] [offset] [limit] - one page. A reply must fit the RS485
+        // line (4096 bytes), so the page is small; a page with `limit` files
+        // may have more behind it - ask again with offset+limit.
         String dir = argc >= 2 ? argv[1] : "/data";
         if (!Util::safePath(dir)) return "ERR bad dir";
-        return sd_->listJson(dir.c_str());
+        dirlist::Limits lim;
+        lim.limit = 40;
+        lim.maxBytes = 3500;
+        if (argc >= 3) lim.offset = (uint32_t)argv[2].toInt();
+        if (argc >= 4) {
+            long n = argv[3].toInt();
+            if (n >= 1 && n <= 200) lim.limit = (uint32_t)n;
+        }
+        String body;
+        dirlist::Result res;
+        if (!sd_->listPage(dir.c_str(), lim, body, res)) return "ERR sd busy";
+        return body;
     }
 
     // ---- SD file transfer as plain text commands ----
@@ -730,6 +775,18 @@ void CommandRouter::loop() {
     module_->loop();
     seq_->loop();
     unlock();
+
+    for (auto& s : later_) {
+        lock();
+        String due;
+        if (s.line.length() && (int32_t)(millis() - s.at) >= 0) { due = s.line; s.line = ""; }
+        // still under the lock, so a STOP cannot slip in between
+        if (due.length()) {
+            String reply = handle(due);
+            LOGF(sys, "IN: %s -> %s", due.c_str(), reply.c_str());
+        }
+        unlock();
+    }
 
     if (rebootAt_ && (int32_t)(millis() - rebootAt_) >= 0) {
         LOGF(sys, "rebooting...");

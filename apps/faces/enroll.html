@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Face Check-in — MICE</title>
+<link rel="stylesheet" href="/mice.css" onerror="this.remove()">
+<style>
+:root{
+  --en-bg:var(--bg,#0f172a);
+  --en-card:var(--card,#1e293b);
+  --en-txt:var(--txt,#f8fafc);
+  --en-mut:var(--mut,#cbd5e1);
+  --en-line:var(--line,#334155);
+  --en-acc:var(--acc,#6366f1);
+  --en-ok:var(--ok,#22c55e);
+  --en-warn:var(--warn,#f59e0b);
+  --en-err:var(--err,#ef4444);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:16px;min-height:100vh;
+  background:var(--en-bg);color:var(--en-txt);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  line-height:1.5;
+}
+.wrap{max-width:520px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.head h1{margin:0;font-size:20px;font-weight:700}
+.langs{display:flex;gap:4px}
+.langs button{
+  min-height:36px;padding:4px 10px;border-radius:8px;
+  border:1px solid var(--en-line);background:transparent;color:var(--en-txt);cursor:pointer;font-size:13px
+}
+.langs button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
+.card{
+  background:var(--en-card);border:1px solid var(--en-line);border-radius:12px;
+  padding:20px;display:flex;flex-direction:column;gap:16px
+}
+.sub{margin:0;color:var(--en-mut);font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type="text"],select{
+  width:100%;min-height:44px;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--en-line);background:var(--en-bg);color:var(--en-txt);font-size:15px
+}
+.row input[type="text"]{flex:1 1 180px}
+.btn{
+  min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--en-line);
+  background:transparent;color:var(--en-txt);font-size:15px;font-weight:600;cursor:pointer
+}
+.btn.primary{background:var(--en-acc);border-color:var(--en-acc);color:#fff;width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.preview-box{
+  border:1px dashed var(--en-line);border-radius:12px;padding:12px;
+  text-align:center;min-height:220px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;background:var(--en-bg)
+}
+.preview-box img{max-width:100%;max-height:260px;border-radius:8px;object-fit:cover;display:none}
+.hint{font-size:13px;min-height:20px;color:var(--en-mut)}
+.hint.ok{color:var(--en-ok)}
+.hint.warn{color:var(--en-warn)}
+.hint.err{color:var(--en-err)}
+.consent{
+  display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:8px;
+  border:1px solid var(--en-line);background:var(--en-bg);font-size:13px
+}
+.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.status{
+  padding:12px;border-radius:8px;border:1px solid var(--en-line);
+  font-size:14px;display:none
+}
+.status.show{display:block}
+.status.ok{border-color:var(--en-ok);color:var(--en-ok)}
+.status.err{border-color:var(--en-err);color:var(--en-err)}
+.party{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.party button{min-height:44px}
+.party button[aria-pressed="true"]{background:var(--en-acc);border-color:var(--en-acc);color:#fff}
+@media (pointer:coarse){
+  .btn,input[type="text"],.langs button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1 id="tTitle">ลงทะเบียนใบหน้าเพื่อเล่นกิจกรรม</h1>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="th" aria-pressed="true">TH</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+    </div>
+  </header>
+
+  <form id="enrollForm" class="card" novalidate>
+    <p class="sub" id="tSub">ไม่ต้องล็อกอิน Google — ถ่ายเซลฟี่ ตั้งชื่อเล่น และกดยินยอมเพื่อปลดล็อก Photobooth และเกมทันที</p>
+
+    <div class="field">
+      <label for="photoInput" id="tPhotoLbl">1. ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)</label>
+      <div class="preview-box">
+        <img id="previewImg" alt="Selfie preview">
+        <input id="photoInput" type="file" accept="image/*" capture="user" hidden>
+        <button type="button" id="pickPhotoBtn" class="btn">ถ่ายรูป / เลือกรูป</button>
+        <span id="photoHint" class="hint">ยังไม่ได้เลือกรูป</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="aliasInput" id="tAliasLbl">2. ชื่อเล่น / นามแฝง (ไม่ต้องใช้ชื่อจริง)</label>
+      <div class="row">
+        <input id="aliasInput" type="text" maxlength="40" autocomplete="off" placeholder="เว้นว่างเพื่อให้ระบบสุ่มชื่อได้">
+        <button type="button" id="randBtn" class="btn">สุ่มชื่อ</button>
+      </div>
+      <div id="aliasHint" class="hint" aria-live="polite"></div>
+    </div>
+
+    <div class="field">
+      <label id="tPartyLbl">3. รูปแบบการเล่น</label>
+      <div class="party" role="group">
+        <button type="button" id="soloBtn" class="btn" aria-pressed="true">มาเดี่ยว</button>
+        <button type="button" id="groupBtn" class="btn" aria-pressed="false">มากลุ่ม (ลงทะเบียนตัวแทน 1 คน)</button>
+      </div>
+    </div>
+
+    <label class="consent" for="consentBox">
+      <input id="consentBox" type="checkbox">
+      <span id="tConsent">ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าและข้อมูลชีวมิติชั่วคราวเพื่อใช้ปลดล็อกและระบุตัวตนในกิจกรรม Photobooth, เกม และระบบเสียงภายในงานนี้ (ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล PDPA)</span>
+    </label>
+
+    <button type="submit" id="submitBtn" class="btn primary">ลงทะเบียนและเริ่มเล่นเลย</button>
+    <div id="resultBox" class="status" role="status" aria-live="polite"></div>
+  </form>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var TEXT = {
+    th: {
+      title: 'ลงทะเบียนใบหน้าเพื่อเล่นกิจกรรม',
+      sub: 'ไม่ต้องล็อกอิน Google — ถ่ายเซลฟี่ ตั้งชื่อเล่น และกดยินยอมเพื่อปลดล็อก Photobooth และเกมทันที',
+      photoLbl: '1. ถ่ายรูปใบหน้า (เห็นหน้าชัดเจน 1 คน)',
+      pickPhoto: 'ถ่ายรูป / เลือกรูป',
+      retakePhoto: 'ถ่ายใหม่ / เปลี่ยนรูป',
+      noPhoto: 'ยังไม่ได้เลือกรูป',
+      photoReady: 'พร้อมส่งแล้ว',
+      aliasLbl: '2. ชื่อเล่น / นามแฝง (ไม่ต้องใช้ชื่อจริง)',
+      aliasPh: 'เว้นว่างเพื่อให้ระบบสุ่มชื่อได้',
+      randBtn: 'สุ่มชื่อ',
+      checking: 'กำลังตรวจชื่อซ้ำ...',
+      avail: 'ชื่อนี้ใช้ได้',
+      dup: 'ชื่อนี้มีคนใช้แล้ว แนะนำ: ',
+      partyLbl: '3. รูปแบบการเล่น',
+      solo: 'มาเดี่ยว',
+      group: 'มากลุ่ม (ตัวแทน 1 คน)',
+      consent: 'ข้าพเจ้ายินยอมให้ระบบเก็บภาพใบหน้าเพื่อใช้ระบุตัวตนและปลดล็อกกิจกรรม Photobooth, เกม และระบบเสียงในงานนี้ (PDPA)',
+      submit: 'ลงทะเบียนและเริ่มเล่นเลย',
+      sending: 'กำลังส่งข้อมูลเข้าสู่ระบบ...',
+      needPhoto: 'กรุณาถ่ายหรือเลือกรูปใบหน้าก่อน',
+      needConsent: 'กรุณากดยินยอม PDPA ก่อนลงทะเบียน',
+      done: 'ลงทะเบียนสำเร็จ! ชื่อของคุณคือ: ',
+      doneSub: ' — กลับไปที่ตู้ Photobooth หรือเกมเพื่อเริ่มเล่นได้เลย',
+      offline: 'เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
+    },
+    en: {
+      title: 'Face Check-in for Event Activities',
+      sub: 'No Google sign-in needed — take a selfie, pick a nickname, and accept consent to unlock Photobooth and games.',
+      photoLbl: '1. Take a clear face selfie (one face)',
+      pickPhoto: 'Take / Choose Photo',
+      retakePhoto: 'Retake / Change Photo',
+      noPhoto: 'No photo selected yet',
+      photoReady: 'Photo ready',
+      aliasLbl: '2. Nickname / Alias (no real name required)',
+      aliasPh: 'Leave blank for a random alias',
+      randBtn: 'Random',
+      checking: 'Checking alias...',
+      avail: 'Alias is available',
+      dup: 'Alias already taken. Suggested: ',
+      partyLbl: '3. Play mode',
+      solo: 'Solo',
+      group: 'Group (1 representative)',
+      consent: 'I consent to storing my face image for identity matching and unlocking Photobooth, games, and voice features at this event (PDPA).',
+      submit: 'Register & Start Playing',
+      sending: 'Submitting to face service...',
+      needPhoto: 'Please take or choose a face photo first.',
+      needConsent: 'Please accept PDPA consent before registering.',
+      done: 'Registered! Your alias is: ',
+      doneSub: ' — You can now use the Photobooth or game.',
+      offline: 'Could not reach the server. Please retry.'
+    },
+    zh: {
+      title: '活动人脸签到注册',
+      sub: '无需登录 Google — 自拍、设置昵称并同意条款即可解锁拍照亭和游戏。',
+      photoLbl: '1. 拍摄清晰人脸自拍（单人）',
+      pickPhoto: '拍照 / 选择照片',
+      retakePhoto: '重拍 / 更换照片',
+      noPhoto: '尚未选择照片',
+      photoReady: '照片已就绪',
+      aliasLbl: '2. 昵称 / 代号（无需真实姓名）',
+      aliasPh: '留空将自动随机生成昵称',
+      randBtn: '随机',
+      checking: '正在检查昵称...',
+      avail: '昵称可用',
+      dup: '昵称已被使用，建议：',
+      partyLbl: '3. 参与方式',
+      solo: '单人',
+      group: '多人团体（1人代表）',
+      consent: '本人同意采集人脸图像用于本次活动的拍照亭、游戏与语音互动识别（PDPA）。',
+      submit: '完成注册并开始',
+      sending: '正在提交...',
+      needPhoto: '请先拍摄或选择照片。',
+      needConsent: '请先勾选同意条款。',
+      done: '注册成功！您的昵称：',
+      doneSub: ' — 现在可以开始体验拍照亭或游戏。',
+      offline: '无法连接服务器，请重试。'
+    },
+    ja: {
+      title: 'イベント顔登録チェックイン',
+      sub: 'Googleログイン不要 — 自撮り・ニックネーム・同意だけでフォトブースやゲームを利用できます。',
+      photoLbl: '1. 顔写真を撮影（正面・1名）',
+      pickPhoto: '撮影 / 写真を選択',
+      retakePhoto: '撮り直す / 変更',
+      noPhoto: '写真が選択されていません',
+      photoReady: '写真の準備完了',
+      aliasLbl: '2. ニックネーム（本名不要）',
+      aliasPh: '空欄でランダム作成',
+      randBtn: 'ランダム',
+      checking: '重複を確認中...',
+      avail: '使用できます',
+      dup: '使用済みです。候補: ',
+      partyLbl: '3. 参加人数',
+      solo: '1人',
+      group: 'グループ（代表1名）',
+      consent: '本イベントのフォトブース・ゲーム・音声連携のために顔画像を登録することに同意します（PDPA）。',
+      submit: '登録して開始',
+      sending: '送信中...',
+      needPhoto: '先に顔写真を撮影または選択してください。',
+      needConsent: '同意チェックボックスにチェックを入れてください。',
+      done: '登録完了！ニックネーム: ',
+      doneSub: ' — フォトブースやゲームを始められます。',
+      offline: 'サーバーに接続できませんでした。再試行してください。'
+    }
+  };
+
+  // Dual-mode API base: Hub (/api/faces/enroll) vs standalone watcher (:8769 /enroll).
+  var isHub = window.location.pathname.indexOf('/app/faces/') === 0
+    || window.location.pathname.indexOf('/faces/') === 0;
+  var apiBase = isHub ? '/api/faces/enroll' : '/enroll';
+  var lang = 'th';
+  var partyMode = 'solo';
+  var photoDataUrl = '';
+  var checkTimer = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function t(k){ return (TEXT[lang] || TEXT.th)[k] || k; }
+
+  function applyLang(next){
+    lang = TEXT[next] ? next : 'th';
+    document.documentElement.lang = lang;
+    $('tTitle').textContent = t('title');
+    $('tSub').textContent = t('sub');
+    $('tPhotoLbl').textContent = t('photoLbl');
+    $('pickPhotoBtn').textContent = photoDataUrl ? t('retakePhoto') : t('pickPhoto');
+    if (!photoDataUrl) $('photoHint').textContent = t('noPhoto');
+    $('tAliasLbl').textContent = t('aliasLbl');
+    $('aliasInput').placeholder = t('aliasPh');
+    $('randBtn').textContent = t('randBtn');
+    $('tPartyLbl').textContent = t('partyLbl');
+    $('soloBtn').textContent = t('solo');
+    $('groupBtn').textContent = t('group');
+    $('tConsent').textContent = t('consent');
+    $('submitBtn').textContent = t('submit');
+    var btns = document.querySelectorAll('.langs button');
+    for (var i = 0; i < btns.length; i++){
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === lang ? 'true' : 'false');
+    }
+  }
+
+  function resizeImage(file, cb){
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var maxSide = 960;
+        var w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide){
+          if (w >= h){ h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL('image/jpeg', 0.88));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function checkAliasNow(){
+    var val = $('aliasInput').value.trim();
+    var hint = $('aliasHint');
+    if (!val){ hint.textContent = ''; hint.className = 'hint'; return; }
+    hint.textContent = t('checking');
+    hint.className = 'hint';
+    fetch(apiBase + '/check?alias=' + encodeURIComponent(val))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.available){
+          hint.textContent = t('avail');
+          hint.className = 'hint ok';
+        } else if (d.suggested){
+          hint.textContent = t('dup') + d.suggested;
+          hint.className = 'hint warn';
+        } else {
+          hint.textContent = d.error || '';
+          hint.className = 'hint err';
+        }
+      })
+      .catch(function(){ hint.textContent = ''; });
+  }
+
+  function showResult(ok, msg){
+    var box = $('resultBox');
+    box.textContent = msg;
+    box.className = 'status show ' + (ok ? 'ok' : 'err');
+  }
+
+  var lbtns = document.querySelectorAll('.langs button');
+  for (var i = 0; i < lbtns.length; i++){
+    lbtns[i].addEventListener('click', function(){ applyLang(this.getAttribute('data-lang')); });
+  }
+
+  $('pickPhotoBtn').addEventListener('click', function(){ $('photoInput').click(); });
+  $('photoInput').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    resizeImage(f, function(url){
+      photoDataUrl = url;
+      var img = $('previewImg');
+      img.src = url;
+      img.style.display = 'block';
+      $('pickPhotoBtn').textContent = t('retakePhoto');
+      $('photoHint').textContent = t('photoReady');
+      $('photoHint').className = 'hint ok';
+    });
+  });
+
+  $('aliasInput').addEventListener('input', function(){
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(checkAliasNow, 320);
+  });
+
+  $('randBtn').addEventListener('click', function(){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var s = 'Guest-';
+    for (var j = 0; j < 4; j++){ s += chars.charAt(Math.floor(Math.random() * chars.length)); }
+    $('aliasInput').value = s;
+    checkAliasNow();
+  });
+
+  $('soloBtn').addEventListener('click', function(){
+    partyMode = 'solo';
+    $('soloBtn').setAttribute('aria-pressed', 'true');
+    $('groupBtn').setAttribute('aria-pressed', 'false');
+  });
+  $('groupBtn').addEventListener('click', function(){
+    partyMode = 'group';
+    $('groupBtn').setAttribute('aria-pressed', 'true');
+    $('soloBtn').setAttribute('aria-pressed', 'false');
+  });
+
+  $('enrollForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!photoDataUrl){ showResult(false, t('needPhoto')); return; }
+    if (!$('consentBox').checked){ showResult(false, t('needConsent')); return; }
+    var btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = t('sending');
+    fetch(apiBase, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        alias: $('aliasInput').value.trim(),
+        consent: true,
+        party_mode: partyMode,
+        group_size: partyMode === 'group' ? 2 : 1,
+        photo_b64: photoDataUrl
+      })
+    })
+    .then(function(r){ return r.json().then(function(d){ return {status: r.status, data: d}; }); })
+    .then(function(res){
+      if (res.data && res.data.ok){
+        showResult(true, t('done') + res.data.alias + t('doneSub'));
+      } else if (res.data && res.data.duplicate && res.data.suggested){
+        $('aliasInput').value = res.data.suggested;
+        showResult(false, t('dup') + res.data.suggested);
+      } else {
+        showResult(false, (res.data && res.data.error) || t('offline'));
+      }
+    })
+    .catch(function(){ showResult(false, t('offline')); })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = t('submit');
+    });
+  });
+
+  applyLang('th');
+})();
+</script>
+</body>
+</html>

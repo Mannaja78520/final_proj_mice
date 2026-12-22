@@ -6,6 +6,7 @@ that live in main.py are read late through _hub, so a check that swaps
 main.<name> reaches this code too.
 """
 import json
+import re
 import urllib.request
 
 NOT_MINE = object()   # no route here matched: api() carries on
@@ -28,6 +29,8 @@ class FlashRoutes:
         # sends no cookie and the answer is refused - so this hub asks for it.
         if path == "/api/flash/at":
             ip = (q.get("ip") or [""])[0]
+            if not re.match(r"^[A-Za-z0-9._-]+$", ip):
+                return self.send_err("bad ip", 400)
             try:
                 with urllib.request.urlopen(
                         "http://%s:%d/api/flash" % (ip, _hub.PORT), timeout=8) as r:

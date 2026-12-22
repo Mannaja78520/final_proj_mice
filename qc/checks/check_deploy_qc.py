@@ -116,7 +116,10 @@ def check_shortcuts(t, guest, install, optional):
     if os.name != "nt":
         return
     script = guest.decode("ascii").split("function Get-ExpectedShortcuts", 1)[1].split("function Run-Logged", 1)[0]
-    names = [install["shortcuts"]["hub"] + ".lnk"]
+    sc = install["shortcuts"]
+    names = [sc["hub"] + ".lnk"]
+    if sc.get("network", "").strip():
+        names.append(sc["network"].strip() + ".lnk")
     names += [row["name"].strip() + ".lnk" for row in optional["shortcuts"] if row["name"] and row["launcher"]]
     powershell_names = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
     python = sys.executable.replace("'", "''")
@@ -133,7 +136,7 @@ if ($issues.Count -ne 2 -or $issues -notcontains ('missing shortcut: ' + $valid[
 'SHORTCUT_SET_CHECKED'
 '''
     encoded = base64.b64encode(driver.encode("utf-16-le")).decode("ascii")
-    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15)
+    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     t.ok(r.returncode == 0 and "SHORTCUT_SET_CHECKED" in r.stdout,
          "VM accepts its configured shortcuts and reports a missing and an extra name", r.stdout + r.stderr)
 
@@ -143,6 +146,7 @@ def run(t):
     import registry
     import deploy_qc
     from deploy_vm import session as S
+    from deploy_vm import guest as GUEST
     from deploy_vm.vbox import Problem, VBox
     real = registry.load(F.CODE / "config" / "deploy_qc.json")
 
@@ -201,7 +205,7 @@ def run(t):
 
     def untouched(fake):
         """Only copies are changed; the clean VM is read and cloned, somebody else's VM is not even named."""
-        wrote = [c for c in fake.calls if c[0] not in ("list", "showvminfo", "clonevm") and not c[1].startswith(cfg["clonePrefix"])]
+        wrote = [c for c in fake.calls if c[0] not in ("list", "showvminfo", "clonevm", "guestproperty") and not c[1].startswith(cfg["clonePrefix"])]
         return not wrote and not any("other" in c for c in fake.calls) and fake.vms == {"clean", "other"} and fake.running == {"other"}
 
     # ---- runs --------------------------------------------------------------------------------------------------------
@@ -211,6 +215,70 @@ def run(t):
         t.ok(untouched(fake), "%s: the copy is deleted, the clean VM and other people's VMs are left alone" % level, repr((fake.vms, fake.running)))
     clone = next(c for c in fake.calls if c[0] == "clonevm")
     t.ok("link" in clone and clone[clone.index("--snapshot") + 1] == "snap", "the copy is a linked clone of the clean snapshot (seconds, not 20 GB)", repr(clone))
+    mod = next(c for c in fake.calls if c[0] == "modifyvm")
+    t.ok("--graphicscontroller" in mod and mod[mod.index("--graphicscontroller") + 1] == "vboxsvga",
+         "the Windows copy uses vboxsvga (not Linux vmsvga, which freezes Windows 11 at display idle)", repr(mod))
+    t.ok(any(c[0] == "controlvm" and c[2] == "keyboardputscancode" and c[3:] == ["1d", "9d"] for c in fake.calls),
+         "guest control nudges the VM with a harmless Left Ctrl keystroke on session retry / phase polling to break VirtualBox NEM freezes")
+
+    class Frozen:                                            # takes every key, but opens no session until pause + resume (run 11)
+        calls, awake = [], False
+
+        def keys(self, vm, codes):
+            return True
+
+        def call(self, *a, **kw):
+            self.calls.append(a)
+            self.awake = self.awake or (a[0] == "controlvm" and a[2] == "resume")
+            return (True, "") if a[0] != "guestcontrol" or self.awake else (False, "Error starting guest session (current status is: starting)")
+
+    stuck, said_unfreeze = Frozen(), []
+    worked, _ = GUEST.Guest(stuck, "vm", ("u", "p"), box, said_unfreeze.append, lambda s: None).ps("'x'")
+    t.ok(worked and [c[2] for c in stuck.calls if c[0] == "controlvm"] == ["pause", "resume"] and any("pausing and resuming" in s for s in said_unfreeze),
+         "a frozen test PC that still takes keys is woken with pause and resume and logs it", repr((stuck.calls, said_unfreeze)))
+
+    class StuckBeforeInstall:                                # stays frozen past pause/resume in take_rights until reset (runs 11-12)
+        def __init__(self):
+            self.calls, self.reset_seen, self.copied_after_reset, self.asked_after_reset = [], False, [], False
+
+        def keys(self, vm, codes):
+            return True
+
+        def call(self, *a, **kw):
+            self.calls.append(a)
+            if a[0] == "guestproperty":
+                return True, "Value: mice"
+            if a[0] == "controlvm" and a[2] == "reset":
+                self.reset_seen = True
+                return True, ""
+            if a[0] == "guestcontrol":
+                if a[2] == "copyto" and self.reset_seen:
+                    self.copied_after_reset.append(Path(a[-1]).name)
+                    return True, ""
+                cmd = base64.b64decode(a[-1]).decode("utf-16-le") if "-EncodedCommand" in a else ""
+                if not self.reset_seen:
+                    if "miceqc0" in cmd:
+                        return True, "asked"
+                    return False, "VBoxManage.exe: error: VBOX_E_IPRT_ERROR"
+                if "explorer" in cmd:
+                    return True, "desktop"
+                if "miceqc0" in cmd and "guest.ps1" in self.copied_after_reset and "settings.json" in self.copied_after_reset:
+                    self.asked_after_reset = True
+                    return True, "asked"
+                if "00_ready.done" in cmd and self.asked_after_reset:
+                    return True, "finished"
+            return True, ""
+
+    stuck_dir = box / "stuck_reset"
+    stuck_dir.mkdir(exist_ok=True)
+    (stuck_dir / "settings.json").write_text("{}", encoding="utf-8")
+    hard_stuck, said_reset = StuckBeforeInstall(), []
+    GUEST.Guest(hard_stuck, "vm", ("u", "p"), stuck_dir, said_reset.append, lambda s: None).take_rights(seconds=60)
+    ctrl = [c[2] for c in hard_stuck.calls if c[0] == "controlvm"]
+    t.ok("reset" in ctrl and "pause" in ctrl and any("resetting once" in s for s in said_reset)
+         and hard_stuck.copied_after_reset == ["guest.ps1", "settings.json"],
+         "take_rights resets once, restores C:\\qc files, and retries when a pre-install freeze survives pause/resume",
+         repr((ctrl, hard_stuck.copied_after_reset, said_reset)))
     s = json.loads((box / "ok_full" / "settings.json").read_text())
     t.ok("c0ffee" in s["installUrl"] and s["env"]["MICE_BRANCH"] == "b/x" and s["env"]["MICE_PROFILE"] == "cpu", "the test PC gets exactly the asked version and kind of PC", repr(s))
     t.ok(secret not in "".join(p.read_text(encoding="utf-8", errors="replace") for p in (box / "ok_full").rglob("*") if p.is_file()) and secret not in said,
@@ -218,6 +286,23 @@ def run(t):
 
     r, fake, said = go("left", FakeVBox({"after": CLEAN + ["folder C:\\Mice", "power STANDBYIDLE 0"]}))
     t.ok(not r["ok"] and "left on the PC: folder C:\\Mice" in json.dumps(r["steps"][-1]["problems"]).replace("\\\\", "\\") and untouched(fake), "a leftover makes the test fail and is named", repr(r["steps"][-1]))
+    win11_noise = [
+        "firewall C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.72\\msedgewebview2.exe",
+        "firewall C:\\Program Files (x86)\\Microsoft\\Copilot\\Application\\undocked_copilot\\copilotapphost.exe",
+        "folder C:\\Users\\mice\\AppData\\Local\\IconCache.db",
+        "folder C:\\Users\\mice\\AppData\\Local\\Package Cache",
+        "task PlatformExperiencesHelper_Daily",
+        "task SoftLandingDeferralTask-{78d31e99-ef34-461a-adf9-0bd24ac6f429}",
+        "task SoftLandingTriggerTask-128000000001615609-render-{331daa31-97c1-4a54-8847-754d75ce9a25}",
+    ]
+    real_left = [
+        "folder C:\\Users\\mice\\.ollama",
+        "folder C:\\Users\\mice\\AppData\\Local\\MICE",
+        "firewall C:\\users\\mice\\appdata\\local\\programs\\python\\python313\\python.exe",
+    ]
+    r, fake, said = go("win11noise", FakeVBox({"after": CLEAN + win11_noise + real_left}))
+    got_new = set(r["steps"][-1]["new"])
+    t.ok(got_new == set(real_left), "Win11 26300 OS noise is ignored while real MICE leftovers are still reported", repr(got_new))
     r, fake, said = go("gone", FakeVBox({"after": [x for x in CLEAN if "Users" not in x]}))
     t.ok(not r["ok"] and "missing afterwards: folder C:" in repr(r["steps"][-1]), "a folder that was there before and is gone afterwards fails the test", repr(r["steps"][-1]))
     r, fake, said = go("slow", FakeVBox({"after1": CLEAN + ["program Git"], "after2": CLEAN}))

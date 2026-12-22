@@ -84,6 +84,7 @@ void SequencePlayer::stop() {
     delete head_;
     head_ = nullptr;
     src_ = nullptr;
+    if (sd_) sd_->closeReader(sdSrc_.file);
 }
 
 // The show reached its own end. MOVE STOP silences everything; this path must

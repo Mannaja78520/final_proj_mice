@@ -11,3 +11,9 @@
 .ph{display:flex;align-items:center;justify-content:center;text-align:center;padding:var(--sp-4);
     color:var(--mut);font-size:13px}
 .ph[hidden],.shot[hidden]{display:none}
+.vcam-status{min-height:0;margin-top:var(--sp-1)}
+.vcam-status.vcam-on{color:var(--ok);font-weight:600}
+.vcam-status.vcam-missing{color:var(--warn)}
+@media (pointer:coarse){
+  .cam label{min-height:36px;display:inline-flex;align-items:center;gap:var(--sp-2)}
+}

@@ -30,6 +30,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/cameras/kinds` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/remove` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/turn` | - | - | hub_api_cameras.py |
+| GET | `/api/cameras/virtual` | - | - | hub_api_cameras.py |
 | GET | `/api/diag` | - | - | hub_api_support.py |
 | POST | `/api/export` | - | - | main.py |
 | GET | `/api/extensions` | - | found | hub_api_extensions.py |
@@ -42,6 +43,9 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/extensions/restore` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/show` | - | - | hub_api_extensions.py |
 | GET | `/api/extensions/update` | - | - | hub_api_extensions.py |
+| GET | `/api/faces/enroll` | - | - | hub_api_faces.py |
+| GET | `/api/faces/enroll/check` | - | alias | hub_api_faces.py |
+| GET | `/api/faces/present` | - | - | hub_api_faces.py |
 | GET | `/api/faces/start` | - | only | hub_api_faces.py |
 | GET | `/api/faces/state` | - | - | hub_api_faces.py |
 | GET | `/api/flash` | - | - | hub_api_flash.py |
@@ -69,6 +73,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/gacha/sheet/write` | - | - | hub_api_gacha.py |
 | GET | `/api/gacha/stats` | - | - | hub_api_gacha.py |
 | GET | `/api/gacha/stock` | - | game, source | hub_api_gacha.py |
+| GET | `/api/gacha/trial` | - | - | hub_api_gacha.py |
 | GET | `/api/gacha/voice` | - | - | hub_api_gacha.py |
 | GET | `/api/gestures` | - | - | hub_api_studio.py |
 | GET | `/api/help/apps` | - | - | hub_api_help.py |
@@ -76,6 +81,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/lab-tests` | - | - | hub_api_apps.py |
 | GET | `/api/lab-tests/run` | - | - | hub_api_apps.py |
 | GET | `/api/lang` | - | - | hub_api_peers.py |
+| GET | `/api/lang/settings` | - | - | hub_api_peers.py |
 | GET | `/api/lifecycle` | - | - | hub_api_support.py |
 | GET | `/api/list` | studio: | deep, kind | hub_api_studio.py |
 | GET | `/api/load` | - | name | hub_api_studio.py |
@@ -150,6 +156,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/themes/images` | - | id | hub_api_themes.py |
 | GET | `/api/themes/install` | - | - | hub_api_themes.py |
 | GET | `/api/themes/remove` | - | - | hub_api_themes.py |
+| GET | `/api/themes/settings` | - | - | hub_api_themes.py |
 | POST | `/api/upload/cancel` | - | - | main.py |
 | GET | `/api/upload/progress` | the background upload: | - | main.py |
 | GET | `/api/usb/close` | - | port | main.py |

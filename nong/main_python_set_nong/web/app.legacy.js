@@ -4765,7 +4765,7 @@ const motionSmooth = {
       for (const v of k.pose) s = (s * 1.000001 + v) % 1e12;
     }
     const oa = typeof overAccel !== "undefined" && overAccel.allowed() ? 1 : 0;
-    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + oa + "|" + JSON.stringify(SMOOTH);
+    return s + "|" + RIG.servoMaxDps + "|" + RIG.servoAccel + "|" + maxDps() + "|" + SAFE_DPS + "|" + musicPace.cap(K) + "|" + SAFE.checkDeg + "|" + (CLEAR + (RIG.extraClearanceMm || 0)) + "|" + oa + "|" + JSON.stringify(SMOOTH);
   },
   // V for the list K, or null when this maker is not smoothed (cosine)
   of(K, source = "studio") {
@@ -6182,7 +6182,7 @@ function renderRigUI() {
       inp.title = title;
       if (max) inp.max = max;
       inp.onchange = () => {
-        let v = +inp.value || RIG[key][i];
+        let v = inp.value.trim() !== "" && Number.isFinite(+inp.value) ? +inp.value : RIG[key][i];
         if (key === "gearPinion" || key === "gearGear") v = Math.round(v);
         v = Math.max(min, max ? Math.min(max, v) : v);
         RIG[key][i] = v;
@@ -8368,7 +8368,12 @@ function showSaveState() {
   headStat[kind](says, tech);
 }
 showSaveState();
-setInterval(showSaveState, 1e3);
+setInterval(function() {
+  if (!document.hidden) showSaveState();
+}, 1e3);
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden) showSaveState();
+});
 class TimelineUndo {
   constructor() {
     this.MAX = 60;
@@ -12198,13 +12203,17 @@ function vidLanOffer(host) {
   $("vidLanBox").hidden = !vidLanPending;
   $("vidLanSay").textContent = vidLanPending ? "“" + vidLanPending + "” is a device on your network." : "";
 }
+let vidLanAsk = 0, vidLanBusy = Promise.resolve();
 async function vidLanChange(body) {
-  const a = await MICE.Api.post("/api/video/lan", body);
+  const mine = ++vidLanAsk;
+  const ask = MICE.Api.post("/api/video/lan", body);
+  vidLanBusy = ask;
+  const a = await ask;
   if (!a.ok) {
     vidSay(a.needLogin ? VID_LOGIN : a.says, true);
     return false;
   }
-  vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
   return true;
 }
 async function vidLanAllow() {
@@ -12224,8 +12233,10 @@ async function vidLanAddNow() {
   }
 }
 async function vidLanLoad() {
+  await vidLanBusy;
+  const mine = ++vidLanAsk;
   const a = await MICE.Api.get("/api/video/lan");
-  if (a.ok) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
+  if (a.ok && mine === vidLanAsk) vidLanDraw(a.data.hosts || [], a.data.fixed || []);
 }
 function vidLanDraw(hosts, fixed) {
   const box = $("vidLanItems");

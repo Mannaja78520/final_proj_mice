@@ -215,14 +215,39 @@ function Get-Snapshot($cfg) {
     $hb = Join-Path $LocalDir "rc_heartbeat.json"
     if (Test-Path $hb) { $hbAge = ((Get-Date) - (Get-Item $hb).LastWriteTime).TotalMinutes }
     $doing = 0
+    $activeAiWork = $false
+    $nowDt = Get-Date
+    if (Test-Path $awState) {
+        try {
+            $awObj = Get-Content -Raw -Path $awState | ConvertFrom-Json
+            foreach ($j in @($awObj.jobs)) {
+                if ($j.status -in @("pending", "running")) { $activeAiWork = $true; break }
+            }
+            if (-not $activeAiWork -and $awObj.auto_jobs) {
+                foreach ($p in $awObj.auto_jobs.PSObject.Properties) {
+                    if ($p.Value.status -in @("pending", "running")) { $activeAiWork = $true; break }
+                }
+            }
+        } catch {}
+    }
     foreach ($f in @(Get-ChildItem (Join-Path $Repo "handoff\tasks") -Filter *.md -ErrorAction SilentlyContinue)) {
         $t = Get-Content -Raw -Path $f.FullName -ErrorAction SilentlyContinue
         if ($t -match '(?ms)^##\s+Doing now\s*\r?\n+([^\r\n]+)') {
             if ($Matches[1] -notmatch '^(paused|nothing|none|done|-|n/a)') { $doing++ }
         }
+        if (-not $activeAiWork) {
+            if ($t -match '(?m)^Queue:\s*auto\b') {
+                $activeAiWork = $true
+            } elseif ($t -match '(?m)^Lease-until:\s*([^\r\n]+)') {
+                try {
+                    if ([DateTimeOffset]::Parse($Matches[1].Trim()) -gt $nowDt) { $activeAiWork = $true }
+                } catch {}
+            }
+        }
     }
     return @{
         BootEpochNow = $bootEpoch; LogonEpochNow = $logonEpoch; Install = $install; ShutdownRecent = $shutdown
+        ActiveAiWork = $activeAiWork
         HeartbeatAgeMinutes = $hbAge; DoingTasks = $doing; ClaudeLimitedUntil = $limitedUntil
         Config = $cfg; Now = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); LogonAgeSeconds = $logon
         ProfileDir = $profileDir; Procs = $procs; Connections = $conns; ExeExists = (Test-Path $exe)
@@ -274,9 +299,27 @@ try {
         Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
         exit 0
     }
-    if ($snap.DoingTasks -gt 0 -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not (Test-Path (Join-Path $Repo "_out\ai_watch\stop"))) {
+    $awStop = (Test-Path (Join-Path $Repo "_out\ai_watch\stop")) -or (Test-Path (Join-Path $Repo ".local\ai_watch\stop"))
+    $awRunning = $false
+    foreach ($awPidFile in @((Join-Path $Repo "_out\ai_watch\watcher.pid"), (Join-Path $Repo ".local\ai_watch\watcher.pid"))) {
+        if (Test-Path $awPidFile) {
+            try {
+                $awPid = [int](Get-Content -Raw -Path $awPidFile).Trim()
+                if ($awPid -gt 0 -and (Get-Process -Id $awPid -ErrorAction SilentlyContinue)) { $awRunning = $true; break }
+            } catch {}
+        }
+    }
+    if ($snap.ActiveAiWork -and (Test-Path (Join-Path $Repo "tools\ai_watch.py")) -and -not $awStop -and -not $awRunning) {
         try {
-            Start-Process -FilePath "python" -ArgumentList @((Join-Path $Repo "tools\ai_watch.py"), "start") -WorkingDirectory $Repo -WindowStyle Hidden | Out-Null
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            # python with a hidden console, not pythonw: with no console the git / gh it runs open windows
+            $psi.FileName = "python"
+            $psi.Arguments = "`"$(Join-Path $Repo 'tools\ai_watch.py')`" start --if-work"
+            $psi.WorkingDirectory = $Repo
+            $psi.UseShellExecute = $false
+            $psi.CreateNoWindow = $true
+            $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+            [System.Diagnostics.Process]::Start($psi) | Out-Null
         } catch {}
     }
     if ($d.Action -in @("restart", "launch")) {
@@ -285,7 +328,13 @@ try {
             Stop-Process -Id $d.Pid -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 3
         }
-        $p = Start-Process -FilePath $snap.ExePath -ArgumentList $cfg.args -WorkingDirectory $Repo -WindowStyle Hidden -PassThru
+        $psiHub = New-Object System.Diagnostics.ProcessStartInfo
+        $psiHub.FileName = $snap.ExePath
+        $psiHub.Arguments = (($cfg.args | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' ')
+        $psiHub.WorkingDirectory = $Repo
+        $psiHub.UseShellExecute = $false
+        $psiHub.CreateNoWindow = $true
+        $p = [System.Diagnostics.Process]::Start($psiHub)
         $d.State.pid = $p.Id
         Write-Log "$line; started pid $($p.Id)"
     } elseif ($d.Action -ne "ok" -or $d.State.unhealthy -gt 0) {

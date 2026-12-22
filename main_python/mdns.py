@@ -342,7 +342,7 @@ class Responder:
         Without this the retreat is permanent. The hub that lost the tie-break
         keeps its long hostname for ever, so when the other PC is switched off
         at the end of a show `mice.local` is answered by nobody at all and the
-        operator is left typing mice-win-ro2uqq0r3fn.local from memory. The
+        operator is left typing the long mice-<pcname>.local name from memory. The
         name should come back to whoever is still running.
         """
         if not self.wanted or self.name == self.wanted:

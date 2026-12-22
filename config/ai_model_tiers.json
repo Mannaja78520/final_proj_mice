@@ -1,6 +1,6 @@
 {
   "codex": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
         "model": "gpt-6-luna",
@@ -9,7 +9,7 @@
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
         "effort": "medium",
         "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
       },
@@ -17,17 +17,22 @@
         "model": "gpt-6.1-terra",
         "effort": "medium",
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
+      },
+      "architect": {
+        "model": "gpt-6.2-sol", "follow": "gpt-astra",
+        "effort": "high",
+        "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard"
   },
   "gemini": {
-    "default_tier": "simple",
+    "default_tier": "normal",
     "tiers": {
       "simple": {
-        "model": "gemini-4-hydrogen-low",
+        "model": "gemini-helium-low",
         "effort": "low",
-        "alt_model": "gemini-4-hydrogen-medium",
+        "alt_model": "gemini-helium-medium",
         "alt_effort": "medium",
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
@@ -37,9 +42,14 @@
         "use_for": "design, performance, concurrency, safety"
       },
       "normal": {
-        "model": "gemini-4-hydrogen-medium",
+        "model": "gemini-helium-medium",
         "effort": "medium",
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
+      },
+      "architect": {
+        "model": "gemini-4-carbon-medium",
+        "effort": "medium",
+        "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },
     "advisor_tier": "hard",

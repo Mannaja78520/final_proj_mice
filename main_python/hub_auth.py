@@ -64,6 +64,8 @@ GATED = {
     # bus, WiFi or another PC's module, so leaving it open was wider than any
     # single transport (found by the A22-1 sweep, 2026-08-25).
     "/api/flash/bus",
+    # RS485 bus topology check and duplicate-ID reassignment (hub_busmap.py)
+    "/api/busmap/check", "/api/busmap/fix",
     # files are written or destroyed ON A BOARD
     "/api/robot/upload", "/api/robot/delete",
     "/api/dev/upload", "/api/dev/delete",
@@ -100,7 +102,7 @@ GATED = {
     "/api/gacha/rules/pull", "/api/gacha/rules/push", "/api/gacha/log", "/api/gacha/stats",
     "/api/gacha/rules", "/api/gacha/game", "/api/gacha/keys",
     # stock put in, and the random box (gacha_stock.py)
-    "/api/gacha/load", "/api/gacha/random",
+    "/api/gacha/load", "/api/gacha/random", "/api/gacha/trial",
     # The pasted Google Sheet (A47-15): reading it shows names, writing edits
     # the user's sheet, and the script text carries the hub's sheet secret.
     "/api/gacha/sheet", "/api/gacha/sheet/read", "/api/gacha/sheet/write",
@@ -118,10 +120,18 @@ CODE_GATED = {"/api/pair/claim"}
 # Paths that READ on GET and CHANGE on POST. Gating the whole path would take
 # away the status the pages poll for, so only the writing half is gated.
 GATED_POST = {
+    # importing a table from CSV / Excel, and undoing it (hub_api_tables.py)
+    "/api/tables/preview", "/api/tables/apply", "/api/tables/undo",
     "/api/resources",
+    # The Hub's starting language and the apps locked to one language (2026-12-13): anyone may
+    # read them (every page asks), only a logged-in person may change them for the whole PC.
+    "/api/lang/settings",
+    # Hub default theme, event themes, and per-app follow-Hub overrides (2026-12-14): same rule.
+    "/api/themes/settings",
     # adding, removing and choosing cameras (cam_sources): a camera link can
     # carry a password, and what the face watcher reads is a privacy choice
     "/api/cameras/add", "/api/cameras/remove", "/api/cameras/face",
+    "/api/cameras/virtual",
     "/api/settings",      # GET reads the shared settings, POST writes them
     "/api/play",          # GET reports the show, POST starts it
     "/api/play/home",     # epoch-fenced selected-robot HOME

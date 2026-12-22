@@ -67,7 +67,7 @@
   <p>Fields on the add-camera form: Add a camera = add a camera, Kind = the kind of camera, Link = the camera's link</p>
 
   <h3>Watch in a separate window</h3>
-  <p>Press “Open in its own window” on a camera card to get a full-screen page showing only that camera's live picture. It suits a second monitor, a TV or someone else's phone. Open as many windows as you like: the camera does not feel it, and if the picture drops this page reconnects by itself.</p>
+  <p>Press “Open in its own window” on a camera card to get a full-screen page showing only that camera's live picture. It suits a second monitor, a TV or someone else's phone. Open as many windows as you like: the camera does not feel it, and if the picture drops this page reconnects by itself. Its words follow the language you picked in the Hub.</p>
 
   <h3>A camera mounted sideways</h3>
   <p>On its card, <b>How is it mounted?</b> offers straight, on its side (turn right or left) and upside down; if the picture comes out upside down, pick the other side. Then every page and program gets the turned picture. Log in first. (USB cameras and added cameras.)</p>
@@ -76,6 +76,10 @@
   <p>Tick “Recognise faces with this camera” and the face app starts using that camera within a few seconds, with no restart, and stops when you untick it. An ESP32-CAM works like any normal camera, and can be used at the same time as live viewing or video recording.</p>
 
   <p>Use each camera through one route only. A USB camera can be opened by one program at a time, and an ESP32-CAM board accepts a single connection. If the hub already holds the camera and Face_Regonize tries to open the same one itself, you will see that the camera is in use, or a black picture. Use the camera through the switch on this page, and let Face_Regonize take the picture from the hub's link instead (waiting for the friend's side).</p>
+
+  <h3>Virtual camera for Discord, Zoom, Teams and OBS</h3>
+  <p>Tick “Share as virtual camera (Discord / Zoom / Teams / OBS)” on any live camera card to expose MICE’s shared camera as a real system camera device without running OBS. It is off by default and reads from the same single camera relay, so face recognition and live viewing keep working at the same time. Log in first.</p>
+  <p>If the virtual camera driver is not installed yet, the card shows what is missing. On Windows, run the MICE installer and tick the optional <b>Virtual camera device</b> add-on (it installs <code>pyvirtualcam</code> and downloads the UnityCapture driver with a normal administrator prompt; uninstalling MICE removes it). Works alongside the Windows 11 multiple-apps camera setting. On Linux, install and load <code>v4l2loopback</code>.</p>
 
   <h3>Link for other programs</h3>
   <p>Turn on the technical details switch to see each camera's live-picture link. Other programs on the network, such as a video recorder or a friend's app, can use this link like an ordinary webcam (MJPEG). The system still reads the real camera only once.</p>

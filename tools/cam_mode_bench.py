@@ -17,7 +17,7 @@ import cam_caps  # noqa: E402
 
 def list_options(device):
     r = subprocess.run(["ffmpeg", "-hide_banner", "-f", "dshow", "-list_options", "true", "-i", f"video={device}"],
-                       capture_output=True, text=True, errors="replace")
+                       capture_output=True, text=True, errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.stdout + r.stderr
 
 
@@ -35,7 +35,7 @@ def run_mode(device, kind, fmt, w, h, fps, secs):
     fmt_args = ["-pixel_format", fmt] if kind == "pixel_format" else ["-vcodec", fmt]
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-stats", "-f", "dshow", *fmt_args,
            "-video_size", f"{w}x{h}", "-framerate", cam_caps._fmt_fps(fps), "-i", f"video={device}", "-t", str(secs), "-f", "null", "-"]
-    p = subprocess.Popen(cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, errors="replace")
+    p = subprocess.Popen(cmd, stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True, errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     cpu = 0.0
     try:
         ps = psutil.Process(p.pid)
