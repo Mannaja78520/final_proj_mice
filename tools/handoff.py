@@ -436,6 +436,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
 
 def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
+    from limitwatch.worktrees import main_worktree
     L = _lease()
     live = _live()
     from limitwatch.agents import AgentRegistry
@@ -446,7 +447,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
 
     now = datetime.datetime.now().astimezone()
     path = task_path(a.name)
-    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT),
+                                  main_worktree(ROOT) / "_out" / "ai_watch" / "provider_disabled")
     if a.tier and a.tier not in registry.tiers:
         sys.exit("tier must be one of: %s" % ", ".join(registry.tiers))
 
@@ -492,6 +494,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
         aid = registry.resolve(a.agent)
         if not aid:
             sys.exit("unknown agent: %s" % a.agent)
+        if not registry.enabled(aid):
+            sys.exit("%s disabled by user; enable it with ai_watch.py provider %s on" % (aid, aid))
         candidates = [aid]
     else:
         candidates = registry.prefer_order(tier, exclude=[owner_id] if held and owner_id else ())
@@ -605,7 +609,8 @@ def split_cmd(argv, run_fn=None):
                            capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         b = p.stdout.strip() if p.returncode == 0 else ""
         parent_branch = b if b and b not in ("HEAD", "main", "master") else ""
-    registry = AgentRegistry.load(live.agents_config_path(ROOT))
+    registry = AgentRegistry.load(live.agents_config_path(ROOT),
+                                  main_worktree(ROOT) / "_out" / "ai_watch" / "provider_disabled")
     planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
     try:
         if a.plan:

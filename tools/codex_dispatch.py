@@ -16,6 +16,8 @@ Standard library only. Never edits the user's config.toml.
 import argparse, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 from pathlib import Path
 
+from limitwatch.agents import managed_provider_enabled
+
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
 PFX = chr(92) * 2 + "?" + chr(92)  # Windows long-path prefix
@@ -87,6 +89,8 @@ def main():
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
+        raise SystemExit("codex is disabled by the user")
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     bk = HOME + "/backups_visible"; os.makedirs(bk, exist_ok=True)

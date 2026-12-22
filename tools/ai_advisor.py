@@ -90,6 +90,12 @@ def main():
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.worktrees import main_worktree
+    registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json",
+                                  main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
+    if not registry.enabled(a.provider):
+        raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
     cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
     r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

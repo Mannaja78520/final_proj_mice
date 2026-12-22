@@ -7,6 +7,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - Windows priority calls need typed HANDLE/DWORD signatures; ctypes defaults truncate the pseudo-handle on 64-bit Python.
 
 - Never starts at logon (user 2026-10-29: RAM and heat while gaming). `install` only puts the ON / OFF desktop shortcuts (config `control.shortcuts`) and deletes the PR #105 logon task / Startup .vbs. `start` / `stop` / `status` from a console too.
+- Provider switches: `python tools/ai_watch.py providers`; `python tools/ai_watch.py provider codex off` (also accepts `gpt`), or `on`. Switches live under the main worktree's `_out/ai_watch/provider_disabled/`, survive watcher restarts, and apply across task worktrees. OFF blocks launches, pings, plans and advisors; the next watcher pass stops and preserves tracked workers, transfers or waits for enabled capacity. A direct user chat is independent.
 - OFF = the `_out/ai_watch/stop` flag; the sleeping loop stats it every `stop_check_seconds`, a hung tick is killed after `stop_wait_seconds`. Resumed AI workers keep running after OFF.
 - `watcher.pid` is touched after every pass; a pid file older than 2 polls + 60 s reads OFF (a reused pid after a reboot is not ON).
 - poll 180 s, but `wake_in()` wakes at the next due resume, so "reset + 1 min" still holds. Priority `idle` by default.

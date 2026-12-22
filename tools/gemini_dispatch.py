@@ -24,6 +24,8 @@ import sys
 import threading
 from pathlib import Path
 
+from limitwatch.agents import managed_provider_enabled
+
 TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
 
 RULES = ("Safety (CLAUDE.md): work only in your worktree and your own temp folders; never edit friend repos beyond what the task file allows, "
@@ -114,6 +116,8 @@ def main():
                     help="allow agy to run managed headless tools without interactive approval")
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if not managed_provider_enabled(Path(__file__).resolve().parents[1], "gemini"):
+        raise SystemExit("gemini is disabled by the user")
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
         ap.error("MICE_GEMINI_SETTINGS must name an existing absolute settings file")

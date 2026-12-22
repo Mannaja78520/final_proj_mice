@@ -75,7 +75,7 @@ class Planner:
         """(agent, parts) from the first AI that answers with a usable plan."""
         why = []
         for aid in agents:
-            if "plan" not in (self.registry.get(aid) or {}):
+            if not self.registry.enabled(aid) or "plan" not in (self.registry.get(aid) or {}):
                 continue
             prompt = self.registry.prompt("split", task_file=task_file, max_parts=self.max_parts)
             # run where the task file is, so a sandboxed AI may read it and the code beside it
