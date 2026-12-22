@@ -468,7 +468,10 @@ async function loadJoin(){
   const a = await MICE.Api.get("/api/faces/enroll/link");
   if (!a.ok) return line("jStat", "cannot reach the hub — is it still running?", "err");
   const url = a.data.url;
-  document.getElementById("jQr").src = "/api/qr?text=" + encodeURIComponent(url);
+  const qr = document.getElementById("jQr");     // a code no phone can open, or a broken picture, is not shown
+  qr.onerror = () => { qr.style.display = "none"; };
+  qr.style.display = a.data.lan ? "block" : "none";
+  qr.src = "/api/qr?text=" + encodeURIComponent(url);
   document.getElementById("jOpen").href = url;
   document.getElementById("jUrl").textContent = url;
   document.getElementById("jBody").hidden = false;
