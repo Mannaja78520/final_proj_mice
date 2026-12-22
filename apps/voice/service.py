@@ -124,6 +124,8 @@ from listener import Listener                        # noqa: E402
 from translator import Translator                    # noqa: E402
 from face_link import (FaceLink, FACE_APP_OFF, FACE_APP_KEEPS, FACE_APP_SAYS,   # noqa: E402,F401
                        short_person_name, call_name, join_names, faces_on)
+import camera_share                                # noqa: E402
+import peers                                       # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -482,23 +484,27 @@ class Brain(FaceLink, Translator, Listener, Speaker, Faq, LocalLlm, Answerer):
             faq = "%d saved answers" % n
         else:
             faq = "no saved answers yet"
-        return {
-            "ok": True,
-            "service": "voice",
-            "resources": self._resources.status(),
-            "scheduler": self.scheduler_status(),
-            "llmDevice": self.llm_device(),
-            "vram": self._vram_status(),
-            "idleUnload": (self.idle_unload.state() if getattr(self, "idle_unload", None) else None),
-            "faqFile": self.faq_path.name,
-            "parts": {"faq": faq, "llm": self._asleep_note(self.llm_status()),
-                      "stt": self._asleep_note(self.stt_status()), "tts": self.tts_status()},
-            "voice": self.voice_heard(),
-            # Which service does each job, and which one answered last (A45-1).
-            "jobs": {j: {"use": self.chain(j),
-                         "last": (getattr(self, "_jobs", None) or {}).get(j) or {}}
-                     for j in (self.services().get("jobs") or {})},
-        }
+        port = int(getattr(self, "port", 0) or 0)
+        hub_present = bool(camera_share.hub_peer(skip_port=port or None))
+        return camera_share.health(
+            "voice", port=port, standalone=not hub_present,
+            extra={
+                "service": "voice",
+                "resources": self._resources.status(),
+                "scheduler": self.scheduler_status(),
+                "llmDevice": self.llm_device(),
+                "vram": self._vram_status(),
+                "idleUnload": (self.idle_unload.state() if getattr(self, "idle_unload", None) else None),
+                "faqFile": self.faq_path.name,
+                "parts": {"faq": faq, "llm": self._asleep_note(self.llm_status()),
+                          "stt": self._asleep_note(self.stt_status()), "tts": self.tts_status()},
+                "voice": self.voice_heard(),
+                # Which service does each job, and which one answered last (A45-1).
+                "jobs": {j: {"use": self.chain(j),
+                             "last": (getattr(self, "_jobs", None) or {}).get(j) or {}}
+                         for j in (self.services().get("jobs") or {})},
+            },
+        )
 
 
 def plain_wav(data, rate=0):
@@ -680,7 +686,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
                                "off": not self.brain.faces_on(),
                                "watcher": bool(getattr(self.brain, "_watcher_ok", False))})
         if path == "/camera":
-            return self._json(dict({"ok": True}, **self.brain.camera_choice()))
+            q = parse_qs(urlparse(self.path).query)
+            dev = (q.get("dev") or [""])[0]
+            lang = (q.get("lang") or ["en"])[0]
+            return self._json(dict({"ok": True}, **self.brain.camera_choice(dev=dev, lang=lang)))
         if path == "/voices":
             try:
                 # voices: the ones that speak everything; byLang: every voice
@@ -1244,12 +1253,18 @@ def main():
     u = urlparse(svc)
     port = args.port or u.port or 8767
     host = u.hostname or "127.0.0.1"
+    brain.port = port
 
     # The listen queue defaults to 5 connections. Measured 2026-11-21 with 200
     # clients at once: every burst past 5 waited for a SYN retry (1 s, 3 s, 7 s)
     # and a few timed out - a venue of phones and TVs all opening the page.
     ThreadingHTTPServer.request_queue_size = 256
     httpd = ThreadingHTTPServer((host, port), VoiceHandler)
+    try:
+        peers.announce("voice", port, caps=["speak", "voice"], name="Voice",
+                       alone=not bool(camera_share.hub_peer(skip_port=port)))
+    except Exception:                               # noqa: BLE001
+        pass
     print("[voice] answering on %s:%d" % (host, port))
     if host not in ("127.0.0.1", "localhost", "::1"):
         # The opt-in has a cost; say it where the person opting in looks.
@@ -1273,6 +1288,12 @@ def main():
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n[voice] stopped")
+    finally:
+        try:
+            peers.release_all(port)
+            peers.withdraw("voice", port)
+        except Exception:                           # noqa: BLE001
+            pass
 
 
 if __name__ == "__main__":

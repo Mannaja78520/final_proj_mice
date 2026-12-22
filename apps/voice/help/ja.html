@@ -77,4 +77,7 @@
     </ol>
     <p>ファイルは表全体を置き換えます。ファイルで消した行はここでも消えます。読み込みにはログインが必要です。</p>
   </div>
+  <div class="f"><h3>単体動作と他の MICE アプリとのカメラ共有<span class="tag t-new">new</span></h3>
+    <p>音声ヘルパーは MICE Hub や Camera アプリがなくても単体で動作し、<code>GET /health</code> でバージョン付きヘルス情報（<code>schemaVersion</code>、<code>standalone</code>、<code>hubPresent</code>、<code>cameraAppPresent</code>）を返します。MICE Camera アプリが開いている場合は共有ストリームを使用し、開いていない場合は最初のアプリが物理カメラを使用し、2 つ目のアプリには共有のため MICE Camera アプリのインストールまたは起動を促す通知を表示します。</p>
+  </div>
 </section>

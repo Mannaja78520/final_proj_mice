@@ -46,7 +46,7 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - [hub](hub.md)
 - [fw-core](fw-core.md)
 
-## Checks that test it (58)
+## Checks that test it (59)
 
 - `check_accounts_firmware`
 - `check_amp_kind`
@@ -103,6 +103,7 @@ Registries: commands, modules, servos, amps, cameras, pins - and the generators 
 - `check_virtual_cam`
 - `check_voice_bench`
 - `check_voice_identify`
+- `check_voice_standalone`
 - `check_voice_user_clips`
 - `check_web_apps`
 - `check_wifi_live`

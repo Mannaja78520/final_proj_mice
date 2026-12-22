@@ -9,7 +9,7 @@ Queue: auto
 Kind: project
 Conversation: auto-202612212214
 Lease-until: 2026-12-22 06:16 +0700
-Status: doing
+Status: done
 Waiting-for:
 Updated: 2026-12-22 05:31 +0700
 Branch: gemini/camera-virtual-device
@@ -52,33 +52,30 @@ Expose the shared camera as a real virtual camera device, so Discord / Zoom / Te
 - 2026-12-22 user (project thread): edit the friend repo APOE ourselves and make it all work (supersedes 'documented request only, no push' above). Follow docs/ai_rules/packs/friend_and_public.md: git pull --ff-only first, backup branch, keep APOE's own rules, add files by name, browser-test before pushing, push (main allowed by standing approval; main auto-deploys the public GitHub Pages site), log changes in the friend list .md. APOE change: read /present (name/id only) after a user button press, config-driven base URL, clear message when faces is unreachable, 4 languages if user-visible. Never touch the NUC. Starts after PR 1 merges and after our faces CORS PR, else the button cannot work.
 
 ## Doing now
-Implementing PR 4 (faces standalone/integrated fallback: wire `apps/faces/look.py` and `apps/faces/service.py` to `main_python/camera_share.py`, versioned `/health`, 4-language Help, and `qc/checks/check_faces_standalone.py`) on branch `gemini/faces-standalone-fallback`.
+PR 5 (voice standalone/integrated fallback: wire `apps/voice/face_link.py` and `apps/voice/service.py` to `main_python/camera_share.py`, versioned `/health`, 4-language Help, and `qc/checks/check_voice_standalone.py`) implemented and verified; opening PR 5 with `auto-merge` and tracking CI to merge. All planned PRs for `camera-virtual-device` complete.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: c6aafbf2
+Baseline: bda82bd8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/help/en.html` | document standalone/shared camera mode and versioned /health | done | changed QC 1430 pass | this checkpoint |
-| `apps/faces/help/ja.html` | document standalone/shared camera mode and versioned /health (ja) | done | changed QC 1430 pass | this checkpoint |
-| `apps/faces/help/th.html` | document standalone/shared camera mode and versioned /health (th) | done | changed QC 1430 pass | this checkpoint |
-| `apps/faces/help/zh.html` | document standalone/shared camera mode and versioned /health (zh) | done | changed QC 1430 pass | this checkpoint |
-| `apps/faces/look.py` | add CameraFrameSource using camera_share + busy notice in Looker | done | changed QC 1430 pass | this checkpoint |
-| `apps/faces/service.py` | versioned /health via camera_share + peer announce/release | done | changed QC 1430 pass | this checkpoint |
+| `apps/voice/face_link.py` | add camera_access/release_camera + camera_share in camera_choice | done | 8-check voice QC 533/533 | this checkpoint |
+| `apps/voice/help/en.html` | document standalone/shared camera mode and versioned /health | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/voice/help/ja.html` | document standalone/shared camera mode and versioned /health (ja) | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/voice/help/th.html` | document standalone/shared camera mode and versioned /health (th) | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/voice/help/zh.html` | document standalone/shared camera mode and versioned /health (zh) | done | check_app_help + check_help_drift pass | this checkpoint |
+| `apps/voice/service.py` | versioned /health via camera_share + /camera query + peer lifecycle | done | 8-check voice QC 533/533 | this checkpoint |
 | `docs/CHANGELOG.md` | rebuilt changelog | done | check_changelog pass | this checkpoint |
-| `docs/changelog/entries/2026-12-23-faces-standalone-fallback.md` | PR 4 changelog entry | done | check_changelog pass | this checkpoint |
-| `docs/friend/reconize_help_package/help/en.html` | sync drop-in Help with apps/faces/help | done | check_app_help pass | this checkpoint |
-| `docs/friend/reconize_help_package/help/ja.html` | sync drop-in Help with apps/faces/help | done | check_app_help pass | this checkpoint |
-| `docs/friend/reconize_help_package/help/th.html` | sync drop-in Help with apps/faces/help | done | check_app_help pass | this checkpoint |
-| `docs/friend/reconize_help_package/help/zh.html` | sync drop-in Help with apps/faces/help | done | check_app_help pass | this checkpoint |
-| `docs/systems/app-faces.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
+| `docs/changelog/entries/2026-12-23-voice-standalone-fallback.md` | PR 5 changelog entry | done | check_changelog pass | this checkpoint |
+| `docs/systems/app-voice.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
+| `docs/systems/fw-registry.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
 | `docs/systems/hub-alone.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
 | `docs/systems/motion-smooth.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
 | `docs/systems/qc.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
 | `docs/systems/robot-pose.md` | rebuilt via systems.py | done | check_systems pass | this checkpoint |
-| `qc/checks/check_faces_standalone.py` | standalone/integrated + busy/share fallback tests for faces | done | changed QC 1430 pass | this checkpoint |
-| `handoff/tasks/camera-virtual-device.md` | record PR 3 merged and PR 4 file status | done | check_handoff_first pass | this checkpoint |
+| `qc/checks/check_voice_standalone.py` | standalone/integrated + busy/share fallback tests for voice | done | check_voice_standalone 12/12 | this checkpoint |
+| `handoff/tasks/camera-virtual-device.md` | record PR 4 (#606) merged, PR 5 file status, Status: done | done | check_handoff_first pass | this checkpoint |
 
 ## Facts found
 - History check (no blocker): main_python/cam_relay.py (2026-08-21) started as the ESP32-CAM single-buffer relay; main_python/cam_sources.py (2026-11-23, aa329f68) was added beside it while apps/camera/ was static HTML and `--alone camera` ran main_python/main.py on port 8653.
@@ -93,10 +90,11 @@ Baseline: c6aafbf2
 - Faces `/present` CORS allowlist (on `origin/main` in `apps/faces/service.py`) and APOE link (`Kittifirst/APOE` `5a4c27a2`) already landed.
 - PR #604 merged 2026-12-22T14:48:19Z (`ef35ecc0`): moved `gacha.py`, `gacha_sheet.py`, `gacha_stock.py`, and `gacha_trial.py` into `apps/gacha/`.
 - PR 3 (#605) merged 2026-12-22T15:02:02Z (`c6aafbf2`): camera app standalone/integrated fallback + shared `main_python/camera_share.py` + `GET /api/cameras/health` + 4-lang Help.
+- PR 4 (#606) merged 2026-12-22T17:46:29Z (`bda82bd8`): faces app standalone/integrated fallback + `CameraFrameSource` + versioned `/health` + 4-lang Help + `check_faces_standalone.py`.
+- PR 5 (this PR): voice app standalone/integrated fallback + `camera_access` + versioned `/health` + 4-lang Help + `check_voice_standalone.py`.
 
 ## Next
-1. PR 4 (faces standalone/integrated fallback): finish QC, push `gemini/faces-standalone-fallback`, open PR, label `auto-merge`, track CI to merge.
-2. PR 5 (voice standalone/integrated fallback): wire `apps/voice/` to `camera_share.py` + versioned `/health` + tests + 4-lang Help, open PR, label `auto-merge`, track CI to merge, then mark task `Status: done`.
+- none (all planned PRs merged/auto-merging).
 
 ## Blocked
 - nothing
