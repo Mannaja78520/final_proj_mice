@@ -23,6 +23,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* MICE shared cameras could only be viewed via HTTP MJPEG links and could not be selected directly as a camera device in Discord, Zoom, Teams, or OBS without running OBS.
   - *Method:* Added apps/camera/virtual_cam.py (pyvirtualcam reading from the shared cam_relay, default OFF, UnityCapture/OBS on Windows and v4l2loopback on Linux), GET/POST /api/cameras/virtual, toggle + missing-driver notice in apps/camera UI with 4-language Help/i18n, and optional installer add-on with clean uninstall in uninstall.ps1. Web skills: webapp-design, agent-browser
   - *By:* 2026-12-22 05:43 gemini - Add virtual camera device output to apps/camera with optional installer add-on
+- Add shared camera_share module and versioned camera standalone/integrated health — `camera`
+  - *Problem:* Standalone camera, faces, and voice apps needed a single shared camera-ownership fallback with a 4-language busy notice and versioned health endpoint.
+  - *Method:* Added main_python/camera_share.py wrapping peers.py, wired apps/camera/cam_sources.py and GET /api/cameras/health, documented standalone/shared mode in 4-language Help, and added qc/checks/check_camera_standalone.py. Web skills: none - Help HTML prose only (no app UI, CSS, layout, or JS changed; verified with check_app_help and check_help_drift).
+  - *By:* 2026-12-22 21:51 gemini - Add shared camera_share module and versioned camera standalone/integrated health
 
 **Improved**
 

@@ -10,6 +10,7 @@
     POST /api/cameras/turn           {dev, deg}           (login)
     GET  /api/cameras/virtual        virtual camera status and driver readiness
     POST /api/cameras/virtual        {dev, on}            (login, default OFF)
+    GET  /api/cameras/health         versioned camera app status/health (standalone or integrated)
 
 Pictures are not here: any camera in the list is watched at
 /api/dev/cam.stream?dev=<dev> (live) and /api/dev/cam.jpg?dev=<dev> (one
@@ -20,6 +21,7 @@ import json
 
 import cam_relay
 import cam_sources
+import camera_share
 import virtual_cam
 
 NOT_MINE = object()
@@ -71,6 +73,14 @@ class CamerasRoutes:
                  "needs": v.get("needs", "")} for k, v in kinds.items()]})
         if path == "/api/cameras/virtual" and method == "GET":
             return self.send_json(virtual_cam.status())
+        if path == "/api/cameras/health" and method == "GET":
+            alone_ref = getattr(_hub, "ALONE", None)
+            is_standalone = bool(alone_ref[0] if isinstance(alone_ref, list) and alone_ref else alone_ref)
+            return self.send_json(camera_share.health(
+                "camera",
+                port=getattr(_hub, "PORT", 0),
+                standalone=is_standalone,
+                extra={"virtualCamera": bool(virtual_cam.status().get("active"))}))
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
                                              "/api/cameras/face", "/api/cameras/turn",
                                              "/api/cameras/virtual"):

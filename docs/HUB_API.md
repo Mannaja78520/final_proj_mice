@@ -27,6 +27,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/apps` | - | - | hub_api_apps.py |
 | GET | `/api/cameras` | - | face | hub_api_cameras.py |
 | GET | `/api/cameras/add` | - | - | hub_api_cameras.py |
+| GET | `/api/cameras/health` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/kinds` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/remove` | - | - | hub_api_cameras.py |
 | GET | `/api/cameras/turn` | - | - | hub_api_cameras.py |

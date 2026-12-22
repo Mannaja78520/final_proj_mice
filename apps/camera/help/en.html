@@ -83,4 +83,7 @@
 
   <h3>Link for other programs</h3>
   <p>Turn on the technical details switch to see each camera's live-picture link. Other programs on the network, such as a video recorder or a friend's app, can use this link like an ordinary webcam (MJPEG). The system still reads the real camera only once.</p>
+
+  <h3>Running alone or sharing with other MICE apps</h3>
+  <p>The Camera app works by itself without the Hub (<code>MiceHub.exe --alone camera</code>) and reports its versioned health at <code>GET /api/cameras/health</code>. When the Camera app is open, other MICE apps read from its shared stream. If the Camera app is not open and two apps try to open the same physical camera, the second app shows a busy notice asking you to install or open the MICE Camera app to share it.</p>
 </section>
