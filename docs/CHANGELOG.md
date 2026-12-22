@@ -41,6 +41,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Fail QC on unhandled background-thread exceptions — `qc`
+  - *Problem:* Unhandled exceptions inside background threads during a QC check only printed to stderr and `run_check` still reported pass (seen during `check_voice_helper` fake child cleanup before `origin/main` isolated `children.CHILDREN`).
+  - *Method:* Wrapped `qc.run_check` with a thread-safe `threading.excepthook` (ignoring `SystemExit`) so unhandled background-thread exceptions fail the check with thread name and traceback, and added `check_qc_thread_errors`. Kept `origin/main`'s `children.CHILDREN` isolation in `check_voice_helper.py`.
+  - *By:* 2026-12-22 20:40 gemini - Fail QC on unhandled background-thread exceptions
 - Fix gacha @face lookup reading 'who' from faces /present — `gacha`
   - *Problem:* `main_python/hub_api_gacha.py:face_now()` read `"name"` from `apps/faces` `/present`, which returns `"who"`, causing `@face` game/gacha lookups to return empty.
   - *Method:* Read `"who"` first with fallback to `"name"` in `face_now()` and added regression assertions in `qc/checks/check_gacha_routes.py`.
