@@ -162,7 +162,12 @@ class AgentRegistry:
 
     @property
     def ping_interval(self):
-        return int(self.cfg.get("ping_interval_seconds", 300))
+        return int(self.cfg.get("ping_interval_seconds", 1800))
+
+    @property
+    def unavailable_recheck(self):
+        """Longest wait between pings while a later reset is known (a limit can lift early)."""
+        return int(self.cfg.get("unavailable_recheck_seconds", 21600))
 
     @property
     def ping_timeout(self):

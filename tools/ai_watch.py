@@ -352,16 +352,26 @@ def cmd_status(args):
         if t > w.now():
             print("limited: %s until %s" % (p, t.astimezone().strftime("%Y-%m-%d %H:%M")))
     for aid, info in sorted(w.state.get("availability", {}).items()):
-        print("agent %-8s %-11s until=%s" % (aid, info.get("status", "?"), info.get("unavailable_until") or "-"))
+        until = info.get("unavailable_until")
+        if until and not args.all:
+            t = dt.datetime.fromisoformat(until)
+            until = t.astimezone().strftime("%Y-%m-%d %H:%M") if t > w.now() else "- (reset passed, not checked yet)"
+        print("agent %-8s %-11s until=%s" % (aid, info.get("status", "?"), until or "-"))
     for name, rec in sorted(w.state.get("reassigned", {}).items()):
         print("reassigned %-24s %s -> %s" % (name, rec.get("original_agent"), rec.get("current_agent")))
     for j in w.state["jobs"]:
         if j["status"] in ("pending", "running") or args.all:
             print("job %s %-7s %-6s %-8s due %s %s" % (j["id"], j["kind"], j["provider"], j["status"],
                                                    j["due_local"], j.get("log", "")))
+    old = 0
     for g in w.state["goals"].values():
+        if g.get("finished") and not args.all:
+            old += 1
+            continue
         print("goal %s %s from %s -> %s rounds %d %s" % (g["id"], g["repo"], g["from"], g.get("worker"),
                                                        g["rounds"], g.get("finished", "open")))
+    if old:
+        print("%d finished goal(s) hidden (status --all shows them)" % old)
     for e in w.state["events"][-args.events:]:
         print("  " + e)
     return 0

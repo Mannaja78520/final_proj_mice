@@ -81,11 +81,14 @@ class AgentPinger:
         if not rec or not rec.get("last_ping"):
             return True
         last = _t(rec["last_ping"])
+        age = (now - last).total_seconds()
         if rec.get("status") == "unavailable":
             until = _t(rec.get("unavailable_until"))
-            if until and until <= now and last < until:
+            if until and until > now:      # the reset is known: wait for it, with a rare backstop
+                return age >= self.registry.unavailable_recheck
+            if until and last < until:
                 return True
-        return (now - last).total_seconds() >= self.registry.ping_interval
+        return age >= self.registry.ping_interval
 
     def tick(self, now=None):
         now = now or self.now()

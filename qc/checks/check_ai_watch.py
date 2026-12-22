@@ -160,6 +160,18 @@ def _on_off(t, ai_watch):
         t.ok("AI Watch: OFF" in sh("status").stdout and not ai_watch.pid_alive(pid) and took < 15,
              "stop turns it OFF and the process is gone within seconds", "%.1f s %s" % (took, off.stdout[-200:]))
 
+        w = Watcher(cfg, out, str(tmp))
+        kept = dict(w.state.get("goals", {}))
+        goal = dict(repo="r", tasks=[], worker="codex", rounds=1)
+        goal["from"] = "claude"
+        w.state["goals"] = {"aaa111": dict(goal, id="aaa111", finished="done"), "bbb222": dict(goal, id="bbb222")}
+        w.save()
+        short, full = sh("status").stdout, sh("status", "--all").stdout
+        t.ok("goal bbb222" in short and "goal aaa111" not in short and "1 finished goal(s) hidden" in short
+             and "goal aaa111" in full, "status shows open goals; finished ones only with --all", short[-400:])
+        w.state["goals"] = kept
+        w.save()
+
         w.state["jobs"] = [{"status": "pending", "due": (w.now() + dt.timedelta(seconds=40)).isoformat()}]
         t.ok(35 < ai_watch.wake_in(w) < 45 and cfg["poll_seconds"] >= 120,
              "a long poll, but the loop wakes when a resume falls due", "%s s, poll %s" % (ai_watch.wake_in(w), cfg["poll_seconds"]))
