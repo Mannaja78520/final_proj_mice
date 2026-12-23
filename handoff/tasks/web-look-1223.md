@@ -1,12 +1,14 @@
 # Look at a changed web page the way a customer does
 
 Status: active
-Agent: claude
 Tier: hard
 Kind: project
 Parent: none
-Updated: 2026-12-24 00:25
 Branch: claude/web-look-1223
+Owner: claude
+Updated: 2026-12-24 00:17
+Last commit: c700c743
+Plan:
 
 ## Requirements and decisions
 - man, 2026-12-23 23:50: every AI, not only Claude, must look at the web page or app after changing it. It may not crash and still look odd to a real customer.

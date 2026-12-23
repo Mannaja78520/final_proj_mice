@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -34,7 +35,9 @@ PHONE, DESK = 430, 1200
 TALLEST = 4000                # px: a longer picture is scaled down so far that nobody can read it
 REASON = 20                   # letters: "ok" is not an answer
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-COMMENT = re.compile(r"^\s*(//.*|/\*.*|\*.*|<!--.*-->|)\s*$")
+# only a line that is a comment from start to end: `/* a */ .btn {...}` and `* { display: none }` are real code
+COMMENT = re.compile(r"^\s*(//.*|/\*((?!\*/).)*(\*/)?|\*(/|\s[^{]*)?|<!--((?!-->).)*(-->)?|)\s*$")
+BUILT = re.compile(r"\.legacy\.\w+$")       # made from the real page for Chrome before 80; a new browser never asks for it
 ASK = """You are a visitor who sees this page for the first time. You are not a programmer and nobody explains it to you.
 Open each of these pictures with your file viewing tool and nothing else. Shell commands are blocked here: one try ends
 your answer with nothing. You do not need to list the folder, these are all the files:
@@ -79,11 +82,16 @@ def screens(code=CODE, head=None):
     if not base:
         return {}
     span = [base, head] if head else [base]
+    fresh = [] if head else git("ls-files", "--others", "--exclude-standard", code=code).splitlines()
     out = {}
-    for rel in git("diff", "--name-only", "--diff-filter=d", *span, code=code).splitlines():
-        if not skill_pick.is_screen(rel, code):
+    for rel in git("diff", "--name-only", "--diff-filter=d", *span, code=code).splitlines() + fresh:
+        if not skill_pick.is_screen(rel, code) or BUILT.search(rel):
             continue
-        added, removed = changed_lines(git("diff", "-U0", *span, "--", rel, code=code))
+        if rel in fresh:        # a new file that is not in git yet is new from its first line to its last
+            diff = "\n".join("+" + x for x in (code / rel).read_text(encoding="utf-8", errors="replace").splitlines())
+        else:
+            diff = git("diff", "-U0", *span, "--", rel, code=code)
+        added, removed = changed_lines(diff)
         if added or removed:
             # the branch's own lines, not the whole file: merging main must not ask for new pictures
             out[rel] = (digest("\n".join(["+", *added, "-", *removed]).encode()), added)
@@ -100,13 +108,21 @@ def shots_id(rec):
     return digest("".join(s["sha"] for s in rec.get("shots", [])).encode())
 
 
-def loaded(added, text):
-    """True if one of the new lines is in what the browser received."""
-    if not added:
-        return True
-    flat = re.sub(r"\s+", " ", text)
-    return any(re.sub(r"\s+", " ", x) in flat for x in sorted(added, key=len, reverse=True)[:40] if len(x) >= 12) \
-        or (max(map(len, added)) < 12 and any(x in flat for x in added))
+def flat(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def loaded(added, whole, bodies):
+    """True if one answer that the browser received is this file and holds one of its new lines.
+
+    `whole` = the file's lines. Half of them must be in that answer: `display: flex;` is in every style sheet.
+    """
+    mine = [x for x in map(flat, whole) if len(x) >= 12]
+    new = [x for x in map(flat, added) if len(x) >= 12] or [x for x in map(flat, added) if x]
+    for body in map(flat, bodies):
+        if sum(x in body for x in mine) * 2 >= len(mine) and (not new or any(x in body for x in new)):
+            return True
+    return False
 
 
 def machine_problems(shots, unseen):
@@ -122,14 +138,16 @@ def machine_problems(shots, unseen):
 
 def read_review(answer, texts):
     """-> (verdict or '', findings, pictures the AI did not prove it saw)."""
-    seen = {}
-    for name, said in re.findall(r"^\W*SEEN\W+([\w.-]+?)(?:\.png)?\W*:\s*(.+)$", answer, re.M):
-        seen.setdefault(name, []).append(said)
+    def letters(x):         # Thai vowels and tone marks are marks (M), not letters
+        return "".join(c for c in unicodedata.normalize("NFKC", x) if unicodedata.category(c)[0] in "LNM").lower()
 
-    def flat(x):
-        return re.sub(r"[\W_]+", "", x).lower()
-    blind = [n for n, text in texts.items()
-             if not any(len(flat(x)) >= 6 and flat(x) in flat(text) for x in seen.get(n, []))]
+    seen = {}
+    for line in re.findall(r"^\W*SEEN\b(.+)$", answer, re.M):
+        for name in texts:      # the AI may write the full path of the picture
+            said = re.search(r"(?<!\w)" + re.escape(name) + r"(?:\.png)?\W*?:\s*(.+)$", line)
+            if said:
+                seen.setdefault(name, []).append(letters(said.group(1)))
+    blind = [n for n, text in texts.items() if not any(len(x) >= 6 and x in letters(text) for x in seen.get(n, []))]
     v = re.findall(r"^\W*VERDICT\W+(GOOD|FIX)\b", answer, re.M)
     notes = []
     if v:
@@ -168,6 +186,21 @@ def gap(rec, now):
     return ""
 
 
+def gap_all(recs, now):
+    """The same for several records: one test run can hold the pages of several branches, each with its own record."""
+    left, said = dict(now), ""
+    for rec in recs:
+        seen = rec.get("screens") or {}
+        part = {f: d for f, d in now.items() if seen.get(f) == d or (len(recs) > 1 and f in seen)}
+        said = gap(rec, part if len(recs) == 1 else {f: seen[f] for f in part}) if part else ""
+        if said:
+            return said
+        left = {f: d for f, d in left.items() if f not in part}
+    if not left:
+        return ""
+    return gap(recs[0] if len(recs) == 1 else {}, left)
+
+
 # ---- taking the pictures ----------------------------------------------------
 def steps(spec):
     """'/help|click:#more|wait:500' -> ('/help', [('click', '#more'), ('wait', '500')])"""
@@ -182,8 +215,10 @@ def steps(spec):
 class Shooter:
     def __init__(self, browser, base, out, lang):
         self.browser, self.base, self.out, self.lang, self.received = browser, base, out, lang, []
-        self.probe = "(function(){" + (CODE / "tools/visual/probe.js").read_text(encoding="utf-8") + \
-            "; var r = visualProbe(document); return {overflow: r.overflowX, text: document.body.innerText}; })()"
+        self.probe = ("(function(){" + (CODE / "tools/visual/probe.js").read_text(encoding="utf-8") +
+                      "; var r = visualProbe(document), typed = Array.from(document.querySelectorAll('input,textarea,select'),"
+                      " function(e){ return e.placeholder + ' ' + (e.type === 'password' ? '' : e.value); });"
+                      " return {overflow: r.overflowX, text: [document.body.innerText].concat(typed).join('\\n')}; })()")
 
     def _keep(self, resp):
         kind = resp.headers.get("content-type", "")
@@ -239,6 +274,11 @@ def demo_hub():
     raise SystemExit("the demo hub did not start: run tools/visual/serve_hub.py to see why")
 
 
+def words(folder):
+    """The text of the pages. Outside the picture folder: the AI that looks gets that folder and must not find the answer."""
+    return folder.parent / (folder.name + ".texts.json")
+
+
 def shoot(pages, base, lang):
     from playwright.sync_api import sync_playwright
     now = screens()
@@ -263,14 +303,14 @@ def shoot(pages, base, lang):
         if hub:
             subprocess.run(["taskkill", "/PID", str(hub.pid), "/T", "/F"], capture_output=True,
                            creationflags=NO_WINDOW) if os.name == "nt" else hub.kill()
-    text = "\n".join(sh.received)
     shots = [s for s, _ in taken]
-    unseen = [f for f, (_, added) in now.items() if not loaded(added, text)]
+    unseen = [f for f, (_, added) in now.items()
+              if not loaded(added, (CODE / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)]
     old = load(path)
     rec = {"taken": datetime.now().astimezone().isoformat(timespec="seconds"),
            "screens": {f: d for f, (d, _) in now.items()}, "shots": shots, "machine": machine_problems(shots, unseen),
            "answers": old.get("answers", {}), "look": None, "rounds": old.get("rounds", 0)}
-    (out / "texts.json").write_text(json.dumps({s["name"]: t for s, t in taken}, ensure_ascii=False), encoding="utf-8")
+    words(out).write_text(json.dumps({s["name"]: t for s, t in taken}, ensure_ascii=False), encoding="utf-8")
     save(path, rec)
     print(f"{len(shots)} pictures in {out}")
 
@@ -293,9 +333,9 @@ def review(author, about, ask=ask):
     path = record_path()
     rec = load(path)
     folder = CODE / ".local" / "web_look" / path.stem
-    if not rec.get("shots") or not (folder / "texts.json").is_file():
+    if not rec.get("shots") or not words(folder).is_file():
         raise SystemExit("take the pictures first: web_look.py shoot")
-    texts = json.loads((folder / "texts.json").read_text(encoding="utf-8"))
+    texts = json.loads(words(folder).read_text(encoding="utf-8"))
     prompt = ASK.format(names="\n".join(str(folder / (n + ".png")) for n in texts), about=" ".join(about.split()))
     for agent in reviewers(author):
         try:

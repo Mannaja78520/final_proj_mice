@@ -48,9 +48,23 @@ def run(t):
         t.ok(bool(said) == red, label, said)
 
     # the page has to be the new one
-    t.ok(W.loaded(["<b>Save the robot now</b>"], "x <b>Save the  robot now</b> y"), "a new line that the browser got is found")
-    t.ok(not W.loaded(["<b>Save the robot now</b>", "</div>"], "<div>old page</div>"), "an old copy of the page is noticed")
-    t.ok(W.changed_lines("+// note\n- <!-- a -->\n+\n") == ([], []), "a comment is not a screen change")
+    new, old = "<b>Save the robot now</b>", "<h1>Robot settings page</h1>"
+    t.ok(W.loaded([new], [old, new], ["x", old + "\n<b>Save the  robot now</b>"]), "a new line that the browser got is found")
+    t.ok(not W.loaded([new, "</div>"], [old, new], [old]), "an old copy of the page is noticed")
+    css = [".gacha-card { color: red }", ".gacha-list { margin: 0 }", ".gacha-foot { top: 0px }", "display: flex;"]
+    t.ok(not W.loaded(["display: flex;"], css, ["body { display: flex; }"]), "a common line on another page is not this page")
+    t.ok(not W.loaded([], css, ["another page"]) and W.loaded([], css, ["\n".join(css)]),
+         "a page that only lost lines has to be opened too")
+    t.ok(W.changed_lines("+// note\n- <!-- a -->\n+\n+/* a\n+ * b\n+ */\n") == ([], []), "a comment is not a screen change")
+    for line in ("* { display: none; }", "/* fix */ .btn { display: none; }", "<!-- a --><h1>Broken</h1><!-- b -->"):
+        t.ok(W.changed_lines("+" + line)[0] == [line], "real code beside a comment counts: " + line)
+
+    # one test run with two branches in it
+    one, two = record(), record(screens={"apps/b.html": "bb"})
+    both = {PAGE: "aa", "apps/b.html": "bb"}
+    t.ok(W.gap_all([one, two], both) == "", "two branches with a record each pass together")
+    t.ok(W.gap_all([one, dict(two, look=None)], both) and W.gap_all([one, two], dict(both, **{"apps/c.html": "cc"}))
+         and W.gap_all([one], both) and W.gap_all([], both), "and a page that nobody looked at is still refused")
     bad = [dict(good["shots"][0], overflow=True, errors=["console: 404"]), dict(good["shots"][1], blank=True)]
     t.ok(len(W.machine_problems(bad, ["a.css"])) == 4, "sideways scroll, empty picture, page error and old copy are problems")
 
@@ -60,6 +74,9 @@ def run(t):
     t.ok(W.read_review(yes, texts) == ("FIX", ["p1-phone: small text"], []), "a real look is read")
     t.ok(W.read_review(yes.replace("Start the show", "Nice modern page"), texts)[2] == ["p1-desk"],
          "text that is not in the picture is noticed")
+    t.ok(W.read_review(yes.replace("SEEN p1", "SEEN E:\\a\\web_look\\x\\p1"), texts)[2] == [], "a full picture path is understood")
+    t.ok(W.read_review("SEEN p1-phone: ตั้งค่า\nVERDICT: GOOD\n", {"p1-phone": "เมนู ตั้งค่า"})[2] == [], "a short Thai word counts")
+    t.ok(W.words(F.CODE / "a" / "b").parent == F.CODE / "a", "the page text is not in the folder that the AI gets")
     t.ok(W.read_review("VERDICT: GOOD\n", texts)[2] == list(texts), "a verdict without looking is noticed")
     t.ok(W.read_review(yes.split("- p1")[0], texts)[0] == "", "FIX without saying what is not a verdict")
     t.ok(W.reviewers("gemini")[0] != "gemini" and W.reviewers("gemini")[-1] == "gemini", "another vendor looks first")
@@ -69,5 +86,5 @@ def run(t):
     if now:
         base = W.git("merge-base", "origin/main", "HEAD").strip()
         files = W.git("diff", "--name-only", "--diff-filter=d", base, "HEAD", "--", W.LOOKS).splitlines()
-        said = [W.gap(W.load(F.CODE / f), now) for f in files] or [W.gap({}, now)]
-        t.ok("" in said, "this branch's web screens were looked at in real pictures", said[0])
+        said = W.gap_all([W.load(F.CODE / f) for f in files], now)
+        t.ok(not said, "this branch's web screens were looked at in real pictures", said)
