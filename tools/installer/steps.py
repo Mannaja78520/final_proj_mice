@@ -1099,7 +1099,7 @@ class Firewall(Step):
         ports = firewall.collect_ports(self.cfg, c.ours, c.hub_port)
         got = firewall.ensure(lambda cmd: self.sh(cmd), c.local / "tmp", ports)
         if got == "have":
-            raise Skip("skip_have")
+            raise Skip("skip_done")
         if got != "done":
             raise Abort("firewall_declined" if got == "declined" else "firewall_failed", ports=",".join(map(str, ports)))
         self.say("firewall_ok", ports=",".join(map(str, ports)))
@@ -1128,7 +1128,7 @@ class Autostart(Step):
         run = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass"]
         # an earlier --boot-start stays: a plain repair or update must not turn it back into sign-in only
         if not boot and self.sh(run + ["-Command", self.has_boot_trigger(name)]).code == 10:
-            raise Skip("skip_have")
+            raise Skip("skip_done")
 
         def register(at_boot):
             ps.write_text(self.ps_script(name, str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"),
