@@ -352,7 +352,7 @@ class OptionalPackages(Step):
         failed = []
         for g in groups:
             key = json.dumps(g, sort_keys=True)
-            if key in done and self.imports_ok(g):
+            if key in done and self.imports_ok(g) and self.driver_ok(g):
                 continue
             self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             ok = self.install_group(g)
@@ -409,6 +409,13 @@ class OptionalPackages(Step):
                 return None
             ok = drv_ok and ok
         return ok
+
+    def driver_ok(self, g):
+        """False when a group's Windows driver is gone, so a repeat install puts it back."""
+        if g.get("driver") != "virtual_cam" or not self.ctx.is_windows:
+            return True
+        from . import virtual_cam_driver
+        return virtual_cam_driver.clsid_registered(virtual_cam_driver.driver_spec().get("clsid", ""))
 
     def imports_ok(self, g):
         mods = g.get("imports", [])

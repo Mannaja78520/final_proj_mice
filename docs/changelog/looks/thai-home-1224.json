@@ -1,0 +1,54 @@
+{
+ "taken": "2026-12-24T05:30:13+07:00",
+ "screens": {
+  "main_python/web/home/style.css": "d874e64d3da473d0",
+  "main_python/web/hub.html": "d874e64d3da473d0"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "fe17c4fd485a27d5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "003108a432585d23",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-phone.png: In the \"โมดูลของคุณ\" card at the bottom, the searching message splits the word \"สายเคเบิล\" (cable) over two lines: \"สาย\" ends line one and \"เคเบิล\" starts line two. It reads like a mistake.": "The browser breaks between the two Thai words สาย and เคเบิล, which is allowed in Thai. Left as it is: the even two-line balance was chosen so no single word stands alone.",
+  "p1-phone.png: The same searching message fills only about the left half of its card. The right half is empty, so the text looks squeezed for no reason.": "Deliberate: text-wrap balance keeps both lines even, so no single word is left alone.",
+  "p1-phone.png: The tool cards show only a name and \"เปิด\", with no description. A first-time visitor cannot tell what \"Nong Studio\" or \"ตู้จ่ายรางวัล\" does, while the desktop picture explains each one.": "Deliberate on phones: the short tile fits all tools on one screen; the description shows from tablet width.",
+  "p1-phone.png: The language box and the \"แสดงรายละเอียดทางเทคนิค\" checkbox sit to the right with an empty gap on the left, while the title and the buttons below start at the left edge. That row looks out of line.": "Shared page head of every MICE page, not part of this change.",
+  "p1-desk.png: The \"เปิด\" buttons in the tool cards are pale grey on a grey card with a thin border. They look almost switched off next to the solid blue buttons on the same page.": "Shared secondary button of every MICE page; blue is kept for the one main action.",
+  "p1-desk.png: In the tool cards, the last word of a description drops alone onto a second line: \"3D\" under Nong Studio and \"พูด\" under เสียง. It looks untidy.": "Natural Thai wrapping; forcing it splits compound words, tried and reverted.",
+  "p1-desk.png: The line under \"โมดูลของคุณ\" says \"1 บนบัส RS485\", a technical term that a museum operator may not understand.": "The count line is an existing shared text; noted for the wording pass, not part of this change."
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-phone.png: In the \"โมดูลของคุณ\" card at the bottom, the searching message splits the word \"สายเคเบิล\" (cable) over two lines: \"สาย\" ends line one and \"เคเบิล\" starts line two. It reads like a mistake.",
+   "p1-phone.png: The same searching message fills only about the left half of its card. The right half is empty, so the text looks squeezed for no reason.",
+   "p1-phone.png: The tool cards show only a name and \"เปิด\", with no description. A first-time visitor cannot tell what \"Nong Studio\" or \"ตู้จ่ายรางวัล\" does, while the desktop picture explains each one.",
+   "p1-phone.png: The language box and the \"แสดงรายละเอียดทางเทคนิค\" checkbox sit to the right with an empty gap on the left, while the title and the buttons below start at the left edge. That row looks out of line.",
+   "p1-desk.png: The \"เปิด\" buttons in the tool cards are pale grey on a grey card with a thin border. They look almost switched off next to the solid blue buttons on the same page.",
+   "p1-desk.png: In the tool cards, the last word of a description drops alone onto a second line: \"3D\" under Nong Studio and \"พูด\" under เสียง. It looks untidy.",
+   "p1-desk.png: The line under \"โมดูลของคุณ\" says \"1 บนบัส RS485\", a technical term that a museum operator may not understand."
+  ],
+  "shots": "4e7535dab82872ec",
+  "at": "2026-12-24T05:30:42+07:00"
+ },
+ "rounds": 3
+}

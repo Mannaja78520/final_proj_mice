@@ -182,6 +182,7 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
 /* The Tools tab has two cards since A51-2: side by side each got half the
    page and every tool tile stacked alone (check_tools_list, 2026-10-28). */
 .card[data-tab="tools"]{grid-column:1/-1}
+#homeSum{text-wrap:balance}   /* no single word alone on the last line */
 /* A single grid preserves registry order without empty category columns. */
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
@@ -191,7 +192,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
             background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
 .guest-open img{border-radius:var(--r-sm)}
 .tool-tile .nm,.tool-tile .ip{white-space:normal;overflow:visible;overflow-wrap:anywhere}
-.tool-tile .ip{line-height:1.5;font-size:14px}   /* its own size, not the 13px address style (panel review 2026-11-23) */
+.tool-tile .ip{line-height:1.5;font-size:14px;align-self:start}   /* its own size, not the 13px address style (panel review 2026-11-23) */
 /* Drawn app icon: 56 px, beside the name. Rounded like the tile it was drawn on. */
 .tool-tile .nm{display:flex;align-items:center;gap:var(--sp-3)}
 .tool-pic{width:56px;height:56px;border-radius:16px;flex:0 0 auto;display:block;box-sizing:border-box;padding:4px;
@@ -222,7 +223,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
   #homeTools .tool-tile .ip{display:none}
   #homeTools .tool-tile{padding:var(--sp-3)}
   #homeTools .tool-pic{width:40px;height:40px;border-radius:10px}
-  #homeTools   #homeTools .tool-tile .nm{font-size:15px}
+  #homeTools .tool-tile .nm{font-size:15px}
 }
 
 /* ---- Themes gallery (Settings). Preview colours are set from each theme's own block. ---- */

@@ -85,10 +85,13 @@ class VirtualCameraDetector:
             for hive in (winreg.HKEY_CLASSES_ROOT, winreg.HKEY_LOCAL_MACHINE):
                 sub = ("CLSID\\" + clsid) if hive == winreg.HKEY_CLASSES_ROOT else ("SOFTWARE\\Classes\\CLSID\\" + clsid)
                 try:
-                    with winreg.OpenKey(hive, sub):
-                        return True
+                    with winreg.OpenKey(hive, sub + "\\InprocServer32") as key:
+                        dll = str(winreg.QueryValueEx(key, "")[0])
                 except OSError:
                     continue
+                # The key outlives an uninstall. A driver whose file is gone is
+                # listed as a camera that no program can open.
+                return os.path.isfile(os.path.expandvars(dll.strip().strip('"')))
         except Exception:                                  # noqa: BLE001
             return False
         return False
@@ -139,7 +142,7 @@ class VirtualCameraDetector:
             reason = "Python package pyvirtualcam is not installed. Run the MICE installer add-ons picker to install the Virtual Camera add-on."
         elif not driver_ok:
             if plat == "windows":
-                reason = "No virtual camera driver is registered on Windows (install the Virtual Camera add-on for UnityCapture, or OBS Virtual Camera)."
+                reason = "No working virtual camera driver on Windows: none is registered, or its file is missing after an uninstall. Reinstall OBS Studio, or install the Virtual Camera add-on (UnityCapture)."
             elif plat == "linux":
                 reason = "Linux v4l2loopback kernel module is not loaded (install v4l2loopback-dkms and run sudo modprobe v4l2loopback)."
             else:

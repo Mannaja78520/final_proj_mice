@@ -49,7 +49,7 @@
   "Virtual camera is off.": "ปิดกล้องเสมือนแล้ว",
   "Virtual camera add-on is not installed (missing pyvirtualcam and virtual camera driver). Run the MICE installer add-ons picker to install it.": "ยังไม่ได้ติดตั้งส่วนเสริมกล้องเสมือน (ขาด pyvirtualcam และไดรเวอร์กล้องเสมือน) รันตัวติดตั้ง MICE แล้วเลือกส่วนเสริมเพื่อติดตั้ง",
   "Python package pyvirtualcam is not installed. Run the MICE installer add-ons picker to install the Virtual Camera add-on.": "ยังไม่ได้ติดตั้งแพ็กเกจ Python ชื่อ pyvirtualcam รันตัวติดตั้ง MICE แล้วเลือกส่วนเสริมกล้องเสมือน",
-  "No virtual camera driver is registered on Windows (install the Virtual Camera add-on for UnityCapture, or OBS Virtual Camera).": "Windows ยังไม่มีไดรเวอร์กล้องเสมือน (ติดตั้งส่วนเสริมกล้องเสมือนสำหรับ UnityCapture หรือใช้ OBS Virtual Camera)",
+  "No working virtual camera driver on Windows: none is registered, or its file is missing after an uninstall. Reinstall OBS Studio, or install the Virtual Camera add-on (UnityCapture).": "Windows ไม่มีไดรเวอร์กล้องเสมือนที่ใช้งานได้: ยังไม่ได้ติดตั้ง หรือไฟล์หายหลังถอนโปรแกรม ให้ติดตั้ง OBS Studio ใหม่ หรือติดตั้งส่วนเสริมกล้องเสมือน (UnityCapture)",
   "Linux v4l2loopback kernel module is not loaded (install v4l2loopback-dkms and run sudo modprobe v4l2loopback).": "ยังไม่ได้โหลดโมดูล v4l2loopback ของ Linux (ติดตั้ง v4l2loopback-dkms แล้วรัน sudo modprobe v4l2loopback)",
   "No supported virtual camera driver found on this OS.": "ไม่พบไดรเวอร์กล้องเสมือนที่รองรับบนระบบนี้",
   "Virtual camera could not start.": "เปิดกล้องเสมือนไม่สำเร็จ",
