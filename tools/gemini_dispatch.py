@@ -166,14 +166,14 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_on
     return rc
 
 
-def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
+def resolve_model_effort(tier=None, model=None, effort=None, config_path=None, agent="gemini"):
     cfg_path = Path(config_path) if config_path else TIERS_PATH
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
-    provider = model_choice.apply("gemini", data["gemini"])
+    provider = model_choice.apply(agent, data[agent])
     chosen_tier = tier or provider["default_tier"]
     tiers = provider["tiers"]
     if chosen_tier not in tiers:
-        raise ValueError(f"Unknown gemini tier {chosen_tier!r}; expected one of {sorted(tiers)}")
+        raise ValueError(f"Unknown {agent} tier {chosen_tier!r}; expected one of {sorted(tiers)}")
     spec = tiers[chosen_tier]
     resolved_model = model or spec["model"]
     resolved_effort = effort
@@ -187,6 +187,7 @@ def resolve_model_effort(tier=None, model=None, effort=None, config_path=None):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--agent", default="gemini")
     ap.add_argument("--cwd", required=True)
     ap.add_argument("--log", default="")
     ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
@@ -200,15 +201,15 @@ def main():
     a = ap.parse_args()
     if a.read_only and a.skip_permissions:
         ap.error("--read-only cannot be used with --skip-permissions")
-    if not managed_provider_enabled(Path(__file__).resolve().parents[1], "gemini"):
-        raise SystemExit("gemini is disabled by the user")
-    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "gemini", a.tier, a.read_only, a.model)
+    if not managed_provider_enabled(Path(__file__).resolve().parents[1], a.agent):
+        raise SystemExit(f"{a.agent} is disabled by the user")
+    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, a.agent, a.tier, a.read_only, a.model)
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
         ap.error("MICE_GEMINI_SETTINGS must name an existing absolute settings file")
     if a.prompt == "-":                      # long hand-over briefs come on stdin
         a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
-    model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
+    model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort, agent=a.agent)
     # no --log: the caller already captures this process (the watcher's own job log)
     out, err, usage_path = None, None, None
     if a.log:

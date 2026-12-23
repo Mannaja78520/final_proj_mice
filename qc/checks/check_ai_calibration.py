@@ -186,8 +186,9 @@ def run(t):
             board_data = HL.collect(root, clock[0])
         finally:
             HL.repo_list, HL.fetch, HL.github, HL.refs, HL.task_copies = orig
-        t.eq(len(board_data["calibration"]), 3, "one calibration line per AI")
+        n_agents = len(AgentRegistry.load(root / "config" / "ai_agents.json").ids())
+        t.eq(len(board_data["calibration"]), n_agents, "one calibration line per AI")
         rendered = HL.render(board_data)
-        t.contains(rendered, "== CALIBRATION (3)", "board renders CALIBRATION section")
+        t.contains(rendered, "== CALIBRATION (%d)" % n_agents, "board renders CALIBRATION section")
         t.contains(rendered, "codex | 5h 0.70M/1%", "board shows codex fitted line")
         t.contains(rendered, "gemini | collecting", "board shows gemini line")

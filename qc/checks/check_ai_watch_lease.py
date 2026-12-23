@@ -114,26 +114,32 @@ def _check_ping(t, reg, ResetClock):
             "claude": (0, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
             "gemini": (1, "RESOURCE_EXHAUSTED retry in 30m"),
+            "claude_agy": (0, "ok"),
         }
+
+        def _aid_for(argv):
+            if argv[0] == "agy":
+                return "claude_agy" if any("claude-" in part for part in argv) else "gemini"
+            return argv[0]
 
         def popen(argv, **kw):
             seen_argvs.append(list(argv))
-            exe = argv[0]
-            aid = "gemini" if exe == "agy" else exe
-            rc, out = responses[aid]
+            rc, out = responses[_aid_for(argv)]
             return FakeProc(rc=rc, out=out)
 
         pinger = AgentPinger(reg, ResetClock({"default_timezone": "+07:00"}), tmp, state, now=clk, popen_fn=popen, event_fn=events.append)
         pinger.tick()
 
-        t.ok(len(seen_argvs) == 3, "pinger calls all 3 registered AIs on first tick", repr(seen_argvs))
-        by_cli = {a[0]: a for a in seen_argvs}
-        t.ok("haiku" in by_cli["claude"] and by_cli["claude"][-1] == "ok",
-             "claude ping uses cheap model haiku and tiny prompt", repr(by_cli.get("claude")))
-        t.ok("gpt-6-luna" in by_cli["codex"] and "model_reasoning_effort=low" in by_cli["codex"],
-             "codex ping uses cheap model and low effort", repr(by_cli.get("codex")))
-        t.ok("gemini-helium-low" in by_cli["agy"] and "low" in by_cli["agy"],
-             "gemini ping uses cheap model and low effort", repr(by_cli.get("agy")))
+        t.ok(len(seen_argvs) == len(reg.ids()), "pinger calls all %d registered AIs on first tick" % len(reg.ids()), repr(seen_argvs))
+        by_aid = {_aid_for(a): a for a in seen_argvs}
+        t.ok("haiku" in by_aid["claude"] and by_aid["claude"][-1] == "ok",
+             "claude ping uses cheap model haiku and tiny prompt", repr(by_aid.get("claude")))
+        t.ok("gpt-6-luna" in by_aid["codex"] and "model_reasoning_effort=low" in by_aid["codex"],
+             "codex ping uses cheap model and low effort", repr(by_aid.get("codex")))
+        t.ok("gemini-helium-low" in by_aid["gemini"] and "low" in by_aid["gemini"],
+             "gemini ping uses cheap model and low effort", repr(by_aid.get("gemini")))
+        t.ok("claude-sonnet-5-5-low" in by_aid["claude_agy"] and "low" in by_aid["claude_agy"],
+             "claude_agy ping uses cheap sonnet model and low effort", repr(by_aid.get("claude_agy")))
 
         t.ok(not pinger.is_available("claude") and pinger.is_available("codex") and not pinger.is_available("gemini"),
              "ping marks limited AIs unavailable and ok AI available", repr(state["availability"]))
@@ -201,10 +207,14 @@ def _check_reassign_and_return(t, reg, ResetClock):
             "claude": (1, "You've hit your limit · resets 11:00am (Asia/Bangkok)"),
             "codex": (0, "ok"),
             "gemini": (0, "ok"),
+            "claude_agy": (0, "ok"),
         }
 
         def ping_popen(argv, **kw):
-            aid = "gemini" if argv[0] == "agy" else argv[0]
+            if argv[0] == "agy":
+                aid = "claude_agy" if any("claude-" in part for part in argv) else "gemini"
+            else:
+                aid = argv[0]
             rc, out = ping_resp[aid]
             return FakeProc(rc=rc, out=out)
 
@@ -502,11 +512,14 @@ def _check_safe_start(t, reg, ResetClock):
                           "last_ping": (now - dt.timedelta(minutes=10)).isoformat()},
                 "gemini": {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=2)).isoformat(),
                            "last_ping": (now - dt.timedelta(minutes=10)).isoformat()},
+                "claude_agy": {"status": "unavailable", "unavailable_until": (now + dt.timedelta(hours=2)).isoformat(),
+                               "last_ping": (now - dt.timedelta(minutes=10)).isoformat()},
                 "claude": {"status": "available", "unavailable_until": None},
             },
             "limited": {
                 "codex": (now + dt.timedelta(hours=2)).isoformat(),
                 "gemini": (now + dt.timedelta(hours=2)).isoformat(),
+                "claude_agy": (now + dt.timedelta(hours=2)).isoformat(),
             },
         }
         pinger = AgentPinger(reg, ResetClock({}), repo, state, now=lambda: now)
