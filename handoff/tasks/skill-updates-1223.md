@@ -1,17 +1,17 @@
 # Tell the user when a bundled skill has a newer version
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Queue-reason: explicit queue
 Priority: urgent
 Tier: normal
 Queue: auto
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-202612231624
+Lease-until: 2026-12-24 00:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:59 +0700
+Updated: 2026-12-23 23:24 +0700
 Branch: claude/skill-updates-1223
 Last commit: -
 Plan: -
