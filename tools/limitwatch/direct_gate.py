@@ -7,19 +7,22 @@ and takes the lease for the new worker. A start by AI Watch already holds the le
 so in PASS_ENV. A read-only question (--read-only) needs no lease.
 """
 import datetime as dt
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import handoff_lease as L
 
 from . import owner_proof
 from .agents import AgentRegistry
-from .worktrees import is_protected_branch, main_worktree
+from .worktrees import dispatch_lock, is_protected_branch, main_worktree
 
 PASS_ENV = "MICE_DISPATCH_TASK"
 TIERS = ("simple", "normal", "hard", "architect")
+LOCK_WAIT = 120                 # seconds; AI Watch holds the same lock while it starts workers
 
 
 def pass_for(task, agent):
@@ -32,13 +35,13 @@ def _git(cwd, *args):
     return p.stdout.strip() if p.returncode == 0 else ""
 
 
-def task_of(cwd):
-    """(worktree root, task) for the unfinished task that owns the checked-out branch, or (None, None)."""
+def tasks_of(cwd):
+    """(worktree root, [unfinished tasks on the checked-out branch]); a held task comes first."""
     if not Path(cwd).is_dir():
-        return None, None
+        return None, []
     root, branch = _git(cwd, "rev-parse", "--show-toplevel"), _git(cwd, "branch", "--show-current")
     if not root or not branch or is_protected_branch(branch):
-        return None, None
+        return None, []
     found = []
     for path in sorted((Path(root) / "handoff" / "tasks").glob("*.md")):
         if path.stem == "TEMPLATE":
@@ -46,15 +49,27 @@ def task_of(cwd):
         task = L.Task(path.stem, path.read_text(encoding="utf-8", errors="replace"))
         if (task.branch or "").strip() == branch and task.status != "done":
             found.append(task)
-    if not found:
-        return None, None
     # Two open task files on one branch: the held one decides, so a lease is never overlooked.
     now = dt.datetime.now().astimezone()
-    return Path(root), sorted(found, key=lambda t: (not t.live(now), not t.owner))[0]
+    return Path(root), sorted(found, key=lambda t: (not t.live(now), not t.owner))
 
 
-def refusal(task, agent, tier, now, registry, running=False):
-    """Why this start must not happen, or an empty string. Pure, so QC tests every case."""
+def model_tier(repo, agent, model):
+    """The strongest tier the config gives this model, or "" for a model the config does not know."""
+    try:
+        cfg = json.loads((Path(repo) / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
+        tiers = cfg[agent]["tiers"]
+    except (OSError, ValueError, KeyError):
+        return ""
+    return next((t for t in reversed(TIERS) if model in (tiers.get(t, {}).get("model"), tiers.get(t, {}).get("alt_model"))), "")
+
+
+def refusal(task, agent, tier, now, registry, running=False, stopped=False, model_is=""):
+    """Why this start must not happen, or an empty string. Pure, so QC tests every case.
+
+    `running`: a recorded worker is alive. `stopped`: every process behind the lease is proven gone.
+    `model_is`: the tier of a model named by hand.
+    """
     if task.f.get("Queue", "").strip().lower() == "paused":
         return "the user paused this task"
     if task.status == "blocked" or task.f.get("Waiting-for", "").strip():
@@ -64,6 +79,9 @@ def refusal(task, agent, tier, now, registry, running=False):
             return "%s holds the lease until %s" % (task.owner, task.f.get("Lease-until", ""))
         if running:
             return "a %s worker already runs on it" % agent
+        if not stopped:
+            return "%s holds the lease until %s and nothing proves that its worker ended" % (
+                task.owner, task.f.get("Lease-until", ""))
     elif running:
         return "%s still runs although its lease ended" % (task.owner or "a worker")
     need = task.f.get("Tier", "").strip().lower()
@@ -71,6 +89,8 @@ def refusal(task, agent, tier, now, registry, running=False):
         return "the task has no Tier: assess it, or pass --tier"
     if need in TIERS and tier in TIERS and TIERS.index(tier) < TIERS.index(need):
         return "the task needs tier %s, not %s" % (need, tier)
+    if need in TIERS and model_is and TIERS.index(model_is) < TIERS.index(need):
+        return "the task needs tier %s, and that model is only for tier %s" % (need, model_is)
     return ""
 
 
@@ -82,18 +102,33 @@ def _claim(root, task, agent):
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
-def enter(repo, cwd, agent, tier=None, read_only=False, claim=_claim):
+def enter(repo, cwd, agent, tier=None, read_only=False, model=None, claim=_claim):
     """Return the tier to use, or stop the program with a plain reason. Takes the lease when the task is free."""
     granted = os.environ.pop(PASS_ENV, "")           # never handed on to the worker's own children
     if read_only:
         return tier
-    root, task = task_of(cwd)
-    if not task or granted == pass_for(task.name, agent):
+    root, tasks = tasks_of(cwd)
+    if not tasks or granted in [pass_for(t.name, agent) for t in tasks]:
         return tier
-    main = main_worktree(root)
+    main, give_up = main_worktree(root), time.monotonic() + LOCK_WAIT
+    while True:                      # check, claim and record are one step for every starter on this PC
+        with dispatch_lock(main / "_out" / "ai_watch") as mine:
+            if mine:
+                return _take(repo, main, cwd, agent, tier, model, claim)
+        if time.monotonic() > give_up:
+            raise SystemExit("not started: another start is still in progress, try again")
+        time.sleep(1)
+
+
+def _take(repo, main, cwd, agent, tier, model, claim):
+    root, tasks = tasks_of(cwd)      # read again: another start may have taken it while this one waited
+    if not tasks:
+        raise SystemExit("not started: the task was finished in the meantime")
+    task = tasks[0]
     registry = AgentRegistry.load(Path(repo) / "config" / "ai_agents.json")
-    now = dt.datetime.now().astimezone()
-    why = refusal(task, agent, tier, now, registry, owner_proof.running(main, task.name))
+    why = refusal(task, agent, tier, dt.datetime.now().astimezone(), registry, owner_proof.running(main, task.name),
+                  owner_proof.stopped(main, task.name, task.owner, task.f.get("Lease-until", ""))[0],
+                  model_tier(repo, agent, model) if model else "")
     if why:
         raise SystemExit("not started: %s - %s" % (task.name, why))
     rc, out = claim(root, task, agent)

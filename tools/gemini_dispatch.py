@@ -123,7 +123,7 @@ def main():
         ap.error("--read-only cannot be used with --skip-permissions")
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "gemini"):
         raise SystemExit("gemini is disabled by the user")
-    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "gemini", a.tier, a.read_only)
+    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "gemini", a.tier, a.read_only, a.model)
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
         ap.error("MICE_GEMINI_SETTINGS must name an existing absolute settings file")

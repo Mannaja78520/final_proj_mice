@@ -60,6 +60,39 @@ def _write(root, task, rec):
 
 def clear(root, task):
     record_path(root, task).unlink(missing_ok=True)
+    _kids_path(root, task).unlink(missing_ok=True)
+
+
+def _kids_path(root, task):
+    return record_path(root, task).with_suffix(".kids")
+
+
+def _kids(root, task, procs):
+    """Descendants seen while the recorded processes still ran: [[pid, born], ...]."""
+    try:
+        seen = json.loads(_kids_path(root, task).read_text(encoding="utf-8"))
+        return [k for k in seen["kids"] if seen["of"] == [list(p) for p in procs]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def _note_kids(ps, root, task, procs):
+    """Remember the whole tree now: Windows keeps no link to a grandchild once its parent is gone."""
+    kids = []
+    for pid, born in procs:
+        try:
+            if _state(ps, pid, born) == "alive":
+                kids += [[k.pid, k.create_time()] for k in ps.Process(int(pid)).children(recursive=True)]
+        except (ps.Error, OSError):
+            continue
+    old = _kids(root, task, procs)
+    known = {k[0] for k in kids}
+    kids += [k for k in old if k[0] not in known and _state(ps, *k) != "gone"]
+    if sorted(kids) != sorted(old):
+        path = _kids_path(root, task)
+        tmp = path.with_name("%s.%d.tmp" % (path.name, os.getpid()))
+        tmp.write_text(json.dumps({"of": [list(p) for p in procs], "kids": kids}), encoding="utf-8")
+        os.replace(tmp, path)
 
 
 def _state(ps, pid, born):
@@ -122,11 +155,13 @@ def save(root, task, owner, lease_until, procs):
         keep = [p for p in old.get("procs", []) if _state(ps, *p) != "gone" or _orphans(ps, [p])]
     procs = [list(p) for p in procs if p and p[0] and p[1]]
     known = {int(p[0]) for p in procs}
-    if not procs:            # an unknown holder can never be proven stopped
+    if not procs and not keep:            # an unknown holder can never be proven stopped
         clear(root, task)
         return None
     rec = {"task": task, "owner": owner, "lease_until": lease_until, "machine": machine(),
            "procs": [p for p in keep if int(p[0]) not in known] + procs}
+    if not procs:
+        rec["unknown"] = True             # renewed by someone we cannot see: a worker, but no proof until the next renew
     _write(root, task, rec)
     return rec
 
@@ -140,10 +175,21 @@ def note_lease(root, task, owner, lease_until):
 
 def _orphans(ps, procs):
     """True when a child of a recorded process may still run (Windows keeps the dead parent's pid)."""
-    born = {int(p): float(b or 0) for p, b in procs}
+    born, reused = {int(p): float(b or 0) for p, b in procs}, {}
+    for pid in born:
+        try:
+            started = ps.Process(pid).create_time()
+            if started > born[pid] + SAME_START:
+                reused[pid] = started          # later children belong to the unrelated new process
+        except (ps.Error, OSError):
+            pass
     for proc in ps.process_iter(["ppid", "create_time"]):
-        parent = proc.info.get("ppid")
-        if parent in born and proc.pid not in born and (proc.info.get("create_time") or 0) >= born[parent] - SAME_START:
+        parent, started = proc.info.get("ppid"), proc.info.get("create_time")
+        if parent not in born or proc.pid in born:
+            continue
+        if started is None:
+            return True                        # unreadable is not gone
+        if born[parent] - SAME_START <= started < reused.get(parent, float("inf")):
             return True
     return False
 
@@ -159,11 +205,14 @@ def stopped(root, task, owner, lease_until):
         return False, "held on another PC"
     if rec.get("owner") != owner or rec.get("lease_until") != lease_until:
         return False, "the lease changed after the record"
+    if rec.get("unknown"):
+        return False, "an unknown process also held it"
     try:
         states = [_state(ps, pid, born) for pid, born in rec["procs"]]
         if any(s != "gone" for s in states):
+            _note_kids(ps, root, task, rec["procs"])
             return False, "its process still runs"
-        if _orphans(ps, rec["procs"]):
+        if _orphans(ps, rec["procs"]) or any(_state(ps, *k) != "gone" for k in _kids(root, task, rec["procs"])):
             return False, "a child process still runs"
     except Exception as e:                                   # noqa: BLE001 - unclear is never proof
         return False, "unclear: %s" % e

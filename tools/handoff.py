@@ -5,6 +5,7 @@
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
+    python tools/handoff.py tidy [--close <name>... --left "..."]   list merged tasks with an open file; archive and remove them
     python tools/handoff.py queue <name> [simple|normal|hard|architect]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
     python tools/handoff.py pause <name>        explicitly pause the task in its own worktree
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
@@ -343,7 +344,9 @@ def lease_cmd(argv):
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         if code not in ("CLAIM", "CONTINUE"):
             sys.exit("not claimed: %s - %s" % (code, why))
-        lock = ROOT / ".local" / "handoff_locks" / (path.stem + ".lock")        # one claimer at a time on this PC
+        from limitwatch.worktrees import main_worktree
+        base = main_worktree(ROOT) if (ROOT / ".git").exists() else ROOT
+        lock = base / ".local" / "handoff_locks" / (path.stem + ".lock")        # one claimer at a time on this PC, any worktree
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -692,6 +695,10 @@ def main(argv):
         sys.exit(usage)
     if argv[0] == "board":
         return board_cmd(argv[1:])
+    if argv[0] == "tidy":
+        live = _live()
+        import handoff_tidy
+        return handoff_tidy.main(argv[1:], ROOT, live.run)
     if argv[0] == "send":
         return send_cmd(argv[1:])
     if argv[0] == "brief":

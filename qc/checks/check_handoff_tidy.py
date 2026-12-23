@@ -1,0 +1,101 @@
+"""Finished tasks are closed with proof and never sent out again (user 2026-12-23).
+
+Uses a temporary folder and a fake `gh`: no network and no real task file is touched.
+"""
+import datetime as dt
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "Merged tasks: listed with their next step, closed only with proof, never sent to an AI again"
+SLOW = False
+
+NOW = dt.datetime(2026, 12, 23, 12, 0, tzinfo=dt.timezone(dt.timedelta(hours=7)))
+TASK = "# t\n\nOwner: %s\nLease-until: %s\nStatus: doing\nUpdated: %s\nBranch: b/%s\n\n## Next\n1. %s\n\n## Blocked\n- nothing\n"
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import handoff_live as HL
+    import handoff_tidy as tidy
+    from limitwatch import brief
+
+    prs = {"b/old": [{"number": 7, "state": "MERGED", "mergedAt": "2026-12-20T01:00:00Z"}],
+           "b/again": [{"number": 8, "state": "MERGED", "mergedAt": "2026-12-20T01:00:00Z"}],
+           "b/busy": [{"number": 9, "state": "MERGED", "mergedAt": "2026-12-22T01:00:00Z"}],
+           "b/reopened": [{"number": 10, "state": "MERGED", "mergedAt": "2026-12-22T01:00:00Z"},
+                          {"number": 11, "state": "OPEN", "mergedAt": None}]}
+    gh = lambda cmd, cwd: (0, json.dumps(prs.get(cmd[cmd.index("--head") + 1], [])), "")
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        folder = root / "handoff" / "tasks"
+        folder.mkdir(parents=True)
+
+        def put(name, updated, step="test on the robot", owner="", lease=""):
+            (folder / (name + ".md")).write_text(TASK % (owner, lease, updated, name, step), encoding="utf-8")
+
+        put("old", "2026-12-19 10:00 +0700")
+        put("again", "2026-12-21 10:00 +0700")                     # written after the merge: new work
+        put("busy", "2026-12-21 10:00 +0700", owner="claude", lease="2026-12-23 12:30 +0700")
+        put("reopened", "2026-12-21 10:00 +0700")
+        put("fresh", "2026-12-21 10:00 +0700")
+
+        def close(*argv):
+            try:
+                return tidy.main(list(argv), root, gh, NOW)
+            except SystemExit as e:
+                return str(e.code)
+
+        for name, why in (("again", "updated after the merge"), ("reopened", "a second PR is open"), ("fresh", "no merged PR")):
+            t.contains(str(close("--close", name)), "not closed", "tidy refuses a task: " + why)
+        t.contains(str(close("--close", "busy", "--why", "x")), "live lease", "tidy never closes a task somebody works on")
+        t.contains(str(close("--close", "old", "fresh")), "not closed", "one refused task stops the whole command")
+        t.ok((folder / "old.md").is_file() and not (root / tidy.ARCHIVE).exists(), "a refused command changes nothing")
+
+        t.eq(close("--close", "old"), 0, "tidy closes a merged task")
+        book = (root / tidy.ARCHIVE).read_text(encoding="utf-8")
+        t.ok(not (folder / "old.md").exists() and "| `old` | PR 7 merged 2026-12-20 | 1. test on the robot |" in book,
+             "the archive keeps the proof and the step that was still written down", book[-200:])
+        t.eq(close("--close", "gone", "--why", "delivered by PR 12", "--left", "nothing"), 0,
+             "a task that lives only on another branch can be closed with a named proof")
+        t.eq(sorted(tidy.closed((root / tidy.ARCHIVE).read_text(encoding="utf-8"))), ["gone", "old"], "closed() reads both rows back")
+
+        t.eq(tidy.steps(TASK % ("", "", "", "x", "<the next concrete step>")), [], "the template's placeholder is not a step")
+
+        at = {b: dt.datetime.fromisoformat(p[0]["mergedAt"].replace("Z", "+00:00")) for b, p in prs.items()}
+        put("old", "2026-12-19 10:00 +0700")
+        files = [str(folder / (n + ".md")) for n in ("old", "again", "fresh")]
+        t.eq([Path(p).stem for p in brief.open_tasks(files, at)], ["again", "fresh"],
+             "a merged task is not handed to an AI again; one updated after the merge is")
+        t.eq(len(brief.open_tasks(files)), 3, "without GitHub evidence no task is hidden")
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        root = Path(d)
+        git = lambda *a: subprocess.run(["git"] + list(a), cwd=d, check=True, capture_output=True,
+                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        git("init", "-q", "-b", "main")
+        git("config", "user.email", "qc@example.invalid")
+        git("config", "user.name", "qc")
+        book = root / tidy.ARCHIVE
+        book.parent.mkdir(parents=True)
+        later = (dt.datetime.now().astimezone() + dt.timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M %z")
+        book.write_text(tidy.HEAD + "| %s | `lost` | x | y |\n" % later, encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "a")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("checkout", "-qb", "side")
+        (root / "handoff" / "tasks").mkdir(parents=True)
+        for name in ("lost", "kept"):
+            (root / "handoff" / "tasks" / (name + ".md")).write_text(TASK % ("", "", "2026-12-01 10:00 +0700", name, "s"), encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "b")
+        now = dt.datetime.now().astimezone()
+        copies = HL.task_copies(root, now, HL.refs(root, now))
+        names = {n for n, c in copies.items() if any(not x["source"].startswith("checkout") for x in c)}
+        t.eq(names, {"kept"}, "a branch-only task closed in the archive does not come back on the board")

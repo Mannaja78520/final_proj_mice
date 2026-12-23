@@ -91,6 +91,8 @@ def _check_codex_dispatch(t):
             "import codex_dispatch\n"
             "real_popen = subprocess.Popen\n"
             "def fake_popen(cmd, **kw):\n"
+            "    if 'fake.js' not in cmd:\n"            # git calls of the owner gate stay real
+            "        return real_popen(cmd, **kw)\n"
             "    return real_popen([sys.executable, args[2], args[3], args[4], args[5]],\n"
             "                      stdout=kw.get('stdout'), stderr=kw.get('stderr'))\n"
             "with mock.patch.object(codex_dispatch, 'codex_js', return_value='fake.js'), \\\n"
@@ -140,6 +142,7 @@ def _check_codex_dispatch(t):
 def _check_gemini_dispatch(t):
     gemini = _load_mod("mice_gemini_dispatch_qc", "tools/gemini_dispatch.py")
     gemini.managed_provider_enabled = lambda repo, provider: True  # fake worker uses isolated files
+    gemini.enter = lambda repo, cwd, agent, tier=None, read_only=False, model=None: tier  # check_direct_gate tests the gate
 
     try:
         gemini.resolve_model_effort(tier="nonexistent")
@@ -174,9 +177,11 @@ def _check_gemini_dispatch(t):
         log_file = root / "gem.log"
 
         captured_cmds = []
-        real_popen = subprocess.Popen
+        real_popen, real_run = subprocess.Popen, subprocess.run
 
         def fake_run_ok(cmd, **kw):
+            if cmd[0] == "git":          # the worktree lookup, not the worker
+                return real_run(cmd, **kw)
             captured_cmds.append(list(cmd))
             if kw.get("stdout"):
                 kw["stdout"].write("ok output\n")
@@ -187,6 +192,8 @@ def _check_gemini_dispatch(t):
             return subprocess.CompletedProcess(cmd, 0)
 
         def fake_popen_ok(cmd, **kw):
+            if cmd[0] == "git":          # the worktree lookup, not the worker
+                return real_popen(cmd, **kw)
             captured_cmds.append(list(cmd))
             pop_kw = {k: kw[k] for k in ("cwd", "stdin", "stdout", "stderr", "text", "encoding", "errors", "bufsize") if k in kw}
             return real_popen([sys.executable, str(fake_agy), "ok"], **pop_kw)
@@ -249,10 +256,14 @@ def _check_gemini_dispatch(t):
              "explicit settings path is retained")
 
         def fake_run_fail(cmd, **kw):
+            if cmd[0] == "git":          # the worktree lookup, not the worker
+                return real_run(cmd, **kw)
             captured_cmds.append(list(cmd))
             return subprocess.CompletedProcess(cmd, 3)
 
         def fake_popen_fail(cmd, **kw):
+            if cmd[0] == "git":          # the worktree lookup, not the worker
+                return real_popen(cmd, **kw)
             captured_cmds.append(list(cmd))
             pop_kw = {k: kw[k] for k in ("cwd", "stdin", "stdout", "stderr", "text", "encoding", "errors", "bufsize") if k in kw}
             return real_popen([sys.executable, str(fake_agy), "fail"], **pop_kw)

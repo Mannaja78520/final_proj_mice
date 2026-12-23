@@ -9,7 +9,6 @@ new work and is asked again soon.
 """
 import datetime as dt
 import os
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -52,6 +51,24 @@ def _resolve_exe(cmd, home=None):
     return None
 
 
+def _kill_tree(proc):
+    """Stop our own ping with its children: killing a .cmd shim alone leaves the real CLI running."""
+    try:
+        import psutil
+        kids = psutil.Process(proc.pid).children(recursive=True)
+    except Exception:                       # psutil is missing, or the process is already gone
+        kids = []
+    for p in [proc] + kids:
+        try:
+            p.kill()
+        except Exception:
+            pass
+    try:
+        proc.communicate(timeout=5)
+    except Exception:
+        pass
+
+
 class AgentPinger:
     def __init__(self, registry, clock, repo_root, state, now=None, popen_fn=None, event_fn=None, quota_fn=None):
         self.registry = registry
@@ -62,7 +79,6 @@ class AgentPinger:
         self.popen_fn = popen_fn or subprocess.Popen
         self.event = event_fn or (lambda msg: None)
         self.quota_fn = quota_fn or (lambda agent_id, now: None)
-        self._transient = [re.compile(p, re.I) for p in registry.cfg.get("failover", {}).get("transient_patterns", [])]
         self.state.setdefault("availability", {})
         self.state.setdefault("limited", {})
 
@@ -117,7 +133,7 @@ class AgentPinger:
         argv = self.registry.format_argv(agent_id, "ping", prompt=self.registry.prompt("ping"))
         rc, output = self._run(argv)
         limited = self.registry.is_limit(agent_id, output)
-        reset = self.clock.parse(output, now) if (limited or rc != 0) else None
+        reset = self.clock.parse(output, now) if limited else None
         prev = self.state["availability"].get(agent_id, {}).get("status")
         if limited:
             until = reset or (now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))
@@ -139,15 +155,14 @@ class AgentPinger:
             self.state["limited"].pop(agent_id, None)
             if prev == "unavailable":
                 self.event("PING BACK %s: available again" % agent_id)
-        elif output != NOT_FOUND and any(p.search(output) for p in self._transient):
-            rec = self._unclear(agent_id, output, now)
+        elif output != NOT_FOUND:            # any other failure says nothing about the limit
+            rec = self._unclear(agent_id, output or "exit %s" % rc, now)
         else:
-            until = reset or (now + dt.timedelta(minutes=self.registry.unknown_retry_minutes))
             rec = {
                 "status": "unavailable",
-                "unavailable_until": _iso(until),
+                "unavailable_until": _iso(now + dt.timedelta(minutes=self.registry.unknown_retry_minutes)),
                 "last_ping": _iso(now),
-                "reason": (output.strip()[:160] or ("exit %s" % rc)),
+                "reason": NOT_FOUND,
             }
         self.state["availability"][agent_id] = rec
         self._log(now, agent_id, rec)
@@ -198,10 +213,7 @@ class AgentPinger:
             out, err = proc.communicate(timeout=self.registry.ping_timeout)
             return proc.returncode, (_text(out) + "\n" + _text(err)).strip()
         except subprocess.TimeoutExpired:
-            try:
-                proc.kill()
-            except Exception:
-                pass
+            _kill_tree(proc)
             return -1, TIMED_OUT
         except FileNotFoundError:
             return -1, NOT_FOUND

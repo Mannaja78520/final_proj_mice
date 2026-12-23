@@ -94,7 +94,7 @@ def main():
     a = ap.parse_args()
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
         raise SystemExit("codex is disabled by the user")
-    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "codex", a.tier, a.read_only)
+    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "codex", a.tier, a.read_only, a.model)
     access = ["-s", "read-only"] if a.read_only else ["--dangerously-bypass-approvals-and-sandbox"]
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)

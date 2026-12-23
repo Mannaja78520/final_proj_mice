@@ -78,7 +78,52 @@ def run(t):
         psutil.Process(child).kill()
         psutil.wait_procs([psutil.Process(child)] if psutil.pid_exists(child) else [], 10)
         t.ok(O.stopped(root, "kid", "claude", lease)[0], "after the child ends the stop is proven", "")
+        _trees(t, root, O, psutil, lease)
         _dispatcher(t, root, O)
+
+
+def _trees(t, root, O, psutil, lease):
+    # A pid used again by an unrelated program: that program's children are not the old worker's.
+    ai, child = _ai(root, "again", "claude", lease, "child")
+    try:
+        born = psutil.Process(ai.pid).create_time()
+        t.ok(not O._orphans(psutil, [[ai.pid, born - 500]]), "children of a reused pid do not block", "")
+        t.ok(O._orphans(psutil, [[ai.pid, born]]), "children of the same process do", "")
+
+        class Unreadable:
+            Error, Process = psutil.Error, psutil.Process
+
+            @staticmethod
+            def process_iter(_):
+                return [type("P", (), {"pid": 1, "info": {"ppid": ai.pid, "create_time": None}})()]
+        t.ok(O._orphans(Unreadable, [[ai.pid, born]]), "a child that cannot be read counts as running", "")
+
+        # A renew from a shell without a visible AI keeps the live worker on record, without a proof.
+        rec = O.save(root, "again", "claude", lease, [None])
+        t.ok(rec and [p for p, _ in rec["procs"]] == [ai.pid] and O.running(root, "again"), "a blind renew keeps the worker", repr(rec))
+        t.ok(not O.stopped(root, "again", "claude", lease)[0], "it is not a proof", "")
+    finally:
+        _end(ai)
+        psutil.Process(child).kill()
+
+    # Grandchild: seen while the AI ran, still there after its parent and the AI are gone.
+    code = ("import subprocess,sys;w=getattr(subprocess,'CREATE_NO_WINDOW',0);"
+            "c=subprocess.Popen([sys.executable,'-c',sys.argv[1]],creationflags=w,stdout=subprocess.PIPE,text=True) if len(sys.argv)>1"
+            " else subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],creationflags=w);"
+            "print(c.stdout.readline().strip() if len(sys.argv)>1 else c.pid,flush=True);import time;time.sleep(60)")
+    top = subprocess.Popen([PY, "-c", code, code], stdout=subprocess.PIPE, text=True, creationflags=NO_WINDOW)
+    grand = psutil.Process(int(top.stdout.readline()))
+    try:
+        O.save(root, "deep", "claude", lease, [[top.pid, psutil.Process(top.pid).create_time()]])
+        O.stopped(root, "deep", "claude", lease)              # AI Watch looks while it runs
+        middle = grand.parent()
+        top.kill(), top.wait(10), middle.kill(), middle.wait(10)
+        t.ok(not O.stopped(root, "deep", "claude", lease)[0], "a grandchild that still runs blocks the takeover", "")
+    finally:
+        grand.kill()
+        grand.wait(10)
+        top.stdout.close()
+    t.ok(O.stopped(root, "deep", "claude", lease)[0], "after the grandchild ends the stop is proven", "")
 
 
 def _dispatcher(t, root, O):

@@ -55,13 +55,13 @@ def last_words(source):
     return "(not found)"
 
 
-def find_tasks(repo, task_glob, source, provider, scope_hours):
+def find_tasks(repo, task_glob, source, provider, scope_hours, merged=None):
     files = sorted(glob.glob(os.path.join(repo, task_glob)))
     by_name = {os.path.basename(f): f for f in files}
     named = [by_name[n] for n in dict.fromkeys(TASK_REF.findall(_tail(source))) if n in by_name]
     if named:
-        return open_tasks(named)
-    files = open_tasks(files)
+        return open_tasks(named, merged)
+    files = open_tasks(files, merged)
     recent = [f for f in files if time.time() - os.path.getmtime(f) < scope_hours * 3600]
     owned = [f for f in recent if re.search(r"(?im)^Owner:.*%s" % re.escape(provider), _read(f))]
     return owned or recent
@@ -75,8 +75,36 @@ def _read(path):
         return ""
 
 
-def open_tasks(tasks):
-    return [t for t in tasks if os.path.isfile(t) and not STOPPED.search(_read(t).split("\n## ", 1)[0])]
+_MERGES = {}  # repo -> (time read, {branch: merge time}); GitHub is asked at most once in ten minutes
+
+
+def merges(repo):
+    """{branch: merge time} of the repo on GitHub. Empty when it is not on GitHub or cannot be read."""
+    read, found = _MERGES.get(str(repo), (0, {}))
+    if read and time.time() - read < 600:
+        return found
+    import handoff_live as HL
+    slug = HL.origin_slug(str(repo))
+    data = HL.github(str(repo), [slug])[0].get(slug) if slug else None
+    found = HL._merged_at(data) if data else {}
+    _MERGES[str(repo)] = (time.time(), found)
+    return found
+
+
+def open_tasks(tasks, merged=None):
+    """Task files with work left. A task whose PR merged after its last update is finished: sending it out
+    again costs a worker turn that finds nothing (2026-12-23: six tasks). `merged` is what merges() returns."""
+    import handoff_lease as L
+    import handoff_live as HL
+    left = []
+    for path in tasks:
+        text = _read(path) if os.path.isfile(path) else ""
+        if not text or STOPPED.search(text.split("\n## ", 1)[0]):
+            continue
+        if merged and HL.merged_task(L.Task(Path(path).stem, text), {"text": text}, merged):
+            continue
+        left.append(path)
+    return left
 
 
 def snapshot(repo, tasks):
