@@ -2,6 +2,10 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Queue-reason: explicit queue
+Priority: urgent
+Tier: normal
+Queue: auto
 Kind: project
 Conversation:
 Lease-until:
