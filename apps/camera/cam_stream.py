@@ -64,7 +64,7 @@ class CameraStreamService:
 
         handler.send_response(200)
         handler.send_header("Content-Type",
-                            "multipart/x-mixed-replace; boundary=MICE")
+                            "multipart/x-mixed-replace; boundary=mice")
         handler.send_header("Cache-Control", "no-store")
         handler.send_header("Connection", "close")
         handler.close_connection = True

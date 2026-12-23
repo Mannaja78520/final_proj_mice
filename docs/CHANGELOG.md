@@ -61,6 +61,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
   - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
   - *By:* 2026-12-23 19:40 gemini - AI Watch stop check checks clean exit instead of wall-clock time
+- Camera live view no longer stays black — `camera`
+  - *Problem:* the camera page stayed black on live view although the camera sent pictures.
+  - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.
+  - *Numbers:* in Edge the image width was 0 before and 1280 after.
+  - *By:* 2026-12-23 20:21 claude - Camera live view no longer stays black
 - AI rules, effort settings and delivery steps no longer contradict each other — `tools`
   - *Problem:* the rules asked for high effort on hard work while the config said medium, and some texts still sent finished work through promote.py.
   - *Method:* hard and architect work starts at high effort; every text says one worktree per task and delivery by PR.
