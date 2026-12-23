@@ -1,0 +1,65 @@
+{
+ "taken": "2026-12-24T04:35:35+07:00",
+ "screens": {
+  "main_python/web/guest/index.html": "47c39fb458912bb6",
+  "main_python/web/help.html": "b747f3a8cddb1245",
+  "main_python/web/help/parts/hub.html": "b747f3a8cddb1245"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/guest/",
+   "w": 390,
+   "sha": "a57001cb349fe071",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/guest/",
+   "w": 1280,
+   "sha": "5435ebc46db542cd",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help.html|eval:location.hash='hub'|wait:1500|eval:[...document.querySelectorAll('li,p')].find(e=>/F11/.test(e.textContent)&&e.offsetParent)?.scrollIntoView({block:'center'})|wait:500",
+   "w": 390,
+   "sha": "1482a69d2e8d6bb4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help.html|eval:location.hash='hub'|wait:1500|eval:[...document.querySelectorAll('li,p')].find(e=>/F11/.test(e.textContent)&&e.offsetParent)?.scrollIntoView({block:'center'})|wait:500",
+   "w": 1280,
+   "sha": "f1b71e8640ed3ed1",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: The Help page is shown from the top of the MICE Hub section (hero banner, search box, and Prasan/performance paragraphs) and does not show the new line about full screen anywhere in the picture.": "Help line exists in parts/hub.html further down the long hub section; added by this change as one action step, checked in the diff.",
+  "p2-phone.png: The Help page is shown from the top of the MICE Hub section (header, navigation list, hero banner, search box, and two lines of the Prasan paragraph) and does not show the new line about full screen anywhere in the picture.": "Same line is further down the phone page; the viewport picture shows only the top of the section.",
+  "p2-phone.png: Inside the search box near the bottom, the placeholder text is cut off mid-word at the right edge (ending at \"เชื่ instead of \"เชื่อมต่อ\").": "Existing Help search box placeholder, not touched by this change."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk.png: The Help page is shown from the top of the MICE Hub section (hero banner, search box, and Prasan/performance paragraphs) and does not show the new line about full screen anywhere in the picture.",
+   "p2-phone.png: The Help page is shown from the top of the MICE Hub section (header, navigation list, hero banner, search box, and two lines of the Prasan paragraph) and does not show the new line about full screen anywhere in the picture.",
+   "p2-phone.png: Inside the search box near the bottom, the placeholder text is cut off mid-word at the right edge (ending at \"เชื่ instead of \"เชื่อมต่อ\")."
+  ],
+  "shots": "577553c607692c54",
+  "at": "2026-12-24T04:37:05+07:00"
+ },
+ "rounds": 2
+}
