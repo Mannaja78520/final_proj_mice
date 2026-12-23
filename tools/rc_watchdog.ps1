@@ -181,12 +181,16 @@ function Get-Snapshot($cfg) {
                ForEach-Object { @{ Id = $_.ProcessId; Name = $_.Name; CommandLine = $_.CommandLine
                                   StartEpoch = [double][DateTimeOffset]::new($_.CreationDate).ToUnixTimeSeconds() } })
     $conns = @{}
-    foreach ($p in $procs) {
+    # one query for every established connection (one query per process took ~3 s each)
+    $byPid = @{}
+    if ($procs.Count -gt 0) {
         try {
-            $n = @(Get-NetTCPConnection -State Established -OwningProcess $p.Id -ErrorAction SilentlyContinue).Count
-            $conns["$($p.Id)"] = $n
-        } catch { $conns["$($p.Id)"] = 0 }
+            foreach ($c in @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue)) {
+                $k = "$($c.OwningProcess)"; $byPid[$k] = 1 + [int]$byPid[$k]
+            }
+        } catch { $byPid = @{} }
     }
+    foreach ($p in $procs) { $conns["$($p.Id)"] = [int]$byPid["$($p.Id)"] }
     $explorer = Get-Process explorer -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1
     $logon = if ($explorer) { ((Get-Date) - $explorer.StartTime).TotalSeconds } else { 0 }
     $exe = Join-Path $profileDir $cfg.exe
