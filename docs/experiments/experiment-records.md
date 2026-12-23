@@ -4090,3 +4090,67 @@ Final changed QC at a8e1f2c2: 740 passed / 0 failed in 104.5s, local raw `qc/las
 - Non-fatal installer warnings: FFmpeg unavailable on PATH/WinGet, Photobooth layout mismatch, All-Jao Games clone failed, Reconize bridge probe could not connect to port 8000. These optional components have no successful install evidence in this run.
 - Isolated Windows 11 VM `--changed` QC gate (`mice-deploy-1222-055513-final-qc`, 4 vCPUs, 6 GB RAM, Git 2.52.0.windows.1, `MICE_POLITE=0`, `python qc/run_qc.py --changed --quiet --jobs 1 --browsers 1` at `0394f78e` vs `origin/main` `e3de1209`): **15 checks, 441 passed, 0 failed in 572.9s** (local raw `_out/deploy_qc/run13-isolated-gate/gate-resume-qc.log`), including `check_deploy_qc` (37/37), `check_uninstall` (33/33), and `check_drive_root_guard` (11/11). During pre-gate `copyto`, a live VirtualBox 7.2 NEM guest freeze occurred and recovered immediately via `_unfreeze()` (`Test PC froze; pausing and resuming ...`); owned clone `mice-deploy-1222-055513-final-qc` was deleted afterwards.
 - Verdict: full deploy lifecycle passed with zero leftovers, isolated Windows `--changed` QC passed 441/0, and `_unfreeze()` pause/resume recovery woke a live VirtualBox 7.2 NEM guest freeze during gate file copy. Prior quick probe (`20261222-003922_quick_auto/result.json`, 11 min, leftovers PASS) and Run 13 reached the desktop without the earlier pre-install freezes; the 1x `take_rights()` reset + `C:\qc` restoration path is covered by scoped simulated regression + 3/3 `sabotage.py` catches, as Run 13 started before `b162f948`. Routing telemetry: completed by Gemini Carbon (Medium) in ~29 min elapsed (~18 min isolated VM serial QC). Paper comparison: not applicable.
+
+## 2026-12-23 lab: Firmware update over WiFi (OTA) (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (192.168.137.153)
+- type: nong
+- hardware run through the hub, 29 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| slot before / target | app0 / app1 | - |
+| room for the image in the other slot | free=1966080 | PASS |
+| hub accepted the update | {"running": true, "port": "192.168.137.153", "type": "nong", "percent": 0, "stage": "starting", "ok" | PASS |
+| image written | 21 s  | PASS |
+| write seconds | 21.3 | - |
+| board came back after reboot | 0 s | PASS |
+| reboot seconds | 6.2 | - |
+| slot flipped | app0 -> app1 | PASS |
+| rebooted exactly once | boots 1 -> 2 | PASS |
+| after: loop_max_us / heap_min | 483104 / 145232 | - |
+
+Verdict: all checks passed
+
+## 2026-12-23 lab: Network drop and self-recovery (press-and-go, tools/lab_noncam.py)
+
+### Setup
+- board: #67 nong (wifi:192.168.137.153)
+- hardware run through the hub, 40 s
+
+| What | Value | Verdict |
+| --- | --- | --- |
+| answers before the drop |  | PASS |
+| seconds until the hub shows it missing | 8.1 | - |
+| shown missing within 60 s | 8.1 s | PASS |
+| a command during the outage fails fast (no hang) | 6.0 s | PASS |
+| seconds until it answers again | 20.4 | - |
+| back within 120 s without touching it | 20.4 s | PASS |
+| address before / after | wifi:192.168.137.153 / wifi:192.168.137.30 | - |
+| board did not reboot | boots 2 -> 2 | PASS |
+
+Verdict: all checks passed
+
+## 2026-12-23 lab: RS485, paged SD listing, SD read-back, dance files, audio on nong 67
+
+### Setup
+- board: #67 nong, ESP32 chip B4BFE91C5A74, RS485 on COM9 through the hub, WiFi on the PC hotspot (2.4 GHz)
+- firmware: OTA build of main f4f6b4e8 (the OTA run is the record above); PC laptop, about 19:45-20:00 +0700
+- no arm motion in any of these runs
+
+| Test | Raw result | Verdict |
+| --- | --- | --- |
+| RS485 before OTA (tools/rs485_test.py --rounds 3) | 3/3 whole, 0 nulls, shortest reply 1324 | PASS |
+| PERF before OTA | loop_max_us 209082, heap_min 149084, sd_retries 0, boots 1, up_s 4355 | - |
+| old firmware `FILES /data` | hub returned 502, later replies shifted, loop_max_us 3656032 (slow_part rs485), no reboot | FAIL (old firmware) |
+| paged listing over WiFi after OTA | /music 19 files 2 pages 0.3 s; /data 106 files 4 pages 0.7 s; /moves 309 files 9 pages 1.8 s, worst page 0.26 s, loop_max 2 ms | PASS |
+| paged listing over RS485 after OTA | /music 0.2 s loop_max 14 ms; /data 0.6 s loop_max 53 ms; /moves 309 files 1.8 s, worst page 0.24 s, loop_max_us 134012; boots 2, heap_min 141152 | PASS |
+| SD upload + read-back round 1, up/down s | 64 KB 1.1/0.8; 256 KB 2.9/2.5; 1024 KB 9.8/10.7; 3072 KB 29.2/28.3 | sha256 4/4 equal |
+| SD upload + read-back round 2, up/down s | 64 KB 1.2/0.8; 256 KB 2.9/2.5; 1024 KB 10.0/9.5; 3072 KB 28.7/28.6 | sha256 4/4 equal |
+| PERF after SD runs (test files deleted) | loop_max_us 16001, heap_min 60516, sd_retries 0, boots 2 | - |
+| download every file in /moves and compare | 309 files in 97 s: 168 equal to the PC copy, 0 differ, 141 with no PC copy, 0 size mismatch, 0 errors | PASS for the 168; 141 checked by size only |
+| speaker, laptop mic 6 s each, mean/max dB | quiet -29.1/0.0; test_tone.wav -32.4/-5.5; mc_loud.mp3 -30.7/-0.0; qc_upload.wav -35.8/-0.0; PLAY and STOP replies all OK | INCONCLUSIVE: room noise, quiet was louder than playing |
+| PERF after audio | loop_max_us 32032, heap_min 60460, sd_retries 0, boots 2 | - |
+
+Verdict: listing, SD and network results pass. Speaker sound is not verified. Arm motion was not run: the laptop camera gave a black frame (mean 0.0 of 255) and the second camera showed a "phone not connected" picture.
