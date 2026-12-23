@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation: project-thread-boot-start
-Lease-until: 2026-12-24 05:20 +0700
+Lease-until: 2026-12-24 05:34 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 04:35 +0700
+Updated: 2026-12-24 04:49 +0700
 Branch: claude/boot-start
-Last commit: f21bfd77
+Last commit: 27614fbc
 Plan: -
 
 ## Goal
@@ -30,7 +30,7 @@ Fixing review findings; VM level `boot` running on 30d6338f, rerun on the fixed 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 144b6f48
+Baseline: 82167b8a
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -43,9 +43,9 @@ Baseline: 144b6f48
 | `docs/systems/installer.md` | generated | modified | quick QC, see Done | 5c3053aa |
 | `qc/checks/check_deploy_qc.py` | fake answers + two failure cases | modified | quick QC, see Done | 5c3053aa |
 | `qc/checks/check_installer.py` | boot script assertions | modified | quick QC, see Done | 5c3053aa |
-| `tools/boot_probe.py` | new probe | added | quick QC, see Done | f21bfd77 |
+| `tools/boot_probe.py` | new probe | added | quick QC, see Done | uncommitted |
 | `tools/deploy_vm/guest.ps1` | nosignin phase | modified | quick QC, see Done | 7b46efaa |
-| `tools/deploy_vm/guest.py` | boot_without_signin | modified | quick QC, see Done | 7b46efaa |
+| `tools/deploy_vm/guest.py` | boot_without_signin | modified | quick QC, see Done | 27614fbc |
 | `tools/deploy_vm/session.py` | bootcheck step | modified | quick QC, see Done | 5c3053aa |
 | `tools/install_MICE.py` | --boot-start flag | modified | quick QC, see Done | 5c3053aa |
 | `tools/installer/context.py` | boot_start option | modified | quick QC, see Done | 5c3053aa |
