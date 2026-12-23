@@ -6,8 +6,9 @@ function renderUsbResult(slot,u){
   if(u.module){
     // "in use" is not a problem: the hub owns the cable and shares it, so the
     // module site and Nong Studio can both be open on this port at once
-    head.textContent=u.port+' — module plugged in directly'+
-      (u.inuse?' (in use — shared, open as many pages as you like):':':');
+    // separate text nodes: the port stays, each sentence is translated by itself
+    head.append(u.port+' ', '— module plugged in directly',
+      u.inuse?' (in use — shared, open as many pages as you like):':':');
     slot.appendChild(head);
     // A LINE, NOT A SECOND ROW. Reported 2026-08-22: *i found the problem it
     // show more than 1 time that why i consern this user don't know which
@@ -17,8 +18,11 @@ function renderUsbResult(slot,u){
     const said=document.createElement('div');
     said.className='via';
     said.style.margin='0 0 4px 2px';
-    said.textContent='✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
-      + (u.module.type || '?') + ') — in the list at the top of this tab';
+    // separate text nodes: device name is data (not UI text), sentence is translated by itself
+    const nm=document.createElement('span');nm.setAttribute('data-user-text','');
+    nm.textContent='✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
+      + (u.module.type || '?') + ') ';
+    said.append(nm, '— in the list at the top of this tab');
     slot.appendChild(said);
     addHotspotPeers(slot,u.port,u.module);
   }else{
@@ -54,9 +58,9 @@ function renderUsbResult(slot,u){
     const line=document.createElement('div');
     line.className='via';
     line.style.margin='0 0 4px 26px';
-    line.textContent='↳ RS485 #' + (m.id != null ? m.id : '?') + '  '
-      + (m.name || '') + (m.type ? ' (' + m.type + ')' : '')
-      + ' — in the list at the top of this tab';
+    line.append('↳ RS485 #' + (m.id != null ? m.id : '?') + '  '
+      + (m.name || '') + (m.type ? ' (' + m.type + ')' : '') + ' ',
+      '— in the list at the top of this tab');
     slot.appendChild(line);
   });
   // Flashing MOVED to the Firmware screen (A2-2). This screen answers "what is
