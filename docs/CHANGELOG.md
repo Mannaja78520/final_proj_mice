@@ -27,6 +27,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* wait for a known reset (one backstop ping every 6 hours), ping available AIs every 30 minutes, hide finished goals unless status --all.
   - *By:* 2026-12-23 05:09 claude - AI Watch pings less and status is shorter
 
+**Fixed**
+
+- AI helpers take over stopped work safely, never start twice on one task, and no longer mistake a slow answer for a usage limit — `tools`
+  - *Problem:* a stopped AI kept its task until a person released it, a worker started by hand skipped the pause and lease rules, and a 30 s ping timeout was shown as a usage limit.
+  - *Method:* the process behind each lease is recorded and must be proven gone; both start commands share one gate; an unanswered ping reads the real quota or says unknown.
+  - *By:* 2026-12-23 12:58 claude - AI helpers take over stopped work safely, never start twice on one task, and no longer mistake a slow answer for a usage limit
+
 ## 2026-12-22
 
 **New**

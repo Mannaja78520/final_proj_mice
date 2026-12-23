@@ -551,6 +551,8 @@ def ai_limit_reason(state, agent_id, now):
     rec = (state.get("availability") or {}).get(agent_id)
     if rec and rec.get("status") == "unavailable":
         return "limited until unknown"
+    if rec and rec.get("status") == "unknown":
+        return "unknown (%s), asked again soon" % (rec.get("reason") or "no answer")
     return "unavailable"
 
 

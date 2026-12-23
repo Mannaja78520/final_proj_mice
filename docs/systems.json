@@ -685,6 +685,8 @@
       "checks": [
         "check_ai_watch",
         "check_ai_watch_lease",
+        "check_owner_proof",
+        "check_direct_gate",
         "check_fresh_resume",
         "check_auto_dispatch",
         "check_ai_failover",

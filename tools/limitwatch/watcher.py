@@ -80,7 +80,8 @@ class Watcher:
         )
         self.failover = FailoverPolicy(self.registry, self.state, clock=self.clock) if self.registry else None
         self.pinger = pinger or (
-            AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event)
+            AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event,
+                        quota_fn=self.quota_reader.read if self.quota_reader else None)
             if self.registry else None
         )
         self.dispatcher = dispatcher or (

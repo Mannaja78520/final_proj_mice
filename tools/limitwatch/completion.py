@@ -314,6 +314,7 @@ class CompletionTracker:
     def hand_in(self, job):
         """Called by the sender process: the watcher adopts the job on its next pass (no state.json race)."""
         job["born"] = self.procs.born(job.get("pid"))
+        self.d._note_holder(job["task"], job)
         self.inbox().mkdir(parents=True, exist_ok=True)
         (self.inbox() / (job["task"] + ".json")).write_text(json.dumps(job), encoding="utf-8")
 
