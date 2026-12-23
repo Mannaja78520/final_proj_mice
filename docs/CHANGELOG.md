@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Report bundled skill updates from GitHub without auto-installing — `tools`
+  - *Problem:* Nobody was notified when bundled skills in `.agents/skills/` fell behind their upstream GitHub folders.
+  - *Method:* Added `sources` in `config/skills_packs.json`, `tools/skill_updates.py` (daily cache under `.local/`, `gh api` per folder, never auto-installs, network error reports `not checked`), one-line cached notice in `tools/handoff_live.py`, and `qc/checks/check_skill_updates.py`.
+  - *By:* 2026-12-23 23:28 gemini - Report bundled skill updates from GitHub without auto-installing
 - A bigger change needs a plan that covers it, and a second AI argues against large or risky plans — `tools`
   - *Problem:* the rules asked for a plan first, but only 2 of 12 code branches of 2026-12-23 had one before the code.
   - *Method:* from 4 files or 150 lines a plan must be committed first and must name every changed file; from 8 files, or in a risky file, another AI argues with it for at most 2 rounds.

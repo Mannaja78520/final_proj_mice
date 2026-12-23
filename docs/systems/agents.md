@@ -118,6 +118,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `tools/publish_split.py` - Create the private GitHub repos of split apps and push their trees: run it on a PC where `gh` is signed in.
 - `tools/reports.py` - Print open reports in English for a work session.
 - `tools/skill_pick.py` - Which skills a file or a change needs, read from config/skills_packs.json.
+- `tools/skill_updates.py` - Check whether bundled skills in .agents/skills/ are behind their upstream GitHub folders.
 - `tools/split_app.py` - Turn one app of this repo into a standalone repo tree: `python tools/split_app.py <app-id> <out-dir>`.
 - `tools/split_template/.github/workflows/auto-merge.yml`
 - `tools/split_template/.github/workflows/qc.yml`
@@ -212,6 +213,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_root_tidy`
 - `check_run_lock`
 - `check_skill_packs`
+- `check_skill_updates`
 - `check_split_app`
 - `check_stale_build`
 - `check_start_note`

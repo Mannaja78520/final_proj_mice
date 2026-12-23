@@ -1060,6 +1060,7 @@
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
         "tools/skill_pick.py",
+        "tools/skill_updates.py",
         "docs/systems.json",
         "config/layout.json",
         "tools/layout.py",
@@ -1091,6 +1092,7 @@
         "check_new_job",
         "check_web_skills",
         "check_skill_packs",
+        "check_skill_updates",
         "check_ai_failover",
         "check_end_guard"
       ],
