@@ -63,10 +63,11 @@ Baseline: 4b326dd8
 - Implemented `tools/stuck.py`, wired into `qc/run_qc.py`, added `qc/checks/check_stuck.py`, registered in `docs/systems.json`, rebuilt `docs/systems/*.md` and `docs/CHANGELOG.md`.
 - Verified `tools/sabotage.py --check stuck`: 9/9 sabotages caught (same-code rerun, 2nd-fail trigger, print-once guard, green clear, CI skip, exhausted quota skip, disabled provider skip, other-vendor preference, `--quiet` filter).
 - Live dogfooding: `qc/run_qc.py --quiet` printed exact 3-line `STUCK:` advice with `python tools/ai_advisor.py --provider codex --ask ...` on the 2nd failure of `check_changelog`.
+- Merged `origin/main` cleanly (resolved 4 generated files via rebuild); `check_stuck check_qc_quiet check_systems check_changelog` green (`66 passed, 0 failed`).
+- Opened PR #645 with `auto-merge` label. GitHub Full QC passed on all 9 shards (`linux (1)-(8)`, `windows`) + `full-qc` summary. Added required `Not run:` line to PR body.
 
 ## Next
-1. Commit staged files and push `claude/stuck-asks-stronger-1223`.
-2. Open PR (or update existing), add `auto-merge` label, and verify CI/merge status.
+1. Push updated task file to re-trigger `quick-qc` with the updated PR body, then confirm auto-merge completes.
 
 ## Blocked
 - nothing
