@@ -1,14 +1,15 @@
 # Old and new web pages side by side, fix real regressions
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
+Queue: auto
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: send-202612232224
+Lease-until: 2026-12-23 23:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:23 +0700
+Updated: 2026-12-23 22:24 +0700
 Branch: claude/web-visual-1223
 Last commit: -
 Plan: -
