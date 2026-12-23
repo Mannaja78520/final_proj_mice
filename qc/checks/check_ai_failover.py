@@ -27,7 +27,7 @@ UTC = dt.timezone.utc
 BASE_TASK = (
     "# demo\n\nOwner: {owner}\nConversation: \nLease-until: {lease}\nStatus: {status}\n"
     "Queue: {queue}\nTier: {tier}\nUpdated: {updated}\nBranch: claude/demo\nLast commit: aaaa1111\n\n"
-    "## Next\n1. finish work\n"
+    "## Goal\nDemo goal\n\n## Next\n1. finish work: change demo.py step by step, then run its own check\n"
 )
 
 

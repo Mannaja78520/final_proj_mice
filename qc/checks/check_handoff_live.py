@@ -30,7 +30,7 @@ SLOW = False
 
 BASE = (
     "# t\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\n"
-    "Updated: %s\nBranch: main\nLast commit: aaaa1111\n\n## Next\n1. step\n"
+    "Updated: %s\nBranch: main\nLast commit: aaaa1111\n\n## Goal\nDemo goal\n\n## Next\n1. change demo.py step by step, then run its own check\n"
 )
 
 
