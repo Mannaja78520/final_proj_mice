@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Report bundled skill updates from GitHub without auto-installing — `tools`
+  - *Problem:* Nobody was notified when bundled skills in `.agents/skills/` fell behind their upstream GitHub folders.
+  - *Method:* Added `sources` in `config/skills_packs.json`, `tools/skill_updates.py` (daily cache under `.local/`, `gh api` per folder, never auto-installs, network error reports `not checked`), one-line cached notice in `tools/handoff_live.py`, and `qc/checks/check_skill_updates.py`.
+  - *By:* 2026-12-23 23:28 gemini - Report bundled skill updates from GitHub without auto-installing
 - Give work to the shared queue from the Prasan app: any free AI takes it — `tools`
   - *Problem:* work for the shared queue could only be written by an AI or in a terminal; the Prasan app could not hand a job to whichever AI is free.
   - *Method:* tools/new_job.py reads title, goal, topic and tier as JSON, makes the task on its own branch and worktree from origin/main and pushes it; it refuses text that looks like a key, a password or an email, because the repo is public.
