@@ -36,7 +36,7 @@ TALLEST = 4000                # px: a longer picture is scaled down so far that 
 REASON = 20                   # letters: "ok" is not an answer
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 # only a line that is a comment from start to end: `/* a */ .btn {...}` and `* { display: none }` are real code
-COMMENT = re.compile(r"^\s*(//.*|/\*((?!\*/).)*(\*/)?|\*(/|\s[^{]*)?|<!--((?!-->).)*(-->)?|)\s*$")
+COMMENT = re.compile(r"^\s*(//.*|/\*((?!\*/).)*(\*/)?|\*/|<!--((?!-->).)*(-->)?|)\s*$")
 BUILT = re.compile(r"\.legacy\.\w+$")       # made from the real page for Chrome before 80; a new browser never asks for it
 ASK = """You are a visitor who sees this page for the first time. You are not a programmer and nobody explains it to you.
 Open each of these pictures with your file viewing tool and nothing else. Shell commands are blocked here: one try ends
@@ -69,10 +69,22 @@ def digest(data):
 
 def changed_lines(diff):
     """(added, removed) lines that are more than a comment."""
-    out = ([], [])
+    out, inside = ([], []), [False, False]      # inside = in the middle of a /* ... */ or <!-- ... -->
     for x in diff.splitlines():
-        if x[:1] in "+-" and x[:3] not in ("+++", "---") and not COMMENT.match(x[1:]):
-            out[x[0] == "-"].append(x[1:].strip())
+        if x.startswith("@@"):
+            inside = [False, False]
+        if x[:1] not in "+-" or not x or x[:3] in ("+++", "---"):
+            continue
+        side, line = x[0] == "-", x[1:].strip()
+        if inside[side]:
+            end = re.search(r"\*/|-->", line)
+            inside[side] = not end
+            if not end or not line[end.end():].strip():
+                continue
+        elif COMMENT.match(line):               # `* .card,` without an open comment is real code
+            inside[side] = bool(re.match(r"/\*(?!.*\*/)|<!--(?!.*-->)", line))
+            continue
+        out[side].append(line)
     return out
 
 
@@ -113,14 +125,14 @@ def flat(text):
 
 
 def loaded(added, whole, bodies):
-    """True if one answer that the browser received is this file and holds one of its new lines.
+    """True if one answer that the browser received is this file and holds all of its new lines.
 
     `whole` = the file's lines. Half of them must be in that answer: `display: flex;` is in every style sheet.
     """
     mine = [x for x in map(flat, whole) if len(x) >= 12]
     new = [x for x in map(flat, added) if len(x) >= 12] or [x for x in map(flat, added) if x]
     for body in map(flat, bodies):
-        if sum(x in body for x in mine) * 2 >= len(mine) and (not new or any(x in body for x in new)):
+        if sum(x in body for x in mine) * 2 >= len(mine) and (not new or all(x in body for x in new)):
             return True
     return False
 
@@ -189,10 +201,12 @@ def gap(rec, now):
 def gap_all(recs, now):
     """The same for several records: one test run can hold the pages of several branches, each with its own record."""
     left, said = dict(now), ""
+    # only a file that several branches changed has lines of its own that match no single record
+    shared = {f for f in now if sum(f in (r.get("screens") or {}) for r in recs) > 1}
     for rec in recs:
         seen = rec.get("screens") or {}
-        part = {f: d for f, d in now.items() if seen.get(f) == d or (len(recs) > 1 and f in seen)}
-        said = gap(rec, part if len(recs) == 1 else {f: seen[f] for f in part}) if part else ""
+        part = {f: d for f, d in now.items() if seen.get(f) == d or f in shared & set(seen)}
+        said = gap(rec, {f: seen[f] for f in part}) if part else ""
         if said:
             return said
         left = {f: d for f, d in left.items() if f not in part}

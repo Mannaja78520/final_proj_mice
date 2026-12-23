@@ -51,13 +51,19 @@ def run(t):
     new, old = "<b>Save the robot now</b>", "<h1>Robot settings page</h1>"
     t.ok(W.loaded([new], [old, new], ["x", old + "\n<b>Save the  robot now</b>"]), "a new line that the browser got is found")
     t.ok(not W.loaded([new, "</div>"], [old, new], [old]), "an old copy of the page is noticed")
+    t.ok(not W.loaded(["<h1>Robot settings page</h1>", new], [old, new], [old]),
+         "an old copy that already holds one of the new lines is noticed too")
     css = [".gacha-card { color: red }", ".gacha-list { margin: 0 }", ".gacha-foot { top: 0px }", "display: flex;"]
     t.ok(not W.loaded(["display: flex;"], css, ["body { display: flex; }"]), "a common line on another page is not this page")
     t.ok(not W.loaded([], css, ["another page"]) and W.loaded([], css, ["\n".join(css)]),
          "a page that only lost lines has to be opened too")
     t.ok(W.changed_lines("+// note\n- <!-- a -->\n+\n+/* a\n+ * b\n+ */\n") == ([], []), "a comment is not a screen change")
-    for line in ("* { display: none; }", "/* fix */ .btn { display: none; }", "<!-- a --><h1>Broken</h1><!-- b -->"):
+    for line in ("* { display: none; }", "/* fix */ .btn { display: none; }", "<!-- a --><h1>Broken</h1><!-- b -->",
+                 "* .card,", "* scale + pad;"):
         t.ok(W.changed_lines("+" + line)[0] == [line], "real code beside a comment counts: " + line)
+
+    t.ok(W.changed_lines("+/* a\n+ * b */ .btn { top: 0 }\n+ .x {}\n")[0] == ["* b */ .btn { top: 0 }", ".x {}"],
+         "code after the end of a comment counts")
 
     # one test run with two branches in it
     one, two = record(), record(screens={"apps/b.html": "bb"})
@@ -65,6 +71,9 @@ def run(t):
     t.ok(W.gap_all([one, two], both) == "", "two branches with a record each pass together")
     t.ok(W.gap_all([one, dict(two, look=None)], both) and W.gap_all([one, two], dict(both, **{"apps/c.html": "cc"}))
          and W.gap_all([one], both) and W.gap_all([], both), "and a page that nobody looked at is still refused")
+    t.ok(W.gap_all([one, two], dict(both, **{PAGE: "new"})), "with two records a page changed after its picture is refused")
+    same = record(screens={PAGE: "cc"})
+    t.ok(W.gap_all([one, same], {PAGE: "both"}) == "", "a page that two branches changed passes with a look from each")
     bad = [dict(good["shots"][0], overflow=True, errors=["console: 404"]), dict(good["shots"][1], blank=True)]
     t.ok(len(W.machine_problems(bad, ["a.css"])) == 4, "sideways scroll, empty picture, page error and old copy are problems")
 
