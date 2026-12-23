@@ -31,6 +31,7 @@ import skill_pick  # noqa: E402
 
 CODE = Path(__file__).resolve().parent.parent
 REPO = CODE                   # the repo whose pages are looked at; --repo changes it
+SINCE = ""                    # --since: compare with this commit, for a repo without origin/main
 LOOKS = "docs/changelog/looks/"
 THEIRS = "tests/web_look.json"
 SCREEN = re.compile(r"\.(html?|css|js|jsx|ts|tsx|vue)$")      # other repos: we do not know their folders
@@ -104,8 +105,11 @@ def is_screen(rel, code):
 
 
 def whole(code):
-    """{file: digest} of every screen file of the repo, so its own test can compare without git or MICE."""
-    return {f: digest((code / f).read_bytes()) for f in sorted(git("ls-files", code=code).splitlines())
+    """{file: digest} of every screen file of the repo, so its own test can compare without git or MICE.
+
+    Files that are not in git yet count: that test reads the folder and sees them too."""
+    listed = git("ls-files", "--cached", "--others", "--exclude-standard", code=code)
+    return {f: digest((code / f).read_bytes()) for f in sorted(set(listed.splitlines()))
             if is_screen(f, code) and (code / f).is_file()}
 
 
@@ -120,8 +124,11 @@ def stale(path):
 def screens(code=None, head=None):
     """{file: (digest, added lines)} of the changed screen files. `head` = committed state, None = files on disk."""
     code = code or REPO
-    base = git("merge-base", "origin/main", "HEAD", code=code).strip()
+    base = git("merge-base", SINCE or "origin/main", "HEAD", code=code).strip()
     if not base:
+        if code != CODE:        # an empty answer would read as "no page changed, all is well"
+            raise SystemExit(f"{code} has no {SINCE or 'origin/main'} to compare with: "
+                             "give --since <the commit before your change>")
         return {}
     span = [base, head] if head else [base]
     fresh = [] if head else git("ls-files", "--others", "--exclude-standard", code=code).splitlines()
@@ -151,7 +158,8 @@ def record_path(code=None):
         return code / LOOKS / (branch_name(code) + ".json")
     if (code / THEIRS).is_file():
         return code / THEIRS
-    return pictures(code).with_suffix(".record.json")
+    folder = pictures(code)
+    return folder.parent / (folder.name + ".record.json")      # with_suffix would cut a name like fix-1.2
 
 
 def main_folder():
@@ -165,7 +173,9 @@ def pictures(code=None):
     code = code or REPO
     if code == CODE:
         return CODE / ".local" / "web_look" / branch_name(code)
-    return main_folder() / ".local" / "web_look" / (code.name + "-" + branch_name(code))
+    # two copies of one app (Dummy/app, Main/app) or branches a/x and b/x must not share a record
+    whose = str(code.resolve()).lower() + "|" + git("branch", "--show-current", code=code).strip()
+    return main_folder() / ".local" / "web_look" / f"{code.name}-{branch_name(code)}-{digest(whose.encode())[:8]}"
 
 
 # ---- the verdict (pure: the QC check uses the same functions) -----------------
@@ -195,17 +205,31 @@ def loaded(added, whole, bodies):
     return False
 
 
+def is_built(code):
+    """True for an app whose pages are compiled (.tsx, .vue): the browser gets no source file word for word."""
+    return code != CODE and any(COMPILED.search(f) and is_screen(f, code) for f in git("ls-files", code=code).splitlines())
+
+
 def shown_words(added):
-    """The words inside new lines of a page that is compiled: the only part of the source that the build keeps."""
+    """The words a visitor can read inside new lines of a compiled page: the part of the source that the build keeps.
+
+    Class names are left out, an old copy has the same ones. A string counts only when it reads like text."""
     text = "\n".join(x for x in added if not re.match(r"\s*(import|export .* from)\b", x))
-    found = [a or b or c for a, b, c in re.findall(r"\"([^\"\n]{6,})\"|'([^'\n]{6,})'|>([^<>{}\n]{6,})<", text)]
+    text = re.sub(r"\bclass(Name)?=(\"[^\"]*\"|'[^']*'|\{[^}]*\})", "", text)
+    tags = re.findall(r"(?<!=)>([^<>{}&;=()|\n]{6,})<", text)
+    strings = [a or b for a, b in re.findall(r"\"([^\"\\\n]{6,})\"|'([^'\\\n]{6,})'", text)]
+    found = tags + [x for x in strings if re.search(r"[^\W\d_] +[^\W\d_]|[^\x00-\x7f]", x) and "&" not in x]
     return [x for x in map(flat, found) if len(x) >= 6]
 
 
-def loaded_built(added, bodies):
-    """The same question for a compiled page (.tsx, .vue): True, False, or None when the new lines hold no words."""
-    words_, everything = shown_words(added), flat("\n".join(bodies))
-    return sum(x in everything for x in words_) * 2 >= len(words_) if words_ else None
+def loaded_built(rel, added, bodies):
+    """The same question for a compiled app: True, False, or None when it cannot be told (styles, or no words)."""
+    words_ = [] if rel.endswith(".css") else shown_words(added)
+    if not words_:
+        return None
+    # some builds write Thai as \\u0e01
+    everything = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), flat("\n".join(bodies)))
+    return all(x in everything for x in words_)
 
 
 def carried(old, branch, own_file):
@@ -325,8 +349,15 @@ class Shooter:
             except Exception:       # a redirect or a closed page has no body
                 pass
 
-    def take(self, number, spec, view):
+    @staticmethod
+    def is_blank(png):
+        """One flat colour: the page never drew itself."""
         from PIL import Image
+        with Image.open(png) as im:
+            low, high = im.convert("L").resize((64, 64)).getextrema()
+        return high - low < 8
+
+    def take(self, number, spec, view):
         url, todo = steps(spec)
         name = f"p{number}-{view['id']}"
         errors = []
@@ -355,10 +386,8 @@ class Shooter:
             tall = page.evaluate("document.documentElement.scrollHeight")
             png = self.out / (name + ".png")
             page.screenshot(path=str(png), full_page=tall <= TALLEST)
-        with Image.open(png) as im:
-            colours = im.convert("L").resize((64, 64)).getextrema()
         return {"name": name, "page": "|".join([url if REPO == CODE else url.split("#")[0]] + [f"{a}:{b}" for a, b in todo]), "w": view["w"], "sha": hashlib.sha256(png.read_bytes()).hexdigest()[:16],
-                "overflow": bool(info["overflow"]), "blank": colours[1] - colours[0] < 8,
+                "overflow": bool(info["overflow"]), "blank": self.is_blank(png),
                 "errors": list(dict.fromkeys(errors))[:6]}, info["text"]
 
 
@@ -404,12 +433,12 @@ def shoot(pages, base, lang):
             subprocess.run(["taskkill", "/PID", str(hub.pid), "/T", "/F"], capture_output=True,
                            creationflags=NO_WINDOW) if os.name == "nt" else hub.kill()
     shots = [s for s, _ in taken]
-    unseen = []
+    unseen, built = [], is_built(REPO)
     for f, (_, added) in now.items():
-        if COMPILED.search(f):
-            seen = loaded_built(added, sh.received)
+        if built and not f.endswith(".html"):
+            seen = loaded_built(f, added, sh.received)
             if seen is None:
-                print(f"{f}: not checked if the pictures show its new lines (a compiled page, and they hold no words)")
+                print(f"{f}: not checked if the pictures show its new lines (a compiled app, and they hold no words to look for)")
         else:
             seen = loaded(added, (REPO / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)
         if seen is False:
@@ -495,6 +524,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", default="", help="another repo to look at, for example the Prasan folder")
+    ap.add_argument("--since", default="", help="the commit before your change, for a repo without origin/main")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("shoot")
     s.add_argument("--page", action="append", required=True)
@@ -508,8 +538,9 @@ def main():
     w.add_argument("reason")
     sub.add_parser("status")
     a = ap.parse_args()
+    global REPO, SINCE
+    SINCE = a.since
     if a.repo:
-        global REPO
         REPO = Path(a.repo).resolve()
         if not (REPO / ".git").exists():
             raise SystemExit(f"{REPO} is not the top folder of a git repo")

@@ -59,8 +59,7 @@ class FakeBrowser:
         return 900 if "scrollHeight" in js else {"overflow": False, "text": "hello"}
 
     def screenshot(self, path, **k):
-        from PIL import Image
-        Image.new("L", (8, 8)).save(path)
+        Path(path).write_bytes(b"picture")
 
     def __getattr__(self, name):        # everything else a page can do
         return lambda *a, **k: None
@@ -155,22 +154,60 @@ def run(t):
             t.eq(W.stale(W.record_path()), ["web/app.js"], "a page that is not in that record is noticed")
             W.save(W.record_path(), {"files": W.whole(other)})
             t.eq(W.stale(W.record_path()), [], "and is fine once the record holds it")
+            (other / "web/new.css").write_text(".a { top: 0 }\n")
+            t.eq(W.stale(W.record_path()), ["web/new.css"], "a new page that is not in git yet is noticed")
+            t.ok("web/new.css" in W.whole(other), "and a new picture record holds it")
+            t.ok(not W.is_built(other), "an app with plain pages is not a compiled one")
+            (other / "web/a.tsx").write_text("x\n")
+            run_git("add", "web/a.tsx")
+            t.ok(W.is_built(other), "an app with .tsx pages is")
             t.ok(not W.pictures().is_relative_to(other) and W.pictures().is_relative_to(W.main_folder()),
                  "pictures and records of another repo stay in the main MICE folder, not in a task worktree")
             page = FakeBrowser()
-            shot, _ = W.Shooter(page, "http://x", Path(tmp), "en").take(1, "/#secret-key|wait:1", W.VIEWS[0])
+            shooter = W.Shooter(page, "http://x", Path(tmp), "en")
+            shooter.is_blank = lambda png: False        # GitHub has no Pillow
+            shot, _ = shooter.take(1, "/#secret-key|wait:1", W.VIEWS[0])
             t.eq(shot["page"], "/|wait:1", "a private address after # is not written down")
             t.eq(page.sent, [], "the MICE password is not sent to another app")
+            (other / W.THEIRS).unlink()
+            places = set()
+            for name in ("fix-1.2", "fix-1.3", "a/x", "b/x"):
+                run_git("checkout", "-q", "-b", name)
+                places.add(W.record_path())
+            t.eq(len(places), 4, "branches with a dot or the same last part do not share a record")
+            twins = [Path(tmp).resolve() / c / "Friend" for c in ("copy", "copy2")]
+            for twin in twins:
+                twin.mkdir(parents=True)
+            t.ok(W.pictures(twins[0]) != W.pictures(twins[1]),
+                 "two copies of one app do not share pictures")
+            first = W.git("rev-parse", "HEAD").strip()
+            run_git("update-ref", "-d", "refs/remotes/origin/main")
+            try:
+                said = W.screens()
+            except SystemExit as e:
+                said = str(e)
+            t.ok("--since" in said, "without origin/main it says that it cannot compare", said)
+            W.SINCE = first
+            t.ok("web/app.js" in W.screens(), "and --since names the commit to compare with")
         finally:
-            W.REPO = keep
+            W.REPO, W.SINCE = keep, ""
     old = {"branch": "one", "answers": {"a": "b"}, "rounds": 2}
     t.ok(W.carried(old, "one", False) == ({"a": "b"}, 2) and W.carried(old, "two", False) == ({}, 0),
          "in a repo with one record, the answers of an earlier branch do not hide a new fault")
     t.ok(W.carried({"answers": {"a": "b"}, "rounds": 1}, "one", True) == ({"a": "b"}, 1), "MICE keeps one record per branch")
     tsx = ["import x from 'some-package'", '<h1 className="text-xl font-bold">Pick a frame</h1>']
-    t.ok(W.loaded_built(tsx, ['e("h1",{className:"text-xl font-bold",children:"Pick a frame"})']) is True
-         and W.loaded_built(tsx, ['e("h1",{children:"Old title"})']) is False, "a compiled page is known by its words")
-    t.ok(W.loaded_built(["const a = b + 1;"], ["x"]) is None, "and is called not checked when its new lines hold none")
+    for label, lines, body, want in (
+            ("a compiled page is known by its words", tsx, 'e("h1",{className:"text-xl",children:"Pick a frame"})', True),
+            ("an old build with the same class names is noticed", tsx,
+             'e("h1",{className:"text-xl font-bold",children:"Old title"})', False),
+            ("one of two new texts is not enough", tsx + ["<p>Then smile</p>"], '"Pick a frame"', False),
+            ("Thai that the build wrote as codes is read", ["<p>\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e01\u0e23\u0e2d\u0e1a</p>"],
+             '"' + "".join("\\u%04x" % ord(c) for c in "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e01\u0e23\u0e2d\u0e1a") + '"', True),
+            ("code that only looks like a tag is not text", ["if (a > bcdefg && c < d) go('outline')"], "x", None),
+            ("new lines without words are called not checked", ["const a = b + 1;"], "x", None)):
+        t.ok(W.loaded_built("web/a.tsx", lines, [body]) is want, label)
+    t.ok(W.loaded_built("web/a.module.css", ['.a { content: "Pick a frame" }'], ["x"]) is None,
+         "styles of a compiled app are called not checked, not wrong")
     t.ok(W.record_path().is_relative_to(F.CODE / W.LOOKS), "MICE keeps its own records where they were")
 
     # this branch
