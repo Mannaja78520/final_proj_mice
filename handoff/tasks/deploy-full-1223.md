@@ -1,11 +1,11 @@
 # Install, uninstall and Update button on a clean Windows
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: hard
 Kind: project
-Conversation:
-Lease-until:
+Conversation: deploy-full
+Lease-until: 2026-12-23 23:08 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-23 22:23 +0700
