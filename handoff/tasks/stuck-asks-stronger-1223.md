@@ -38,25 +38,35 @@ Risk: `run_qc.py` is used by everything; an error in this helper must never chan
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 4b326dd8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `tools/stuck.py` | New stuck-QC tracker & advisor helper (git dir state, code_state, CI skip, quota/on-off/vendor-aware pick_provider, <=3-line advice) | staged | `check_stuck` green; 9/9 sabotages caught | uncommitted |
+| `qc/run_qc.py` | Track failing check stems + broken names; call `stuck.report()` in try/except after run; show stuck lines in `_Quiet` | staged | `check_stuck` + `check_qc_quiet` green; dogfooded live on `check_changelog` | uncommitted |
+| `qc/checks/check_stuck.py` | New QC check covering first fail, same-code rerun, 2nd fail, 3rd fail, other check, green clear, CI skip, provider switches/quota/vendor, all-off, `--quiet` | staged | green; 9/9 sabotages caught via `tools/sabotage.py` | uncommitted |
+| `docs/systems.json` | Add `tools/stuck.py` under `agents` | staged | `check_systems` green | uncommitted |
+| `docs/systems/agents.md` | Rebuilt by `python tools/systems.py build` | staged | `check_systems` green | uncommitted |
+| `docs/systems/ai-watch.md` | Rebuilt by `python tools/systems.py build` (`check_stuck` added) | staged | `check_systems` green | uncommitted |
+| `docs/systems/qc.md` | Rebuilt by `python tools/systems.py build` (`check_stuck.py` added) | staged | `check_systems` green | uncommitted |
+| `docs/changelog/entries/2026-12-24-stuck-asks-stronger.md` | Change-log entry (`new`, `tools`, `gemini`) | staged | `check_changelog` entry valid | uncommitted |
+| `docs/CHANGELOG.md` | Rebuilt by `python tools/changelog.py build` | staged | `check_changelog` entry valid | uncommitted |
+| `handoff/tasks/stuck-asks-stronger-1223.md` | Checkpoint file status, findings, verification | edited | this checkpoint | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- `qc/run_qc.py:570-615` - `report()` records per-check failures; tracking `failed_checks` stems there plus `[name for name, _ in broken]` avoids parsing title strings.
+- `qc/run_qc.py:865` - `_Quiet.QUIET_SHOW` filters stdout under `--quiet`; adding `"STUCK:"`, `"Ask a stronger AI:"`, `"No AI advisor is enabled"`, `"First write the wrong idea"` keeps all <= 3 advice lines visible.
+- `tools/sabotage.py` caught a real test gap in `check_stuck.py`: after `check_alpha` had `advised=True`, testing only 1 failure after green run did not detect a broken clear. Fixed by asserting 2nd post-green failure advises again and `check_beta` resets.
+- `--changed` QC (950 passed, 11 failed): 3 pre-existing environment/branch-age failures unrelated to this change (`check_dev_tools` handover/land temp fixture, `check_full_test` `.local/ai-scratch` path, `check_gemini_guard` linked-worktree `main_root` & old rules notice). GitHub CI (`full-qc`) will verify on Linux/Windows runners.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Implemented `tools/stuck.py`, wired into `qc/run_qc.py`, added `qc/checks/check_stuck.py`, registered in `docs/systems.json`, rebuilt `docs/systems/*.md` and `docs/CHANGELOG.md`.
+- Verified `tools/sabotage.py --check stuck`: 9/9 sabotages caught (same-code rerun, 2nd-fail trigger, print-once guard, green clear, CI skip, exhausted quota skip, disabled provider skip, other-vendor preference, `--quiet` filter).
+- Live dogfooding: `qc/run_qc.py --quiet` printed exact 3-line `STUCK:` advice with `python tools/ai_advisor.py --provider codex --ask ...` on the 2nd failure of `check_changelog`.
 
 ## Next
-1. Write `tools/stuck.py` and its check, then the call in `run_qc.py`.
+1. Commit staged files and push `claude/stuck-asks-stronger-1223`.
+2. Open PR (or update existing), add `auto-merge` label, and verify CI/merge status.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
