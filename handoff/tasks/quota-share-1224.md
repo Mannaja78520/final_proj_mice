@@ -1,8 +1,8 @@
 # Share work by the quota that would be lost, and use the Claude pool inside agy
 
 Owner:
-Queue-reason: ready for owner diff review before PR
-Queue:
+Queue-reason: token limit, turn 2
+Queue: auto
 Conversation: auto-202612231930
 Lease-until:
 Status: doing
