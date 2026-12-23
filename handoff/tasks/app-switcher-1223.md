@@ -1,13 +1,13 @@
 # Every app reaches every other app; check languages and functions
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
-Conversation:
-Lease-until:
+Conversation: 14ecdf09
+Lease-until: 2026-12-24 00:01 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 21:51 +0700
+Updated: 2026-12-23 23:16 +0700
 Branch: claude/app-switcher-1223
 Last commit: -
 Plan: -
