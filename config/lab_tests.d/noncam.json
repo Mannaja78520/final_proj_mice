@@ -4,7 +4,9 @@
    "id": "noncam.ota",
    "names": {
     "th": "อัปเดตเฟิร์มแวร์ผ่าน WiFi (OTA)",
-    "en": "Firmware update over WiFi (OTA)"
+    "en": "Firmware update over WiFi (OTA)",
+    "ja": "WiFi経由のファームウェア更新（OTA）",
+    "zh": "通过 WiFi 更新固件（OTA）"
    },
    "command": "python tools/lab_noncam.py ota",
    "needs": [
@@ -17,7 +19,9 @@
    "id": "noncam.rs485",
    "names": {
     "th": "บัส RS485 (ทุกบอร์ดตอบ ข้อความไม่เพี้ยน)",
-    "en": "RS485 bus (all boards answer, clean replies)"
+    "en": "RS485 bus (all boards answer, clean replies)",
+    "ja": "RS485バス（全ボードが応答、文字化けなし）",
+    "zh": "RS485 总线（所有板应答，回复无乱码）"
    },
    "command": "python tools/lab_noncam.py rs485",
    "needs": [
@@ -29,7 +33,9 @@
    "id": "noncam.mesh",
    "names": {
     "th": "ระยะ ESP-NOW (เมช)",
-    "en": "ESP-NOW mesh range"
+    "en": "ESP-NOW mesh range",
+    "ja": "ESP-NOWメッシュの通信距離",
+    "zh": "ESP-NOW 网状网络通信距离"
    },
    "command": "python tools/lab_noncam.py mesh",
    "needs": [
@@ -42,7 +48,9 @@
    "id": "noncam.gacha",
    "names": {
     "th": "ตู้กาชาปอง (หมุน/ปล่อยลูก/jam)",
-    "en": "Gachapon (spin / dispense / jam)"
+    "en": "Gachapon (spin / dispense / jam)",
+    "ja": "ガチャ（回転・排出・詰まり）",
+    "zh": "扭蛋机（旋转／出货／卡住）"
    },
    "command": "python tools/lab_noncam.py gacha",
    "needs": [
@@ -54,7 +62,9 @@
    "id": "noncam.dance",
    "names": {
     "th": "ท่าเต้นกับเพลง (ไล่ความเร็ว)",
-    "en": "Dance with music (speed ladder)"
+    "en": "Dance with music (speed ladder)",
+    "ja": "音楽に合わせたダンス（速度を段階的に）",
+    "zh": "随音乐跳舞（逐级加速）"
    },
    "command": "python tools/lab_noncam.py dance",
    "needs": [
@@ -67,7 +77,9 @@
    "id": "noncam.tv",
    "names": {
     "th": "Android TV (เวลา + อ่านชัด + รีโมท)",
-    "en": "Android TV (timing, legibility, remote)"
+    "en": "Android TV (timing, legibility, remote)",
+    "ja": "Android TV（タイミング・見やすさ・リモコン）",
+    "zh": "Android TV（时序、可读性、遥控器）"
    },
    "command": "python tools/lab_noncam.py tv",
    "needs": [
@@ -79,7 +91,9 @@
    "id": "noncam.netdrop",
    "names": {
     "th": "เน็ตหลุดแล้วกลับมาเอง",
-    "en": "Network drop and self-recovery"
+    "en": "Network drop and self-recovery",
+    "ja": "ネットワーク切断と自動復帰",
+    "zh": "网络中断与自动恢复"
    },
    "command": "python tools/lab_noncam.py netdrop",
    "needs": [

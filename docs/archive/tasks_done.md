@@ -64,3 +64,14 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-23 23:16 +0700 | `web-visual-1223` | PR 627 merged 2026-12-23 | text/translation notes (home ja Chinese card, voice ja English summary, /mod ja English labels) carried to lang-rescan-1223 |
 | 2026-12-23 23:16 +0700 | `close-done-tasks-1223` | PR 619 merged 2026-12-23 | 1. Follow the PR to merge, then `python tools/handoff.py tidy --close close-done-tasks-1223`. |
 | 2026-12-23 23:16 +0700 | `merged-lease-1223` | PR 626 merged 2026-12-23 | 1. Follow the PR to merge, then restart AI Watch from the main checkout. |
+| 2026-12-24 01:11 +0700 | `close-merged-tasks-1223` | PR 631 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `handoff-old-tasks-1223` | PR 625 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `installer-ask-1223` | PR 635 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `job-from-app-1223` | PR 632 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `plan-first-1223` | PR 628 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `skill-real-use-1223` | PR 634 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `skill-updates-1223` | PR 633 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `watcher-main-code-1223` | PR 629 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:11 +0700 | `web-look-1223` | PR 641 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:38 +0700 | `lang-rescan-1223` | PR 637 merged 2026-12-24 | nothing left |
+| 2026-12-24 01:38 +0700 | `say-not-tested-1223` | PR 642 merged 2026-12-24 | nothing left |

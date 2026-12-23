@@ -50,6 +50,16 @@
   "send on: true or false": "send on: true or false",
   "the address must start with https://script.google.com/": "the address must start with https://script.google.com/",
   "add the web app address first": "add the web app address first",
-  "could not save the setting: {}": "could not save the setting: {}"
- }
+  "could not save the setting: {}": "could not save the setting: {}",
+    "(new: not set up yet)": "(new: not set up yet)",
+    "Its own words (empty uses the words above)": "Its own words (empty uses the words above)",
+    "These are the words the rig uses now.": "These are the words the rig uses now.",
+    "When they arrive": "When they arrive",
+    "When they leave": "When they leave",
+    "Yes - the rig sees who arrives.": "Yes - the rig sees who arrives.",
+    "already came today": "already came today",
+    "first time today": "first time today",
+    "somebody it does not know": "somebody it does not know",
+    "today so far: {}": "today so far: {}"
+  }
 }

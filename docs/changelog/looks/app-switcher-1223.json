@@ -1,0 +1,58 @@
+{
+ "taken": "2026-12-24T01:19:26+07:00",
+ "screens": {
+  "apps/faces/index.html": "b5c5dfd4a9f390d7",
+  "main_python/web/home/parts/modules.js": "38e71b22a2790bdf",
+  "main_python/web/hub.html": "38e71b22a2790bdf",
+  "shared/web/MICE-ui.js": "0f76f3db0b30bf33"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "ead7587ccd698663",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "879352df2cdf23cb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/faces/|click:.topbar-apps summary",
+   "w": 390,
+   "sha": "10476be2fb6e21a2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/faces/|click:.topbar-apps summary",
+   "w": 1280,
+   "sha": "1cf9d0de4c36dece",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {},
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "c18ee370c7a33823",
+  "at": "2026-12-24T01:20:47+07:00"
+ },
+ "rounds": 2
+}
