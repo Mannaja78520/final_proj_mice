@@ -1,13 +1,13 @@
 # Games can show a visitor codename
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation:
-Lease-until: 2026-12-24 01:33 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 00:48 +0700
+Updated: 2026-12-24 01:06 +0700
 Branch: claude/faces-codename-1223
 Last commit: 15ec2fa6
 Plan: -
