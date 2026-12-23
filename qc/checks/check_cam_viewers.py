@@ -59,6 +59,7 @@ def _watch(base, dev, frames, out, key, slow=0.0, stop=None):
                 if not chunk:
                     break
                 seen += chunk
+                out.setdefault(key + "_head", seen)
                 while True:
                     m = re.search(rb"Content-Length: (\d+)\r\n\r\n", seen)
                     if not m:
@@ -151,6 +152,13 @@ def run(t):
          "this is the whole point: %s" % b.get("f_err", ""))
     t.contains(a.get("f_type", ""), "multipart/x-mixed-replace",
                "both are served as a live view, not a single picture")
+    # A browser splits the stream on the boundary the header names, and the
+    # match is case sensitive. "MICE" against "--mice" left the card black.
+    mark = a.get("f_type", "").partition("boundary=")[2]
+    head = a.get("f_head", b"").lstrip(b"\r\n")
+    t.ok(bool(mark) and head.startswith(b"--" + mark.encode()),
+         "the parts use the exact boundary the header names",
+         "header %r, stream starts %r" % (mark, head[:12]))
 
     # ---- from ONE connection to the board ------------------------------
     # COUNTED ACROSS THE WHOLE CHECK: three viewers have come and gone by
