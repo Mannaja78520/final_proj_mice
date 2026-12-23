@@ -38,11 +38,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI Watch writes down by itself what worked and what did not — `tools`
+  - *Problem:* the memory of what was tried only grew when an AI reported it itself, so jobs that went in circles left no trace.
+  - *Method:* AI Watch adds one record when a job is merged (worked) or goes round in circles (failed), with files, commit and tokens. Usage limits, stalls, pauses and faults of the AI program write nothing.
+  - *By:* 2026-12-24 05:17 claude - note() in tools/limitwatch/completion.py, add_units and start versions in tools/worked.py, check_worked
 - PC assistant watchdog check is much faster — `tools`
   - *Problem:* the watchdog asked Windows for network connections once per Claude process, about 3 s each, so one check took up to 112 s on a busy PC and a QC check timed out.
   - *Method:* one connection query for all processes, then count by process id.
   - *Numbers:* -Status 112 s before, 8 s after (20 claude.exe processes, 2026-12-24).
   - *By:* 2026-12-24 00:59 claude - PC assistant watchdog check is much faster
+- Four finished task files closed — `tools`
+  - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
