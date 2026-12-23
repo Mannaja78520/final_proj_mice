@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Verify named web skills were actually opened in local chat logs — `tools`
+  - *Problem:* `check_web_skills.py` only checked that `Web skills:` named skills, not whether a chat of the branch really opened them.
+  - *Method:* Added `tools/skill_use.py` to scan local Claude and Codex JSONL logs (tool names and paths only, since branch start) and wired it into `check_web_skills.py`, skipping GitHub Actions, Gemini, and no-log cases as unprovable.
+  - *Numbers:* Real local log scan for this branch took 0.758 s (budget 5 s).
+  - *By:* 2026-12-23 23:45 gemini - Verify named web skills were actually opened in local chat logs
 - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch — `faces`
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
