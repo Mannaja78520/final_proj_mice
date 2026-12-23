@@ -130,6 +130,8 @@
     font-size: clamp(0.95rem, 1.3vw, 1.15rem);
     color: var(--mut);
     max-width: 30ch;
+    /* even lines, so no last line holds one short word (a browser without it wraps as before) */
+    text-wrap: balance;
   }
   .guest-cta {
     margin-top: 6px;
