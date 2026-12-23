@@ -23,7 +23,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
-from . import owner_proof  # noqa: E402
+from . import owner_proof, share  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
@@ -822,7 +822,7 @@ class LeaseDispatcher:
                         return False
                     import handoff_live as HL
                     if not any(HL.branch_merged_in_git(self.repo_root, prefix + "/" + name)
-                               for prefix in ("codex", "gemini", "claude")):
+                               for prefix in dict.fromkeys(("codex", "gemini", "claude", *self.registry.ids()))):
                         return False
                 continue
             dep, copy = by_name[name]
@@ -902,11 +902,7 @@ class LeaseDispatcher:
             wt_path, path, branch = self._resolve_task_target(task, copy)
             if not path:
                 continue
-            def capacity_rank(agent):
-                quota = (quotas or {}).get(agent)
-                remaining = quota.min_left_percent(now) if quota else None
-                return (counts.get(agent, 0), -(remaining if remaining is not None else 0))
-            target = min(free, key=capacity_rank)
+            target = min(free, key=lambda agent: share.rank(agent, (quotas or {}).get(agent), counts, now))
             note = ""
             if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
                 if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:

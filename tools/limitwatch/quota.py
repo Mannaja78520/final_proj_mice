@@ -187,6 +187,7 @@ class QuotaReader:
         self.home = str(home) if home is not None else os.path.expanduser("~")
         self.now = now or (lambda: dt.datetime.now(UTC))
         self._cache = {}                    # a CLI reading costs seconds: reuse it inside one pass
+        self._agy_cache = {}                # agy usage returns every pool at once: cache raw output per argv
 
     def _default_run(self, argv, timeout):
         try:
@@ -238,7 +239,15 @@ class QuotaReader:
     def _read_agy(self, agent_id, spec, now):
         argv = list(spec.get("argv") or ["agy", "usage", "--output-format", "json"])
         timeout = int(spec.get("timeout_seconds", 15))
-        rc, out, err = self.run_fn(argv, timeout)
+        ttl = dt.timedelta(seconds=spec.get("cache_seconds", 45))
+        key = tuple(argv)
+        hit = self._agy_cache.get(key)
+        if hit and (hit[1] == 0 or hit[0] == now) and dt.timedelta(0) <= now - hit[0] < ttl:
+            observed_at, rc, out, err = hit
+        else:
+            rc, out, err = self.run_fn(argv, timeout)
+            observed_at = now
+            self._agy_cache[key] = (observed_at, rc, out, err)
         if rc != 0 or not (out or "").strip():
             return AgentQuota(agent_id, status="unknown", source="agy usage", error=(err or "")[:120])
         target_group = spec.get("group", "Gemini Models")
@@ -249,7 +258,7 @@ class QuotaReader:
         if not buckets and not extra:
             return AgentQuota(agent_id, status="unknown", source="agy usage")
         return AgentQuota(agent_id, status="ok", buckets=buckets, extra_pools=extra,
-                          observed_at=now, source="agy usage")
+                          observed_at=observed_at, source="agy usage")
 
     def _parse_agy_json(self, text, target_group, extra_wanted):
         try:

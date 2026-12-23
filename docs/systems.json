@@ -684,6 +684,7 @@
         "config/ai_watch.json",
         "config/ai_agents.json",
         "config/ai_calibration.default.json",
+        "config/ai_promos.json",
         "config/ai_roles.json"
       ],
       "checks": [
@@ -698,7 +699,8 @@
         "check_review_brief",
         "check_review_gate",
         "check_run_usage",
-        "check_token_budget"
+        "check_token_budget",
+        "check_quota_share"
       ],
       "depends": []
     },
