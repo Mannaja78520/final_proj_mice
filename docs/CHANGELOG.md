@@ -23,6 +23,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
 
+**Improved**
+
+- Share AI work by quota surplus, add claude_agy pool, and split promo calibration — `tools`
+  - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
+  - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
+  - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
+
 ## 2026-12-23
 
 **New**

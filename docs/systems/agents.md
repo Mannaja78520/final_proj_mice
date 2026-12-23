@@ -141,7 +141,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (88)
+## Checks that test it (89)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -209,6 +209,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_qc_quiet`
 - `check_qc_receipt`
 - `check_qc_speed`
+- `check_quota_share`
 - `check_read_rules`
 - `check_readme_routes`
 - `check_rebrand`
