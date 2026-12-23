@@ -1039,6 +1039,7 @@
         "tools/make_app_branch.py",
         "tools/livedoc.py",
         "tools/changelog.py",
+        "tools/pr_body.py",
         ".github/pull_request_template.md",
         ".github/workflows/",
         ".github/qc-requirements.txt",
