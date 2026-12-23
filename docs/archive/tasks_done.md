@@ -49,3 +49,4 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-23 13:17 +0700 | `portable-skills-1213` | its skills are on main under .agents/skills | skills not bundled yet: task leftover-verify-1223 |
 | 2026-12-23 13:17 +0700 | `live-board-1210` | PR 402 merged | nothing |
 | 2026-12-23 13:17 +0700 | `rl-video-1203` | never had a PR; the branch task/rl-video-1203 is kept | the RL video work stays on its branch, nothing is deleted |
+| 2026-12-23 19:43 +0700 | `camera-keep-on-1223` | PR 614 merged 2026-12-23 | PC hub restart, then check keeper and virtual camera on the real hub |
