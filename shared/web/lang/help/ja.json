@@ -687,7 +687,7 @@
     "The pairs are listed in ; add a pair there to measure something else.": "測る組み合わせは に書かれています。別のものを測りたいときは、そこに組み合わせを追加します。",
     "Open one app on its own": "アプリを 1 つだけ単独で開く",
     "Each app (Nong Studio, Voice, Faces, Camera…) can open in its own window without going through the hub page. Double-click its shortcut in the": "各アプリ（Nong Studio、音声、Faces、カメラなど）は、ハブのページを通さずに自分のウィンドウで開けます。次のフォルダーにあるショートカットをダブルクリックします：",
-    "Apps": "Apps",
+    "Apps": "アプリ",
     "folder next to": "にあります：",
     ". If the hub is not running yet, the shortcut starts it too; if it is, the same hub is used, so the robot cables are still shared.": "ハブがまだ動いていなければショートカットがそれも起動し、動いていれば同じハブを使うので、ロボットのケーブルは引き続き共有されます。",
     "Shortcut = . Make the shortcuts again after adding an app: (add for the Desktop). The browser used for the window is listed in .": "ショートカット = 。アプリを追加したら、ショートカットを作り直してください：（デスクトップ用には を追加）。ウィンドウを開くブラウザーは に書かれています。",

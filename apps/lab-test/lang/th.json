@@ -1,3 +1,11 @@
 {
- "strings": {}
+ "strings": {
+    "hub, wifi board, image": "ฮับ, บอร์ดต่อ WiFi, ไฟล์เฟิร์มแวร์",
+    "hub, rs485 board": "ฮับ, บอร์ด RS485",
+    "hub, 2 boards, tape measure": "ฮับ, บอร์ด 2 ตัว, ตลับเมตร",
+    "hub, gacha board": "ฮับ, บอร์ดตู้กาชา",
+    "hub, nong on WiFi, a person at STOP": "ฮับ, น้องต่อ WiFi, มีคนคอยกด STOP",
+    "hub, WiFi board, router/hotspot": "ฮับ, บอร์ดต่อ WiFi, เราเตอร์หรือฮอตสปอต",
+    "hub, a TV": "ฮับ, ทีวี"
+  }
 }

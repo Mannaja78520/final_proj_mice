@@ -71,6 +71,7 @@
   "Its own words (empty uses the words above)": "คำเฉพาะของกล้องนี้ (เว้นว่าง = ใช้คำด้านบน)",
   "today so far:": "วันนี้นับได้:",
   "somebody seen today…": "คนที่เห็นวันนี้…",
-  "(not ready)": "(ยังไม่พร้อม)"
+  "(not ready)": "(ยังไม่พร้อม)",
+  "today so far: {}": "วันนี้แล้ว: {}"
  }
 }

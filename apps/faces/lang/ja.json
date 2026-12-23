@@ -71,6 +71,7 @@
   "Its own words (empty uses the words above)": "専用の言葉（空欄なら上の言葉を使用）",
   "today so far:": "今日これまで：",
   "somebody seen today…": "今日見かけた人…",
-  "(not ready)": "（準備未完了）"
+  "(not ready)": "（準備未完了）",
+  "today so far: {}": "今日ここまで: {}"
  }
 }

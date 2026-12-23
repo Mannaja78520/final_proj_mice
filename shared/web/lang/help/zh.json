@@ -687,7 +687,7 @@
     "The pairs are listed in ; add a pair there to measure something else.": "所测量的点对列在 中；要测量别的东西，就在那里添加一对。",
     "Open one app on its own": "单独打开某一个应用",
     "Each app (Nong Studio, Voice, Faces, Camera…) can open in its own window without going through the hub page. Double-click its shortcut in the": "每个应用（Nong Studio、Voice、Faces、Camera……）都可以在自己的窗口中打开，无需经过中心页面。双击以下文件夹中它的快捷方式：",
-    "Apps": "Apps",
+    "Apps": "应用",
     "folder next to": "，位于",
     ". If the hub is not running yet, the shortcut starts it too; if it is, the same hub is used, so the robot cables are still shared.": "如果中心还没有运行，快捷方式也会启动它；如果已在运行，则使用同一个中心，所以机器人线缆仍然是共享的。",
     "Shortcut = . Make the shortcuts again after adding an app: (add for the Desktop). The browser used for the window is listed in .": "快捷方式 = 。添加应用后，请重新创建快捷方式：（要放到桌面，请加上 ）。用于打开窗口的浏览器列在 。",
