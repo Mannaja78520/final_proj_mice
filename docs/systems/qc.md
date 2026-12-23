@@ -550,7 +550,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_watch_main.py` - A direct write to main is announced in BRIDGE within seconds; a promote is not.
 - `qc/checks/check_ways_in.py` - Every app opens by every way in: card, visitor screen, show mode, typed address.  [_Booth, _Stay]
 - `qc/checks/check_web_apps.py` - Online apps (config/web_apps.json) open from the hub or say why not, plainly.  [_Site, _NoFrame]
-- `qc/checks/check_web_look.py` - A branch that changes a web screen carries a real, reviewed picture of it (user 2026-12-23, every AI).
+- `qc/checks/check_web_look.py` - A branch that changes a web screen carries a real, reviewed picture of it (user 2026-12-23, every AI).  [FakeBrowser]
 - `qc/checks/check_web_skills.py` - A branch that changes a web screen names every web skill the AI ran and what it saw in a browser.
 - `qc/checks/check_wifi_live.py` - The radio can be seen and changed without rebooting the module.
 - `qc/checks/check_wifi_relay.py` - A weak WiFi is not a failed WiFi — a module leans on a nearer one.

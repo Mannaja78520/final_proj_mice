@@ -35,6 +35,7 @@ LOOKS = "docs/changelog/looks/"
 THEIRS = "tests/web_look.json"
 SCREEN = re.compile(r"\.(html?|css|js|jsx|ts|tsx|vue)$")      # other repos: we do not know their folders
 NOT_SCREEN = re.compile(r"(^|/)(tests?|docs|tools|scripts|node_modules|dist|build|\.[^/]+)/|\.(test|spec|config|d)\.\w+$")
+COMPILED = re.compile(r"\.(tsx?|jsx|vue)$")   # the browser gets what the build made of these, not their own lines
 # one picture in the dark theme and one in the light theme, so two pictures cover both
 VIEWS = ({"id": "phone", "w": 390, "h": 844, "mode": "dark", "theme": "midnight"},
          {"id": "desk", "w": 1280, "h": 800, "mode": "light", "theme": "daylight"})
@@ -153,10 +154,18 @@ def record_path(code=None):
     return pictures(code).with_suffix(".record.json")
 
 
+def main_folder():
+    """The main MICE checkout: a record of another repo must outlive the task worktree that made it."""
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir", code=CODE).strip()
+    return Path(common).parent if Path(common).name == ".git" else CODE
+
+
 def pictures(code=None):
     """The folder for the pictures, always on the MICE side and never in git."""
     code = code or REPO
-    return CODE / ".local" / "web_look" / (branch_name(code) if code == CODE else code.name + "-" + branch_name(code))
+    if code == CODE:
+        return CODE / ".local" / "web_look" / branch_name(code)
+    return main_folder() / ".local" / "web_look" / (code.name + "-" + branch_name(code))
 
 
 # ---- the verdict (pure: the QC check uses the same functions) -----------------
@@ -184,6 +193,26 @@ def loaded(added, whole, bodies):
         if sum(x in body for x in mine) * 2 >= len(mine) and (not new or all(x in body for x in new)):
             return True
     return False
+
+
+def shown_words(added):
+    """The words inside new lines of a page that is compiled: the only part of the source that the build keeps."""
+    text = "\n".join(x for x in added if not re.match(r"\s*(import|export .* from)\b", x))
+    found = [a or b or c for a, b, c in re.findall(r"\"([^\"\n]{6,})\"|'([^'\n]{6,})'|>([^<>{}\n]{6,})<", text)]
+    return [x for x in map(flat, found) if len(x) >= 6]
+
+
+def loaded_built(added, bodies):
+    """The same question for a compiled page (.tsx, .vue): True, False, or None when the new lines hold no words."""
+    words_, everything = shown_words(added), flat("\n".join(bodies))
+    return sum(x in everything for x in words_) * 2 >= len(words_) if words_ else None
+
+
+def carried(old, branch, own_file):
+    """(answers, rounds) that still count. A repo with one record for all branches starts again on a new branch."""
+    if not own_file and old.get("branch") != branch:
+        return {}, 0
+    return old.get("answers", {}), old.get("rounds", 0)
 
 
 def machine_problems(shots, unseen):
@@ -375,13 +404,23 @@ def shoot(pages, base, lang):
             subprocess.run(["taskkill", "/PID", str(hub.pid), "/T", "/F"], capture_output=True,
                            creationflags=NO_WINDOW) if os.name == "nt" else hub.kill()
     shots = [s for s, _ in taken]
-    unseen = [f for f, (_, added) in now.items()
-              if not loaded(added, (REPO / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)]
-    old = load(path)
+    unseen = []
+    for f, (_, added) in now.items():
+        if COMPILED.search(f):
+            seen = loaded_built(added, sh.received)
+            if seen is None:
+                print(f"{f}: not checked if the pictures show its new lines (a compiled page, and they hold no words)")
+        else:
+            seen = loaded(added, (REPO / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)
+        if seen is False:
+            unseen.append(f)
+    branch = branch_name(REPO)
+    answers, rounds = carried(load(path), branch, path != REPO / THEIRS)
     rec = {"taken": datetime.now().astimezone().isoformat(timespec="seconds"),
            "screens": {f: d for f, (d, _) in now.items()}, "shots": shots, "machine": machine_problems(shots, unseen),
-           "answers": old.get("answers", {}), "look": None, "rounds": old.get("rounds", 0)}
+           "answers": answers, "look": None, "rounds": rounds}
     if path == REPO / THEIRS:
+        rec["branch"] = branch
         rec["files"] = whole(REPO)
     words(out).write_text(json.dumps({s["name"]: t for s, t in taken}, ensure_ascii=False), encoding="utf-8")
     save(path, rec)

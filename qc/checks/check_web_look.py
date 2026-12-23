@@ -29,6 +29,43 @@ def record(**over):
     return rec
 
 
+class FakeBrowser:
+    """Stands in for the browser: opens nothing, remembers what was sent."""
+    headers, ok, status = {}, True, 200
+
+    def __init__(self):
+        self.sent = []
+        self.request = self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def new_context(self, **k):
+        return self
+
+    def new_page(self):
+        return self
+
+    def goto(self, *a, **k):
+        return self
+
+    def post(self, *a, **k):
+        self.sent.append(a)
+
+    def evaluate(self, js):
+        return 900 if "scrollHeight" in js else {"overflow": False, "text": "hello"}
+
+    def screenshot(self, path, **k):
+        from PIL import Image
+        Image.new("L", (8, 8)).save(path)
+
+    def __getattr__(self, name):        # everything else a page can do
+        return lambda *a, **k: None
+
+
 def run(t):
     now = {PAGE: "aa"}
     good = record()
@@ -118,8 +155,22 @@ def run(t):
             t.eq(W.stale(W.record_path()), ["web/app.js"], "a page that is not in that record is noticed")
             W.save(W.record_path(), {"files": W.whole(other)})
             t.eq(W.stale(W.record_path()), [], "and is fine once the record holds it")
+            t.ok(not W.pictures().is_relative_to(other) and W.pictures().is_relative_to(W.main_folder()),
+                 "pictures and records of another repo stay in the main MICE folder, not in a task worktree")
+            page = FakeBrowser()
+            shot, _ = W.Shooter(page, "http://x", Path(tmp), "en").take(1, "/#secret-key|wait:1", W.VIEWS[0])
+            t.eq(shot["page"], "/|wait:1", "a private address after # is not written down")
+            t.eq(page.sent, [], "the MICE password is not sent to another app")
         finally:
             W.REPO = keep
+    old = {"branch": "one", "answers": {"a": "b"}, "rounds": 2}
+    t.ok(W.carried(old, "one", False) == ({"a": "b"}, 2) and W.carried(old, "two", False) == ({}, 0),
+         "in a repo with one record, the answers of an earlier branch do not hide a new fault")
+    t.ok(W.carried({"answers": {"a": "b"}, "rounds": 1}, "one", True) == ({"a": "b"}, 1), "MICE keeps one record per branch")
+    tsx = ["import x from 'some-package'", '<h1 className="text-xl font-bold">Pick a frame</h1>']
+    t.ok(W.loaded_built(tsx, ['e("h1",{className:"text-xl font-bold",children:"Pick a frame"})']) is True
+         and W.loaded_built(tsx, ['e("h1",{children:"Old title"})']) is False, "a compiled page is known by its words")
+    t.ok(W.loaded_built(["const a = b + 1;"], ["x"]) is None, "and is called not checked when its new lines hold none")
     t.ok(W.record_path().is_relative_to(F.CODE / W.LOOKS), "MICE keeps its own records where they were")
 
     # this branch
