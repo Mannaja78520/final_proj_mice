@@ -503,6 +503,7 @@ class CompletionTracker:
         if d.job_merged(job):
             d.state["auto_jobs"].pop(name, None)
             d.failover.record_success(job["agent"], name)
+            self.note(name, job, "worked", "merged", now)
             self.budget_done(name, now)
             d.event("AUTO_DONE %s: merged delivery verified" % name)
             return []
@@ -539,6 +540,36 @@ class CompletionTracker:
             return []
         job.pop("awaiting_merge", None)
         return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
+
+    # ---- worked memory --------------------------------------------------------------
+    def note(self, name, job, outcome, why, now):
+        """Write what this approach came to into tools/worked.py. Call it before the token count is reset.
+        Only a merged delivery (worked) and work that went round in circles (failed) say something about the approach.
+        Limits, stalls, a CLI that exits with an error, a pause and a fold do not. A fault here is one event line."""
+        try:
+            import worked
+            cwd, branch = Path(job.get("cwd") or self.d.repo_root), job.get("branch", "")
+            rc, here, _ = self.d._default_git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)
+            files = worked.branch_files(cwd) if rc == 0 and here.strip() == branch and not is_protected_branch(branch) else []
+            if not files:                                    # it could never match later work
+                return
+            mine = [r for r in worked.load(cwd) if r.get("task") == name]
+            told = outcome == "worked" and mine and mine[-1]["outcome"] == "worked"     # release --done said it already
+            before = mine[:-1] if told else mine
+            units = TB.total(TB.read_rows(self.usage_path), self.budget, name, before[-1].get("at", "") if before else "")["units"]
+            if told:
+                if units:
+                    worked.add_units(cwd, name, units)
+                return
+            rc, sha, _ = self.d._default_git("rev-parse", "--short", "HEAD", cwd=cwd)
+            path = cwd / "handoff" / "tasks" / (name + ".md")
+            text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+            title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "") or job.get("title") or name
+            worked.record(cwd, task=name, agent=job.get("agent", ""), way=title, outcome=outcome, why=why, files=files,
+                          evidence="%s@%s (%s, %s)" % (branch, sha.strip(), job.get("agent", ""), job.get("tier") or "normal"),
+                          units=int(units) or None, at=now.astimezone().isoformat())       # local time, like every other record
+        except Exception as e:                               # noqa: BLE001 - the memory never stops the watcher
+            self.d.event("WORKED_ERROR %s: not recorded: %r" % (name, e))
 
     def _check_running(self, name, job, popen, now, quotas):
         d, agent = self.d, job["agent"]
@@ -588,6 +619,7 @@ class CompletionTracker:
             if step == "change":
                 self.new_budget(name, now)
             self.save_wip(job)
+            self.note(name, job, "failed", why, now)
             return self._again(name, job, now, quotas, False, force_hard=True)
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))
@@ -618,6 +650,7 @@ class CompletionTracker:
         if not path.is_file():
             if d.job_merged(job):
                 jobs.pop(name, None)
+                self.note(name, job, "worked", "merged", now)
                 self.budget_done(name, now)
                 d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
                 return []
@@ -628,6 +661,7 @@ class CompletionTracker:
         if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job)):
             jobs.pop(name, None)
             d.failover.record_success(agent, name)
+            self.note(name, job, "worked", "done and on origin", now)
             self.budget_done(name, now)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
             return []
@@ -668,6 +702,7 @@ class CompletionTracker:
                 return self.fold(name, job, now, spent)
             if step == "change":
                 d.event("LOOP %s: %s: over its token limit and nothing changed: %s" % (name, agent, spent))
+                self.note(name, job, "failed", "over its token limit and nothing changed: " + spent, now)
                 self.new_budget(name, now)
                 worked, repeated = False, True
         return self._again(name, job, now, quotas, worked, res, force_hard=repeated)

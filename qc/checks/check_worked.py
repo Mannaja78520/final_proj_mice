@@ -2,7 +2,8 @@
 
 tools/worked.py keeps records of what was tried (way, outcome, why, evidence, files, error, tokens) in .local/worked
 of the main checkout and turns them into short advice. handoff.py yield --failed-way and release --done write them by
-themselves; claim, check, the brief and the advisor question show them. Everything here runs in a temporary folder,
+themselves; claim, check, the brief and the advisor question show them. AI Watch adds what became of the jobs it runs:
+merged = worked, going round in circles = failed, and nothing for limits, stalls, faults of the CLI or a pause. Everything here runs in a temporary folder,
 so this check never writes into the real store. Each item is a case that must fail when the rule is broken.
 """
 import io
@@ -36,6 +37,7 @@ def run(t):
     _old(t, W, tmp / "c")
     _writers(t, W, tmp / "d")
     _hooks(t, W, tmp / "e")
+    _watcher(t, W, tmp / "f")
 
 
 def _rec(W, root, **kw):
@@ -342,3 +344,147 @@ def _hooks(t, W, root):
             os.environ.pop("MICE_NO_AUTO_WATCH", None)
         else:
             os.environ["MICE_NO_AUTO_WATCH"] = old[3]
+
+
+def _watcher(t, W, tmp):
+    """AI Watch writes the outcome of its own jobs: real repo and processes, fake AI, clock and tokens."""
+    import datetime as dt
+    sys.path.insert(0, str(F.CODE / "qc" / "checks"))
+    import check_ai_completion as CC
+    from check_token_budget import row, usage
+    tmp.mkdir(parents=True)
+    at = lambda minutes: CC.NOW + dt.timedelta(minutes=minutes)                                   # noqa: E731
+
+    def world(name, mode="mute", code=True):
+        """A job whose branch holds a committed code file, so that only the outcome decides if a record is written."""
+        w = CC.World(tmp, name)
+        if code:
+            (w.repo / "tools").mkdir()
+            (w.repo / "tools" / "x.py").write_text("a = 1\n", newline="\n")
+            CC._git(w.repo, "add", "-A")
+            CC._git(w.repo, "commit", "-qm", "code")
+            CC._git(w.repo, "push", "-q")
+        w.start(mode)
+        return w
+
+    def spend(w, tokens, minutes=0):
+        path = w.d.completion.usage_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row("demo", usage(tokens), ts=at(minutes).isoformat())) + "\n")
+
+    def merge(w, minutes):
+        w.d._cloud_delivery = True
+        w.d._merged_when["claude/demo"] = at(minutes)
+        w.jobs["demo"].update(awaiting_merge=True)
+        w.d.check_auto_jobs(at(minutes + 1))
+
+    def loop(w, minutes):
+        w.d.completion.looping = lambda job, now: "3 checkpoints of talk"
+        w.d.check_auto_jobs(at(minutes))
+        del w.d.completion.looping
+
+    real = W.store_path(F.CODE)
+    before = real.read_bytes() if real.exists() else None
+    worlds = []
+    try:
+        w = world("fail-then-merge")
+        worlds.append(w)
+        spend(w, 3_000_000)
+        loop(w, 3)
+        got = W.load(w.repo)
+        t.eq([(r["outcome"], r["way"], r["files"], r["units"]) for r in got], [("failed", "demo", ["tools/x.py"], 3_000_000)],
+             "going round in circles writes one failed record with its files and tokens")
+        t.ok(got and "claude/demo@" in got[0]["evidence"] and "checkpoints" in got[0]["why"], "it names branch, commit and reason", got)
+        t.eq(got and got[0]["blobs"], {"tools/x.py": None}, "a failed try keeps the versions it started from, not its unmerged ones")
+        spend(w, 2_000_000, 5)
+        merge(w, 6)
+        got = W.load(w.repo)
+        t.eq([(r["outcome"], r["units"]) for r in got], [("failed", 3_000_000), ("worked", 2_000_000)],
+             "the merge writes one worked record with only the tokens since the failure")
+        one = W.group(got)
+        t.eq([(x["worked"], x["failed"], x["units"]) for x in one], [(1, 1, 5_000_000)], "both are one lesson and no token counts twice")
+
+        w = world("said-already")
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="Use a queue", outcome="worked", why="", evidence="abc1234", files=["tools/x.py"])
+        spend(w, 1_000_000)
+        merge(w, 6)
+        t.eq([(r["way"], r["evidence"], r["units"]) for r in W.load(w.repo)], [("Use a queue", "abc1234", 1_000_000)],
+             "release --done and the merge are one success, and it gets its tokens")
+
+        w = world("failed-way")
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="Raise the timeout", outcome="failed", why="no", evidence="abc1234", files=["tools/x.py"])
+        merge(w, 6)
+        t.eq([(r["way"], r["outcome"]) for r in W.load(w.repo)], [("Raise the timeout", "failed"), ("demo", "worked")],
+             "a way that failed is not called good because the task was merged later")
+
+        w = world("over-limit")
+        worlds.append(w)
+        spend(w, 9_000_000)
+        w.stop_all()
+        w.d.check_auto_jobs(at(3))
+        t.eq([(r["outcome"], "nothing changed" in r["why"]) for r in W.load(w.repo)], [("failed", True)],
+             "a finished round that spent its limit on nothing writes one failed record")
+
+        # None of these says anything about the approach. The branch has a code file in every one.
+        w = world("cli-fault")
+        worlds.append(w)
+        for i in range(1, 9):
+            job = w.jobs.get("demo")
+            if not job or not job.get("log"):
+                break
+            w.stop_all()
+            Path(str(job["log"]) + ".err").write_text("unknown option --foo\n", encoding="utf-8")
+            w.d.check_auto_jobs(at(i * 10))
+        seen = "\n".join(w.events)
+        t.ok("SAME_ERROR" in seen, "control: the CLI really failed the same way twice", seen)
+        t.eq(W.load(w.repo), [], "a CLI that cannot start is not blamed on the files")
+
+        w = world("give-up")
+        worlds.append(w)
+        w.d.completion._give_up("demo", w.jobs["demo"], at(3))
+        t.ok("demo" not in w.jobs and not W.load(w.repo), "giving up adds nothing to the failures already written", W.load(w.repo))
+
+        w = world("limit")
+        worlds.append(w)
+        w.state.setdefault("limited", {})["claude"] = at(200).isoformat()
+        w.d.check_auto_jobs(at(3))
+        t.ok(any("NEAR_LIMIT" in e for e in w.events) and not W.load(w.repo), "a usage limit writes nothing", "\n".join(w.events))
+
+        w = world("stall")
+        worlds.append(w)
+        w.d.check_auto_jobs(at(1))
+        w.d.check_auto_jobs(at(300))
+        seen = "\n".join(w.events)
+        t.ok("STALL" in seen, "control: the job really stalled", seen)
+        t.eq(W.load(w.repo), [], "a stall writes nothing")
+
+        w = world("paused")
+        worlds.append(w)
+        w.task.write_text(w.task.read_text().replace("Queue: auto", "Queue: paused"), newline="\n")
+        w.d.check_auto_jobs(at(3))
+        t.ok(any("PAUSED" in e for e in w.events) and not W.load(w.repo), "a pause writes nothing", "\n".join(w.events))
+
+        w = world("no-code", code=False)
+        worlds.append(w)
+        merge(w, 6)
+        t.ok(any("AUTO_DONE" in e for e in w.events) and not W.load(w.repo), "a branch without own files writes nothing")
+
+        w = world("other-branch")
+        worlds.append(w)
+        CC._git(w.repo, "checkout", "-q", "-b", "someone-else")
+        merge(w, 6)
+        t.eq(W.load(w.repo), [], "a folder that now holds another branch is not read as this job's work")
+
+        w = world("broken")
+        worlds.append(w)
+        W.store_path(w.repo).mkdir(parents=True)
+        merge(w, 6)
+        t.ok("demo" not in w.jobs and any("WORKED_ERROR" in e for e in w.events) and any("AUTO_DONE" in e for e in w.events),
+             "a broken store is one line and the job still ends", "\n".join(w.events))
+    finally:
+        for w in worlds:
+            w.stop_all()
+    t.ok((real.read_bytes() if real.exists() else None) == before, "the real store of this PC was not touched")
