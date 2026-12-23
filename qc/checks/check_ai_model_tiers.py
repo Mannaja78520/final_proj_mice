@@ -103,6 +103,8 @@ def run(t):
     claude_model, claude_effort = registry.resolve_tier("claude", claude_tier)
     t.ok("--permission-mode" in claude_cmd and "plan" in claude_cmd and claude_model in claude_cmd
          and claude_effort in claude_cmd, "Claude advisor uses configured tier and read-only plan mode", str(claude_cmd))
+    src = (F.CODE / "tools/ai_advisor.py").read_text(encoding="utf-8")
+    t.ok("shell=" not in src, "the advisor starts no shell (cmd.exe cut every question after line 1)", "shell= is back")
     t.ok("do not run shell commands" in claude_cmd[-1], "Claude advisor prompt preserves read-only restriction", str(claude_cmd))
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
     gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
