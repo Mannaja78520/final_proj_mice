@@ -5,44 +5,41 @@ Owner: claude
 Tier: normal
 Kind: project
 Conversation: project thread try-all-poses
-Lease-until: 2026-12-23 20:34 +0700
+Lease-until: 2026-12-23 22:02 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 19:49 +0700
+Updated: 2026-12-23 20:02 +0700
 Branch: claude/real-robot-all-1223
-Last commit: -
+Last commit: daab359c
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+"ถ้าทีงานใช้น้องใช้น้องได้หมดเลยนะลองทุกท่าอะไรหมดแล้วหรอ" (run every remaining real-robot test on nong 67, every pose and show).
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-23, user, project thread: use the robot for all work that needs it; try every pose and everything not tried yet.
+- 2026-12-17, user, project chat: standing permission to run the real nong robot including arm motion; camera on, start slow for a new motion file, STOP + HOME at the end.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Non-motion tests done and recorded. Motion tests wait for a camera that shows both arms.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 5d786b05
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `docs/experiments/experiment-records.md` | OTA, netdrop, RS485, listing, SD, audio results | modified | hardware, recorded values | uncommitted |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Do not play LhongMarePing.show.yaml: it collides in Studio.
+- Camera index 0 is the laptop camera (black on 2026-12-23); index 1 shows a phone-camera placeholder.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- OTA, network drop, RS485, paged listing, SD read-back 8/8, /moves integrity (see experiment records 2026-12-23).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. When the camera shows both arms: single joints slowly, then show_{lp,en,mc,fcw}_s.yaml, the wc/fc/D4 sets, Studio saved sequences and the motion list in handoff/tasks/lab-day.md. Collision-check first, STOP + HOME at the end.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- A camera view of the robot (user). Without extra hardware or a person: TV by-eye items, ESP-NOW mesh (second board), far BRIO camera, gachapon board, speaker sound by ear.
