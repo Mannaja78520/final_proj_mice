@@ -13,4 +13,5 @@ namespace perf {
     void held(uint32_t us, const char* what);   // router lock released
     void part(const char* name);    // loop() section boundary: names the slow one
     String report();                // the PERF? reply; starts a new window
+    String lastCrash();             // the CRASH? reply: the core dump in flash
 }

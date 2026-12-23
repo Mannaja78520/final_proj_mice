@@ -84,6 +84,7 @@
     { "name": "FWABORT", "scope": "core", "args": "",                                   "help": "abandon an update and keep running the firmware already there" },
     { "name": "FWSTAT",  "scope": "core", "args": "",                   "query": true,  "help": "how far an update has got, so a sender that lost its place can ask" },
     { "name": "PERF?",   "scope": "core", "args": "",                   "query": true,  "help": "is the board keeping up: loop time, servo frame gap, free memory, resets since power-on and why the last one happened" },
+    { "name": "CRASH?",  "scope": "core", "args": "",                   "query": true,  "help": "where the last crash happened: task, program counter, cause and backtrace from the core dump saved in flash" },
 
     // ---------------- lift ----------------
     { "name": "UP",     "scope": "lift", "args": "",                                    "motion": true, "steps": [{"key": "up", "wait": true}], "help": "run up until the limit, deadline or STOP" },
