@@ -1,15 +1,15 @@
 # Share work by the quota that would be lost, and use the Claude pool inside agy
 
-Owner: gemini
-Queue-reason: token limit, turn 2
-Queue: auto
+Owner:
+Queue-reason: ready for owner diff review before PR
+Queue: paused
 Conversation: auto-202612232011
-Lease-until: 2026-12-24 03:56 +0700
+Lease-until:
 Status: doing
-Waiting-for:
-Updated: 2026-12-24 03:11 +0700
+Waiting-for: claude (diff review before PR)
+Updated: 2026-12-24 03:32 +0700
 Branch: claude/quota-share-1224
-Last commit: 9735199c
+Last commit: 4778bd96
 Plan:
 Tier: hard
 Kind: project
@@ -71,42 +71,49 @@ Plan decision: gemini - adopt all five round-2 points (keep valid expired promos
 - Step 2 (`4dda06fa`, `9735199c`): added `claude_agy` in `config/ai_agents.json` & `ai_model_tiers.json`, removed duplicate `extra_groups`, cached `_read_agy()` per argv, cascaded vendor disable in `agents.py`, deterministic `resolve("agy")->gemini`, `--agent` in `gemini_dispatch.py`, `claude_agy` support in `ai_advisor.py`, `handoff_lease.py`, `jobs.py`, `plan_gate.py`, `skill_use.py`, `web_look.py`.
 - Step 3 (`ec73aa43`): added `config/ai_promos.json` (Claude 0.5 offer Dec 22–Jan 4), split promo/normal fits (`fits_by_kind` + legacy `fits`), converted sparse kind with explicit basis/source, immediate boundary switch in `estimate()`/`format_line()`, `now` passed from `handoff_live.py`, one-line log on expired/malformed entries.
 - Step 4–6 (`10cc5af4`, `94e5fdd7`): added `qc/checks/check_quota_share.py` (63/63), reconciled existing checks for 4 agents, updated `docs/systems.json` + built `docs/systems/` + changelog (`2026-12-24-quota-share.md`).
-- Verified green (local): `check_quota_share` (63), `check_ai_watch` (114), `check_ai_failover` (69), `check_token_budget` (38), `check_run_usage` (44), `check_ai_watch_lease` (44), `check_auto_dispatch` (41), `check_ai_completion` (73), `check_ai_calibration` (26), `check_plan_first` (76), `check_review_gate` (25), `check_web_look` (38), `check_ai_model_tiers`, `check_ai_dispatch`, `check_changelog`, `check_systems` (20), `check_handoff_first`.
+- Merge + verification (`68a9d5e7`, `4778bd96`): merged `origin/main` (`82167b8a`, incl. `#645`/`#646`/`#648`), rebuilt `docs/systems/` & `docs/CHANGELOG.md`, updated `qc/checks/check_stuck.py` for `claude_agy`, verified `tools/check_models.py` (5/5 offered).
+- Verified green post-merge (local, `TMPDIR=%LOCALAPPDATA%\Temp`): `check_stuck` (27), `check_quota_share` (63), `check_ai_watch` (114), `check_ai_failover` (69), `check_token_budget` (38), `check_run_usage` (44), `check_ai_watch_lease` (44), `check_auto_dispatch` (41), `check_ai_completion` (73), `check_ai_calibration` (26), `check_plan_first` (76), `check_review_gate` (25), `check_web_look` (38), `check_ai_model_tiers` (65), `check_ai_dispatch` (37), `check_systems` (20), `check_changelog` (12), `check_handoff_first` (173).
 
 ## Next
-- Owner (claude) reads the diff on `claude/quota-share-1224` and opens draft PR with `auto-merge` (per step 5: do not open PR).
+- Owner (claude) reads the diff on `claude/quota-share-1224` and opens draft PR with `auto-merge` (per step 5: do not open PR). Paused (`Queue: paused`) so AI Watch does not relaunch extra turns while waiting for owner review.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: 82167b8a
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `tools/limitwatch/share.py` | New pure surplus + rank | done | PASS check_quota_share, check_auto_dispatch | 74427398 |
-| `tools/limitwatch/lease_dispatch.py` | Use share.rank; claude_agy prefix | done | PASS check_quota_share, check_auto_dispatch, check_ai_failover | 74427398 |
-| `config/ai_agents.json` | Add claude_agy, order, drop duplicate extra_groups | done | PASS check_quota_share, check_ai_failover, check_ai_watch_lease | 4dda06fa |
-| `config/ai_model_tiers.json` | Add claude_agy tiers and advisor_tier | done | PASS check_quota_share, check_ai_model_tiers | 4dda06fa |
-| `tools/limitwatch/agents.py` | Cascade vendor disable; deterministic resolve("agy") | done | PASS check_quota_share, check_ai_watch, check_ai_failover | 4dda06fa |
-| `tools/limitwatch/quota.py` | Cache _read_agy per argv | done | PASS check_ai_failover, check_ai_calibration | 4dda06fa |
-| `tools/gemini_dispatch.py` | Add --agent flag for switch, tiers, enter() | done | PASS check_quota_share, check_ai_dispatch, check_ai_model_tiers | 4dda06fa |
-| `tools/ai_advisor.py` | Support claude_agy and pass agent=provider | done | PASS check_quota_share, check_ai_model_tiers | 4dda06fa |
-| `tools/handoff_lease.py` | Map claude_agy vendor to claude | done | PASS check_quota_share, check_ai_watch_lease | 4dda06fa |
-| `tools/limitwatch/jobs.py` | Parse agy model and usage for claude_agy | done | PASS check_quota_share, check_run_usage | 4dda06fa |
-| `tools/plan_gate.py` | Vendor-based reviewer ordering | done | PASS check_quota_share, check_plan_first | 9735199c |
-| `tools/skill_use.py` | Treat claude_agy like gemini for agy logs | done | PASS check_quota_share | 4dda06fa |
-| `tools/web_look.py` | Allow claude_agy author; vendor reviewer order | done | PASS check_quota_share, check_web_look | 4dda06fa |
-| `config/ai_promos.json` | New promo schedule (Claude 0.5 Dec 22–Jan 4) | done | PASS check_quota_share | ec73aa43 |
-| `tools/limitwatch/calibration.py` | Split promo/normal fits, convert sparse, log bad/expired | done | PASS check_quota_share, check_ai_calibration | ec73aa43 |
-| `tools/handoff_live.py` | Pass now to ai_calibration_lines | done | PASS check_ai_calibration | ec73aa43 |
-| `qc/lib/qc.py` | Update agents_any_work for claude_agy | done | PASS check_ai_failover, check_ai_watch_lease | 10cc5af4 |
-| `qc/checks/check_quota_share.py` | New check for share, claude_agy, switches, promos | done | PASS (63/63) | 10cc5af4 |
-| `qc/checks/check_ai_failover.py` | Reconcile 4 agents, agy cache, extra_groups | done | PASS (69/69) | 10cc5af4 |
-| `qc/checks/check_ai_watch_lease.py` | Reconcile 4 agents and agy ping keying | done | PASS (44/44) | 10cc5af4 |
-| `qc/checks/check_auto_dispatch.py` | Limit claude_agy in isolated fixtures | done | PASS (41/41) | 10cc5af4 |
-| `qc/checks/check_ai_completion.py` | Limit claude_agy in wait/backoff/untried fixtures | done | PASS (73/73) | 10cc5af4 |
-| `qc/checks/check_ai_calibration.py` | Match configured agent count in CALIBRATION | done | PASS (26/26) | 10cc5af4 |
-| `docs/systems.json` | Register ai_promos.json and check_quota_share | done | PASS check_systems | 94e5fdd7 |
-| `docs/systems/{agents,ai-watch,motion-smooth,qc}.md` | Rebuilt system headers (`systems.py build`) | done | PASS check_systems | 94e5fdd7 |
-| `docs/changelog/entries/2026-12-24-quota-share.md` | New change-log entry | done | PASS check_changelog | 94e5fdd7 |
-| `docs/CHANGELOG.md` | Rebuilt change log (`changelog.py build`) | done | PASS check_changelog | 94e5fdd7 |
-| `handoff/tasks/quota-share-1224.md` | Plan review, done summary, file status, facts | done | PASS check_handoff_first | this checkpoint |
+| `config/ai_agents.json` | Add claude_agy, order, drop duplicate extra_groups | modified | PASS check_quota_share, check_ai_failover, check_ai_watch_lease | 4dda06fa |
+| `config/ai_model_tiers.json` | Add claude_agy tiers and advisor_tier | modified | PASS check_quota_share, check_ai_model_tiers | 4dda06fa |
+| `config/ai_promos.json` | New promo schedule (Claude 0.5 Dec 22–Jan 4) | added | PASS check_quota_share | ec73aa43 |
+| `docs/CHANGELOG.md` | Rebuilt change log (`changelog.py build`) | modified | PASS check_changelog | 68a9d5e7 |
+| `docs/changelog/entries/2026-12-24-quota-share.md` | New change-log entry | added | PASS check_changelog | 94e5fdd7 |
+| `docs/systems.json` | Register ai_promos.json and check_quota_share | modified | PASS check_systems | 68a9d5e7 |
+| `docs/systems/agents.md` | Rebuilt system header (`systems.py build`) | modified | PASS check_systems | 68a9d5e7 |
+| `docs/systems/ai-watch.md` | Rebuilt system header (`systems.py build`) | modified | PASS check_systems | 68a9d5e7 |
+| `docs/systems/motion-smooth.md` | Rebuilt system header (`systems.py build`) | modified | PASS check_systems | 68a9d5e7 |
+| `docs/systems/qc.md` | Rebuilt system header (`systems.py build`) | modified | PASS check_systems | 68a9d5e7 |
+| `qc/checks/check_ai_calibration.py` | Match configured agent count in CALIBRATION | modified | PASS (26/26) | 10cc5af4 |
+| `qc/checks/check_ai_completion.py` | Limit claude_agy in wait/backoff/untried fixtures | modified | PASS (73/73) | 10cc5af4 |
+| `qc/checks/check_ai_failover.py` | Reconcile 4 agents, agy cache, extra_groups | modified | PASS (69/69) | 10cc5af4 |
+| `qc/checks/check_ai_watch_lease.py` | Reconcile 4 agents and agy ping keying | modified | PASS (44/44) | 10cc5af4 |
+| `qc/checks/check_auto_dispatch.py` | Limit claude_agy in isolated fixtures | modified | PASS (41/41) | 10cc5af4 |
+| `qc/checks/check_quota_share.py` | New check for share, claude_agy, switches, promos | added | PASS (63/63) | 10cc5af4 |
+| `qc/checks/check_stuck.py` | Include claude_agy in quota fixtures | modified | PASS (27/27) | 4778bd96 |
+| `qc/lib/qc.py` | Update agents_any_work for claude_agy | modified | PASS check_ai_failover, check_ai_watch_lease | 10cc5af4 |
+| `tools/ai_advisor.py` | Support claude_agy and pass agent=provider | modified | PASS check_quota_share, check_ai_model_tiers | 4dda06fa |
+| `tools/gemini_dispatch.py` | Add --agent flag for switch, tiers, enter() | modified | PASS check_quota_share, check_ai_dispatch, check_ai_model_tiers | 4dda06fa |
+| `tools/handoff_lease.py` | Map claude_agy vendor to claude | modified | PASS check_quota_share, check_ai_watch_lease | 4dda06fa |
+| `tools/handoff_live.py` | Pass now to ai_calibration_lines | modified | PASS check_ai_calibration | ec73aa43 |
+| `tools/limitwatch/agents.py` | Cascade vendor disable; deterministic resolve("agy") | modified | PASS check_quota_share, check_ai_watch, check_ai_failover | 4dda06fa |
+| `tools/limitwatch/calibration.py` | Split promo/normal fits, convert sparse, log bad/expired | modified | PASS check_quota_share, check_ai_calibration | ec73aa43 |
+| `tools/limitwatch/jobs.py` | Parse agy model and usage for claude_agy | modified | PASS check_quota_share, check_run_usage | 4dda06fa |
+| `tools/limitwatch/lease_dispatch.py` | Use share.rank; claude_agy prefix | modified | PASS check_quota_share, check_auto_dispatch, check_ai_failover | 74427398 |
+| `tools/limitwatch/quota.py` | Cache _read_agy per argv | modified | PASS check_ai_failover, check_ai_calibration | 4dda06fa |
+| `tools/limitwatch/share.py` | New pure surplus + rank | added | PASS check_quota_share, check_auto_dispatch | 74427398 |
+| `tools/plan_gate.py` | Vendor-based reviewer ordering | modified | PASS check_quota_share, check_plan_first | 9735199c |
+| `tools/skill_use.py` | Treat claude_agy like gemini for agy logs | modified | PASS check_quota_share | 4dda06fa |
+| `tools/web_look.py` | Allow claude_agy author; vendor reviewer order | modified | PASS check_quota_share, check_web_look | 4dda06fa |
 
 ## Facts found
 - Quota buckets: `QuotaBucket.left_percent`, `.reset_at`; Claude's stored history has no reset time.

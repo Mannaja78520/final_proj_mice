@@ -205,7 +205,7 @@ def unopened(named, found, *, owner=""):
     cannot be proven (no local logs, GitHub, or Gemini-owned task).
     """
     if (owner or "").split(":", 1)[0].strip().lower() in ("gemini", "claude_agy", "agy"):
-        return [], "cannot be proven here (agy logs do not record skill opens)"
+        return [], "cannot be proven here (Gemini/agy logs do not record skill opens)"
     if found is None:
         return [], "cannot be proven here (no Claude/Codex chat log for this branch)"
     seen = set().union(*found.values()) if found else set()
