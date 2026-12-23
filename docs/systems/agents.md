@@ -94,7 +94,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `tools/code_map_for.py` - One-file code map for ANOTHER repo (a friend's app): `python tools/code_map_for.py <repo folder> [--title T]`.
 - `tools/codex_dispatch.py` - Start a GPT Codex job that SHOWS UP in the Codex desktop app (project "mice").
 - `tools/end_guard.py` - Claude Stop hook: do not end with commits that exist only on this PC (user 2026-12-11).
-- `tools/gemini_dispatch.py` - Start a Gemini (Antigravity `agy`) job that is saved as a named conversation in project "mice".
+- `tools/gemini_dispatch.py` - Start a Gemini (Antigravity `agy`) job that is saved as a named conversation in project "mice".  [AgyStream]
 - `tools/gemini_guard.py` - Hooks that Gemini (Antigravity app and `agy`) cannot skip while it works on MICE.
 - `tools/git_guard.py` - Stops the two git mistakes that cost the most: a push straight to main, and a code
 - `tools/handoff.py` - Open work for any AI: one file per task in handoff/tasks/ (see HANDOFF.md).

@@ -304,8 +304,8 @@ def _check_gemini_stream(t):
         root = Path(tmp)
         events, usage = root / "events.jsonl", root / "log.usage.json"
 
-        def play(rows, read_only=False):
-            events.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        def play(rows, read_only=False, stray=""):
+            events.write_text(stray + "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
             usage.unlink(missing_ok=True)
             out, err = io.StringIO(), io.StringIO()
             code = "import sys; sys.stdout.write(open(sys.argv[1], encoding='utf-8').read())"
@@ -326,6 +326,10 @@ def _check_gemini_stream(t):
         t.eq(play(refused, read_only=True)[0], 0, "a read-only question that was answered passes")
         t.eq(play([init, result(denied_actions=["run_command"])], read_only=True)[0], 1,
              "a read-only question with a refusal and no answer fails")
+        t.eq(play([init, result(response="short")], stray="update ready\n")[1], "update ready\nshort\n",
+             "a stray agy line does not hide the answer")
+        t.eq(play([init, result(denied_actions=["run_command"])], read_only=True, stray="update ready\n")[0], 1,
+             "a stray agy line is not an answer")
         play([result(usage=None)])
         t.ok(not usage.exists(), "nothing reported leaves no usage file")
 

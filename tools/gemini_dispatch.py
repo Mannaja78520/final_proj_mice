@@ -54,13 +54,14 @@ class AgyStream:
     def __init__(self, dst, err):
         self.dst, self.err = dst, err
         self.model = self.usage = self.status = None
-        self.denied, self.step, self.wrote, self.at_line_start = [], None, False, True
+        self.denied, self.step, self.at_line_start = [], None, True
+        self.answered = False       # answer text arrived; a stray line agy prints does not count
 
     def _write(self, text):
         if text:
             self.dst.write(text)
             self.dst.flush()
-            self.wrote, self.at_line_start = True, text.endswith("\n")
+            self.at_line_start = text.endswith("\n")
 
     def _end_line(self):
         if not self.at_line_start:
@@ -85,12 +86,15 @@ class AgyStream:
                 self._end_line()
             self.step = body.get("step_index")
             self._write(body["text_delta"])
+            self.answered = True
         elif kind == "result":
             self.status = body.get("status")
             self.usage = body.get("usage") if isinstance(body.get("usage"), dict) else None
             self.denied = body.get("denied_actions") or []
-            if not self.wrote:
-                self._write(body.get("response") or "")
+            if not self.answered and body.get("response"):
+                self._end_line()
+                self._write(body["response"])
+                self.answered = True
             self._end_line()
             if body.get("error"):
                 self.err.write("agy error: %s\n" % body["error"])
@@ -156,7 +160,7 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_on
     t_out.join()
     t_err.join()
     stream.save(usage_path)
-    refused = denied[0] or (stream.denied and not (read_only and stream.wrote))
+    refused = denied[0] or (stream.denied and not (read_only and stream.answered))
     if rc == 0 and (refused or stream.status == "ERROR"):
         return 1
     return rc

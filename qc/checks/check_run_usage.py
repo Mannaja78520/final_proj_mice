@@ -105,6 +105,9 @@ def run(t):
         t.eq((su["input_tokens"], su["cached_input_tokens"], su["output_tokens"]), (600, 300, 60),
              "a resumed codex session counts only this round")
         t.eq((su["actual_model"], su["actual_effort"]), ("new-model", "high"), "codex reports the model and effort it ran")
+        early = parse_token_usage("codex", log_path=plain_codex, rollout_path=session, since="2026-12-14T13:00:00+00:00")
+        t.eq((early["actual_model"], early["input_tokens"]), ("unreported", "unreported"),
+             "a resumed round that ended before its own turn does not borrow the last round's model")
         Path("%s.usage.json" % agy_log).write_text(
             json.dumps({"model": "agy-model", "usage": {"input_tokens": 7, "output_tokens": 2}}) + "\n", encoding="utf-8")
         au = parse_token_usage("gemini", log_path=agy_log)

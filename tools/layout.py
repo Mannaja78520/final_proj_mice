@@ -183,8 +183,8 @@ class RepoLayout:
         lines += ["", "## Root files", "", "| File | What it is |", "| --- | --- |"]
         lines += ["| `%s` | %s |" % (k, v) for k, v in sorted(r["files"].items())]
         lines += ["", "## Working copies", "",
-                  "`%s/<task>` (default `%s/%s`): `python promote.py --staging <task>`."
-                  % (st["home"], st["home"], st["default"]),
+                  "`%s/<task>`: one Git worktree per task, delivered by its branch's PR. The old copied tree" % st["home"],
+                  "`%s/%s` (`python promote.py`) is used only when the user names it." % (st["home"], st["default"]),
                   "", "## Tool output (git-ignored)", ""]
         lines += ["- `%s/%s/`: %s" % (out["home"], k, v) for k, v in sorted(out["kinds"].items())]
         lines += ["", "Inside a folder, `python tools/systems.py which <file>` names the",

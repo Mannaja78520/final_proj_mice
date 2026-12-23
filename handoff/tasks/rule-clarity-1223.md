@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: rules
 Conversation:
-Lease-until: 2026-12-23 20:03 +0700
+Lease-until: 2026-12-23 20:08 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 19:18 +0700
+Updated: 2026-12-23 19:24 +0700
 Branch: claude/rule-clarity-1223
-Last commit: -
+Last commit: dc4ae31f
 Plan: -
 
 ## Goal
@@ -27,11 +27,36 @@ Merge main, changed QC, independent review by Gemini, then the PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 4f4ee0e3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.agents/skills/mice-verification/SKILL.md` | - | modified | not run | 5f3002a5 |
+| `.claude/agents/qc-runner.md` | - | modified | not run | 5f3002a5 |
+| `AGENTS.md` | - | modified | not run | 5f3002a5 |
+| `AI_RULES.md` | - | modified | not run | 5f3002a5 |
+| `CLAUDE.md` | - | modified | not run | 5f3002a5 |
+| `GEMINI.md` | - | modified | not run | 5f3002a5 |
+| `HANDOFF.md` | - | modified | not run | 5f3002a5 |
+| `config/ai_agents.json` | - | modified | not run | 5f3002a5 |
+| `config/ai_model_tiers.json` | - | modified | not run | 5f3002a5 |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/COORDINATION.md` | - | modified | not run | 5f3002a5 |
+| `docs/LAYOUT.md` | - | modified | not run | 5f3002a5 |
+| `docs/ai_rules/packs/qc_and_merge.md` | - | modified | not run | 5f3002a5 |
+| `docs/ai_rules/vendor/agents.md` | - | modified | not run | 5f3002a5 |
+| `docs/ai_rules/vendor/claude.md` | - | modified | not run | 5f3002a5 |
+| `docs/ai_rules/workflow_plan_qc.md` | - | modified | not run | 5f3002a5 |
+| `docs/changelog/entries/2026-12-23-ai-real-usage.md` | - | added | not run | 5f3002a5 |
+| `docs/changelog/entries/2026-12-23-ai-rule-clarity.md` | - | added | not run | 5f3002a5 |
+| `docs/systems/agents.md` | - | modified | not run | uncommitted |
+| `handoff/memory/codex-dispatch-visible.md` | - | modified | not run | 5f3002a5 |
+| `qc/checks/check_ai_dispatch.py` | - | modified | not run | 5f3002a5 |
+| `qc/checks/check_ai_model_tiers.py` | - | modified | not run | 5f3002a5 |
+| `qc/checks/check_run_usage.py` | - | modified | not run | 5f3002a5 |
+| `tools/gemini_dispatch.py` | - | modified | not run | 5f3002a5 |
+| `tools/limitwatch/completion.py` | - | modified | not run | 5f3002a5 |
+| `tools/limitwatch/jobs.py` | - | modified | not run | 5f3002a5 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or

@@ -223,7 +223,7 @@ def _parse_agy_usage(provider, raw):
     return None
 
 
-def _actual_model(provider, raw, rollout_path=None):
+def _actual_model(provider, raw, rollout_path=None, since=None):
     """(model, effort) the CLI itself reported for the main worker; None for what it did not say."""
     model = effort = None
     if provider == "claude":
@@ -232,10 +232,12 @@ def _actual_model(provider, raw, rollout_path=None):
             if isinstance(msg, dict) and msg.get("model") and msg["model"] != "<synthetic>":
                 model = msg["model"]
     elif provider in ("codex", "gpt"):
+        start = _stamp(since)
         for row in _json_rows(_read_text(rollout_path)):
-            if row.get("type") == "turn_context":
+            at = _stamp(row.get("timestamp"))
+            if row.get("type") == "turn_context" and not (start and at and at < start):   # an earlier round's turn
                 payload = row.get("payload") or {}
-                model, effort = payload.get("model") or model, payload.get("effort") or effort
+                model, effort = payload.get("model"), payload.get("effort")
     elif provider in ("gemini", "agy"):
         for row in _json_rows(raw):
             if "usage" in row and row.get("model"):
@@ -257,7 +259,7 @@ def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, sin
         raw = _read_text("%s.usage.json" % log_path if log_path else None) or raw    # written by gemini_dispatch.py
         parsed = _parse_agy_usage(provider, raw)
     row = parsed or _unreported_usage(provider)
-    model, effort = _actual_model(p, raw, rollout_path)
+    model, effort = _actual_model(p, raw, rollout_path, since)
     row.update(actual_model=model or "unreported", actual_effort=effort or "unreported")
     return row
 
