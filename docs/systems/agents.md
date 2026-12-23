@@ -143,7 +143,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (90)
+## Checks that test it (91)
 
 - `check_ai_calibration`
 - `check_ai_completion`
