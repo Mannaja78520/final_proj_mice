@@ -44,6 +44,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The Update button never puts an older MICE in place of a newer one — `hub`
+  - *Problem:* the button offered every published build that was different, even one made four months before the program running here.
+  - *Method:* compare the two build dates; an older build on GitHub or on the hub next door is refused, and the page says why. A hub now tells its neighbours when its program was built, not when the file was copied.
+  - *Numbers:* published build 2026-08-19 (9.7 MB), program built here 2026-12-23 (44.9 MB).
+  - *By:* 2026-12-24 06:25 claude - The Update button never puts an older MICE in place of a newer one
 - Installing again after a stop no longer asks for disk space it already used — `installer`
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.

@@ -70,9 +70,7 @@ class SupportRoutes:
                                               "it has no app to hand out"})
             exe, size, sha = me
             return self.send_json({"ok": True, "sha": sha, "bytes": size,
-                                   "when": time.strftime(
-                                       "%Y-%m-%dT%H:%M:%SZ",
-                                       time.gmtime(exe.stat().st_mtime)),
+                                   "when": _hub.hub_update.app_when(exe),
                                    "host": socket.gethostname()})
         if path == "/api/app":
             # A browser cannot reach that PC's serial ports at any address, so

@@ -8,10 +8,10 @@ Conversation: deploy-full
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:26 +0700
+Updated: 2026-12-24 06:27 +0700
 Branch: claude/deploy-full-1223
-Last commit: -
-Plan: -
+Last commit:
+Plan:
 
 ## Goal
 User 2026-12-23: run the leftover install test: install and uninstall on a clean Windows, then the Update button (items 1 and 2 of `leftover-verify-1223`).
@@ -24,7 +24,7 @@ User 2026-12-23: run the leftover install test: install and uninstall on a clean
 - Accepted when: `run --level full` passes install, check, reboot, check, repeat, check, uninstall and leftovers; the packaged MiceHub.exe updates itself and a partner app from throwaway repos without losing data; numbers are in `docs/experiments/experiment-records.md`. Two earlier test PCs (mice-deploy-1205-*) are kept until the user agrees to delete them.
 
 ## Doing now
-Plan: run the full level from origin/main, read the log of the first step that fails, fix the cause in the installer on this branch, run again. The same failure twice means a different approach. Then the Update test.
+Plan: `main_python/hub_update.py`, `main_python/hub_api_support.py` and `qc/checks/check_self_update.py` for the Update button. Also run the full level from origin/main, read the log of the first step that fails, fix the cause in the installer on this branch, run again. The same failure twice means a different approach. Then the Update test.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -34,14 +34,17 @@ Baseline: 274dc12e
 | --- | --- | --- | --- | --- |
 
 ## Facts found
-- none yet
+- The first full run (23 Dec) was cut during a very slow download (150 to 600 kB/s). Two faults it showed are already fixed on main: a failed install reported as good (`Get-InstallProblem`), and the second install asking for the whole 26 GB again (`need_gb`).
+- The graphics-card packages installed on a PC without such a card come from the friend repo Face_Regonize, which is read-only here: tell the user, do not edit.
+- The published `app` branch holds a program from 2026-08-19 (9.7 MB). A fresh build is 44.9 MB, and Update offered to replace it with the old one. Fixed here. Publishing a new one is public, so the user decides.
 
 ## Done
 - 2026-12-23 22:25: full run started in the background (computer time only, no AI needed until it ends).
+- 2026-12-24 06:27: Update never goes back to an older program; check_self_update 35 passed, check_app_handout 19 passed.
 
 ## Next
-1. `python tools/deploy_qc.py run --level full --now`, log in `_out/deploy_full_1223.log`.
-2. Update button test with throwaway repos.
+1. Second full run: `python tools/deploy_qc.py run --level full --wait`, log in `.local/deploy_run2.log`.
+2. Update button test with a real packaged program in a throwaway folder and throwaway repos.
 
 ## Blocked
 - nothing

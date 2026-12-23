@@ -23,11 +23,66 @@ worse than one that never runs:
 """
 import json
 import re
+from pathlib import Path
+from types import SimpleNamespace
 
 import qc as F
 
 AREA = "hub"
 TITLE = "the hub can update itself, and refuses while it is busy"
+
+
+class FakeExe:
+    """Looks enough like a program file: a name, and a file date of today."""
+
+    def stat(self):
+        return SimpleNamespace(st_mtime=1798070400.0)            # 2026-12-24
+
+
+def older_builds(t, m):
+    """The published build is offered only when it was made after the one running (found 2026-12-24)."""
+    u = m.hub_update
+    api, near, built = {"sha": "a" * 40, "commit": {"committer": {"date": ""}, "message": "The app"}}, [None], [""]
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return json.dumps(api).encode()
+
+    keep = (u._hub, u.urllib.request.urlopen, u.hub_offers, u.sys, u._my_sha_file)
+    u._hub = SimpleNamespace(flasher=SimpleNamespace(running=lambda: False), show=SimpleNamespace(running=lambda: False), PORT=1,
+                             build_stamp=SimpleNamespace(state=lambda: {"stale": False, "built": built[0], "changed": []},
+                                                         why=lambda st: "", REBUILD=""))
+    u.sys = SimpleNamespace(frozen=True, executable="none.exe")
+    u.urllib.request.urlopen = lambda *a, **k: Answer()
+    u.hub_offers = lambda: near[0]
+    u._my_sha_file = lambda: Path("no-such-file.sha")
+
+    def ask(offered, mine, next_door=None):
+        api["commit"]["committer"]["date"], built[0], near[0] = offered, mine, next_door
+        return u.update_state()
+
+    try:
+        d = ask("2026-08-19T18:42:21Z", "2026-12-23 21:49")
+        t.eq(d["can"], False, "a published build older than this one is not offered")
+        t.contains(d["why"], "newer than the published one", "and the page says why")
+        t.eq(ask("2026-12-24T18:00:00Z", "2026-12-23 21:49")["can"], True, "a newer one is offered")
+        t.eq(ask("2026-12-24T18:00:00Z", "")["can"], True, "a program with no build date can still update")
+        old = {"sha": "b" * 40, "when": "2026-08-20T00:00:00Z", "host": "desk", "ip": "127.0.0.1"}
+        t.eq(ask("2026-08-19T18:42:21Z", "2026-12-23 21:49", old)["can"], False, "an older hub next door is not offered")
+        d = ask("2026-08-19T18:42:21Z", "2026-12-23 21:49", dict(old, when="2026-12-24T18:00:00Z"))
+        t.eq((d["can"], d["message"]), (True, "from desk on this network"), "a newer hub next door is")
+        built[0] = "2026-08-20 01:42"
+        t.ok(u.app_when(FakeExe()).startswith("2026-08-"), "the hub next door hears the build date, not the file's date", u.app_when(FakeExe()))
+        built[0] = ""
+        t.ok(u.app_when(FakeExe()).startswith("2026-12-2"), "with no build date the file's date is the way back", u.app_when(FakeExe()))
+    finally:
+        u._hub, u.urllib.request.urlopen, u.hub_offers, u.sys, u._my_sha_file = keep
 
 
 def run(t):
@@ -112,6 +167,9 @@ def run(t):
     t.eq(d["can"], False, "and refuses to update a source checkout")
     t.contains(d["why"], "git pull",
                "saying what to do instead")
+
+    # ---- never backwards ---------------------------------------------
+    older_builds(t, _m)
 
     # ---- two presses, never one --------------------------------------
     fn = hub[hub.find("async function checkUpdate()"):]

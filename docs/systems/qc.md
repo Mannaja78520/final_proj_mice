@@ -391,7 +391,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_scan_sticky.py` - A module that is online must not vanish from the hub.
 - `qc/checks/check_scope.py` - A small change gets a small gate; a wide one still gets the whole suite.
 - `qc/checks/check_seek_while_playing.py` - Clicking a move while the show plays never swings the arm back or doubles up.
-- `qc/checks/check_self_update.py` - The hub can replace itself, and refuses to at the wrong moment.
+- `qc/checks/check_self_update.py` - The hub can replace itself, and refuses to at the wrong moment.  [FakeExe]
 - `qc/checks/check_sendrig.py` - Sending the rig to the robot must be one line per joint, not five.
 - `qc/checks/check_seq_clock.py` - A sequence played BY THE BOARD keeps one clock, so the song and the arm agree.
 - `qc/checks/check_seq_delete.py` - A saved YAML can be deleted from Studio, and a mis-click is recoverable.
