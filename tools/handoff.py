@@ -681,6 +681,9 @@ def main(argv):
         return split_cmd(argv[1:])
     if argv[0] == "yield":
         return yield_cmd(argv[1:])
+    if argv[0] in ("check", "claim"):
+        import start_note
+        print(start_note.note(ROOT), file=sys.stderr)
     if argv[0] in ("check", "claim", "renew", "release"):
         return lease_cmd(argv)
     act, rest = argv[0], argv[1:]

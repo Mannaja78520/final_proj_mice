@@ -6,6 +6,8 @@ to the others. Now plain files in the repo, written by the AIs themselves
 public-safe (no keys or e-mail) and every AI entry file pointing at it.
 """
 import importlib.util
+import re
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -55,3 +57,27 @@ def run(t):
         gone = M.stale()
         t.ok(len(gone) == 1 and "no/such/file.py" in gone[0], "stale names only the missing path",
              "; ".join(gone))
+
+    # Private facts stay on this PC, and every AI here sees them (user 2026-12-23).
+    with tempfile.TemporaryDirectory() as tmp:
+        main = Path(tmp) / "work" / "mice"
+        M.ROOT = main
+        M.MEM = main / "handoff" / "memory"
+        M.INDEX = M.MEM / "MEMORY.md"
+        M.CLAUDE_NOTES = Path(tmp) / "projects"
+        M.MEM.mkdir(parents=True)
+        M.cmd_index()
+        before = M.INDEX.read_bytes()
+        M.main(["add", "--pc", "robot-address", "where the robot is", "reference", "ask 10.0.0.9"])
+        t.ok((main / ".local" / "shared_memory" / "robot-address.md").is_file(),
+             "add --pc keeps the fact in the ignored folder", "a private fact has no place to go")
+        t.ok(M.INDEX.read_bytes() == before and not M.files(), "add --pc writes nothing git would publish",
+             "a private address would reach the public repo")
+        own = M.CLAUDE_NOTES / re.sub(r"[^A-Za-z0-9]", "-", str(main)) / "memory"
+        own.mkdir(parents=True)
+        (own / "lab.md").write_text("---\nname: lab\ndescription: only Claude knew this\n---\n", encoding="utf-8")
+        shown = M.pc_index()
+        t.ok("robot-address.md" in shown and "only Claude knew this" in shown and str(own) in shown,
+             "list shows the PC notes and Claude's own notes, with their folders", shown)
+    ignored = subprocess.run(["git", "check-ignore", "-q", ".local/shared_memory/x.md"], cwd=str(F.CODE)).returncode
+    t.ok(ignored != 1, "git ignores the PC notes folder", "git would publish private notes")
