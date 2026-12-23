@@ -1,12 +1,11 @@
 # Look at a changed web page the way a customer does
 
-Status: active
+Status: doing
 Tier: hard
 Kind: project
-Parent: none
 Branch: claude/web-look-1223
 Owner: claude
-Updated: 2026-12-24 00:17
+Updated: 2026-12-24 00:29 +0700
 Last commit: c700c743
 Plan:
 
