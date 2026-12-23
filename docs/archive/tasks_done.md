@@ -73,3 +73,5 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 01:11 +0700 | `skill-updates-1223` | PR 633 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
 | 2026-12-24 01:11 +0700 | `watcher-main-code-1223` | PR 629 merged 2026-12-23 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
 | 2026-12-24 01:11 +0700 | `web-look-1223` | PR 641 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
+| 2026-12-24 01:38 +0700 | `lang-rescan-1223` | PR 637 merged 2026-12-24 | nothing left |
+| 2026-12-24 01:38 +0700 | `say-not-tested-1223` | PR 642 merged 2026-12-24 | nothing left |

@@ -18,6 +18,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
 
+**Improved**
+
+- Close the task files of work that is already merged — `ai`
+  - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
+
 ## 2026-12-23
 
 **New**
