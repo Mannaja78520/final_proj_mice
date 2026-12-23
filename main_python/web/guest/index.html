@@ -153,6 +153,19 @@
     max-width: 520px;
     margin: 0 auto;
   }
+  /* An activity, over the whole page: the page itself never changes, so full screen stays. */
+  .guest-stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    z-index: 100;
+    background: var(--bg);
+  }
+  .guest-app-open .guest-head, .guest-app-open .guest-wrap { visibility: hidden; }
+  .guest-head h1 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .guest-empty button {
     margin-top: 16px;
     padding: 12px 24px;
@@ -218,6 +231,91 @@ picker.onchange = function () {
   try { localStorage.setItem("MICE.lang", picker.value); } catch (e) { return; }
   location.reload();
 };
+// Full screen like F11, with no browser bar. A browser allows that only from a
+// tap and drops it when the page changes, so activities open in a frame on top
+// of this page. Staff leave with Esc or F11, or hold the title for 2 seconds.
+class GuestShell {
+  constructor() {
+    this.frame = null;
+  }
+  full() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    var el = document.documentElement;
+    var ask = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!ask) return;
+    var asked = ask.call(el);
+    if (asked && asked.catch) asked.catch(function () {});   // refused: the page still works in a window
+  }
+  open(url) {
+    this.remove();
+    var f = document.createElement("iframe");
+    f.className = "guest-stage";
+    f.allow = "camera *; microphone *; fullscreen *; autoplay *; clipboard-write *";
+    var self = this;
+    f.onload = function () {
+      if (!f.contentWindow) return;
+      f.contentWindow.focus();
+      // Take "Back to activities" before it loads this page inside the frame: a
+      // load there would leave an entry behind for the browser's Back to trip on.
+      try { f.contentDocument.addEventListener("click", function (e) { self.homeClick(e); }, true); }
+      catch (err) { /* another site's page: the message below closes it */ }
+    };
+    f.src = url;
+    // One history entry for all activities, so the browser's Back comes back to
+    // the cards and a day of visitors does not pile up entries.
+    if (history.state && history.state.guest) history.replaceState({guest: "app"}, "");
+    else history.pushState({guest: "app"}, "");
+    document.body.appendChild(f);
+    document.body.classList.add("guest-app-open");
+    this.frame = f;
+  }
+  homeClick(e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    var url = new URL(a.href);
+    if (url.origin !== location.origin || !/^\/guest\/?$/.test(url.pathname)) return;
+    e.preventDefault();
+    this.close();
+  }
+  remove() {
+    if (this.frame) this.frame.remove();
+    this.frame = null;
+    document.body.classList.remove("guest-app-open");
+  }
+  close() {
+    if (!this.frame) return;
+    this.remove();
+    if (history.state && history.state.guest) history.replaceState({guest: "cards"}, "");
+  }
+  leave() {
+    var out = document.exitFullscreen || document.webkitExitFullscreen;
+    if (out && (document.fullscreenElement || document.webkitFullscreenElement)) out.call(document);
+    location.assign("/admin");
+  }
+  start(title) {
+    var self = this;
+    var held = null;
+    var let_go = function () { clearTimeout(held); };
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest("select")) self.full();
+    });
+    title.addEventListener("pointerdown", function () { held = setTimeout(function () { self.leave(); }, 2000); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { title.addEventListener(n, let_go); });
+    title.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    window.addEventListener("popstate", function () {
+      if (!(history.state && history.state.guest === "app")) self.remove();
+    });
+    // "Back to activities" inside the frame loads this page there; it asks us to close.
+    window.addEventListener("message", function (e) {
+      if (self.frame && e.source === self.frame.contentWindow && e.data && e.data.mice === "guest-home") self.close();
+    });
+    if (history.state && history.state.guest === "app") history.replaceState({guest: "cards"}, "");
+  }
+}
+if (window.parent !== window) window.parent.postMessage({mice: "guest-home"}, "*");
+var guestShell = new GuestShell();
+guestShell.start(document.querySelector(".guest-head h1"));
+
 class GuestLauncher {
   constructor(gridId) {
     this.grid = document.getElementById(gridId);
@@ -239,6 +337,11 @@ class GuestLauncher {
     var a = document.createElement("a");
     a.className = "guest-card";
     a.href = href || "#";
+    a.addEventListener("click", function (e) {
+      if (!href || e.ctrlKey || e.metaKey || e.shiftKey || new URL(href).origin !== location.origin) return;
+      e.preventDefault();
+      guestShell.open(href);
+    });
     var img = (typeof app.image === "string" && /^\/[A-Za-z0-9_\/.-]+$/.test(app.image)) ? app.image : "";
     if (img) {
       var pic = document.createElement("img");
