@@ -1060,6 +1060,7 @@
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
         "tools/skill_pick.py",
+        "tools/skill_use.py",
         "tools/skill_updates.py",
         "tools/web_look.py",
         "docs/systems.json",
@@ -1091,7 +1092,11 @@
         "check_handoff_fields",
         "check_new_job",
         "check_web_skills",
+<<<<<<< HEAD
         "check_web_look",
+=======
+        "check_skill_use",
+>>>>>>> origin/main
         "check_skill_packs",
         "check_skill_updates",
         "check_ai_failover",
