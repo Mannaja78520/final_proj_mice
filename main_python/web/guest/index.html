@@ -49,7 +49,7 @@
   }
   @media (max-width: 600px) {
     .guest-lang { position: static; display: block; margin: 0 0 12px auto; }
-    .guest-grid { grid-template-columns: 1fr; }
+    .guest-grid { grid-template-columns: minmax(0, 1fr); }
   }
   .guest-head {
     text-align: center;
@@ -76,7 +76,9 @@
     width: 100%;
     max-width: 1280px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    min-height: 370px;   /* the loading text and the cards share one box: nothing jumps */
+    align-content: center;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: clamp(16px, 2.4vw, 28px);
   }
   .guest-card {
@@ -86,6 +88,8 @@
     justify-content: center;
     text-align: center;
     gap: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     min-height: 240px;
     padding: 28px 24px;
     border-radius: 24px;
