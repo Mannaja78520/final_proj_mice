@@ -20,7 +20,7 @@ Finish the leftover camera work: the camera board's black live view and the unte
 - Open: the OBS virtual camera driver on the PC is half removed; repairing it needs a reinstall the user approves. Firmware is not flashed to a board (no board connected).
 
 ## Doing now
-Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`, `apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json` (translate the new reason).
+Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`, `apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json` (translate the new reason). Also `tools/installer/virtual_cam_driver.py` (same file-exists test), `apps/camera/cam_stream.py` (hub stream says MICE, as the friend doc says), `qc/checks/check_mice_ids.py` (scan apps too).
 
 ## File status
 Baseline: 82167b8a
@@ -35,6 +35,9 @@ Baseline: 82167b8a
 | `qc/checks/check_virtual_cam.py` | missing DLL test | done | check_virtual_cam | e4a2b265 |
 | `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md` | entry | done | run_qc --changed | e4a2b265 |
 | `docs/CHANGELOG.md` | built | done | run_qc --changed | e4a2b265 |
+| `tools/installer/virtual_cam_driver.py` | driver counts only with its DLL | done | check_virtual_cam, check_installer | this checkpoint |
+| `apps/camera/cam_stream.py` | boundary MICE | done | check_cam_viewers, check_mice_ids | this checkpoint |
+| `qc/checks/check_mice_ids.py` | scan apps | done | check_mice_ids | this checkpoint |
 | `docs/systems/fw-core.md` | rebuilt header | done | run_qc --changed | fe6319b3 |
 | `apps/camera/lang/th.json` | new reason text | done | run_qc --changed | this checkpoint |
 | `apps/camera/lang/ja.json` | new reason text | done | run_qc --changed | this checkpoint |
@@ -49,6 +52,19 @@ Baseline: 82167b8a
 
 ## Next
 1. run_qc --changed green, push, PR, follow CI until merged.
+2. LAB case FW-039: after flashing a camera board, open its live view in Chrome (not run: no board connected).
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, claude: CHANGES
+  - 1. **Missed caller:** `tools/installer/virtual_cam_driver.py:34` `clsid_registered()` still counts a bare registry key as a driver. After this change, its `status` command prints "installed" for UnityCapture while the camera page says the file is missing. `install()` (line 108) also returns "already installed" if its own DLL exists but the key points to a deleted path, so the page's advice to install the add-on repairs nothing. Use one shared file-exists test in both places, and add a check for it.
+  - 2. **Missed file:** `docs/friend/hub_cameras_for_apps.md:11` tells friend apps the hub stream uses `boundary=MICE`, but `apps/camera/cam_stream.py:67,79` sends `mice`. A case-sensitive client that hard-codes the documented value gets no frames, which is the same bug this task fixes. Correct the doc, or make the hub send `MICE`.
+  - 3. **Missing guard:** `qc/checks/check_mice_ids.py:53` bans `boundary=mice` but scans only `firmware/src`, `main_python/*.py` and `qc/lib`, so it misses `apps/camera/cam_stream.py`. Its comment (lines 50-51) that no reader depends on the boundary text is also false, because browsers do. Fix the comment and the scan along with point 2.
+  - 4. **Missing firmware test:** `firmware/CLAUDE.md` requires `pio run -e mice_cam` and the QEMU checks before lab work. The plan lists neither, and the firmware proof in `check_cam_viewers.py:200-206` only matches source text. Run them, or record them as not run.
+  - 5. **Overclaim:** the change-log title says the board view is "no longer black", but no board was flashed. Boards on old firmware still send mismatched delimiters on their own page. Say "after a firmware update", and put the real-board view test in Next (`FW-039` is already the LAB case).
+  - 6. **Possible loss of others' work:** the starting git status shows 8 modified files the plan never names, including `apps/voice/index.html`, `main_python/web/hub.html` and `nong/main_python_set_nong/web/app.js`. Find out whose they are before committing, and stage only the listed files.
+  - (a fresh chat of the writer's own AI: no other one was free)
+
+- Answer to round 1: 1, 2, 3 fixed; 4 mice_cam build and check_qemu_firmware run here, no hardware; 5 title says "after a firmware update", Next has the board test; 6 the other modified files are line endings written by QC runs, discarded and never committed.

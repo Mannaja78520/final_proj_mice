@@ -211,9 +211,10 @@ def run(t):
             fake = mock.MagicMock()
             fake.QueryValueEx.return_value = (dll, 1)
             with mock.patch.dict(sys.modules, {"winreg": fake}):
-                return virtual_cam.VirtualCameraDetector._win_clsid_exists("{0-qc}")
-        t.eq(registered(sys.executable), True, "a driver whose file is there counts")
-        t.eq(registered(sys.executable + ".gone.dll"), False, "a driver whose file is gone does not")
+                return (virtual_cam.VirtualCameraDetector._win_clsid_exists("{0-qc}"),
+                        virtual_cam_driver.clsid_registered("{0-qc}"))
+        t.eq(registered(sys.executable), (True, True), "a driver whose file is there counts, for the app and the installer")
+        t.eq(registered(sys.executable + ".gone.dll"), (False, False), "a driver whose file is gone does not, so the installer registers it again")
 
     # 7. Hub endpoint GET /api/cameras/virtual + auth-gated POST /api/cameras/virtual
     import urllib.error
