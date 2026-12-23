@@ -1,0 +1,14 @@
+{
+  "_why": "Time-limited AI quota offers (user 2026-12-23). calibration.py separates promo and normal samples so offers never spoil token-per-percent estimates. factor = quota charged per token relative to normal (0.5 = double usage).",
+  "promos": [
+    {
+      "agent": "claude",
+      "windows": ["5h", "week"],
+      "from": "2026-12-22 02:00 +0700",
+      "until": "2027-01-04 07:00 +0700",
+      "factor": 0.5,
+      "source": "Anthropic holiday double-usage offer (Claude usage counts half)",
+      "checked": "2026-12-24"
+    }
+  ]
+}

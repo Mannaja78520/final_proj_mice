@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 LINES = 25
 
 
@@ -54,7 +56,10 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
             raise ValueError("Claude advisor requires a configured model and effort")
         return [registry.get("claude")["cli"], "-p", "--model", model, "--effort", effort,
                 "--permission-mode", "plan", prompt]
-    if provider != "gemini":
+    from limitwatch.agents import AgentRegistry
+    registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json")
+    spec = registry.get(provider)
+    if not spec or spec.get("cli") != "agy":
         raise ValueError("Unknown advisor provider: " + provider)
     mod = _load("gemini_dispatch")
     model, effort = _advisor_model_effort(provider, mod)
@@ -84,18 +89,43 @@ def _advisor_model_effort(provider, mod):
     cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
     from limitwatch import model_choice
     adv = model_choice.apply(provider, cfg[provider].get("advisor") or {})
+    extra = {"agent": provider} if provider != "codex" else {}
     if adv.get("model"):
-        return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
-    return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))
+        return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"], **extra)[1]
+    return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"), **extra)
+
+
+def _provider_choices():
+    from limitwatch.agents import AgentRegistry
+    cfg_path = HERE.parent / "config" / "ai_agents.json"
+    if cfg_path.is_file():
+        return tuple(AgentRegistry.load(cfg_path).ids())
+    return ("codex", "gemini", "claude", "claude_agy")
+
+
+def with_tried(question, files=(), error="", raw=False, root=None):
+    """The question with what was tried before on these files / this error above it (tools/worked.py).
+    Only when --files or --error is given and not --raw (plan/split send exact prompts); never fails the ask."""
+    if raw or not (files or error):
+        return question
+    try:
+        sys.path.insert(0, str(HERE))
+        import worked
+        tried = worked.advice(root or HERE.parent, files, error)
+    except Exception:                                                            # noqa: BLE001 - advice is optional
+        tried = ""
+    return tried + "\n\n" + question if tried else question
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=("codex", "gemini", "claude"), required=True)
+    ap.add_argument("--provider", choices=_provider_choices(), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)
     ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
+    ap.add_argument("--files", nargs="*", default=[], help="repo files the question is about: what was tried there goes above it")
+    ap.add_argument("--error", default="", help="the error text: earlier tries on the same error go above the question")
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -105,7 +135,7 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
+    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw, a.cwd), a.cwd, lines=a.lines, raw=a.raw)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]

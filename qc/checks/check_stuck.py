@@ -101,6 +101,7 @@ def run(t):
         quotas_ok = {
             "codex": AgentQuota("codex", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
             "gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
+            "claude_agy": AgentQuota("claude_agy", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
             "claude": AgentQuota("claude", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
         }
         p_other = stuck.pick_provider(registry=reg, quotas=quotas_ok, current="codex")
@@ -110,6 +111,7 @@ def run(t):
         quotas_low = {
             "codex": AgentQuota("codex", status="ok", buckets=[QuotaBucket("5h", 0.0)]),
             "gemini": AgentQuota("gemini", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
+            "claude_agy": AgentQuota("claude_agy", status="ok", buckets=[QuotaBucket("5h", 0.0)]),
             "claude": AgentQuota("claude", status="ok", buckets=[QuotaBucket("5h", 50.0)]),
         }
         p_quota = stuck.pick_provider(registry=reg, quotas=quotas_low, current="claude")

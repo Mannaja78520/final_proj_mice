@@ -66,7 +66,8 @@ def set_field(text, name, value):
 def vendor(agent):
     """'codex:1202...' -> 'gpt', gemini -> 'gemini', claude -> 'claude' (the board names the vendor plainly)."""
     head = (agent or "").split(":", 1)[0].strip().lower()
-    return {"codex": "gpt", "gpt": "gpt", "gemini": "gemini", "agy": "gemini", "claude": "claude"}.get(head, head or "-")
+    return {"codex": "gpt", "gpt": "gpt", "gemini": "gemini", "agy": "gemini",
+            "claude": "claude", "claude_agy": "claude"}.get(head, head or "-")
 
 
 class Task:
