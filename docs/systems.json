@@ -1035,6 +1035,7 @@
         "tools/handover.py",
         "tools/ai_panel.py",
         "tools/ai_advisor.py",
+        "tools/stuck.py",
         "tools/local_panel.py",
         "tools/ai_brief.txt",
         "tools/next_batch.py",
