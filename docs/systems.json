@@ -1153,6 +1153,7 @@
         "config/deploy_qc.json",
         "docs/deploy_test.md",
         "tools/install_MICE.py",
+        "tools/boot_probe.py",
         "tools/fix_network.py",
         "tools/installer/*",
         "config/install.json",

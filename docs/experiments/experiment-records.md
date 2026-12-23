@@ -4194,3 +4194,39 @@ NONO 0.6, all / all.yaml 2.4, all_move 2.4, hello 1.2, tangVongSungLeft 0.1, yak
 The crash happened once in two runs of the English show. No backtrace was captured (only the RS485
 USB adapter is connected to the PC), so the cause is unknown. During long moves the RS485 part of the
 loop waits up to 0.47 s (lock_by=MOVE@loopTask).
+
+## 2026-12-24 boot probe, signed in (`tools/boot_probe.py`)
+
+Signed-in session only; nothing was run with nobody signed in (`--as-boot`), so there is no verdict on boot start yet.
+
+| Machine | Cameras (mean pixel value) | OpenVINO devices | CUDA | Speakers | Microphones |
+| --- | --- | --- | --- | --- | --- |
+| Laptop (session 20) | dshow 0 640x480 0; dshow 1, 2 and msmf 1, 2 1280x720 3; msmf 0 opens, no picture | CPU, iGPU, RTX 5070 Ti, NPU | yes | 1 | 1 |
+| NUC (session 1, commit 30d6338f, run by the NUC thread) | dshow 0 640x480 1; msmf none | CPU Core Ultra 7 155H, iGPU, NPU | none | 0 | 1 |
+
+On the NUC no venv had both cv2 and openvino, so the camera and device lines come from two different Pythons.
+Nearly black frames: cause not checked (lens cover or dark room are guesses).
+
+## 2026-12-24 boot probe as at boot, laptop (`tools/boot_probe.py --as-boot`, session 0, run by the user at 00:42)
+
+S4U scheduled task in session 0 while the user was still signed in; not yet after a real restart.
+
+| Cameras (mean pixel value) | OpenVINO devices | CUDA | Speakers | Microphones |
+| --- | --- | --- | --- | --- |
+| dshow 0 640x480 0; dshow 1 and msmf 1 1280x720 1; dshow 2 and msmf 2 1280x720 3; msmf 0 opens, no picture | CPU, iGPU, RTX 5070 Ti, NPU | yes | 1 | 1 |
+
+Same devices as the signed-in run. Frames are nearly black in both runs, so a usable picture is not shown.
+Speakers and microphones are device counts only; no sound was played or recorded.
+
+## 2026-12-24 correction to the laptop boot probe frames
+
+At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A frame read through the hub was 1280x720, mean 114.2, max 255. So the "nearly black" laptop frames above come from opening a camera already in use, not from darkness; whether it was already held at the 00:42 as-boot run was not checked. A camera picture in session 0 is still not shown.
+
+## 2026-12-24 boot-start: no-sign-in restart in a VM
+
+- Setup: `tools/deploy_qc.py run --level boot --profile cpu`, VirtualBox Windows 11 Pro 10.0.26300, 6 GB, branch claude/boot-start at 74bcc47c.
+- Raw: install 33.3 min, check 1.2, bootcheck 12.5, check 1.2, uninstall 7.5, leftovers 0.8; total 65.5 min.
+- Seen before sign-in: hub answered ok (version bc9204653783), signed-in user empty, desktops 0.
+- Verdict: PASS. An earlier run on 30d6338f failed (VM stuck on "Restarting"; no reset fallback then).
+- Evidence: `_out/deploy_qc/20261224-050815_boot_cpu/result.json` on the laptop.
+- Not covered: camera, sound and recording with nobody signed in; a real PC reboot.
