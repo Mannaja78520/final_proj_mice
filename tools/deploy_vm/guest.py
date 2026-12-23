@@ -198,6 +198,7 @@ class Guest:
             seen = json.loads(line)
         except ValueError:                               # nothing came back, or the answer was cut off
             seen = {"hub": "", "user": "", "desktops": 0, "error": out.strip()[-300:]}
+        self.say("Seen before sign-in: %s" % json.dumps(seen))     # kept even when the next restart hangs
         # 'nosignin' restarts again by itself 10 minutes after this start and turns sign-in back on
         self._wait_new_boot(first, 1500, 900, "The test PC did not restart back to the desktop after the no-sign-in look")
         self.wait_desktop()
