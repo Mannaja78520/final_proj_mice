@@ -1,11 +1,13 @@
 # Share work by the quota that would be lost, and use the Claude pool inside agy
 
 Owner:
+Queue-reason: waiting for provider capacity
+Queue: auto
 Conversation: direct-202612240140
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:40 +0700
+Updated: 2026-12-24 01:48 +0700
 Branch: claude/quota-share-1224
 Last commit:
 Plan:
