@@ -1,15 +1,10 @@
 # help-fast-1224
 
 Owner: claude
-Conversation: -
-Lease-until: -
 Status: doing
-Waiting-for: -
 Updated: 2026-12-24 05:43 +0700
 Branch: claude/help-fast-1224
-Last commit: -
 Tier: normal
-Plan: -
 
 ## Goal
 
