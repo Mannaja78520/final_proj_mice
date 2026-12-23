@@ -213,14 +213,19 @@ def review(name, by="claude", root=ROOT, ask=None):
     done = len(re.findall(r"^- Round \d+, ", _section(text, "Plan review"), re.M))
     if done >= ROUNDS:
         return "refused: %d rounds are over. %s" % (done, review_gap(text) or "The plan is settled.")
+    tools_dir = str(Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import handoff_lease as L
     by = by.split(":")[0]
-    for who in sorted(("codex", "gemini", "claude"), key=lambda w: w == by):
+    by_vendor = L.vendor(by)
+    for who in sorted(("codex", "gemini", "claude"), key=lambda w: L.vendor(w) == by_vendor):
         answer = (ask or _ask)(who, ASK % path.relative_to(root).as_posix(), root)
         verdict = re.findall(r"^\W*VERDICT:\W*(APPROVE|CHANGES)\W*$", answer or "", re.M)
         if not verdict:
             continue           # switched off, out of quota or no clear answer: never a pass
         points = [re.sub(r"^[\s\-*#]+", "", x) for x in answer.splitlines() if x.strip() and "VERDICT:" not in x]
-        if who == by:
+        if L.vendor(who) == by_vendor:
             points.append("(a fresh chat of the writer's own AI: no other one was free)")
         entry = "- Round %d, %s: %s\n%s" % (done + 1, who, verdict[-1], "".join("  - %s\n" % x for x in points[-10:]))
         if "\n## Plan review" not in text:

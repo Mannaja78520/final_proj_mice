@@ -112,15 +112,25 @@ def _check_quota_readers(t, reg, QuotaReader, now):
             ]}},
         })
 
+        agy_calls = []
+
         def fake_run(argv, timeout):
+            agy_calls.append(list(argv))
             return 0, agy_json, ""
 
         qr = QuotaReader(reg, run_fn=fake_run, home=home, now=lambda: now)
         gq = qr.read("gemini", now)
         t.ok(gq.status == "ok" and round(gq.min_left_percent(now)) == 89,
              "agy_usage parses Gemini Models quota", gq.format_summary(now))
-        t.ok("Claude and GPT models" in gq.extra_pools and any("50%" in x for x in gq.format_extra_pools(now)),
-             "agy_usage also captures Antigravity Claude/GPT pool", str(gq.format_extra_pools(now)))
+        caq = qr.read("claude_agy", now)
+        t.ok(caq.status == "ok" and round(caq.min_left_percent(now)) == 50,
+             "agy_usage parses Antigravity Claude/GPT pool for claude_agy", caq.format_summary(now))
+        t.eq(len(agy_calls), 1, "agy_usage caches raw output per argv across gemini and claude_agy")
+        extra_cfg = json.loads(json.dumps(reg.cfg))
+        extra_cfg["agents"]["gemini"]["usage"]["extra_groups"] = ["Claude and GPT models"]
+        eq = QuotaReader(reg.__class__(extra_cfg), run_fn=fake_run, home=home, now=lambda: now).read("gemini", now)
+        t.ok("Claude and GPT models" in eq.extra_pools and any("50%" in x for x in eq.format_extra_pools(now)),
+             "agy_usage extra_groups still captures named pools when configured", str(eq.format_extra_pools(now)))
 
         cq = qr.read("codex", now)
         t.ok(cq.status == "ok" and round(cq.min_left_percent(now)) == 2 and cq.is_low(reg.min_left_percent, now),
@@ -164,7 +174,8 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
     reg = AgentRegistry(json.loads(json.dumps(cfg)))
     reg = AgentRegistry.load(F.CODE / "config" / "ai_agents.json")      # the real policy
     t.eq(reg.prefer_order("normal")[0], "codex", "normal tier prefers codex first")
-    t.eq(reg.prefer_order("hard"), ["codex", "gemini", "claude"], "hard work goes to the others first, Claude last")
+    t.eq(reg.prefer_order("hard"), ["codex", "gemini", "claude_agy", "claude"],
+         "hard work goes to the others first, Claude last")
     t.ok(reg.takes("claude", "") and reg.takes("claude", "implementer") and reg.takes("claude", "reviewer")
          and reg.takes("codex", "") and reg.takes("gemini", "implementer"),
          "All capable providers can implement; explicit independent review is enforced")
@@ -212,7 +223,7 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
             return (0, "", "")
 
         disp = LeaseDispatcher(reg, pinger, root, state, now=lambda: now, popen_fn=fake_popen,
-                               git_fn=fake_git, quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90}),
+                               git_fn=fake_git, quota_reader=FakeQR({"codex": 2, "claude": 75, "gemini": 90, "claude_agy": 70}),
                                failover=fo)
         # Work started outside this watcher must use capacity; tracked jobs count once.
         live = L.Task("outside", BASE_TASK.format(owner="gemini:external", lease="2026-12-11 00:00 +0700",
@@ -237,12 +248,12 @@ def _check_failover_and_dispatch(t, cfg, AgentRegistry, AgentPinger, FailoverPol
         kept["agents"]["claude"]["auto_roles"] = ["reviewer"]
         # A reviewer of another vendor than the author (review-routing-1213): Written-by: names who wrote the work.
         # None free -> no dispatch and a NO_INDEPENDENT_REVIEW event, never a pass.
-        usual = {"codex": 2, "claude": 75, "gemini": 90}
+        usual = {"codex": 2, "claude": 75, "gemini": 90, "claude_agy": 70}
         for role, wrote, left, want in (("", "", usual, "gemini"), ("reviewer", "", usual, "gemini"),
                                         ("reviewer", "codex:ai-watch", usual, "gemini"),
                                         ("reviewer", "claude", usual, "gemini"),
-                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90}, "gemini"),
-                                        ("reviewer", "claude", {"codex": 2, "claude": 75, "gemini": 2}, None)):
+                                        ("reviewer", "claude", {"codex": 75, "claude": 75, "gemini": 90, "claude_agy": 70}, "gemini"),
+                                        ("reviewer", "claude", {"codex": 2, "claude": 75, "gemini": 2, "claude_agy": 70}, None)):
             extra = ("Role: %s\n" % role if role else "") + ("Written-by: %s\n" % wrote if wrote else "")
             (tasks / "t-norm.md").write_text(
                 BASE_TASK.format(owner="", lease="", status="doing", queue="auto", tier="normal",

@@ -261,7 +261,7 @@ def run(t):
         w.start("ack")
         w.wait()
         far = (dt.datetime.now(BKK) + dt.timedelta(days=3650)).isoformat()
-        w.state["limited"] = {a: far for a in ("claude", "codex", "gemini")}
+        w.state["limited"] = {a: far for a in w.reg.ids()}
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
         t.ok(got == [] and w.jobs.get("demo", {}).get("waiting"), "no AI free: the job is kept waiting",
              repr((got, w.jobs.get("demo"))))
@@ -351,7 +351,7 @@ def run(t):
         w.start("ack")
         w.wait()
         far = (dt.datetime.now(BKK) + dt.timedelta(days=3650)).isoformat()
-        w.state["limited"] = {a: far for a in ("codex", "gemini")}
+        w.state["limited"] = {a: far for a in w.reg.ids() if a != "claude"}
         w.d.check_auto_jobs(NOW + dt.timedelta(seconds=30))        # first retry: at once
         w.wait()
         got = w.d.check_auto_jobs(NOW + dt.timedelta(minutes=1))
@@ -498,7 +498,7 @@ def run(t):
         w.wait()
         job = w.jobs["demo"]
         job.update(tier="architect", strikes=w.d.completion.max_no_progress - 1,
-                   hard_failed=["codex"])
+                   hard_failed=["codex", "claude_agy"])
         w.state["limited"] = {"gemini": (NOW + dt.timedelta(hours=1)).isoformat()}
         got = w.d.completion._again("demo", job, NOW + dt.timedelta(minutes=1), None, False)
         t.ok(got == [] and w.jobs["demo"].get("waiting") and "Queue: auto" in w.task.read_text(),

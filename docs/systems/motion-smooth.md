@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (272)
+## Checks that test it (273)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -213,6 +213,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_qc_speed`
 - `check_qc_thread_errors`
 - `check_qemu_peripherals`
+- `check_quota_share`
 - `check_rc_watchdog`
 - `check_registries`
 - `check_relax`
