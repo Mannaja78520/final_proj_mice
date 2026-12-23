@@ -1,17 +1,17 @@
 # Start AI Watch from the main folder's code, never from a task worktree
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Queue-reason: explicit queue
 Priority: urgent
 Tier: normal
 Queue: auto
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-202612231600
+Lease-until: 2026-12-23 23:45 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:58 +0700
+Updated: 2026-12-23 23:00 +0700
 Branch: claude/watcher-main-code-1223
 Last commit: -
 Plan: -
