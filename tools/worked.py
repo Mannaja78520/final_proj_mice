@@ -182,9 +182,9 @@ def load(root=None):
     return out
 
 
-def add_units(root, task, units):
-    """Write the token cost into the newest record of `task` when it has none. release --done records a success while
-    the round still runs, so its cost is only known later. True when written."""
+def add_units(root, task, units, at):
+    """Write the token cost into the newest success of `task` that has none. release --done records a success while
+    the round still runs, so its cost is only known later. `at` = tokens up to this moment are counted. True when written."""
     path = store_path(root)
     with _locked(path):
         lines = path.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if path.exists() else []
@@ -193,11 +193,9 @@ def add_units(root, task, units):
                 rec = json.loads(lines[i])
             except ValueError:
                 continue
-            if not isinstance(rec, dict) or rec.get("task") != task:
+            if not isinstance(rec, dict) or (rec.get("task"), rec.get("outcome"), rec.get("units")) != (task, "worked", None):
                 continue
-            if rec.get("units") is not None:
-                return False
-            lines[i] = json.dumps(dict(rec, units=int(units)), ensure_ascii=False)
+            lines[i] = json.dumps(dict(rec, units=int(units), counted=at), ensure_ascii=False)
             new = path.with_suffix(".tmp")
             new.write_text("\n".join(lines) + "\n", encoding="utf-8", errors="surrogateescape")
             os.replace(new, path)
