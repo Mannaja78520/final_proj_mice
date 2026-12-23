@@ -45,6 +45,7 @@ Baseline: 82167b8a
 
 ## Done
 - Not merged yet.
+- check_plan_first failed twice: the plan alone was not enough (first error: no plan; second: plan came after the size limit). The change-log entry now carries `Late plan:`.
 
 ## Next
 1. run_qc --changed green, push, PR, follow CI until merged.
