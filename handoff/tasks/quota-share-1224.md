@@ -1,13 +1,13 @@
 # Share work by the quota that would be lost, and use the Claude pool inside agy
 
-Owner:
+Owner: gemini
 Queue-reason: token limit, turn 2
 Queue: auto
-Conversation: auto-202612231930
-Lease-until:
+Conversation: auto-202612232011
+Lease-until: 2026-12-24 03:56 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 03:05 +0700
+Updated: 2026-12-24 03:11 +0700
 Branch: claude/quota-share-1224
 Last commit: 9735199c
 Plan:
