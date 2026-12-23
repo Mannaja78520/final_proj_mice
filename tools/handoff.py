@@ -162,6 +162,7 @@ def cmd_queue(name, tier=None):
     tier = tier or task.f.get("Tier") or Roles().tier(task)
     if tier not in tiers:
         sys.exit("assess this task first: specify an eligible tier: " + ", ".join(tiers))
+    _need_plan(path.stem, text)
     text = L.set_field(L.set_field(L.set_field(text, "Queue", "auto"), "Tier", tier), "Updated", now())
     # Explicit new work/resume is urgent; automatic handovers retain their priority.
     text = L.set_field(text, "Priority", task.f.get("Priority") or "urgent")
@@ -170,6 +171,21 @@ def cmd_queue(name, tier=None):
     write(path, text)
     _maybe_start_watcher()
     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
+
+
+def _need_plan(name, text):
+    """An AI that starts by itself must find a goal and a plan (user 2026-12-23)."""
+    import plan_gate
+    missing = plan_gate.gap(text)
+    if missing:
+        sys.exit("refused: %s has %s. First %s" % (name, missing, plan_gate.HOW))
+
+
+def _warn_plan(text):
+    import plan_gate
+    missing = plan_gate.gap(text)
+    if missing:
+        print("PLAN FIRST: this task has %s. Before any code: %s" % (missing, plan_gate.HOW))
 
 
 def cmd_pause(name):
@@ -376,6 +392,7 @@ def lease_cmd(argv):
             lock.unlink()
         _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
+        _warn_plan(path.read_text(encoding="utf-8"))     # the claim may come before the plan, the code may not
         _maybe_start_watcher()
         return
     if task.owner and task.owner != a.agent:
@@ -434,6 +451,7 @@ def yield_cmd(argv):
     _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
+    _warn_plan(text)
 
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
@@ -511,6 +529,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         sys.exit("task is explicitly paused; queue it after user resumes")
     if not tier:
         sys.exit("assess the task before dispatch: specify --tier")
+    _need_plan(path.stem, task.text)
     owner_id = registry.resolve(task.owner)
     if a.agent:
         aid = registry.resolve(a.agent)

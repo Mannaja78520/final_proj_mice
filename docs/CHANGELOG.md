@@ -16,6 +16,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `tools/skill_use.py` to scan local Claude and Codex JSONL logs (tool names and paths only, since branch start) and wired it into `check_web_skills.py`, skipping GitHub Actions, Gemini, and no-log cases as unprovable.
   - *Numbers:* Real local log scan for this branch took 0.758 s (budget 5 s).
   - *By:* 2026-12-23 23:45 gemini - Verify named web skills were actually opened in local chat logs
+- A bigger change needs a plan that covers it, and a second AI argues against large or risky plans — `tools`
+  - *Problem:* the rules asked for a plan first, but only 2 of 12 code branches of 2026-12-23 had one before the code.
+  - *Method:* from 4 files or 150 lines a plan must be committed first and must name every changed file; from 8 files, or in a risky file, another AI argues with it for at most 2 rounds.
+  - *Numbers:* of the last 105 code commits, 66% would need a plan and the rest stay free of it.
+  - *By:* 2026-12-23 22:41 claude - A bigger change needs a plan that covers it, and a second AI argues against large or risky plans
 - Give work to the shared queue from the Prasan app: any free AI takes it — `tools`
   - *Problem:* work for the shared queue could only be written by an AI or in a terminal; the Prasan app could not hand a job to whichever AI is free.
   - *Method:* tools/new_job.py reads title, goal, topic and tier as JSON, makes the task on its own branch and worktree from origin/main and pushes it; it refuses text that looks like a key, a password or an email, because the repo is public.
