@@ -4221,3 +4221,12 @@ Speakers and microphones are device counts only; no sound was played or recorded
 ## 2026-12-24 correction to the laptop boot probe frames
 
 At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A frame read through the hub was 1280x720, mean 114.2, max 255. So the "nearly black" laptop frames above come from opening a camera already in use, not from darkness; whether it was already held at the 00:42 as-boot run was not checked. A camera picture in session 0 is still not shown.
+
+## 2026-12-24 boot-start: no-sign-in restart in a VM
+
+- Setup: `tools/deploy_qc.py run --level boot --profile cpu`, VirtualBox Windows 11 Pro 10.0.26300, 6 GB, branch claude/boot-start at 74bcc47c.
+- Raw: install 33.3 min, check 1.2, bootcheck 12.5, check 1.2, uninstall 7.5, leftovers 0.8; total 65.5 min.
+- Seen before sign-in: hub answered ok (version bc9204653783), signed-in user empty, desktops 0.
+- Verdict: PASS. An earlier run on 30d6338f failed (VM stuck on "Restarting"; no reset fallback then).
+- Evidence: `_out/deploy_qc/20261224-050815_boot_cpu/result.json` on the laptop.
+- Not covered: camera, sound and recording with nobody signed in; a real PC reboot.

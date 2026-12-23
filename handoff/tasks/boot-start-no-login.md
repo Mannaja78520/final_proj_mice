@@ -82,3 +82,5 @@ Baseline: 82167b8a
 - NUC as-boot probe: someone has to click Allow on the NUC.
 
 - 2026-12-24 05:10: VM run 2 did not start. VirtualBox refuses the base VM ("already locked"); no VM running, old VBox processes from earlier runs hang. Next: after they are ended, `python tools/deploy_qc.py run --level boot --profile cpu --ref claude/boot-start --wait`.
+
+- 2026-12-24 06:13: VM level boot PASS on 74bcc47c (hub answered with no user and 0 desktops; uninstall and leftovers clean). Next: final review, mark PR 638 ready. NUC install/reboot waits for the user.
