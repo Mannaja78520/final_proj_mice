@@ -1,0 +1,189 @@
+"""A hard task's PR waits as a draft until an AI of another vendor approved it (user 2026-12-23).
+
+Real git repository, real processes and the real config; the reviewer is a small fake script and `gh` is a
+recorder, so no AI is called and no PR is touched.
+"""
+import datetime as dt
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "Hard work merges only after an AI of another vendor approved the change"
+SLOW = False
+
+sys.path.insert(0, str(F.CODE / "tools"))
+sys.path.insert(0, str(F.CODE / "qc" / "checks"))
+
+REVIEWER = '''import sys
+from pathlib import Path
+print(Path(sys.argv[1]).read_text())
+'''
+
+
+def _world(tmp, name, says, tier="hard", role=""):
+    """A writer (claude) that ended its work, with an open PR; reviewers answer `says`."""
+    import check_ai_completion as C
+    w = C.World(tmp, name)
+    base = Path(tmp) / name
+    fake, w.says = base / "fake_reviewer.py", base / "says"
+    fake.write_text(REVIEWER)
+    w.says.write_text(says)
+    for spec in w.reg.agents.values():
+        spec["review"] = {"argv": ["{python}", str(fake), str(w.says), "{prompt}"]}
+    w.gh = []
+    w.d.completion.review.gh = lambda args, cwd: w.gh.append(args) or 0
+    (w.repo / "code.py").write_text("x = 1\n")
+    C._git(w.repo, "add", "code.py")
+    C._git(w.repo, "commit", "-qm", "code")
+    C._git(w.repo, "push", "-q", "origin", "claude/demo")
+    w.start("ack")
+    w.wait()
+    w.jobs["demo"].update(tier=tier, awaiting_merge=True)
+    if role:
+        w.task.write_text(w.task.read_text().replace("Queue: auto", "Queue: auto\nRole: " + role), newline="\n")
+    w.d._cloud_delivery = True
+    w.pr(C, draft=False)
+    return w, C
+
+
+def _step(w, C, minute):
+    got = w.d.check_auto_jobs(C.NOW + dt.timedelta(minutes=minute))
+    return got
+
+
+def run(t):
+    import check_ai_completion as C
+    from limitwatch.planner import parse_plan
+    from limitwatch.review_gate import verdict, with_findings
+
+    def pr(self, mod, draft):
+        self.d._open_prs = {"claude/demo": {
+            "number": 7, "headRefOid": mod._git(self.repo, "rev-parse", "HEAD").strip(), "isDraft": draft,
+            "mergeable": "MERGEABLE", "labels": {"nodes": [{"name": "auto-merge"}]}}}
+    C.World.pr = pr
+
+    # the answer
+    t.eq(verdict("ok\n**VERDICT: APPROVE**\n"), "APPROVE", "a verdict in bold is read")
+    t.eq(verdict("VERDICT: APPROVE\nmore\nVERDICT: CHANGES"), "CHANGES", "the last verdict counts")
+    t.eq(verdict("I would approve this"), "", "an answer with no verdict line is no approval")
+    twice = with_findings(with_findings("# a\n\n## Next\n1. go\n", "old", "codex", "s"), "## new\nb.py:1 x", "gemini", "s")
+    t.ok(twice.count("## Review findings") == 1 and "old" not in twice and "b.py:1" in twice and "## Next" in twice,
+         "the task keeps one current findings section", twice)
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # a head that git cannot read yet is held too, and a Thai diff is readable
+        w, _ = _world(tmp, "unread", "VERDICT: APPROVE")
+        w.d._open_prs["claude/demo"]["headRefOid"] = "f" * 40
+        got = _step(w, C, 1)
+        t.ok(got == [] and w.gh == [["pr", "ready", "7", "--undo"]], "a change that cannot be read yet is held", repr((got, w.gh)))
+        (w.repo / "code.py").write_text("x = 'สวัสดี'\n", encoding="utf-8")
+        C._git(w.repo, "commit", "-qam", "thai")
+        w.pr(C, draft=True)
+        _step(w, C, 2)
+        brief = (w.repo / ".local" / "review" / "demo.md").read_text(encoding="utf-8")
+        t.ok("สวัสดี" in brief, "Thai text in the change reaches the reviewer", brief[-300:])
+        w.wait()
+
+        # approve: held, read by another vendor, released, and main moving on asks nothing new
+        w, _ = _world(tmp, "approve", "fine\nVERDICT: APPROVE")
+        got = _step(w, C, 1)
+        r = w.jobs["demo"]["review"]
+        t.ok(["pr", "ready", "7", "--undo"] in w.gh, "the PR is made a draft before the review", repr(w.gh))
+        t.ok(got and got[0][0] == "review" and not w.reg.same_vendor(got[0][2], "claude"),
+             "an AI of another vendor reads it", repr(got))
+        brief = (w.repo / ".local" / "review" / "demo.md").read_text(encoding="utf-8")
+        t.ok("code.py" in brief and "+x = 1" in brief, "the brief holds the changed file and its diff", brief[:300])
+        w.pr(C, draft=True)
+        w.wait()
+        _step(w, C, 2)
+        t.ok(r.get("approved") and "demo" in w.jobs, "the approval is kept with the job", repr((r, w.events[-3:])))
+        w.gh.clear()
+        got = _step(w, C, 3)
+        t.ok(w.gh == [["pr", "ready", "7"]] and got == [], "an approved PR is marked ready once", repr((w.gh, got)))
+        got = _step(w, C, 4)
+        t.ok(len(w.gh) == 1 and got == [], "an old PR list right after that starts no repair", repr((w.gh, got)))
+        w.pr(C, draft=False)
+        w.gh.clear()
+        C._git(w.repo, "checkout", "-q", "main")
+        (w.repo / "other.py").write_text("y = 1\n")
+        C._git(w.repo, "add", "other.py")
+        C._git(w.repo, "commit", "-qm", "other")
+        C._git(w.repo, "push", "-q", "origin", "main")
+        C._git(w.repo, "checkout", "-q", "claude/demo")
+        C._git(w.repo, "merge", "-q", "--no-edit", "main")
+        w.pr(C, draft=False)
+        got = _step(w, C, 20)
+        t.ok(got == [] and w.gh == [], "merging main into the branch keeps the approval", repr((got, w.gh, w.events[-2:])))
+        (w.repo / "code.py").write_text("x = 2\n")
+        C._git(w.repo, "commit", "-qam", "new code")
+        w.pr(C, draft=False)
+        got = _step(w, C, 30)
+        t.ok(got and got[0][0] == "review" and w.gh == [["pr", "ready", "7", "--undo"]],
+             "new code after the approval is read again", repr((got, w.gh)))
+        w.stop_all()
+
+        # changes: the writer gets the findings; the third time a person decides
+        w, _ = _world(tmp, "changes", "code.py:1 wrong value\nVERDICT: CHANGES")
+        minute, seen = 1, []
+        for _ in range(12):
+            seen += _step(w, C, minute)
+            w.wait()
+            if "demo" not in w.jobs:
+                break
+            w.jobs["demo"]["awaiting_merge"] = True
+            (w.repo / "code.py").write_text("x = %d\n" % (minute + 5))
+            C._git(w.repo, "commit", "-qam", "fix %d" % minute) if not w.jobs["demo"].get("review", {}).get("pid") else None
+            w.pr(C, draft=True)
+            minute += 6
+        kinds = [a[0] for a in seen]
+        body = w.task.read_text(encoding="utf-8")
+        t.ok("review_fix" in kinds and "code.py:1 wrong value" in body, "findings go to the writer in the task file", repr(seen))
+        t.ok(kinds.count("review_fix") == 2 and kinds[-1] == "blocked" and "demo" not in w.jobs,
+             "the third refusal stops the loop", repr(kinds))
+        t.ok("Waiting-for: person" in body and "Queue: auto" not in body, "and waits for a person, out of the queue", body[:400])
+        t.ok(["pr", "ready", "7"] not in w.gh, "a refused PR is never marked ready", repr(w.gh))
+        w.stop_all()
+
+        # no verdict, then nobody left: the PR stays held
+        w, _ = _world(tmp, "silent", "I looked at it")
+        for minute in (1, 3, 5, 7, 9):
+            _step(w, C, minute)
+            w.wait()
+            w.pr(C, draft=True)
+        failed = [e for e in w.events if e.startswith("REVIEW_FAILED")]
+        t.ok(failed and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
+             and ["pr", "ready", "7"] not in w.gh and "demo" in w.jobs,
+             "no verdict is no approval, and the PR waits as a draft", repr(w.events[-5:]))
+        w.stop_all()
+
+        w, _ = _world(tmp, "alone", "VERDICT: APPROVE")
+        w.reg.control_dir = Path(tmp) / "alone-switches"
+        for agent in list(w.reg.agents):
+            if not w.reg.same_vendor(agent, "claude"):
+                w.reg.set_enabled(agent, False)
+        got = _step(w, C, 1)
+        t.ok(got == [] and any(e.startswith("NO_INDEPENDENT_REVIEW") for e in w.events)
+             and w.gh == [["pr", "ready", "7", "--undo"]], "the writer's own vendor never reviews", repr((got, w.gh, w.events[-2:])))
+
+        # work that needs no review goes on as before
+        for name, tier, role in (("normal", "normal", ""), ("report", "hard", "explorer")):
+            w, _ = _world(tmp, name, "VERDICT: CHANGES", tier=tier, role=role)
+            got = _step(w, C, 1)
+            t.ok(got == [] and w.gh == [] and "demo" in w.jobs, "%s work is not held" % name, repr((got, w.gh)))
+
+        hard = w.d.task_prompt("fresh_resume", __import__("handoff_lease").Task("demo", C.TASK.replace("Queue: auto", "Queue: auto\nTier: hard")),
+                               task="demo", task_file="f", board_line="b", agent="claude", head="h")
+        t.ok("leave it a draft" in hard, "the writer of hard work is told to leave the PR a draft", hard[-300:])
+
+    # parts of a split that touch the same file wait for each other
+    def plan(*parts):
+        rows = [dict({"goal": "g", "done": "d", "tier": "simple"}, **p) for p in parts]
+        return {p["slug"]: p.get("after") for p in parse_plan(json.dumps(rows), ("simple", "normal", "hard"), 8)}
+    got = plan({"slug": "part-a", "files": ["tools/x.py"]}, {"slug": "part-b", "files": [".\\Tools\\x.py"]}, {"slug": "part-c", "files": ["web/y.js"]})
+    t.eq(got, {"part-a": None, "part-b": ["part-a"], "part-c": None}, "two parts on one file run one after the other, others side by side")
+    got = plan({"slug": "part-a", "files": ["tools"]}, {"slug": "part-b", "files": ["tools/x.py"]}, {"slug": "part-c", "files": ["tools/x.py"], "after": ["part-b"]})
+    t.eq(got, {"part-a": None, "part-b": ["part-a"], "part-c": ["part-b"]}, "a folder covers its files and a wait is not named twice")
