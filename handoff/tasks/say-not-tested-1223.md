@@ -1,17 +1,17 @@
 # A change says what was not tested
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: gemini
 Queue-reason: explicit queue
 Priority: urgent
 Tier: normal
 Queue: auto
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-202612231741
+Lease-until: 2026-12-24 01:26 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 23:12 +0700
+Updated: 2026-12-24 00:41 +0700
 Branch: claude/say-not-tested-1223
 Last commit: -
 Plan: -
