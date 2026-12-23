@@ -8,9 +8,9 @@ Conversation: handoff-old-tasks
 Lease-until: 2026-12-23 22:52 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:07 +0700
+Updated: 2026-12-23 22:10 +0700
 Branch: claude/handoff-old-tasks-1223
-Last commit: -
+Last commit: b6715e78
 Plan: -
 
 ## Goal
@@ -27,15 +27,22 @@ Plan:
 Risk: a real unfinished chat that names no task and holds no recent task is no longer handed over. That is intended: nothing says what its work was.
 
 ## Doing now
-Fix `find_tasks`, `on_hit`, the advisor and the end guard, with tests.
+Independent review by another vendor, then merge.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: df72be0d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-23-handoff-old-tasks-1223.md` | - | added | not run | uncommitted |
+| `qc/checks/check_ai_watch.py` | - | modified | not run | b6715e78 |
+| `qc/checks/check_end_guard.py` | - | modified | not run | b6715e78 |
+| `tools/ai_advisor.py` | - | modified | not run | b6715e78 |
+| `tools/end_guard.py` | - | modified | not run | b6715e78 |
+| `tools/limitwatch/brief.py` | - | modified | not run | b6715e78 |
+| `tools/limitwatch/watcher.py` | - | modified | not run | b6715e78 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -48,10 +55,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Reproduced: `ai_advisor.py --provider claude` in a worktree with one unpushed commit answered about the commit, not the question (`tools/end_guard.py` blocks the Stop and the reply to the block becomes the answer).
 
 ## Done
-- nothing merged yet
+- Fix and tests written: 7 failures before the fix, 213 passed / 0 failed after it (five watcher and guard checks). The real 22:04 session now hands over nothing. The live Claude advisor question is answered correctly with an unpushed commit present.
 
 ## Next
-1. Write the tests, see them red, then fix.
+1. Answer the review findings, mark the PR ready with label auto-merge, follow it to merge.
 
 ## Blocked
 - nothing
