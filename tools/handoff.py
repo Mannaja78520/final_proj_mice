@@ -349,6 +349,17 @@ def _title(text):
     return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
 
 
+def _show_tried(path):
+    """Print what was tried before on this task's files to stderr (stdout keeps starting with the verdict)."""
+    try:
+        import handoff_brief as B
+        tried = B.worked_advice(ROOT, path.read_text(encoding="utf-8"))
+    except Exception as e:                                                       # noqa: BLE001 - advice never blocks
+        tried = "worked memory not read: %s" % e
+    if tried:
+        print(tried, file=sys.stderr)
+
+
 def lease_cmd(argv):
     """check | claim | renew | release: thin shell over tools/handoff_lease.py (the logic lives there)."""
     import argparse
@@ -378,6 +389,8 @@ def lease_cmd(argv):
     if a.act == "check":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         print(code, "-", why)
+        if code in ("CONTINUE", "CLAIM"):
+            _show_tried(path)
         sys.exit(0 if code in ("CONTINUE", "CLAIM") else 3)
     if a.act == "claim":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
@@ -415,6 +428,7 @@ def lease_cmd(argv):
             lock.unlink()
         _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
+        _show_tried(path)
         _warn_plan(path.read_text(encoding="utf-8"))     # the claim may come before the plan, the code may not
         _maybe_start_watcher()
         return
