@@ -1,0 +1,62 @@
+# Remember what worked and what did not, and show it before the work is repeated
+
+Owner:
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-24 01:20 +0700
+Branch: claude/worked-memory-1224
+Last commit:
+Plan:
+Tier: hard
+Kind: project
+
+## Goal
+Every AI (Claude, Codex, Gemini) sees, before it starts on some files or an error, what was already tried there, what came of it and what it cost, so nobody repeats a failed way without a reason.
+
+## Requirements and decisions
+- 2026-12-23 23:28 (user, project thread): yes to a memory of what worked and what did not; make it smarter than a plain list.
+- 2026-12-23 23:34 (user): yes to this design: match by file, subsystem and error text; captured by itself from real results, with evidence and tokens spent; trust goes up or down with later outcomes; "may be old" when that code changed; advice, never a ban.
+- Not this task: the AI Watch side (`tools/limitwatch/`). It calls `worked.record()` in a later PR, after the token-limit PR has merged.
+- The repo is public: records stay on this PC, in the main checkout's `.local/`, never in git.
+
+## Doing now
+Files: `tools/worked.py` (new), `tools/ai_advisor.py`, `tools/handoff.py`, `tools/handoff_lease.py` (only if the claim/yield/release code lives there), `qc/checks/check_worked.py` (new), `docs/systems.json` plus the built `docs/systems/`, one change-log entry plus the built `docs/CHANGELOG.md`.
+
+1. `tools/worked.py`, standard library only, under about 300 lines.
+   - Store: `.local/worked/records.jsonl` of the MAIN checkout (`memory.main_root()`), one JSON object per line, appended with one write so parallel writers do not mix lines. Unreadable lines are skipped, never deleted.
+   - Record: `at, task, agent, way` (one plain sentence: what was tried), `outcome` ("worked" | "failed"), `why` (one sentence), `evidence` (PR, commit or check name; required), `files` (repo paths), `systems` (from `tools/systems.py`), `error` (raw, at most 400 characters), `units` (tokens, or null when not reported; never a guess), `blobs` ({file: git blob hash at HEAD}).
+   - Refuse a record with no evidence, or whose text matches `memory.SECRET`.
+   - `error_key(text)`: lower case; paths, hex, numbers, times and quoted values replaced by a placeholder, so the same fault on another line or PC still matches.
+   - `group(records)`: records with the same way (normalised words) on the same files are one lesson. Trust = (worked + 1) / (worked + failed + 2). A later opposite outcome lowers it.
+   - `old`: true when one of its files has another blob hash now, or is gone.
+   - `match(files, error, systems, limit=3)`: same error key 5, same file 3 each (at most 6), same subsystem 1; nothing below 3 is shown; ties go to the newer. An old lesson is shown last, with "may be old: <file> changed since".
+   - `advice(...)`: at most 3 lessons and 900 characters. A failed way reads: "Tried before and failed (2 times, <evidence>): <way>. Why: <why>. Not a ban: do it again only with a new reason." A way that worked reads: "Worked before (<evidence>): <way>." Empty string when nothing matches.
+   - Command line: `record --task --agent --way --outcome --why --evidence [--files ...] [--error ...] [--units N]`, `for [files ...] [--error "..."]` (no files: the files changed on this branch), `list [--task X]`.
+2. Capture without anybody remembering to do it:
+   - `handoff.py yield`: the task goes to a stronger AI because this way did not work. Record "failed" with the reason given and the branch's changed files.
+   - `handoff.py release --done`: record "worked", with the PR or last commit as evidence and the task title as the way.
+   - A capture that fails prints one line and never stops the command it is attached to.
+3. Show it where work starts: `handoff.py claim` and `handoff.py check` print `advice()` for the task's files (its File status table, else the branch diff) and the subsystem header names; `ai_advisor.py` puts the same text above the question.
+4. `qc/checks/check_worked.py` in a temporary folder, each item proven by a case that must fail: no evidence is refused; a secret is refused; the same error with other numbers and another path matches; an unrelated error and an unrelated file match nothing; two failures then a success move the trust; a changed file marks the lesson old; the text never exceeds its limit; two writers at once lose nothing; claim still works when the store is broken.
+
+Look first at: `tools/memory.py` (main_root, SECRET), `tools/systems.py which`, `tools/ai_advisor.py` main, the claim/yield/release functions, one short existing check for the style of `run(t)`.
+
+## Plan review
+
+## File status
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+
+## Facts found
+- `t.ok(cond, label, detail)` takes a detail; `t.eq` and `t.contains` do not.
+- Checks must not write into the real `.local`: pass the folder as an argument.
+
+## Done
+
+## Next
+1. Read this plan, build steps 1 to 4 in order, commit after each.
+
+## Blocked
+- nothing
