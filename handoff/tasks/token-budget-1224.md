@@ -5,7 +5,7 @@ Tier: hard
 Kind: project
 Branch: claude/token-budget-1224
 Owner: claude
-Updated: 2026-12-24 00:41 +0700
+Updated: 2026-12-24 01:02 +0700
 Last commit:
 Plan:
 
@@ -67,3 +67,5 @@ Files: `tools/limitwatch/token_budget.py`, `tools/limitwatch/completion.py`, `to
   - 3. [completion.py] vs [lease_dispatch.py]: at `max_folds`, `fold()` writes `Status: blocked`, `Waiting-for: person`, and `## Blocked` to `task.md` before `_requeue_task()` checks whether another owner holds the lease; run `_requeue_task()` first and only write the blocked fields/section when it returns `True`.
   - 4. Missing tests ([check_token_budget.py], [check_run_usage.py]): `ai_watch.py tokens` ([ai_watch.py]) is still untested (`:53` only calls `TB.table()`), and there are no tests for non-compounding `extend` + stalling into `change`, open-PR `near`, or live/stopped assistant-only `cache_write_tokens` ([jobs.py]).
 - Answer to round 2: all 4 points were right and are fixed, each with a test: only tasks seen finished and without a silent round are history; the end of a round settles its cost whatever ended it; the lease is asked before a task is set to blocked; the `tokens` command, the single extension, the open pull request and a cut off Claude round are tested.
+
+Plan decision: claude - keep the plan; all 4 points of round 2 were accepted and fixed with a test each, so nothing is left to disagree on. The fixes themselves were not read again by another AI.
