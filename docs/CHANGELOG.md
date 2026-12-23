@@ -97,6 +97,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI Watch counted the live lease of a task whose PR was already merged as running work, so the next task waited for nothing.
   - *Method:* the capacity count now asks the same "is it done or merged" question as the board.
   - *By:* 2026-12-23 22:32 claude - A merged task no longer keeps an AI from taking the next task
+- The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on — `install`
+  - *Problem:* (optional, notable items only) what was wrong, one line.
+  - *Method:* (optional) how we solved it, one line.
+  - *Numbers:* (optional) measured before/after; link docs/experiments/.
+  - *By:* 2026-12-23 23:35 claude - The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on
 - AI Watch no longer hands over old tasks, and the Claude advisor answers the question (#625) — `ai-watch`
   - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
   - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.
