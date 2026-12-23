@@ -4206,3 +4206,14 @@ Signed-in session only; nothing was run with nobody signed in (`--as-boot`), so 
 
 On the NUC no venv had both cv2 and openvino, so the camera and device lines come from two different Pythons.
 Nearly black frames: cause not checked (lens cover or dark room are guesses).
+
+## 2026-12-24 boot probe as at boot, laptop (`tools/boot_probe.py --as-boot`, session 0, run by the user at 00:42)
+
+S4U scheduled task in session 0 while the user was still signed in; not yet after a real restart.
+
+| Cameras (mean pixel value) | OpenVINO devices | CUDA | Speakers | Microphones |
+| --- | --- | --- | --- | --- |
+| dshow 0 640x480 0; dshow 1 and msmf 1 1280x720 1; dshow 2 and msmf 2 1280x720 3; msmf 0 opens, no picture | CPU, iGPU, RTX 5070 Ti, NPU | yes | 1 | 1 |
+
+Same devices as the signed-in run. Frames are nearly black in both runs, so a usable picture is not shown.
+Speakers and microphones are device counts only; no sound was played or recorded.
