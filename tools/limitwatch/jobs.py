@@ -241,7 +241,7 @@ def _actual_model(provider, raw, rollout_path=None, since=None):
             if row.get("type") == "turn_context" and not (start and at and at < start):   # an earlier round's turn
                 payload = row.get("payload") or {}
                 model, effort = payload.get("model"), payload.get("effort")
-    elif provider in ("gemini", "agy"):
+    elif provider in ("gemini", "agy", "claude_agy"):
         for row in _json_rows(raw):
             if "usage" in row and row.get("model"):
                 model = row["model"]
@@ -258,7 +258,7 @@ def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, sin
     elif p in ("codex", "gpt"):
         rollout_path = rollout_path or codex_rollout(log_path)
         parsed = _parse_codex_usage(provider, raw, rollout_path=rollout_path, since=since)
-    elif p in ("gemini", "agy"):
+    elif p in ("gemini", "agy", "claude_agy"):
         raw = _read_text("%s.usage.json" % log_path if log_path else None) or raw    # written by gemini_dispatch.py
         parsed = _parse_agy_usage(provider, raw)
     row = parsed or _unreported_usage(provider)

@@ -20,6 +20,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 LINES = 25
 
 
@@ -54,7 +56,10 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
             raise ValueError("Claude advisor requires a configured model and effort")
         return [registry.get("claude")["cli"], "-p", "--model", model, "--effort", effort,
                 "--permission-mode", "plan", prompt]
-    if provider != "gemini":
+    from limitwatch.agents import AgentRegistry
+    registry = AgentRegistry.load(HERE.parent / "config" / "ai_agents.json")
+    spec = registry.get(provider)
+    if not spec or spec.get("cli") != "agy":
         raise ValueError("Unknown advisor provider: " + provider)
     mod = _load("gemini_dispatch")
     model, effort = _advisor_model_effort(provider, mod)
@@ -84,9 +89,18 @@ def _advisor_model_effort(provider, mod):
     cfg = json.loads((HERE.parent / "config" / "ai_model_tiers.json").read_text(encoding="utf-8"))
     from limitwatch import model_choice
     adv = model_choice.apply(provider, cfg[provider].get("advisor") or {})
+    extra = {"agent": provider} if provider != "codex" else {}
     if adv.get("model"):
-        return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"])[1]
-    return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"))
+        return adv["model"], adv.get("effort") or mod.resolve_model_effort(model=adv["model"], **extra)[1]
+    return mod.resolve_model_effort(tier=cfg[provider].get("advisor_tier", "hard"), **extra)
+
+
+def _provider_choices():
+    from limitwatch.agents import AgentRegistry
+    cfg_path = HERE.parent / "config" / "ai_agents.json"
+    if cfg_path.is_file():
+        return tuple(AgentRegistry.load(cfg_path).ids())
+    return ("codex", "gemini", "claude", "claude_agy")
 
 
 def with_tried(question, files=(), error="", raw=False, root=None):
@@ -105,7 +119,7 @@ def with_tried(question, files=(), error="", raw=False, root=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=("codex", "gemini", "claude"), required=True)
+    ap.add_argument("--provider", choices=_provider_choices(), required=True)
     ap.add_argument("--ask", required=True)
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)

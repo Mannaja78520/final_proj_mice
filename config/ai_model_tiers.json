@@ -58,5 +58,31 @@
       "effort": "high",
       "use_for": "read-only advisor consulted by simple/normal/hard workers via tools/ai_advisor.py"
     }
+  },
+  "claude_agy": {
+    "default_tier": "normal",
+    "tiers": {
+      "simple": {
+        "model": "claude-sonnet-5-5-low",
+        "effort": "low",
+        "use_for": "easy no-code-change jobs on the Antigravity Claude pool"
+      },
+      "normal": {
+        "model": "claude-sonnet-5-5-medium",
+        "effort": "medium",
+        "use_for": "normal code, UI, docs, multi-file edits on the Antigravity Claude pool"
+      },
+      "hard": {
+        "model": "claude-opus-5-5-medium",
+        "effort": "medium",
+        "use_for": "hard work on the small Antigravity Claude pool (opus high empties 5h in ~11 min)"
+      },
+      "architect": {
+        "model": "claude-opus-5-5-medium",
+        "effort": "medium",
+        "use_for": "planning and architecture on the Antigravity Claude pool"
+      }
+    },
+    "advisor_tier": "hard"
   }
 }

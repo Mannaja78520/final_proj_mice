@@ -616,15 +616,15 @@ def ai_statuses(root, now, quota_reader=None):
     return lines + extras
 
 
-def ai_calibration_lines(root):
+def ai_calibration_lines(root, now=None):
     """One line per configured AI: calibrated tokens-per-1% (with p25..p75) or collecting status."""
     cfg_path = agents_config_path(root)
     if not cfg_path.is_file():
         return []
     reg = AgentRegistry.load(cfg_path)
-    cal = QuotaCalibrator(root)
+    cal = QuotaCalibrator(root, now=(lambda: now) if now is not None else None)
     st = cal.load_state()
-    return [cal.format_line(aid, st) for aid in reg.ids()]
+    return [cal.format_line(aid, st, now=now) for aid in reg.ids()]
 
 
 def unpublished_count(root, ref, merged_heads):
@@ -662,7 +662,7 @@ def collect(root, now, brief=False):
             count = unpublished_count(root, ref, merged)
             if count:
                 data["unpushed"].append((name, count))
-    data["calibration"] = [] if brief else ai_calibration_lines(root)
+    data["calibration"] = [] if brief else ai_calibration_lines(root, now)
     data["skill_updates"] = "" if brief else skill_updates.board_line(root)
     return data
 
