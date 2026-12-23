@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import handoff_lease as L
+import plan_gate
 
 from . import owner_proof
 from .agents import AgentRegistry
@@ -84,6 +85,9 @@ def refusal(task, agent, tier, now, registry, running=False, stopped=False, mode
                 task.owner, task.f.get("Lease-until", ""))
     elif running:
         return "%s still runs although its lease ended" % (task.owner or "a worker")
+    missing = plan_gate.gap(task.text)
+    if missing:
+        return "the task has %s: %s" % (missing, plan_gate.HOW)
     need = task.f.get("Tier", "").strip().lower()
     if need not in TIERS and tier not in TIERS:
         return "the task has no Tier: assess it, or pass --tier"
