@@ -1,13 +1,13 @@
 # Share work by the quota that would be lost, and use the Claude pool inside agy
 
-Owner: gemini
+Owner:
 Queue-reason: ready for owner diff review before PR
 Queue:
 Conversation: auto-202612231930
-Lease-until: 2026-12-24 03:15 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 03:06 +0700
+Updated: 2026-12-24 03:05 +0700
 Branch: claude/quota-share-1224
 Last commit: 9735199c
 Plan:
