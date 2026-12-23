@@ -17,6 +17,7 @@ import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import qc as F
@@ -562,6 +563,39 @@ def run(t):
         ctx, runner, dl, out = setup("tiny", diskGB=10 ** 9)
         code = Installer(ctx).run()
         t.ok(code == 1 and "GB" in out.getvalue() and not runner.cmds, "too little disk: stops before downloading anything", out.getvalue()[-300:])
+        ended = [ln for ln in Installer(ctx).log_file.read_text(encoding="utf-8").splitlines() if "=== install ended" in ln]
+        t.ok(len(ended) == 1 and "code 1 | hardware: Not enough disk" in ended[0] and ended[0].endswith("==="), "the log's last line says how the run ended and why", repr(ended))
+
+        # a second run asks only for what is still missing (the test PC of 2026-12-24 had 11 GB of the 26 already and was refused)
+        ctx, runner, dl, out = setup("rerun")
+        step, whole = S.HardwareStep(ctx), {"diskKey": "ollamaCpu", "approxGB": 0}
+        with mock.patch.dict(os.environ, {"HF_HOME": str(box / "rerun_hf")}):
+            all_gb = step.need_gb(whole)
+
+            real_lstat, sizes = os.lstat, {}
+
+            def put(folder, gb):
+                Path(folder).mkdir(parents=True, exist_ok=True)
+                (Path(folder) / "big.bin").write_bytes(b"x")
+                sizes[os.path.join(str(folder), "big.bin")] = gb * 1024 ** 3
+
+            def lstat(path, *a, **k):
+                got = real_lstat(path, *a, **k)
+                return SimpleNamespace(st_size=sizes[str(path)], st_mode=got.st_mode) if str(path) in sizes else got
+
+            with mock.patch.object(S.os, "lstat", lstat):
+                put(ctx.venv / "Lib", 4)
+                t.ok(abs(all_gb - step.need_gb(whole) - 4) < 0.01, "a second run takes off what the first one already put there", repr((all_gb, step.need_gb(whole))))
+                put(ctx.venv / "Lib", 500)
+                put(ctx.root / "my videos", 900)
+                t.ok(abs(all_gb - step.need_gb(whole) - base_cfg["diskGB"]["base"]) < 0.01, "a part never counts for more than its own size, and a person's own files count for nothing",
+                     repr((all_gb, step.need_gb(whole))))
+                put(box / "rerun_hf" / "hub" / "models--Systran--faster-whisper-medium", 1)
+                put(box / "rerun_hf" / "hub" / "models--somebody--other-model", 90)
+                t.ok(abs(all_gb - step.need_gb(whole) - base_cfg["diskGB"]["base"] - 1) < 0.01, "our hearing models count, other programs' models do not", repr(step.need_gb(whole)))
+                for gb, folders in step.disk_parts(whole):
+                    put(Path(folders[0]), 99)
+                t.eq(step.need_gb(whole), base_cfg["diskGB"]["rerunMin"], "with everything there it still wants a little free space")
 
         # a friend app that cannot be cloned must not stop the install, and must not wait on a hidden sign-in (NUC 2026-12-02)
         ctx, runner, dl, out = setup("privatefriend", fail=(" clone ",))

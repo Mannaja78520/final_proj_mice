@@ -19,7 +19,13 @@ ASK = ("$a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfi
 NEXT = "[IO.File]::WriteAllText('C:\\qc\\next.json', '%s'); Start-ScheduledTask -TaskName miceqc -ErrorAction Stop; 'started'"
 ALT_Y, LEFT_ENTER = ("38", "15", "95", "b8"), ("e0", "4b", "e0", "cb", "1c", "9c")      # keyboard codes: Alt+Y (English), or Left then Enter
 CTRL = ("1d", "9d")                                          # harmless PS/2 Left Ctrl tap: breaks VirtualBox 7.2 NEM vCPU spinlock freezes without triggering Sticky Keys (2026-12-21)
+BOOT = "'boot=' + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks"
 SESSION_STUCK = ("starting guest session", "VBOX_E_IPRT_ERROR", "WaitForArray", "no answer in")
+
+
+def boot_id(out):
+    """When Windows last started, from what BOOT printed; empty when it is not there."""
+    return out.split("boot=")[1].split()[0] if "boot=" in out else ""
 
 
 class Guest:
@@ -152,6 +158,7 @@ class Guest:
 
     def phase(self, phase, name, minutes, shot=True):
         """Run one phase to its end and return its answer."""
+        boot = self._boot()
         for attempt in range(3):
             worked, out = self.ps(NEXT % json.dumps({"phase": phase, "name": name}))
             if worked and "started" in out:
@@ -164,9 +171,12 @@ class Guest:
             self.sleep(wait)
             wait = min(30, wait + 5)
             self._nudge()                                    # keep the headless VM out of VirtualBox NEM timer spinlocks during long phases
-            worked, out = self.ps("if (Test-Path C:\\qc\\%s.done) { 'finished' }" % name, 60)
+            worked, out = self.ps("if (Test-Path C:\\qc\\%s.done) { 'finished' }; %s" % (name, BOOT), 60)
             if worked and "finished" in out:
                 break
+            now = boot_id(out) if worked else ""
+            if boot and now and now != boot:                 # a blue screen (2026-12-24): the phase died with it and will never answer
+                return self._restarted(phase, name)
         else:
             self.vbox.screenshot(self.vm, str(self.out / (name + "_stuck.png")))
             for f in (name + ".log", name + ".install.log"):
@@ -179,6 +189,17 @@ class Guest:
         if not self.get(name + ".json"):
             raise Problem("'%s' finished but its answer could not be read" % phase)
         return json.loads((self.out / (name + ".json")).read_text(encoding="utf-8-sig"))
+
+    def _restarted(self, phase, name):
+        """Windows went down in the middle of a phase: say so now, with what Windows wrote about it."""
+        self.wait_desktop()
+        _, out = self.ps("Get-WinEvent -FilterHashtable @{LogName='System';Id=1001,6008,1074} -MaxEvents 3 -ErrorAction SilentlyContinue | "
+                         "ForEach-Object { 'event ' + $_.Id + ' ' + ($_.Message -replace '\\s+', ' ') }", 120)
+        for f in (name + ".log", name + ".install.log"):
+            self.get(f)
+        told = "; ".join(x.strip()[:200] for x in out.splitlines() if x.startswith("event "))
+        return {"phase": phase, "ok": False, "restarted": True,
+                "problems": ["the test PC restarted by itself during '%s'%s" % (phase, " (%s)" % told if told else "")]}
 
     def reboot(self):
         self._restart()
@@ -225,5 +246,5 @@ class Guest:
         raise Problem(problem)
 
     def _boot(self):
-        worked, out = self.ps("'boot=' + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks", 60)
-        return out.split("boot=")[1].split()[0] if worked and "boot=" in out else ""
+        worked, out = self.ps(BOOT, 60)
+        return boot_id(out) if worked else ""
