@@ -21,6 +21,7 @@ from pathlib import Path
 import handoff_lease as L
 
 from .burn import BurnRate
+from .review_gate import ReviewGate
 from .worktrees import is_protected_branch
 
 UTC = dt.timezone.utc
@@ -145,6 +146,7 @@ class CompletionTracker:
         self.max_same_error = int(cfg.get("max_same_error", 2))
         self.token_budget = int(cfg.get("output_token_budget", 0))
         self.procs = Processes(lambda pid: dispatcher.pid_alive_fn(pid))
+        self.review = ReviewGate(dispatcher, self.procs)
 
     # ---- what counts as progress -------------------------------------------------
     def work_signature(self, job, include_task=True):
@@ -402,6 +404,10 @@ class CompletionTracker:
                 # An operator removed opt-in, so do not undo the explicit stop.
                 d.event("PR_PAUSED %s: auto-merge label removed" % name)
                 return []
+            if not d.pr_needs_repair(dict(pr, isDraft=False)):      # broken work is repaired before it is read
+                held = self.review.step(name, job, pr, now, quotas)
+                if held is not None:
+                    return held
             if not d.pr_needs_repair(pr):
                 return []
         # Recover the task file if the worker removed it before the PR merged.
@@ -423,6 +429,7 @@ class CompletionTracker:
 
     def _check_running(self, name, job, popen, now, quotas):
         d, agent = self.d, job["agent"]
+        self.review.hold_running(name, job, d._open_prs.get(job.get("branch", "")), now)
         task_path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
         if task_path.is_file():
             task = L.Task(name, task_path.read_text(encoding="utf-8"))
@@ -662,9 +669,10 @@ class CompletionTracker:
             jobs.pop(name, None)
             return []
         old = job["agent"]
-        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used") if k in job}
+        keep = {k: job[k] for k in ("rounds", "strikes", "error", "same_error", "hard_failed", "hard_rescue_used", "review") if k in job}
+        keep["writers"] = list(dict.fromkeys((job.get("writers") or []) + [old]))
         proc = d._dispatch_task(path, task, agent, job.get("tier") or d.registry.default_tier, now, jobs, {},
-                                cwd=wt, branch=job.get("branch") or task.branch)
+                                cwd=wt, branch=job.get("branch") or task.branch, note=job.get("note", ""))
         if not proc:
             # A failed launch did not attempt the work; keep the task queued.
             job.update(waiting=True, pid=None, next=agent,

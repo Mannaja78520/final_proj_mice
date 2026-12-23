@@ -102,7 +102,7 @@ class LeaseDispatcher:
         self._capacity_entries = []
 
     def _default_git(self, *args, cwd=None):
-        p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        p = subprocess.run(["git"] + list(args), cwd=str(cwd or self.repo_root), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return p.returncode, p.stdout, p.stderr
 
     def _git_rc(self, *args, cwd=None):
@@ -377,7 +377,7 @@ class LeaseDispatcher:
             cwd=job_cwd, log=log, prompt=prompt, **extra,
         )
         rule = self.registry.prompt("unattended")
-        if rule and prompt in argv:
+        if rule and prompt in argv and section != "review":       # a reviewer reads once and answers
             argv[argv.index(prompt)] = "%s %s" % (prompt, rule)
         if self.popen_fn is subprocess.Popen and argv:
             exe = _resolve_exe(argv[0])
@@ -620,6 +620,9 @@ class LeaseDispatcher:
     def task_prompt(self, key, row, brief_cwd=None, **values):
         """The configured prompt, plus the role text and minimal review brief for reviewers."""
         prompt = self.roles.add_to(self.registry.prompt(key, **values), row)
+        gate = getattr(getattr(self, "completion", None), "review", None)
+        if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
+            prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:
@@ -670,7 +673,7 @@ class LeaseDispatcher:
         path.write_bytes(text.encode("utf-8"))
         return True
 
-    def _dispatch_task(self, path, task, target, tier, now, jobs, counts, cwd=None, branch=""):
+    def _dispatch_task(self, path, task, target, tier, now, jobs, counts, cwd=None, branch="", note=""):
         job_cwd = Path(cwd) if cwd else self.repo_root
         if not tier or task.f.get("Queue") == "paused" or not self.registry.enabled(target):
             return None
@@ -683,6 +686,8 @@ class LeaseDispatcher:
             board_line=L.board([task], now, verify=self.is_done).splitlines()[-1],
             agent=target, head=task.last_commit or "HEAD", brief_cwd=job_cwd,
         )
+        if note:                         # why this round starts, before the general text
+            prompt = "%s %s" % (note, prompt)
         spec = self.registry.get(target) or {}
         section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
         log = str(self.repo_root / ".local" / "ai_watch" / ("%s-%s.log" % (target, task.name)))
@@ -767,6 +772,10 @@ class LeaseDispatcher:
                 continue
             if self.completion.procs.alive(job, self._procs.get(name)):
                 active[name] = job.get("tier")
+        for name, job in jobs.items():
+            review = job.get("review") or {}
+            if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
+                active[name + "-review"] = "normal"
         for name, task, _ in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
@@ -892,12 +901,14 @@ class LeaseDispatcher:
                 remaining = quota.min_left_percent(now) if quota else None
                 return (counts.get(agent, 0), -(remaining if remaining is not None else 0))
             target = min(free, key=capacity_rank)
+            note = ""
             if task.f.get("After") and self.has_git:      # the parts it waits for are on main now
                 if self._default_git("merge", "--no-edit", "origin/main", cwd=wt_path)[0] != 0:
                     self._default_git("merge", "--abort", cwd=wt_path)
-                    self.event("MERGE_CONFLICT %s: origin/main merge failed; skipped dispatch" % task.name)
-                    continue
-            if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch):
+                    self.event("MERGE_CONFLICT %s: %s resolves it first" % (task.name, target))
+                    note = ("origin/main does not merge cleanly into this branch. Before anything else run "
+                            "git merge origin/main and resolve it, keeping the work of both sides.")
+            if self._dispatch_task(path, task, target, tier, now, jobs, counts, cwd=wt_path, branch=branch, note=note):
                 actions.append(("auto_dispatch", task.name, target, tier))
                 self.event("AUTO_DISPATCH %s -> %s (%s)" % (task.name, target, tier))
         return actions
