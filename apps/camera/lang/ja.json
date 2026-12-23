@@ -47,6 +47,11 @@
   "Share as virtual camera (Discord / Zoom / Teams / OBS)": "仮想カメラとして共有（Discord / Zoom / Teams / OBS）",
   "Virtual camera is on. Pick it in Discord, Zoom, Teams, or OBS.": "仮想カメラをオンにしました。Discord、Zoom、Teams、OBS で選択できます。",
   "Virtual camera is off.": "仮想カメラをオフにしました。",
+  "Virtual camera add-on is not installed (missing pyvirtualcam and virtual camera driver). Run the MICE installer add-ons picker to install it.": "仮想カメラの追加機能が未インストールです（pyvirtualcam と仮想カメラドライバーがありません）。MICE インストーラーの追加機能からインストールしてください。",
+  "Python package pyvirtualcam is not installed. Run the MICE installer add-ons picker to install the Virtual Camera add-on.": "Python パッケージ pyvirtualcam が未インストールです。MICE インストーラーの追加機能から仮想カメラを追加してください。",
+  "No virtual camera driver is registered on Windows (install the Virtual Camera add-on for UnityCapture, or OBS Virtual Camera).": "Windows に仮想カメラドライバーが登録されていません（UnityCapture 用の仮想カメラ追加機能、または OBS Virtual Camera を導入してください）。",
+  "Linux v4l2loopback kernel module is not loaded (install v4l2loopback-dkms and run sudo modprobe v4l2loopback).": "Linux の v4l2loopback カーネルモジュールが読み込まれていません（v4l2loopback-dkms を導入し、sudo modprobe v4l2loopback を実行してください）。",
+  "No supported virtual camera driver found on this OS.": "この OS で使える仮想カメラドライバーが見つかりません。",
   "Virtual camera could not start.": "仮想カメラを開始できませんでした。",
   "Virtual camera driver is not installed. Run the MICE installer add-ons picker to install it.": "仮想カメラドライバーが未インストールです。MICE インストーラーの追加機能からインストールしてください。"
  }
