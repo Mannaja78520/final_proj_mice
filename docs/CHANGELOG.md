@@ -52,6 +52,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch stop check checks clean exit instead of wall-clock time — `qc`
+  - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
+  - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
+  - *By:* 2026-12-23 19:40 gemini - AI Watch stop check checks clean exit instead of wall-clock time
 - AI rules, effort settings and delivery steps no longer contradict each other — `tools`
   - *Problem:* the rules asked for high effort on hard work while the config said medium, and some texts still sent finished work through promote.py.
   - *Method:* hard and architect work starts at high effort; every text says one worktree per task and delivery by PR.

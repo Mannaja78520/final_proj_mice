@@ -157,8 +157,11 @@ def _on_off(t, ai_watch):
         t0 = time.time()
         off = sh("stop")
         took = time.time() - t0
-        t.ok("AI Watch: OFF" in sh("status").stdout and not ai_watch.pid_alive(pid) and took < 15,
-             "stop turns it OFF and the process is gone within seconds", "%.1f s %s" % (took, off.stdout[-200:]))
+        st_off = sh("status", "--events", "50").stdout
+        stopped = any(line.rstrip().endswith("WATCHER STOP pid=%d" % pid) for line in st_off.splitlines())
+        t.ok(off.returncode == 0 and "AI Watch: OFF" in st_off and not ai_watch.pid_alive(pid) and stopped,
+             "stop turns it OFF cleanly and the process is gone",
+             "%.1f s rc=%d stopped=%s %s" % (took, off.returncode, stopped, off.stdout[-200:]))
 
         w = Watcher(cfg, out, str(tmp))
         kept = dict(w.state.get("goals", {}))
