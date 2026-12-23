@@ -51,7 +51,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - Help opens at once instead of after 4.6 seconds — `hub`
   - *Problem:* the Help page stayed empty for 4.6 s, because the Hub asked every partner program for its address before each help section and each picture. The next and previous buttons were in Thai in every language.
   - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.
-  - *Numbers:* text visible after 261 to 405 ms (before: 4624 to 4779 ms), Thai and English at 390 and 1280 px. 0 px sideways overflow in 4 languages at 360, 390 and 1280 px. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /help, 360, 390 and 1280 px in 4 languages, console errors 0, clicked the next topic button and typed a search with no result
+  - *Numbers:* text visible after 261 to 405 ms (before: 4624 to 4779 ms), Thai and English at 390 and 1280 px. 0 px sideways overflow in 4 languages at 360, 390 and 1280 px.
   - *By:* 2026-12-24 05:38 claude - Help opens at once instead of after 4.6 seconds
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
