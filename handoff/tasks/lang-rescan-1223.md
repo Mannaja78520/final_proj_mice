@@ -74,10 +74,13 @@ Baseline: 3c4197c3
 - `check_dev_tools` land cycle fails 6 checks on this PC on a clean origin/main too: not from this branch.
 
 ## Done
+- Merged latest `origin/main` (`b7c855b4`) into `claude/lang-rescan-1223` (`3d2e7bfc`) with no conflicts; `python qc/run_qc.py --changed --quiet`: 4752 passed, 12 failed (same 6 lease + 6 pre-existing land-cycle checks; all lang, web, changelog, and web-skills checks passed).
+- Opened PR #637 (`https://github.com/Mannaja78520/final_proj_mice/pull/637`) with label `auto-merge`.
 - Scanned all pages in pages.json in th, en, zh, ja; fixed the missing texts; scanned again.
 
 ## Next
-1. Open the PR (see Blocked), label auto-merge, follow to merge. Local --changed QC: 4730 passed, 12 failed (6 lease, 6 also on origin/main).
+1. Wait for PR #637 CI (`quick-qc`, `full-qc`) to turn green and auto-merge.
+2. Verify merge on `origin/main`, then release the lease as done.
 
 ## Blocked
-- PR not opened: the session had no permission for the GitHub connector and this PC has no `gh`. Branch is pushed. Open https://github.com/Mannaja78520/final_proj_mice/compare/main...claude/lang-rescan-1223?expand=1 and add the label auto-merge.
+- None. PR #637 opened (`https://github.com/Mannaja78520/final_proj_mice/pull/637`) with label `auto-merge`.
