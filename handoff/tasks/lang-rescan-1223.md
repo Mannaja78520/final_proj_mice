@@ -8,12 +8,12 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-202612231546
-Lease-until: 2026-12-23 23:59 +0700
+Lease-until: 2026-12-24 00:11 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-23 23:26 +0700
 Branch: claude/lang-rescan-1223
-Last commit: 2c444b29
+Last commit: c2d758bd
 Plan: -
 
 ## Goal
@@ -32,36 +32,36 @@ Plan: (1) serve this branch with `python tools/visual/serve_hub.py` on a free po
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 274dc12e
+Baseline: 3c4197c3
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/index.html` | - | modified | not run | uncommitted |
-| `apps/faces/lang/ja.json` | - | modified | not run | uncommitted |
-| `apps/faces/lang/th.json` | - | modified | not run | uncommitted |
-| `apps/faces/lang/zh.json` | - | modified | not run | uncommitted |
-| `apps/voice/app.js` | - | modified | not run | uncommitted |
-| `apps/voice/index.html` | - | modified | not run | uncommitted |
-| `apps/voice/index.legacy.html` | - | modified | not run | uncommitted |
-| `apps/voice/lang/en.json` | - | modified | not run | uncommitted |
-| `apps/voice/lang/ja.json` | - | modified | not run | uncommitted |
-| `apps/voice/lang/th.json` | - | modified | not run | uncommitted |
-| `apps/voice/lang/zh.json` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-23-lang-rescan-1223.md` | - | added | not run | uncommitted |
-| `main_python/web/home/parts/home.html` | - | modified | not run | uncommitted |
-| `main_python/web/home/parts/home.js` | - | modified | not run | uncommitted |
-| `main_python/web/home/parts/modules.js` | - | modified | not run | uncommitted |
-| `main_python/web/home/parts/shared_pcs.js` | - | modified | not run | uncommitted |
-| `main_python/web/home/parts/usb.js` | - | modified | not run | uncommitted |
-| `main_python/web/hub.html` | - | modified | not run | uncommitted |
-| `shared/web/MICE-lang.js` | - | modified | not run | uncommitted |
-| `shared/web/lang/help/ja.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/help/th.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/help/zh.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/ja.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/th.json` | - | modified | not run | uncommitted |
-| `shared/web/lang/zh.json` | - | modified | not run | uncommitted |
+| `apps/faces/index.html` | - | modified | not run | b3c3a994 |
+| `apps/faces/lang/ja.json` | - | modified | not run | b3c3a994 |
+| `apps/faces/lang/th.json` | - | modified | not run | b3c3a994 |
+| `apps/faces/lang/zh.json` | - | modified | not run | b3c3a994 |
+| `apps/voice/app.js` | - | modified | not run | b3c3a994 |
+| `apps/voice/index.html` | - | modified | not run | b3c3a994 |
+| `apps/voice/index.legacy.html` | - | modified | not run | b3c3a994 |
+| `apps/voice/lang/en.json` | - | modified | not run | b3c3a994 |
+| `apps/voice/lang/ja.json` | - | modified | not run | b3c3a994 |
+| `apps/voice/lang/th.json` | - | modified | not run | b3c3a994 |
+| `apps/voice/lang/zh.json` | - | modified | not run | b3c3a994 |
+| `docs/CHANGELOG.md` | - | modified | not run | b3c3a994 |
+| `docs/changelog/entries/2026-12-23-lang-rescan-1223.md` | - | added | not run | b3c3a994 |
+| `main_python/web/home/parts/home.html` | - | modified | not run | b3c3a994 |
+| `main_python/web/home/parts/home.js` | - | modified | not run | b3c3a994 |
+| `main_python/web/home/parts/modules.js` | - | modified | not run | b3c3a994 |
+| `main_python/web/home/parts/shared_pcs.js` | - | modified | not run | b3c3a994 |
+| `main_python/web/home/parts/usb.js` | - | modified | not run | b3c3a994 |
+| `main_python/web/hub.html` | - | modified | not run | b3c3a994 |
+| `shared/web/MICE-lang.js` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/help/ja.json` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/help/th.json` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/help/zh.json` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/ja.json` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/th.json` | - | modified | not run | b3c3a994 |
+| `shared/web/lang/zh.json` | - | modified | not run | b3c3a994 |
 
 ## Facts found
 - Scan hits, first -> after fixes: th home 7>4, help 101>96, studio 9>3, camera 4>4, voice 103>33, gacha 2>2, faces 24>3, photobooth 1>1, all-jao 3>3. en: camera thai 3>3, voice thai 58>18, voice cjk 11>5, faces thai 1>1. zh: home 26>13, help 176>171, voice 103+58>35+18, faces 24+1>3+1, gacha 7>7. ja: home 23>13, help 178>173, voice 103+58>35+18.
