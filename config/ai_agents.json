@@ -4,6 +4,7 @@
  "fallback_order": [
   "codex",
   "gemini",
+  "claude_agy",
   "claude"
  ],
  "min_left_percent": 3,
@@ -13,21 +14,25 @@
   "simple": [
    "gemini",
    "codex",
+   "claude_agy",
    "claude"
   ],
   "normal": [
    "codex",
    "gemini",
+   "claude_agy",
    "claude"
   ],
   "hard": [
    "codex",
    "gemini",
+   "claude_agy",
    "claude"
   ],
   "architect": [
    "codex",
    "gemini",
+   "claude_agy",
    "claude"
   ]
  },
@@ -395,9 +400,6 @@
      "json"
     ],
     "group": "Gemini Models",
-    "extra_groups": [
-     "Claude and GPT models"
-    ],
     "timeout_seconds": 15
    },
    "stall_minutes": 25,
@@ -420,6 +422,115 @@
      "{tools}/ai_advisor.py",
      "--provider",
      "gemini",
+     "--raw",
+     "--ask",
+     "{prompt}"
+    ]
+   }
+  },
+  "claude_agy": {
+   "id": "claude_agy",
+   "discover": {"kind": "command", "argv": ["agy", "models"], "prefix": "claude-"},
+   "vendor": "claude",
+   "cli": "agy",
+   "models": {
+    "work": "claude-sonnet-5-5-medium",
+    "cheap": "claude-sonnet-5-5-low"
+   },
+   "ping": {
+    "argv": [
+     "agy",
+     "--model",
+     "{cheap_model}",
+     "--effort",
+     "low",
+     "-p",
+     "{prompt}"
+    ]
+   },
+   "dispatch": {
+    "argv": [
+     "{python}",
+     "{tools}/gemini_dispatch.py",
+     "--agent",
+     "claude_agy",
+     "--skip-permissions",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--model",
+     "{work_model}",
+     "{prompt}"
+    ]
+   },
+   "ask_same": {
+    "argv": [
+     "agy",
+     "-r",
+     "{conversation}",
+     "--model",
+     "{cheap_model}",
+     "--effort",
+     "low",
+     "-p",
+     "{prompt}"
+    ]
+   },
+   "limit_patterns": [
+    "RESOURCE_EXHAUSTED",
+    "[Qq]uota exceeded",
+    "exhausted your [a-zA-Z0-9 -]*quota",
+    "usage limit"
+   ],
+   "tier_dispatch": {
+    "argv": [
+     "{python}",
+     "{tools}/gemini_dispatch.py",
+     "--agent",
+     "claude_agy",
+     "--skip-permissions",
+     "--cwd",
+     "{cwd}",
+     "--log",
+     "{log}",
+     "--tier",
+     "{tier}",
+     "{prompt}"
+    ]
+   },
+   "max_parallel": 1,
+   "usage": {
+    "kind": "agy_usage",
+    "argv": [
+     "agy",
+     "usage",
+     "--output-format",
+     "json"
+    ],
+    "group": "Claude and GPT models",
+    "timeout_seconds": 15
+   },
+   "stall_minutes": 25,
+   "review": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "claude_agy",
+     "--raw",
+     "--cwd",
+     "{cwd}",
+     "--ask",
+     "{prompt}"
+    ]
+   },
+   "plan": {
+    "argv": [
+     "{python}",
+     "{tools}/ai_advisor.py",
+     "--provider",
+     "claude_agy",
      "--raw",
      "--ask",
      "{prompt}"

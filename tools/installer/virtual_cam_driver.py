@@ -32,6 +32,7 @@ def driver_spec(cfg=None):
 
 
 def clsid_registered(clsid):
+    """True only when the registered driver file exists: the key outlives an uninstall."""
     if not clsid or os.name != "nt":
         return False
     try:
@@ -39,10 +40,11 @@ def clsid_registered(clsid):
         for hive in (winreg.HKEY_CLASSES_ROOT, winreg.HKEY_LOCAL_MACHINE):
             sub = ("CLSID\\" + clsid) if hive == winreg.HKEY_CLASSES_ROOT else ("SOFTWARE\\Classes\\CLSID\\" + clsid)
             try:
-                with winreg.OpenKey(hive, sub):
-                    return True
+                with winreg.OpenKey(hive, sub + "\\InprocServer32") as key:
+                    dll = str(winreg.QueryValueEx(key, "")[0])
             except OSError:
                 continue
+            return os.path.isfile(os.path.expandvars(dll.strip().strip('"')))
     except Exception:                                      # noqa: BLE001
         return False
     return False
@@ -174,7 +176,14 @@ def main(argv=None):
         print("installed" if ok else "missing")
         return 0 if ok else 1
     if args.action == "install":
-        ok, msg = install(args.root, cfg=cfg, ask_consent=not args.yes, lang=args.lang)
+        ask = None
+        if not args.yes:
+            try:
+                from .system import Chooser
+            except ImportError:                            # run as a file, not as part of the package
+                from installer.system import Chooser
+            ask = lambda question: Chooser().confirm(question, 30)
+        ok, msg = install(args.root, cfg=cfg, ask=ask, lang=args.lang)
     else:
         ok, msg = uninstall(args.root, cfg=cfg)
     print(msg)

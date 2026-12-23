@@ -200,7 +200,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.end_headers()
             for i in range(MODULE.stream_frames):
                 jpeg = b"\xff\xd8FAKEJPEG%04d" % i + b"\xff\xd9"
-                self.wfile.write(b"\r\n--mice\r\nContent-Type: image/jpeg\r\n"
+                self.wfile.write(b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
                                  b"Content-Length: " + str(len(jpeg)).encode() +
                                  b"\r\n\r\n" + jpeg)
                 self.wfile.flush()
