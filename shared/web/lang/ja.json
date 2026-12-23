@@ -680,7 +680,7 @@
     "move R elbow roll back 0.5°": "右肘ロールを0.5°戻す",
     "hub password": "Hubパスワード",
     "Tap one to run it — the keys need a keyboard, these do not.": "タップで実行 — キーはキーボードが必要ですが、これらは不要です。",
-    "เปิด Cameras (แท็บใหม่)": "打开摄像头（新标签页）",
+    "เปิด Cameras (แท็บใหม่)": "カメラを開く（新しいタブ）",
     "super_admin can add, rename and remove people": "super_adminはユーザーの追加・名前変更・削除ができます",
     "suspend: skip this keyframe when playing, exporting and uploading": "一時停止：再生・書き出し・アップロード時にこのキーフレームを飛ばします",
     "Stop the show and every board this hub can reach": "ショーとこのハブが届くすべてのボードを停止",
@@ -929,7 +929,7 @@
     "need 0 or 180. Only change it if at 90° your real arm is not straight: move the model's sliders to match the real robot, then type those angles as the zeros.": "0または180が必要です。90°で実際の腕がまっすぐでない場合だけ変更してください：モデルのスライダーを実ロボットに合わせ、その角度をゼロとして入力します。",
     "Everything Studio remembers — your rig, your saved default, the STL assignments — is kept in": "Studioが覚えているすべて（リグ、保存した既定値、STLの割り当て）は次に保存されます：",
     "the other PC's IP or name, if the search cannot see it": "検索で見つからないときの、他のPCのIPまたは名前",
-    "ดูกล้องทุกตัวในที่เดียว ทั้งกล้องบนบอร์ด กล้อง USB และกล้องเครือข่าย แชร์ให้หลายหน้าจอพร้อมกัน": "在一个地方查看所有摄像头：摄像头板、USB 和网络摄像头，可同时分享给多个屏幕",
+    "ดูกล้องทุกตัวในที่เดียว ทั้งกล้องบนบอร์ด กล้อง USB และกล้องเครือข่าย แชร์ให้หลายหน้าจอพร้อมกัน": "すべてのカメラを1か所で確認：カメラ基板、USB・ネットワークカメラを複数の画面に同時共有",
     "checking what this PC has built…": "このPCでビルド済みのものを確認中…",
     "adding…": "追加中…",
     "Network camera or video link": "ネットワークカメラまたは動画リンク",
@@ -1251,6 +1251,15 @@
     "Imported. Undo last import brings the old table back.": "読み込みました。「前回の読み込みを元に戻す」で前の表に戻せます。",
     "Press Undo last import again to put the old table back.": "もう一度「前回の読み込みを元に戻す」を押すと前の表に戻ります。",
     "The old table is back.": "前の表に戻しました。",
-    "Log in first, then try again.": "先にログインしてから、もう一度試してください。"
+    "Log in first, then try again.": "先にログインしてから、もう一度試してください。",
+    "Apps": "アプリ",
+    "Loading…": "読み込み中…",
+    "Could not load the list. Close and open it again.": "一覧を読み込めませんでした。閉じてもう一度開いてください。",
+    "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "モジュールがまだ見つかりません。USBで接続するか、このWiFiにつないでから更新を押してください。",
+    "probe anyway": "それでも調べる",
+    "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "{} にモジュールが見つかりません。電源が入り、同じWiFiにありますか？（⟳ 再スキャン）",
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "このPCで顔認識ヘルパーが動いていないため、ルールを読み込みも保存もできません。「Reconizeの追従を開始」を押してください。",
+    "Allow faster speed-up than rig limit": "リグの加速度上限を超える動きを許可",
+    "follow quick video moves past the configured speed-up limit; servo acceleration is not measured — a real robot asks to confirm only when speed exceeds the servo spec": "設定した加速度上限を超えて動画の速い動きに追従します。サーボの加速度は未測定です。実機は速度がサーボ仕様を超える場合のみ確認します。"
   }
 }

@@ -56,7 +56,7 @@ async function scan(force){
     window.MODS = r.modules;
     repaintMods();
     if(!(r.modules||[]).length)
-      el.innerHTML='<span class="mini">no modules found on '+ (r.lan||'?') +'/24 — are they powered and on the same WiFi? (⟳ Rescan)</span>';
+      el.innerHTML='<span class="mini" role="status">no modules found on '+ (r.lan||'?') +'/24 — are they powered and on the same WiFi? (⟳ Rescan)</span>';
     modsAt = Date.now(); modsHtml = el.innerHTML;
     if(typeof paintHome === "function") paintHome();
   }catch(e){

@@ -194,6 +194,9 @@
   "Save theme settings": "Save theme settings",
   "Theme settings saved.": "Theme settings saved.",
   "Log in first to save theme settings.": "Log in first to save theme settings.",
-  "Could not load theme settings.": "Could not load theme settings."
- }
+  "Could not load theme settings.": "Could not load theme settings.",
+    "Apps": "Apps",
+    "Loading…": "Loading…",
+    "Could not load the list. Close and open it again.": "Could not load the list. Close and open it again."
+  }
 }

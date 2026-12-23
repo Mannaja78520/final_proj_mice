@@ -22,6 +22,13 @@
   "เข้าสู่ระบบก่อนรันการทดสอบ": "运行测试前请先登录",
   "กรุณาเข้าสู่ระบบในหน้า Hub แล้วลองอีกครั้ง": "请在 Hub 页面登录后重试",
   "ทดสอบผ่าน: {}": "通过：{}",
-  "ทดสอบไม่ผ่าน: {}": "未通过：{}"
- }
+  "ทดสอบไม่ผ่าน: {}": "未通过：{}",
+    "hub, wifi board, image": "中控、WiFi 板、固件文件",
+    "hub, rs485 board": "中控、RS485 板",
+    "hub, 2 boards, tape measure": "中控、2 块板、卷尺",
+    "hub, gacha board": "中控、扭蛋机控制板",
+    "hub, nong on WiFi, a person at STOP": "中控、已连 WiFi 的 Nong、有人守在 STOP 旁",
+    "hub, WiFi board, router/hotspot": "中控、WiFi 板、路由器或热点",
+    "hub, a TV": "中控、电视"
+  }
 }

@@ -680,7 +680,7 @@
     "move R elbow roll back 0.5°": "把右肘横滚向后移 0.5°",
     "hub password": "Hub 密码",
     "Tap one to run it — the keys need a keyboard, these do not.": "点按即可运行 — 这些键需要键盘，而这些不需要。",
-    "เปิด Cameras (แท็บใหม่)": "Open Cameras (new tab)",
+    "เปิด Cameras (แท็บใหม่)": "打开摄像头（新标签页）",
     "super_admin can add, rename and remove people": "super_admin 可以添加、重命名和删除用户",
     "suspend: skip this keyframe when playing, exporting and uploading": "暂停：播放、导出和上传时跳过此关键帧",
     "Stop the show and every board this hub can reach": "停止演出以及此中心能连接的所有板子",
@@ -929,7 +929,7 @@
     "need 0 or 180. Only change it if at 90° your real arm is not straight: move the model's sliders to match the real robot, then type those angles as the zeros.": "需要 0 或 180。仅当在 90° 时您的真实手臂并不笔直才需要更改：移动模型的滑块使其与真实机器人一致，然后把这些角度输入为零位。",
     "Everything Studio remembers — your rig, your saved default, the STL assignments — is kept in": "Studio 记住的一切 — 您的骨架、保存的默认设置、STL 分配 — 都保存在",
     "the other PC's IP or name, if the search cannot see it": "另一台电脑的 IP 或名称（如果搜索看不到它）",
-    "ดูกล้องทุกตัวในที่เดียว ทั้งกล้องบนบอร์ด กล้อง USB และกล้องเครือข่าย แชร์ให้หลายหน้าจอพร้อมกัน": "See every camera in one place: camera boards, USB and network cameras, shared to many screens at once",
+    "ดูกล้องทุกตัวในที่เดียว ทั้งกล้องบนบอร์ด กล้อง USB และกล้องเครือข่าย แชร์ให้หลายหน้าจอพร้อมกัน": "在一个地方查看所有摄像头：摄像头板、USB 和网络摄像头，可同时分享给多个屏幕",
     "checking what this PC has built…": "正在检查这台电脑已构建的内容…",
     "adding…": "正在添加…",
     "Network camera or video link": "网络摄像头或视频链接",
@@ -1251,6 +1251,15 @@
     "Imported. Undo last import brings the old table back.": "已导入。点“撤销上次导入”可恢复原表。",
     "Press Undo last import again to put the old table back.": "再点一次“撤销上次导入”即可恢复原表。",
     "The old table is back.": "已恢复原表。",
-    "Log in first, then try again.": "请先登录，然后重试。"
+    "Log in first, then try again.": "请先登录，然后重试。",
+    "Apps": "应用",
+    "Loading…": "加载中…",
+    "Could not load the list. Close and open it again.": "无法加载列表。请关闭后重新打开。",
+    "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "尚未找到任何模块。请用 USB 连接，或让它加入此 WiFi，然后按刷新。",
+    "probe anyway": "仍然检测",
+    "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "在 {} 上未找到模块。模块是否已通电并连接到同一 WiFi？（⟳ 重新扫描）",
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "此电脑上的人脸助手未运行，因此无法读取或保存规则。请按“开始跟随 Reconize”。",
+    "Allow faster speed-up than rig limit": "允许超过骨架加速度限制",
+    "follow quick video moves past the configured speed-up limit; servo acceleration is not measured — a real robot asks to confirm only when speed exceeds the servo spec": "允许超过已设置的加速度上限以跟随视频中的快速动作。舵机加速度尚未实测，真机仅在速度超过舵机规格时要求确认。"
   }
 }

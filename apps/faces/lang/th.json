@@ -50,6 +50,16 @@
   "send on: true or false": "ต้องส่งค่า on เป็น true หรือ false",
   "the address must start with https://script.google.com/": "ที่อยู่ต้องขึ้นต้นด้วย https://script.google.com/",
   "add the web app address first": "ใส่ที่อยู่เว็บแอปก่อน",
-  "could not save the setting: {}": "บันทึกการตั้งค่าไม่ได้: {}"
- }
+  "could not save the setting: {}": "บันทึกการตั้งค่าไม่ได้: {}",
+    "(new: not set up yet)": "(ใหม่ ยังไม่ได้ตั้งค่า)",
+    "Its own words (empty uses the words above)": "คำพูดของกล้องนี้ (เว้นว่างจะใช้คำด้านบน)",
+    "These are the words the rig uses now.": "นี่คือคำพูดที่หุ่นใช้อยู่ตอนนี้",
+    "When they arrive": "เมื่อมาถึง",
+    "When they leave": "เมื่อกลับ",
+    "Yes - the rig sees who arrives.": "ใช่ หุ่นเห็นว่าใครมาถึง",
+    "already came today": "วันนี้มาแล้ว",
+    "first time today": "มาครั้งแรกของวันนี้",
+    "somebody it does not know": "คนที่ไม่รู้จัก",
+    "today so far: {}": "วันนี้แล้ว: {}"
+  }
 }

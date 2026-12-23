@@ -1082,6 +1082,15 @@
     "Imported. Undo last import brings the old table back.": "นำเข้าแล้ว กดย้อนการนำเข้าครั้งล่าสุดเพื่อเอาตารางเดิมกลับมา",
     "Press Undo last import again to put the old table back.": "กดย้อนการนำเข้าครั้งล่าสุดอีกครั้งเพื่อเอาตารางเดิมกลับมา",
     "The old table is back.": "เอาตารางเดิมกลับมาแล้ว",
-    "Log in first, then try again.": "เข้าสู่ระบบก่อน แล้วลองอีกครั้ง"
+    "Log in first, then try again.": "เข้าสู่ระบบก่อน แล้วลองอีกครั้ง",
+    "Apps": "แอพอื่น",
+    "Loading…": "กำลังโหลด…",
+    "Could not load the list. Close and open it again.": "โหลดรายการไม่ได้ ปิดแล้วเปิดใหม่อีกครั้ง",
+    "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "ยังไม่พบโมดูล เสียบโมดูลทาง USB หรือต่อเข้า WiFi นี้ แล้วกดรีเฟรช",
+    "probe anyway": "ลองตรวจต่อไป",
+    "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "ไม่พบโมดูลใน {} เปิดไฟและอยู่ WiFi เดียวกันหรือยัง (⟳ สแกนใหม่)",
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "ตัวช่วยจำใบหน้ายังไม่ทำงานบนเครื่องนี้ จึงอ่านหรือบันทึกกติกาไม่ได้ กดปุ่มเริ่มติดตาม Reconize",
+    "Allow faster speed-up than rig limit": "อนุญาตความเร่งเกินค่าจำกัดริก",
+    "follow quick video moves past the configured speed-up limit; servo acceleration is not measured — a real robot asks to confirm only when speed exceeds the servo spec": "ให้ตามท่าเร็วในวิดีโอได้เกินค่าจำกัดความเร่งที่ตั้งไว้ ความเร่งของเซอร์โวยังไม่ได้วัดจริง หุ่นจริงจะถามยืนยันเฉพาะเมื่อความเร็วเกินสเปกเซอร์โว"
   }
 }

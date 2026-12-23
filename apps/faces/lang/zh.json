@@ -50,6 +50,16 @@
   "send on: true or false": "请发送 on: true 或 false",
   "the address must start with https://script.google.com/": "地址必须以 https://script.google.com/ 开头",
   "add the web app address first": "请先填写网络应用地址",
-  "could not save the setting: {}": "无法保存设置：{}"
- }
+  "could not save the setting: {}": "无法保存设置：{}",
+    "(new: not set up yet)": "（新，尚未设置）",
+    "Its own words (empty uses the words above)": "此摄像头专用的话语（留空则用上面的）",
+    "These are the words the rig uses now.": "这是机器人现在使用的话语。",
+    "When they arrive": "到达时",
+    "When they leave": "离开时",
+    "Yes - the rig sees who arrives.": "是的，机器人能看到谁来了。",
+    "already came today": "今天已来过",
+    "first time today": "今天第一次来",
+    "somebody it does not know": "不认识的人",
+    "today so far: {}": "今天到目前为止：{}"
+  }
 }
