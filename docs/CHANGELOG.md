@@ -25,6 +25,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added `tools/skill_use.py` to scan local Claude and Codex JSONL logs (tool names and paths only, since branch start) and wired it into `check_web_skills.py`, skipping GitHub Actions, Gemini, and no-log cases as unprovable.
   - *Numbers:* Real local log scan for this branch took 0.758 s (budget 5 s).
   - *By:* 2026-12-23 23:45 gemini - Verify named web skills were actually opened in local chat logs
+- A bigger change needs a plan that covers it, and a second AI argues against large or risky plans — `tools`
+  - *Problem:* the rules asked for a plan first, but only 2 of 12 code branches of 2026-12-23 had one before the code.
+  - *Method:* from 4 files or 150 lines a plan must be committed first and must name every changed file; from 8 files, or in a risky file, another AI argues with it for at most 2 rounds.
+  - *Numbers:* of the last 105 code commits, 66% would need a plan and the rest stay free of it.
+  - *By:* 2026-12-23 22:41 claude - A bigger change needs a plan that covers it, and a second AI argues against large or risky plans
 - Give work to the shared queue from the Prasan app: any free AI takes it — `tools`
   - *Problem:* work for the shared queue could only be written by an AI or in a terminal; the Prasan app could not hand a job to whichever AI is free.
   - *Method:* tools/new_job.py reads title, goal, topic and tier as JSON, makes the task on its own branch and worktree from origin/main and pushes it; it refuses text that looks like a key, a password or an email, because the repo is public.
@@ -98,6 +103,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Starting AI Watch from a linked task worktree ran that worktree's `tools/ai_watch.py` and `config/ai_watch.json` instead of the main worktree's code and config.
   - *Method:* Added `main_file()` using `main_worktree()` and wired `launch_spec()`, `ensure_running()`, `cmd_start()`, `load_cfg()`, and `make()` to prefer the main worktree's script and config, falling back to the local copy when no main worktree file exists.
   - *By:* 2026-12-23 23:04 gemini - Start AI Watch from the main worktree code and config
+- AI Watch starts again by itself after an update; before, it stayed off until someone turned it on — `tools`
+  - *Problem:* each update of the AI Watch code stopped it; the restart lost the space in "Program Files" and died at once.
+  - *Method:* start the new process with a real argument list; an OFF pressed in between stays OFF.
+  - *Numbers:* a two-line test shows the old call always fails here; after the 7 updates in this PC log AI Watch stayed off from 13 seconds to 3 minutes, until something else started it.
+  - *By:* 2026-12-23 23:38 claude - AI Watch starts again by itself after an update; before, it stayed off until someone turned it on
 - Uninstall check no longer reads this PC's firewall rules — `qc`
   - *Problem:* the uninstall check failed on a PC that has MICE installed.
   - *Method:* the check points the firewall lookup at an empty key.
@@ -115,6 +125,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI Watch counted the live lease of a task whose PR was already merged as running work, so the next task waited for nothing.
   - *Method:* the capacity count now asks the same "is it done or merged" question as the board.
   - *By:* 2026-12-23 22:32 claude - A merged task no longer keeps an AI from taking the next task
+- The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on — `install`
+  - *Problem:* an install nobody watched stood still at the driver's y/N question.
+  - *Method:* the question has a time limit; no answer counts as no, never as yes, and the driver is offered again next time.
+  - *Numbers:* the full test PC run of 2026-12-23 waited about 40 minutes at this question; now at most 30 seconds.
+  - *By:* 2026-12-23 23:35 claude - The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on
 - AI Watch no longer hands over old tasks, and the Claude advisor answers the question (#625) — `ai-watch`
   - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
   - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.
