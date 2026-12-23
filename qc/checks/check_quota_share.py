@@ -84,6 +84,11 @@ def _check_surplus_and_rank(t, now):
     q_no_reset = AgentQuota("claude", "ok", [QuotaBucket("week", 95.0, None)], observed_at=now)
     q_unknown = AgentQuota("gemini", "unknown")
     t.ok(share.surplus(QuotaBucket("week", 95.0, None), now) is None, "missing reset_at gives None surplus")
+    t.eq(share.surplus(QuotaBucket("week", 100.0, None), now), 0.0, "an untouched window (100%, no reset yet) is on pace")
+    behind = AgentQuota("gemini", status="ok", buckets=[QuotaBucket("week", 75.0, now + dt.timedelta(days=6, hours=20))])
+    untouched = AgentQuota("claude_agy", status="ok", buckets=[QuotaBucket("week", 100.0, None)])
+    t.ok(share.rank("claude_agy", untouched, {}, now) < share.rank("gemini", behind, {}, now),
+         "an untouched pool gets work before an AI that is ahead of its pace")
     t.ok(share.surplus(QuotaBucket("custom", 95.0, now + dt.timedelta(hours=1)), now) is None,
          "unknown window length gives None surplus")
     t.ok(share.rank("codex", q_neg, {}, now) < share.rank("claude", q_no_reset, {}, now),

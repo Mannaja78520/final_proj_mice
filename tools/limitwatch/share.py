@@ -20,8 +20,10 @@ def surplus(bucket, now):
     reset_at = getattr(bucket, "reset_at", None)
     win = getattr(bucket, "window", None)
     length = WINDOW_SECONDS.get(win)
-    if left is None or reset_at is None or not length:
+    if left is None or not length:
         return None
+    if reset_at is None:                    # an untouched window has no reset yet: all quota left, all time left
+        return 0.0 if float(left) >= 100.0 else None
     try:
         remaining = (reset_at - now).total_seconds()
     except TypeError:
