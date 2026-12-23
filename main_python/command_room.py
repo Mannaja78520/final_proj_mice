@@ -176,21 +176,24 @@ class CommandRoom:
         return [{"what": _short(got.get("name"), 60), "where": str(got.get("dev") or "")}]
 
     def ai_now(self):
-        if time.time() - AI_SEEN["at"] < AI_SECONDS:
-            return AI_SEEN["rows"]
+        """The last list read; an old one starts a new read behind the page's back."""
+        if time.time() - AI_SEEN["at"] >= AI_SECONDS:
+            AI_SEEN["at"] = time.time()
+            threading.Thread(target=self.read_ai, daemon=True).start()
+        return AI_SEEN["rows"]
+
+    def read_ai(self):
         got = ai_status.AiStatus.from_config(
             self.hub.DATA, self.hub.asset("config", "ai_status.json")).read()
         AI_SEEN["rows"] = [{"who": " ".join(x for x in (t.get("agent"), t.get("model")) if x),
-                 "what": t.get("title") or "", "doing": _short(t.get("activity"), 160)}
-                for t in got.get("tasks") or [] if t.get("state") == "working"][:6]
-        AI_SEEN["at"] = time.time()
-        return AI_SEEN["rows"]
+                            "what": t.get("name") or "", "doing": _short(t.get("activity"), 120)}
+                           for t in got.get("tasks") or [] if t.get("state") == "working"][:6]
 
-    def now(self):
+    def now(self, admin=False):
         out = {}
         for key, ask in (("voice", self.voice_now), ("cameras", self.cameras_now),
                          ("shows", self.show_now), ("prizes", self.prizes_now),
-                         ("ai", self.ai_now)):
+                         ("ai", self.ai_now if admin else list)):
             try:
                 out[key] = ask()
             except Exception:                                # noqa: BLE001 - one source must not blank the page
@@ -198,7 +201,7 @@ class CommandRoom:
         return out
 
     # ------------------------------------------------------------ the page
-    def read(self, here=True):
+    def read(self, here=True, admin=False):
         apps = self.apps_to_show()
         neighbours = None
         if self.hub.ALONE[0]:
@@ -209,7 +212,7 @@ class CommandRoom:
         problems = [{"name": c["name"], "path": c["path"], "says": says}
                     for c in cards for says in c.pop("problems")]
         return {"ok": True, "apps": cards, "problems": problems,
-                "pairs": self.pairs(cards), "now": self.now()}
+                "pairs": self.pairs(cards), "now": self.now(admin)}
 
     def pairs(self, cards):
         by_id = {c["id"]: c for c in cards}

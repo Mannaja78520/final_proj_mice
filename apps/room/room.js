@@ -113,7 +113,7 @@ class CommandRoomPage {
         [["Machine", p.where], ["At", p.at]]))],
       ["AI at work", (now.ai || []).map(a => this.row(
         [this.el("strong", a.who || "AI"), this.el("span", a.what, "room-line"),
-         this.el("span", a.doing, "room-line mini")], []))],
+         this.el("span", a.doing, "room-line mini tech")], []))],
     ];
     const nodes = [];
     for (const [title, rows] of groups) {

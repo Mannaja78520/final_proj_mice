@@ -25,10 +25,13 @@
   #room-now > div, #room-now > p { min-width: 0; }
   #room-now h3 { font-size: 14px; margin: var(--sp-4) 0 0; color: var(--mut); }
   #room-now li > p { flex-basis: 100%; }
-  .room-line { display: block; }
+  .room-line:not(.tech), body.adv .room-line.tech { display: block; }
   .room-facts { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); }
   main [hidden] { display: none; }
-  @media (pointer: coarse) { .room-acts .btn, .room-acts button, .room-list .btn { min-height: 40px; } }
+  @media (pointer: coarse) {
+    .room-acts a, .room-list a { display: inline-flex; align-items: center; min-height: 40px; }
+    .room-acts button { min-height: 40px; }
+  }
 </style>
 <body class="page">
 <header class="topbar">

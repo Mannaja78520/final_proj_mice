@@ -63,4 +63,22 @@ def run(t):
     now = room.now()                   # this stand-in hub has no AI files: that part stays empty
     t.eq((now["shows"], now["ai"]), ([{"what": "Hello", "where": "nong-1"}], []),
          "a failing source is empty and the others still answer")
+
+    # AI work: administrators only, named by the task title (made-up task, throwaway folder)
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmp:
+        base_dir = Path(tmp).resolve()
+        (base_dir / "handoff" / "tasks").mkdir(parents=True)
+        (base_dir / "HANDOFF.md").write_text("x", encoding="utf-8")
+        (base_dir / "handoff" / "tasks" / "a.md").write_text(
+            "# Paint the sign\n\nOwner: claude\n\n## Doing now\nMixing paint\n", encoding="utf-8")
+        hub.DATA, hub.asset = base_dir, lambda *parts: base_dir / "none.json"
+        command_room.AI_SEEN.update(at=0.0, rows=[])
+        room.read_ai()
+        command_room.AI_SEEN["at"] = 10 ** 12        # fresh: no background read in this check
+        rows = room.now(admin=True)["ai"]
+        t.eq([(r["what"], r["doing"]) for r in rows], [("Paint the sign", "Mixing paint")], "an administrator sees the task")
+        t.eq(room.now()["ai"], [], "other staff do not")
+    command_room.AI_SEEN.update(at=0.0, rows=[])
     command_room.ANSWERS.clear()

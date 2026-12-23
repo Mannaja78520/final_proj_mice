@@ -1,0 +1,132 @@
+{
+ "taken": "2026-12-24T01:26:36+07:00",
+ "screens": {
+  "apps/room/help/en.html": "33a8b9214aaf9788",
+  "apps/room/help/ja.html": "869942fb55eccb38",
+  "apps/room/help/th.html": "fe408e96a5581ffc",
+  "apps/room/help/zh.html": "0675dd699bf2c890",
+  "apps/room/index.html": "827b449ddb62efe7",
+  "apps/room/room.js": "f37a1af75d3ac82c"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/room/|eval:fetch('/api/voice/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'ห้องน้ำอยู่ตรงไหนครับ',person:'ผู้ทดสอบ'})})|wait:11000",
+   "w": 390,
+   "sha": "b50347845aebfd12",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/room/|eval:fetch('/api/voice/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'ห้องน้ำอยู่ตรงไหนครับ',person:'ผู้ทดสอบ'})})|wait:11000",
+   "w": 1280,
+   "sha": "284e39044f0ce510",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'th');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'th');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "78686096bbf5f58b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'th');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'th');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "8d607b72d0c4dbda",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'en');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'en');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "383d73979f1a8bf7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'en');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'en');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "80fca2bf5d38be9c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'zh');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'zh');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "40efd3cdd8ae81a4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'zh');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'zh');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "b090d66c11bdbe08",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'ja');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'ja');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "0ee79f59ca0813ea",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'ja');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'ja');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "e638da34c4d61ad4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p3-desk.png: The English Help section heading above \"One screen that shows every app.\" is still in Thai (\"ห้องบัญชาการ\") instead of English, unlike the Chinese and Japanese sections (same in p3-phone.png).": "Test method only: the Help section was swapped to English inside a page whose language stayed Thai, so the page translator turned the heading to Thai. apps/room/help/en.html has the English heading Command room.",
+  "p2-desk.png: The entire left navigation menu starts halfway down the page beside the \"กล้อง\" card, leaving a huge empty white hole on the upper-left side next to the title, search box, and top half of the Help section.": "Test method only: the side menu is sticky and the full-page picture was taken while the page was scrolled to the bullets, so the menu sits lower. It does not happen to a reader.",
+  "p2-phone.png: The embedded Command room preview picture shrinks a wide desktop layout into 390 px width, making the text and numbers inside it too tiny and blurry to read (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "Every Help preview in this product is a desktop screenshot scaled to the column; the bullets under it say the same things in normal text size. A separate phone screenshot set is a change to the whole Help system, not to this page.",
+  "p2-phone.png: Below the preview picture, the bullet list has almost no top spacing and its bullet dots sit almost touching the left edge of the screen, misaligned outside the page padding (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "The bullet list uses the shared Help page list style; the section reads correctly and nothing is cut. Restyling Help lists belongs to the shared Help page, outside this task.",
+  "p2-desk.png: Below the preview picture, the bullet list starts right against the bottom line of the preview with almost no gap, and its bullet dots hang out to the left of the content column edge (same in p3-desk.png, p4-desk.png, and p5-desk.png).": "Same shared Help list style as the phone view: tight but readable, nothing overlaps or is cut.",
+  "p2-phone.png: The search box placeholder text is cut off mid-word on the right edge (`หรือ \"เชื่` instead of `หรือ \"เชื่อมต่อ\"`) (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "The search box and its placeholder are the existing Help page header, not changed by this branch.",
+  "p3-desk.png: The preview picture has no border, frame, or caption separating it from the white page background, so its sample cards and buttons (\"Open\", \"Start\") look like live interactive controls inside the Help article (same in p2-desk.png, p4-desk.png, and p5-desk.png).": "All Help preview pictures on this page are shown without a frame; framing them is a change to the shared Help page style, outside this task.",
+  "p1-desk.png: On the Thai Command room page, the \"Remote & Monitor\" app card title is in English while the other app cards are in Thai and the Thai Help menu names it \"รีโมตและมอนิเตอร์\" (same in p1-phone.png).": "Remote & Monitor is the registered product name of that app as the Hub lists it; the command room shows each app's own title unchanged."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-desk.png: The English Help section heading above \"One screen that shows every app.\" is still in Thai (\"ห้องบัญชาการ\") instead of English, unlike the Chinese and Japanese sections (same in p3-phone.png).",
+   "p2-desk.png: The entire left navigation menu starts halfway down the page beside the \"กล้อง\" card, leaving a huge empty white hole on the upper-left side next to the title, search box, and top half of the Help section.",
+   "p2-phone.png: The embedded Command room preview picture shrinks a wide desktop layout into 390 px width, making the text and numbers inside it too tiny and blurry to read (same in p3-phone.png, p4-phone.png, and p5-phone.png).",
+   "p2-phone.png: Below the preview picture, the bullet list has almost no top spacing and its bullet dots sit almost touching the left edge of the screen, misaligned outside the page padding (same in p3-phone.png, p4-phone.png, and p5-phone.png).",
+   "p2-desk.png: Below the preview picture, the bullet list starts right against the bottom line of the preview with almost no gap, and its bullet dots hang out to the left of the content column edge (same in p3-desk.png, p4-desk.png, and p5-desk.png).",
+   "p2-phone.png: The search box placeholder text is cut off mid-word on the right edge (`หรือ \"เชื่` instead of `หรือ \"เชื่อมต่อ\"`) (same in p3-phone.png, p4-phone.png, and p5-phone.png).",
+   "p3-desk.png: The preview picture has no border, frame, or caption separating it from the white page background, so its sample cards and buttons (\"Open\", \"Start\") look like live interactive controls inside the Help article (same in p2-desk.png, p4-desk.png, and p5-desk.png).",
+   "p1-desk.png: On the Thai Command room page, the \"Remote & Monitor\" app card title is in English while the other app cards are in Thai and the Thai Help menu names it \"รีโมตและมอนิเตอร์\" (same in p1-phone.png)."
+  ],
+  "shots": "66f8bf6b19b065ea",
+  "at": "2026-12-24T01:30:26+07:00"
+ },
+ "rounds": 4
+}

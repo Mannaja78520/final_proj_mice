@@ -90,7 +90,9 @@ class AppRoutes:
             if not self.logged_in():
                 return self.send_err("Sign in to view the command room.", 401)
             return self.send_json(command_room.CommandRoom(_hub).read(
-                here=_hub.is_self(self.client_address[0])))
+                here=_hub.is_self(self.client_address[0]),
+                # AI work is for administrators only, the same as /api/ai-status
+                admin=_hub.auth().is_super(self.logged_in_user())))
 
         if path == "/api/lab-tests" and method == "GET":
             return self.send_json({"ok": True, "tests": _lab_catalog().list_tests()})

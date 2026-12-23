@@ -78,7 +78,37 @@
               "Voice"
             ]
           }
-        ]
+        ],
+        "now": {
+          "voice": [
+            {
+              "who": "Somchai",
+              "asked": "Where is the restroom?",
+              "said": "Walk straight ahead and look for the sign on the left.",
+              "where": "",
+              "at": "14:05"
+            }
+          ],
+          "cameras": [
+            {
+              "who": [
+                "Somchai"
+              ],
+              "unknown": 1,
+              "where": "Front door"
+            }
+          ],
+          "shows": [],
+          "prizes": [
+            {
+              "who": "Somchai",
+              "item": "Sticker",
+              "where": "A1",
+              "at": "14:02"
+            }
+          ],
+          "ai": []
+        }
       }
     }
   }
