@@ -69,9 +69,10 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Added `qc/checks/check_skill_use.py` (18/18 passed in 0.1 s; sabotage test broke `missing = [s for s in named if s not in seen]` -> 13 ok, 5 failed, rc=1, exact bytes restored).
 - Registered `tools/skill_use.py` and `check_skill_use` in `docs/systems.json` and rebuilt `docs/systems/`.
 - Added changelog entry `docs/changelog/entries/2026-12-23-skill-real-use.md` and rebuilt `docs/CHANGELOG.md`.
+- Fixed `qc/checks/check_skill_use.py` so the local `real_use_gap` assertions unset `GITHUB_ACTIONS` inside `try/finally` (PR #634 `linux (6)` failed because GitHub Actions already sets `GITHUB_ACTIONS=true`). Verified `check_skill_use` (18/18) and `check_web_skills` (16/16) pass with `GITHUB_ACTIONS=true`.
 
 ## Next
-1. Wait for `qc/run_qc.py --changed --quiet`, commit, push, open PR with `auto-merge`, follow to merge.
+1. Push fix to PR #634 (`auto-merge`), wait for `quick-qc` and `Full QC` to pass and merge.
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">

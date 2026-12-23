@@ -122,18 +122,18 @@ def run(t):
         t.contains(note, "cannot be proven", "gemini says cannot be proven")
         t.contains(note, "Gemini", "gemini note mentions Gemini")
 
-        # check_web_skills.real_use_gap integration
+        # check_web_skills.real_use_gap integration (local vs GITHUB_ACTIONS)
         page = "main_python/web/hub/parts/a.html"
         note_file = "docs/changelog/entries/x.md"
         base5 = "Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift\n"
         proof = "Web proof: hub page, 390 and 1280 px, console errors 0, clicked Save\n"
-        gap_txt = check_web_skills.real_use_gap([page, note_file], lambda f: base5 + proof, found=found)
-        t.contains(gap_txt, "break-ui", "real_use_gap names missing skill")
-        t.contains(gap_txt, ".agents/skills/break-ui/SKILL.md", "real_use_gap says how to open missing skill")
-
-        # GITHUB_ACTIONS skips local log verification
         old_ga = os.environ.get("GITHUB_ACTIONS")
         try:
+            os.environ.pop("GITHUB_ACTIONS", None)
+            gap_txt = check_web_skills.real_use_gap([page, note_file], lambda f: base5 + proof, found=found)
+            t.contains(gap_txt, "break-ui", "real_use_gap names missing skill")
+            t.contains(gap_txt, ".agents/skills/break-ui/SKILL.md", "real_use_gap says how to open missing skill")
+
             os.environ["GITHUB_ACTIONS"] = "true"
             t.eq(check_web_skills.real_use_gap([page, note_file], lambda f: base5 + proof, found=found),
                  "", "GITHUB_ACTIONS skips local log check")
