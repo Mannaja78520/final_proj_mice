@@ -4,6 +4,7 @@ New text and re-read text are counted apart. For comparing there is one number, 
 + 0.1 x re-read. That is about the price ratio of the vendors; it is an estimate and never shown as a real count.
 At the limit: nearly finished = go on until done, moving = back to the queue, not moving = another approach.
 """
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -51,9 +52,18 @@ def read_rows(path):
     return rows
 
 
+def _when(text):
+    """A moment that can be compared: rows are written in the clock of the PC, `since` in UTC."""
+    try:
+        at = dt.datetime.fromisoformat(str(text))
+    except ValueError:
+        return dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+    return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
+
+
 def total(rows, s, task, since="", live=None):
     """{'new','reread','out','units','rounds','unknown'} of one task. `live` = usage of the round that still runs."""
-    got = [split(r.get("usage")) for r in rows if r["task"] == task and str(r.get("ts", "")) > since]
+    got = [split(r.get("usage")) for r in rows if r["task"] == task and (not since or _when(r.get("ts")) > _when(since))]
     if live is not None:
         got.append(split(live))
     known = [g for g in got if g]

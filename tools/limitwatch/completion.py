@@ -285,8 +285,12 @@ class CompletionTracker:
         text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
         rec["share"] = TB.done_share(text)
         sign = self.moved_signature(job, text)
+        silent = running and job["live_usage"].get("status") != "reported"
         if sign != rec.setdefault("sign", job.get("start_sign")):
-            rec.update(sign=sign, moved_at=spent)
+            rec.update(sign=sign, moved_at=spent, unpriced=True)
+        if rec.get("unpriced"):                              # some AIs say their tokens only at the end of a round:
+            rec["moved_at"] = spent                          # until then, what the change cost is not known
+            rec["unpriced"] = silent
         if spent < cap:
             return "go", ""
         near = job.get("branch") in self.d._open_prs or (rec["share"] or 0) >= self.budget["near_done"]
@@ -301,7 +305,7 @@ class CompletionTracker:
     def new_budget(self, name, now):
         """A fresh count. The rounds before stay in the log and in the table."""
         rec = self.d.state["token_budget"][name]
-        for k in ("sign", "moved_at", "extra"):
+        for k in ("sign", "moved_at", "unpriced", "extra"):
             rec.pop(k, None)
         rec["since"] = now.astimezone(dt.timezone.utc).isoformat()
         return rec
@@ -319,7 +323,7 @@ class CompletionTracker:
             text = path.read_text(encoding="utf-8")
             text = L.set_field(L.set_field(text, "Status", "blocked"), "Waiting-for", "person")
             path.write_bytes((text.rstrip() + "\n\n## Blocked\n%s (%s)\n" % (reason, why)).encode("utf-8"))
-        self.d._requeue_task(path, job["agent"], reason, now, tier=job.get("tier"))
+        self.d._requeue_task(path, job["agent"], reason, now, tier=job.get("tier"), queue="" if big else "auto")
         self.save_wip(job)
         self.d.state["auto_jobs"].pop(name, None)
         if big:

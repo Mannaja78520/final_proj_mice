@@ -38,6 +38,8 @@ def run(t):
     got = TB.total([row("a", usage(100, 1000, 10)), row("a", {"status": "unreported"}), row("b", usage(9))], s, "a")
     t.eq((got["new"], got["reread"], got["out"], got["units"], got["unknown"]), (100, 1000, 10, 250, 1),
          "new, re-read and output are counted apart, and a silent round is shown")
+    mixed = [row("a", usage(7), ts="2026-12-11T04:03:00+07:00"), row("a", usage(1), ts="2026-12-11T04:04:00+07:00")]
+    t.eq(TB.total(mixed, s, "a", since="2026-12-10T21:03:00+00:00")["new"], 1, "a stopped round is not counted again when its clock is Bangkok's")
     three = [row(n, usage(2_000_000)) for n in "abc"]
     t.eq(TB.limit(three[:2], s, "hard")[0], 3_000_000, "two earlier tasks are too few: start value")
     t.eq(TB.limit(three, s, "hard")[0], 3_000_000.0, "three earlier tasks set the limit: 2M x 1.5")
@@ -101,11 +103,22 @@ def run(t):
             finally:
                 w.stop_all()
 
+        # An AI that says its tokens only at the end: it worked early, and the whole cost arrives with the last line.
+        w, _ = world(tmp, "late", 0, "- [x] a\n- [x] b\n- [x] c\n- [ ] d\n")
+        try:
+            w.d.check_auto_jobs(later)
+            w.d.completion.usage_path.write_text(json.dumps(row("demo", usage(9_000_000))) + "\n", encoding="utf-8")
+            step, why = w.d.completion.budget_step("demo", w.jobs["demo"], later + dt.timedelta(minutes=3), running=False)
+            t.eq(step, "extend", "work done before the tokens were known still counts as work (%s)" % why)
+        finally:
+            w.stop_all()
+
         w, _ = world(tmp, "big", 9_000_000)
         try:
             w.state["token_budget"] = {"demo": {"folds": s["max_folds"] - 1}}
             done = w.d.check_auto_jobs(later)
             there = L.Task("demo", CC._git(w.repo, "show", "origin/claude/demo:handoff/tasks/demo.md"))
+            t.eq(there.f.get("Queue") or "", "", "and it leaves the queue")
             t.ok(there.status == "blocked" and there.f.get("Waiting-for") == "person" and "split it" in there.text and not w.jobs,
                  "stopped again and again: a person is asked to split it, no endless circle", there.text)
             t.ok(("blocked", "demo", "claude", "hard") in (done or []), "and the person is told", repr(done))
