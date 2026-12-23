@@ -32,6 +32,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Only Claude could see the notes Claude had saved, and a checkout behind main gave old rules without a word.
   - *Method:* `tools/memory.py list` also shows the notes kept on this PC, `add --pc` keeps private facts out of git, and `tools/start_note.py` reports old rules in the start hook and in `handoff.py check` and `claim`.
   - *By:* 2026-12-23 18:42 claude - All AIs read the same notes and hear when their rules are old
+- Nong motion test results recorded — `nong`
+  - *Problem:* nong 67 arm motion results were not recorded; one show crashed the board once.
+  - *Method:* ran every joint, 5 saved sequences and 4 shows on the real robot.
+  - *Numbers:* 4/4 shows finished, 1 panic in 2 English runs; docs/experiments/experiment-records.md.
+  - *By:* 2026-12-23 20:46 claude - Nong motion test results recorded
 - Robot lab results: update over WiFi, file listing and SD card checks — `nong`
   - *Numbers:* 8 of 8 uploaded files read back the same; recovery after a WiFi drop took 20 s. See docs/experiments/experiment-records.md (2026-12-23).
   - *By:* 2026-12-23 20:03 claude - Robot lab results: update over WiFi, file listing and SD card checks

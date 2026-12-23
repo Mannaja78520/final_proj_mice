@@ -4154,3 +4154,43 @@ Verdict: all checks passed
 | PERF after audio | loop_max_us 32032, heap_min 60460, sd_retries 0, boots 2 | - |
 
 Verdict: listing, SD and network results pass. Speaker sound is not verified. Arm motion was not run: the laptop camera gave a black frame (mean 0.0 of 255) and the second camera showed a "phone not connected" picture.
+
+## 2026-12-23 lab: arm motion on nong 67 (every joint, saved sequences, four shows)
+
+Setup: nong id 67, firmware built from main f4f6b4e8 (installed by OTA the same day), commands over
+RS485 through the hub, pace normal (cap 190 deg/s), hub camera (one front view). Targets were
+collision-checked in MuJoCo first (`tools.nong_sim.play`).
+
+Single joints: from neutral 90/140/90/90/90/40/90/90/90/90.5, half then full range each way,
+`POSE ... T 3000`.
+
+| Joint | J1 | J2 | J3 | J4 | J5 | J6 | J7 | J8 | J9 | J10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Range run (deg) | 25..155 | 25..145 | 75..155 | 25..155 | 25..155 | 35..155 | 25..105 | 25..155 | 30..150 | 80..100 |
+
+Verdict: every `POSE?` matched the command (J10 85.25 reads 85.2), boots stayed 2, heap_min 60460,
+loop_max_us about 6020-6037, no self-collision or snag seen in the photos. Ranges narrower than the
+board limits are where the simulator found a collision.
+
+| Saved sequence (uploaded as a test file, then deleted) | loop_max_us | Verdict |
+| --- | --- | --- |
+| NookYung | 177048 | finished on its last step |
+| SeiyngSung | 30639 | finished on its last step |
+| VongSungKhwa | 172052 | finished on its last step |
+| WonderWomen | 176423 | finished on its last step |
+| my_move | 180458 | finished on its last step |
+
+Not played, the simulator reports contact (largest overlap, mm): Kooo 0.3, Looooooooooooooooooooong 1.8,
+NONO 0.6, all / all.yaml 2.4, all_move 2.4, hello 1.2, tangVongSungLeft 0.1, yakyai 0.0.
+
+| Show (SD root, equal to the PC copy, 0 hits in the simulator) | Run time s | loop_max_us | frame_max_ms | Result |
+| --- | --- | --- | --- | --- |
+| show_en_s.yaml, run 1 (planned 191.9 s) | about 70-80 | - | - | FAIL: board crashed (reset=CRASH, a software panic, not brownout or watchdog), boots 2 to 3 |
+| show_mc_s.yaml (223.3 s) | 226 | 473594 | 57 | PASS, ends at neutral |
+| show_en_s.yaml, run 2 | 195 | 383048 | 63 | PASS, ends at neutral |
+| show_lp_s.yaml (205.2 s) | 207 | 405608 | 66 | PASS, ends at neutral |
+| show_fcw_s.yaml (164.2 s) | 166 | 265048 | 63 | PASS, ends at neutral |
+
+The crash happened once in two runs of the English show. No backtrace was captured (only the RS485
+USB adapter is connected to the PC), so the cause is unknown. During long moves the RS485 part of the
+loop waits up to 0.47 s (lock_by=MOVE@loopTask).
