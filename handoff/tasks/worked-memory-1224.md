@@ -22,28 +22,38 @@ Every AI (Claude, Codex, Gemini) sees, before it starts on some files or an erro
 - The repo is public: records stay on this PC, in the main checkout's `.local/`, never in git.
 
 ## Doing now
-Files: `tools/worked.py` (new), `tools/ai_advisor.py`, `tools/handoff.py`, `tools/handoff_lease.py` (only if the claim/yield/release code lives there), `qc/checks/check_worked.py` (new), `docs/systems.json` plus the built `docs/systems/`, one change-log entry plus the built `docs/CHANGELOG.md`.
+Files: `tools/worked.py` (new), `tools/ai_advisor.py`, `tools/handoff.py`, `tools/handoff_brief.py`, `qc/checks/check_worked.py` (new), `docs/systems.json` plus the built `docs/systems/`, one change-log entry plus the built `docs/CHANGELOG.md`.
 
 1. `tools/worked.py`, standard library only, under about 300 lines.
-   - Store: `.local/worked/records.jsonl` of the MAIN checkout (`memory.main_root()`), one JSON object per line, appended with one write so parallel writers do not mix lines. Unreadable lines are skipped, never deleted.
+   - Store: `.local/worked/records.jsonl` of the MAIN checkout (`memory.main_root()`), one JSON object per line, appended under a lock file (same way as `dispatch_lock` in `tools/limitwatch/worktrees.py`), because one write is not safe between processes on Windows. Unreadable lines are skipped, never deleted.
    - Record: `at, task, agent, way` (one plain sentence: what was tried), `outcome` ("worked" | "failed"), `why` (one sentence), `evidence` (PR, commit or check name; required), `files` (repo paths), `systems` (from `tools/systems.py`), `error` (raw, at most 400 characters), `units` (tokens, or null when not reported; never a guess), `blobs` ({file: git blob hash at HEAD}).
    - Refuse a record with no evidence, or whose text matches `memory.SECRET`.
    - `error_key(text)`: lower case; paths, hex, numbers, times and quoted values replaced by a placeholder, so the same fault on another line or PC still matches.
    - `group(records)`: records with the same way (normalised words) on the same files are one lesson. Trust = (worked + 1) / (worked + failed + 2). A later opposite outcome lowers it.
    - `old`: true when one of its files has another blob hash now, or is gone.
    - `match(files, error, systems, limit=3)`: same error key 5, same file 3 each (at most 6), same subsystem 1; nothing below 3 is shown; ties go to the newer. An old lesson is shown last, with "may be old: <file> changed since".
-   - `advice(...)`: at most 3 lessons and 900 characters. A failed way reads: "Tried before and failed (2 times, <evidence>): <way>. Why: <why>. Not a ban: do it again only with a new reason." A way that worked reads: "Worked before (<evidence>): <way>." Empty string when nothing matches.
+   - `advice(...)`: at most 3 lessons and 900 characters. Wording follows the counts, never one flag: only failures = the failed text; only successes = the worked text; mixed = "Mixed (1 worked, 2 failed, trust 40%), last time it <worked|failed>: <way>". Lessons with the same match score are ordered by how far trust is from one half. A failed way reads: "Tried before and failed (2 times, <evidence>): <way>. Why: <why>. Not a ban: do it again only with a new reason." A way that worked reads: "Worked before (<evidence>): <way>." Empty string when nothing matches.
    - Command line: `record --task --agent --way --outcome --why --evidence [--files ...] [--error ...] [--units N]`, `for [files ...] [--error "..."]` (no files: the files changed on this branch), `list [--task X]`.
 2. Capture without anybody remembering to do it:
-   - `handoff.py yield`: the task goes to a stronger AI because this way did not work. Record "failed" with the reason given and the branch's changed files.
+   - `handoff.py yield`: the task goes to a stronger AI because this way did not work. Record "failed" only when the new option `--failed-way "<what was tried>"` is given, with `--reason` as the why, the branch's last commit as evidence and its changed files. A yield for quota or a limit records nothing.
    - `handoff.py release --done`: record "worked", with the PR or last commit as evidence and the task title as the way.
-   - A capture that fails prints one line and never stops the command it is attached to.
-3. Show it where work starts: `handoff.py claim` and `handoff.py check` print `advice()` for the task's files (its File status table, else the branch diff) and the subsystem header names; `ai_advisor.py` puts the same text above the question.
-4. `qc/checks/check_worked.py` in a temporary folder, each item proven by a case that must fail: no evidence is refused; a secret is refused; the same error with other numbers and another path matches; an unrelated error and an unrelated file match nothing; two failures then a success move the trust; a changed file marks the lesson old; the text never exceeds its limit; two writers at once lose nothing; claim still works when the store is broken.
+   - Every call passes the caller's `root` on, so checks that replace `handoff.ROOT` never write into the real store. A capture that fails prints one line and never stops the command it is attached to.
+3. Show it where work starts: `handoff.py claim` and `check` print `advice()` to stderr after the verdict (stdout keeps starting with CLAIM/CONTINUE), only on CLAIM and CONTINUE. Files and subsystems come from `tools/handoff_brief.py` (`_extract_paths`, `_match_systems`), and the brief itself carries the same text, so dispatched workers get it. `ai_advisor.py` gets optional `--files` and `--error`; the text goes above the question only when one of them is given and `--raw` is not.
+4. `qc/checks/check_worked.py` in a temporary folder, each item proven by a case that must fail: no evidence is refused; a secret is refused; the same error with other numbers and another path matches; an unrelated error and an unrelated file match nothing; two failures then a success move the trust; a changed file marks the lesson old; the text never exceeds its limit; two writers at once lose nothing; claim still works when the store is broken; one real run each of yield with and without `--failed-way`, `release --done`, `check`, `claim`, the brief and the advisor question, on a temporary folder. Every git call uses CREATE_NO_WINDOW.
 
 Look first at: `tools/memory.py` (main_root, SECRET), `tools/systems.py which`, `tools/ai_advisor.py` main, the claim/yield/release functions, one short existing check for the style of `run(t)`.
 
 ## Plan review
+- Round 1, gemini: CHANGES
+  - `handoff.py yield` is used for quota/handover too (`qc/checks/check_ai_failover.py:338` passes `--reason "low quota"`) and has no `--evidence`; recording every yield as `failed` will poison memory with false failures or trip the required-evidence rule—only record failed-approach yields (not quota/limit yields) and define where evidence comes from.
+  - `handoff.py check` stdout starts with `CLAIM`/`CONTINUE` (`qc/checks/check_handoff_lease.py:109` asserts `out.startswith("CLAIM")`, which is why `start_note` at `tools/handoff.py:730-732` uses `sys.stderr`); print `advice()` to `stderr` (or after the verdict, only on `CLAIM`/`CONTINUE`).
+  - Existing `handoff.py` QC tests (`check_handoff_lease.py:84`, `check_ai_failover.py:331`, `check_handoff_fields.py:121`) monkeypatch `handoff.ROOT` to a temp dir, while `memory.main_root()` (`tools/memory.py:42`) defaults to the real repo; every `handoff.py`/`ai_advisor.py` call must pass `root=ROOT`/`cwd` so QC never writes fake records into real `.local/worked/records.jsonl`.
+  - `tools/ai_advisor.py:93-99` has no `--files`/`--error` flags, and `tools/plan_gate.py:242` calls it with `--raw`; specify how `ai_advisor.py` discovers files/error (e.g. optional `--files` or paths in `--ask` + `cwd` diff) and do not inject advice when `--raw` is set.
+  - Missed simpler path: `tools/handoff_brief.py` already parses `File status`/backtick paths (`_extract_paths`) and subsystems (`_match_systems`) and feeds dispatched workers via `handoff.py send` (`tools/handoff.py:471`); reuse it and include `advice()` in briefs instead of duplicating parsing in `handoff.py` (and drop `tools/handoff_lease.py`—it is pure logic with no CLI).
+  - `trust` is computed in `group()` and tested in step 4, but neither `match()` nor `advice()` uses it; define how mixed lessons (e.g. 2 failed then 1 worked) choose their wording and show trust/counts instead of a binary failed/worked template.
+  - On Windows NTFS, a single buffered `write()` is not cross-process atomic for concurrent writers—lock appends (like `dispatch_lock` in `tools/limitwatch/worktrees.py:76`), and add `check_worked.py` integration tests for the `handoff.py` (`yield`/`release --done`/`check`/`claim`) and `ai_advisor.py` hooks (keeping `creationflags=CREATE_NO_WINDOW` on all `git` subprocess calls for `check_no_window`).
+
+Plan decision: claude - all seven points of round 1 were right and are in the plan above; no second round needed because nothing is disputed.
 
 ## File status
 | File | Change | State | Verification | Commit |
