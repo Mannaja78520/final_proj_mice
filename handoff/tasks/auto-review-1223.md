@@ -8,9 +8,9 @@ Conversation:
 Lease-until: 2026-12-23 19:49 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 19:04 +0700
+Updated: 2026-12-23 19:08 +0700
 Branch: claude/auto-review-1223
-Last commit: af03de10
+Last commit: 11997aab
 Plan: -
 
 ## Goal
@@ -36,18 +36,17 @@ Baseline: f8624c0d
 | `CLAUDE.md` | entry | modified | --changed QC 1611 passed | eede85c9 |
 | `GEMINI.md` | entry | modified | --changed QC 1611 passed | eede85c9 |
 | `config/ai_agents.json` | review settings, prompts, commands | modified | --changed QC 1611 passed | eede85c9 |
-| `docs/CHANGELOG.md` | generated | modified | --changed QC 1611 passed | uncommitted |
+| `docs/CHANGELOG.md` | generated | modified | --changed QC 1611 passed | 11997aab |
 | `docs/ai_rules/start_here.md` | merging line | modified | --changed QC 1611 passed | eede85c9 |
-| `docs/changelog/entries/2026-12-23-auto-review-1223.md` | entry | added | --changed QC 1611 passed | uncommitted |
+| `docs/changelog/entries/2026-12-23-auto-review-1223.md` | entry | added | --changed QC 1611 passed | 11997aab |
 | `docs/systems.json` | ownership | modified | --changed QC 1611 passed | eede85c9 |
-| `docs/systems/ai-watch.md` | generated | modified | --changed QC 1611 passed | uncommitted |
-| `docs/systems/qc.md` | generated | modified | --changed QC 1611 passed | uncommitted |
+| `docs/systems/ai-watch.md` | generated | modified | --changed QC 1611 passed | 11997aab |
+| `docs/systems/qc.md` | generated | modified | --changed QC 1611 passed | 11997aab |
 | `qc/checks/check_review_gate.py` | tests of the gate and the order | added | --changed QC 1611 passed | eede85c9 |
 | `tools/limitwatch/completion.py` | calls the gate; keeps writers | modified | --changed QC 1611 passed | eede85c9 |
 | `tools/limitwatch/lease_dispatch.py` | conflict repair, review capacity, UTF-8 git | modified | --changed QC 1611 passed | eede85c9 |
 | `tools/limitwatch/planner.py` | parts on one file wait | modified | --changed QC 1611 passed | eede85c9 |
 | `tools/limitwatch/review_gate.py` | the review gate | added | --changed QC 1611 passed | eede85c9 |
-
 
 ## Facts found
 - Parent tracking already existed: `split` queues the parent with `After:` all its parts (check_handoff_split).
