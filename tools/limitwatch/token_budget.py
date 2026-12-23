@@ -73,21 +73,22 @@ def total(rows, s, task, since="", live=None):
     return out
 
 
-def unfinished(states, jobs):
-    """Tasks that say nothing about the size of a whole task yet: they run, wait in the queue, or were stopped."""
-    return set(jobs) | {n for n, rec in states.items() if not rec.get("done")}
+def finished(states):
+    """Only these say how big a whole task is. Not the ones that run, wait, were stopped, or that nobody saw finish."""
+    return {n for n, rec in states.items() if rec.get("done")}
 
 
-def limit(rows, s, tier, skip=()):
+def limit(rows, s, tier, done=()):
     """(units, how it was found). History of the same tier when there is enough of it, else the start value."""
     start = s["start"].get(tier) or s["start"]["normal"]
     last = {r["task"]: r.get("tier") for r in rows}
-    skip = set(skip)
+    done = set(done)
     for r in rows:                                          # older Claude rounds did not tell new text from re-read text
         u = r.get("usage") or {}
         if str(u.get("source", "")).startswith("claude") and "cache_write_tokens" not in u:
-            skip.add(r["task"])
-    past = sorted(x for x in (total(rows, s, t)["units"] for t, had in last.items() if had == tier and t not in skip) if x)
+            done.discard(r["task"])
+    sums = [total(rows, s, t) for t, had in last.items() if had == tier and t in done]
+    past = sorted(x["units"] for x in sums if x["units"] and not x["unknown"])      # a silent round = the sum is too small
     if len(past) < s["min_samples"]:
         return start, "start value"
     p75 = past[min(len(past) - 1, int(0.75 * len(past)))]
@@ -133,7 +134,7 @@ def table(rows, s, state, jobs, want=None):
         rec = state.get(name) or {}
         sum_ = total(rows, s, name, live=job.get("live_usage") if job.get("pid") else None)
         tier = job.get("tier") or (last.get(name) or {}).get("tier") or "?"
-        cap, how = limit(rows, s, tier, skip=unfinished(state, jobs))
+        cap, how = limit(rows, s, tier, done=finished(state))
         note = ["running" if job.get("pid") else "", "%d rounds" % sum_["rounds"], how]
         if sum_["unknown"]:
             note.append("%d rounds did not say their tokens" % sum_["unknown"])

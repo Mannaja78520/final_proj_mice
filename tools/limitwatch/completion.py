@@ -279,7 +279,7 @@ class CompletionTracker:
             job["live_usage"] = parse_token_usage(job["agent"], log_path=job.get("log"), since=job.get("started_at"))
         rows = TB.read_rows(self.usage_path)
         spent = TB.total(rows, self.budget, name, rec.get("since", ""), job.get("live_usage") if running else None)["units"]
-        base, how = TB.limit(rows, self.budget, job.get("tier"), skip=TB.unfinished(states, self.d.state["auto_jobs"]))
+        base, how = TB.limit(rows, self.budget, job.get("tier"), done=TB.finished(states))
         cap, part = base + rec.get("extra", 0), base * self.budget["extend"]
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
         text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
@@ -318,14 +318,18 @@ class CompletionTracker:
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
         big = rec["folds"] >= self.budget["max_folds"]
         reason = "token limit, turn %d" % (rec["folds"] + 1)
-        if big and path.is_file():                           # the same task ate its limit again and again: a person looks
+        if big:
             reason = "stopped by its token limit %d times: too big, split it" % rec["folds"]
+        ours = self.d._requeue_task(path, job["agent"], reason, now, tier=job.get("tier"), queue="" if big else "auto")
+        if big and ours:                                     # the same task ate its limit again and again: a person looks
             text = path.read_text(encoding="utf-8")
             text = L.set_field(L.set_field(text, "Status", "blocked"), "Waiting-for", "person")
             path.write_bytes((text.rstrip() + "\n\n## Blocked\n%s (%s)\n" % (reason, why)).encode("utf-8"))
-        self.d._requeue_task(path, job["agent"], reason, now, tier=job.get("tier"), queue="" if big else "auto")
         self.save_wip(job)
         self.d.state["auto_jobs"].pop(name, None)
+        if ours is False:                                    # paused, or another AI took it over while this round ran
+            self.d.event("BUDGET_STOP %s: %s; saved, its task file is not ours to change" % (name, why))
+            return []
         if big:
             rec["folds"] = 0                                 # sent again by a person = a new start
             self.d.event("BLOCKED %s: %s; saved (%s)" % (name, reason, why))
@@ -335,8 +339,7 @@ class CompletionTracker:
 
     def budget_done(self, name, now):
         """Finished: now it is history for the limit of later tasks; a task opened again counts from here."""
-        if name in self.d.state.get("token_budget", {}):
-            self.d.state["token_budget"][name] = {"done": True, "since": now.astimezone(dt.timezone.utc).isoformat()}
+        self.d.state.setdefault("token_budget", {})[name] = {"done": True, "since": now.astimezone(dt.timezone.utc).isoformat()}
 
     def _stop(self, job, popen, now):
         """Stop the round and write down what it used; a round that is cut off costs tokens too."""
@@ -594,6 +597,10 @@ class CompletionTracker:
         usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"), since=job.get("started_at"))
         record_run_usage(self.usage_path, dict(job, rc=rc), usage, now=now)
         job["last_usage"] = usage
+        rec = self.d.state.get("token_budget", {}).get(job.get("task")) or {}
+        if rec.get("unpriced"):                              # the round is over: its cost is known now, or never will be
+            spent = TB.total(TB.read_rows(self.usage_path), self.budget, job["task"], rec.get("since", ""))
+            rec.update(moved_at=spent["units"], unpriced=False)
 
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]

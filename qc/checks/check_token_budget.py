@@ -7,6 +7,9 @@ import datetime as dt
 import json
 import sys
 import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import qc as F
 
@@ -26,6 +29,15 @@ def row(task, use, tier="hard", ts="2026-12-10T00:00:00+00:00"):
     return {"task": task, "tier": tier, "ts": ts, "usage": use}
 
 
+def w_cli(tmp):
+    """The parts of the watcher that the `tokens` command reads."""
+    root = Path(tmp) / "cli"
+    log = root / ".local" / "ai_watch" / "token_usage.jsonl"
+    log.parent.mkdir(parents=True)
+    log.write_text(json.dumps(row("demo", usage(2_000_000))) + "\n", encoding="utf-8")
+    return SimpleNamespace(registry=SimpleNamespace(cfg={}), state={}, repo_root=root)
+
+
 def run(t):
     import handoff_lease as L
     from limitwatch import token_budget as TB
@@ -41,13 +53,15 @@ def run(t):
     mixed = [row("a", usage(7), ts="2026-12-11T04:03:00+07:00"), row("a", usage(1), ts="2026-12-11T04:04:00+07:00")]
     t.eq(TB.total(mixed, s, "a", since="2026-12-10T21:03:00+00:00")["new"], 1, "a stopped round is not counted again when its clock is Bangkok's")
     three = [row(n, usage(2_000_000)) for n in "abc"]
-    t.eq(TB.limit(three[:2], s, "hard")[0], 3_000_000, "two earlier tasks are too few: start value")
-    t.eq(TB.limit(three, s, "hard")[0], 3_000_000.0, "three earlier tasks set the limit: 2M x 1.5")
-    t.eq(TB.limit([row(n, usage(90_000_000)) for n in "abc"], s, "hard")[0], 12_000_000, "a runaway history cannot lift the limit out of reason")
-    t.eq(TB.limit(three, s, "hard", skip=("a",))[1], "start value", "a task that still runs is no history")
-    t.eq(TB.limit([row(n, {k: v for k, v in usage(2_000_000).items() if k != "cache_write_tokens"}) for n in "abc"], s, "hard")[1],
+    t.eq(TB.limit(three, s, "hard", done="ab")[0], 3_000_000, "two earlier tasks are too few: start value")
+    t.eq(TB.limit(three, s, "hard", done="abc")[0], 3_000_000.0, "three earlier tasks set the limit: 2M x 1.5")
+    t.eq(TB.limit([row(n, usage(90_000_000)) for n in "abc"], s, "hard", done="abc")[0], 12_000_000, "a runaway history cannot lift the limit out of reason")
+    t.eq(TB.limit(three, s, "hard")[1], "start value", "a task nobody saw finish is no history")
+    t.eq(TB.limit(three + [row("a", {"status": "unreported"})], s, "hard", done="abc")[1], "start value",
+         "a task with a silent round is no history: its sum is too small")
+    t.eq(TB.limit([row(n, {k: v for k, v in usage(2_000_000).items() if k != "cache_write_tokens"}) for n in "abc"], s, "hard", done="abc")[1],
          "start value", "old Claude rounds that mixed new and re-read text are no history")
-    t.eq(TB.unfinished({"q": {"folds": 1}, "d": {"done": True}}, {"r": {}}), {"q", "r"}, "a task waiting in the queue is no history")
+    t.eq(TB.finished({"q": {"folds": 1}, "d": {"done": True}}), {"d"}, "a task waiting in the queue is no history")
     t.eq(TB.done_share("- [x] a\n- [ ] b\n## File status\n| File | State |\n|---|---|\n| x | modified |\n| y | added |\n"), 0.5,
          "the file table does not water down the ticked boxes")
     shown = "\n".join(TB.table([row("big-one", usage(2_000_000, out=1000)), row("big-one", {"status": "unreported"})], s, {}, {}))
@@ -110,8 +124,47 @@ def run(t):
             w.d.completion.usage_path.write_text(json.dumps(row("demo", usage(9_000_000))) + "\n", encoding="utf-8")
             step, why = w.d.completion.budget_step("demo", w.jobs["demo"], later + dt.timedelta(minutes=3), running=False)
             t.eq(step, "extend", "work done before the tokens were known still counts as work (%s)" % why)
+            # The extension is half a limit more, once. The same files after that = stuck.
+            cap = 3_000_000 + w.state["token_budget"]["demo"]["extra"]
+            t.eq(cap, 9_000_000 + 1_500_000, "the extension is half the limit and does not grow on itself")
+            w.d.completion.usage_path.write_text(json.dumps(row("demo", usage(cap + 1))) + "\n", encoding="utf-8")
+            step, why = w.d.completion.budget_step("demo", w.jobs["demo"], later + dt.timedelta(minutes=6), running=False)
+            t.eq(step, "change", "nearly finished but nothing new after the extension: another approach (%s)" % why)
         finally:
             w.stop_all()
+
+        # The round was cut off by a quota limit, so nobody asked for its tokens: that cost must not excuse the next round.
+        w, _ = world(tmp, "cut", 0)
+        try:
+            w.d.check_auto_jobs(later)
+            c, job = w.d.completion, w.jobs["demo"]
+            t.ok(w.state["token_budget"]["demo"]["unpriced"], "a silent AI: the cost of its work is open")
+            c._record_round_usage(job, None, later)
+            t.eq(w.state["token_budget"]["demo"]["unpriced"], False, "the end of the round closes it, whatever ended it")
+            c.usage_path.write_text(json.dumps(row("demo", usage(9_000_000))) + "\n", encoding="utf-8")
+            t.eq(c.budget_step("demo", job, later + dt.timedelta(minutes=3), running=False)[0], "change",
+                 "the next round spent a limit on nothing: another approach")
+            w.d._open_prs = {job["branch"]: {}}
+            w.state["token_budget"]["demo"].update(unpriced=True)
+            t.eq(c.budget_step("demo", job, later + dt.timedelta(minutes=6), running=False)[0], "extend", "an open pull request is nearly finished")
+            c.budget_done("never-counted", later)
+            t.ok(w.state["token_budget"]["never-counted"].get("since"), "a task that finished before its first count is finished too")
+            w.d._open_prs = {}
+            w.state["token_budget"]["demo"]["folds"] = s["max_folds"] - 1
+            w.task.write_text(L.set_field(w.task.read_text(), "Owner", "gemini"), newline="\n")
+            c.fold("demo", job, later, "x")
+            t.ok("split it" not in w.task.read_text(), "a task another AI took over is left alone", w.task.read_text())
+        finally:
+            w.stop_all()
+
+        # The command a person types.
+        import contextlib
+        import io
+        import ai_watch
+        out = io.StringIO()
+        with mock.patch.object(ai_watch, "make", lambda a: w_cli(tmp)), contextlib.redirect_stdout(out):
+            ai_watch.main(["tokens", "demo"])
+        t.ok("demo" in out.getvalue() and "2.0M" in out.getvalue(), "ai_watch.py tokens <task> prints the table", out.getvalue())
 
         w, _ = world(tmp, "big", 9_000_000)
         try:

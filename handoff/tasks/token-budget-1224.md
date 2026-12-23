@@ -31,12 +31,12 @@ AI Watch counts the tokens of every task it runs, for every AI, over all rounds.
 Could go wrong: Gemini tells its tokens only at the end of a round, so its limit works between rounds, not inside one; "unreported" rounds are shown as unknown and never guessed; a task that only grows its notes (notes alone do not count as moving: only other files or a ticked box do); folding the same big task again and again (the third stop sets it to blocked and asks a person to split it).
 
 ## Doing now
-Files: `tools/limitwatch/token_budget.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/jobs.py`, `tools/ai_watch.py`, `config/ai_agents.json`, `qc/checks/check_token_budget.py`, `qc/checks/check_run_usage.py`, `docs/systems.json` and `docs/systems/`, `docs/changelog/`.
+Files: `tools/limitwatch/token_budget.py`, `tools/limitwatch/completion.py`, `tools/limitwatch/jobs.py`, `tools/limitwatch/lease_dispatch.py`, `tools/ai_watch.py`, `config/ai_agents.json`, `qc/checks/check_token_budget.py`, `qc/checks/check_run_usage.py`, `docs/systems.json` and `docs/systems/`, `docs/changelog/`.
 
 ## Acceptance
 - [x] The three ways are proven in the check, and the check is red when the limit is taken out
 - [x] The table shows the real tasks of this PC
-- [ ] Independent review by another AI
+- [x] Independent review by another AI (Gemini: code review, 3 findings; plan review, 2 rounds, 11 findings; all fixed)
 - [ ] Merged
 
 ## File status
@@ -45,6 +45,7 @@ Files: `tools/limitwatch/token_budget.py`, `tools/limitwatch/completion.py`, `to
 | `tools/limitwatch/token_budget.py` | new module | done | check_token_budget, check_run_usage | this branch |
 | `tools/limitwatch/completion.py` | limit step, record stopped rounds | done | check_token_budget, check_run_usage | this branch |
 | `tools/limitwatch/jobs.py` | cache write field | done | check_token_budget, check_run_usage | this branch |
+| `tools/limitwatch/lease_dispatch.py` | requeue with or without the queue | done | check_token_budget | this branch |
 | `tools/ai_watch.py` | tokens command | done | check_token_budget, check_run_usage | this branch |
 | `config/ai_agents.json` | start values | done | check_token_budget, check_run_usage | this branch |
 | `qc/checks/check_token_budget.py` | new check | done | check_token_budget, check_run_usage | this branch |
@@ -60,3 +61,9 @@ Files: `tools/limitwatch/token_budget.py`, `tools/limitwatch/completion.py`, `to
   - 6. [token_budget.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/token_budget.py#L31) & [L68-L69](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/token_budget.py#L68-L69): `limit()` pools all non-running tasks in `token_usage.jsonl`—including folded/queued, failed, and pre-PR Claude rows lacking `cache_write_tokens` (weighted 0.1x instead of 1x)—biasing tier limits down.
   - 7. Missing tests: add cases in `check_token_budget.py` for `done_share()` on a `handoff.py sync` table, `max_folds` halting auto-dispatch, a `RESEND` round followed by an unchanged over-limit round hitting `change`, and `ai_watch.py tokens`.
 - Answer to round 1: all 7 points were right and are fixed, each with a test: only check boxes count, the third stop asks a person, notes alone are not progress, the extension no longer grows on itself, progress is measured over the last half limit, unfinished and old mixed Claude rounds are no history.
+- Round 2, gemini: CHANGES
+  - 1. [token_budget.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/token_budget.py#L81-L97) & [completion.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/completion.py#L331-L334): `limit()` blacklists `unfinished()` instead of allowlisting finished tasks, so paused/blocked/gave-up tasks ending before 2 min, pre-PR unfinished Codex/Gemini rows, and tasks with `unknown > 0` still count as history; `budget_done()` also skips tasks not yet in `token_budget`, losing their `since` watermark if reopened—always write `{"done": True, "since": ...}` in `budget_done()` and allowlist `done` tasks with `unknown == 0` in `limit()`.
+  - 2. [completion.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/completion.py#L273-L277): `rec["unpriced"]` stays `True` when a silent-mid-round AI (Gemini) stops via `PROVIDER_OFF`, `NEAR_LIMIT`, `STALL`, or `LIMIT_HIT` (`:554-583`, `:615-618`) because `budget_step(..., running=False)` never runs; on the next round, `:275` overwrites `moved_at = spent` even with zero edits, making a stalled over-limit round `fold`/`extend` instead of `change`—settle/clear `unpriced` in `_record_round_usage()` or `start_record()`.
+  - 3. [completion.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/completion.py#L316-L322) vs [lease_dispatch.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/lease_dispatch.py#L678-L689): at `max_folds`, `fold()` writes `Status: blocked`, `Waiting-for: person`, and `## Blocked` to `task.md` before `_requeue_task()` checks whether another owner holds the lease; run `_requeue_task()` first and only write the blocked fields/section when it returns `True`.
+  - 4. Missing tests ([check_token_budget.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/qc/checks/check_token_budget.py#L53-L83), [check_run_usage.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/qc/checks/check_run_usage.py#L24-L36)): `ai_watch.py tokens` ([ai_watch.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/ai_watch.py#L340-L347)) is still untested (`:53` only calls `TB.table()`), and there are no tests for non-compounding `extend` + stalling into `change`, open-PR `near`, or live/stopped assistant-only `cache_write_tokens` ([jobs.py](file:///E:/final_proj/MICE/mice_system/.staging/token-budget-1224/tools/limitwatch/jobs.py#L141-L149)).
+- Answer to round 2: all 4 points were right and are fixed, each with a test: only tasks seen finished and without a silent round are history; the end of a round settles its cost whatever ended it; the lease is asked before a task is set to blocked; the `tokens` command, the single extension, the open pull request and a cut off Claude round are tested.
