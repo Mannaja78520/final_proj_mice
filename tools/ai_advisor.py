@@ -103,6 +103,20 @@ def _provider_choices():
     return ("codex", "gemini", "claude", "claude_agy")
 
 
+def with_tried(question, files=(), error="", raw=False, root=None):
+    """The question with what was tried before on these files / this error above it (tools/worked.py).
+    Only when --files or --error is given and not --raw (plan/split send exact prompts); never fails the ask."""
+    if raw or not (files or error):
+        return question
+    try:
+        sys.path.insert(0, str(HERE))
+        import worked
+        tried = worked.advice(root or HERE.parent, files, error)
+    except Exception:                                                            # noqa: BLE001 - advice is optional
+        tried = ""
+    return tried + "\n\n" + question if tried else question
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", choices=_provider_choices(), required=True)
@@ -110,6 +124,8 @@ def main():
     ap.add_argument("--cwd", default=str(HERE.parent))
     ap.add_argument("--lines", type=int, default=LINES)
     ap.add_argument("--raw", action="store_true", help="send prompt without the advisor line-budget wrapper (used by plan/split)")
+    ap.add_argument("--files", nargs="*", default=[], help="repo files the question is about: what was tried there goes above it")
+    ap.add_argument("--error", default="", help="the error text: earlier tries on the same error go above the question")
     a = ap.parse_args()
     # a piped Windows stdout is cp1252: an arrow or Thai in the answer crashed the whole call (2026-12-10)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -119,7 +135,7 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
+    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw, a.cwd), a.cwd, lines=a.lines, raw=a.raw)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]

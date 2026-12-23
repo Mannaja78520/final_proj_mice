@@ -11,8 +11,8 @@
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
-    python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
-    python tools/handoff.py yield <name> --agent A [--reason R] [--tier T]   release the lease and queue for another AI
+    python tools/handoff.py release <name> --agent A [--done [--way W]]   give it back; --done only after the commit is on origin
+    python tools/handoff.py yield <name> --agent A [--reason R] [--failed-way W] [--tier T]   release the lease and queue for another AI; W = what did not work
     python tools/handoff.py split <task>           long work: plan once, then each part runs in its own session
     python tools/handoff.py board --brief         at most 5 lines: running, red, quota (for session start)
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
@@ -326,6 +326,53 @@ def _note_holder(path, agent, end=False):
         print("owner process not recorded:", e)
 
 
+def _stderr(msg):
+    """Write one message to stderr without crashing on non-codepage characters (e.g. Thai on piped cp1252)."""
+    try:
+        if hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(errors="replace")
+        print(msg, file=sys.stderr)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stderr, "encoding", None) or "ascii"
+        print(msg.encode(enc, "replace").decode(enc, "replace"), file=sys.stderr)
+    except Exception:                                                            # noqa: BLE001 - never block the command
+        pass
+
+
+def _capture(path, text, agent, outcome, way, why, evidence=""):
+    """Write one worked-memory record (tools/worked.py) for this task, into ROOT's store. A capture that fails
+    prints one line and never stops the command it is attached to."""
+    try:
+        import worked
+        git = (ROOT / ".git").exists()
+        last = fields(text).get("Last commit", "").strip()
+        evidence = evidence or (git and _git("rev-parse", "--short", "HEAD").stdout.strip()) or ("" if last.startswith("<") else last)
+        files = worked.branch_files(ROOT) if git else []
+        if not files:                                   # nothing changed on the branch (or no git): the files the task names
+            import handoff_brief as B
+            files = [p for p in B._extract_paths(text, B._sections(text)) if "*" not in p]
+        worked.record(ROOT, task=path.stem, agent=agent, way=way, outcome=outcome, why=why, evidence=evidence,
+                      files=files)
+        _stderr("worked memory: recorded %s: %s" % (outcome, way))
+    except Exception as e:                                                       # noqa: BLE001 - never block the command
+        _stderr("worked memory not recorded: %s" % e)
+
+
+def _title(text):
+    return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
+
+
+def _show_tried(text):
+    """Print what was tried before on this task's files to stderr (stdout keeps starting with the verdict)."""
+    try:
+        import handoff_brief as B
+        tried = B.worked_advice(ROOT, text)
+        if tried:
+            _stderr(tried)
+    except Exception as e:                                                       # noqa: BLE001 - advice never blocks
+        _stderr("worked memory not read: %s" % e)
+
+
 def lease_cmd(argv):
     """check | claim | renew | release: thin shell over tools/handoff_lease.py (the logic lives there)."""
     import argparse
@@ -339,6 +386,7 @@ def lease_cmd(argv):
     ap.add_argument("--minutes", type=int, default=L.LEASE_MIN)
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--done", action="store_true")
+    ap.add_argument("--way", default="", help="with --done: what worked, in one sentence (recorded in tools/worked.py)")
     a = ap.parse_args(argv)
     now = datetime.datetime.now().astimezone()
     if not a.name or not a.agent:
@@ -355,6 +403,8 @@ def lease_cmd(argv):
     if a.act == "check":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         print(code, "-", why)
+        if code in ("CONTINUE", "CLAIM"):
+            _show_tried(task.text)
         sys.exit(0 if code in ("CONTINUE", "CLAIM") else 3)
     if a.act == "claim":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
@@ -392,7 +442,9 @@ def lease_cmd(argv):
             lock.unlink()
         _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
-        _warn_plan(path.read_text(encoding="utf-8"))     # the claim may come before the plan, the code may not
+        claimed = path.read_text(encoding="utf-8")
+        _show_tried(claimed)
+        _warn_plan(claimed)                              # the claim may come before the plan, the code may not
         _maybe_start_watcher()
         return
     if task.owner and task.owner != a.agent:
@@ -412,11 +464,15 @@ def lease_cmd(argv):
         print("%s renewed until %s" % (path.stem, task_lease(path)))
         head = _git("rev-parse", "HEAD").stdout.strip()
         if head and L.idle_renews(ROOT / ".local" / "stall" / path.stem, head) >= 2:
-            print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s" % (path.stem, a.agent))
+            print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s "
+                  "--failed-way \"<what was tried>\" --reason \"<why it failed>\"" % (path.stem, a.agent))
     else:
         write(path, L.release(local.text, now, a.done))
         _note_holder(path, a.agent, end=True)
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
+        if a.done:
+            _capture(path, local.text, a.agent, "worked", a.way.strip() or _title(local.text) or path.stem,
+                     "finished and released as done", local.f.get("PR", "").strip())
 
 
 def yield_cmd(argv):
@@ -428,6 +484,8 @@ def yield_cmd(argv):
     ap.add_argument("--agent", default=os.environ.get("MICE_AGENT", ""))
     ap.add_argument("--reason", default="")
     ap.add_argument("--tier", default="")
+    ap.add_argument("--failed-way", default="", help="what was tried and did not work (recorded in tools/worked.py); "
+                    "leave out for a quota or limit handover")
     a = ap.parse_args(argv)
     if not a.agent:
         sys.exit("needs --agent (or MICE_AGENT)")
@@ -451,6 +509,11 @@ def yield_cmd(argv):
     _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
+    if a.failed_way.strip():
+        _capture(path, local.text, a.agent, "failed", a.failed_way.strip(), reason)
+    else:
+        _stderr("nothing written to the worked memory. If a way failed (not a quota or limit), next time add "
+                "--failed-way \"<what was tried>\"")
     _warn_plan(text)
 
 
