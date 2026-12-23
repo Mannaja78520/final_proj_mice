@@ -3,7 +3,10 @@
 check_web_skills proves that the lines were written. This one compares the record that tools/web_look.py wrote with
 the files in the branch: a picture on phone and desktop, of the new code, that another AI looked at as a visitor.
 """
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import qc as F
 
@@ -90,6 +93,34 @@ def run(t):
     t.ok(W.read_review("VERDICT: GOOD\n", texts)[2] == list(texts), "a verdict without looking is noticed")
     t.ok(W.read_review(yes.split("- p1")[0], texts)[0] == "", "FIX without saying what is not a verdict")
     t.ok(W.reviewers("gemini")[0] != "gemini" and W.reviewers("gemini")[-1] == "gemini", "another vendor looks first")
+
+    # another repo (user 2026-12-23: the same for Prasan and the friends' apps)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        other = Path(tmp).resolve() / "Friend"
+        (other / "web").mkdir(parents=True)
+        (other / "tests").mkdir()
+        run_git = lambda *a: subprocess.run(["git", "-c", "user.name=qc", "-c", "user.email=qc@example.com", *a],
+                                            cwd=other, capture_output=True, check=True)
+        (other / "web/app.js").write_text("const name = 'the old page';\n")
+        (other / "tests/page.js").write_text("a test, not a page\n")
+        run_git("init", "-q", "-b", "main")
+        run_git("add", ".")
+        run_git("commit", "-qm", "one")
+        run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (other / "web/app.js").write_text("const name = 'the new page';\n")
+        (other / "tests/page.js").write_text("a changed test\n")
+        keep, W.REPO = W.REPO, other
+        try:
+            t.eq(list(W.screens()), ["web/app.js"], "a changed page of another repo is found, its tests are not")
+            t.ok(not W.record_path().is_relative_to(other), "nothing is written into a repo that keeps no record")
+            (other / W.THEIRS).write_text("{}")
+            t.ok(W.record_path() == other / W.THEIRS, "a repo that keeps a record gets it there")
+            t.eq(W.stale(W.record_path()), ["web/app.js"], "a page that is not in that record is noticed")
+            W.save(W.record_path(), {"files": W.whole(other)})
+            t.eq(W.stale(W.record_path()), [], "and is fine once the record holds it")
+        finally:
+            W.REPO = keep
+    t.ok(W.record_path().is_relative_to(F.CODE / W.LOOKS), "MICE keeps its own records where they were")
 
     # this branch
     now = {f: d for f, (d, _) in W.screens(head="HEAD").items()}

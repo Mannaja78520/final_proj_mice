@@ -7,9 +7,12 @@ last edit in 18 of 49 Claude chats, 1 of 8 Gemini and 0 of 6 Codex; a written "W
     python tools/web_look.py review --author claude --about "what the page is for and what changed"
     python tools/web_look.py answer 2 "why this finding is right as it is"
     python tools/web_look.py status
+    python tools/web_look.py --repo <folder> shoot --base http://127.0.0.1:5000 --page "/"   (Prasan, a friend's app)
 
 `shoot` also proves that the page loaded the NEW lines, not an old copy. Pictures stay on this PC (.local/web_look);
 the record goes to docs/changelog/looks/<branch>.json and check_web_look compares it with the files in the branch.
+With --repo the record goes to tests/web_look.json of that repo when it already keeps one (Prasan, whose own test
+reads it), else it stays on this PC: nothing is written into a friend's repo.
 """
 import argparse
 import hashlib
@@ -27,7 +30,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import skill_pick  # noqa: E402
 
 CODE = Path(__file__).resolve().parent.parent
+REPO = CODE                   # the repo whose pages are looked at; --repo changes it
 LOOKS = "docs/changelog/looks/"
+THEIRS = "tests/web_look.json"
+SCREEN = re.compile(r"\.(html?|css|js|jsx|ts|tsx|vue)$")      # other repos: we do not know their folders
+NOT_SCREEN = re.compile(r"(^|/)(tests?|docs|tools|scripts|node_modules|dist|build|\.[^/]+)/|\.(test|spec|config|d)\.\w+$")
 # one picture in the dark theme and one in the light theme, so two pictures cover both
 VIEWS = ({"id": "phone", "w": 390, "h": 844, "mode": "dark", "theme": "midnight"},
          {"id": "desk", "w": 1280, "h": 800, "mode": "light", "theme": "daylight"})
@@ -56,7 +63,8 @@ Do not run shell commands and do not edit files."""
 
 
 # ---- the branch -------------------------------------------------------------
-def git(*args, code=CODE):
+def git(*args, code=None):
+    code = code or REPO
     r = subprocess.run(["git", *args], cwd=str(code), capture_output=True, text=True, encoding="utf-8",
                        errors="replace", creationflags=NO_WINDOW)
     return r.stdout if r.returncode == 0 else ""
@@ -88,8 +96,29 @@ def changed_lines(diff):
     return out
 
 
-def screens(code=CODE, head=None):
+def is_screen(rel, code):
+    if code == CODE:
+        return skill_pick.is_screen(rel, code) and not BUILT.search(rel)
+    return bool(SCREEN.search(rel)) and not NOT_SCREEN.search(rel)
+
+
+def whole(code):
+    """{file: digest} of every screen file of the repo, so its own test can compare without git or MICE."""
+    return {f: digest((code / f).read_bytes()) for f in sorted(git("ls-files", code=code).splitlines())
+            if is_screen(f, code) and (code / f).is_file()}
+
+
+def stale(path):
+    """Screen files that differ from the record a repo keeps for its own test; [] when it keeps none."""
+    if path != REPO / THEIRS:
+        return []
+    then, now = load(path).get("files", {}), whole(REPO)
+    return sorted(f for f in {*then, *now} if then.get(f) != now.get(f))
+
+
+def screens(code=None, head=None):
     """{file: (digest, added lines)} of the changed screen files. `head` = committed state, None = files on disk."""
+    code = code or REPO
     base = git("merge-base", "origin/main", "HEAD", code=code).strip()
     if not base:
         return {}
@@ -97,7 +126,7 @@ def screens(code=CODE, head=None):
     fresh = [] if head else git("ls-files", "--others", "--exclude-standard", code=code).splitlines()
     out = {}
     for rel in git("diff", "--name-only", "--diff-filter=d", *span, code=code).splitlines() + fresh:
-        if not skill_pick.is_screen(rel, code) or BUILT.search(rel):
+        if not is_screen(rel, code):
             continue
         if rel in fresh:        # a new file that is not in git yet is new from its first line to its last
             diff = "\n".join("+" + x for x in (code / rel).read_text(encoding="utf-8", errors="replace").splitlines())
@@ -110,9 +139,24 @@ def screens(code=CODE, head=None):
     return out
 
 
-def record_path(code=CODE):
+def branch_name(code):
     name = git("branch", "--show-current", code=code).strip().split("/")[-1] or "detached"
-    return code / LOOKS / (re.sub(r"[^\w.-]", "-", name) + ".json")
+    return re.sub(r"[^\w.-]", "-", name)
+
+
+def record_path(code=None):
+    code = code or REPO
+    if code == CODE:
+        return code / LOOKS / (branch_name(code) + ".json")
+    if (code / THEIRS).is_file():
+        return code / THEIRS
+    return pictures(code).with_suffix(".record.json")
+
+
+def pictures(code=None):
+    """The folder for the pictures, always on the MICE side and never in git."""
+    code = code or REPO
+    return CODE / ".local" / "web_look" / (branch_name(code) if code == CODE else code.name + "-" + branch_name(code))
 
 
 # ---- the verdict (pure: the QC check uses the same functions) -----------------
@@ -188,6 +232,11 @@ def gap(rec, now):
     old = sorted(f for f, d in now.items() if (rec.get("screens") or {}).get(f) != d)
     if old:
         return "changed after the picture was taken, shoot and review again: " + ", ".join(old[:4])
+    return look_gap(rec)
+
+
+def look_gap(rec):
+    """What the pictures and the look in this record still miss."""
     pages = {}
     for s in rec.get("shots", []):
         pages.setdefault(s["page"], []).append(s["w"])
@@ -254,11 +303,12 @@ class Shooter:
         errors = []
         with self.browser.new_context(viewport={"width": view["w"], "height": view["h"]}, color_scheme=view["mode"],
                                       service_workers="block") as ctx:
-            try:
-                ctx.request.post(self.base + "/api/login", data={"password": os.environ.get("HUB_PW", "qc-test-password")})
-            except Exception:       # an app without the hub's login
-                pass
-            ctx.add_init_script(f"try{{localStorage.setItem('MICE.lang',{json.dumps(self.lang)});"
+            if REPO == CODE:
+                try:
+                    ctx.request.post(self.base + "/api/login", data={"password": os.environ.get("HUB_PW", "qc-test-password")})
+                except Exception:       # an app without the hub's login
+                    pass
+            ctx.add_init_script(f"try{{for(var k of ['MICE.lang','prasan-lang'])localStorage.setItem(k,{json.dumps(self.lang)});"
                                 f"localStorage.setItem('MICE_theme',{json.dumps(view['theme'])})}}catch(e){{}}")
             page = ctx.new_page()
             page.set_default_timeout(10000)
@@ -278,7 +328,7 @@ class Shooter:
             page.screenshot(path=str(png), full_page=tall <= TALLEST)
         with Image.open(png) as im:
             colours = im.convert("L").resize((64, 64)).getextrema()
-        return {"name": name, "page": "|".join([url] + [f"{a}:{b}" for a, b in todo]), "w": view["w"], "sha": hashlib.sha256(png.read_bytes()).hexdigest()[:16],
+        return {"name": name, "page": "|".join([url if REPO == CODE else url.split("#")[0]] + [f"{a}:{b}" for a, b in todo]), "w": view["w"], "sha": hashlib.sha256(png.read_bytes()).hexdigest()[:16],
                 "overflow": bool(info["overflow"]), "blank": colours[1] - colours[0] < 8,
                 "errors": list(dict.fromkeys(errors))[:6]}, info["text"]
 
@@ -301,14 +351,16 @@ def words(folder):
 def shoot(pages, base, lang):
     from playwright.sync_api import sync_playwright
     now = screens()
-    if not now:
-        raise SystemExit("this branch changes no web screen: nothing to look at")
     path = record_path()
-    out = CODE / ".local" / "web_look" / path.stem
+    if not now and not stale(path):
+        raise SystemExit("this branch changes no web screen: nothing to look at")
+    out = pictures()
     out.mkdir(parents=True, exist_ok=True)
     for f in out.glob("p*.png"):
         f.unlink()
     hub = None
+    if not base and REPO != CODE:
+        raise SystemExit("start that app first, with test data, and give its address: --base http://127.0.0.1:<port>")
     if not base:
         hub, base = demo_hub()
     try:
@@ -324,11 +376,13 @@ def shoot(pages, base, lang):
                            creationflags=NO_WINDOW) if os.name == "nt" else hub.kill()
     shots = [s for s, _ in taken]
     unseen = [f for f, (_, added) in now.items()
-              if not loaded(added, (CODE / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)]
+              if not loaded(added, (REPO / f).read_text(encoding="utf-8", errors="replace").splitlines(), sh.received)]
     old = load(path)
     rec = {"taken": datetime.now().astimezone().isoformat(timespec="seconds"),
            "screens": {f: d for f, (d, _) in now.items()}, "shots": shots, "machine": machine_problems(shots, unseen),
            "answers": old.get("answers", {}), "look": None, "rounds": old.get("rounds", 0)}
+    if path == REPO / THEIRS:
+        rec["files"] = whole(REPO)
     words(out).write_text(json.dumps({s["name"]: t for s, t in taken}, ensure_ascii=False), encoding="utf-8")
     save(path, rec)
     print(f"{len(shots)} pictures in {out}")
@@ -351,7 +405,7 @@ def ask(agent, prompt, folder):
 def review(author, about, ask=ask):
     path = record_path()
     rec = load(path)
-    folder = CODE / ".local" / "web_look" / path.stem
+    folder = pictures()
     if not rec.get("shots") or not words(folder).is_file():
         raise SystemExit("take the pictures first: web_look.py shoot")
     texts = json.loads(words(folder).read_text(encoding="utf-8"))
@@ -385,8 +439,14 @@ def status():
     rec = load(record_path())
     for i, p in enumerate(problems(rec), 1):
         print(f"{i}. {p}" + (f"\n   answer: {rec['answers'][p]}" if p in rec.get("answers", {}) else ""))
+    path = record_path()
     said = gap(rec, {f: d for f, (d, _) in screens().items()})
-    print("LOOK: " + (said or "complete, commit " + record_path().relative_to(CODE).as_posix()))
+    if not said and path == REPO / THEIRS:      # its own test asks for a look at the pages as they are now
+        old = stale(path)
+        said = "changed after the picture was taken, shoot and review again: " + ", ".join(old[:4]) if old else look_gap(rec)
+    done = "complete, commit " + path.relative_to(REPO).as_posix() if path.is_relative_to(REPO) and ".local" not in path.parts \
+        else "complete"
+    print("LOOK: " + (said or done))
     if said and rec.get("rounds", 0) >= 2:
         print("Two rounds are done: fix what a customer would really notice, answer the rest with a reason, and stop.")
     return 1 if said else 0
@@ -395,6 +455,7 @@ def status():
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--repo", default="", help="another repo to look at, for example the Prasan folder")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("shoot")
     s.add_argument("--page", action="append", required=True)
@@ -408,6 +469,11 @@ def main():
     w.add_argument("reason")
     sub.add_parser("status")
     a = ap.parse_args()
+    if a.repo:
+        global REPO
+        REPO = Path(a.repo).resolve()
+        if not (REPO / ".git").exists():
+            raise SystemExit(f"{REPO} is not the top folder of a git repo")
     if a.cmd == "shoot":
         shoot(a.page, a.base, a.lang)
     elif a.cmd == "review":
