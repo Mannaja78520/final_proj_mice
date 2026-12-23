@@ -40,8 +40,20 @@ TASK = "MiceAIWatch"
 STARTUP = Path(os.environ.get("APPDATA", "")) / r"Microsoft\Windows\Start Menu\Programs\Startup" / (TASK + ".vbs")
 
 
+def main_file(rel, root=None, fallback=None):
+    """Return `main_worktree(root) / rel` when that file exists, else `root / rel` or `fallback`."""
+    base = Path(root) if root is not None else LAYOUT.work
+    cand = main_worktree(base) / rel
+    if cand.is_file():
+        return cand.resolve()
+    own = base / rel
+    if own.is_file():
+        return own.resolve()
+    return Path(fallback).resolve() if fallback is not None else own.resolve()
+
+
 def load_cfg(path=None):
-    return json.loads(Path(path or LAYOUT.work / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+    return json.loads(Path(path or main_file(Path("config") / "ai_watch.json")).read_text(encoding="utf-8"))
 
 
 def load_agents_cfg(cfg, root=None):
@@ -59,7 +71,7 @@ def make(args):
     cfg = load_cfg(args.config)
     repo_root = main_worktree(LAYOUT.real)
     out = Path(args.out) if args.out else (repo_root / LAYOUT.data["out"]["home"] / "ai_watch")
-    return Watcher(cfg, out, repo_root, agents_cfg=load_agents_cfg(cfg))
+    return Watcher(cfg, out, repo_root, agents_cfg=load_agents_cfg(cfg, root=repo_root))
 
 
 def control(cfg):
@@ -238,7 +250,12 @@ def cmd_start(args):
         return 0
     w.out.mkdir(parents=True, exist_ok=True)
     (w.out / "stop").unlink(missing_ok=True)
-    argv, flags = launch_spec(args)
+    launch_args = argparse.Namespace(**vars(args))
+    if not getattr(launch_args, "config", None):
+        cfg_file = main_file(Path("config") / "ai_watch.json", root=getattr(args, "root", None))
+        if cfg_file.is_file():
+            launch_args.config = str(cfg_file)
+    argv, flags = launch_spec(launch_args, root=getattr(args, "root", None))
     if os.name == "nt":
         try:
             subprocess.Popen(argv, cwd=str(w.repo_root), creationflags=flags | 0x01000000, start_new_session=False,
@@ -262,22 +279,17 @@ def ensure_running(root=None, cfg_path=None, out_dir=None, start_fn=None):
     """Ensure the single repo watcher is running under the main worktree (idempotent, `control.auto_start`)."""
     root_p = Path(root) if root else LAYOUT.work
     main_root = main_worktree(root_p)
-    if cfg_path:
-        cpath = Path(cfg_path)
-    else:
-        cpath = root_p / "config" / "ai_watch.json"
-        if not cpath.is_file():
-            cpath = main_root / "config" / "ai_watch.json"
+    cpath = Path(cfg_path) if cfg_path else main_file(Path("config") / "ai_watch.json", root=root_p)
     if not cpath.is_file():
         return False
     cfg = load_cfg(cpath)
     if not control(cfg).get("auto_start", True):
         return False
     out = Path(out_dir) if out_dir else (main_root / "_out" / "ai_watch")
-    w = Watcher(cfg, out, main_root, agents_cfg=load_agents_cfg(cfg, root=root_p))
+    w = Watcher(cfg, out, main_root, agents_cfg=load_agents_cfg(cfg, root=main_root))
     if watcher_pid(w):
         return True
-    args = argparse.Namespace(config=str(cpath), out=str(out), popup=False)
+    args = argparse.Namespace(config=str(cpath), out=str(out), popup=False, root=str(root_p))
     if start_fn is not None:
         return bool(start_fn(args))
     return cmd_start(args) == 0
@@ -392,14 +404,15 @@ def cmd_parse(args):
     return 0
 
 
-def launch_spec(args):
+def launch_spec(args, root=None):
     """How the background watcher starts. A console python with a HIDDEN console (CREATE_NO_WINDOW), never pythonw or
     DETACHED: with no console, every git / gh / agy it runs opens its own terminal window on the user's screen."""
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe":
         py = py.with_name("python.exe")
     flags = 0x00000200 | 0x08000000 if os.name == "nt" else 0       # new process group, hidden console
-    return [str(py), str(Path(__file__).resolve())] + _common(args) + ["run"], flags
+    script = main_file(Path("tools") / "ai_watch.py", root=root, fallback=Path(__file__))
+    return [str(py), str(script)] + _common(args) + ["run"], flags
 
 
 def _pythonw():
