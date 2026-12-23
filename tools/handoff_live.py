@@ -400,7 +400,8 @@ def task_copies(root, now, branches):
         gone[task] = max(gone.get(task, 0), closed)
     copies = {}
     for spec, task, source, branch, when in wanted:
-        if spec in texts and not (task in gone and gone[task] >= when):
+        # The file on main itself is open work: a task made again after it was closed must show.
+        if spec in texts and (source == "main" or not (task in gone and gone[task] >= when)):
             copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
     # Checkouts: a lease claimed, yielded, queued, or just lapsed but not committed yet is only visible here.
     wts = list_worktrees(root) or [{"path": root, "branch": ""}]

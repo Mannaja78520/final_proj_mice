@@ -62,7 +62,7 @@ def merged_pr(root, branch, run):
 def finished(task, pr, now):
     """True when the file was not touched after the merge and nobody holds it."""
     updated = L.parse_stamp(task.f.get("Updated", ""))
-    return bool(pr) and not task.live(now) and (updated is None or updated <= pr[1])
+    return bool(pr) and not task.live(now) and updated is not None and updated <= pr[1]
 
 
 def cell(text):

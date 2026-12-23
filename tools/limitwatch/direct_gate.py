@@ -131,7 +131,12 @@ def _take(repo, main, cwd, agent, tier, model, claim):
                   model_tier(repo, agent, model) if model else "")
     if why:
         raise SystemExit("not started: %s - %s" % (task.name, why))
-    rc, out = claim(root, task, agent)
+    now = dt.datetime.now().astimezone()
+    for other in tasks[1:]:          # one worktree, one worker, whichever task file it holds
+        if owner_proof.running(main, other.name) or (other.live(now) and registry.resolve(other.owner) != agent):
+            raise SystemExit("not started: %s on the same branch is held by %s" % (other.name, other.owner or "a worker"))
+    # A stopped owner such as "codex:ai-watch" keeps its full name, or its live lease refuses the bare one.
+    rc, out = claim(root, task, task.owner if task.live(now) else agent)
     if rc:
         raise SystemExit("not started: %s - %s" % (task.name, out[-300:]))
     held = L.Task(task.name, (root / "handoff" / "tasks" / (task.name + ".md")).read_text(encoding="utf-8"))

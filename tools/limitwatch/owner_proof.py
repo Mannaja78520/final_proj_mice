@@ -12,6 +12,7 @@ from pathlib import Path
 
 DEFAULT_NAMES = ("claude", "codex", "agy", "antigravity")
 SAME_START = 1.0            # seconds; Windows reuses pids, so the start time must match too
+KEEPS_PARENT = os.name == "nt"   # Linux gives an orphan a new parent, so its tree must have been seen before
 
 
 def _psutil():
@@ -68,12 +69,12 @@ def _kids_path(root, task):
 
 
 def _kids(root, task, procs):
-    """Descendants seen while the recorded processes still ran: [[pid, born], ...]."""
+    """Descendants seen while the recorded processes still ran: [[pid, born], ...]; None when never looked at."""
     try:
         seen = json.loads(_kids_path(root, task).read_text(encoding="utf-8"))
-        return [k for k in seen["kids"] if seen["of"] == [list(p) for p in procs]]
+        return list(seen["kids"]) if seen["of"] == [list(p) for p in procs] else None
     except (OSError, ValueError, KeyError, TypeError):
-        return []
+        return None
 
 
 def _note_kids(ps, root, task, procs):
@@ -87,8 +88,8 @@ def _note_kids(ps, root, task, procs):
             continue
     old = _kids(root, task, procs)
     known = {k[0] for k in kids}
-    kids += [k for k in old if k[0] not in known and _state(ps, *k) != "gone"]
-    if sorted(kids) != sorted(old):
+    kids += [k for k in old or () if k[0] not in known and _state(ps, *k) != "gone"]
+    if old is None or sorted(kids) != sorted(old):
         path = _kids_path(root, task)
         tmp = path.with_name("%s.%d.tmp" % (path.name, os.getpid()))
         tmp.write_text(json.dumps({"of": [list(p) for p in procs], "kids": kids}), encoding="utf-8")
@@ -135,7 +136,11 @@ def me():
 
 
 def running(root, task):
-    """True when a recorded holder on this PC is alive and is not an ancestor of this command."""
+    """True when a recorded holder on this PC is alive and is not an ancestor of this command.
+
+    Leftover children do not count here: a server the AI started may run for days, and the end of
+    the lease must free the task. `stopped` does count them, because it frees a task early.
+    """
     ps, rec = _psutil(), read(root, task)
     if not ps or not rec or rec.get("machine") != machine():
         return False
@@ -163,6 +168,8 @@ def save(root, task, owner, lease_until, procs):
     if not procs:
         rec["unknown"] = True             # renewed by someone we cannot see: a worker, but no proof until the next renew
     _write(root, task, rec)
+    if ps:
+        _note_kids(ps, root, task, rec["procs"])
     return rec
 
 
@@ -212,7 +219,10 @@ def stopped(root, task, owner, lease_until):
         if any(s != "gone" for s in states):
             _note_kids(ps, root, task, rec["procs"])
             return False, "its process still runs"
-        if _orphans(ps, rec["procs"]) or any(_state(ps, *k) != "gone" for k in _kids(root, task, rec["procs"])):
+        kids = _kids(root, task, rec["procs"])
+        if kids is None and not KEEPS_PARENT:
+            return False, "nobody saw its child processes"
+        if _orphans(ps, rec["procs"]) or any(_state(ps, *k) != "gone" for k in kids or ()):
             return False, "a child process still runs"
     except Exception as e:                                   # noqa: BLE001 - unclear is never proof
         return False, "unclear: %s" % e
