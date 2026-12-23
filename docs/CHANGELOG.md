@@ -34,6 +34,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AIs must look at real pictures in Prasan and friend apps too — `qc`
+  - *Problem:* only MICE asked an AI to look at the page it changed. In Prasan and the friends' apps nothing asked for it.
+  - *Method:* `tools/web_look.py --repo <folder>` takes the pictures of another running app and lets another AI look at them. Prasan keeps the record and its own test checks it; for a friend's repo the record stays on this PC.
+  - *Numbers:* first use on Prasan: 4 pictures, 8 findings from the other AI.
+  - *By:* 2026-12-24 04:55 claude - AIs must look at real pictures in Prasan and friend apps too
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
