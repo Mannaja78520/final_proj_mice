@@ -94,6 +94,18 @@ def _match_systems(root, paths, limit=3):
     return out
 
 
+def worked_advice(root, text):
+    """What was tried before on the files and subsystems this task names (tools/worked.py); "" when nothing, or
+    when the store cannot be read (advice never stops the command it is shown in)."""
+    try:
+        import worked
+        paths = _extract_paths(text, _sections(text))
+        systems = [sid for sid, _hdr, _chk in _match_systems(root, paths)]
+        return worked.advice(root, paths, systems=systems)
+    except Exception as e:                                                       # noqa: BLE001
+        return "worked memory not read: %s" % e
+
+
 def build_task_brief(root, task_path, max_chars=2400):
     """Build a compact Markdown brief combining task state, matched memories, and subsystem checks."""
     root = pathlib.Path(root)
@@ -114,6 +126,11 @@ def build_task_brief(root, task_path, max_chars=2400):
             meta.append("%s=%s" % (k, v))
     if meta:
         lines.append("Meta: " + " | ".join(meta))
+
+    # Before the sections: a normal task file fills max_chars, and what comes last is cut off.
+    tried = worked_advice(root, text)
+    if tried:
+        lines.append("\n## Tried before\n" + tried)
 
     for sec in SECTIONS:
         val = secs.get(sec, "").strip()
