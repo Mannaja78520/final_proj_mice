@@ -18,8 +18,11 @@ function renderUsbResult(slot,u){
     const said=document.createElement('div');
     said.className='via';
     said.style.margin='0 0 4px 2px';
-    said.append('✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
-      + (u.module.type || '?') + ') ', '— in the list at the top of this tab');
+    // separate text nodes: device name is data (not UI text), sentence is translated by itself
+    const nm=document.createElement('span');nm.setAttribute('data-user-text','');
+    nm.textContent='✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
+      + (u.module.type || '?') + ') ';
+    said.append(nm, '— in the list at the top of this tab');
     slot.appendChild(said);
     addHotspotPeers(slot,u.port,u.module);
   }else{
