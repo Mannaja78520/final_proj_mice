@@ -177,7 +177,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 
 - nothing
 
-## Checks that test it (53)
+## Checks that test it (54)
 
 - `check_ai_dispatch`
 - `check_app_help`
@@ -220,6 +220,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_rebrand`
 - `check_resource_policy`
 - `check_shared_modules`
+- `check_skill_packs`
 - `check_split_app`
 - `check_stale_build`
 - `check_studio_dialogs`

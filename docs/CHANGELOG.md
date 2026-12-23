@@ -16,6 +16,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- Web changes must use every web skill and show browser proof — `tools`
+  - *Problem:* naming one web skill was enough to pass, `apps/*.js` was not checked, and `impeccable` was demanded by the rules but was not in the repo.
+  - *Method:* the needed skills are data in config/skills_packs.json; check_web_skills wants all of them plus a `Web proof:` line, check_skill_packs keeps rules, profiles and files in step, and `systems.py which <file>` prints the skills for a file.
+  - *By:* 2026-12-23 13:24 claude - Web changes must use every web skill and show browser proof
 - Voice app standalone/integrated camera sharing fallback and versioned /health — `voice`
   - *Problem:* apps/voice needed to work cleanly without the Hub or Camera app, share a physical camera via main_python/camera_share.py with a 4-language busy notice, and expose versioned /health without circular calls.
   - *Method:* Added camera_access and camera_share integration in apps/voice/face_link.py, wired apps/voice/service.py /health, /camera, and peer lifecycle to main_python/camera_share.py, documented standalone/shared mode in 4-language Help, and added qc/checks/check_voice_standalone.py. Web skills: none - Help HTML prose only (no app UI, CSS, layout, or JS changed; verified with check_app_help and check_help_drift).

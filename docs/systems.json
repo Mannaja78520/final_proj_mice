@@ -1058,6 +1058,7 @@
         "docs/ai_rules/",
         "config/ai_model_tiers.json",
         "config/skills_packs.json",
+        "tools/skill_pick.py",
         "docs/systems.json",
         "config/layout.json",
         "tools/layout.py",
@@ -1084,6 +1085,7 @@
         "check_handoff_tidy",
         "check_handoff_fields",
         "check_web_skills",
+        "check_skill_packs",
         "check_ai_failover",
         "check_end_guard"
       ],
