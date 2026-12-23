@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Give work to the shared queue from the Prasan app: any free AI takes it — `tools`
+  - *Problem:* work for the shared queue could only be written by an AI or in a terminal; the Prasan app could not hand a job to whichever AI is free.
+  - *Method:* tools/new_job.py reads title, goal, topic and tier as JSON, makes the task on its own branch and worktree from origin/main and pushes it; it refuses text that looks like a key, a password or an email, because the repo is public.
+  - *By:* 2026-12-23 23:15 claude - Give work to the shared queue from the Prasan app: any free AI takes it
 - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch — `faces`
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
