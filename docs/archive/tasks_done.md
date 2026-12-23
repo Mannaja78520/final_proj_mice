@@ -59,3 +59,5 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-23 19:54 +0700 | `mice-rebrand-1123` | PR 237 merged 2026-11-24 | nothing: its PR is merged |
 | 2026-12-23 19:54 +0700 | `shared-memory-1120` | PR 143 merged 2026-11-21 | nothing: its PR is merged |
 | 2026-12-23 19:54 +0700 | `ponytail-trial-1209` | PR 383 merged 2026-12-09 | nothing: its PR is merged |
+| 2026-12-23 20:24 +0700 | `stop-check-load-1223` | PR 617 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 20:24 +0700 | `rule-clarity-1223` | PR 616 merged 2026-12-23 | nothing: its PR is merged |

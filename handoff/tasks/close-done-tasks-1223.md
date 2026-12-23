@@ -5,12 +5,12 @@ Owner: claude
 Tier: normal
 Kind: project
 Conversation:
-Lease-until: 2026-12-23 20:38 +0700
+Lease-until: 2026-12-23 21:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 19:54 +0700
+Updated: 2026-12-23 20:24 +0700
 Branch: claude/close-done-tasks-1223
-Last commit: 0fd9f471
+Last commit: ecc09b68
 Plan: -
 
 ## Goal
@@ -25,22 +25,24 @@ Closing files with `handoff.py tidy --close`, then `--changed` QC and the PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 16f18665
+Baseline: ec356aca
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 4b02846f |
 | `docs/archive/tasks_done.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-23-qc-unknown-name.md` | - | added | not run | uncommitted |
-| `handoff/tasks/ai-owner-proof-1223.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/auto-review-1223.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/help-per-app-1123.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/help-translate-1124.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/mice-rebrand-1123.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/ponytail-trial-1209.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/shared-memory-1120.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/shared-memory-1223.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/web-skills-1223.md` | - | deleted | not run | uncommitted |
+| `docs/changelog/entries/2026-12-23-qc-unknown-name.md` | - | added | not run | 4b02846f |
+| `handoff/tasks/ai-owner-proof-1223.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/auto-review-1223.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/help-per-app-1123.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/help-translate-1124.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/mice-rebrand-1123.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/ponytail-trial-1209.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/rule-clarity-1223.md` | - | deleted | not run | uncommitted |
+| `handoff/tasks/shared-memory-1120.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/shared-memory-1223.md` | - | deleted | not run | 4b02846f |
+| `handoff/tasks/stop-check-load-1223.md` | - | deleted | not run | uncommitted |
+| `handoff/tasks/web-skills-1223.md` | - | deleted | not run | 4b02846f |
 | `qc/checks/check_drive_root_guard.py` | - | modified | not run | a630efa4 |
 | `qc/checks/check_qc_quiet.py` | - | modified | not run | a630efa4 |
 | `qc/run_qc.py` | - | modified | not run | a630efa4 |
