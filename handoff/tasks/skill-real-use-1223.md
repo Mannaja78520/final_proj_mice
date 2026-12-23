@@ -2,16 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner: gemini
-Queue-reason: explicit queue
+Queue-reason: repair_pr
 Priority: urgent
 Tier: normal
 Queue: auto
 Kind: project
-Conversation: auto-202612231640
-Lease-until: 2026-12-24 00:25 +0700
+Conversation: auto-202612231652
+Lease-until: 2026-12-24 00:37 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 23:46 +0700
+Updated: 2026-12-23 23:52 +0700
 Branch: claude/skill-real-use-1223
 Last commit: 5e6f0e8c
 Plan: -
