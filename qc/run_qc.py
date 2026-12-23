@@ -567,6 +567,8 @@ def main(argv):
                      {**_durations_in(TIMING_SEED), **_durations_in(CI_TIMING)}, SPEED.get("shardTogether"))
         wanted = [(f, m) for f, m in wanted if f.stem in mine]
 
+    failed_checks = []
+
     def report(f, mod, case_results, secs, crash, printed):
         """Print one check's block and count it. Same output, either path."""
         nonlocal total_pass, total_fail
@@ -606,6 +608,8 @@ def main(argv):
             print("   %sFAIL%s asserted nothing — this check has gone silent"
                   % (R, D))
             failures.append("%s / asserted nothing" % getattr(mod, "TITLE", f.stem))
+        if n_fail:
+            failed_checks.append(f.stem)
         print("   %s%d ok, %d failed, %.1fs%s"
               % (G if not n_fail else R,
                  len([1 for g, _l, _d in case_results if g]), n_fail, secs, D))
@@ -850,6 +854,16 @@ def main(argv):
         print("\nwhat regressed:")
         for x in failures:
             print("  - " + x)
+    # Remind a direct chat to ask a stronger AI when the same check fails twice
+    # after a code change; never let this helper change the QC exit code.
+    try:
+        import stuck as _stuck
+        _failed_for_stuck = [] if ok else (failed_checks + [name for name, _err in broken])
+        _stuck_msg = _stuck.report(_failed_for_stuck, root=CODE)
+        if _stuck_msg:
+            print("\n" + _stuck_msg)
+    except Exception:                                        # noqa: BLE001
+        pass
     return 0 if ok else 1
 
 
@@ -859,7 +873,9 @@ def main(argv):
 # (with their detail lines) and the summary. Pass/fail and the receipt are the same.
 QUIET_LOG = CODE / "qc" / "last_run.log"
 QUIET_SHOW = ("FAIL", "CRASH", "BROKEN", "FLAKY", "QC PASS", "what regressed",
-              "in the crowd", "skipped (--quick)")
+              "in the crowd", "skipped (--quick)",
+              "STUCK:", "Ask a stronger AI:", "No AI advisor is enabled",
+              "First write the wrong idea")
 
 
 class _Quiet:

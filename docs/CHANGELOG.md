@@ -17,6 +17,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
   - *Numbers:* start limits come from 8 measured tasks (0.35M to 1.8M units). From 3 finished tasks of the same size on, the limit follows the history.
   - *By:* 2026-12-24 00:40 claude - Every task has a token limit, and AI Watch acts on it
+- Ask a stronger AI after a QC check fails twice — `tools`
+  - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
+  - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
+  - *By:* 2026-12-24 00:58 gemini - Ask a stronger AI after a QC check fails twice
 - Require a filled Not run line on pull requests with code — `tools`
   - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
