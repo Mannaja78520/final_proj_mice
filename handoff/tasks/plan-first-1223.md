@@ -1,14 +1,14 @@
 # A task needs a written plan before its code
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner: gemini
 Tier: hard
 Kind: rules
-Conversation:
-Lease-until: 2026-12-23 22:40 +0700
+Conversation: direct-202612232209
+Lease-until: 2026-12-23 22:54 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 21:55 +0700
+Updated: 2026-12-23 22:09 +0700
 Branch: claude/plan-first-1223
 Last commit: -
 Plan: -
