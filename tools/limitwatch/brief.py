@@ -90,12 +90,20 @@ def _worked_at(text):
     for name in ("Updated", "Lease-until"):
         value = head.get(name, "")
         when = L.parse_stamp(value)
-        if when is None:
+        hand = re.match(r"(20\d\d-\d\d-\d\d)(?:[ T](\d\d:\d\d))?", value)
+        if when is None and hand:      # written by hand: "2026-10-28 19:40 (Bangkok)", "... UTC", a date only
             try:
                 when = dt.datetime.fromisoformat(value)
             except ValueError:
+                when = None
+            try:
+                when = when if when and when.tzinfo else dt.datetime.fromisoformat(
+                    "%s %s" % (hand[1], hand[2] or "23:59")).replace(
+                        tzinfo=dt.timezone.utc if "UTC" in value else dt.timezone(dt.timedelta(hours=7)))
+            except ValueError:
                 continue
-        found.append(when if when.tzinfo else when.astimezone())
+        if when:
+            found.append(when if when.tzinfo else when.astimezone())
     return max(found, default=None)
 
 

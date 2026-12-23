@@ -234,9 +234,13 @@ def run(t):
         for name, owner, age in (("old", "claude:x", 60 * 24), ("mine", "claude:x", 1), ("other", "codex:y", 1)):
             (tasks / (name + ".md")).write_text(head % (owner, lease.stamp(now - dt.timedelta(hours=age))), encoding="utf-8")
         (tasks / "iso.md").write_text(head % ("claude", (now - dt.timedelta(hours=2)).isoformat()), encoding="utf-8")
+        bkk = now.astimezone(dt.timezone(dt.timedelta(hours=7)))
+        (tasks / "hand.md").write_text(head % ("claude", (bkk - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M (Bangkok)")), encoding="utf-8")
+        (tasks / "utc.md").write_text(head % ("claude", (now.astimezone(dt.timezone.utc) - dt.timedelta(hours=20)).strftime("%Y-%m-%d %H:%M UTC")), encoding="utf-8")
+        (tasks / "nodate.md").write_text(head % ("claude", "-"), encoding="utf-8")
         transcript.write_text("no task named here", encoding="utf-8")
         t.eq(sorted(Path(p).name for p in brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24)),
-             ["iso.md", "mine.md"], "no task named: only that AI's own tasks, recent by their header, not by file time")
+             ["hand.md", "iso.md", "mine.md", "utc.md"], "no task named: only that AI's own tasks, recent by their header, not by file time")
         released = lease.release(blocked.read_text(encoding="utf-8"), dt.datetime.now().astimezone())
         t.eq(lease.fields(released).get("Status"), "blocked", "release preserves a blocked task")
 

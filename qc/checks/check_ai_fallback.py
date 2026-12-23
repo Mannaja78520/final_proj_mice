@@ -51,7 +51,8 @@ def _setup(tmp, limited):
             p["sources"] = []                      # never read the real ~/.codex, ~/.claude or logs
     repo = tmp / "repo"
     (repo / "handoff" / "tasks").mkdir(parents=True)
-    (repo / "handoff" / "tasks" / "job.md").write_text("Owner: claude\nUpdated: today\n\n## Doing now\nstep\n",
+    (repo / "handoff" / "tasks" / "job.md").write_text("Owner: claude\nUpdated: %s\n\n## Doing now\nstep\n"
+                                                       % dt.datetime.now().astimezone().isoformat(timespec="seconds"),
                                                        encoding="utf-8")
     src = tmp / "claude.jsonl"
     src.write_text("", encoding="utf-8")
