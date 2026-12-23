@@ -44,6 +44,7 @@ Baseline: 066cf058
 | `apps/camera/lang/th.json` | strings | done | changed QC | this checkpoint |
 | `apps/camera/lang/zh.json` | strings | done | changed QC | this checkpoint |
 | `apps/camera/lang/ja.json` | strings | done | changed QC | this checkpoint |
+| `apps/camera/style.css` | long names wrap | done | agent-browser worst case 360px | this checkpoint |
 | `qc/checks/check_camera_keep.py` | new check | done | pass | this checkpoint |
 | `main_python/api_index.json` | generated | done | changed QC | this checkpoint |
 | `docs/HUB_API.md` | generated | done | changed QC | this checkpoint |
@@ -57,6 +58,7 @@ Baseline: 066cf058
 - The running hub uses the main checkout; after merge it needs a pull and restart.
 
 ## Done
+- agent-browser + break-ui worst case at 360px: fixed use-old ReferenceError and long-name overflow.
 - Changed QC 2508 passed, 0 failed (2026-12-23).
 
 ## Next

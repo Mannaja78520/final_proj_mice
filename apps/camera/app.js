@@ -261,9 +261,9 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     card.querySelectorAll('.use-old').forEach(btn => {
       btn.onclick = async () => {
         const r = await fetch('/api/cameras/use-old',
-          {method: 'POST', body: JSON.stringify({dev, from: btn.dataset.from})});
+          {method: 'POST', body: JSON.stringify({dev: c.dev, from: btn.dataset.from})});
         if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
-        this.seen.delete(dev);
+        this.seen.delete(c.dev);
         this.load(false);
       };
     });
