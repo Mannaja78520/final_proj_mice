@@ -232,6 +232,8 @@ def run(t):
          and '"from", "guest"' in page_body and '"/guest/"' in ui_js,
          "/guest/ serves the touchscreen TV guest launcher and keeps back navigation inside /guest/",
          "%s %s" % (code_page, code_plain))
+    t.ok("requestFullscreen" in page_body and "guest-stage" in page_body and 'mice: "guest-home"' in page_body,
+         "the guest page goes full screen and opens activities over itself, so it stays full screen")
 
     # ---- tech-only tools (AI work, Lab Test) gated behind tech switch & excluded from guest TV ----
     _, all_apps = F.get(base + "/api/apps")

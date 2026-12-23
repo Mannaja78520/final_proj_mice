@@ -548,6 +548,16 @@ class CompletionTracker:
         return self._start_next(name, job, job["agent"], now, quotas, "REPAIR_PR")
 
     # ---- worked memory --------------------------------------------------------------
+    def _task_title(self, cwd, name):
+        """The task's "# title", also after handoff.py done deleted its file: then from the commit before that."""
+        rel = "handoff/tasks/%s.md" % name
+        if (cwd / rel).is_file():
+            text = (cwd / rel).read_text(encoding="utf-8", errors="replace")
+        else:
+            _, gone, _ = self.d._default_git("log", "-1", "--diff-filter=D", "--format=%H", "--", rel, cwd=cwd)
+            text = self.d._default_git("show", "%s^:%s" % (gone.strip(), rel), cwd=cwd)[1] if gone.strip() else ""
+        return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
+
     def note(self, name, job, outcome, why, now):
         """Write what this approach came to into tools/worked.py. Call it before the token count is reset.
         Only a merged delivery (worked) and work that went round in circles (failed) say something about the approach.
@@ -556,24 +566,24 @@ class CompletionTracker:
             import worked
             cwd, branch = Path(job.get("cwd") or self.d.repo_root), job.get("branch", "")
             rc, here, _ = self.d._default_git("rev-parse", "--abbrev-ref", "HEAD", cwd=cwd)
-            files = worked.branch_files(cwd) if rc == 0 and here.strip() == branch and not is_protected_branch(branch) else []
-            if not files:                                    # it could never match later work
+            if rc != 0 or here.strip() != branch or is_protected_branch(branch):
                 return
             mine = [r for r in worked.load(cwd) if r.get("task") == name]
-            told = outcome == "worked" and mine and mine[-1]["outcome"] == "worked"     # release --done said it already
-            before = mine[:-1] if told else mine
-            units = TB.total(TB.read_rows(self.usage_path), self.budget, name, before[-1].get("at", "") if before else "")["units"]
-            if told:
-                if units:
-                    worked.add_units(cwd, name, units)
+            stamp = now.astimezone().isoformat()             # local time, like every other record
+            since = max((r.get("counted") or r.get("at", "") for r in mine if r.get("units") is not None), key=dt.datetime.fromisoformat, default="")
+            units = TB.total(TB.read_rows(self.usage_path), self.budget, name, since)["units"]
+            if outcome == "worked" and any(r["outcome"] == "worked" and r.get("units") is None for r in mine):
+                if units:                                    # release --done said it already; only its cost is new
+                    worked.add_units(cwd, name, units, stamp)
+                return
+            files = worked.branch_files(cwd)
+            if not files:                                    # it could never match later work
                 return
             rc, sha, _ = self.d._default_git("rev-parse", "--short", "HEAD", cwd=cwd)
-            path = cwd / "handoff" / "tasks" / (name + ".md")
-            text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
-            title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "") or job.get("title") or name
+            title = self._task_title(cwd, name) or name
             worked.record(cwd, task=name, agent=job.get("agent", ""), way=title, outcome=outcome, why=why, files=files,
                           evidence="%s@%s (%s, %s)" % (branch, sha.strip(), job.get("agent", ""), job.get("tier") or "normal"),
-                          units=int(units) or None, at=now.astimezone().isoformat())       # local time, like every other record
+                          units=int(units) or None, at=stamp)
         except Exception as e:                               # noqa: BLE001 - the memory never stops the watcher
             self.d.event("WORKED_ERROR %s: not recorded: %r" % (name, e))
 
@@ -624,10 +634,10 @@ class CompletionTracker:
             return []
         if why:
             d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
-            if step == "change":
-                self.new_budget(name, now)
             self.save_wip(job)
             self.note(name, job, "failed", why, now)
+            if step == "change":
+                self.new_budget(name, now)
             return self._again(name, job, now, quotas, False, force_hard=True)
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
         return self._again(name, job, now, quotas, job.get("work") != job.get("start_work"))

@@ -51,14 +51,27 @@ Undo: remove the calls to `note`; the records stay readable.
   - 6: SAME_ERROR writes nothing. Its text is the last error line of the CLI, which says nothing about the approach.
   - 7: every "writes nothing" case has a committed code file on its branch, and the other cases are the control.
 - Extra guard found while building: a folder that now holds another branch is not read as this job's work.
+- Round 2, gemini: CHANGES
+  - 1. **Deleted task file breaks step 5 & splits lessons:** `note()` reads `# title` from disk or `job.get("title") or name` ([completion.py](`tools/limitwatch/completion.py#L524-L526`)), but `job["title"]` is never set ([lease_dispatch.py](`tools/limitwatch/lease_dispatch.py#L706-L711`), [handoff.py](`tools/handoff.py#L667`)). After `handoff.py done`, merge records slug `name` instead of the title, splitting earlier `failed` (title) and merged `worked` (slug) into two lessons; save `title` at start and test a deleted task whose title != slug.
+  - 2. **`told` still double-counts PR repair and drops reopened tasks:** `told = outcome == "worked" and mine and mine[-1]["outcome"] == "worked"` ([completion.py](`tools/limitwatch/completion.py#L518`)). After `release --done`, a `REPAIR_PR` loop appends `failed` so merge sees `told=False` and writes a second `worked`; conversely, a reopened task (`budget_done`, [completion.py](`tools/limitwatch/completion.py#L303`)) hits `told=True`, `add_units` returns `False` (`units is not None`, [worked.py](`tools/worked.py#L185`)), and the new delivery is dropped. Match an unpriced `worked` record from this run instead.
+  - 3. **Non-squash git merges record nothing:** when `job_merged` verifies via `branch_merged_in_git` ([lease_dispatch.py](`tools/limitwatch/lease_dispatch.py#L153-L155`)), `HEAD` is an ancestor of `origin/main`, so `worked._base()` returns `HEAD` ([worked.py](`tools/worked.py#L71`)), `branch_files()` diffs `HEAD` to `[]` ([worked.py](`tools/worked.py#L317`)), and `note()` silently returns ([completion.py](`tools/limitwatch/completion.py#L514`)); `check_worked.py`'s `merge()` fakes `_merged_when` and never tests an actual git merge.
+  - 4. **Step 6's start-version test proves too little:** `world()` adds `tools/x.py` only on the branch, never on `main` ([check_worked.py](`qc/checks/check_worked.py#L390-L399`)), so `blobs == {"tools/x.py": None}` ([check_worked.py](`qc/checks/check_worked.py#L424`)) passes even if `_base()` is broken. Test a file committed on `main` (v1) and edited on the branch (v2), asserting the failed record keeps v1's blob hash, not v2 or `None`.
+  - 5. **Step 8 leaves 6 planned paths untested:** `_watcher` ([check_worked.py](`qc/checks/check_worked.py#L381-L490`)) never exercises either `_check_ended` `AUTO_DONE` branch ([completion.py](`tools/limitwatch/completion.py#L595-L612`)), `_check_running`'s `step == "change"` ([completion.py](`tools/limitwatch/completion.py#L562-L571`), which also calls `new_budget` before `note()`), or step 4's `PROVIDER_OFF`, `transient` error, and `fold`/`BUDGET_QUEUE`.
+- Answers to round 2 (claude, 2026-12-24): four were right and are fixed; the third is only half a problem.
+  - 1: the title now also comes from git after `handoff.py done` deleted the file. Tested with a title that is not the slug.
+  - 2: a success is "already said" when this task has a success without a cost, whatever came after it. A second delivery of a reopened task is its own success. The cost now counts from the last moment that was counted, so nothing counts twice. All three tested. Left: a task whose AI never reports tokens and that is reopened later gets no second success.
+  - 3: a success that `release --done` wrote now gets its cost without looking at the files. Without it a real merge commit still writes nothing. This repo only squash-merges, so no more code for that.
+  - 4: tested with a file that main has in another version.
+  - 5: tested: both ends in `_check_ended`, a running round over its limit, an AI switched off, a network fault, a fold.
+Plan decision: claude - the plan stands, with the round 2 fixes above; every case in steps 2 to 7 has its own test
 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 72, check_ai_completion 73, check_token_budget 38 | uncommitted |
-| tools/worked.py | add_units; failed tries keep the start versions | modified | check_worked 72 | uncommitted |
-| qc/checks/check_worked.py | 12 watcher cases | modified | self | uncommitted |
-| docs/changelog/entries/2026-12-24-worked-watch.md | entry | new | changelog build | uncommitted |
+| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 82, check_ai_completion 73, check_token_budget 38 | this branch |
+| tools/worked.py | add_units; failed tries keep the start versions | modified | check_worked 82 | this branch |
+| qc/checks/check_worked.py | 21 watcher cases | modified | self | this branch |
+| docs/changelog/entries/2026-12-24-worked-watch.md | entry | new | changelog build | this branch |
 
 ## Next
-1. `--changed` QC when the boot VM test is over. 2. After worked-memory-1224 merges: merge main, push, PR, read by another vendor.
+1. `--changed` QC. 2. Read by another vendor. 3. PR.

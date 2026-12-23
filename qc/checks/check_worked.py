@@ -355,16 +355,28 @@ def _watcher(t, W, tmp):
     tmp.mkdir(parents=True)
     at = lambda minutes: CC.NOW + dt.timedelta(minutes=minutes)                                   # noqa: E731
 
-    def world(name, mode="mute", code=True):
-        """A job whose branch holds a committed code file, so that only the outcome decides if a record is written."""
+    def world(name, mode="mute", code=True, agent="claude", on_main=False, title="demo"):
+        """A job whose branch holds a committed code file, so that only the outcome decides if a record is written.
+        on_main: the file exists on main first, so the branch changes it."""
         w = CC.World(tmp, name)
-        if code:
+        if on_main:
+            CC._git(w.repo, "checkout", "-q", "main")
             (w.repo / "tools").mkdir()
+            (w.repo / "tools" / "x.py").write_text("a = 0\n", newline="\n")
+            CC._git(w.repo, "add", "-A")
+            CC._git(w.repo, "commit", "-qm", "first version")
+            CC._git(w.repo, "push", "-q", "origin", "main")
+            CC._git(w.repo, "checkout", "-q", "claude/demo")
+            CC._git(w.repo, "merge", "-q", "--no-edit", "main")
+        if title != "demo":
+            w.task.write_text(w.task.read_text().replace("# demo", "# " + title), newline="\n")
+        if code:
+            (w.repo / "tools").mkdir(exist_ok=True)
             (w.repo / "tools" / "x.py").write_text("a = 1\n", newline="\n")
             CC._git(w.repo, "add", "-A")
             CC._git(w.repo, "commit", "-qm", "code")
             CC._git(w.repo, "push", "-q")
-        w.start(mode)
+        w.start(mode, agent=agent)
         return w
 
     def spend(w, tokens, minutes=0):
@@ -413,6 +425,66 @@ def _watcher(t, W, tmp):
         t.eq([(r["way"], r["evidence"], r["units"]) for r in W.load(w.repo)], [("Use a queue", "abc1234", 1_000_000)],
              "release --done and the merge are one success, and it gets its tokens")
 
+        w = world("repair-after-done")
+        worlds.append(w)
+        W.record(w.repo, task="demo", agent="claude", way="Use a queue", outcome="worked", why="", evidence="abc1234", files=["tools/x.py"])
+        spend(w, 1_000_000)
+        loop(w, 3)
+        spend(w, 2_000_000, 5)
+        merge(w, 6)
+        got = W.load(w.repo)
+        t.eq([(r["way"], r["outcome"], r["units"]) for r in got], [("Use a queue", "worked", 2_000_000), ("demo", "failed", 1_000_000)],
+             "a failed repair between release --done and the merge does not make a second success")
+        w.d._merged_when.clear()                                                    # the task is opened again and merged again
+        w.task.write_text(CC.TASK, newline="\n")
+        CC._git(w.repo, "commit", "-qam", "open again")
+        w.start("mute")
+        spend(w, 4_000_000, 20)
+        merge(w, 25)
+        t.eq([(r["outcome"], r["units"]) for r in W.load(w.repo)][2:], [("worked", 4_000_000)],
+             "a second delivery of a reopened task is its own success")
+
+        w = world("start-version", on_main=True)
+        worlds.append(w)
+        first, now_there = (CC._git(w.repo, "rev-parse", r + ":tools/x.py").strip() for r in ("origin/main", "HEAD"))
+        loop(w, 3)
+        t.ok(first != now_there and [r["blobs"] for r in W.load(w.repo)] == [{"tools/x.py": first}],
+             "a failed try remembers the version main has, not its own", (first, now_there, W.load(w.repo)))
+
+        w = world("file-deleted", title="Use a queue")
+        worlds.append(w)
+        loop(w, 3)
+        CC._git(w.repo, "rm", "-qf", "handoff/tasks/demo.md")
+        CC._git(w.repo, "commit", "-qm", "done")
+        merge(w, 6)
+        t.eq([(r["way"], r["outcome"]) for r in W.load(w.repo)], [("Use a queue", "failed"), ("Use a queue", "worked")],
+             "the merge keeps the task title after its file was deleted")
+
+        w = world("ended-merged", title="Use a queue")
+        worlds.append(w)
+        CC._git(w.repo, "rm", "-qf", "handoff/tasks/demo.md")
+        CC._git(w.repo, "commit", "-qm", "done")
+        w.stop_all()
+        w.d._cloud_delivery = True
+        w.d._merged_when["claude/demo"] = at(2)
+        w.d.check_auto_jobs(at(3))
+        t.eq([(r["way"], r["outcome"], r["why"]) for r in W.load(w.repo)], [("Use a queue", "worked", "merged")],
+             "a round that ends after its branch was merged writes one success")
+
+        w = world("ended-done", mode="work")
+        worlds.append(w)
+        w.wait()
+        w.d.check_auto_jobs(at(3))
+        t.eq([(r["outcome"], r["why"]) for r in W.load(w.repo)], [("worked", "done and on origin")],
+             "a round that ends with a pushed Status: done writes one success")
+
+        w = world("running-over-limit")
+        worlds.append(w)
+        spend(w, 9_000_000)
+        w.d.check_auto_jobs(at(3))
+        t.eq([(r["outcome"], "nothing changed" in r["why"], r["units"]) for r in W.load(w.repo)], [("failed", True, 9_000_000)],
+             "a running round over its limit with nothing changed writes one failed record")
+
         w = world("failed-way")
         worlds.append(w)
         W.record(w.repo, task="demo", agent="claude", way="Raise the timeout", outcome="failed", why="no", evidence="abc1234", files=["tools/x.py"])
@@ -460,6 +532,34 @@ def _watcher(t, W, tmp):
         seen = "\n".join(w.events)
         t.ok("STALL" in seen, "control: the job really stalled", seen)
         t.eq(W.load(w.repo), [], "a stall writes nothing")
+
+        w = world("provider-off", agent="codex")
+        worlds.append(w)
+        w.reg.control_dir = tmp / "switches"
+        for a in ("codex", "claude", "gemini"):
+            w.reg.set_enabled(a, False)
+        w.d.check_auto_jobs(at(3))
+        t.ok(any("PROVIDER_OFF" in e for e in w.events) and not W.load(w.repo), "an AI that is switched off writes nothing", "\n".join(w.events))
+
+        w = world("transient")
+        worlds.append(w)
+        spend(w, 9_000_000)
+        w.stop_all()
+        Path(str(w.jobs["demo"]["log"]) + ".err").write_text("503 Service Unavailable\n", encoding="utf-8")
+        said = []
+        classify = w.d.failover.classify
+        w.d.failover.classify = lambda *a: said.append(classify(*a)) or said[-1]
+        w.d.check_auto_jobs(at(3))
+        t.ok(set(said) == {"transient"} and not W.load(w.repo), "a network fault writes nothing", (said, w.events))
+
+        w = world("fold")
+        worlds.append(w)
+        (w.repo / "tools" / "y.py").write_text("b = 1\n", newline="\n")
+        CC._git(w.repo, "add", "-A")
+        CC._git(w.repo, "commit", "-qm", "progress")
+        spend(w, 9_000_000)
+        w.d.check_auto_jobs(at(3))
+        t.ok(w.state["token_budget"]["demo"].get("folds") == 1 and not W.load(w.repo), "a fold back into the queue writes nothing", "\n".join(w.events))
 
         w = world("paused")
         worlds.append(w)

@@ -47,10 +47,10 @@ def run(t):
                 stale.append("%s:%d" % (name, n))
     t.ok(not stale, "no old mice code names outside the alias lines", ", ".join(stale[:5]))
     # Firmware and stream names (phase 2): C++ namespaces and the camera stream boundary.
-    # Every stream reader (ours and the friends') finds frames by Content-Length or the
-    # JPEG markers, never by the boundary text, so changing it breaks no reader.
+    # A browser cuts a multipart stream by this exact text, case included: the header
+    # and every part must both say MICE.
     fw_old = re.compile(r"\bmice::|namespace mice\b|\bmicesim\b|\bMiceSim\b|boundary=mice\b")
-    fw = subprocess.run(["git", "ls-files", "firmware/src", "main_python/*.py", "qc/lib"],
+    fw = subprocess.run(["git", "ls-files", "firmware/src", "main_python/*.py", "apps/*.py", "qc/lib"],
                         cwd=root, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split("\n")
     fw_stale = ["%s:%d" % (name, n) for name in fw if name.endswith((".cpp", ".h", ".py"))
                 for n, line in enumerate((root / name).read_text(encoding="utf-8", errors="replace").splitlines(), 1)

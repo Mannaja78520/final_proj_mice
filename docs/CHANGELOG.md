@@ -55,11 +55,22 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
   - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
   - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
+- Activities page goes full screen and stays full screen — `hub`
+  - *Problem:* visitors saw the browser bar on the activities page, and full screen would drop on every page change.
+  - *Method:* the page goes full screen on the first tap and opens activities over itself. Staff leave with Esc, F11 or a 2 second hold on the title. Also fixed: a very long activity name no longer makes a phone scroll sideways, and the cards no longer jump when they load. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /guest/, 390 and 1280 px, console errors 0, opened an activity and came back in full screen, switched all four languages, held the title to reach /admin, long names at 360 px; layout shift 0.001 on a slow network (no video, ffmpeg is not installed).
+  - *By:* 2026-12-24 00:10 claude - Activities page goes full screen and stays full screen
+- Four finished task files closed — `tools`
+  - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
 **Fixed**
 
+- Thai home page: clean Help label, tidy tool cards — `hub`
+  - *Problem:* the Thai Help button still said "คู่มือ Help", a broken CSS rule left tool names at the wrong size on phones, and tool descriptions started at different heights.
+  - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
+  - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
+  - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
 - Installing again after a stop no longer asks for disk space it already used — `installer`
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
@@ -68,6 +79,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.
   - *By:* 2026-12-24 00:43 claude - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese
+- Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported — `camera`
+  - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
+  - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.
+  - *By:* 2026-12-24 01:06 claude - Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported
 
 ## 2026-12-23
 
