@@ -41,10 +41,13 @@ Baseline: 274dc12e
 ## Done
 - 2026-12-23 22:25: full run started in the background (computer time only, no AI needed until it ends).
 - 2026-12-24 06:27: Update never goes back to an older program; check_self_update 35 passed, check_app_handout 19 passed.
+- 2026-12-24 06:39: Update button test with the real packaged program 13/13 (numbers in the experiment records). `MICEHub.spec` stops only the program in its own output folder.
+- 2026-12-24 06:39: second full VM run started.
 
 ## Next
 1. Second full run: `python tools/deploy_qc.py run --level full --wait`, log in `.local/deploy_run2.log`.
-2. Update button test with a real packaged program in a throwaway folder and throwaway repos.
+2. Read its result, fix what fails, record the numbers.
+3. Ask the user once whether to publish a new `app` branch.
 
 ## Blocked
 - nothing
