@@ -364,6 +364,16 @@ def cmd_provider(args):
     cmd_providers(args)
 
 
+def cmd_tokens(args):
+    from limitwatch import token_budget as TB
+    w = make(args)
+    if not w.registry:
+        raise SystemExit("No agent registry configured")
+    s = TB.settings((w.registry.cfg.get("completion") or {}).get("task_tokens"))
+    rows = TB.read_rows(Path(w.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl")
+    print("\n".join(TB.table(rows, s, w.state.get("token_budget") or {}, w.state.get("auto_jobs") or {}, args.task)))
+
+
 def cmd_status(args):
     w = make(args)
     pid = watcher_pid(w)
@@ -554,6 +564,8 @@ def main(argv=None):
     provider = sub.add_parser("provider")
     provider.add_argument("agent")
     provider.add_argument("switch", choices=("on", "off"))
+    tk = sub.add_parser("tokens", help="what every task used, its limit, and how far it is")
+    tk.add_argument("task", nargs="?")
     st = sub.add_parser("status")
     st.add_argument("--all", action="store_true")
     st.add_argument("--events", type=int, default=15)

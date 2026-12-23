@@ -663,7 +663,7 @@ class LeaseDispatcher:
         except OSError:
             return ""
 
-    def _requeue_task(self, path, agent_id, reason, now, tier=None):
+    def _requeue_task(self, path, agent_id, reason, now, tier=None, queue="auto"):
         if not path.is_file():
             return
         text = path.read_text(encoding="utf-8")
@@ -672,7 +672,7 @@ class LeaseDispatcher:
             return False  # do not modify explicitly paused or other-owned tasks
         if self.registry.resolve(task.owner) == agent_id:
             text = L.release(text, now, done=False)
-        text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", reason)
+        text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
         if tier in self.registry.tiers:
             text = L.set_field(text, "Tier", tier)
         path.write_bytes(text.encode("utf-8"))
