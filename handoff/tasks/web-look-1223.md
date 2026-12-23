@@ -5,8 +5,8 @@ Tier: hard
 Kind: project
 Branch: claude/web-look-1223
 Owner: claude
-Updated: 2026-12-24 00:29 +0700
-Last commit: c700c743
+Updated: 2026-12-24 00:39 +0700
+Last commit: 94450eec
 Plan:
 
 ## Requirements and decisions
@@ -28,6 +28,8 @@ Could go wrong: no AI is free to look (the author's own vendor in a fresh chat i
 ## Acceptance
 - [x] An old copy of the page is refused (live: the template was changed but not built)
 - [x] Overlapping buttons and unreadable text are found by the other AI (live, Gemini, and Claude three times out of three)
+- [x] Independent review: Gemini, round 3 APPROVE (rounds 1 and 2 found gaps, all closed with a test)
+- [x] `run_qc.py --changed`: 703 passed, 0 failed (2026-12-24)
 - [ ] Merged
 
 ## Facts found
