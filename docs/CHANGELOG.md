@@ -40,6 +40,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* apps/faces needed to work cleanly without the Hub or Camera app, share a physical camera via main_python/camera_share.py with a 4-language busy notice, and expose versioned /health without circular calls.
   - *Method:* Added CameraFrameSource in apps/faces/look.py, wired apps/faces/service.py /health and startup to main_python/camera_share.py, documented standalone/shared mode in 4-language Help, and added qc/checks/check_faces_standalone.py. Web skills: none - Help HTML prose only (no app UI, CSS, layout, or JS changed; verified with check_app_help and check_help_drift).
   - *By:* 2026-12-23 00:40 gemini - Faces app standalone/integrated camera sharing fallback and versioned /health
+- Close the finished camera task file — `agents`
+  - *By:* 2026-12-23 19:43 claude - Close the finished camera task file
 - AI Watch pings less and status is shorter — `tools`
   - *Problem:* AI Watch pinged every AI each 5 minutes, even when a limit reset was days away, and status listed 60+ finished goals.
   - *Method:* wait for a known reset (one backstop ping every 6 hours), ping available AIs every 30 minutes, hide finished goals unless status --all.
@@ -52,6 +54,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- AI Watch stop check checks clean exit instead of wall-clock time — `qc`
+  - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
+  - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
+  - *By:* 2026-12-23 19:40 gemini - AI Watch stop check checks clean exit instead of wall-clock time
 - AI rules, effort settings and delivery steps no longer contradict each other — `tools`
   - *Problem:* the rules asked for high effort on hard work while the config said medium, and some texts still sent finished work through promote.py.
   - *Method:* hard and architect work starts at high effort; every text says one worktree per task and delivery by PR.
