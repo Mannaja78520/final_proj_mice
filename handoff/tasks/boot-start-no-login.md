@@ -61,6 +61,8 @@ Baseline: 144b6f48
 - A PC also needs BIOS "restore power after power loss" to come back after a power cut.
 
 ## Done
+- 2026-12-24 01:35 Black camera root cause shown: apps/faces/service.py has watched FHD Camera through the hub since 22:01, so the hub's ffmpeg holds it (since 21:54). Same second: hub frame mean 133; direct DSHOW open 30 frames all 0; MSMF open cannot grab (error -1072875772). The probe now also reads each camera through the hub (cameras_via_hub).
+- 2026-12-24 01:35 NUC `--as-boot` passed (NUC thread): S4U task, session 0, CPU+iGPU+NPU, dshow 0 opens 640x480 (shop lights off), 1 microphone, 0 speakers, no CUDA. --boot-start install and reboot on the NUC not tested.
 - 2026-12-24 01:17 Correction: the laptop's black frames were NOT darkness. The running hub's ffmpeg held 'FHD Camera'; a frame read through the hub (/api/dev/cam.jpg) was bright (1280x720, mean 114). The probe now marks a black frame as maybe in use. Earlier probes opened virtual cameras too (phone/tablet), so their sizes are not the laptop camera's.
 - 2026-12-24 01:24 Quick QC after review fixes: 3500 passed, 1 failed (rc_watchdog -StopSession -DryRun over 60 s; 85 s by hand with a VM and 3 other QC runs on this PC; file not touched here).
 - 2026-12-24 Review: Codex at usage limit until 2026-12-27; Gemini reviewed and found 4 issues, all fixed (curly quotes in the elevated uninstall command, restart race in the VM look, unquoted -File path in the admin window, probe task user).

@@ -18,6 +18,8 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,6 +66,27 @@ def camera_names():
         return re.findall(r'"([^"]+)" \((?:video|none)\)', r.stderr)
     except (OSError, subprocess.SubprocessError) as e:
         return "no ffmpeg: %s" % str(e)[:100]
+
+
+def via_hub(names, base="http://127.0.0.1:8642"):
+    """The same cameras as a running MICE hub sees them. A webcam the hub is already reading gives a second
+    program black frames, so this is the picture to believe then. Nothing is saved."""
+    got = {}
+    if not isinstance(names, list):
+        return got
+    for name in names:
+        if "virtual" in name.lower():
+            continue
+        try:
+            import cv2
+            import numpy as np
+            with urllib.request.urlopen(base + "/api/dev/cam.jpg?dev=" + urllib.parse.quote("pc:" + name),
+                                        timeout=20) as r:
+                frame = cv2.imdecode(np.frombuffer(r.read(), np.uint8), cv2.IMREAD_COLOR)
+            got[name] = "%dx%d mean %.0f" % (frame.shape[1], frame.shape[0], frame.mean())
+        except Exception as e:                  # no hub, no such camera or no package is the answer
+            got[name] = "not through a hub: %s" % str(e)[:80]
+    return got
 
 
 def openvino_devices():
@@ -123,10 +146,13 @@ def sound(rate=16000, hz=1000, seconds=1.5):
 
 
 def probe(with_sound=False):
+    names = camera_names()
+    seen_by_hub = via_hub(names)              # asked first; the hub lets the camera go 2 s after
     got = {
         "session": session_id(),
         "cameras": cameras(),
-        "camera_names": camera_names(),
+        "camera_names": names,
+        "cameras_via_hub": seen_by_hub,
         "openvino": openvino_devices(),
         "cuda": cuda(),
         "speakers": ctypes.windll.winmm.waveOutGetNumDevs(),
