@@ -39,6 +39,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one connection query for all processes, then count by process id.
   - *Numbers:* -Status 112 s before, 8 s after (20 claude.exe processes, 2026-12-24).
   - *By:* 2026-12-24 00:59 claude - PC assistant watchdog check is much faster
+- Four finished task files closed — `tools`
+  - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
