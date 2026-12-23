@@ -204,8 +204,8 @@ def unopened(named, found, *, owner=""):
     Returns (missing_list, note). `missing_list` is empty whenever the claim
     cannot be proven (no local logs, GitHub, or Gemini-owned task).
     """
-    if (owner or "").strip().lower() == "gemini":
-        return [], "cannot be proven here (Gemini logs do not record skill opens)"
+    if (owner or "").split(":", 1)[0].strip().lower() in ("gemini", "claude_agy", "agy"):
+        return [], "cannot be proven here (agy logs do not record skill opens)"
     if found is None:
         return [], "cannot be proven here (no Claude/Codex chat log for this branch)"
     seen = set().union(*found.values()) if found else set()

@@ -337,8 +337,12 @@ def shoot(pages, base, lang):
 # ---- the other AI ------------------------------------------------------------
 def reviewers(author):
     """Another vendor first; the author's own vendor in a fresh chat only when nobody else answers."""
-    others = [a for a in ("gemini", "codex", "claude") if a != author]
-    return others + [author]
+    import handoff_lease as L
+    av = L.vendor(author)
+    pool = ("gemini", "codex", "claude_agy", "claude")
+    others = [a for a in pool if L.vendor(a) != av]
+    same = [a for a in pool if L.vendor(a) == av and a != author]
+    return others + same + ([author] if author else [])
 
 
 def ask(agent, prompt, folder):
@@ -401,7 +405,7 @@ def main():
     s.add_argument("--base", default="")
     s.add_argument("--lang", default="th", choices=("th", "en", "zh", "ja"))
     r = sub.add_parser("review")
-    r.add_argument("--author", required=True, choices=("claude", "codex", "gemini"))
+    r.add_argument("--author", required=True, choices=("claude", "claude_agy", "codex", "gemini"))
     r.add_argument("--about", required=True)
     w = sub.add_parser("answer")
     w.add_argument("number", type=int)
