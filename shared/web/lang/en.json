@@ -1,6 +1,7 @@
 {
  "name": "English",
  "strings": {
+  "Remote & Monitor": "Remote & Monitor",
   "เลือกได้ว่าแอปไหนจะแสดงในหน้าหลัก และติ๊กเลือกแอปที่จะให้ผู้ร่วมงานกดเข้าเองบนจอ TV ทัชสกรีน การถอดแค่ซ่อนไม่ลบไฟล์": "Choose which apps show on the home page, and tick the ones visitors may open on the touch TV. Removing only hides; no file is deleted.",
   "เปิดหน้าจอผู้ร่วมงาน (TV) ↗": "Open the visitor screen (TV) ↗",
   "เลือกทุกแอปให้จอ TV": "Show every app on the TV",

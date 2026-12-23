@@ -241,14 +241,20 @@
   // Only pages that draw the app menu load its look.
   const APPS_LOOK = `
     /* The menu to every other app (TopBar.apps). */
-    .topbar-apps{position:relative;z-index:30}
+    .topbar-apps{position:relative;z-index:30;order:1}
+    /* Last on the bar and only the mark: a wide button after the Hub link pushed the title
+       onto a new row while the page was loading. */
+    .topbar-apps summary::before{content:"▦"}
     .topbar-apps summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:34px;padding:0 var(--sp-3);
                          border:1px solid var(--line);border-radius:var(--r-sm);background:var(--btn);
                          color:var(--txt);font-size:14px;cursor:pointer;list-style:none}
     .topbar-apps summary::-webkit-details-marker{display:none}
-    .topbar-apps summary::after{content:"▾"}
+    /* On a wide screen a long status line wraps in place instead of sending the mark to a new row. */
+    @media (min-width:900px){.topbar:has(.topbar-apps)>.statline{max-width:260px}}
+    .topbar-apps summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .topbar-apps summary{justify-content:center;min-width:36px;padding:0 var(--sp-2)}
     .topbar-apps summary:hover,.topbar-apps[open] summary{border-color:var(--acc);background:var(--acc-soft)}
-    .topbar-apps nav{position:absolute;left:0;top:calc(100% + var(--sp-1));width:220px;max-height:70vh;overflow:auto;
+    .topbar-apps nav{position:absolute;right:0;top:calc(100% + var(--sp-1));width:220px;max-height:70vh;overflow:auto;
                      padding:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-sm);
                      background:var(--card);color:var(--txt);font-size:14px}
     @media (max-width:480px){.topbar-apps nav{position:fixed;top:auto;left:var(--sp-2);right:var(--sp-2);width:auto}}
@@ -469,7 +475,7 @@
         home.title = visitor ? "back to the page where you pick something to play"
                              : "back to the hub's Home page";
         el.insertBefore(home, el.firstChild);
-        if (!visitor && !alone) TopBar.apps(home);
+        if (!visitor && !alone) TopBar.apps(el);
       }
       // One switch per page: a page that already carries its own keeps it.
       // Visitors from the play screen get the language picker but never the technical switch.
@@ -500,15 +506,16 @@
     // Every app reaches every other app from its own head (user 2026-12-23: every
     // pair). The list is the hub's own /api/apps, read when the menu is first
     // opened. A visitor and an app running alone get no menu.
-    static apps(after) {
+    static apps(bar) {
       const box = document.createElement("details");
       box.className = "topbar-apps";
       const sum = document.createElement("summary");
-      sum.textContent = "Apps";
+      sum.title = "Apps";
+      sum.appendChild(document.createElement("span")).textContent = "Apps";
       const list = document.createElement("nav");
       list.setAttribute("aria-label", "Apps");
       box.append(sum, list);
-      after.after(box);
+      bar.appendChild(box);
       const look = document.createElement("style");
       look.textContent = APPS_LOOK;
       document.head.appendChild(look);

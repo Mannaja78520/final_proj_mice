@@ -15,25 +15,41 @@ Plan: -
 ## Goal
 "Have all the web pages been checked, no bugs, every app linked to every other app (every pair, both directions), and every language and function checked?"
 
+Part of `real-test-1223`.
+Cross-app reason: one shared Apps menu and its words touch every app page together; splitting would leave pages that cannot reach each other.
+
 ## Requirements and decisions
 - 2026-12-23, user in project thread: every app can open every other app (all pairs); check four languages and functions; fix what is broken.
 - 2026-12-23, user standing approval: fixes may go to friend repos' main (backup branch first).
 
 ## Doing now
-Translations filled; next commit, then check functions, then friend apps' way back to the hub.
+Apps menu and words done and checked in a read-only preview; next PR, then function checks and friend apps' way back to the hub.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 1e0bad0a
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/faces/index.html` | status role so counts translate | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/faces/lang/en.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/faces/lang/ja.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/faces/lang/th.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/faces/lang/zh.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/lab-test/lang/ja.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/lab-test/lang/th.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/lab-test/lang/zh.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `config/lab_tests.d/noncam.json` | Japanese and Chinese test names | changed | not run live (hub serves main) | this checkpoint |
+| `docs/CHANGELOG.md` | rebuilt | changed | not run | this checkpoint |
+| `docs/changelog/entries/2026-12-23-app-switcher.md` | change log entry | changed | not run | this checkpoint |
+| `handoff/tasks/app-switcher-1223.md` | this task | changed | not run | this checkpoint |
+| `main_python/web/home/parts/modules.js` | status role so the empty text translates | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `main_python/web/hub.html` | rebuilt | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `shared/web/MICE-ui.js` | Apps menu in the top bar | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `shared/web/lang/en.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `shared/web/lang/ja.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `shared/web/lang/th.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `shared/web/lang/zh.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
 
 ## Facts found
 - shared/web/MICE-ui.js TopBar.apps - the "Apps" menu on every page with header.topbar; reads /api/apps on open.
