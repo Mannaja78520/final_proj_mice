@@ -1,5 +1,5 @@
 {
-  "note": "Department/task skill profiles and portable CLI registry for MICE and Prasan. Load ONLY the profile matching the task/department; never load all skills on every turn.",
+  "note": "paths, must_run and code_words are read by tools/skill_pick.py and check_web_skills. Department/task skill profiles and portable CLI registry for MICE and Prasan. Load ONLY the profile matching the task/department; never load all skills on every turn.",
   "local_roots": [
     "~/.agents/skills",
     "~/.codex/skills",
@@ -25,6 +25,7 @@
   "profiles": {
     "code-debug": {
       "departments": ["fw-core", "hub", "studio", "agents"],
+      "paths": ["*.py", "*.cpp", "*.h", "*.ps1"],
       "skills": ["mice-debugging", "mice-contract-check", "mice-verification", "token-thrift"]
     },
     "rl": {
@@ -33,11 +34,18 @@
     },
     "web-ui": {
       "departments": ["hub-web", "shared-web", "app-small", "app-faces", "app-voice", "app-camera", "app-gacha", "prasan", "friends"],
-      "skills": ["impeccable", "frontend-design", "webapp-design", "codebase-design", "mice-web-check", "agent-browser"]
+      "paths": ["*/web/*.html", "*/web/*.css", "*/web/*.js", "apps/*.html", "apps/*.css", "apps/*.js"],
+      "not_paths": ["qc/*", "docs/*", "tools/*", ".*"],
+      "skills": ["webapp-design", "impeccable", "frontend-design", "mice-web-check", "agent-browser", "break-ui", "fix-layout-shift"],
+      "must_run": ["webapp-design", "impeccable", "agent-browser", "break-ui", "fix-layout-shift"]
     },
     "motion": {
       "departments": ["hub-web", "shared-web", "app-gacha", "prasan", "friends"],
-      "skills": ["animation-performance", "fix-layout-shift", "review-animations"]
+      "paths": ["*/web/*.html", "*/web/*.css", "*/web/*.js", "apps/*.html", "apps/*.css", "apps/*.js"],
+      "not_paths": ["qc/*", "docs/*", "tools/*", ".*"],
+      "skills": ["animate", "review-animations", "animation-performance", "fix-layout-shift"],
+      "must_run": ["animate", "review-animations"],
+      "code_words": "@keyframes|\\banimation(-name|-duration)?\\s*:|\\btransition(-property|-duration)?\\s*:|requestAnimationFrame|\\.animate\\("
     },
     "research-trends": {
       "departments": ["planning", "docs"],
@@ -51,15 +59,17 @@
     },
     "planning": {
       "departments": ["agents"],
-      "skills": ["grill-me", "plain-speak", "caveman"]
+      "skills": ["grill-me", "grilling", "codebase-design", "plain-speak", "caveman"]
     }
   },
   "packs": [
-    {"name": "impeccable", "area": "ui-review", "purpose": "UI craft, polish, and UX/accessibility review"},
+    {"name": "impeccable", "area": "ui-review", "purpose": "UI craft, polish, and UX/accessibility review (text in .agents/skills/, its scripts are not copied)"},
     {"name": "frontend-design", "area": "ui-design", "purpose": "Compose distinctive, clean web surfaces (in .agents/skills/)"},
     {"name": "webapp-design", "area": "ui-design", "purpose": "Web app layout and interaction structure (in .agents/skills/)"},
-    {"name": "codebase-design", "area": "ui-system", "purpose": "Align UI changes with existing design tokens and components"},
+    {"name": "codebase-design", "area": "planning", "purpose": "Words and rules for a small interface around a deep module (in .agents/skills/)"},
     {"name": "animation-performance", "area": "motion", "purpose": "Composite-only motion within frame budget and prefers-reduced-motion"},
+    {"name": "animate", "area": "motion", "purpose": "Decide and write a new animation: purpose, curve, duration, exit"},
+    {"name": "break-ui", "area": "ui-review", "purpose": "Worst-case data on a screen: long names, empty lists, huge numbers"},
     {"name": "fix-layout-shift", "area": "motion", "purpose": "Detect and eliminate layout shifts (CLS) across widths"},
     {"name": "review-animations", "area": "motion", "purpose": "Audit easing, duration, interruptibility, and restraint"},
     {"name": "agent-browser", "area": "browser", "purpose": "CLI browser driving, dogfooding, and screenshots"},
@@ -67,6 +77,7 @@
     {"name": "last30days", "area": "research", "purpose": "30-day trend synthesis (on-demand only; never auto-loaded in code tasks)"},
     {"name": "mujoco-playground-rl", "area": "rl", "install": "npx skills add google-deepmind/robotics-antigravity-plugin --skill mujoco-playground-rl -g", "purpose": "MuJoCo Playground & PyTorch RL training, auditing, and sim-to-real"},
     {"name": "mujoco-audit", "area": "rl", "install": "npx skills add google-deepmind/robotics-antigravity-plugin --skill mujoco-audit -g", "purpose": "Static/PBR/mesh and 10-scenario physics audit for MJCF/MuJoCo models"},
-    {"name": "grill-me", "area": "planning", "purpose": "Structured requirements interview before implementation"}
+    {"name": "grill-me", "area": "planning", "purpose": "Structured requirements interview before implementation"},
+    {"name": "grilling", "area": "planning", "purpose": "The question rounds that grill-me starts"}
   ]
 }
