@@ -11,6 +11,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
   - *By:* 2026-12-23 04:48 claude - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch
+- CRASH? reads the last crash over RS485 or WiFi — `nong`
+  - *Problem:* a board crash printed only on USB, so a mounted robot could not be debugged.
+  - *Method:* the new command CRASH? sends the summary of the core dump saved in flash.
+  - *Numbers:* mice_nong builds; not yet run on a board.
+  - *By:* 2026-12-23 21:49 claude - CRASH? reads the last crash over RS485 or WiFi
 - Each camera remembers what you left on — `camera`
   - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
 - Hard work is read by an AI of another vendor before it merges — `tools`
@@ -62,6 +67,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Uninstall check no longer reads this PC's firewall rules — `qc`
+  - *Problem:* the uninstall check failed on a PC that has MICE installed.
+  - *Method:* the check points the firewall lookup at an empty key.
+  - *Numbers:* 5 failures before, 0 after.
+  - *By:* 2026-12-23 21:57 claude - Uninstall check no longer reads this PC's firewall rules
 - AI Watch stop check checks clean exit instead of wall-clock time — `qc`
   - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
   - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
@@ -70,6 +80,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a mistyped check name ran nothing and still ended with "QC PASS 0 passed, 0 failed". The drive guard check also failed in every AI Watch worker, whose temp folder sits inside its worktree.
   - *Method:* run_qc.py names the unknown check and exits 2 before it waits for the run lock. The drive guard check now uses the drive root as its unmanaged folder. The hung-check test waits up to 10 seconds for the killed process to go, not a fixed 1.
   - *By:* 2026-12-23 19:53 claude - QC refuses a check name that does not exist
+- AI Watch no longer hands over old tasks, and the Claude advisor answers the question (#625) — `ai-watch`
+  - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
+  - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.
+  - *By:* 2026-12-23 22:09 claude - AI Watch no longer hands over old tasks, and the Claude advisor answers the question
 - Camera live view no longer stays black — `camera`
   - *Problem:* the camera page stayed black on live view although the camera sent pictures.
   - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.

@@ -44,6 +44,8 @@ def run(t):
     t.ok("| `PERF?` |" in doc, "PERF? is documented in COMMANDS.md")
     t.ok('cmd == "PERF?") return perf::report()' in router,
          "the router answers PERF? from perf::report")
+    t.ok('cmd == "CRASH?") return perf::lastCrash()' in router and "| `CRASH?` |" in doc,
+         "CRASH? reads the saved core dump and is documented")
 
     loop = main[main.index("void loop()"):]
     body = loop[loop.index("{") + 1:].lstrip()

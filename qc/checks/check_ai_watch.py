@@ -228,6 +228,19 @@ def run(t):
         transcript.write_text("handoff/tasks/blocked.md", encoding="utf-8")
         t.eq(brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24), [],
              "an explicitly blocked task does not fall back to unrelated work")
+        # 2026-12-23: a new worktree made every task file "recent"; 17 tasks from October went to Gemini.
+        now = dt.datetime.now().astimezone()
+        head = "Owner: %s\nUpdated: %s\nStatus: doing\n"
+        for name, owner, age in (("old", "claude:x", 60 * 24), ("mine", "claude:x", 1), ("other", "codex:y", 1)):
+            (tasks / (name + ".md")).write_text(head % (owner, lease.stamp(now - dt.timedelta(hours=age))), encoding="utf-8")
+        (tasks / "iso.md").write_text(head % ("claude", (now - dt.timedelta(hours=2)).isoformat()), encoding="utf-8")
+        bkk = now.astimezone(dt.timezone(dt.timedelta(hours=7)))
+        (tasks / "hand.md").write_text(head % ("claude", (bkk - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M (Bangkok)")), encoding="utf-8")
+        (tasks / "utc.md").write_text(head % ("claude", (now.astimezone(dt.timezone.utc) - dt.timedelta(hours=20)).strftime("%Y-%m-%d %H:%M UTC")), encoding="utf-8")
+        (tasks / "nodate.md").write_text(head % ("claude", "-"), encoding="utf-8")
+        transcript.write_text("no task named here", encoding="utf-8")
+        t.eq(sorted(Path(p).name for p in brief.find_tasks(str(root), "handoff/tasks/*.md", str(transcript), "claude", 24)),
+             ["hand.md", "iso.md", "mine.md", "utc.md"], "no task named: only that AI's own tasks, recent by their header, not by file time")
         released = lease.release(blocked.read_text(encoding="utf-8"), dt.datetime.now().astimezone())
         t.eq(lease.fields(released).get("Status"), "blocked", "release preserves a blocked task")
 
@@ -323,6 +336,23 @@ def run(t):
         sent = marks / ("codex-resume-%s.txt" % sess)
         t.ok(sent.exists() and "usage limit" in sent.read_text(encoding="utf-8"),
              "the continue prompt reached Codex for that session", str(list(marks.iterdir())))
+
+        # --- a read-only question (advisor, review) has no work to hand over or resume ----
+        ask = "01a1842a-0000-7000-8000-0000000000a1"
+        ask_roll = roll.with_name("rollout-2026-10-29T03-23-00-%s.jsonl" % ask)
+        _line(ask_roll, {"timestamp": "2026-10-28T20:23:00Z", "type": "session_meta",
+                         "payload": {"session_id": ask, "cwd": str(repo), "originator": "codex_exec"}})
+        _line(ask_roll, {"timestamp": "2026-10-28T20:23:01Z", "type": "turn_context",
+                         "payload": {"sandbox_policy": {"type": "read-only"}, "note": "handoff/tasks/cad-wall.md"}})
+        _line(ask_roll, {"timestamp": "2026-10-28T20:24:00Z", "type": "event_msg", "payload": {
+            "type": "task_complete", "error": {"message": "hit your usage limit. try again at Nov 2nd, 2026 4:54 AM.",
+                                               "codex_error_info": "usage_limit_exceeded"}}})
+        before, goals_before, limited = len(w.state["jobs"]), len(w.state["goals"]), w.state["limited"].get("codex")
+        w.tick()
+        t.ok(len(w.state["jobs"]) == before and len(w.state["goals"]) == goals_before,
+             "a limited read-only Codex question hands over and resumes nothing", str(w.state["jobs"][before:]))
+        t.ok(w.state["limited"].get("codex") != limited, "but its limit is still recorded", str(w.state["limited"]))
+        w.state["limited"]["codex"] = limited
 
         # --- resumed by hand already: skipped ----------------------------------------
         sess2 = "01a1842a-0000-7000-8000-000000000002"
