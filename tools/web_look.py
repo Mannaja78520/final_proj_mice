@@ -124,13 +124,18 @@ def flat(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# the build puts the style sheet and the script in place of these two lines, so no browser ever gets them
+PLACEHOLDER = ('<link rel="stylesheet" href="style.css">', '<script src="app.js"></script>')
+
+
 def loaded(added, whole, bodies):
     """True if one answer that the browser received is this file and holds all of its new lines.
 
     `whole` = the file's lines. Half of them must be in that answer: `display: flex;` is in every style sheet.
     """
     mine = [x for x in map(flat, whole) if len(x) >= 12]
-    new = [x for x in map(flat, added) if len(x) >= 12] or [x for x in map(flat, added) if x]
+    added = [x for x in map(flat, added) if x and x not in PLACEHOLDER]
+    new = [x for x in added if len(x) >= 12] or added
     for body in map(flat, bodies):
         if sum(x in body for x in mine) * 2 >= len(mine) and (not new or all(x in body for x in new)):
             return True

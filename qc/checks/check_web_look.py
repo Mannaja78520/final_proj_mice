@@ -54,6 +54,7 @@ def run(t):
     t.ok(not W.loaded(["<h1>Robot settings page</h1>", new], [old, new], [old]),
          "an old copy that already holds one of the new lines is noticed too")
     css = [".gacha-card { color: red }", ".gacha-list { margin: 0 }", ".gacha-foot { top: 0px }", "display: flex;"]
+    t.ok(W.loaded([W.PLACEHOLDER[0], new], [old, new], [old + new]), "a line that the build replaces is not missed")
     t.ok(not W.loaded(["display: flex;"], css, ["body { display: flex; }"]), "a common line on another page is not this page")
     t.ok(not W.loaded([], css, ["another page"]) and W.loaded([], css, ["\n".join(css)]),
          "a page that only lost lines has to be opened too")
