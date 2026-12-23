@@ -1,0 +1,344 @@
+"""Worked memory: what was tried on which files is shown before the work is repeated (user 2026-12-23).
+
+tools/worked.py keeps records of what was tried (way, outcome, why, evidence, files, error, tokens) in .local/worked
+of the main checkout and turns them into short advice. handoff.py yield --failed-way and release --done write them by
+themselves; claim, check, the brief and the advisor question show them. Everything here runs in a temporary folder,
+so this check never writes into the real store. Each item is a case that must fail when the rule is broken.
+"""
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+import qc as F
+
+AREA = "tools"
+TITLE = "Worked memory: earlier tries on the same files or error are shown, with evidence, before work repeats"
+SLOW = False
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+ERR_A = 'TimeoutError: no reply after 12.5 s from "COM7" at C:\\Users\\a\\mice\\tools\\x.py line 40, 10:22:01, id 0x3fa9'
+ERR_B = "TimeoutError: no reply after 9 s from 'COM3' at /home/b/repo/tools/x.py line 7, 23:01:59, id 0x77"
+TASK = ("# Fix the flaky timer\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\nUpdated: 2026-12-02 10:00 +0700\n"
+        "Branch: claude/t\nLast commit: aaaa1111\n\n## Goal\nfix it\n\n## Doing now\nFiles: `tools/x.py`\n\n## Next\n1. a\n")
+
+
+def run(t):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import worked as W
+    tmp = Path(tempfile.mkdtemp(prefix="qc_worked_"))
+    _records(t, W, tmp / "a")
+    _match(t, W, tmp / "b")
+    _old(t, W, tmp / "c")
+    _writers(t, W, tmp / "d")
+    _hooks(t, W, tmp / "e")
+
+
+def _rec(W, root, **kw):
+    base = dict(task="t", agent="qc", way="Raise the serial timeout to 30 s", outcome="failed", why="still times out",
+                evidence="PR #1", files=["tools/x.py"], error=ERR_A)
+    base.update(kw)
+    return W.record(root, **base)
+
+
+def _refused(fn):
+    try:
+        fn()
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def _records(t, W, root):
+    root.mkdir(parents=True)
+    t.ok(W.store_path(root) == root / ".local" / "worked" / "records.jsonl", "the store is .local/worked of the given root",
+         str(W.store_path(root)))
+    t.ok("evidence" in _refused(lambda: _rec(W, root, evidence="  ")), "a record with no evidence is refused")
+    t.ok("secret" in _refused(lambda: _rec(W, root, why="key sk-" + "a" * 24)), "a record holding a secret is refused")
+    t.ok(not W.store_path(root).exists(), "refused records write nothing", W.store_path(root))
+    _rec(W, root, units=1200)
+    W.store_path(root).open("a", encoding="utf-8").write("{broken line\n")
+    _rec(W, root, evidence="PR #2", units=800)
+    rows = W.load(root)
+    t.ok(len(rows) == 2 and rows[0]["units"] == 1200, "an unreadable line is skipped, the good ones stay", rows)
+    t.ok("{broken line" in W.store_path(root).read_text(encoding="utf-8"), "an unreadable line is never deleted")
+    t.eq(len(W.load(root)), len((_rec(W, root, evidence="PR #2", units=800), W.load(root))[1]),
+         "the same task, way, outcome and evidence twice is one record")
+    trust = [W.group(W.load(root))[0]["trust"]]
+    _rec(W, root, outcome="worked", why="", evidence="PR #3")
+    lesson = W.group(W.load(root))[0]
+    trust.append(lesson["trust"])
+    t.ok(abs(trust[0] - 0.25) < 1e-9 and abs(trust[1] - 0.4) < 1e-9 and lesson["last"] == "worked",
+         "two failures then a success: trust 25% -> 40%, last outcome worked", trust)
+    text = W.wording(lesson)
+    t.ok(text.startswith("Mixed (1 worked, 2 failed, trust 40%), last time it worked: Raise the serial timeout"),
+         "mixed counts give the mixed wording, never one flag", text)
+    t.contains(text, "Cost: 2000 tokens", "the tokens spent are added up and shown")
+    _rec(W, root, way="แก้บั๊กปุ่มหยุด", outcome="failed", why="ปุ่มยังค้าง", evidence="PR #12",
+         files=["tools/th.py"], error="")
+    _rec(W, root, way="เปลี่ยนเวลาตอบสนอง", outcome="worked", why="", evidence="PR #13",
+         files=["tools/th.py"], error="")
+    thai_ls = [ls for ls in W.group(W.load(root)) if ls["files"] == ["tools/th.py"]]
+    t.ok(len(thai_ls) == 2 and {ls["way"] for ls in thai_ls} == {"แก้บั๊กปุ่มหยุด", "เปลี่ยนเวลาตอบสนอง"},
+         "unrelated Thai lessons on the same file stay separate instead of merging to an empty key", thai_ls)
+    t.ok(W._way_key("แก้ปุ่ม") != W._way_key("แก่ปุ่ม") and W._way_key("แก้ปุ่ม!") == W._way_key("แก้ปุ่ม"),
+         "Thai tone marks stay distinct while punctuation is ignored",
+         (W._way_key("แก้ปุ่ม"), W._way_key("แก่ปุ่ม")))
+
+
+def _match(t, W, root):
+    root.mkdir(parents=True)
+    shared = ["docs/CHANGELOG.md", "docs/changelog/entries/2026-12-24-a.md", "docs/systems/tools.md", "docs/systems.json"]
+    rec = _rec(W, root / "shared", files=shared + ["tools/x.py"], error="")
+    t.eq(rec["files"], ["tools/x.py"], "files that nearly every change touches are not kept with a lesson")
+    t.eq(W.advice(root / "shared", shared), "", "two changes that share only the change log do not see each other's lessons")
+    _rec(W, root / "overlap", files=["tools/x.py", "tools/y.py"], error="")
+    _rec(W, root / "overlap", files=["tools/x.py"], outcome="worked", why="", evidence="PR #2", error="")
+    _rec(W, root / "overlap", files=["tools/z.py"], evidence="PR #3", error="")
+    got = W.group(W.load(root / "overlap"))
+    t.ok([(g["worked"], g["failed"], g["files"]) for g in got] == [(1, 1, ["tools/x.py", "tools/y.py"]), (0, 1, ["tools/z.py"])],
+         "the same way on overlapping files is one lesson; on other files it stays its own", got)
+    (root / "docs").mkdir()
+    (root / "docs" / "systems.json").write_text(
+        json.dumps({"systems": [{"id": "agents", "files": ["tools/a.py", "tools/f0.py"]}]}), encoding="utf-8")
+    t.eq(W.error_key(ERR_A), W.error_key(ERR_B), "the same error with other numbers, quotes, times and paths has one key")
+    t.ok(W.error_key(ERR_A) != W.error_key("KeyError: 'port' in tools/x.py"), "another error has another key",
+         W.error_key(ERR_A))
+    rec_a = _rec(W, root, way="Retry the port open three times", why="the port stays busy", evidence="PR #7",
+                 files=["tools/a.py"])
+    t.eq(rec_a["systems"], ["agents"], "docs/systems.json tags the recorded lesson with its subsystem")
+    for i in range(4):
+        _rec(W, root, way="Way %d that worked" % i, outcome="worked", evidence="PR #%d" % (20 + i),
+             files=["tools/f%d.py" % i], error="")
+    got = W.advice(root, [], ERR_B)
+    t.ok(got.startswith("Tried before") and "Tried before and failed (1 time, PR #7): Retry the port open three times. "
+         "Why: the port stays busy. Not a ban: do it again only with a new reason." in got,
+         "the same error on another line and PC finds the failed way, with evidence and why", got)
+    long_a = ("at C:\\Users\\a\\very_long_directory_name_here\\mice\\tools\\deep.py line 10; " * 7) + "RuntimeError: unique tail 42"
+    long_b = ("at /home/b/very_long_directory_name_here/mice/tools/deep.py line 99; " * 7) + "RuntimeError: unique tail 7"
+    _rec(W, root, way="Patch the deep frame loop", why="still crashes", evidence="PR #11",
+         files=["tools/deep.py"], error=long_a)
+    got_long = W.advice(root, [], long_b)
+    t.contains(got_long, "Patch the deep frame loop",
+               "an error longer than 400 chars keeps its full error_key and still matches itself")
+    t.eq(W.advice(root, ["tools/other.py"], "KeyError: 'x'"), "", "an unrelated file and error match nothing")
+    t.eq(W.advice(root, [], "", systems=["agents"]), "", "a subsystem alone (score 1) is below the bar of 3")
+    s_with = W.match(root, ["tools/f0.py"], "", systems=["agents"])[0][0]
+    s_without = W.match(root, ["tools/f0.py"], "", systems=[])[0][0]
+    t.ok(s_with == 4 and s_without == 3, "matching subsystem actually adds +1 (4 vs 3) while subsystem alone stays below 3",
+         (s_with, s_without))
+    got = W.advice(root, ["tools/f0.py"])
+    t.ok("Worked before (PR #20): Way 0 that worked." in got and "Way 1" not in got, "one shared file finds its lesson only", got)
+    many = ["tools/f%d.py" % i for i in range(4)] + ["tools/a.py"]
+    got = W.advice(root, many, ERR_A)
+    t.ok(got.count("\n- ") == 3 and len(got) <= 900, "at most 3 lessons and 900 characters", got)
+    t.ok(got.index("Retry the port") < got.index("Way"), "the best match (error + file) comes first", got)
+    long_way = "Rewrite the whole scheduler " + "very " * 300
+    _rec(W, root, way=long_way, files=["tools/f0.py"], error="")
+    got = W.advice(root, ["tools/f0.py"], max_chars=300)
+    t.ok(0 < len(got) <= 300, "the text never exceeds its limit, even for one long lesson", len(got))
+
+
+def _git(root, *args):
+    return subprocess.run(["git", "-c", "user.name=qc", "-c", "user.email=qc@localhost"] + list(args), cwd=str(root),
+                          capture_output=True, text=True, creationflags=NO_WINDOW)
+
+
+def _old(t, W, root):
+    root.mkdir(parents=True)
+    (root / "tools").mkdir()
+    if _git(root, "init", "-q").returncode != 0:
+        t.give_up("git is needed for the 'may be old' case")
+    (root / "tools" / "x.py").write_text("a = 1\n", encoding="utf-8")
+    _git(root, "add", ".")
+    _git(root, "commit", "-q", "-m", "one")
+    rec = _rec(W, root)
+    t.ok(rec["blobs"].get("tools/x.py"), "a record keeps the git blob hash of its files at HEAD", rec["blobs"])
+    got = W.advice(root, ["tools/x.py"])
+    t.ok(got and "may be old" not in got, "an unchanged file: the lesson is current", got)
+    (root / "tools" / "x.py").write_text("a = 2\n", encoding="utf-8")
+    _git(root, "commit", "-q", "-am", "two")
+    got = W.advice(root, ["tools/x.py"])
+    t.contains(got, "(may be old: tools/x.py changed since)", "a changed file marks the lesson old")
+    _git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    (root / "handoff" / "tasks").mkdir(parents=True)
+    task_file = root / "handoff" / "tasks" / "t.md"
+    task_file.write_text(TASK, encoding="utf-8")
+    _git(root, "add", "handoff/tasks/t.md")
+    _git(root, "commit", "-q", "-m", "task only")
+    t.eq(W.branch_files(root), [], "branch_files excludes handoff/tasks/ when only the task file changed")
+    (root / "tools" / "x.py").write_text("a = 3\n", encoding="utf-8")
+    _git(root, "add", "tools/x.py")
+    _git(root, "commit", "-q", "-m", "code change")
+    bf = W.branch_files(root)
+    t.eq(bf, ["tools/x.py"], "branch_files returns changed code files without handoff/tasks/")
+    _rec(W, root, way="Use a monotonic deadline", outcome="worked", why="", evidence="PR #14", files=bf, error="")
+    task_file.write_text(TASK + "\nupdated\n", encoding="utf-8")
+    _git(root, "add", "handoff/tasks/t.md")
+    _git(root, "commit", "-q", "-m", "claim update")
+    got_fresh = W.advice(root, ["tools/x.py"])
+    fresh_line = next((ln for ln in got_fresh.splitlines() if "Use a monotonic deadline" in ln), "")
+    t.ok(bool(fresh_line) and "may be old" not in fresh_line,
+         "a later commit to handoff/tasks/ never marks a code lesson old", got_fresh)
+
+
+def _writers(t, W, root):
+    root.mkdir(parents=True)
+    code = ("import sys; sys.path.insert(0, %r); import worked\n"
+            "for i in range(40):\n"
+            "    worked.record(%r, task='t', agent=sys.argv[1], way='way %%s %%d' %% (sys.argv[1], i), outcome='failed',"
+            " why='x' * 300, evidence='PR #9', files=['tools/x.py'])\n") % (str(F.CODE / "tools"), str(root))
+    procs = [subprocess.Popen([sys.executable, "-c", code, "w%d" % n], creationflags=NO_WINDOW) for n in range(3)]
+    codes = [p.wait(timeout=120) for p in procs]
+    lines = W.store_path(root).read_text(encoding="utf-8").splitlines()
+    good = [json.loads(x) for x in lines]
+    t.ok(codes == [0, 0, 0] and len(good) == 120 and len({r["way"] for r in good}) == 120,
+         "three processes writing at once: 120 whole records, none lost or mixed", (codes, len(lines)))
+
+
+def _hooks(t, W, root):
+    sys.path.insert(0, str(F.CODE / "tools"))
+    import ai_advisor
+    import handoff
+    import handoff_brief
+    tasks = root / "handoff" / "tasks"
+    tasks.mkdir(parents=True)
+    f = tasks / "t.md"
+    f.write_text(TASK, encoding="utf-8")
+    old = (handoff.ROOT, handoff.TASKS, handoff._truth, os.environ.get("MICE_NO_AUTO_WATCH"))
+    handoff.ROOT, handoff.TASKS = root, tasks
+    handoff._truth = lambda path, agent, now: handoff._lease().Task(path.stem, path.read_text(encoding="utf-8"))
+    os.environ["MICE_NO_AUTO_WATCH"] = "1"
+
+    def call(*argv):
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with redirect_stdout(out), redirect_stderr(err):
+                handoff.main(list(argv))
+            return 0, out.getvalue(), err.getvalue()
+        except SystemExit as e:
+            return (e.code if isinstance(e.code, int) else 1), out.getvalue(), err.getvalue() + str(e.code)
+    try:
+        call("yield", "t", "--agent", "qc:A", "--reason", "low quota")
+        t.eq(W.load(root), [], "a yield for quota or a limit records nothing")
+        rc, out, err = call("yield", "t", "--agent", "qc:A", "--reason", "the lock still races", "--failed-way",
+                            "Retry the lock three times")
+        rows = W.load(root)
+        t.ok(rc == 0 and len(rows) == 1 and rows[0]["outcome"] == "failed" and rows[0]["why"] == "the lock still races"
+             and rows[0]["evidence"] == "aaaa1111" and rows[0]["files"] == ["tools/x.py"],
+             "yield --failed-way records failed: reason as why, last commit as evidence, the task's files", rows)
+        rc, out, err = call("check", "t", "--agent", "qc:B")
+        t.ok(rc == 0 and out.startswith("CLAIM") and "Retry the lock three times" in err and "Retry" not in out,
+             "check: stdout starts with the verdict, the earlier try goes to stderr", (out, err))
+        # Branch-only task checked from main: path does not exist on disk, text comes from _truth()
+        handoff._truth = lambda path, agent, now: handoff._lease().Task(path.stem, TASK)
+        rc, out, err = call("check", "branch_only", "--agent", "qc:B")
+        t.ok(rc == 0 and out.startswith("CLAIM") and "Retry the lock three times" in err
+             and "worked memory not read" not in err,
+             "check on a branch-only task uses task.text from _truth() instead of reading disk", (out, err))
+        handoff._truth = lambda path, agent, now: handoff._lease().Task(path.stem, path.read_text(encoding="utf-8"))
+        rc, out, err = call("claim", "t", "--agent", "qc:B")
+        t.ok(rc == 0 and "claimed by qc:B" in out and "Tried before and failed" in err, "claim shows the earlier try", (out, err))
+        rc, out, err = call("check", "t", "--agent", "qc:C")
+        t.ok(rc != 0 and "HANDS_OFF" in out and "Retry" not in err, "no advice on HANDS_OFF", (out, err))
+        brief = handoff_brief.build_task_brief(root, f)
+        t.ok("## Tried before" in brief and "Retry the lock three times" in brief, "the brief for dispatched workers carries it", brief)
+        full = TASK + "".join("\n## %s\n%s\n" % (s, "word " * 200) for s in handoff_brief.SECTIONS if s not in TASK)
+        f.write_text(full, encoding="utf-8")
+        brief = handoff_brief.build_task_brief(root, f)
+        t.ok("(truncated)" in brief and "Retry the lock three times" in brief,
+             "a full-size task whose brief is cut still carries the earlier try", brief)
+        f.write_text(TASK, encoding="utf-8")
+        call("claim", "t", "--agent", "qc:B")
+        rc, out, err = call("release", "t", "--agent", "qc:B", "--done")
+        rows = W.load(root)
+        t.ok(rc == 0 and len(rows) == 2 and rows[1]["outcome"] == "worked" and rows[1]["way"] == "Fix the flaky timer",
+             "release --done records worked with the task title as the way", rows)
+        f.write_text(TASK, encoding="utf-8")
+        rc, out, err = call("release", "t", "--agent", "qc:B", "--done", "--way", "Retry the lock three times")
+        got = [g for g in W.group(W.load(root)) if g["way"] == "Retry the lock three times"]
+        t.ok(rc == 0 and len(got) == 1 and (got[0]["worked"], got[0]["failed"]) == (1, 1),
+             "yield --failed-way, then release --done --way: the commands themselves move the trust", (err, got))
+        f.write_text(TASK, encoding="utf-8")
+        rc, out, err = call("yield", "t", "--agent", "qc:B", "--reason", "low quota")
+        t.ok(rc == 0 and "--failed-way" in err, "a yield without --failed-way says how to write a failure down", err)
+        # Thai text on piped Windows cp1252 stderr must never crash yield, check, or claim
+        f.write_text(TASK, encoding="utf-8")
+
+        def call_cp1252(*argv):
+            out_b, err_b = io.StringIO(), io.BytesIO()
+            err_w = io.TextIOWrapper(err_b, encoding="cp1252", errors="strict")
+            try:
+                with redirect_stdout(out_b), redirect_stderr(err_w):
+                    handoff.main(list(argv))
+                err_w.flush()
+                return 0, out_b.getvalue(), err_b.getvalue().decode("cp1252", errors="replace")
+            except SystemExit as e:
+                err_w.flush()
+                return (e.code if isinstance(e.code, int) else 1), out_b.getvalue(), err_b.getvalue().decode("cp1252", errors="replace")
+            except UnicodeEncodeError as e:
+                return 99, out_b.getvalue(), "UnicodeEncodeError: %s" % e
+
+        rc, out, err = call_cp1252("yield", "t", "--agent", "qc:E", "--reason", "ยังค้าง", "--failed-way", "แก้บั๊กปุ่มหยุด")
+        t.ok(rc == 0 and "worked memory not recorded" not in err and "UnicodeEncodeError" not in err,
+             "yield --failed-way with Thai text never fails on cp1252 stderr", (rc, err))
+        rc, out, err = call_cp1252("check", "t", "--agent", "qc:F")
+        t.ok(rc == 0 and out.startswith("CLAIM") and "Tried before" in err and "UnicodeEncodeError" not in err,
+             "check with Thai advice never crashes on cp1252 stderr", (rc, out, err))
+        rc, out, err = call_cp1252("claim", "t", "--agent", "qc:F")
+        t.ok(rc == 0 and "claimed by qc:F" in out and "Tried before" in err and "UnicodeEncodeError" not in err,
+             "claim with Thai advice never crashes on cp1252 stderr", (rc, out, err))
+        q = ai_advisor.with_tried("Which lock fits?", ["tools/x.py"], "", False, root)
+        t.ok(q.startswith("Tried before") and q.endswith("\n\nWhich lock fits?"), "the advisor question gets the text above it", q)
+        t.eq(ai_advisor.with_tried("Which lock fits?", ["tools/x.py"], "", True, root), "Which lock fits?",
+             "--raw keeps the exact prompt")
+        t.eq(ai_advisor.with_tried("Which lock fits?", [], "", False, root), "Which lock fits?",
+             "no --files and no --error: the question is unchanged")
+        # ai_advisor.main() must give a.cwd as root to with_tried()
+        from types import SimpleNamespace
+        from limitwatch.agents import AgentRegistry
+        _rec(W, root, way="Unique advisor cwd way", outcome="failed", why="still fails",
+             evidence="PR #19", files=["tools/advisor_cwd_only.py"], error="")
+        seen_q = []
+        old_adv = (ai_advisor.build_cmd, ai_advisor.subprocess.run, ai_advisor.shutil.which,
+                   AgentRegistry.enabled, sys.argv)
+        try:
+            def fake_build(prov, question, cwd, lines=25, raw=False):
+                seen_q.append(question)
+                return ["fake_advisor"]
+            ai_advisor.build_cmd = fake_build
+            ai_advisor.subprocess.run = lambda *a, **kw: SimpleNamespace(returncode=0, stdout="ok\n", stderr="")
+            ai_advisor.shutil.which = lambda x: x
+            AgentRegistry.enabled = lambda self, p: True
+            sys.argv = ["ai_advisor.py", "--provider", "gemini", "--cwd", str(root),
+                        "--files", "tools/advisor_cwd_only.py", "--ask", "Which lock fits?"]
+            out_w = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+            try:
+                with redirect_stdout(out_w):
+                    ai_advisor.main()
+            except SystemExit as e:
+                adv_rc = e.code
+            else:
+                adv_rc = 0
+        finally:
+            (ai_advisor.build_cmd, ai_advisor.subprocess.run, ai_advisor.shutil.which,
+             AgentRegistry.enabled, sys.argv) = old_adv
+        t.ok(adv_rc == 0 and seen_q and seen_q[0].startswith("Tried before") and "Unique advisor cwd way" in seen_q[0],
+             "ai_advisor.main() gives --cwd as root to with_tried()", (adv_rc, seen_q))
+        f.write_text(TASK, encoding="utf-8")
+        store = W.store_path(root)
+        store.rename(store.with_name("saved.jsonl"))
+        store.mkdir()                                                    # a store that cannot be read at all
+        rc, out, err = call("claim", "t", "--agent", "qc:D")
+        t.ok(rc == 0 and "claimed by qc:D" in out and "worked memory not read" in err,
+             "claim still works when the store is broken, and says so in one line", (out, err))
+    finally:
+        handoff.ROOT, handoff.TASKS, handoff._truth = old[:3]
+        if old[3] is None:
+            os.environ.pop("MICE_NO_AUTO_WATCH", None)
+        else:
+            os.environ["MICE_NO_AUTO_WATCH"] = old[3]
