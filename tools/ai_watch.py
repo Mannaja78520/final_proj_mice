@@ -223,9 +223,21 @@ def cmd_run(args):
         pidf.unlink(missing_ok=True)
         w.event("WATCHER STOP pid=%d" % os.getpid())
         w.save()
-    if reload_now:
-        os.execv(sys.executable, [sys.executable] + sys.argv)
+    if reload_now and not stop.exists():     # OFF pressed meanwhile stays OFF
+        try:
+            relaunch(sys.argv)
+        except OSError as e:
+            w.event("ERROR restart after the code change failed, AI Watch is OFF: %r" % e)
+            return 1
     return 0
+
+
+def relaunch(argv):
+    """Start the same command again on the new code. Not os.execv: Windows joins its arguments without quotes, so
+    with python in "Program Files" the new process died at once and every update left AI Watch off (2026-12-23)."""
+    py, flags = console_python()
+    return subprocess.Popen([py] + list(argv), creationflags=flags, start_new_session=os.name != "nt",
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def say(args, cfg, key, extra=""):
@@ -404,13 +416,18 @@ def cmd_parse(args):
     return 0
 
 
-def launch_spec(args, root=None):
-    """How the background watcher starts. A console python with a HIDDEN console (CREATE_NO_WINDOW), never pythonw or
-    DETACHED: with no console, every git / gh / agy it runs opens its own terminal window on the user's screen."""
+def console_python():
+    """The python and the flags of a background watcher: a console python with a HIDDEN console (CREATE_NO_WINDOW),
+    never pythonw or DETACHED: with no console, every git / gh / agy it runs opens its own window on the screen."""
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe":
         py = py.with_name("python.exe")
-    flags = 0x00000200 | 0x08000000 if os.name == "nt" else 0       # new process group, hidden console
+    return str(py), 0x00000200 | 0x08000000 if os.name == "nt" else 0       # new process group, hidden console
+
+
+def launch_spec(args, root=None):
+    """How the background watcher starts."""
+    py, flags = console_python()
     script = main_file(Path("tools") / "ai_watch.py", root=root, fallback=Path(__file__))
     return [str(py), str(script)] + _common(args) + ["run"], flags
 
