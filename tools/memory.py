@@ -2,6 +2,7 @@
 
     python tools/memory.py list                       the index (read this first)
     python tools/memory.py add <slug> "<one line>" <type> "<body>"   write or replace one fact
+    python tools/memory.py add --pc <slug> "<one line>" <type> "<body>"   same, but kept on this PC only
     python tools/memory.py index                      rebuild MEMORY.md from the files
     python tools/memory.py check                      validate (QC runs this)
     python tools/memory.py stale                      paths a memory names that no longer exist
@@ -13,6 +14,9 @@ auto memory off, write the memory yourself as plain files and keep it tidy.
 Plain Markdown in the repo is the one format all three read.
 The repo is PUBLIC: no keys, passwords, personal data, friend code (check refuses
 the obvious ones). One fact per file, under 4 KB, so a recall never truncates.
+A fact with private data (addresses, device ids, personal paths) goes on this PC only: `add --pc`
+writes it under .local/ of the main checkout, which git ignores. `list` shows those too, and the
+notes Claude saved by itself, so every AI on this PC reads the same facts (user 2026-12-23).
 """
 import pathlib
 import re
@@ -21,6 +25,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MEM = ROOT / "handoff" / "memory"
 INDEX = MEM / "MEMORY.md"
+PC_NOTES = pathlib.Path(".local") / "shared_memory"
+CLAUDE_NOTES = pathlib.Path.home() / ".claude" / "projects"
 TYPES = ("user", "feedback", "project", "reference")
 MAX_BYTES = 4096
 HEAD = re.compile(r"\A---\nname: (.+)\ndescription: (.+)\nmetadata:\n  type: (\w+)\n---\n", re.M)
@@ -29,8 +35,39 @@ SECRET = re.compile(r"(sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9
                     r"-----BEGIN [A-Z ]*PRIVATE KEY|[\w.+-]+@[\w-]+\.(com|net|org)\b)")
 
 
-def files():
-    return sorted(p for p in MEM.glob("*.md") if p.name != "MEMORY.md")
+def files(folder=None):
+    return sorted(p for p in (folder or MEM).glob("*.md") if p.name != "MEMORY.md")
+
+
+def main_root(root=None):
+    """The main checkout, so that every worktree on this PC shares one folder of PC notes."""
+    root = root or ROOT
+    if not (root / ".git").exists():
+        return root
+    from limitwatch.worktrees import main_worktree
+    return main_worktree(root)
+
+
+def pc_folders(root=None):
+    """Folders on this PC with notes that never go to git: the shared one, then Claude's own."""
+    main = main_root(root)
+    names = [re.sub(r"[^A-Za-z0-9]", "-", str(p)) for p in (main.parent, main)]
+    return [d for d in [main / PC_NOTES] + [CLAUDE_NOTES / n / "memory" for n in names]
+            if d.is_dir() and files(d)]
+
+
+def pc_index(root=None):
+    """The PC-only notes as index lines, folder by folder; "" when this PC has none."""
+    rows = []
+    for folder in pc_folders(root):
+        rows += ["", "In %s :" % folder]
+        for p in files(folder):
+            text = p.read_text(encoding="utf-8", errors="replace")
+            m = re.search(r"(?m)^description: *(.+)$", text)
+            rows.append("- %s: %s" % (p.name, m.group(1).strip().strip('"') if m else "(no description)"))
+    if not rows:
+        return ""
+    return "\n".join(["## On this PC only", "", "Never copy these into git, a PR or a web page."] + rows) + "\n"
 
 
 def parse(path):
@@ -61,10 +98,15 @@ def cmd_index():
     print("wrote", INDEX.name)
 
 
-def cmd_add(slug, desc, kind, body):
+def cmd_add(slug, desc, kind, body, pc=False):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) or kind not in TYPES:
         sys.exit("slug: kebab-case; type: " + "|".join(TYPES))
     text = "---\nname: %s\ndescription: %s\nmetadata:\n  type: %s\n---\n\n%s\n" % (slug, desc, kind, body)
+    if pc:
+        folder = main_root() / PC_NOTES
+        folder.mkdir(parents=True, exist_ok=True)
+        write(folder / (slug + ".md"), text)
+        return print("wrote", slug, "on this PC only")
     MEM.mkdir(parents=True, exist_ok=True)
     write(MEM / (slug + ".md"), text)
     cmd_index()
@@ -110,8 +152,11 @@ def stale():
 def main(argv):
     if argv[:1] == ["list"]:
         print(INDEX.read_text(encoding="utf-8") if INDEX.is_file() else "no memory yet")
+        print(pc_index())
     elif argv[:1] == ["index"]:
         cmd_index()
+    elif argv[:2] == ["add", "--pc"] and len(argv) == 6:
+        cmd_add(*argv[2:], pc=True)
     elif argv[:1] == ["add"] and len(argv) == 5:
         cmd_add(*argv[1:])
     elif argv[:1] == ["check"]:
@@ -127,4 +172,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     main(sys.argv[1:])

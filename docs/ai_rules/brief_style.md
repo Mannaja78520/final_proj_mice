@@ -46,6 +46,7 @@ HOW TO READ (tokens are paid):
 - Moving code: write a script that moves exact lines; do not retype it.
 
 SHARED PROJECT RULES (full source in docs/ai_rules/*.md and handoff/memory/*.md):
+- Memory and skills: `python tools/memory.py list` first, open what matches. `python tools/systems.py which <file>` also names the skills a file needs: read .agents/skills/<name>/SKILL.md before you edit, and write the ones you used in the task file.
 - Safety: authorized worktree and intended task paths; follow friend/robot pack. Explicit authorized CAD edits may target originals with recoverability as needed. Public repo: no keys/passwords/models/private media/thesis.
 - Build: OOP/config-driven; edit web parts/ + tools/build_web.py; Help 4 langs (Rule 11); designer-first (docs/web_style.md); Chrome 93+; one benchmark via .local/perf/BENCH_LOCK.
 - Disagree honestly: if the request or another AI is wrong, risky or sloppy, say why and a better option first; no flattery; say when unsure.
