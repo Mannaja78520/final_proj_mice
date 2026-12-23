@@ -46,7 +46,8 @@ def _section(text, name):
 def _real(body):
     """The text a person or an AI wrote: no template placeholders, comments or list marks."""
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
-    body = re.sub(r"<[^<>]*\s[^<>]*>", "", body)          # <the next concrete step ...>; <id> may be real text
+    # <the next concrete step ...> goes; <id>, "< 4 files" and "a -> b" are real text, so one line at a time.
+    body = re.sub(r"<[A-Za-z][^<>\n]*\s[^<>\n]*>", "", body)
     return " ".join(re.sub(r"^[\s\-*\d.)]+", "", line).strip() for line in body.splitlines()).strip()
 
 
@@ -149,37 +150,45 @@ def branch_gap(root=ROOT, main="origin/main"):
     if re.search(r"^batch: #\d", _git(root, "log", "--first-parent", "--merges", "--format=%s", base + "..HEAD") or "", re.M):
         return ""              # built by tools/batch_land.py from pull requests; each one was judged alone
     commits = (_git(root, "rev-list", "--reverse", "--topo-order", "--no-merges", base + "..HEAD") or "").split()
-    if not commits or _git(root, "cat-file", "-e", commits[0] + "^:" + SELF) is None:
-        return ""              # nothing committed, or the branch started before this gate existed
+    # With merge commits only, the branch may still carry edits that were made inside a merge.
+    if _git(root, "cat-file", "-e", (commits[0] + "^" if commits else base) + ":" + SELF) is None:
+        return ""              # the branch started before this gate existed
     files = change(root, base)
     need = level(files)
     if need == "small":
         return ""
-    plans, last, late_at, grown = [], {}, "", False
+    plans, loose, last, late_at, grown = [], [], {}, "", False
     for sha in commits:
         touched = (_git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha) or "").splitlines()
         # The size is asked before this commit's own plan counts: plan and code in one commit is not "first".
-        if not plans and not grown and any(is_code(f) for f in touched) and level(change(root, base, sha)) != "small":
+        if not plans and not grown and level(change(root, base, sha)) != "small":
             grown, late_at = True, sha[:8]
         for f in touched:
             if f.startswith("handoff/tasks/") and f.endswith(".md"):
                 text = _git(root, "show", "%s:%s" % (sha, f)) or ""
-                if not gap(text):
+                if gap(text) or re.search(r"^Status:[ \t]*done\b", _git(root, "show", "%s:%s" % (base, f)) or "", re.M):
+                    continue   # no plan, or the plan of a task that was finished before this branch
+                if len(uncovered(files, plan_text(text))) < len(files):
                     plans.append(plan_text(text))
                     last[f] = text
-    if not plans:
+                else:
+                    loose.append(plan_text(text))      # another task: it names nothing that changed here
+    if not plans and not loose:
         return "%d files and %d lines changed without a plan: %s" % (size(files) + (HOW,))
+    left = uncovered(files, "\n".join(plans or loose))
+    if left:
+        return ("the plan does not name %s. Extend ## Doing now in the task file (file, why, how it is checked)"
+                % ", ".join(left[:6]) + (" and %d more" % (len(left) - 6) if len(left) > 6 else ""))
     entries = (_git(root, "diff", "--name-only", "--diff-filter=d", base, "HEAD") or "").splitlines()
     if late_at and not any(LATE.search(_git(root, "show", "HEAD:" + f) or "") for f in entries if f.startswith(ENTRIES)):
         return ("the change was already past the size of a small one in commit %s, before a plan was committed. Add "
                 "'Late plan: <why it came late>' to the change-log entry" % late_at)
-    left = uncovered(files, "\n".join(plans))
-    if left:
-        return ("the plan does not name %s. Extend ## Doing now in the task file (file, why, how it is checked)"
-                % ", ".join(left[:6]) + (" and %d more" % (len(left) - 6) if len(left) > 6 else ""))
-    if need == "large" and all(review_gap(t) for t in last.values()):
+    open_plans = [t for t in last.values() if review_gap(t)]
+    left = uncovered(files, "\n".join(plan_text(t) for t in last.values() if not review_gap(t)))
+    if need == "large" and left:
         why = "touches " + risky(files)[0] if risky(files) else "%d files" % size(files)[0]
-        return "large or risky change (%s): %s" % (why, review_gap(list(last.values())[-1]))
+        return "large or risky change (%s): %s" % (why, review_gap(open_plans[-1]) if open_plans else (
+            "the reviewed plan does not name " + ", ".join(left[:6])))
     return ""
 
 

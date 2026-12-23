@@ -67,6 +67,8 @@ def run(t):
     t.eq(P.gap(template), "no goal", "the untouched template is not a plan")
     t.eq(P.gap(template.replace("<the user's ask, in their words if possible>", "Fix the camera")), "no plan",
          "a goal alone is not a plan")
+    signs = P.plan_text("## Doing now\n1. Skip small (< 4 files) edits in tools/a.py.\n2. Route codex -> gemini in tools/d.py.\n")
+    t.eq(P.uncovered(["tools/a.py", "tools/d.py"], signs), [], "'<' and '->' in a plan delete nothing")
     t.eq(P.gap(PLAN), "", "a goal and a real plan pass")
     t.eq(P.gap(PLAN.replace("\n", "\r\n")), "", "Windows line ends change nothing")
     t.eq(P.gap(PLAN.split("Change stream")[0] + "fix it\n"), "no plan", "two words are not a plan")
@@ -78,6 +80,9 @@ def run(t):
     twice = refused + "- Round 2, gemini: CHANGES\n  - still no test\n"
     late = {"entry": "Late plan: urgent fix while the show was running\n"}
     langs = {"apps/a/lang/%s.json" % x: "{}\n" * 40 for x in ("en", "th", "ja", "zh")}
+    risk = {"task": PLAN.replace("stream.py", "tools/handoff.py")}
+    other = "handoff/tasks/other.md"
+    elsewhere = PLAN.replace("stream.py", "tools/elsewhere.py") + "\n## Plan review\n- Round 1, gemini: APPROVE\n  - fine\n"
     big = {P.SELF: "x", "tools/x/old.py": "a = 1\n" * 200}
     cases = [
             ("three small files need no plan", [code(3)], ""),
@@ -104,6 +109,10 @@ def run(t):
             ("eight files and the other AI agreed", [agreed, code(8)], ""),
             ("one risky line without a second AI", [
                 {"task": PLAN.replace("stream.py", "tools/handoff.py")}, {"tools/handoff.py": "x"}], "touches tools/handoff.py"),
+            ("the reviewed plan of another task does not stand in", [
+                {other: elsewhere}, risk, {"tools/handoff.py": "x"}], "no other AI"),
+            ("the plan of another task does not make a late plan early", [
+                {other: elsewhere}, code(4), plan], "Late plan"),
             ("the other AI refused once", [{"task": refused}, code(8)], "ask once more"),
             ("refused twice and nobody decided", [{"task": twice}, code(8)], "Plan decision"),
             ("refused twice and the decision is written", [
@@ -114,6 +123,21 @@ def run(t):
         t.ok((says in said) if says else not said, "%s: %s" % (label, "refused" if says else "passes"), said)
     t.contains(judge([], big, ["tools/x/old.py"]), "without a plan", "deleting a 200-line file needs a plan")
     t.eq(judge([code(4)], {"docs/a.md": "old main"}), "", "a branch older than this gate is not judged")
+    done = {P.SELF: "x", other: elsewhere.replace("Owner:", "Status: done").replace("tools/elsewhere.py", "tools/handoff.py")}
+    t.contains(judge([{other: done[other] + "\n"}, risk, {"tools/handoff.py": "x"}], done), "no other AI",
+               "the reviewed plan of a finished task does not stand in")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp)
+        git(root, "init", "-q")
+        commit(root, {P.SELF: "x"})
+        git(root, "checkout", "-q", "-b", "pr")
+        git(root, "checkout", "-q", "--detach")
+        commit(root, {"docs/a.md": "main moved"})
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        git(root, "checkout", "-q", "pr")
+        git(root, "merge", "-q", "--no-ff", "--no-commit", "origin/main")
+        commit(root, code(9))
+        t.contains(P.branch_gap(root), "without a plan", "edits hidden inside a merge commit are judged")
     for subject, says in (("batch: #12", ""), ("Merge branch 'pr'", "without a plan")):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
