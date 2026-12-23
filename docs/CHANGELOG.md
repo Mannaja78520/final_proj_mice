@@ -93,6 +93,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
   - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.
   - *By:* 2026-12-23 22:09 claude - AI Watch no longer hands over old tasks, and the Claude advisor answers the question
+- Close merged task files and archive outcomes — `docs`
+  - *Problem:* 7 merged tasks still had open files on the handoff board.
+  - *Method:* Audited all 7 against their task files; closed 3 finished tasks (`close-done-tasks-1223`, `merged-lease-1223`, `web-visual-1223`) via `handoff.py tidy --close` and kept 4 open with reasons recorded.
+  - *By:* 2026-12-23 23:17 gemini - Close merged task files and archive outcomes
 - Camera live view no longer stays black — `camera`
   - *Problem:* the camera page stayed black on live view although the camera sent pictures.
   - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.

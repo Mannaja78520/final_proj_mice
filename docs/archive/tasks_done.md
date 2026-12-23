@@ -61,3 +61,6 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-23 19:54 +0700 | `ponytail-trial-1209` | PR 383 merged 2026-12-09 | nothing: its PR is merged |
 | 2026-12-23 20:24 +0700 | `stop-check-load-1223` | PR 617 merged 2026-12-23 | nothing: its PR is merged |
 | 2026-12-23 20:24 +0700 | `rule-clarity-1223` | PR 616 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 23:16 +0700 | `web-visual-1223` | PR 627 merged 2026-12-23 | text/translation notes (home ja Chinese card, voice ja English summary, /mod ja English labels) carried to lang-rescan-1223 |
+| 2026-12-23 23:16 +0700 | `close-done-tasks-1223` | PR 619 merged 2026-12-23 | 1. Follow the PR to merge, then `python tools/handoff.py tidy --close close-done-tasks-1223`. |
+| 2026-12-23 23:16 +0700 | `merged-lease-1223` | PR 626 merged 2026-12-23 | 1. Follow the PR to merge, then restart AI Watch from the main checkout. |

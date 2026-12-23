@@ -32,25 +32,32 @@ The board lists 6 tasks whose pull request is merged but whose task file is stil
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: ec6948ad
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `docs/archive/tasks_done.md` | Archived 3 closed tasks (`close-done-tasks-1223`, `merged-lease-1223`, `web-visual-1223`) | modified | pending `--changed` | uncommitted |
+| `handoff/tasks/close-done-tasks-1223.md` | Closed merged task | deleted | pending `--changed` | uncommitted |
+| `handoff/tasks/merged-lease-1223.md` | Closed merged task | deleted | pending `--changed` | uncommitted |
+| `handoff/tasks/web-visual-1223.md` | Closed merged task; carried translation notes to `lang-rescan-1223` | deleted | pending `--changed` | uncommitted |
+| `handoff/tasks/close-merged-tasks-1223.md` | Recorded closed and kept-open tasks | modified | n/a | this checkpoint |
 
 ## Facts found
-- none yet
+- Board listed 7 tasks under `MERGED`:
+  - Closed (3): `close-done-tasks-1223`, `merged-lease-1223`, `web-visual-1223` (carried translation notes to `lang-rescan-1223`).
+  - Kept open (4):
+    - `handoff-old-tasks-1223`: `handoff.py tidy --close` refused (`has a worker that still runs`).
+    - `lab-test-1219`: real hardware lab work still open (waiting for nong on WiFi/RS485).
+    - `real-robot-all-1223`: real hardware work still open (English show crash backtrace via ESP32 USB, TV by-eye, ESP-NOW, BRIO, gachapon, speaker by ear).
+    - `watcher-main-code-1223`: file exists only on checkout `watcher-main-code-1223`, not on `main` or this worktree.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Audited all 7 `MERGED` tasks from `python tools/handoff.py board --all`.
+- Closed 3 finished tasks with `python tools/handoff.py tidy --close` and updated `docs/archive/tasks_done.md`.
 
 ## Next
-1. Follow the steps under Doing now.
+1. Run `python qc/run_qc.py --changed --quiet`.
+2. Commit, push `claude/close-merged-tasks-1223`, open PR with `auto-merge`.
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
