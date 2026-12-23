@@ -776,10 +776,11 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
-        for name, task, _ in self._capacity_entries:
+        for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
-            if task.status != "done" and task.live(now):
+            # Merged work uses no AI, and `release` refuses it: its lease must not block others.
+            if task.live(now) and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
         quota = (quotas or {}).get(agent)
         budget = self.registry.quota_parallel(agent, quota, now)
