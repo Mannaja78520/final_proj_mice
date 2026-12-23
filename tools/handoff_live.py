@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 import handoff_lease as L
+import handoff_tidy
 import registry
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
@@ -393,9 +394,14 @@ def task_copies(root, now, branches):
             when = int(line[1:])
         elif line and line not in on_main:
             gone.setdefault(pathlib.Path(line).stem, when)
+    # A task that lived only on a branch was never deleted on main: the archive says it is closed.
+    rc, out, _ = run(["git", "show", "origin/main:" + handoff_tidy.ARCHIVE], root)
+    for task, closed in (handoff_tidy.closed(out) if rc == 0 else {}).items():
+        gone[task] = max(gone.get(task, 0), closed)
     copies = {}
     for spec, task, source, branch, when in wanted:
-        if spec in texts and not (task in gone and gone[task] >= when):
+        # The file on main itself is open work: a task made again after it was closed must show.
+        if spec in texts and (source == "main" or not (task in gone and gone[task] >= when)):
             copies.setdefault(task, []).append({"text": texts[spec], "source": source, "branch": branch})
     # Checkouts: a lease claimed, yielded, queued, or just lapsed but not committed yet is only visible here.
     wts = list_worktrees(root) or [{"path": root, "branch": ""}]
@@ -546,11 +552,15 @@ def _limit_until(state, agent_id, now):
 
 def ai_limit_reason(state, agent_id, now):
     until = _limit_until(state, agent_id, now)
+    rec = (state.get("availability") or {}).get(agent_id)
+    if rec and rec.get("reason") == "program not found" and not (state.get("limited") or {}).get(agent_id):
+        return "program not found on this PC"
     if until:
         return "limited until %s" % L.stamp(until)
-    rec = (state.get("availability") or {}).get(agent_id)
     if rec and rec.get("status") == "unavailable":
         return "limited until unknown"
+    if rec and rec.get("status") == "unknown":
+        return "unknown (%s), asked again soon" % (rec.get("reason") or "no answer")
     return "unavailable"
 
 
@@ -722,7 +732,7 @@ def digest(data):
         row = L.board_line(task, now).split(" | ", 1)[1] + " | on " + copy["source"]
         end = task.lease_end()
         if done_branch:
-            merged_rows.append("%s | PR of branch %s merged; task file still open | on %s" % (name, done_branch, copy["source"]))
+            merged_rows.append("%s | PR of branch %s merged; task file still open (handoff.py tidy) | on %s" % (name, done_branch, copy["source"]))
             problems.append("MERGED task file still open, task %s: PR of branch %s merged" % (name, done_branch))
         elif live:
             working.append(row)
