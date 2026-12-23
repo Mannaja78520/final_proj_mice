@@ -1,0 +1,100 @@
+"""A branch that changes a web screen carries a real, reviewed picture of it (user 2026-12-23, every AI).
+
+check_web_skills proves that the lines were written. This one compares the record that tools/web_look.py wrote with
+the files in the branch: a picture on phone and desktop, of the new code, that another AI looked at as a visitor.
+"""
+import sys
+
+import qc as F
+
+sys.path.insert(0, str(F.CODE / "tools"))
+import web_look as W  # noqa: E402
+
+AREA = "tools"
+TITLE = "a changed web screen has real pictures that another AI looked at"
+SLOW = False
+
+PAGE = "main_python/web/hub/parts/a.html"
+
+
+def record(**over):
+    shots = [{"name": f"p1-{v['id']}", "page": "/", "w": v["w"], "sha": v["id"], "overflow": False, "blank": False,
+              "errors": []} for v in W.VIEWS]
+    rec = {"screens": {PAGE: "aa"}, "shots": shots, "machine": [], "answers": {}}
+    rec["look"] = {"by": "gemini", "verdict": "GOOD", "notes": [], "shots": W.shots_id(rec)}
+    rec.update(over)
+    return rec
+
+
+def run(t):
+    now = {PAGE: "aa"}
+    good = record()
+    odd = "p1-phone: the Save button is cut"
+    fix = dict(good["look"], verdict="FIX", notes=[odd])
+    for label, rec, files, red in (
+            ("a change without a picture is refused", {}, now, True),
+            ("a reviewed picture of this code passes", good, now, False),
+            ("code changed after the picture is refused", good, {PAGE: "bb"}, True),
+            ("a second changed file that was not there is refused", good, {PAGE: "aa", "apps/x.css": "cc"}, True),
+            ("a desktop picture alone is refused", record(shots=good["shots"][1:]), now, True),
+            ("a picture nobody looked at is refused", record(look=None), now, True),
+            ("a look at older pictures is refused", record(look=dict(good["look"], shots="old")), now, True),
+            ("a finding without an answer is refused", record(look=fix), now, True),
+            ("a finding answered with 'ok' is refused", record(look=fix, answers={odd: "ok"}), now, True),
+            ("a finding answered with a reason passes", record(look=fix, answers={odd: "The card scrolls inside by design"}), now, False),
+            ("a page error without an answer is refused", record(machine=["p1-desk: console: 404"]), now, True),
+            ("a branch without a screen change needs nothing", {}, {}, False)):
+        said = W.gap(rec, files)
+        t.ok(bool(said) == red, label, said)
+
+    # the page has to be the new one
+    new, old = "<b>Save the robot now</b>", "<h1>Robot settings page</h1>"
+    t.ok(W.loaded([new], [old, new], ["x", old + "\n<b>Save the  robot now</b>"]), "a new line that the browser got is found")
+    t.ok(not W.loaded([new, "</div>"], [old, new], [old]), "an old copy of the page is noticed")
+    t.ok(not W.loaded(["<h1>Robot settings page</h1>", new], [old, new], [old]),
+         "an old copy that already holds one of the new lines is noticed too")
+    css = [".gacha-card { color: red }", ".gacha-list { margin: 0 }", ".gacha-foot { top: 0px }", "display: flex;"]
+    t.ok(W.loaded([W.PLACEHOLDER[0], new], [old, new], [old + new]), "a line that the build replaces is not missed")
+    t.ok(not W.loaded(["display: flex;"], css, ["body { display: flex; }"]), "a common line on another page is not this page")
+    t.ok(not W.loaded([], css, ["another page"]) and W.loaded([], css, ["\n".join(css)]),
+         "a page that only lost lines has to be opened too")
+    t.ok(W.changed_lines("+// note\n- <!-- a -->\n+\n+/* a\n+ * b\n+ */\n") == ([], []), "a comment is not a screen change")
+    for line in ("* { display: none; }", "/* fix */ .btn { display: none; }", "<!-- a --><h1>Broken</h1><!-- b -->",
+                 "* .card,", "* scale + pad;"):
+        t.ok(W.changed_lines("+" + line)[0] == [line], "real code beside a comment counts: " + line)
+
+    t.ok(W.changed_lines("+/* a\n+ * b */ .btn { top: 0 }\n+ .x {}\n")[0] == ["* b */ .btn { top: 0 }", ".x {}"],
+         "code after the end of a comment counts")
+
+    # one test run with two branches in it
+    one, two = record(), record(screens={"apps/b.html": "bb"})
+    both = {PAGE: "aa", "apps/b.html": "bb"}
+    t.ok(W.gap_all([one, two], both) == "", "two branches with a record each pass together")
+    t.ok(W.gap_all([one, dict(two, look=None)], both) and W.gap_all([one, two], dict(both, **{"apps/c.html": "cc"}))
+         and W.gap_all([one], both) and W.gap_all([], both), "and a page that nobody looked at is still refused")
+    t.ok(W.gap_all([one, two], dict(both, **{PAGE: "new"})), "with two records a page changed after its picture is refused")
+    same = record(screens={PAGE: "cc"})
+    t.ok(W.gap_all([one, same], {PAGE: "both"}) == "", "a page that two branches changed passes with a look from each")
+    bad = [dict(good["shots"][0], overflow=True, errors=["console: 404"]), dict(good["shots"][1], blank=True)]
+    t.ok(len(W.machine_problems(bad, ["a.css"])) == 4, "sideways scroll, empty picture, page error and old copy are problems")
+
+    # the AI has to prove that it saw the pictures
+    texts = {"p1-phone": "Welcome to Nong", "p1-desk": "Start the show"}
+    yes = "SEEN p1-phone.png: Welcome to Nong\nSEEN p1-desk: Start the show\nVERDICT: FIX\n- p1-phone: small text\n"
+    t.ok(W.read_review(yes, texts) == ("FIX", ["p1-phone: small text"], []), "a real look is read")
+    t.ok(W.read_review(yes.replace("Start the show", "Nice modern page"), texts)[2] == ["p1-desk"],
+         "text that is not in the picture is noticed")
+    t.ok(W.read_review(yes.replace("SEEN p1", "SEEN E:\\a\\web_look\\x\\p1"), texts)[2] == [], "a full picture path is understood")
+    t.ok(W.read_review("SEEN p1-phone: ตั้งค่า\nVERDICT: GOOD\n", {"p1-phone": "เมนู ตั้งค่า"})[2] == [], "a short Thai word counts")
+    t.ok(W.words(F.CODE / "a" / "b").parent == F.CODE / "a", "the page text is not in the folder that the AI gets")
+    t.ok(W.read_review("VERDICT: GOOD\n", texts)[2] == list(texts), "a verdict without looking is noticed")
+    t.ok(W.read_review(yes.split("- p1")[0], texts)[0] == "", "FIX without saying what is not a verdict")
+    t.ok(W.reviewers("gemini")[0] != "gemini" and W.reviewers("gemini")[-1] == "gemini", "another vendor looks first")
+
+    # this branch
+    now = {f: d for f, (d, _) in W.screens(head="HEAD").items()}
+    if now:
+        base = W.git("merge-base", "origin/main", "HEAD").strip()
+        files = W.git("diff", "--name-only", "--diff-filter=d", base, "HEAD", "--", W.LOOKS).splitlines()
+        said = W.gap_all([W.load(F.CODE / f) for f in files], now)
+        t.ok(not said, "this branch's web screens were looked at in real pictures", said)
