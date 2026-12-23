@@ -7,11 +7,21 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Every AI looks at a changed web page the way a customer does — `tools`
+  - *Problem:* most AIs did not look at the page after the last edit; the old check only read what they wrote. The Gemini advisor also got only the first line of a longer question.
+  - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
+  - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
+  - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
 - Every task has a token limit, and AI Watch acts on it — `tools`
   - *Problem:* nobody saw what a task cost, a round that was stopped was not counted at all, and a task could go on without a limit.
   - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
   - *Numbers:* start limits come from 8 measured tasks (0.35M to 1.8M units). From 3 finished tasks of the same size on, the limit follows the history.
   - *By:* 2026-12-24 00:40 claude - Every task has a token limit, and AI Watch acts on it
+- Require a filled Not run line on pull requests with code — `tools`
+  - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
+  - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
+  - *Numbers:* 32 of 142 PRs reported what was not run before this check.
+  - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
 
 ## 2026-12-23
 
@@ -126,6 +136,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI Watch counted the live lease of a task whose PR was already merged as running work, so the next task waited for nothing.
   - *Method:* the capacity count now asks the same "is it done or merged" question as the board.
   - *By:* 2026-12-23 22:32 claude - A merged task no longer keeps an AI from taking the next task
+- Untranslated text on Home, Faces, Voice and Help now follows the chosen language — `web`
+  - *Problem:* many words stayed Thai or English in another language; some zh/ja entries showed the wrong language.
+  - *Method:* scanned every page in 4 languages, added missing texts, built joined lines as separate text nodes. Part of `lang-leftovers-1123`. Cross-app reason: one language rescan over every page; the same method and shared pack serve all apps. UI impact: unchanged - only text lookup changed; no control or behaviour was added, so Help needs no edit. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: hub, faces and voice pages in th/en/zh/ja, 390 and 1280 px, console errors 1 (voice settings 401 while logged out), clicked the faces and voice tabs; no sideways scroll with long names; home load shift is the same as on main.
+  - *By:* 2026-12-23 23:07 claude - Untranslated text on Home, Faces, Voice and Help now follows the chosen language
+- The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on — `install`
+  - *Problem:* an install nobody watched stood still at the driver's y/N question.
+  - *Method:* the question has a time limit; no answer counts as no, never as yes, and the driver is offered again next time.
+  - *Numbers:* the full test PC run of 2026-12-23 waited about 40 minutes at this question; now at most 30 seconds.
+  - *By:* 2026-12-23 23:35 claude - The installer no longer waits forever at the virtual camera question: after 30 seconds without an answer it skips only that driver and goes on
 - AI Watch no longer hands over old tasks, and the Claude advisor answers the question (#625) — `ai-watch`
   - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
   - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.

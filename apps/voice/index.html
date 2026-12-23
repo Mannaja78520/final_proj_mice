@@ -264,6 +264,9 @@ const VOICE_TABS = [
   {id: "faces", label: "Faces", icon: "👤"}, {id: "questions", label: "Questions", icon: "📊"},
   {id: "adv", label: "Advanced", icon: "⚙", tech: true}];
 
+// one text node per word: the language pack looks up each node by itself
+const addText = (el, ...words) => words.forEach(w => el.appendChild(document.createTextNode(w)));
+
 class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Object) {
   constructor() {
     // The bundle is loaded in <head>; create Status lazily after the DOM exists.
@@ -942,8 +945,11 @@ class VoiceApp extends (typeof MICE !== 'undefined' && MICE.App ? MICE.App : Obj
     const word = s => !s ? "?" : /^off/.test(s) ? "off" : /loading/.test(s) ? "loading…"
                      : /could not|no voice/.test(s) ? "has a problem"
                      : /loaded|speaking/.test(s) ? "ready" : "waits for the first question";
-    partsEl.textContent = (p.faq || "?") + " · listening " + word(p.stt)
-                        + " · speaking " + word(p.tts) + " · AI " + word(p.llm);
+    // separate text nodes, so every word is translated by itself
+    const faq = p.faq || "?";
+    partsEl.textContent = "";
+    addText(partsEl, window.MICELang ? MICELang.say(faq) : faq, " · ", "listening", " ", word(p.stt),
+                   " · ", "speaking", " ", word(p.tts), " · ", "AI", " ", word(p.llm));
     const t = document.createElement("span");
     t.className = "tech";
     t.textContent = " (listening: " + (p.stt || "?") + "; speaking: " + (p.tts || "?")
@@ -2204,7 +2210,9 @@ static askLang(text){
 // A language in its own words ("th" -> "ไทย"), from the browser, so a fifth
 // language needs no table of names here.
 static langName(code){
-  try { return new Intl.DisplayNames([code], {type: "language"}).of(code) || code; }
+  // named in the page's own language: "Thai" on an English page, not "ไทย"
+  const ui = window.MICELang && MICELang.current();
+  try { return new Intl.DisplayNames([ui && ui !== "off" ? ui : "en"], {type: "language"}).of(code) || code; }
   catch (e) { return code; }
 }
 
@@ -2826,14 +2834,15 @@ static langName(code){
   const sel = this.$("askLang");
   if (!sel || !this.cfg) return;
   sel.textContent = "";
-  const add = (v, t) => {
+  // several parts = several text nodes, so each is translated by itself
+  const add = (v, ...parts) => {
     const o = document.createElement("option");
-    o.value = v; o.textContent = t;
+    o.value = v; addText(o, ...parts);
     sel.appendChild(o);
   };
   add("", "any (it can tell)");
   const langs = this.langs();
-  langs.forEach(l => add(l, "only " + VoiceApp.langName(l)));
+  langs.forEach(l => add(l, "only ", VoiceApp.langName(l)));
   if (this.askLang && !langs.includes(this.askLang)) add(this.askLang, this.askLang);
   sel.value = this.askLang;
 }
@@ -2922,7 +2931,7 @@ static SAMPLES = {
 
   voiceWords(v){
   const g = {Female: "woman", Male: "man"}[v.gender] || v.gender || "";
-  return (v.says || v.name) + (g ? " · " + g : "");
+  return g ? [v.says || v.name, " · ", g] : [v.says || v.name];
 }
 
   // The voices come from the helper, which asks the speech service itself -
@@ -2948,14 +2957,14 @@ static SAMPLES = {
     }
   }
   sel.textContent = "";
-  const add = (value, text) => {
+  const add = (value, ...parts) => {
     const o = document.createElement("option");
-    o.value = value; o.textContent = text;
+    o.value = value; addText(o, ...parts);
     sel.appendChild(o);
     return o;
   };
   add("", "each language its own native voice (below) — recommended");
-  this.allVoices.forEach(v => add(v.name, this.voiceWords(v) + " · one voice for every language (an accent in the others)"));
+  this.allVoices.forEach(v => add(v.name, ...this.voiceWords(v), " · ", "one voice for every language (an accent in the others)"));
   if (want && !this.allVoices.some(v => v.name === want)) add(want, want);
   if (!this.allVoices.length) {
     // Offline, or the speech service refused: say so rather than showing
@@ -3126,7 +3135,7 @@ static SAMPLES = {
     [...(sel.options || [])].forEach(o => {
       const v = list.find(x => x.name === o.value);
       // No list (offline): the saved voice is not "missing", just unlisted.
-      if (v || (!list.length && o.value)) o.textContent = v ? this.voiceWords(v) : this.voiceShort(o.value);
+      if (v || (!list.length && o.value)) { o.textContent = ""; addText(o, ...(v ? this.voiceWords(v) : [this.voiceShort(o.value)])); }
     });
     const b = document.createElement("button");
     b.type = "button"; b.textContent = "▶ Try";
@@ -3191,7 +3200,7 @@ static SAMPLES = {
   sel.appendChild(none);
   Object.entries(this.styleInfo).forEach(([key, s]) => {
     const o = document.createElement("option");
-    o.value = key; o.textContent = (s.says || key) + (key === got.recommended ? " - recommended" : "");
+    o.value = key; addText(o, s.says || key); if (key === got.recommended) addText(o, " ", "- recommended");
     sel.appendChild(o);
   });
   const now = got.chosen != null ? got.chosen : keep;    // the helper's answer: it knows the default
@@ -3218,8 +3227,9 @@ static SAMPLES = {
     : (asleep ? "The Thai voice with feeling is not running yet, so for now: " : "") + (how === "instruct"
     ? name + " is told this manner in words, so the voice itself changes."
     : how === "prosody"
-      ? name + " can change only speed and pitch for this, not real feeling"
-        + (s.prosodyNote ? " (" + s.prosodyNote + ")" : "") + ". A service that takes a manner in words does more."
+      ? (window.MICELang ? MICELang.say : t => t)(name + " can change only speed and pitch for this, not real feeling")
+        + (s.prosodyNote ? " (" + s.prosodyNote + ")" : "") + ". "
+        + (window.MICELang ? MICELang.say : t => t)("A service that takes a manner in words does more.")
       : "The chosen voice cannot speak in a manner; it speaks as now.");
 }
 
@@ -3406,16 +3416,16 @@ static SAMPLES = {
   if (!vs) return;
   const want = this.scenVoiceWant || "";
   vs.textContent = "";
-  const add = (v, txt, into) => {
+  const add = (v, ...parts) => {
     const o = document.createElement("option");
-    o.value = v; o.textContent = txt;
-    (into || vs).appendChild(o);
+    o.value = v; addText(o, ...parts);
+    vs.appendChild(o);
   };
   add("", "same as the Voice tab");
   const names = [];
-  (this.allVoices || []).forEach(v => { names.push(v.name); add(v.name, this.voiceWords(v) + " · speaks every language"); });
+  (this.allVoices || []).forEach(v => { names.push(v.name); add(v.name, ...this.voiceWords(v), " · ", "speaks every language"); });
   Object.entries(this.voicesByLang || {}).forEach(([l, list]) => list.forEach(v => {
-    if (!names.includes(v.name)) { names.push(v.name); add(v.name, this.voiceWords(v)); }
+    if (!names.includes(v.name)) { names.push(v.name); add(v.name, ...this.voiceWords(v)); }
   }));
   if (want && !names.includes(want)) add(want, want);
   vs.value = want;
@@ -3583,7 +3593,7 @@ static SAMPLES = {
       can.forEach(([id, p]) => {
         const o = document.createElement("option");
         o.value = id;
-        o.textContent = p.says + (p.hasKey ? "" : " (no key yet)");
+        addText(o, p.says); if (!p.hasKey) addText(o, " ", "(no key yet)");
         sel.appendChild(o);
       });
       sel.value = chosen || "";

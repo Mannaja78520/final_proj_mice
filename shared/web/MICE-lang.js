@@ -245,7 +245,8 @@
     var t = line.replace(/\s+/g, " ").trim();
     for (var i = 0; i < holes.length; i++) {
       var m = holes[i][0].exec(t);
-      if (m) { var n = 0; return holes[i][1].replace(/\{\}/g, function () { return m[++n] || ""; }); }
+      // what fills a hole may be a text of its own ("Play {}" around a Thai voice name)
+      if (m) { var n = 0; return holes[i][1].replace(/\{\}/g, function () { var v = m[++n] || "", h = lookup(v); return h ? h.to : v; }); }
     }
     return null;
   }
