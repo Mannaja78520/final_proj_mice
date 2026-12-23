@@ -1,14 +1,14 @@
 # Start MICE at power-on without anyone signing in
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: hard
 Kind: project
 Conversation: project-thread-boot-start
-Lease-until:
+Lease-until: 2026-12-24 05:20 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:41 +0700
+Updated: 2026-12-24 04:35 +0700
 Branch: claude/boot-start
 Last commit: f21bfd77
 Plan: -
