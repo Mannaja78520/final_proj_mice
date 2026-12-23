@@ -1,14 +1,14 @@
 # Take over a task only when its AI is proven stopped
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: hard
 Kind: project
-Conversation:
-Lease-until:
+Conversation: ai-audit-fix-1223
+Lease-until: 2026-12-23 13:38 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 12:50 +0700
+Updated: 2026-12-23 12:53 +0700
 Branch: claude/ai-owner-proof-1223
 Last commit: -
 Plan: -
