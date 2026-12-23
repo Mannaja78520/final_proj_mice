@@ -64,7 +64,7 @@ class CameraStreamService:
 
         handler.send_response(200)
         handler.send_header("Content-Type",
-                            "multipart/x-mixed-replace; boundary=mice")
+                            "multipart/x-mixed-replace; boundary=MICE")
         handler.send_header("Cache-Control", "no-store")
         handler.send_header("Connection", "close")
         handler.close_connection = True
@@ -76,7 +76,7 @@ class CameraStreamService:
                 if jpeg is None:
                     break
                 handler.wfile.write(
-                    b"\r\n--mice\r\nContent-Type: image/jpeg\r\n"
+                    b"\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
                     b"Content-Length: " + str(len(jpeg)).encode() +
                     b"\r\n\r\n" + jpeg)
                 jpeg = b""
