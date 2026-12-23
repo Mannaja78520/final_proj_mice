@@ -75,3 +75,7 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 01:11 +0700 | `web-look-1223` | PR 641 merged 2026-12-24 | nothing in these tasks; the clean-Windows test goes on in install-resume-1224, and web-look for Prasan and the friend apps is a new task |
 | 2026-12-24 01:38 +0700 | `lang-rescan-1223` | PR 637 merged 2026-12-24 | nothing left |
 | 2026-12-24 01:38 +0700 | `say-not-tested-1223` | PR 642 merged 2026-12-24 | nothing left |
+| 2026-12-24 05:43 +0700 | `faces-codename-1223` | PR 640 merged 2026-12-24 | 1. Follow this PR to merge. |
+| 2026-12-24 05:43 +0700 | `install-resume-1224` | PR 647 merged 2026-12-24 | 1. After the merge: a fresh full run, `python tools/deploy_qc.py run --level full --now`. |
+| 2026-12-24 05:43 +0700 | `stuck-asks-stronger-1223` | PR 645 merged 2026-12-24 | 1. Push updated task file to re-trigger `quick-qc` with the updated PR body, then confirm auto-merge completes. |
+| 2026-12-24 05:43 +0700 | `token-budget-1224` | PR 646 merged 2026-12-24 | nothing |
