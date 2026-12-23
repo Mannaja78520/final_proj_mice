@@ -1,13 +1,13 @@
 # Command room: one page for every app's state and what works together
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Kind: project
-Conversation: 9a8d7012-ba05-4396-adc1-82c515e41842
-Lease-until:
+Conversation: 9a8d7012
+Lease-until: 2026-12-24 01:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 00:30 +0700
+Updated: 2026-12-24 00:48 +0700
 Branch: claude/command-room-1223
 Last commit: -
 Plan: -
