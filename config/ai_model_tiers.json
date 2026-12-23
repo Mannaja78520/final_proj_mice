@@ -10,7 +10,7 @@
       },
       "hard": {
         "model": "gpt-6.2-sol", "follow": "gpt-astra",
-        "effort": "medium",
+        "effort": "high",
         "use_for": "design, performance, concurrency, safety; also the ADVISOR other tiers ask via tools/ai_advisor.py"
       },
       "normal": {
@@ -37,8 +37,8 @@
         "use_for": "easy no-code-change jobs: reading logs, status checks, summaries, run tests and report"
       },
       "hard": {
-        "model": "gemini-4-neon-medium",
-        "effort": "medium",
+        "model": "gemini-4-neon-high",
+        "effort": "high",
         "use_for": "design, performance, concurrency, safety"
       },
       "normal": {
@@ -47,8 +47,8 @@
         "use_for": "normal code, UI, docs, multi-file edits with scoped QC"
       },
       "architect": {
-        "model": "gemini-4-carbon-medium",
-        "effort": "medium",
+        "model": "gemini-4-carbon-high",
+        "effort": "high",
         "use_for": "on-demand deep planning and multi-module architecture before splitting"
       }
     },

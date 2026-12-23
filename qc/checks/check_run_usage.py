@@ -16,7 +16,7 @@ UTC = dt.timezone.utc
 
 
 def run(t):
-    from limitwatch.jobs import parse_token_usage, record_run_usage
+    from limitwatch.jobs import codex_rollout, parse_token_usage, record_run_usage
 
     with tempfile.TemporaryDirectory(prefix="qc_usage_") as d:
         tmp = Path(d)
@@ -74,6 +74,45 @@ def run(t):
         t.eq(gu["input_tokens"], 16733, "agy input tokens")
         t.eq(gu["cached_input_tokens"], 0, "agy cached tokens")
         t.eq(gu["output_tokens"], 13, "agy output tokens")
+
+        # 4b. The model the CLI itself reported, next to the tokens (rule-clarity-1223)
+        t.eq([r["actual_model"] for r in (cu, xu, ru, gu)], ["unreported"] * 4, "a CLI that names no model stays unreported")
+        claude_log.write_text(
+            json.dumps({"type": "assistant", "message": {"id": "m1", "model": "main-model", "usage": {"input_tokens": 1}}}) + "\n"
+            + json.dumps({"type": "assistant", "parent_tool_use_id": "x", "message": {"id": "m2", "model": "helper-model", "usage": {}}}) + "\n"
+            + json.dumps({"type": "assistant", "message": {"id": "m3", "model": "<synthetic>", "usage": {}}}) + "\n",
+            encoding="utf-8")
+        t.eq(parse_token_usage("claude", log_path=claude_log)["actual_model"], "main-model",
+             "claude model is the main worker's, not a helper's")
+
+        def turn(stamp, model, effort, total):
+            return (json.dumps({"timestamp": stamp, "type": "turn_context", "payload": {"model": model, "effort": effort}}) + "\n"
+                    + json.dumps({"timestamp": stamp, "type": "event_msg", "payload": {"type": "token_count", "info": {
+                        "total_token_usage": {"input_tokens": total, "cached_input_tokens": total // 2, "output_tokens": total // 10}}}}) + "\n")
+
+        sid = "01234567-89ab-cdef-0123-456789abcdef"
+        day = tmp / "sessions" / "2026" / "12" / "14"
+        day.mkdir(parents=True)
+        session = day / ("rollout-2026-12-14T10-00-00-%s.jsonl" % sid)
+        session.write_text(turn("2026-12-14T10:00:00Z", "old-model", "low", 1000)
+                           + turn("2026-12-14T12:00:00Z", "new-model", "high", 1600), encoding="utf-8")
+        plain_codex = tmp / "resumed.log"
+        plain_codex.write_text("answer\n", encoding="utf-8")
+        Path("%s.err" % plain_codex).write_text("session id: %s\n" % sid, encoding="utf-8")
+        t.eq(codex_rollout(plain_codex, tmp / "sessions"), session, "codex session file found by the id in the log")
+        t.eq(codex_rollout(tmp / "missing.log", tmp / "sessions"), None, "no session id means no session file")
+        su = parse_token_usage("codex", log_path=plain_codex, rollout_path=session, since="2026-12-14T11:00:00+00:00")
+        t.eq((su["input_tokens"], su["cached_input_tokens"], su["output_tokens"]), (600, 300, 60),
+             "a resumed codex session counts only this round")
+        t.eq((su["actual_model"], su["actual_effort"]), ("new-model", "high"), "codex reports the model and effort it ran")
+        early = parse_token_usage("codex", log_path=plain_codex, rollout_path=session, since="2026-12-14T13:00:00+00:00")
+        t.eq((early["actual_model"], early["input_tokens"]), ("unreported", "unreported"),
+             "a resumed round that ended before its own turn does not borrow the last round's model")
+        Path("%s.usage.json" % agy_log).write_text(
+            json.dumps({"model": "agy-model", "usage": {"input_tokens": 7, "output_tokens": 2}}) + "\n", encoding="utf-8")
+        au = parse_token_usage("gemini", log_path=agy_log)
+        t.eq((au["actual_model"], au["input_tokens"], au["output_tokens"]), ("agy-model", 7, 2),
+             "gemini model and tokens come from the dispatcher's usage file")
 
         # 5. Plain text CLI output with no token counts -> unreported (never guessed)
         plain_log = tmp / "plain.log"

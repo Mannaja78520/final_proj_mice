@@ -7,6 +7,7 @@ child is detached from the watcher, so a watcher restart never kills a worker.
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -123,16 +124,22 @@ def _unreported_usage(provider):
     }
 
 
-def _parse_claude_usage(provider, raw):
-    seen = {}
+def _json_rows(raw):
+    """Every line that is one JSON object; other CLI output is skipped."""
     for line in raw.splitlines():
         line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
+        if line.startswith("{"):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict):
+                yield row
+
+
+def _parse_claude_usage(provider, raw):
+    seen = {}
+    for row in _json_rows(raw):
         if row.get("type") == "result" and isinstance(row.get("usage"), dict):
             u = row["usage"]
             cached = int(u.get("cache_read_input_tokens", 0) or 0) + int(u.get("cache_creation_input_tokens", 0) or 0)
@@ -150,17 +157,28 @@ def _parse_claude_usage(provider, raw):
     return None
 
 
-def _parse_codex_usage(provider, raw, rollout_path=None):
+def codex_rollout(log_path, sessions=None):
+    """The Codex session file of this run, by the last `session id:` Codex printed in the log; None when unknown."""
+    ids = re.findall(r"(?m)^session id: ([0-9a-fA-F-]{36})\s*$",
+                     _read_text(log_path) + "\n" + _read_text("%s.err" % log_path)) if log_path else []
+    if not ids:
+        return None
+    root = Path(sessions) if sessions else Path.home() / ".codex" / "sessions"
+    return next(iter(root.glob("**/rollout-*%s.jsonl" % ids[-1])), None)
+
+
+def _stamp(value):
+    try:
+        got = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return got if got.tzinfo else None
+
+
+def _parse_codex_usage(provider, raw, rollout_path=None, since=None):
     inp = cached = out = 0
     found = False
-    for line in raw.splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
+    for row in _json_rows(raw):
         if row.get("type") == "turn.completed" and isinstance(row.get("usage"), dict):
             u = row["usage"]
             inp += int(u.get("input_tokens", 0) or 0)
@@ -169,25 +187,22 @@ def _parse_codex_usage(provider, raw, rollout_path=None):
             found = True
     if found:
         return _usage_row(provider, "codex_exec_json", inp, cached, out)
-    rollout_raw = _read_text(rollout_path)
-    last_total = None
-    for line in rollout_raw.splitlines():
-        if '"token_count"' not in line:
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
+    # The totals in a session file cover the whole session: a resumed one starts from the total before this round.
+    before, last, start = {}, None, _stamp(since)
+    for row in _json_rows(_read_text(rollout_path)):
         payload = row.get("payload") or {}
         if row.get("type") == "event_msg" and payload.get("type") == "token_count":
             total = (payload.get("info") or {}).get("total_token_usage")
             if isinstance(total, dict):
-                last_total = total
-    if last_total:
-        return _usage_row(provider, "codex_rollout",
-                          last_total.get("input_tokens", 0) or 0,
-                          last_total.get("cached_input_tokens", 0) or 0,
-                          last_total.get("output_tokens", 0) or 0)
+                at = _stamp(row.get("timestamp"))
+                if start and at and at < start:
+                    before = total
+                else:
+                    last = total
+    if last:
+        return _usage_row(provider, "codex_rollout", *(
+            max(0, int(last.get(k, 0) or 0) - int(before.get(k, 0) or 0))
+            for k in ("input_tokens", "cached_input_tokens", "output_tokens")))
     return None
 
 
@@ -208,18 +223,45 @@ def _parse_agy_usage(provider, raw):
     return None
 
 
-def parse_token_usage(provider, log_path=None, rollout_path=None, text=None):
-    """Extract per-round token counts from CLI output when reported; never guess."""
+def _actual_model(provider, raw, rollout_path=None, since=None):
+    """(model, effort) the CLI itself reported for the main worker; None for what it did not say."""
+    model = effort = None
+    if provider == "claude":
+        for row in _json_rows(raw):
+            msg = row.get("message") if row.get("type") == "assistant" and not row.get("parent_tool_use_id") else None
+            if isinstance(msg, dict) and msg.get("model") and msg["model"] != "<synthetic>":
+                model = msg["model"]
+    elif provider in ("codex", "gpt"):
+        start = _stamp(since)
+        for row in _json_rows(_read_text(rollout_path)):
+            at = _stamp(row.get("timestamp"))
+            if row.get("type") == "turn_context" and not (start and at and at < start):   # an earlier round's turn
+                payload = row.get("payload") or {}
+                model, effort = payload.get("model"), payload.get("effort")
+    elif provider in ("gemini", "agy"):
+        for row in _json_rows(raw):
+            if "usage" in row and row.get("model"):
+                model = row["model"]
+    return model, effort
+
+
+def parse_token_usage(provider, log_path=None, rollout_path=None, text=None, since=None):
+    """Extract the round's token counts, model and effort from CLI output when reported; never guess."""
     raw = text if text is not None else _read_text(log_path)
     p = (provider or "").strip().lower()
     parsed = None
     if p in ("claude",):
         parsed = _parse_claude_usage(provider, raw)
     elif p in ("codex", "gpt"):
-        parsed = _parse_codex_usage(provider, raw, rollout_path=rollout_path)
+        rollout_path = rollout_path or codex_rollout(log_path)
+        parsed = _parse_codex_usage(provider, raw, rollout_path=rollout_path, since=since)
     elif p in ("gemini", "agy"):
+        raw = _read_text("%s.usage.json" % log_path if log_path else None) or raw    # written by gemini_dispatch.py
         parsed = _parse_agy_usage(provider, raw)
-    return parsed or _unreported_usage(provider)
+    row = parsed or _unreported_usage(provider)
+    model, effort = _actual_model(p, raw, rollout_path, since)
+    row.update(actual_model=model or "unreported", actual_effort=effort or "unreported")
+    return row
 
 
 def record_run_usage(record_path, job, usage, now=None):

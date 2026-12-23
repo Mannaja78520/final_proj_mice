@@ -44,9 +44,18 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* AI Watch pinged every AI each 5 minutes, even when a limit reset was days away, and status listed 60+ finished goals.
   - *Method:* wait for a known reset (one backstop ping every 6 hours), ping available AIs every 30 minutes, hide finished goals unless status --all.
   - *By:* 2026-12-23 05:09 claude - AI Watch pings less and status is shorter
+- AI Watch records the model and tokens each AI really used — `tools`
+  - *Problem:* only the model AI Watch asked for was stored; Codex and Gemini tokens were almost always missing.
+  - *Method:* read the Codex session file and the Gemini event stream; what a CLI does not say stays unreported.
+  - *Numbers:* one real run each: Codex 1410597 input and 7980 output tokens, Gemini 28804 and 23.
+  - *By:* 2026-12-23 19:23 claude - AI Watch records the model and tokens each AI really used
 
 **Fixed**
 
+- AI rules, effort settings and delivery steps no longer contradict each other — `tools`
+  - *Problem:* the rules asked for high effort on hard work while the config said medium, and some texts still sent finished work through promote.py.
+  - *Method:* hard and architect work starts at high effort; every text says one worktree per task and delivery by PR.
+  - *By:* 2026-12-23 19:23 claude - AI rules, effort settings and delivery steps no longer contradict each other
 - AI helpers take over stopped work safely, never start twice on one task, and no longer mistake a slow answer for a usage limit — `tools`
   - *Problem:* a stopped AI kept its task until a person released it, a worker started by hand skipped the pause and lease rules, and a 30 s ping timeout was shown as a usage limit.
   - *Method:* the process behind each lease is recorded and must be proven gone; both start commands share one gate; an unanswered ping reads the real quota or says unknown.

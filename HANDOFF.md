@@ -10,8 +10,8 @@ The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where thing
    unmerged branches (each branch carries its own task file).
    `python tools/handoff.py list` shows both; no tool needed to read the files.
 2. Take the task the user named. Otherwise take a file whose `Owner:` line is
-   empty or whose `Updated:` is old and has no open PR; write your agent id in
-   `Owner:` first.
+   empty or whose `Updated:` is old and has no open PR. Either way run
+   `handoff.py check`, then `claim` (it writes `Owner:`; do not write it by hand).
 3. Read that one task file, then work.
 
 ## How to hand off (every AI, every time)

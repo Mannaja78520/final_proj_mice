@@ -4,14 +4,15 @@ description: Verify a completed MICE coding change, regression fix, firmware bui
 ---
 
 All repository paths refer to the MICE root. Read `qc/README.md` and the relevant
-staging/promotion rules in `CLAUDE.md`. Derive proof from the requested behavior;
+delivery rules in `CLAUDE.md`. Derive proof from the requested behavior;
 do not substitute a generic test command for the repository's gate.
 
-During iteration, use `python qc/run_qc.py --quick` and affected area checks as
-required by the project. For a source change, the full gate is required before
-claiming completion. `python promote.py` performs QC before copying changes;
-inspect its options and current staging state before use. Never run `--init`
-over unpromoted work or promote unrelated changes just to finish a small task.
+During iteration and before a push, run `python qc/run_qc.py --changed --quiet`
+in the task's worktree. For a source change the full gate is required before
+claiming completion: GitHub runs it on the pull request; run it on the PC only
+when GitHub is down. `python promote.py` is for the old copied tree
+`.staging/main`: use it only when the user names it, and never run `--init`
+over unpromoted work.
 
 Before starting a gate, establish that no other QC/fake-module driver is active.
 Keep its input tree stable during the run. Avoid concurrent heavy model jobs

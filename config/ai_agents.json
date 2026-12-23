@@ -166,7 +166,7 @@
    "tier_efforts": {
     "simple": "low",
     "normal": "medium",
-    "hard": "medium",
+    "hard": "high",
     "architect": "high"
    },
    "usage": {

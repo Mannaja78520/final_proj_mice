@@ -476,7 +476,7 @@ class CompletionTracker:
 
     def _record_round_usage(self, job, rc, now):
         from .jobs import parse_token_usage, record_run_usage
-        usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"))
+        usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"), since=job.get("started_at"))
         rec_path = Path(self.d.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"
         record_run_usage(rec_path, dict(job, rc=rc), usage, now=now)
         job["last_usage"] = usage
