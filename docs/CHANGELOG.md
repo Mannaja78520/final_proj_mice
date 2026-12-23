@@ -107,6 +107,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-23 00:40 gemini - Faces app standalone/integrated camera sharing fallback and versioned /health
 - Close the finished camera task file — `agents`
   - *By:* 2026-12-23 19:43 claude - Close the finished camera task file
+- Every app page can now open every other app; missing words filled — `hub`
+  - *Problem:* apps had no way to reach each other, and some words stayed untranslated.
+  - *Method:* one Apps menu in the shared top bar; missing words added to the four language files. Web skills: webapp-design, break-ui, fix-layout-shift, impeccable, agent-browser Web proof: 12 app pages and Help through a read-only preview, 390 and 1280 px, console errors 0, opened the Apps menu on every page and followed Cameras from Remote
+  - *By:* 2026-12-23 22:13 claude - Every app page can now open every other app; missing words filled
 - AI Watch pings less and status is shorter — `tools`
   - *Problem:* AI Watch pinged every AI each 5 minutes, even when a limit reset was days away, and status listed 60+ finished goals.
   - *Method:* wait for a known reset (one backstop ping every 6 hours), ping available AIs every 30 minutes, hide finished goals unless status --all.
