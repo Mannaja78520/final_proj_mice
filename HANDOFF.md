@@ -56,7 +56,7 @@ The one place any AI (Claude, Codex/GPT, Gemini) starts from. Rules, where thing
 
 - One memory for Claude, GPT, Gemini: `handoff/memory/` (`python tools/memory.py list`).
   Write each durable fact yourself (`tools/memory.py add <slug> "<line>" <type> "<body>"`),
-  no secrets (public repo); `tools/memory.py stale` lists dead paths.
+  no secrets (public repo; private facts: `add --pc`, kept on this PC and shown by `list`); `tools/memory.py stale` lists dead paths.
 - If a method fails twice or evidence disproves it, record the failed approach and
   take a different next step or escalate via the same task file to an eligible
   provider (`gpt-overflow-rule`). Do not treat yield as completion.

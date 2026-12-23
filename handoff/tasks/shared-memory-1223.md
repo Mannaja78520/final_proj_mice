@@ -1,16 +1,16 @@
 # One memory every AI sees; old rules are reported at the start
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: normal
 Kind: rules
 Conversation:
-Lease-until:
+Lease-until: 2026-12-23 19:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 18:38 +0700
+Updated: 2026-12-23 18:47 +0700
 Branch: claude/shared-memory-1223
-Last commit: -
+Last commit: fce832f5
 Plan: -
 
 ## Goal
@@ -26,16 +26,37 @@ Code, checks and rule texts are written. Running --changed QC, then PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 553f7402
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
+| `.claude/settings.json` | start text: one worktree, PR | modified | --changed QC 1559 passed | 8ad4303f |
+| `AGENTS.md` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `AI_RULES.md` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `CLAUDE.md` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `GEMINI.md` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/CHANGELOG.md` | generated | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/ai_rules/brief_style.md` | memory and skills line | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/ai_rules/start_here.md` | memory line | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/ai_rules/vendor/ai_rules_header.md` | memory line | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/changelog/entries/2026-12-23-shared-memory-pc-notes.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `docs/systems.json` | ownership | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/systems/agents.md` | generated | modified | --changed QC 1559 passed | 8ad4303f |
+| `docs/systems/qc.md` | generated | modified | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/MEMORY.md` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/merge-green-prs-yourself.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/old-nong-firmware-sd.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/phrase-test-to-the-end.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/record-data-not-thesis.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `handoff/memory/search-web-before-answering.md` | entry | added | --changed QC 1559 passed | 8ad4303f |
+| `qc/checks/check_memory.py` | PC notes stay private | modified | --changed QC 1559 passed | 8ad4303f |
+| `qc/checks/check_start_note.py` | old rules are named | added | --changed QC 1559 passed | 8ad4303f |
+| `tools/ai_brief.txt` | entry | modified | --changed QC 1559 passed | 8ad4303f |
+| `tools/handoff.py` | check and claim print the note | modified | --changed QC 1559 passed | 8ad4303f |
+| `tools/memory.py` | PC notes: list and add --pc | modified | --changed QC 1559 passed | 8ad4303f |
+| `tools/resume_hint.py` | prints the note; skips closed tasks | modified | --changed QC 1559 passed | 8ad4303f |
+| `tools/start_note.py` | old rules and memory note | added | --changed QC 1559 passed | 8ad4303f |
 
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
 - <file:line - what it does / why it matters; so the next AI does not read it again>
