@@ -2,12 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Queue-reason: explicit queue
+Priority: urgent
+Tier: normal
+Queue: auto
 Kind: project
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 23:11 +0700
+Updated: 2026-12-23 23:12 +0700
 Branch: claude/stuck-asks-stronger-1223
 Last commit: -
 Plan: -
