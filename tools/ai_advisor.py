@@ -121,7 +121,7 @@ def main():
                                   main_worktree(HERE.parent) / "_out" / "ai_watch" / "provider_disabled")
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
-    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw), a.cwd, lines=a.lines, raw=a.raw)
+    cmd = build_cmd(a.provider, with_tried(a.ask, a.files, a.error, a.raw, a.cwd), a.cwd, lines=a.lines, raw=a.raw)
     # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
     # (found 2026-12-24), and it acts on & | > in the text.
     cmd[0] = shutil.which(cmd[0]) or cmd[0]

@@ -132,10 +132,12 @@ def record(root=None, *, task, agent, way, outcome, why, evidence, files=(), err
     if not str(way or "").strip():
         raise ValueError("no way: say in one sentence what was tried")
     files = sorted({_norm_path(f) for f in files if f})
+    raw_error = str(error or "")
     rec = {"at": at or datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
            "task": str(task or ""), "agent": str(agent or ""), "way": str(way).strip(), "outcome": outcome,
            "why": str(why or "").strip(), "evidence": str(evidence).strip(), "files": files,
-           "systems": systems_for(root, files), "error": str(error or "")[:MAX_ERROR],
+           "systems": systems_for(root, files), "error": raw_error[:MAX_ERROR],
+           "error_key": error_key(raw_error) if raw_error else "",
            "units": int(units) if units not in (None, "") else None, "blobs": blobs(root, files)}
     if _secret(" ".join(str(v) for v in rec.values())):
         raise ValueError("refused: the record looks like it holds a secret or an e-mail address")
@@ -167,7 +169,7 @@ def load(root=None):
 
 
 def _way_key(way):
-    return " ".join(re.findall(r"[a-z0-9]+", way.lower()))
+    return " ".join(re.findall(r"(?:[^\W_]|[\u0e00-\u0e7f])+", way.lower()))
 
 
 def group(records):
@@ -181,8 +183,9 @@ def group(records):
         ls.update(way=r["way"], files=list(r.get("files") or []), last=r["outcome"], at=r.get("at", ""),
                   blobs=r.get("blobs") or {})
         ls["systems"].update(r.get("systems") or [])
-        if r.get("error"):
-            ls["errors"].add(error_key(r["error"]))
+        ek = r.get("error_key") or (error_key(r["error"]) if r.get("error") else "")
+        if ek:
+            ls["errors"].add(ek)
         if r.get("evidence") and r["evidence"] not in ls["evidence"]:
             ls["evidence"].append(r["evidence"])
         if r["outcome"] == "failed" and r.get("why"):
@@ -269,10 +272,10 @@ def advice(root=None, files=(), error="", systems=None, limit=3, max_chars=900, 
 
 
 def branch_files(root):
-    """Files changed on this branch (against origin/main), committed or not."""
+    """Files changed on this branch (against origin/main), committed or not (excluding handoff/tasks/)."""
     base = _git(root, "merge-base", "origin/main", "HEAD").strip()
     names = _git(root, "diff", "--name-only", base or "HEAD")
-    return [n for n in names.splitlines() if n.strip()]
+    return [p for p in (_norm_path(n) for n in names.splitlines()) if p and not p.startswith("handoff/tasks/")]
 
 
 def main(argv=None, root=None):

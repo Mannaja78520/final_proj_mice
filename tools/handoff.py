@@ -326,6 +326,19 @@ def _note_holder(path, agent, end=False):
         print("owner process not recorded:", e)
 
 
+def _stderr(msg):
+    """Write one message to stderr without crashing on non-codepage characters (e.g. Thai on piped cp1252)."""
+    try:
+        if hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(errors="replace")
+        print(msg, file=sys.stderr)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stderr, "encoding", None) or "ascii"
+        print(msg.encode(enc, "replace").decode(enc, "replace"), file=sys.stderr)
+    except Exception:                                                            # noqa: BLE001 - never block the command
+        pass
+
+
 def _capture(path, text, agent, outcome, way, why, evidence=""):
     """Write one worked-memory record (tools/worked.py) for this task, into ROOT's store. A capture that fails
     prints one line and never stops the command it is attached to."""
@@ -340,24 +353,24 @@ def _capture(path, text, agent, outcome, way, why, evidence=""):
             files = [p for p in B._extract_paths(text, B._sections(text)) if "*" not in p]
         worked.record(ROOT, task=path.stem, agent=agent, way=way, outcome=outcome, why=why, evidence=evidence,
                       files=files)
-        print("worked memory: recorded %s: %s" % (outcome, way), file=sys.stderr)
+        _stderr("worked memory: recorded %s: %s" % (outcome, way))
     except Exception as e:                                                       # noqa: BLE001 - never block the command
-        print("worked memory not recorded: %s" % e, file=sys.stderr)
+        _stderr("worked memory not recorded: %s" % e)
 
 
 def _title(text):
     return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
 
 
-def _show_tried(path):
+def _show_tried(text):
     """Print what was tried before on this task's files to stderr (stdout keeps starting with the verdict)."""
     try:
         import handoff_brief as B
-        tried = B.worked_advice(ROOT, path.read_text(encoding="utf-8"))
+        tried = B.worked_advice(ROOT, text)
+        if tried:
+            _stderr(tried)
     except Exception as e:                                                       # noqa: BLE001 - advice never blocks
-        tried = "worked memory not read: %s" % e
-    if tried:
-        print(tried, file=sys.stderr)
+        _stderr("worked memory not read: %s" % e)
 
 
 def lease_cmd(argv):
@@ -390,7 +403,7 @@ def lease_cmd(argv):
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         print(code, "-", why)
         if code in ("CONTINUE", "CLAIM"):
-            _show_tried(path)
+            _show_tried(task.text)
         sys.exit(0 if code in ("CONTINUE", "CLAIM") else 3)
     if a.act == "claim":
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
@@ -428,8 +441,9 @@ def lease_cmd(argv):
             lock.unlink()
         _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
-        _show_tried(path)
-        _warn_plan(path.read_text(encoding="utf-8"))     # the claim may come before the plan, the code may not
+        claimed = path.read_text(encoding="utf-8")
+        _show_tried(claimed)
+        _warn_plan(claimed)                              # the claim may come before the plan, the code may not
         _maybe_start_watcher()
         return
     if task.owner and task.owner != a.agent:
