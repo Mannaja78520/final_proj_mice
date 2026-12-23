@@ -502,7 +502,7 @@ SHIM = """<script>
  var P=new URLSearchParams(location.search), dev=P.get('dev'); if(!dev) return;
  var D=encodeURIComponent(dev), of=window.fetch.bind(window);
  window.fetch=function(u,opt){
-  if(typeof u==='string' && u.indexOf('/api/')===0){
+  if(typeof u==='string' && u.indexOf('/api/')===0 && u.indexOf('/api/themes/')!==0){
    if(u.indexOf('/api/upload')===0 && opt && opt.body instanceof FormData){
     var f=opt.body.get('file'), dir=(u.split('dir=')[1]||'/moves');
     return f.arrayBuffer().then(function(b){return of('/api/dev/upload?dev='+D+'&dir='+dir+'&name='+encodeURIComponent(f.name),{method:'POST',body:b});});

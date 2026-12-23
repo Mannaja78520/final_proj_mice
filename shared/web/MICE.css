@@ -422,4 +422,4 @@ header.topbar:not(.nohold):not(:has(.topbar-end))::after{content:"";flex:none;or
 /* folded login on a phone: one button, the form opens when pressed */
 .mlogin .mlOpen{display:none}
 .mlogin.mlfold .mlOpen{display:inline-block;min-height:44px}
-.mlogin.mlfold .mlLbl,.mlogin.mlfold .mlUser,.mlogin.mlfold .mlPass,.mlogin.mlfold .mlGo{display:none}
+.mlogin.mlfold .mlLbl,.mlogin.mlfold .mlUser,.mlogin.mlfold .mlPass,.mlogin.mlfold .mlGo,.mlogin.mlfold [data-mice-forgot]{display:none}
