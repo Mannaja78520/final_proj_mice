@@ -121,7 +121,8 @@ def run(t):
              and health.get("cameraAppPresent") is True,
              "standalone camera health reports standalone=True, hubPresent=False, cameraAppPresent=True",
              health)
-        code, cams = _get_json("http://127.0.0.1:%d/api/cameras" % alone_port)
+        # First listing looks at the PC cameras and the LAN: ~3 s alone, more under load.
+        code, cams = _get_json("http://127.0.0.1:%d/api/cameras" % alone_port, timeout=20)
         t.ok(code == 200 and cams.get("ok") is True,
              "standalone camera app serves /api/cameras without hub", (code, cams))
 
