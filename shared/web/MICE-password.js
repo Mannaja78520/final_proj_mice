@@ -362,10 +362,10 @@
     var forms = document.querySelectorAll(".mlogin .mlIn, #loginForm");
     for (var i = 0; i < forms.length; i++) {
       var f = forms[i];
-      if (f.parentNode.querySelector("[data-mice-forgot]")) continue;
+      if (f.querySelector("[data-mice-forgot]")) continue;
       var link = h("button", { type: "button", class: "secondary", "data-mice-forgot": "1",
                                text: "Forgot password?", onclick: forgot });
-      f.parentNode.insertBefore(link, f.nextSibling);
+      f.appendChild(link);
     }
     var accts = document.querySelectorAll(".mlogin .mlAcct, #userBox");
     for (var k = 0; k < accts.length; k++) {

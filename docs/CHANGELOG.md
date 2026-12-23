@@ -11,6 +11,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
   - *By:* 2026-12-23 04:48 claude - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch
+- CRASH? reads the last crash over RS485 or WiFi — `nong`
+  - *Problem:* a board crash printed only on USB, so a mounted robot could not be debugged.
+  - *Method:* the new command CRASH? sends the summary of the core dump saved in flash.
+  - *Numbers:* mice_nong builds; not yet run on a board.
+  - *By:* 2026-12-23 21:49 claude - CRASH? reads the last crash over RS485 or WiFi
 - Each camera remembers what you left on — `camera`
   - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
 - Hard work is read by an AI of another vendor before it merges — `tools`
@@ -66,6 +71,20 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Fix Forgot password shown while logged in, TV phone button wrap, and /mod theme 404 — `hub`
+  - *Problem:* Visual comparison (old 8865359 vs new claude/web-visual-1223, ja + indigo/carnival) found three regressions: (1) Forgot password button stayed visible above Logged in super_admin on /app/camera/, /app/voice/, /app/tv/, /app/gacha/; (2) on 390px phone the TV Home button wrapped only the final character in ja; (3) /mod emitted 404 /api/dev/themes/settings on every load.
+  - *Method:* Move [data-mice-forgot] inside the login form element and hide it under .mlogin.mlfold; span an odd last .btn-row button full width below 480px in apps/tv/index.html; exclude /api/themes/ from the /mod SHIM device proxy rewrite in main_python/main.py.
+  - *Numbers:* 440 shots compared (old vs new, ja + indigo/carnival, desk/phone, 0 fails, 0 overflowX, 0 stuck dialogs). After fix: 0 console errors on /mod, /app/tv/, /app/camera/, /app/voice/, /app/gacha/; TV Home button 332x52 on 390px (was wrapping); CLS 0.0125 (390px) / 0.0136 (1280px). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/tv/, /app/camera/, /app/voice/, /app/gacha/, /mod, 390 and 1280 px, console errors 0, clicked mode tabs, checked worst-case long Home label and CLS
+  - *By:* 2026-12-23 22:42 gemini - Fix Forgot password shown while logged in, TV phone button wrap, and /mod theme 404
+- Start AI Watch from the main worktree code and config — `ai-watch`
+  - *Problem:* Starting AI Watch from a linked task worktree ran that worktree's `tools/ai_watch.py` and `config/ai_watch.json` instead of the main worktree's code and config.
+  - *Method:* Added `main_file()` using `main_worktree()` and wired `launch_spec()`, `ensure_running()`, `cmd_start()`, `load_cfg()`, and `make()` to prefer the main worktree's script and config, falling back to the local copy when no main worktree file exists.
+  - *By:* 2026-12-23 23:04 gemini - Start AI Watch from the main worktree code and config
+- Uninstall check no longer reads this PC's firewall rules — `qc`
+  - *Problem:* the uninstall check failed on a PC that has MICE installed.
+  - *Method:* the check points the firewall lookup at an empty key.
+  - *Numbers:* 5 failures before, 0 after.
+  - *By:* 2026-12-23 21:57 claude - Uninstall check no longer reads this PC's firewall rules
 - AI Watch stop check checks clean exit instead of wall-clock time — `qc`
   - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
   - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
@@ -74,6 +93,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a mistyped check name ran nothing and still ended with "QC PASS 0 passed, 0 failed". The drive guard check also failed in every AI Watch worker, whose temp folder sits inside its worktree.
   - *Method:* run_qc.py names the unknown check and exits 2 before it waits for the run lock. The drive guard check now uses the drive root as its unmanaged folder. The hung-check test waits up to 10 seconds for the killed process to go, not a fixed 1.
   - *By:* 2026-12-23 19:53 claude - QC refuses a check name that does not exist
+- A merged task no longer keeps an AI from taking the next task — `ai`
+  - *Problem:* AI Watch counted the live lease of a task whose PR was already merged as running work, so the next task waited for nothing.
+  - *Method:* the capacity count now asks the same "is it done or merged" question as the board.
+  - *By:* 2026-12-23 22:32 claude - A merged task no longer keeps an AI from taking the next task
+- AI Watch no longer hands over old tasks, and the Claude advisor answers the question (#625) — `ai-watch`
+  - *Problem:* when an AI hit its usage limit in a new worktree, 17 old tasks were handed to another AI; the Claude advisor sometimes answered about unpushed commits instead of the question.
+  - *Method:* with no task named, only that AI's own tasks with a recent header time are handed over; a read-only question hands over nothing; the end-of-turn guard skips advisor sessions.
+  - *By:* 2026-12-23 22:09 claude - AI Watch no longer hands over old tasks, and the Claude advisor answers the question
 - Camera live view no longer stays black — `camera`
   - *Problem:* the camera page stayed black on live view although the camera sent pictures.
   - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.

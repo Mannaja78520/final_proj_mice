@@ -2,6 +2,7 @@
 extern uint32_t mice_sd_write_retries;   // lib/SD: card writes that needed another try
 #include <esp_system.h>
 #include <esp_heap_caps.h>
+#include <esp_core_dump.h>
 
 // Resets since power-on. RTC memory keeps it across a reset and loses it on a
 // power cut - same trick as BrownoutGuard, so a board that restarts during a
@@ -133,4 +134,36 @@ String perf::report() {
         " up_s=" + String(millis() / 1000) +
         " boots=" + String(g_boots) +
         " reset=" + resetName(esp_reset_reason());
+}
+
+// A panic prints only on the USB serial port, which nothing reads on a mounted
+// robot. ESP-IDF also saves a core dump to the "coredump" flash partition, so
+// CRASH? sends its summary over the bus. It is the LAST panic, kept through
+// power cuts and OTA; elf= says which build to decode the addresses with.
+String perf::lastCrash() {
+#if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH && CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF
+    esp_core_dump_summary_t* d =
+        (esp_core_dump_summary_t*)malloc(sizeof(esp_core_dump_summary_t));
+    if (!d) return "ERR no memory";
+    esp_err_t err = esp_core_dump_get_summary(d);
+    if (err != ESP_OK) {
+        free(d);
+        return "CRASH none (" + String(esp_err_to_name(err)) + ")";
+    }
+    char task[sizeof(d->exc_task) + 1] = {0};
+    memcpy(task, d->exc_task, sizeof(d->exc_task));
+    String out = "CRASH task=" + String(task) + " pc=0x" + String(d->exc_pc, HEX) +
+                 " cause=" + String(d->ex_info.exc_cause) +
+                 " vaddr=0x" + String(d->ex_info.exc_vaddr, HEX) +
+                 " elf=" + String((const char*)d->app_elf_sha256) + " bt=";
+    for (uint32_t i = 0; i < d->exc_bt_info.depth && i < 16; i++) {
+        if (i) out += ",";
+        out += "0x" + String(d->exc_bt_info.bt[i], HEX);
+    }
+    if (d->exc_bt_info.corrupted) out += " bt_corrupted";
+    free(d);
+    return out;
+#else
+    return "CRASH none (this build keeps no core dump)";
+#endif
 }
