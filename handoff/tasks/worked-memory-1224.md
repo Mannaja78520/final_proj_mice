@@ -1,11 +1,13 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
 Owner:
+Queue-reason: waiting for provider capacity
+Queue: auto
 Conversation: direct-202612240119
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:35 +0700
+Updated: 2026-12-24 01:47 +0700
 Branch: claude/worked-memory-1224
 Last commit: 8e285d6c
 Plan:
