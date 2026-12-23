@@ -176,6 +176,20 @@ def reconize_package(t, app_help):
     t.eq(set(asked), {False}, "Help never waits for the partner programs (the page stayed empty for 4.6 s)")
 
 
+def help_asks_nobody(t, base):
+    """A real Help request on a real hub, counting the questions sent to the partner programs."""
+    import main
+    real, asked = main.partner_launch.live, []
+    main.partner_launch.live = lambda pid, entry: asked.append(pid) or entry
+    try:
+        F.get(base + "/api/help/apps")
+        t.eq(asked, [], "opening Help sends no question to a partner program")
+        main.read_partners()
+        t.ok(asked, "the counter works: the normal list does ask the partner programs", asked)
+    finally:
+        main.partner_launch.live = real
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "main_python"))
     sys.path.insert(0, str(F.CODE / "tools"))
@@ -191,4 +205,5 @@ def run(t):
     t.ok({"studio", "voice"} <= guides.keys() <= shown,
          "Hub Help shows the installed apps with guides", sorted(guides))
     served_images(t, base)
+    help_asks_nobody(t, base)
     install_round_trip(t, base, hub_api_help.LANGS)

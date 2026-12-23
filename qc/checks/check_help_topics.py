@@ -66,6 +66,8 @@ window.addEventListener("load", async function(){
     await qcWaitFor(() => d.querySelector(".sec-nav"), 10000);
     // Each app's own Help is fetched after load and added to the page; read it only once it is there.
     await qcWaitFor(() => d.querySelector("#faces .info-box p"), 10000);
+    await qcMark("button-words=" + Array.from(d.querySelectorAll(".sec-nav-lbl > span"))
+      .map(e => e.textContent.trim()).filter((x, i, a) => a.indexOf(x) === i).sort().join("|"));
     var visible = () => Array.from(d.querySelectorAll("main > section"))
       .filter(s => w.getComputedStyle(s).display !== "none").map(s => s.id).join(",");
     var q = d.getElementById("q");
@@ -93,7 +95,7 @@ window.addEventListener("load", async function(){
 });
 </script>''', base, seconds=25)
         marks = fake_serial.qc_marks
-        for expected in ("card-search=faces", "empty=true", "cleared=faces", "nav=gacha", "phone=true", "tech=true", "late-search=modsite"):
+        for expected in ("button-words=Next topic|Previous topic", "card-search=faces", "empty=true", "cleared=faces", "nav=gacha", "phone=true", "tech=true", "late-search=modsite"):
             t.ok(expected in marks, expected, marks)
     finally:
         browser.kill()

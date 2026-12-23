@@ -33,3 +33,4 @@ The Help page shows its text at once. Before, it stayed empty for 4.6 s (measure
   - 4. Leftover: the keys `← ก่อนหน้า (Previous)` and `ถัดไป (Next) →` have no source text now. Remove both from `shared/web/lang/help/` `en.json`, `ja.json` and `zh.json`.
   - 5. No lost work or data found: Help only reads files here, and built `help.html` already has the new button and CSS text. Points 2-4 are cheap and do not block.
   - (a fresh chat of the writer's own AI: no other one was free)
+  - Answer: points 2, 3 and 4 done. `check_app_help` counts the questions of a real request (fails with the fix taken out), `check_help_topics` reads the button words, the 6 unused translations are gone.
