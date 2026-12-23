@@ -33,6 +33,7 @@ from .roles import Roles  # noqa: E402
 from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
+STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
 
 
 def _iso(t):
@@ -624,9 +625,9 @@ class LeaseDispatcher:
         gate = getattr(getattr(self, "completion", None), "review", None)
         if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
-        missing = plan_gate.gap(row.text)
+        missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
-            prompt = "PLAN FIRST: this task has %s. Before any code: %s. %s" % (missing, plan_gate.HOW, prompt)
+            prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:
