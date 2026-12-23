@@ -539,7 +539,7 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 
   <div class="card" data-tab="home" style="grid-column:1/-1">
     <h2>Your modules</h2>
-    <div id="homeSum" class="mini" aria-live="polite">counting what is connected…</div>
+    <div id="homeSum" class="mini" role="status" aria-live="polite">counting what is connected…</div>
     <!-- The last board opened, one click away. Coming back to the same robot is
          the commonest thing anybody does here, and it took a tab, a scroll and
          a click. Per browser, because it is a convenience for this person at
@@ -2575,7 +2575,7 @@ function viaHtml(r, me){
   if(r.kind === 'wifi')  return 'over WiFi' + tech(' · ' + (r.ip || '?'));
   if(r.kind === 'usb')   return 'by cable · ' + esc(where) + tech(' · ' + (r.port || '?'));
   if(r.kind === 'rs485') return 'by cable · ' + esc(where)
-                              + tech(' · RS485 #' + (r.bus != null ? r.bus : '?') + ' behind ' + (r.port || '?'));
+                              + tech(' · RS485 #' + (r.bus != null ? r.bus : '?')) + '<span class="tech"> behind </span>' + tech(r.port || '?');
   if(r.kind === 'hub'){
     const tail = String(r.dev || '').split('/').slice(1).join('/');
     return 'through ' + esc(r.host || 'another PC')
@@ -2872,8 +2872,9 @@ function renderUsbResult(slot,u){
   if(u.module){
     // "in use" is not a problem: the hub owns the cable and shares it, so the
     // module site and Nong Studio can both be open on this port at once
-    head.textContent=u.port+' — module plugged in directly'+
-      (u.inuse?' (in use — shared, open as many pages as you like):':':');
+    // separate text nodes: the port stays, each sentence is translated by itself
+    head.append(u.port+' ', '— module plugged in directly',
+      u.inuse?' (in use — shared, open as many pages as you like):':':');
     slot.appendChild(head);
     // A LINE, NOT A SECOND ROW. Reported 2026-08-22: *i found the problem it
     // show more than 1 time that why i consern this user don't know which
@@ -2883,8 +2884,8 @@ function renderUsbResult(slot,u){
     const said=document.createElement('div');
     said.className='via';
     said.style.margin='0 0 4px 2px';
-    said.textContent='✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
-      + (u.module.type || '?') + ') — in the list at the top of this tab';
+    said.append('✓ ' + (u.module.name || ('#'+u.module.id)) + ' ('
+      + (u.module.type || '?') + ') ', '— in the list at the top of this tab');
     slot.appendChild(said);
     addHotspotPeers(slot,u.port,u.module);
   }else{
@@ -2920,9 +2921,9 @@ function renderUsbResult(slot,u){
     const line=document.createElement('div');
     line.className='via';
     line.style.margin='0 0 4px 26px';
-    line.textContent='↳ RS485 #' + (m.id != null ? m.id : '?') + '  '
-      + (m.name || '') + (m.type ? ' (' + m.type + ')' : '')
-      + ' — in the list at the top of this tab';
+    line.append('↳ RS485 #' + (m.id != null ? m.id : '?') + '  '
+      + (m.name || '') + (m.type ? ' (' + m.type + ')' : '') + ' ',
+      '— in the list at the top of this tab');
     slot.appendChild(line);
   });
   // Flashing MOVED to the Firmware screen (A2-2). This screen answers "what is
@@ -3103,8 +3104,10 @@ async function addHotspotPeers(slot,port,self){
   const head=document.createElement('div');
   head.className='mini';
   head.style.margin='6px 0 2px 24px';
-  head.textContent='through '+(self&&self.name?self.name:port)+
-    '’s own hotspot — no venue WiFi needed:';
+  const via=self&&self.name?self.name:port;
+  head.textContent=window.MICELang
+    ? MICELang.say('through '+via+'’s own hotspot — no venue WiFi needed:')
+    : 'through '+via+'’s own hotspot — no venue WiFi needed:';
   slot.appendChild(head);
   others.forEach(p=>{
     const row=modRow(p,port+' → '+(self&&self.name?self.name:'hotspot'),port,0,p.name);
@@ -3772,15 +3775,17 @@ function paintHome(){
     // REACHABLE, not "on": a board with a cable and WiFi is one board with
     // two ways in, and saying "3 on cables, 2 over WiFi" about four boards
     // reads as five.
+    // one text node per phrase: each is one "{} ..." line of the language packs
     var bits = [];
     if (usb)   bits.push(usb + ' on a USB cable');
     if (bus)   bits.push(bus + ' on the RS485 bus');
     if (wifi)  bits.push(wifi + ' over WiFi');
     if (other) bits.push(other + ' through another PC');
-    sum.textContent = total + (total === 1 ? ' module' : ' modules') + ', '
-                    + 'reachable: ' + bits.join(', ')
-                    + (both ? ' (' + both + ' both by cable and over WiFi)' : '')
-                    + '.';
+    sum.textContent = '';
+    sum.append(total + (total === 1 ? ' module' : ' modules') + ', reachable:', ' ');
+    bits.forEach(function(b, i){ sum.append(i ? ', ' : '', b); });
+    if (both) sum.append(' ', '(' + both + ' both by cable and over WiFi)');
+    sum.append('.');
   }
 
   // Anything the page is currently unhappy about, gathered in one place. The

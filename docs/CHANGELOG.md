@@ -80,6 +80,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a mistyped check name ran nothing and still ended with "QC PASS 0 passed, 0 failed". The drive guard check also failed in every AI Watch worker, whose temp folder sits inside its worktree.
   - *Method:* run_qc.py names the unknown check and exits 2 before it waits for the run lock. The drive guard check now uses the drive root as its unmanaged folder. The hung-check test waits up to 10 seconds for the killed process to go, not a fixed 1.
   - *By:* 2026-12-23 19:53 claude - QC refuses a check name that does not exist
+- Untranslated text on Home, Faces, Voice and Help now follows the chosen language — `web`
+  - *Problem:* many words stayed Thai or English in another language; some zh/ja entries showed the wrong language.
+  - *Method:* scanned every page in 4 languages, added missing texts, built joined lines as separate text nodes.
+  - *By:* 2026-12-23 23:07 claude - Untranslated text on Home, Faces, Voice and Help now follows the chosen language
 - Camera live view no longer stays black — `camera`
   - *Problem:* the camera page stayed black on live view although the camera sent pictures.
   - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.
