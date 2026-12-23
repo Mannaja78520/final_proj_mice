@@ -26,6 +26,7 @@ from pathlib import Path
 
 from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
+from limitwatch.direct_gate import enter
 
 TIERS_PATH = Path(__file__).resolve().parent.parent / "config" / "ai_model_tiers.json"
 
@@ -115,10 +116,14 @@ def main():
     ap.add_argument("--project", default="mice")
     ap.add_argument("--skip-permissions", action="store_true",
                     help="allow agy to run managed headless tools without interactive approval")
+    ap.add_argument("--read-only", action="store_true", help="a question or review: no lease, no file changes")
     ap.add_argument("prompt")
     a = ap.parse_args()
+    if a.read_only and a.skip_permissions:
+        ap.error("--read-only cannot be used with --skip-permissions")
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "gemini"):
         raise SystemExit("gemini is disabled by the user")
+    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "gemini", a.tier, a.read_only, a.model)
     settings = os.environ.get("MICE_GEMINI_SETTINGS", "").strip()
     if settings and (not Path(settings).is_absolute() or not Path(settings).is_file()):
         ap.error("MICE_GEMINI_SETTINGS must name an existing absolute settings file")
@@ -135,7 +140,7 @@ def main():
         except Exception:
             out.close()
             raise
-    cmd = ["agy", "--mode", "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
+    cmd = ["agy", "--mode", "plan" if a.read_only else "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
     if a.skip_permissions:
         cmd.append("--dangerously-skip-permissions")
     if settings:
