@@ -1,11 +1,11 @@
 # AI Watch hands over old tasks; the Claude advisor answers the end guard
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: hard
 Kind: project
-Conversation:
-Lease-until:
+Conversation: handoff-old-tasks
+Lease-until: 2026-12-23 22:52 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-23 22:07 +0700
