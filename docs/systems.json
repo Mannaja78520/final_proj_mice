@@ -1072,6 +1072,7 @@
         "config/handoff_fields.json",
         "config/board_repos.json",
         "tools/memory.py",
+        "tools/start_note.py",
         "tools/codex_dispatch.py",
         "HANDOFF.md",
         "handoff/",

@@ -24,6 +24,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* apps/voice needed to work cleanly without the Hub or Camera app, share a physical camera via main_python/camera_share.py with a 4-language busy notice, and expose versioned /health without circular calls.
   - *Method:* Added camera_access and camera_share integration in apps/voice/face_link.py, wired apps/voice/service.py /health, /camera, and peer lifecycle to main_python/camera_share.py, documented standalone/shared mode in 4-language Help, and added qc/checks/check_voice_standalone.py. Web skills: none - Help HTML prose only (no app UI, CSS, layout, or JS changed; verified with check_app_help and check_help_drift).
   - *By:* 2026-12-23 00:44 gemini - Voice app standalone/integrated camera sharing fallback and versioned /health
+- All AIs read the same notes and hear when their rules are old — `ai`
+  - *Problem:* Only Claude could see the notes Claude had saved, and a checkout behind main gave old rules without a word.
+  - *Method:* `tools/memory.py list` also shows the notes kept on this PC, `add --pc` keeps private facts out of git, and `tools/start_note.py` reports old rules in the start hook and in `handoff.py check` and `claim`.
+  - *By:* 2026-12-23 18:42 claude - All AIs read the same notes and hear when their rules are old
 - Finished AI tasks leave the board, and AI Watch no longer sends them out again — `tools`
   - *Problem:* 66 merged tasks still had an open task file. AI Watch sent six of them out again and a worker only found that nothing was left.
   - *Method:* `python tools/handoff.py tidy` lists merged tasks and archives them with proof; the board and AI Watch skip a task whose PR merged; unfinished robot, VM and PC checks went into one task.
