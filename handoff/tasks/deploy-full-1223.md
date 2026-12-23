@@ -37,7 +37,7 @@ Baseline: 274dc12e
 - none yet
 
 ## Done
-- nothing yet
+- 2026-12-23 22:25: full run started in the background (computer time only, no AI needed until it ends).
 
 ## Next
 1. `python tools/deploy_qc.py run --level full --now`, log in `_out/deploy_full_1223.log`.
