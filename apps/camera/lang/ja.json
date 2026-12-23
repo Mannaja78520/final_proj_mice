@@ -1,5 +1,8 @@
 {
  "strings": {
+  "Log in first (the box at the top) to keep this choice": "この選択を保存するには先にログインしてください（上の欄）",
+  "New on this USB port. Same camera as before?": "新しい USB ポートです。以前と同じカメラですか？",
+  "Use the settings of": "次の設定を使う：",
   "No camera chosen: open this from the Cameras page.": "カメラが選ばれていません。カメラのページから開いてください。",
   "reconnecting…": "再接続中…",
   "the camera is not answering — trying again…": "カメラが応答しません。再試行しています…",

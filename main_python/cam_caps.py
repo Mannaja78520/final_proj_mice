@@ -129,6 +129,11 @@ class CameraDevice:
     name: str
     alt_name: str = ""
     usb_id: str = ""
+    open_name: str = ""    # what ffmpeg opens when two cameras share a name
+
+    @property
+    def input_name(self):
+        return self.open_name or self.name
 
     @property
     def cache_key(self):
@@ -167,18 +172,12 @@ class DShowParser:
     def parse_devices(cls, text):
         """Parse video devices with their optional Alternative name + USB id."""
         devices = []
-        seen = set()
         expect_alt = False
         for line in (text or "").splitlines():
             dm = _DEV_LINE.search(line)
             if dm:
-                name = dm.group(1)
-                if name not in seen:
-                    seen.add(name)
-                    devices.append(CameraDevice(name=name))
-                    expect_alt = True
-                else:
-                    expect_alt = False
+                devices.append(CameraDevice(name=dm.group(1)))
+                expect_alt = True
                 continue
             am = _ALT_LINE.search(line)
             if am and expect_alt and devices:
@@ -190,7 +189,28 @@ class DShowParser:
                     usb_id=cls.extract_usb_id(alt),
                 )
             expect_alt = False
-        return devices
+        return cls._label_twins(devices)
+
+    @staticmethod
+    def _label_twins(devices):
+        """Two cameras of one model share a name: keep both, call the second
+        "Name #2" and open each by its own device path."""
+        out, groups = [], {}
+        for d in devices:
+            alts = groups.setdefault(d.name, {})
+            if d.alt_name in alts or (alts and not d.alt_name):
+                continue
+            alts[d.alt_name] = len(out)
+            out.append(d)
+        for name, alts in groups.items():
+            if len(alts) < 2:
+                continue
+            for n, alt in enumerate(sorted(alts), 1):
+                d = out[alts[alt]]
+                out[alts[alt]] = CameraDevice(
+                    name=name if n == 1 else "%s #%d" % (name, n),
+                    alt_name=d.alt_name, usb_id=d.usb_id, open_name=d.alt_name)
+        return out
 
     @staticmethod
     def parse_options(text):
@@ -457,7 +477,7 @@ class CamCaps:
         template = list(probe_cmd) if probe_cmd is not None else self.profiles.probe_command
         if not template or not dev.name:
             return []
-        cmd = [str(a).replace("{device}", dev.name) for a in template]
+        cmd = [str(a).replace("{device}", dev.input_name) for a in template]
         try:
             text = self._runner(cmd, self.profiles.probe_timeout)
         except Exception:                                    # noqa: BLE001
@@ -524,7 +544,7 @@ class CamCaps:
                 run.extend(cap_plan.ffmpeg_input_args)
                 replaced_slot = True
             else:
-                run.append(token.replace("{device}", dev.name))
+                run.append(token.replace("{device}", dev.input_name))
 
         if not replaced_slot and cap_plan.ffmpeg_input_args:
             # Support legacy dshow templates without {mode_args}: inject before -i.

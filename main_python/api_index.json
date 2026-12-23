@@ -84,6 +84,13 @@
    "file": "hub_api_cameras.py"
   },
   {
+   "path": "/api/cameras/live",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
    "path": "/api/cameras/remove",
    "method": "GET",
    "what": "",
@@ -92,6 +99,13 @@
   },
   {
    "path": "/api/cameras/turn",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_cameras.py"
+  },
+  {
+   "path": "/api/cameras/use-old",
    "method": "GET",
    "what": "",
    "params": [],

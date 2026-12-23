@@ -6,6 +6,10 @@ other people*. cam_relay.py already makes ONE connection per camera and feeds
 every viewer; what was missing is a single place that knows which cameras exist
 and can open any of them the same way.
 
+What is switched on for a camera (live view, virtual camera, face recognition,
+how it is mounted) is kept under the PHYSICAL camera, not its name (user
+2026-12-23): see cam_identity.py.
+
 A camera is named by its `dev`, the string the hub already uses everywhere:
 
     wifi:<ip>     an ESP32-CAM board (found by the scan)
@@ -36,6 +40,7 @@ if str(_HERE) not in sys.path:
 if _MAIN_PYTHON.is_dir() and str(_MAIN_PYTHON) not in sys.path:
     sys.path.insert(0, str(_MAIN_PYTHON))
 
+import cam_identity                                        # noqa: E402
 import cam_relay                                           # noqa: E402
 import camera_share                                        # noqa: E402
 import peers                                               # noqa: E402
@@ -76,6 +81,7 @@ def load():
     got.setdefault("sources", [])
     got.setdefault("face", [])
     got.setdefault("turn", {})
+    got.setdefault("cams", {})
     return got
 
 
@@ -160,6 +166,7 @@ def remove(sid):
             return False
         data["sources"] = keep
         data["face"] = [d for d in data["face"] if d != "cam:" + sid]
+        data["cams"].pop("cam:" + sid, None)
         save(data)
     # let go of the camera now: nobody should keep watching a removed source
     with cam_relay.CamRelay._all_lock:
@@ -167,28 +174,75 @@ def remove(sid):
     return True
 
 
-def set_face(dev, on):
-    """Mark a camera as one the face watcher reads (the watcher follows this list)."""
+_keys = {}            # dev -> identity key, as last listed
+
+
+def key_of(dev, data=None):
+    """The physical camera behind `dev` (boards and added cameras: their id)."""
+    if dev.startswith("cam:"):
+        return dev
+    if dev.startswith("pc:"):
+        found = cam_relay.listed_device(dev[3:])
+        if found is not None:
+            return cam_identity.key_for(found.name, found.alt_name)
+    if dev in _keys:
+        return _keys[dev]
+    cams = (data or load())["cams"]
+    return next((k for k, c in cams.items() if c.get("dev") == dev), dev)
+
+
+def _adopt_old(data, key, dev):
+    """Move what was kept under the camera's name (before 2026-12-23)."""
+    changed = False
+    if dev in data["face"]:
+        data["face"].remove(dev)
+        data["cams"].setdefault(key, {"dev": dev})["face"] = True
+        changed = True
+    if dev in data["turn"]:
+        data["cams"].setdefault(key, {"dev": dev})["turn"] = data["turn"].pop(dev)
+        changed = True
+    return changed
+
+
+def set_pref(dev, what, value):
+    """Remember one switch of one camera. Only one camera is shared as the
+    virtual camera at a time (one driver), so "share" moves."""
     with _lock:
         data = load()
-        faces = [d for d in data["face"] if d != dev]
-        if on:
-            faces.append(dev)
-        data["face"] = faces
+        key = key_of(dev, data)
+        _adopt_old(data, key, dev)
+        if what == "share":
+            for c in data["cams"].values():
+                c.pop("share", None)
+        entry = data["cams"].setdefault(key, {})
+        entry["dev"] = dev
+        if value:
+            entry[what] = value
+        else:
+            entry.pop(what, None)
         save(data)
-    return faces
+    return key
+
+
+def stop_sharing():
+    """The virtual camera was switched off by a person: do not start it again."""
+    with _lock:
+        data = load()
+        for c in data["cams"].values():
+            c.pop("share", None)
+        save(data)
+
+
+def set_face(dev, on):
+    """Mark a camera as one the face watcher reads (the watcher follows this list)."""
+    set_pref(dev, "face", bool(on))
 
 
 def set_turn(dev, deg):
     """Keep how far this PC turns a camera's picture; a running reader restarts."""
     if deg != 0 and deg not in cam_relay.TURNS:
         return False
-    with _lock:
-        data = load()
-        data["turn"].pop(dev, None)
-        if deg:
-            data["turn"][dev] = deg
-        save(data)
+    set_pref(dev, "turn", deg)
     with cam_relay.CamRelay._all_lock:
         relay = cam_relay.CamRelay._all.get(dev)
     if relay is not None:
@@ -196,11 +250,28 @@ def set_turn(dev, deg):
     return True
 
 
+def use_old(dev, old):
+    """Give a camera never seen before the settings of one that is gone (the
+    same model moved to another USB port). -> False if that is not so."""
+    with _lock:
+        data = load()
+        key = key_of(dev, data)
+        model = cam_identity.model_of(key)
+        if (not model or key in data["cams"] or old not in data["cams"]
+                or cam_identity.model_of(old) != model):
+            return False
+        data["cams"][key] = dict(data["cams"].pop(old), dev=dev)
+        save(data)
+    return True
+
+
 def _turn_of(dev, got):
     """Set the saved turn on a reader (a face stream's turn is its parent's)."""
     relay = got[0]
     if relay is not None:
-        getattr(relay, "parent", relay).turn = load()["turn"].get(dev, 0)
+        data = load()
+        entry = data["cams"].get(key_of(dev, data)) or {}
+        getattr(relay, "parent", relay).turn = entry.get("turn") or data["turn"].get(dev, 0)
     return got
 
 
@@ -279,26 +350,50 @@ def _viewers(dev):
 def listing(boards, pc_names):
     """Every camera, one shape. `boards` = [{dev,name,id,ip}] of ESP32 cameras
     (the caller's scan), `pc_names` = this PC's webcams."""
-    data = load()
-    faces = set(data["face"])
+    rows = [(b["dev"], b.get("name") or ("camera %s" % b.get("id")), "esp32",
+             "board:%s" % (b.get("chip") or b.get("id") or b["dev"]),
+             {"id": b.get("id"), "live": b["dev"].startswith("wifi:"),
+              "where": b["dev"].split(":", 1)[-1]}) for b in boards]
+    for n in pc_names:
+        rows.append(("pc:" + n, n, "usb", None, {"where": "this PC"}))
     kinds = config().get("kinds") or {}
-    out = []
+    with _lock:
+        data = load()
+        for s in data["sources"]:
+            spec = kinds.get(s["kind"]) or {}
+            rows.append(("cam:" + s["id"], s["name"], s["kind"], "cam:" + s["id"],
+                         {"removable": True, "id": s["id"], "known": bool(spec),
+                          "where": mask(s["value"]) if s.get("value") else spec.get("label", "")}))
+        before = json.dumps(data, sort_keys=True)
+        for i, (dev, name, kind, key, more) in enumerate(rows):
+            if key is None:
+                found = cam_relay.listed_device(name)
+                key = cam_identity.key_for(name, found.alt_name if found else "")
+            _keys[dev] = key
+            _adopt_old(data, key, dev)
+            if key in data["cams"]:
+                # a name like "#2" can move to another camera: one owner each
+                for other in data["cams"].values():
+                    if other.get("dev") == dev:
+                        other.pop("dev")
+                data["cams"][key].update(dev=dev, name=name)
+            rows[i] = (dev, name, kind, key, more)
+        if json.dumps(data, sort_keys=True) != before:
+            save(data)
 
-    def row(dev, name, kind, **more):
-        d = {"dev": dev, "name": name, "kind": kind,
-             "viewers": _viewers(dev), "face": dev in faces,
-             "live": True, "removable": False, "turn": data["turn"].get(dev, 0)}
+    here = {r[3] for r in rows}
+    out = []
+    for dev, name, kind, key, more in rows:
+        kept = data["cams"].get(key) or {}
+        d = {"dev": dev, "name": name, "kind": kind, "key": key,
+             "viewers": _viewers(dev), "face": bool(kept.get("face")),
+             "keepLive": bool(kept.get("live")), "share": bool(kept.get("share")),
+             "live": True, "removable": False, "turn": kept.get("turn", 0)}
+        model = cam_identity.model_of(key)
+        if model and not kept:
+            d["previous"] = [{"key": k, "name": c.get("name") or "camera"}
+                             for k, c in data["cams"].items()
+                             if k not in here and cam_identity.model_of(k) == model]
         d.update(more)
         out.append(d)
-
-    for b in boards:
-        row(b["dev"], b.get("name") or ("camera %s" % b.get("id")), "esp32",
-            id=b.get("id"), live=b["dev"].startswith("wifi:"), where=b["dev"].split(":", 1)[-1])
-    for n in pc_names:
-        row("pc:" + n, n, "usb", where="this PC")
-    for s in data["sources"]:
-        spec = kinds.get(s["kind"]) or {}
-        row("cam:" + s["id"], s["name"], s["kind"], removable=True, id=s["id"],
-            where=mask(s["value"]) if s.get("value") else spec.get("label", ""),
-            known=bool(spec))
     return out

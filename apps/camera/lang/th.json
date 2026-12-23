@@ -1,5 +1,8 @@
 {
  "strings": {
+  "Log in first (the box at the top) to keep this choice": "เข้าสู่ระบบก่อน (กล่องด้านบน) จึงจะจำช่องนี้ไว้",
+  "New on this USB port. Same camera as before?": "ช่อง USB ใหม่ ใช่กล้องตัวเดิมหรือไม่",
+  "Use the settings of": "ใช้ค่าของ",
   "No camera chosen: open this from the Cameras page.": "ยังไม่ได้เลือกกล้อง: เปิดจากหน้ากล้อง",
   "reconnecting…": "กำลังเชื่อมต่อใหม่…",
   "the camera is not answering — trying again…": "กล้องไม่ตอบ — กำลังลองใหม่…",
