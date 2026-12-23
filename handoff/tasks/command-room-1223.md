@@ -4,10 +4,10 @@
 Owner: claude
 Kind: project
 Conversation: 9a8d7012
-Lease-until: 2026-12-24 05:20 +0700
+Lease-until: 2026-12-24 06:59 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 04:35 +0700
+Updated: 2026-12-24 06:14 +0700
 Branch: claude/command-room-1223
 Last commit: a3999ed4
 Plan: -
@@ -90,6 +90,9 @@ Baseline: f34c2d23
 - nothing
 
 ## Status check
+- 2026-12-24 05:46 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2026-12-24 05:30 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
+- 2026-12-24 05:12 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-24 04:57 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-24 01:24 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-24 01:08 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
