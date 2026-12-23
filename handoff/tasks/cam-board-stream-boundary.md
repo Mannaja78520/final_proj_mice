@@ -67,4 +67,4 @@ Baseline: 82167b8a
   - 6. **Possible loss of others' work:** the starting git status shows 8 modified files the plan never names, including `apps/voice/index.html`, `main_python/web/hub.html` and `nong/main_python_set_nong/web/app.js`. Find out whose they are before committing, and stage only the listed files.
   - (a fresh chat of the writer's own AI: no other one was free)
 
-- Answer to round 1: 1, 2, 3 fixed; 4 mice_cam build and check_qemu_firmware run here, no hardware; 5 title says "after a firmware update", Next has the board test; 6 the other modified files are line endings written by QC runs, discarded and never committed.
+- Answer to round 1: 1, 2, 3 fixed; 4 mice_cam build passed here; check_qemu_firmware only reports a skip on this PC (not run), no hardware; 5 title says "after a firmware update", Next has the board test; 6 the other modified files are line endings written by QC runs, discarded and never committed.
