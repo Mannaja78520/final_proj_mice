@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation: project-thread-boot-start
-Lease-until: 2026-12-24 05:48 +0700
+Lease-until: 2026-12-24 07:03 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 05:03 +0700
+Updated: 2026-12-24 06:18 +0700
 Branch: claude/boot-start
-Last commit: 1109ac85
+Last commit: 34cbcb50
 Plan: -
 
 ## Goal
@@ -30,7 +30,7 @@ Fixing review findings; VM level `boot` running on 30d6338f, rerun on the fixed 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 82167b8a
+Baseline: 4215ae9b
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Baseline: 82167b8a
 | `config/install_text.json` | two messages | modified | quick QC, see Done | 5c3053aa |
 | `docs/CHANGELOG.md` | generated | modified | quick QC, see Done | 5c3053aa |
 | `docs/changelog/entries/2026-12-23-boot-start.md` | new entry | added | quick QC, see Done | 5c3053aa |
-| `docs/experiments/experiment-records.md` | - | modified | not run | 7b46efaa |
+| `docs/experiments/experiment-records.md` | - | modified | not run | 5d1f3ce8 |
 | `docs/systems.json` | own boot_probe | modified | quick QC, see Done | 5c3053aa |
 | `docs/systems/installer.md` | generated | modified | quick QC, see Done | 5c3053aa |
 | `qc/checks/check_deploy_qc.py` | fake answers + two failure cases | modified | quick QC, see Done | 5c3053aa |
