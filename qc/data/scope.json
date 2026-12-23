@@ -26,7 +26,7 @@
   // `--changed` on a git branch adds up each changed system's checks and never runs the full
   // suite: that runs once, at the merge (tools/batch_land.py). These always run there, and
   // these records and generated pages pick no checks by name.
-  "alwaysRunInBranch": ["check_systems", "check_changelog", "check_root_tidy", "check_web_skills", "check_web_look", "check_ui_needs_lang", "check_one_app_per_pr", "check_drive_root_guard"],
+  "alwaysRunInBranch": ["check_systems", "check_changelog", "check_root_tidy", "check_web_skills", "check_web_look", "check_plan_first", "check_ui_needs_lang", "check_one_app_per_pr", "check_drive_root_guard"],
   "ignoreInBranch": ["docs/changelog/", "docs/CHANGELOG.md", "docs/systems/", "docs/experiments/", "handoff/", "HANDOFF.md"],
 
   // Changes here are never a system of their own and select nothing: the

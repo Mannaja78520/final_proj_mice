@@ -30,7 +30,7 @@ SLOW = False
 
 BASE = (
     "# t\n\nOwner: \nConversation: \nLease-until: \nStatus: doing\n"
-    "Updated: %s\nBranch: main\nLast commit: aaaa1111\n\n## Next\n1. step\n"
+    "Updated: %s\nBranch: main\nLast commit: aaaa1111\n\n## Goal\nDemo goal\n\n## Next\n1. change demo.py step by step, then run its own check\n"
 )
 
 
@@ -407,6 +407,15 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
              "send --dry-run skips limited AI and prints chosen AI + argv", send_out)
         t.eq(popen_calls, [], "send --dry-run starts nothing")
         t.eq(L.Task("t", tfile.read_text(encoding="utf-8")).owner, "", "send --dry-run claims nothing")
+        planned = tfile.read_text(encoding="utf-8")
+        tfile.write_text(planned.split("\n## ", 1)[0] + "\n", encoding="utf-8")
+        try:
+            handoff.send_cmd(["t", "--tier", "hard", "--dry-run"], popen_fn=fake_popen, quota_reader=False)
+            said = "accepted"
+        except SystemExit as e:
+            said = str(e)
+        t.contains(said, "refused: t has no", "send refuses a task without a plan (tools/plan_gate.py)")
+        tfile.write_text(planned, encoding="utf-8")
 
         # Verify board ends with AI status lines (fake gh so no network)
         HL.run = lambda cmd, cwd, stdin=None: (1, "", "offline") if cmd[0] == "gh" else old_run(cmd, cwd, stdin=stdin)
