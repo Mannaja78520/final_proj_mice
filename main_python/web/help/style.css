@@ -45,7 +45,8 @@
   .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
   #q{width:100%;margin:22px 0 0;padding:11px 14px;border-radius:var(--r-sm);
      background:var(--card);font-size:14.5px}
-  #q::placeholder{color:var(--mut)}
+  #q::placeholder{color:var(--mut);text-overflow:ellipsis}
+  #q:placeholder-shown{text-overflow:ellipsis}
   #none{display:none;color:var(--mut);padding:22px 2px;font-size:14px}
   section{margin-top:46px;scroll-margin-top:20px}
   .shead{border-bottom:1px solid var(--line);padding-bottom:11px;margin-bottom:18px}
@@ -101,7 +102,7 @@
     main{padding-top:var(--sp-6)}
   }
   @media (pointer:coarse){ nav a{min-height:36px} }
-  .tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--sp-3)}
+  .tasks{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--sp-3)}
   .tasks .f{margin:0;padding:var(--sp-4);border-radius:var(--r-md)}
   .f{border-radius:var(--r-md);padding:var(--sp-4);margin-bottom:var(--sp-3)}
   #bytask{margin-top:var(--sp-6)}
@@ -286,7 +287,7 @@ nav a.on { color: var(--acc); border-left-color: var(--acc); background: var(--a
   --acc:#9b2c4a; --on-acc:#ffffff; --btn:#fffdf9;
   --r-md:18px; --r-lg:22px; --r-sm:12px;
 }
-.brand-mouse{width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:var(--sp-2)}
+.brand-mascot{width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:var(--sp-2)}
 .topbar h1{display:flex;align-items:center}
 header.top{position:relative;padding-right:170px;min-height:150px}
 .hero-mascot{position:absolute;right:0;top:-6px;width:150px;height:150px;object-fit:contain}
@@ -298,8 +299,10 @@ figure.info-visual-wrapper{margin-inline:0}
 figure.pic[hidden]{display:none}
 figure.pic img{width:min(100%,320px);height:auto;border-radius:var(--r-md);display:block}
 figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
-.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--sp-3)}
-.pics figure.pic{flex-direction:column;align-items:stretch;margin:0}
+.pics{columns:3 220px;column-gap:var(--sp-3)}   /* pictures differ a lot in height: columns leave no holes */
+#installedHelpTasks{grid-column:1/-1}
+#installedHelpLinks{margin:var(--sp-2) 0 0;padding-left:var(--sp-4);columns:2 260px}   /* the dots stay inside the card */
+.pics figure.pic{flex-direction:column;align-items:stretch;margin:0 0 var(--sp-3);break-inside:avoid}
 .pics figure.pic img{width:100%}
 .pics figure.pic figcaption{flex:0 0 auto}
 #inPictures h4{margin:0 0 var(--sp-2);font-size:1.1em}

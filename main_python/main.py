@@ -304,7 +304,9 @@ EXT = extensions.Extensions(
     apps=lambda: (registry.apps() if registry else []) + WEB_APPS.cards())
 
 
-def read_partners():
+def read_partners(live=True):
+    """Every partner as this PC has it. live=False only reads files: it does not ask the programs where they
+    answer now, which takes over a second when some are closed."""
     try:
         cfg = _partner_templates()
     except Exception as e:                                  # noqa: BLE001
@@ -314,6 +316,8 @@ def read_partners():
     # installed here at all; then where each one REALLY answered last time it
     # was started - their ports can change with any update of theirs.
     here = EXT.partners_here(cfg)
+    if not live:
+        return {"ok": True, "partners": here}
     with ThreadPoolExecutor(max_workers=max(1, len(here))) as pool:
         got = pool.map(lambda kv: partner_launch.live(*kv) if isinstance(kv[1], dict) else kv[1],
                        here.items())

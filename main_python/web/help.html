@@ -56,7 +56,8 @@
   .stat span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
   #q{width:100%;margin:22px 0 0;padding:11px 14px;border-radius:var(--r-sm);
      background:var(--card);font-size:14.5px}
-  #q::placeholder{color:var(--mut)}
+  #q::placeholder{color:var(--mut);text-overflow:ellipsis}
+  #q:placeholder-shown{text-overflow:ellipsis}
   #none{display:none;color:var(--mut);padding:22px 2px;font-size:14px}
   section{margin-top:46px;scroll-margin-top:20px}
   .shead{border-bottom:1px solid var(--line);padding-bottom:11px;margin-bottom:18px}
@@ -112,7 +113,7 @@
     main{padding-top:var(--sp-6)}
   }
   @media (pointer:coarse){ nav a{min-height:36px} }
-  .tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--sp-3)}
+  .tasks{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:var(--sp-3)}
   .tasks .f{margin:0;padding:var(--sp-4);border-radius:var(--r-md)}
   .f{border-radius:var(--r-md);padding:var(--sp-4);margin-bottom:var(--sp-3)}
   #bytask{margin-top:var(--sp-6)}
@@ -297,7 +298,7 @@ nav a.on { color: var(--acc); border-left-color: var(--acc); background: var(--a
   --acc:#9b2c4a; --on-acc:#ffffff; --btn:#fffdf9;
   --r-md:18px; --r-lg:22px; --r-sm:12px;
 }
-.brand-mouse{width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:var(--sp-2)}
+.brand-mascot{width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:var(--sp-2)}
 .topbar h1{display:flex;align-items:center}
 header.top{position:relative;padding-right:170px;min-height:150px}
 .hero-mascot{position:absolute;right:0;top:-6px;width:150px;height:150px;object-fit:contain}
@@ -309,8 +310,10 @@ figure.info-visual-wrapper{margin-inline:0}
 figure.pic[hidden]{display:none}
 figure.pic img{width:min(100%,320px);height:auto;border-radius:var(--r-md);display:block}
 figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
-.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--sp-3)}
-.pics figure.pic{flex-direction:column;align-items:stretch;margin:0}
+.pics{columns:3 220px;column-gap:var(--sp-3)}   /* pictures differ a lot in height: columns leave no holes */
+#installedHelpTasks{grid-column:1/-1}
+#installedHelpLinks{margin:var(--sp-2) 0 0;padding-left:var(--sp-4);columns:2 260px}   /* the dots stay inside the card */
+.pics figure.pic{flex-direction:column;align-items:stretch;margin:0 0 var(--sp-3);break-inside:avoid}
 .pics figure.pic img{width:100%}
 .pics figure.pic figcaption{flex:0 0 auto}
 #inPictures h4{margin:0 0 var(--sp-2);font-size:1.1em}
@@ -378,7 +381,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
        there instead of showing a second login box.</p>
     <p>The Problem reports tab shows the newest 40 reports and a button for older ones, so the page stays quick on a phone.</p>
     <p>Reports can carry up to three pictures. In the Report box press Add a picture, Take a photo (phones) or Picture of this screen (desktop), or paste one with Ctrl+V. Each picture is shrunk first, shows as a small preview with a ✕ to remove it, and stays only on this PC. In Problem reports a 🖼 mark shows which reports have pictures; open one to see them.</p>
-    <p>A <b>module's own page</b> (and the light strip page) has the same head, with what
+    <p><b>A module's own page</b> (and the light strip page) has the same head, with what
        the board is doing in words. Reading it needs no login; anything that moves the
        robot asks you to sign in and says so.</p>
     <p>In Studio, the name of your moves and the one Save are in the head.
@@ -422,13 +425,13 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
     <div class="f"><h3>Teach it to move</h3>
       <p>Making poses and sequences, or typing commands at it directly.</p>
       <p><a href="#commands">Robot commands</a></p></div>
-    <div class="f" id="installedHelpTasks" hidden><h3>Use an installed app</h3>
-      <p>Open an app guide below. Screenshots from inside an app use that app’s own language and appearance. If it has separate light and dark views, Help shows the available view for your Hub theme.</p>
-      <ul id="installedHelpLinks"></ul></div>
     <div class="f"><h3>Something is wrong</h3>
       <p>Checking what broke, and what the files on the SD card should look
          like.</p>
       <p><a href="#qc">Check the system</a> · <a href="#files">Files &amp; formats</a></p></div>
+    <div class="f" id="installedHelpTasks" hidden><h3>Use an installed app</h3>
+      <p>Open an app guide below. Screenshots from inside an app use that app’s own language and appearance. If it has separate light and dark views, Help shows the available view for your Hub theme.</p>
+      <ul id="installedHelpLinks"></ul></div>
   </div>
 </section>
 <span data-help-group="start" hidden></span>
@@ -1932,7 +1935,7 @@ figure.pic figcaption{flex:1 1 220px;font-size:15px;line-height:1.55}
 </section>
 <span data-help-group="wrong" hidden></span>
 
-<footer>
+<footer class="tech">
   Sources: <code>firmware/COMMANDS.md</code>, <code>firmware/src/web/WebUI.h</code>,
   <code>main_python/main.py</code>, <code>nong/main_python_set_nong/</code>,
   <code>qc/</code>. COMMANDS.md is authoritative for the command language.
@@ -2034,7 +2037,7 @@ function initHelpTopics(groups){
           var aPrev = document.createElement("a");
           aPrev.className = "sec-nav-btn sec-nav-prev";
           aPrev.href = "#" + prev.id;
-          aPrev.innerHTML = "<span class='sec-nav-lbl'>← ก่อนหน้า (Previous)</span><span class='sec-nav-title'></span>";
+          aPrev.innerHTML = "<span class='sec-nav-lbl'>← <span>Previous topic</span></span><span class='sec-nav-title'></span>";
           aPrev.lastElementChild.textContent = prevTitle;
           nav.appendChild(aPrev);
         } else {
@@ -2048,7 +2051,7 @@ function initHelpTopics(groups){
           var aNext = document.createElement("a");
           aNext.className = "sec-nav-btn sec-nav-next";
           aNext.href = "#" + next.id;
-          aNext.innerHTML = "<span class='sec-nav-lbl'>ถัดไป (Next) →</span><span class='sec-nav-title'></span>";
+          aNext.innerHTML = "<span class='sec-nav-lbl'><span>Next topic</span> →</span><span class='sec-nav-title'></span>";
           aNext.lastElementChild.textContent = nextTitle;
           nav.appendChild(aNext);
         }
