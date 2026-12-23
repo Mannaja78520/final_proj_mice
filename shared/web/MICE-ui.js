@@ -242,15 +242,17 @@
   const APPS_LOOK = `
     /* The menu to every other app (TopBar.apps). */
     .topbar-apps{position:relative;z-index:30;order:1}
-    /* Last on the bar and only the mark: a wide button after the Hub link pushed the title
-       onto a new row while the page was loading. */
+    /* Only the mark, before the bar's end group: a wide button after the Hub link pushed
+       the title onto a new row while the page was loading. */
     .topbar-apps summary::before{content:"▦"}
     .topbar-apps summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:34px;padding:0 var(--sp-3);
                          border:1px solid var(--line);border-radius:var(--r-sm);background:var(--btn);
                          color:var(--txt);font-size:14px;cursor:pointer;list-style:none}
     .topbar-apps summary::-webkit-details-marker{display:none}
-    /* On a wide screen a long status line wraps in place instead of sending the mark to a new row. */
-    @media (min-width:900px){.topbar:has(.topbar-apps)>.statline{max-width:260px}}
+    /* On a wide screen the mark must not add a row: tighter gaps, and the status line
+       takes what is left and wraps in place. */
+    @media (min-width:900px){.topbar:has(.topbar-apps){column-gap:var(--sp-2)}
+                             .topbar:has(.topbar-apps)>.statline{flex:1 1 90px;min-width:0;max-width:260px}}
     .topbar-apps summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .topbar-apps summary{justify-content:center;min-width:36px;padding:0 var(--sp-2)}
     .topbar-apps summary:hover,.topbar-apps[open] summary{border-color:var(--acc);background:var(--acc-soft)}
