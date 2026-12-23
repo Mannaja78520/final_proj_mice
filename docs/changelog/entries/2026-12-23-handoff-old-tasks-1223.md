@@ -1,7 +1,7 @@
 ---
 date: 2026-12-23
 kind: fixed
-prs: -
+prs: 625
 area: ai-watch
 title: AI Watch no longer hands over old tasks, and the Claude advisor answers the question
 ---

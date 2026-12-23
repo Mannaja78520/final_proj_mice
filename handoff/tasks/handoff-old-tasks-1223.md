@@ -59,7 +59,7 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Fix and tests written: 7 failures before the fix, 213 passed / 0 failed after it. `--changed` QC then showed that hand-written header times ("2026-10-28 19:40 (Bangkok)", "UTC", date only) were not read; they are now (five watcher and guard checks). The real 22:04 session now hands over nothing. The live Claude advisor question is answered correctly with an unpushed commit present.
 
 ## Next
-1. Answer the review findings, mark the PR ready with label auto-merge, follow it to merge.
+1. Gemini reviewed PR 625 on 2026-12-23: APPROVE, no findings. Mark the PR ready with label auto-merge, follow it to merge.
 
 ## Blocked
 - nothing
