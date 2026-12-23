@@ -692,6 +692,7 @@
         "check_ai_failover",
         "check_ai_roles",
         "check_review_brief",
+        "check_review_gate",
         "check_run_usage"
       ],
       "depends": []

@@ -47,6 +47,32 @@ def parse_plan(answer, tiers, max_parts):
         if not set(after) <= set(seen):
             raise ValueError("%s: after may only name earlier parts" % slug)
         seen.append(slug)
+    return order_shared(parts)
+
+
+def _paths(part):
+    return [re.sub(r"^(\./)+", "", str(f).strip().replace("\\", "/")).rstrip("/").casefold() for f in part.get("files") or []]
+
+
+def _overlap(a, b):
+    """True when both name the same file, or one names a folder that holds the other's file."""
+    return any(x and y and (x == y or x.startswith(y + "/") or y.startswith(x + "/"))
+               for x in _paths(a) for y in _paths(b))
+
+
+def order_shared(parts):
+    """Two parts on one file may not run side by side: the later one waits for the earlier (user 2026-12-23)."""
+    before = {}
+    for i, part in enumerate(parts):
+        after = list(part.get("after") or [])
+        waits = set(after).union(*(before[a] for a in after))
+        for prev in reversed(parts[:i]):                 # nearest first: it may already wait for the others
+            if prev["slug"] not in waits and _overlap(prev, part):
+                after.append(prev["slug"])
+                waits |= {prev["slug"]} | before[prev["slug"]]
+        before[part["slug"]] = waits
+        if after:
+            part["after"] = after
     return parts
 
 
