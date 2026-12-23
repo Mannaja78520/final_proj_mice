@@ -42,7 +42,8 @@ def run(t):
         t.ok((work / SCRATCH).is_dir(), "scratch directory exists")
         t.eq(env, {"TEMP": "external", "KEEP": "yes"}, "the caller environment is unchanged")
         t.eq(routed["KEEP"], "yes", "unrelated environment is retained")
-        t.eq(managed_env(sandbox, env), env, "unmanaged directory is untouched")
+        # The drive root, not the temp folder: AI Watch puts a worker's TEMP inside its worktree.
+        t.eq(managed_env(Path(F.CODE.anchor), env), env, "unmanaged directory is untouched")
 
     baseline = F.CODE / BASELINE
     if baseline.is_file():
