@@ -219,7 +219,7 @@ def review(name, by="claude", root=ROOT, ask=None):
     import handoff_lease as L
     by = by.split(":")[0]
     by_vendor = L.vendor(by)
-    for who in sorted(("codex", "gemini", "claude_agy", "claude"), key=lambda w: L.vendor(w) == by_vendor):
+    for who in sorted(("codex", "gemini", "claude"), key=lambda w: L.vendor(w) == by_vendor):
         answer = (ask or _ask)(who, ASK % path.relative_to(root).as_posix(), root)
         verdict = re.findall(r"^\W*VERDICT:\W*(APPROVE|CHANGES)\W*$", answer or "", re.M)
         if not verdict:
