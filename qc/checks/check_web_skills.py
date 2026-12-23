@@ -5,6 +5,7 @@ User 2026-12-18: the web skills are mandatory. Until 2026-12-23 one known name w
 are needed is data: `must_run` in config/skills_packs.json. This proves that the AI wrote the
 lines, not that the work was good; the browser checks of the QC suite test the pages themselves.
 """
+import os
 import re
 import subprocess
 import sys
@@ -13,6 +14,7 @@ import qc as F
 
 sys.path.insert(0, str(F.CODE / "tools"))
 import skill_pick  # noqa: E402
+import skill_use  # noqa: E402
 
 AREA = "tools"
 TITLE = "a web screen change names all web skills and its browser proof"
@@ -50,6 +52,47 @@ def gap(files, read, added=""):
     said = set(re.findall(r"[a-z][a-z-]+", " ".join(lines)))
     left = [s for s in need if s not in said]
     return ("skills not named: " + ", ".join(left)) if left else proof_gap(text)
+
+
+def named_skills(files, read, added=""):
+    """Skills named on `Web skills:` lines when this change needs web skills; None for `none - ...`."""
+    need = skill_pick.must_run(files, added, F.CODE)
+    if not need:
+        return []
+    text = "\n".join(read(f) for f in files if f.startswith(NOTES) and f.endswith(".md"))
+    lines = SKILLS.findall(text)
+    if any(NONE.match(x.strip()) for x in lines):
+        return None
+    said = set(re.findall(r"[a-z][a-z-]+", " ".join(lines)))
+    return [s for s in need if s in said]
+
+
+def task_owner(files, read):
+    """Owner: header from any touched handoff task file, or ''."""
+    for f in files:
+        if f.startswith("handoff/tasks/") and f.endswith(".md"):
+            m = re.search(r"^Owner:[ \t]*(\S+)", read(f), re.M)
+            if m:
+                return m.group(1)
+    return ""
+
+
+def real_use_gap(files, read, added="", *, branch="", worktree=None, found=None, use_logs=False):
+    """Return error text when named web skills were never opened in this branch's chat logs.
+
+    GitHub Actions and Gemini-owned tasks have no verifiable skill-open logs, so they
+    cannot be proven here and never fail.
+    """
+    named = named_skills(files, read, added)
+    if not named:
+        return ""
+    if os.environ.get("GITHUB_ACTIONS"):
+        return ""
+    owner = task_owner(files, read)
+    if use_logs:
+        found = skill_use.opened(branch, worktree or F.CODE)
+    missing, note = skill_use.unopened(named, found, owner=owner)
+    return note if missing else ""
 
 
 def git(*args):
@@ -103,3 +146,14 @@ def run(t):
     t.ok(not said, "this branch's web screen changes name the web skills and the browser proof",
          said + " | write it in your change-log entry after really running them "
          "(or 'Web skills: none - <reason>'); changed: " + ", ".join(screens[:5]))
+    named = named_skills(files, read, added)
+    if not said and named:
+        branch = git("rev-parse", "--abbrev-ref", "HEAD") or ""
+        if os.environ.get("GITHUB_ACTIONS"):
+            t.ok(True, "this branch's named web skills were opened in chat logs",
+                 "cannot be proven here (GitHub Actions has no chat logs)")
+        else:
+            owner = task_owner(files, read)
+            found = None if owner.strip().lower() == "gemini" else skill_use.opened(branch, F.CODE)
+            missing, note = skill_use.unopened(named, found, owner=owner)
+            t.ok(not missing, "this branch's named web skills were opened in chat logs", note)

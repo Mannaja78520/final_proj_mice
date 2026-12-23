@@ -86,9 +86,14 @@ def _is_admin():
         return False
 
 
-def install(install_root, cfg=None, manifest=None, ask_consent=True, lang="en",
+DECLINED = "cancelled by user"
+
+
+def install(install_root, cfg=None, manifest=None, ask=None, lang="en",
             runner=None, downloader=None):
-    """Download and register the Windows virtual camera driver with user consent."""
+    """Download and register the Windows virtual camera driver.
+
+    `ask(question)` must return True before anything is downloaded; None = the person already agreed (MICE_OPTIONAL)."""
     if os.name != "nt":
         return False, "Windows virtual camera driver is Windows-only; on Linux install v4l2loopback."
     spec = driver_spec(cfg)
@@ -105,16 +110,12 @@ def install(install_root, cfg=None, manifest=None, ask_consent=True, lang="en",
             manifest.add("com_dll", path=str(dest), clsid=clsid, name=spec.get("label", dll_name))
         return True, "already installed"
 
-    if ask_consent:
+    if ask is not None:
         consent = (spec.get("consent") or {}).get(lang) or (spec.get("consent") or {}).get("en") or (
             "Download and register virtual camera driver with Windows admin permission?"
         )
-        try:
-            ans = input(consent + " [y/N]: ").strip().lower()
-        except EOFError:
-            ans = ""
-        if ans not in ("y", "yes"):
-            return False, "cancelled by user"
+        if not ask(consent):
+            return False, DECLINED
 
     dl = downloader or download_dll
     dl(url, dest)
