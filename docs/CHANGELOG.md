@@ -43,6 +43,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one connection query for all processes, then count by process id.
   - *Numbers:* -Status 112 s before, 8 s after (20 claude.exe processes, 2026-12-24).
   - *By:* 2026-12-24 00:59 claude - PC assistant watchdog check is much faster
+- Share AI work by quota surplus, add claude_agy pool, and split promo calibration — `tools`
+  - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
+  - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
+  - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
 - AIs must look at real pictures in Prasan and friend apps too — `qc`
   - *Problem:* only MICE asked an AI to look at the page it changed. In Prasan and the friends' apps nothing asked for it.
   - *Method:* `tools/web_look.py --repo <folder>` takes the pictures of another running app and lets another AI, or a fresh chat when no other one is free, look at them. Prasan keeps the record and its own test checks it; for a friend's repo the record stays on this PC.
