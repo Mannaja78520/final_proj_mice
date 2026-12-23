@@ -102,6 +102,7 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
+  .guest-card:only-child { justify-self: center; width: 100%; max-width: 480px; }   /* one activity: not a screen-wide slab */
   .guest-card:hover,
   .guest-card:focus-visible {
     transform: translateY(-4px);
@@ -129,7 +130,7 @@
   .guest-blurb {
     font-size: clamp(0.95rem, 1.3vw, 1.15rem);
     color: var(--mut);
-    max-width: 30ch;
+    max-width: 36ch;
     /* even lines, so no last line holds one short word (a browser without it wraps as before) */
     text-wrap: balance;
   }
