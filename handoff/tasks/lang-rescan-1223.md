@@ -8,12 +8,12 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-202612231702
-Lease-until: 2026-12-24 00:47 +0700
+Lease-until: 2026-12-24 01:14 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 00:02 +0700
+Updated: 2026-12-24 00:29 +0700
 Branch: claude/lang-rescan-1223
-Last commit: 64ada4fe
+Last commit: 7983e6d1
 Plan: -
 
 ## Goal
@@ -32,7 +32,7 @@ Plan: (1) serve this branch with `python tools/visual/serve_hub.py` on a free po
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 3c4197c3
+Baseline: b7c855b4
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -53,8 +53,9 @@ Baseline: 3c4197c3
 | `main_python/web/home/parts/home.js` | - | modified | not run | b3c3a994 |
 | `main_python/web/home/parts/modules.js` | - | modified | not run | b3c3a994 |
 | `main_python/web/home/parts/shared_pcs.js` | - | modified | not run | b3c3a994 |
-| `main_python/web/home/parts/usb.js` | - | modified | not run | b3c3a994 |
-| `main_python/web/hub.html` | - | modified | not run | b3c3a994 |
+| `main_python/web/home/parts/usb.js` | - | modified | not run | 7983e6d1 |
+| `main_python/web/hub.html` | - | modified | not run | uncommitted |
+| `qc/checks/check_translate.py` | - | modified | not run | 7983e6d1 |
 | `shared/web/MICE-lang.js` | - | modified | not run | b3c3a994 |
 | `shared/web/lang/help/ja.json` | - | modified | not run | b3c3a994 |
 | `shared/web/lang/help/th.json` | - | modified | not run | b3c3a994 |

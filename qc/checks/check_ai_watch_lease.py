@@ -75,6 +75,8 @@ def _task_text(owner="", conv="", lease="", status="doing", updated="2026-12-02 
         f"Updated: {updated}\n"
         f"Branch: {branch}\n"
         f"Last commit: {last_commit}\n\n"
+        "## Goal\nFinish the demo feature so the lease flow can be followed end to end.\n\n"
+        "## Doing now\n1. Finish the feature in tools/demo.py.\nChecked by: qc/checks/check_demo.py\n\n"
         "## Next\n"
         "1. finish feature\n"
     )
