@@ -139,7 +139,8 @@
         return @($all | Where-Object { -not $skip.ContainsKey([int]$_.ProcessId) -and ((Test-Inside $_.ExecutablePath) -or
             ($_.Name -match '^(pythonw?|py|node|uv|cmd|powershell|wscript|cscript|ollama.*|git|ssh)\.exe$' -and (Test-Inside $_.CommandLine))) })
     }
-    $FwKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
+    # MICE_FW_KEY: the QC check points this away from the real rules, or a PC with MICE installed fails it
+    $FwKey = if ($env:MICE_FW_KEY) { $env:MICE_FW_KEY } else { 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' }
     function Get-FirewallNames {
         $item = Get-Item $FwKey -ErrorAction SilentlyContinue
         if (-not $item) { return @() }

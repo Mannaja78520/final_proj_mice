@@ -129,7 +129,7 @@ class Lab:
         report = self.box / "report.json"
         report.unlink(missing_ok=True)
         env = dict(os.environ, MICE_ROOT=str(root), MICE_MANIFEST=str(self.manifest), MICE_SHORTCUT_DIR=str(self.lnk), MICE_BACKUP_DIR=str(self.docs),
-                   MICE_REPORT=str(report), USERPROFILE=str(self.home), MICE_YES="1")
+                   MICE_REPORT=str(report), MICE_FW_KEY="HKCU:\\Software\\mice-qc-no-firewall", USERPROFILE=str(self.home), MICE_YES="1")
         for k in ("MICE_DRY", "MICE_TOOLS", "MICE_NO_BACKUP"):
             env.pop(k, None)
         env.update({k: v for k, v in opts.items()})

@@ -62,6 +62,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Uninstall check no longer reads this PC's firewall rules — `qc`
+  - *Problem:* the uninstall check failed on a PC that has MICE installed.
+  - *Method:* the check points the firewall lookup at an empty key.
+  - *Numbers:* 5 failures before, 0 after.
+  - *By:* 2026-12-23 21:57 claude - Uninstall check no longer reads this PC's firewall rules
 - AI Watch stop check checks clean exit instead of wall-clock time — `qc`
   - *Problem:* Under heavy PC load, the stop check failed on `took < 15` even though `ai_watch` stopped cleanly (product allows `stop_wait_seconds` = 20).
   - *Method:* Removed the 15 s wall-clock limit and asserted `off.returncode == 0`, `AI Watch: OFF`, process not alive, and `WATCHER STOP pid=<pid>` in `status --events 50`.
