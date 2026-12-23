@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation: handoff-old-tasks
-Lease-until: 2026-12-23 22:52 +0700
+Lease-until: 2026-12-23 22:58 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:10 +0700
+Updated: 2026-12-23 22:13 +0700
 Branch: claude/handoff-old-tasks-1223
-Last commit: b6715e78
+Last commit: 26642d7d
 Plan: -
 
 ## Goal
@@ -35,14 +35,15 @@ Baseline: df72be0d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-23-handoff-old-tasks-1223.md` | - | added | not run | uncommitted |
-| `qc/checks/check_ai_watch.py` | - | modified | not run | b6715e78 |
-| `qc/checks/check_end_guard.py` | - | modified | not run | b6715e78 |
-| `tools/ai_advisor.py` | - | modified | not run | b6715e78 |
-| `tools/end_guard.py` | - | modified | not run | b6715e78 |
-| `tools/limitwatch/brief.py` | - | modified | not run | b6715e78 |
-| `tools/limitwatch/watcher.py` | - | modified | not run | b6715e78 |
+| `docs/CHANGELOG.md` | built | modified | --changed QC: 1114 passed, 0 failed | b7df7bea |
+| `docs/changelog/entries/2026-12-23-handoff-old-tasks-1223.md` | change log entry | added | --changed QC: 1114 passed, 0 failed | b7df7bea |
+| `qc/checks/check_ai_fallback.py` | fixture has a real header time | modified | --changed QC: 1114 passed, 0 failed | 26642d7d |
+| `qc/checks/check_ai_watch.py` | tests: old, other-AI, hand-written and missing times; read-only question | modified | --changed QC: 1114 passed, 0 failed | 26642d7d |
+| `qc/checks/check_end_guard.py` | test: advisor session is skipped | modified | --changed QC: 1114 passed, 0 failed | b6715e78 |
+| `tools/ai_advisor.py` | marks its child with MICE_ADVISOR | modified | --changed QC: 1114 passed, 0 failed | b6715e78 |
+| `tools/end_guard.py` | skips advisor sessions | modified | --changed QC: 1114 passed, 0 failed | b6715e78 |
+| `tools/limitwatch/brief.py` | own, recent tasks only; only_asked | modified | --changed QC: 1114 passed, 0 failed | 26642d7d |
+| `tools/limitwatch/watcher.py` | no hand-over for a read-only question | modified | --changed QC: 1114 passed, 0 failed | b6715e78 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
