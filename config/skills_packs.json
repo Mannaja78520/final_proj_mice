@@ -79,5 +79,54 @@
     {"name": "mujoco-audit", "area": "rl", "install": "npx skills add google-deepmind/robotics-antigravity-plugin --skill mujoco-audit -g", "purpose": "Static/PBR/mesh and 10-scenario physics audit for MJCF/MuJoCo models"},
     {"name": "grill-me", "area": "planning", "purpose": "Structured requirements interview before implementation"},
     {"name": "grilling", "area": "planning", "purpose": "The question rounds that grill-me starts"}
-  ]
+  ],
+  "sources": {
+    "emilkowalski/skills": {
+      "commit": "8191efe18fc813cc77854c0b7dc10960d18130fa",
+      "skills": {
+        "animate": "skills/animate",
+        "animate-expo": "skills/animate-expo",
+        "animation-performance": "skills/animation-performance",
+        "animation-vocabulary": "skills/animation-vocabulary",
+        "apple-design": "skills/apple-design",
+        "ask-emil": "skills/ask-emil",
+        "ask-sonner": "skills/ask-sonner",
+        "break-ui": "skills/break-ui",
+        "choreograph": "skills/choreograph",
+        "emil-design-eng": "skills/emil-design-eng",
+        "find-animation-opportunities": "skills/find-animation-opportunities",
+        "fix-layout-shift": "skills/fix-layout-shift",
+        "gestures": "skills/gestures",
+        "improve-animations": "skills/improve-animations",
+        "interrupt-ui": "skills/interrupt-ui",
+        "learn-taste": "skills/learn-taste",
+        "mobile-native": "skills/mobile-native",
+        "pick-ui-library": "skills/pick-ui-library",
+        "prototype": "skills/prototype",
+        "remove-animations": "skills/remove-animations",
+        "review-animations": "skills/review-animations",
+        "write-swift": "skills/write-swift"
+      }
+    },
+    "vercel-labs/agent-browser": {
+      "commit": "8e9f220d597179f9176e1b0c99f569fd2ef40f8e",
+      "skills": {
+        "agent-browser": "skills/agent-browser"
+      }
+    },
+    "pbakaus/impeccable": {
+      "commit": "246123e2cff965b81ae1faafcacd793fb3fea470",
+      "skills": {
+        "impeccable": ".agents/skills/impeccable"
+      }
+    },
+    "mattpocock/skills": {
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "skills": {
+        "codebase-design": "skills/engineering/codebase-design",
+        "grill-me": "skills/productivity/grill-me",
+        "grilling": "skills/productivity/grilling"
+      }
+    }
+  }
 }
