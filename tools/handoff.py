@@ -326,6 +326,29 @@ def _note_holder(path, agent, end=False):
         print("owner process not recorded:", e)
 
 
+def _capture(path, text, agent, outcome, way, why, evidence=""):
+    """Write one worked-memory record (tools/worked.py) for this task, into ROOT's store. A capture that fails
+    prints one line and never stops the command it is attached to."""
+    try:
+        import worked
+        git = (ROOT / ".git").exists()
+        last = fields(text).get("Last commit", "").strip()
+        evidence = evidence or (git and _git("rev-parse", "--short", "HEAD").stdout.strip()) or ("" if last.startswith("<") else last)
+        files = worked.branch_files(ROOT) if git else []
+        if not files:                                   # nothing changed on the branch (or no git): the files the task names
+            import handoff_brief as B
+            files = [p for p in B._extract_paths(text, B._sections(text)) if "*" not in p]
+        worked.record(ROOT, task=path.stem, agent=agent, way=way, outcome=outcome, why=why, evidence=evidence,
+                      files=files)
+        print("worked memory: recorded %s: %s" % (outcome, way), file=sys.stderr)
+    except Exception as e:                                                       # noqa: BLE001 - never block the command
+        print("worked memory not recorded: %s" % e, file=sys.stderr)
+
+
+def _title(text):
+    return next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
+
+
 def lease_cmd(argv):
     """check | claim | renew | release: thin shell over tools/handoff_lease.py (the logic lives there)."""
     import argparse
@@ -417,6 +440,9 @@ def lease_cmd(argv):
         write(path, L.release(local.text, now, a.done))
         _note_holder(path, a.agent, end=True)
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
+        if a.done:
+            _capture(path, local.text, a.agent, "worked", _title(local.text) or path.stem,
+                     "finished and released as done", local.f.get("PR", "").strip())
 
 
 def yield_cmd(argv):
@@ -428,6 +454,8 @@ def yield_cmd(argv):
     ap.add_argument("--agent", default=os.environ.get("MICE_AGENT", ""))
     ap.add_argument("--reason", default="")
     ap.add_argument("--tier", default="")
+    ap.add_argument("--failed-way", default="", help="what was tried and did not work (recorded in tools/worked.py); "
+                    "leave out for a quota or limit handover")
     a = ap.parse_args(argv)
     if not a.agent:
         sys.exit("needs --agent (or MICE_AGENT)")
@@ -451,6 +479,8 @@ def yield_cmd(argv):
     _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
+    if a.failed_way.strip():
+        _capture(path, local.text, a.agent, "failed", a.failed_way.strip(), reason)
     _warn_plan(text)
 
 

@@ -141,7 +141,10 @@ def record(root=None, *, task, agent, way, outcome, why, evidence, files=(), err
         raise ValueError("refused: the record looks like it holds a secret or an e-mail address")
     path = store_path(root)
     line = json.dumps(rec, ensure_ascii=False) + "\n"
+    same = lambda r: all(r.get(k) == rec[k] for k in ("task", "way", "outcome", "evidence"))   # noqa: E731
     with _locked(path):
+        if any(same(r) for r in load(root)):        # a second release --done of the same commit is not a second success
+            return rec
         with path.open("a", encoding="utf-8") as f:
             f.write(line)
     return rec
