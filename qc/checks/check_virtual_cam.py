@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -151,6 +152,55 @@ def run(t):
         t.ok("-Verb RunAs" in " ".join(cmd_reg) and "'/s'" in " ".join(cmd_reg),
              "register command uses normal Windows UAC prompt")
         t.ok("'/u'" in " ".join(cmd_unreg), "unregister command passes /u to regsvr32")
+
+        # The question must never hold an unattended install (test PC, 2026-12-23: it waited 40 minutes).
+        from types import SimpleNamespace
+
+        from installer import steps
+        from installer.system import Chooser
+
+        class Keys(Chooser):
+            def __init__(self, typed):
+                self.typed = list(typed)
+
+            def interactive(self):
+                return True
+
+            def _key(self, wait):
+                if self.typed:
+                    return self.typed.pop(0)
+                time.sleep(wait)
+                return None
+
+        for typed, want in (("y\n", True), ("yes\n", True), ("n\n", False), ("\n", False), ("yx\n", False), ("yx\b\n", True)):
+            t.eq(Keys(typed).confirm("Install?", 5), want, "driver question: %r" % typed)
+        began = time.time()
+        t.eq(Keys("").confirm("Install?", 1), False, "no answer means no")
+        t.ok(time.time() - began < 4, "and the installer goes on by itself")
+        for name in ("steps.py", "virtual_cam_driver.py", "system.py", "addons.py"):
+            t.ok(not re.search(r"(?<![\w.])input\(", (F.CODE / "tools" / "installer" / name).read_text(encoding="utf-8")),
+                 "%s asks nothing without a time limit" % name)
+        if os.name == "nt":
+            got, asked = [], []
+            spec = {"windowsDrivers": {"unitycapture": {"url": "http://127.0.0.1:9/x.dll", "clsid": "{0-qc}", "installSubdir": "d"}}}
+
+            def put(agree):
+                return virtual_cam_driver.install(td, cfg=spec, ask=agree, runner=lambda cmd: True,
+                                                  downloader=lambda url, dest: got.append(url))
+            t.eq(put(lambda q: asked.append(q)), (False, virtual_cam_driver.DECLINED), "without a yes the driver is skipped")
+            t.ok(asked and not got, "and nothing was downloaded")
+            t.ok(put(lambda q: True)[0] and len(got) == 1, "a yes installs it")
+            t.ok(put(None)[0] and len(asked) == 1, "MICE_OPTIONAL already is the yes")
+            holder = steps.OptionalPackages.__new__(steps.OptionalPackages)
+            holder.ctx = SimpleNamespace(venv_python="py", is_windows=True, ours=Path(td), manifest=None,
+                                         opt=SimpleNamespace(optional=""), say=SimpleNamespace(lang="en"), chooser=Keys(""))
+            holder.cfg = {"optionalAskSeconds": 0}
+            old = virtual_cam_driver.driver_spec
+            virtual_cam_driver.driver_spec = lambda cfg=None: spec["windowsDrivers"]["unitycapture"]
+            try:
+                t.eq(holder.install_group({"driver": "virtual_cam"}), None, "a skipped driver is not a failed install")
+            finally:
+                virtual_cam_driver.driver_spec = old
 
     # 7. Hub endpoint GET /api/cameras/virtual + auth-gated POST /api/cameras/virtual
     import urllib.error

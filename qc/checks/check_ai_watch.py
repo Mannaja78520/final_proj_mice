@@ -561,6 +561,15 @@ def run(t):
         os.utime(td / "limitwatch" / "lease_dispatch.py", (time.time() + 2, time.time() + 2))
         t.ok(ai_watch.code_changed(base_m, td), "updated limitwatch module triggers watcher reload")
 
+        again = td / "a folder" / "again.py"         # os.execv lost arguments with a space: AI Watch died at every update
+        again.parent.mkdir()
+        again.write_text("import json, pathlib, sys\npathlib.Path(sys.argv[1]).write_text(json.dumps(sys.argv[1:]))\n",
+                         encoding="utf-8")
+        args = [str(td / "a folder" / "out file.json"), "two words", "run"]
+        ai_watch.relaunch([str(again)] + args).wait(60)
+        got = Path(args[0]).read_text(encoding="utf-8") if Path(args[0]).exists() else "[]"
+        t.eq(json.loads(got), args, "the restart after a code change keeps every argument")
+
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()
             if not any(j["status"] == "running" for j in w.state["jobs"]):
