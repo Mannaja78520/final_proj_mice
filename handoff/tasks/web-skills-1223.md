@@ -1,14 +1,14 @@
 # Web QC needs the full skill set and browser proof; skills in the repo
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Tier: normal
 Kind: rules
 Conversation:
-Lease-until: 2026-12-23 14:11 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 13:26 +0700
+Updated: 2026-12-23 13:27 +0700
 Branch: claude/web-skills-1223
 Last commit: 12559e9e
 Plan: -
