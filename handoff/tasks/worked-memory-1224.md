@@ -1,11 +1,11 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
-Owner: gemini
+Owner:
 Conversation: direct-202612240119
-Lease-until: 2026-12-24 02:16 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:31 +0700
+Updated: 2026-12-24 01:35 +0700
 Branch: claude/worked-memory-1224
 Last commit: 8e285d6c
 Plan:
@@ -54,6 +54,16 @@ Look first at: `tools/memory.py` (main_root, SECRET), `tools/systems.py which`, 
   - On Windows NTFS, a single buffered `write()` is not cross-process atomic for concurrent writers—lock appends (like `dispatch_lock` in `tools/limitwatch/worktrees.py:76`), and add `check_worked.py` integration tests for the `handoff.py` (`yield`/`release --done`/`check`/`claim`) and `ai_advisor.py` hooks (keeping `creationflags=CREATE_NO_WINDOW` on all `git` subprocess calls for `check_no_window`).
 
 Plan decision: claude - all seven points of round 1 were right and are in the plan above; no second round needed because nothing is disputed.
+
+## Review of the code (gemini, 2026-12-24 01:45): fix all seven
+Steps 1 to 4 are built. The only work left: check each finding against the code, fix the real ones, add for each one a case to `qc/checks/check_worked.py` that fails without the fix, run `check_worked`, `check_handoff_lease`, `check_ai_failover`, commit and push. If a finding is wrong, write why under it. Do not open the PR and do not mark the task done: the owner reads the diff first.
+- tools/worked.py:138, `record()` truncates raw `error` to 400 chars while `error_key()` reads up to 4000 chars so any error over 400 chars produces a different key in `group()` than in `match()` and never matches itself, store `"error_key": error_key(error)` before truncating `error` and read `r.get("error_key") or error_key(r["error"])` in `group()`.
+- tools/worked.py:170, `_way_key()` uses `[a-z0-9]+` which strips all non-ASCII characters (including Thai task titles captured by `release --done`) so unrelated Thai lessons on the same files hash to `""` and merge with wrong counts and trust, keep Unicode/Thai characters in `_way_key()` (e.g. `r"(?:[^\W_]|[\u0e00-\u0e7f])+"`).
+- tools/worked.py:276, `branch_files()` includes `handoff/tasks/<task>.md` so `_capture()` skips its `_extract_paths` fallback when only the task file changed on the branch and records the task file in `blobs` causing the next `claim --push` or post-merge deletion to immediately flag every captured lesson `(may be old: handoff/tasks/... changed since)` even when no code changed, exclude `handoff/tasks/` in `branch_files()`.
+- tools/handoff.py:360, `print(tried, file=sys.stderr)` is outside `try/except` without UTF-8/replace stderr handling so any Thai or non-codepage character in a matched lesson raises `UnicodeEncodeError` on piped Windows stderr and crashes `handoff.py check` and `claim` (after `claim` already wrote and pushed the lease), move the print inside `try` and reconfigure or encode `sys.stderr` with `errors="replace"` (also in `_capture` at `:343`).
+- tools/handoff.py:356, `_show_tried(path)` reads `path.read_text()` instead of `task.text` resolved by `_truth()` so `handoff.py check` on a branch-only task run from `main` hits `FileNotFoundError` and hides all worked-memory advice, pass `task.text` from `check` (and the read text from `claim`) into `_show_tried(text)`.
+- tools/ai_advisor.py:124, `main()` omits `a.cwd` when calling `with_tried()` so `worked.advice()` checks `HERE.parent`'s `HEAD` blobs instead of the `--cwd` worktree (wrong `may be old` status) and reads MICE's store even when `--cwd` is another repo or temp folder, pass `a.cwd` as the `root` argument to `with_tried()`.
+- qc/checks/check_worked.py:97, `tmp / "b"` has no `docs/systems.json` so every recorded lesson in `_match` has `systems == []` and scores 0 instead of 1 for `systems=["agents"]` allowing this test to pass even if subsystem scoring or the threshold of 3 is broken, add a minimal `docs/systems.json` in `root` (or pass `records=` containing `"systems": ["agents"]`) so the lesson actually matches the subsystem with score 1.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
