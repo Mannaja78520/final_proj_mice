@@ -73,6 +73,7 @@ def run(t):
         t.ok(not O.stopped(root, "unsure", "claude", lease)[0], "a process with no start time is not proven", "")
 
         ai, child = _ai(root, "kid", "claude", lease, "child")
+        O.stopped(root, "kid", "claude", lease)      # AI Watch looks while it runs; Linux forgets a dead parent
         _end(ai)
         t.ok(not O.stopped(root, "kid", "claude", lease)[0], "a child that still runs blocks the takeover", "")
         psutil.Process(child).kill()

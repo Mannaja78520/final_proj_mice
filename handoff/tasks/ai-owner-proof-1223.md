@@ -115,11 +115,7 @@ Baseline: 066cf058
 - 44 merged task files closed (`docs/archive/tasks_done.md`).
 
 ## Next
-Checkpoint 2026-12-23 13:30 +0700: the PC is being shut down. The last commit is work in progress; its QC has NOT been run.
-1. PR 610 (draft): the last commit fixes the Linux CI failure (check_owner_proof, orphan child: save() now notes children) and the second review: tidy needs an Updated stamp, a task made again on main shows, a stopped owner keeps its full name on claim, a second task on the same branch is checked. Leftover children after lease expiry stay allowed by design.
-2. Still to do there: tidy --close must also refuse a task with a live lease on another branch or a running worker; add checks for each of these fixes; run check_owner_proof, check_direct_gate, check_handoff_tidy, then --changed QC; mark the PR ready and follow it to merge.
-3. PR 611 (draft, claude/web-skills-1223, items 6 and 7): --changed QC green, wait for CI, mark ready, follow to merge; merge main in after PR 610 lands.
-4. Not started, approved by the user 2026-12-23 12:46: item 8 (shared memory and rule version at session start), item 9 (automatic review of hard tasks, parent tracking, shared-file check, conflict repair dispatch), item 10 (conflicting rule texts, hard-task effort, real model and token record), item 5 last (one small real task through AI Watch), then a combined check on main.
+1. PR 610: --changed QC, mark ready, follow to merge. 2. PR 611 the same, then merge main in. 3. Items 8, 9, 10, then 5 (one small real task through AI Watch), then a combined check on main.
 
 ## Blocked
 - nothing

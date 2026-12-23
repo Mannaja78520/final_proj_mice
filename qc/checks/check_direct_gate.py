@@ -102,6 +102,12 @@ def _gate(t):
             p.kill()
             p.wait(10)
         t.ok(start() == "hard" and claims == ["codex"], "after that worker ended the task can start at once", "")
+        rec = O.read(root, "demo") or {}
+        if rec:                                    # the same proof with a full owner name
+            _task(root, Owner="codex:ai-watch", Lease_until=soon)
+            O._write(root, "demo", dict(rec, owner="codex:ai-watch", lease_until=soon, procs=[[p.pid, 1.0]]))
+            O._note_kids(psutil, root, "demo", [[p.pid, 1.0]])
+            t.ok(start() == "hard" and claims == ["codex:ai-watch"], "a stopped owner keeps its full name in the claim", repr(claims))
         _task(root, Owner="codex", Lease_until=soon)
         O.clear(root, "demo")
         got = start()
@@ -122,7 +128,19 @@ def _gate(t):
             (root / "handoff" / "tasks" / "demo.md").read_text(encoding="utf-8"), encoding="utf-8")
         os.environ[G.PASS_ENV] = G.pass_for("zeta", "codex")
         t.ok(start() is None and not claims, "a pass for the second task on the branch counts", "")
-        (root / "handoff" / "tasks" / "zeta.md").unlink()
+        zeta = root / "handoff" / "tasks" / "zeta.md"
+        _task(root)
+        O.clear(root, "demo")
+        O.save(root, "zeta", "codex", past, [O.me()])
+        real, O.running = O.running, lambda main, name: name == "zeta"
+        zeta.write_text((root / "handoff" / "tasks" / "demo.md").read_text(encoding="utf-8").replace("# demo", "# zeta"),
+                        encoding="utf-8")
+        try:
+            got = start()
+        finally:
+            O.running = real
+        t.ok("same branch" in got and not claims, "a worker on the second task of the branch blocks the first", got)
+        zeta.unlink()
 
         # Two starts at the same moment: one waits for the other, then sees the worker.
         _task(root)

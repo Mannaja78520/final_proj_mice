@@ -55,6 +55,10 @@ def run(t):
         for name, why in (("again", "updated after the merge"), ("reopened", "a second PR is open"), ("fresh", "no merged PR")):
             t.contains(str(close("--close", name)), "not closed", "tidy refuses a task: " + why)
         t.contains(str(close("--close", "busy", "--why", "x")), "live lease", "tidy never closes a task somebody works on")
+        put("nostamp", "")
+        t.ok(not tidy.finished(tidy.L.Task("nostamp", (folder / "nostamp.md").read_text(encoding="utf-8")),
+                               (7, NOW), NOW), "a task without an Updated stamp is not finished", "")
+        (folder / "nostamp.md").unlink()
         t.contains(str(close("--close", "old", "fresh")), "not closed", "one refused task stops the whole command")
         t.ok((folder / "old.md").is_file() and not (root / tidy.ARCHIVE).exists(), "a refused command changes nothing")
 
@@ -99,3 +103,25 @@ def run(t):
         copies = HL.task_copies(root, now, HL.refs(root, now))
         names = {n for n, c in copies.items() if any(not x["source"].startswith("checkout") for x in c)}
         t.eq(names, {"kept"}, "a branch-only task closed in the archive does not come back on the board")
+
+        # Held on a branch only: this checkout has no file, so only the other copies can tell.
+        soon = (now + dt.timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M %z")
+        kept = root / "handoff" / "tasks" / "kept.md"
+        kept.write_text(TASK % ("codex", soon, now.strftime("%Y-%m-%d %H:%M %z"), "kept", "s"), encoding="utf-8")
+        git("commit", "-qam", "c")
+        git("checkout", "-q", "main")
+        try:
+            tidy.main(["--close", "kept", "--why", "x"], root, gh, now)
+            got = "closed"
+        except SystemExit as e:
+            got = str(e.code)
+        t.contains(got, "live lease (codex)", "a task held on another branch is not closed")
+
+        # Made again on main after it was closed: open work, so the board shows it.
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        (kept.parent / "lost.md").write_text(TASK % ("", "", "2026-12-01 10:00 +0700", "lost", "s"), encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "d")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        copies = HL.task_copies(root, now, HL.refs(root, now))
+        t.ok(any(c["source"] == "main" for c in copies.get("lost", [])), "a task made again on main shows on the board", "")

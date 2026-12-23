@@ -65,6 +65,20 @@ def finished(task, pr, now):
     return bool(pr) and not task.live(now) and updated is not None and updated <= pr[1]
 
 
+def held_elsewhere(root, names, now):
+    """{task: who holds it} from every branch and checkout, not only the file in this one."""
+    import handoff_live as live                              # it imports this module
+    from limitwatch import owner_proof
+    copies, main, held = live.task_copies(root, now, live.refs(root, now)), live.main_worktree(root), {}
+    for name in names:
+        task = L.Task(name, live.newest(copies[name])["text"]) if copies.get(name) else None
+        if task and task.live(now):
+            held[name] = "a live lease (%s)" % task.owner
+        elif owner_proof.running(main, name):
+            held[name] = "a worker that still runs"
+    return held
+
+
 def cell(text):
     return " ".join(str(text).replace("|", "/").split())
 
@@ -85,13 +99,13 @@ def main(argv, root, run, now=None):
             if finished(task, pr, now):
                 print("%s | PR %d | next: %s" % (task.name, pr[0], "; ".join(steps(task.text))[:160] or "nothing written"))
         return 0
-    rows, files = [], []
+    rows, files, held = [], [], held_elsewhere(root, a.close, now)
     for name in a.close:                                    # check them all before the first change
         f = folder / (name + ".md")
         task = L.Task(name, f.read_text(encoding="utf-8")) if f.is_file() else None
         pr = merged_pr(root, task.branch, run) if task and not a.why else None
-        if task and task.live(now):
-            raise SystemExit("not closed: %s has a live lease (%s)" % (name, task.owner))
+        if name in held or (task and task.live(now)):
+            raise SystemExit("not closed: %s has %s" % (name, held.get(name) or "a live lease (%s)" % task.owner))
         if not a.why and not (task and finished(task, pr, now)):
             raise SystemExit("not closed: %s has no merged PR after its last update; name the proof with --why" % name)
         proof = a.why or "PR %d merged %s" % (pr[0], pr[1].astimezone(now.tzinfo).strftime("%Y-%m-%d"))
