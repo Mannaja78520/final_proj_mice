@@ -18,10 +18,11 @@ Plan: -
 
 ## Requirements and decisions
 - 2026-12-23, user, project thread: use the robot for all work that needs it; try every pose and everything not tried yet.
+- 2026-12-24, user, project chat: finish all leftover work; lab-only items are listed for the next visit.
 - 2026-12-17, user, project chat: standing permission to run the real nong robot including arm motion; camera on, start slow for a new motion file, STOP + HOME at the end.
 
 ## Doing now
-All reachable motion tests run and recorded 2026-12-23. Open: one unexplained crash in the English show.
+Waiting for the lab: the crash cause is unknown until the core dump is read (2026-12-24).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -41,7 +42,11 @@ Baseline: 5d786b05
 - Test files deleted from the robot SD; robot left at home.
 
 ## Next
-1. Find the crash: connect the ESP32 USB cable, log serial, replay /show_en_s.yaml until it panics, decode the backtrace.
+1. In the lab, robot powered: install firmware from main (has CRASH?, PR 624) by OTA over WiFi. OTA keeps the coredump partition.
+2. Send `CRASH?` over RS485 or WiFi before another crash overwrites the dump.
+3. Check that `elf=` starts 3a3e0e42 (the build that crashed), then decode: `xtensa-esp32-elf-addr2line -pfiaC -e .local/crash_1223/firmware.elf <pc and bt>` (the ELF is on the lab PC, not in git).
+4. If it says CRASH none: connect the ESP32 USB cable, log serial, replay /show_en_s.yaml until it panics.
 
 ## Blocked
-- Needs a person or more hardware: ESP32 USB cable (crash backtrace), TV by-eye items, ESP-NOW mesh (second board), BRIO camera, gachapon board, speaker sound by ear.
+- Needs the robot powered and someone in the lab: the steps under Next.
+- Needs more hardware or a person: TV by-eye items, ESP-NOW mesh (second board), BRIO camera, gachapon board, speaker sound by ear.

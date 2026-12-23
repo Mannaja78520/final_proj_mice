@@ -22,6 +22,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+import plan_gate  # noqa: E402
 from . import owner_proof  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
@@ -32,6 +33,7 @@ from .roles import Roles  # noqa: E402
 from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
+STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
 
 
 def _iso(t):
@@ -623,6 +625,9 @@ class LeaseDispatcher:
         gate = getattr(getattr(self, "completion", None), "review", None)
         if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        missing = key in STARTS and plan_gate.gap(row.text)
+        if missing:                      # never left waiting: the worker writes the plan, QC checks it
+            prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:

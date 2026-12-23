@@ -94,6 +94,99 @@ def _hidden_console(t, ai_watch):
              "its console is hidden, not detached, so child programs open no window", hex(flags))
 
 
+def _main_code_start(t, ai_watch):
+    """A watcher started from a linked worktree must run the main worktree's script and config (2026-12-23)."""
+    import argparse
+    from types import SimpleNamespace
+    cflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    def git(cwd, *args):
+        subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, check=True, creationflags=cflags)
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        tmp = Path(d)
+        main_repo, wt, solo, plain = tmp / "main", tmp / "wt", tmp / "solo", tmp / "plain"
+        cfg = json.loads((F.CODE / "config" / "ai_watch.json").read_text(encoding="utf-8"))
+        cfg["providers"] = {}
+        cfg["control"]["auto_start"] = True
+
+        # Main repo + linked worktree, each with its own tools/ai_watch.py and config/ai_watch.json.
+        (main_repo / "tools").mkdir(parents=True)
+        (main_repo / "config").mkdir(parents=True)
+        (main_repo / "tools" / "ai_watch.py").write_text("# main\n", encoding="utf-8")
+        (main_repo / "config" / "ai_watch.json").write_text(json.dumps(cfg), encoding="utf-8")
+        git(main_repo, "init", "-b", "main")
+        git(main_repo, "config", "user.email", "qc@example.com")
+        git(main_repo, "config", "user.name", "QC")
+        git(main_repo, "add", ".")
+        git(main_repo, "commit", "-m", "init")
+        git(main_repo, "worktree", "add", "-b", "task", str(wt))
+        (wt / "tools" / "ai_watch.py").write_text("# worktree\n", encoding="utf-8")
+        wt_cfg = dict(cfg, control=dict(cfg["control"], auto_start=False))
+        (wt / "config" / "ai_watch.json").write_text(json.dumps(wt_cfg), encoding="utf-8")
+
+        # Standalone repo (no separate main worktree) and plain folder without tools/ai_watch.py.
+        (solo / "tools").mkdir(parents=True)
+        (solo / "config").mkdir(parents=True)
+        (solo / "tools" / "ai_watch.py").write_text("# solo\n", encoding="utf-8")
+        (solo / "config" / "ai_watch.json").write_text(json.dumps(cfg), encoding="utf-8")
+        git(solo, "init", "-b", "main")
+        plain.mkdir()
+
+        # 1. Worktree start uses main's script and main's config.
+        wt_argv, _ = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False), root=wt)
+        t.eq(Path(wt_argv[1]).resolve(), (main_repo / "tools" / "ai_watch.py").resolve(),
+             "launch_spec from a linked worktree picks main's tools/ai_watch.py")
+        starts = []
+        t.eq(ai_watch.ensure_running(root=wt, out_dir=tmp / "out_wt",
+                                     start_fn=lambda a: starts.append(a) or True),
+             True, "ensure_running from a linked worktree uses main's auto_start config")
+        t.eq(Path(starts[0].config).resolve(), (main_repo / "config" / "ai_watch.json").resolve(),
+             "ensure_running from a linked worktree passes main's config/ai_watch.json")
+
+        # Fake Popen captures cmd_start from a linked worktree without starting the real watcher.
+        calls = []
+        old_popen, old_pid, old_layout, old_sleep = (
+            ai_watch.subprocess.Popen, ai_watch.watcher_pid, ai_watch.LAYOUT, ai_watch.time.sleep,
+        )
+
+        def fake_popen(argv, **kw):
+            if argv and Path(argv[0]).name.lower() == "git":
+                return old_popen(argv, **kw)
+            calls.append((list(argv), kw))
+            return SimpleNamespace(pid=1)
+
+        ai_watch.subprocess.Popen = fake_popen
+        ai_watch.watcher_pid = lambda _w: 1 if calls else 0
+        ai_watch.LAYOUT = SimpleNamespace(real=main_repo, work=wt, data={"out": {"home": "_out"}})
+        ai_watch.time.sleep = lambda _s: None
+        try:
+            rc = ai_watch.cmd_start(argparse.Namespace(config=None, out=str(tmp / "out_cmd"), popup=False, if_work=False))
+        finally:
+            ai_watch.subprocess.Popen, ai_watch.watcher_pid, ai_watch.LAYOUT, ai_watch.time.sleep = (
+                old_popen, old_pid, old_layout, old_sleep,
+            )
+        t.eq(rc, 0, "cmd_start from a linked worktree succeeds with fake Popen")
+        t.eq(Path(calls[0][0][1]).resolve(), (main_repo / "tools" / "ai_watch.py").resolve(),
+             "cmd_start from a linked worktree runs main's tools/ai_watch.py")
+        cfg_idx = calls[0][0].index("--config") + 1
+        t.eq(Path(calls[0][0][cfg_idx]).resolve(), (main_repo / "config" / "ai_watch.json").resolve(),
+             "cmd_start from a linked worktree passes main's config/ai_watch.json")
+
+        # 2. Main start uses main's script.
+        main_argv, _ = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False), root=main_repo)
+        t.eq(Path(main_argv[1]).resolve(), (main_repo / "tools" / "ai_watch.py").resolve(),
+             "launch_spec from main picks main's tools/ai_watch.py")
+
+        # 3. No main worktree: standalone repo uses its own copy; plain folder falls back to ai_watch.__file__.
+        solo_argv, _ = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False), root=solo)
+        t.eq(Path(solo_argv[1]).resolve(), (solo / "tools" / "ai_watch.py").resolve(),
+             "launch_spec in a standalone checkout picks its own tools/ai_watch.py")
+        plain_argv, _ = ai_watch.launch_spec(argparse.Namespace(config="c.json", out="o", popup=False), root=plain)
+        t.eq(Path(plain_argv[1]).resolve(), Path(ai_watch.__file__).resolve(),
+             "launch_spec with no main worktree and no local script falls back to this copy")
+
+
 def _on_off(t, ai_watch):
     from limitwatch.watcher import Watcher
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
@@ -265,6 +358,7 @@ def run(t):
                                str(pc / "mice_system" / ".staging" / "ai-watch"), str(lay.work)],
          "the desktop launcher tries the renamed repo, the old name, then the copy (survives rename/merge)")
     _hidden_console(t, ai_watch)
+    _main_code_start(t, ai_watch)
     _on_off(t, ai_watch)
     codex = real["providers"]["codex"]["resume"]["argv"]
     t.ok("resume" in codex and "{session}" in codex and "{cwd}" in codex,
@@ -466,6 +560,15 @@ def run(t):
         (td / "limitwatch" / "lease_dispatch.py").write_text("v = 2\n", encoding="utf-8")
         os.utime(td / "limitwatch" / "lease_dispatch.py", (time.time() + 2, time.time() + 2))
         t.ok(ai_watch.code_changed(base_m, td), "updated limitwatch module triggers watcher reload")
+
+        again = td / "a folder" / "again.py"         # os.execv lost arguments with a space: AI Watch died at every update
+        again.parent.mkdir()
+        again.write_text("import json, pathlib, sys\npathlib.Path(sys.argv[1]).write_text(json.dumps(sys.argv[1:]))\n",
+                         encoding="utf-8")
+        args = [str(td / "a folder" / "out file.json"), "two words", "run"]
+        ai_watch.relaunch([str(again)] + args).wait(60)
+        got = Path(args[0]).read_text(encoding="utf-8") if Path(args[0]).exists() else "[]"
+        t.eq(json.loads(got), args, "the restart after a code change keeps every argument")
 
         for _ in range(100):  # let the fake workers end before the folder goes
             w.tick()

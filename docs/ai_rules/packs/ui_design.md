@@ -17,7 +17,12 @@ Read before editing any web screen (`hub-web`, `shared-web`, `app-*`, `prasan`, 
      - `Web skills: <names>`: every skill of steps 1 and 3, plus step 2 when it adds motion. The list is `must_run` in `config/skills_packs.json`.
      - `Web proof: <page>, 390 and 1280 px, console errors <number>, <what was clicked>`: what a real browser showed.
      - `Web skills: none - <reason>` is only for a change nobody can see, such as a comment. Never name a skill that was not run.
-- Token-saving web checks: verify 4-language strings, `scrollWidth <= innerWidth` (1280/390), `prefers-reduced-motion`, and console errors first with `agent-browser eval` / `get text` / `errors`; only capture/inspect screenshots for final before-and-after (desktop 1280 and phone 390, light and dark) and keep the change only if clearly better; record numbers in `docs/experiments/experiment-records.md`.
+  5. Look at it as a visitor would (user 2026-12-23, every AI; `check_web_look` is red without it). It can work and still look odd to a real customer. Run this after the last edit and after `python tools/build_web.py`:
+     - `python tools/web_look.py shoot --page "/<page>"` takes real phone and desktop pictures of the new code. Use `--page "/x|click:#button"` to open the part that changed, and `--base <URL>` for a running app.
+     - `python tools/web_look.py review --author <you> --about "<what the page is for, what changed>"` lets an AI of another vendor look as a first-time visitor.
+     - Open the pictures yourself too. Fix what a customer would notice, and answer the rest with `web_look.py answer <n> "<reason>"`. An old flaw outside this change gets its own task and that is the reason. Stop after two rounds of fixing.
+     - Commit the record in `docs/changelog/looks/`. Never write or edit it by hand.
+- Token-saving web checks: verify 4-language strings, `scrollWidth <= innerWidth` (1280/390), `prefers-reduced-motion`, and console errors first with `agent-browser eval` / `get text` / `errors`; take pictures only when the change is finished (step 5 above), not after every edit, and keep the change only if clearly better; record numbers in `docs/experiments/experiment-records.md`.
 - Comments keep the WHY (~6 lines per block, 1 per line). Every formula has an entry in `docs/ref_data.js` (`check_ref`).
 - Performance: run only one timing benchmark at a time through `.local/perf/BENCH_LOCK`; run nothing heavy while QC runs.
 - Windows line endings: `write_text()` turns LF into CRLF; use `write_bytes()`, `open(..., newline="")`, or Edit tool to preserve line endings.

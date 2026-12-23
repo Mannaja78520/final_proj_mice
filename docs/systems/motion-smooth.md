@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (266)
+## Checks that test it (272)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -36,6 +36,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_ai_fallback`
 - `check_ai_jobs`
 - `check_ai_roles`
+- `check_ai_watch`
 - `check_ai_watch_lease`
 - `check_app_lifecycle`
 - `check_app_window`
@@ -160,6 +161,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_name_claim`
 - `check_network_tab`
 - `check_neutral`
+- `check_new_job`
 - `check_no_console_window`
 - `check_no_data_loss`
 - `check_no_gpu_priorities`
@@ -197,10 +199,12 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_photo_mode`
 - `check_pinned_mods`
 - `check_pinout`
+- `check_plan_first`
 - `check_plan_live`
 - `check_play_proxy`
 - `check_play_stop_order`
 - `check_post_keepalive`
+- `check_pr_body`
 - `check_promote_pipeline`
 - `check_qc_parallel`
 - `check_qc_probe_integrity`
@@ -233,6 +237,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_show_to_robot`
 - `check_shows`
 - `check_silent_diag`
+- `check_skill_use`
 - `check_speak`
 - `check_split_app`
 - `check_stale_build`
@@ -288,9 +293,10 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_voice_tts`
 - `check_ways_in`
 - `check_web_apps`
+- `check_web_look`
 - `check_web_skills`
 - `check_wifi_ssid`
 - `check_windows_paths`
 - `check_zero_lock`
 
-Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_camera_standalone check_cast_mix check_changelog check_chatty_board check_ci_shards`
+Run them: `python qc/run_qc.py --no-build check_accounts check_accounts_firmware check_adapter_fast_fail check_advanced check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_jobs check_ai_roles check_ai_watch check_ai_watch_lease check_app_lifecycle check_app_window check_auto_merge_rules check_batch_land check_bench_nongpins check_board_auth check_board_frame check_board_login_sync check_board_password check_boot_noise check_branch check_build_split check_bus_dongle check_bus_flash check_bus_group check_bus_wifi_path check_cam_boards_data check_cam_controls check_cam_ir check_cam_lab check_cam_liveness check_cam_range_sim check_camera check_camera_hub check_camera_standalone check_cast_mix check_changelog check_chatty_board`

@@ -31,7 +31,7 @@ def _git(root, *args):
 def _task(root, **fields):
     head = {"Goal": "g", "Status": "active", "Branch": "claude/demo", "Tier": "hard"}
     head.update({k.replace("_", "-"): v for k, v in fields.items()})
-    text = "# demo\n\n" + "".join("%s: %s\n" % kv for kv in head.items() if kv[1] is not None) + "\n## Next step\nx\n"
+    text = "# demo\n\n" + "".join("%s: %s\n" % kv for kv in head.items() if kv[1] is not None) + "\n## Next step\nchange demo.py step by step, then run its own check\n"
     (root / "handoff" / "tasks" / "demo.md").write_text(text, encoding="utf-8")
 
 
