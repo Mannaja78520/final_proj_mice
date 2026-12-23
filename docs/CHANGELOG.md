@@ -11,6 +11,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
   - *By:* 2026-12-23 04:48 claude - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch
+- Each camera remembers what you left on — `camera`
+  - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
 - Hard work is read by an AI of another vendor before it merges — `tools`
   - *Problem:* the rules asked for an independent review of hard work, but nothing started one; a branch that conflicted with main was skipped, and two parts of a split could edit one file at the same time.
   - *Method:* AI Watch keeps the PR of a hard task a draft, lets an AI of another vendor read the change, sends findings back to the writer and marks the PR ready after an approval (tools/limitwatch/review_gate.py). A conflicting branch is now started with the order to merge main first, and split parts that share a file wait for each other.

@@ -8,6 +8,8 @@
     POST /api/cameras/remove         {id}                 (login)
     POST /api/cameras/face           {dev, on}            (login)
     POST /api/cameras/turn           {dev, deg}           (login)
+    POST /api/cameras/live           {dev, on}            (login; start live view on open)
+    POST /api/cameras/use-old        {dev, from}          (login; settings of a camera that moved)
     GET  /api/cameras/virtual        virtual camera status and driver readiness
     POST /api/cameras/virtual        {dev, on}            (login, default OFF)
     GET  /api/cameras/health         versioned camera app status/health (standalone or integrated)
@@ -18,6 +20,8 @@ picture), the same URLs boards always had, so every page and program reads
 every camera the same way.
 """
 import json
+import threading
+import time
 
 import cam_relay
 import cam_sources
@@ -45,15 +49,55 @@ def boards():
     for m in mods:
         if m.get("type") == "cam" and m.get("ip"):
             seen.add(str(m.get("chip") or m.get("id")))
-            out.append({"dev": "wifi:" + m["ip"], "name": m.get("name"), "id": m.get("id")})
+            out.append({"dev": "wifi:" + m["ip"], "name": m.get("name"), "id": m.get("id"),
+                        "chip": m.get("chip")})
     try:
         for u in _hub.probe_usb_all(False):
             m = u.get("module")
             if m and m.get("type") == "cam" and str(m.get("chip") or m.get("id")) not in seen:
-                out.append({"dev": "usb:" + u["port"], "name": m.get("name"), "id": m.get("id")})
+                out.append({"dev": "usb:" + u["port"], "name": m.get("name"), "id": m.get("id"),
+                            "chip": m.get("chip")})
     except Exception:                                        # noqa: BLE001
         pass
     return out
+
+
+def cameras():
+    return cam_sources.listing(boards(), cam_relay.pc_devices(_hub.hub_api_faces.pc_camera()))
+
+
+_watcher_tried = [0.0]
+
+
+def keep_once():
+    """Switch back on what was left on (user 2026-12-23): the virtual camera and
+    face recognition, with no page open. A camera plugged back in counts too."""
+    data = cam_sources.load()
+    kept = data["cams"].values()
+    if not data["face"] and not any(c.get("share") or c.get("face") for c in kept):
+        return
+    rows = cameras()
+    share = next((r for r in rows if r["share"] and r["live"]), None)
+    if share:
+        now = virtual_cam.status()
+        if not now.get("enabled") or now.get("dev") != share["dev"]:
+            virtual_cam.start(share["dev"])
+    if any(r["face"] for r in rows) and time.time() - _watcher_tried[0] > 60:
+        _watcher_tried[0] = time.time()
+        _hub.hub_api_faces.start_watcher(wait=0)
+
+
+def keep_loop(every=10.0):
+    while True:
+        try:
+            keep_once()
+        except Exception as e:                               # noqa: BLE001
+            print("  cameras: could not switch one back on: %s" % e)
+        time.sleep(every)
+
+
+def start_keeper():
+    threading.Thread(target=keep_loop, name="mice-camera-keep", daemon=True).start()
 
 
 class CamerasRoutes:
@@ -61,8 +105,7 @@ class CamerasRoutes:
         if not path.startswith("/api/cameras"):
             return NOT_MINE
         if path == "/api/cameras" and method == "GET":
-            rows = cam_sources.listing(
-                boards(), cam_relay.pc_devices(_hub.hub_api_faces.pc_camera()))
+            rows = cameras()
             if (q.get("face") or [""])[0] == "1":
                 rows = [r for r in rows if r["face"]]
             return self.send_json({"ok": True, "cameras": rows})
@@ -83,7 +126,8 @@ class CamerasRoutes:
                 extra={"virtualCamera": bool(virtual_cam.status().get("active"))}))
         if method != "POST" or path not in ("/api/cameras/add", "/api/cameras/remove",
                                              "/api/cameras/face", "/api/cameras/turn",
-                                             "/api/cameras/virtual"):
+                                             "/api/cameras/virtual", "/api/cameras/live",
+                                             "/api/cameras/use-old"):
             return NOT_MINE
         try:
             d = json.loads(self.body().decode() or "{}")
@@ -93,6 +137,7 @@ class CamerasRoutes:
             return self.send_err("that request was not readable")
         if path == "/api/cameras/virtual":
             if not bool(d.get("on")):
+                cam_sources.stop_sharing()
                 virtual_cam.stop()
                 return self.send_json(virtual_cam.status())
             dev = str(d.get("dev") or "")
@@ -101,6 +146,7 @@ class CamerasRoutes:
             ok, why = virtual_cam.start(dev)
             if not ok:
                 return self.send_err(why, 503)
+            cam_sources.set_pref(dev, "share", True)
             return self.send_json(virtual_cam.status())
         if path == "/api/cameras/add":
             src, why = cam_sources.add(d.get("name"), str(d.get("kind") or ""),
@@ -118,6 +164,13 @@ class CamerasRoutes:
         if path == "/api/cameras/turn":
             if not cam_sources.set_turn(dev, d.get("deg")):
                 return self.send_err("turn by 0, 90, 180 or 270")
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/use-old":
+            if not cam_sources.use_old(dev, str(d.get("from") or "")):
+                return self.send_err("no earlier settings to use for this camera", 404)
+            return self.send_json({"ok": True})
+        if path == "/api/cameras/live":
+            cam_sources.set_pref(dev, "live", bool(d.get("on")))
             return self.send_json({"ok": True})
         cam_sources.set_face(dev, bool(d.get("on")))
         return self.send_json({"ok": True})

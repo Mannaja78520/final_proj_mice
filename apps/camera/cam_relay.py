@@ -314,6 +314,14 @@ def pc_device_info(cfg, name):
     return dev if dev is not None else cam_caps.CameraDevice(name=name)
 
 
+def listed_device(name):
+    """The CameraDevice any `list` command last named `name`, or None."""
+    for found in list(_found_devices.values()):
+        if name in found:
+            return found[name]
+    return None
+
+
 def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
     """Build pcCamera run command with CamCaps mode args; fall back to baseline on miss.
 
@@ -324,7 +332,8 @@ def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
     if isinstance(device, cam_caps.CameraDevice):
         dev = device
     elif hasattr(device, "name") and hasattr(device, "usb_id") and hasattr(device, "alt_name"):
-        dev = cam_caps.CameraDevice(name=device.name, alt_name=device.alt_name, usb_id=device.usb_id)
+        dev = cam_caps.CameraDevice(name=device.name, alt_name=device.alt_name, usb_id=device.usb_id,
+                                    open_name=getattr(device, "open_name", ""))
     else:
         dev = cam_caps.CameraDevice(name=str(device or ""))
     run_template = cfg.get("run") or []
@@ -339,7 +348,7 @@ def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
             run_template, dev, job=use_job, probe_cmd=probe_cmd, uvc_supported=uvc_supported
         )
     else:
-        run = [str(a).replace("{device}", dev.name) for a in run_template if str(a) != "{mode_args}"]
+        run = [str(a).replace("{device}", dev.input_name) for a in run_template if str(a) != "{mode_args}"]
         plan = None
 
     if dual_on:
@@ -371,6 +380,8 @@ def pc_relay(cfg, name="", job=None, caps=None, stream="", uvc=None):
     run, plan = build_pc_run(cfg, dev, job=job, caps=caps, uvc=use_uvc)
     face_name = cam_caps.DualOutputBuilder.stream_name(cfg)
     relay = PcCamRelay.get("pc:" + name, run=run, plan=plan, face_stream=face_name, uvc=use_uvc)
+    # Twin cameras can swap "#2" after a replug: the next start opens the right one.
+    relay.run, relay.plan = list(run), plan
     if stream and face_name and stream == face_name and relay.face_channel is not None:
         return relay.face_channel, ""
     return relay, ""

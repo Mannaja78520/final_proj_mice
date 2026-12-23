@@ -86,4 +86,8 @@
 
   <h3>Running alone or sharing with other MICE apps</h3>
   <p>The Camera app works by itself without the Hub (<code>MiceHub.exe --alone camera</code>) and reports its versioned health at <code>GET /api/cameras/health</code>. When the Camera app is open, other MICE apps read from its shared stream. If the Camera app is not open and two apps try to open the same physical camera, the second app shows a busy notice asking you to install or open the MICE Camera app to share it.</p>
+  <h3>What stays on</h3>
+  <p>Each camera remembers its own ticks: live view, virtual camera, face recognition, and how it is mounted. A camera you have not used before starts with everything off. Log in first so that a tick is remembered.</p>
+  <p>The virtual camera and face recognition switch on again by themselves when the hub starts or when the camera is plugged back in, with no page open. The camera light stays on meanwhile. Live view starts when you open this page. Only one camera at a time can be the virtual camera.</p>
+  <p>A camera is recognised by its USB serial number. Many webcams have none; then it is recognised by the USB port, so in another port it counts as a new camera. The card then offers to use the earlier settings.</p>
 </section>

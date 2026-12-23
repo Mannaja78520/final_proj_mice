@@ -3484,6 +3484,11 @@ def main():
     print("Ctrl+C to stop.")
     threading.Timer(0.6, lambda: show(local.rstrip("/") + path)).start()
     threading.Thread(target=_usb_reaper, daemon=True).start()  # idle port release
+    # Cameras left on stay on. The real hub or the Cameras app only: a QC hub
+    # must never open this PC's camera.
+    if not os.environ.get("MICE_HUB_AUTH") and (
+            mode.app["id"] == "camera" if mode else PORT == 8642):
+        hub_api_cameras.start_keeper()
     # Who else runs on this PC (peers.py). The hub says it can do everything
     # its apps can; an app alone says what it can do.
     if mode:
