@@ -7,7 +7,7 @@ Kind: project
 Conversation:
 Lease-until:
 Status: blocked
-Waiting-for: the robot, a free PC slot or the user
+Waiting-for: hardware
 Updated: 2026-12-23 13:17 +0700
 Branch: claude/leftover-verify-1223
 Last commit: -

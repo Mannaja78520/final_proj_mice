@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation: ai-audit-fix-1223
-Lease-until: 2026-12-23 14:02 +0700
+Lease-until: 2026-12-23 14:04 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 13:17 +0700
+Updated: 2026-12-23 13:20 +0700
 Branch: claude/ai-owner-proof-1223
-Last commit: 281b2d27
+Last commit: 006c9968
 Plan: -
 
 ## Goal
@@ -33,75 +33,75 @@ Baseline: 066cf058
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/ai_agents.json` | - | modified | not run | 281b2d27 |
-| `docs/CHANGELOG.md` | - | modified | not run | 281b2d27 |
-| `docs/archive/tasks_done.md` | - | added | not run | uncommitted |
-| `docs/changelog/entries/2026-12-23-ai-owner-proof-1223.md` | - | added | not run | 281b2d27 |
-| `docs/changelog/entries/2026-12-23-handoff-tidy-1223.md` | - | added | not run | uncommitted |
-| `docs/systems.json` | - | modified | not run | uncommitted |
-| `docs/systems/agents.md` | - | modified | not run | uncommitted |
-| `docs/systems/ai-watch.md` | - | modified | not run | 281b2d27 |
-| `docs/systems/motion-smooth.md` | - | modified | not run | 281b2d27 |
-| `docs/systems/qc.md` | - | modified | not run | uncommitted |
-| `handoff/tasks/ai-failover-1210.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/ai-watch-claude-handoff-1211.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/ai-watch-completion-1211.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/ai-watch-lease-1202.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/app-update-win-path-1205.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/camera-virtual-device.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/deploy-qc-1203.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/deploy-qc-guest-wait.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/deploy-test-full-1220.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/device-neutral-guest-labels.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/dynamic-paths-1219.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/face-data-map.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/fix-watchdog-aiwatch-loop-1215.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/full-test-1204.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/gacha-trial100-1216.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/gemini-lang-parity-1210.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/guard-main-root-1211.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/hub-cold-font-1205.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/leftover-verify-1223.md` | - | added | not run | uncommitted |
-| `handoff/tasks/model-check-1219.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/no-popup-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/no-popup-qc-1218.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-files-hang-1219.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-jerk-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-resume-upload-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-sd-retry-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-show-stall-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-start-at-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/nong-wifi-speed-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/partner-update-1205.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/portable-skills-1213.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/qc-child-thread-1214.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/qc-health-nvidia-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/servo-torque-docs-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/sim-torque-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/studio-hub-jump-1219.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/studio-over-accel-1210.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/table-import-export-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/task-files-cleanup-1210.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/vm-winget-uninstall-1205.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/voice-helper-alive-1217.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/watcher-safe-start-1211.md` | - | deleted | not run | uncommitted |
-| `handoff/tasks/web-skills-required-1218.md` | - | deleted | not run | uncommitted |
-| `qc/checks/check_ai_dispatch.py` | - | modified | not run | uncommitted |
-| `qc/checks/check_direct_gate.py` | - | added | not run | uncommitted |
-| `qc/checks/check_handoff_tidy.py` | - | added | not run | uncommitted |
-| `qc/checks/check_owner_proof.py` | - | added | not run | uncommitted |
-| `tools/codex_dispatch.py` | - | modified | not run | uncommitted |
-| `tools/gemini_dispatch.py` | - | modified | not run | uncommitted |
-| `tools/handoff.py` | - | modified | not run | uncommitted |
-| `tools/handoff_live.py` | - | modified | not run | uncommitted |
-| `tools/handoff_tidy.py` | - | added | not run | uncommitted |
-| `tools/limitwatch/brief.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/completion.py` | - | modified | not run | 281b2d27 |
-| `tools/limitwatch/direct_gate.py` | - | added | not run | uncommitted |
-| `tools/limitwatch/lease_dispatch.py` | - | modified | not run | 281b2d27 |
-| `tools/limitwatch/owner_proof.py` | - | added | not run | uncommitted |
-| `tools/limitwatch/pinger.py` | - | modified | not run | uncommitted |
-| `tools/limitwatch/watcher.py` | - | modified | not run | uncommitted |
+| `config/ai_agents.json` | owner-proof and gate settings | modified | run_qc --changed: pass | 281b2d27 |
+| `docs/CHANGELOG.md` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 006c9968 |
+| `docs/archive/tasks_done.md` | archive of the closed tasks | added | check_changelog, check_systems: pass | 006c9968 |
+| `docs/changelog/entries/2026-12-23-ai-owner-proof-1223.md` | generated by its tool or change-log entry | added | check_changelog, check_systems: pass | 281b2d27 |
+| `docs/changelog/entries/2026-12-23-handoff-tidy-1223.md` | generated by its tool or change-log entry | added | check_changelog, check_systems: pass | 006c9968 |
+| `docs/systems.json` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 006c9968 |
+| `docs/systems/agents.md` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 006c9968 |
+| `docs/systems/ai-watch.md` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 281b2d27 |
+| `docs/systems/motion-smooth.md` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 281b2d27 |
+| `docs/systems/qc.md` | generated by its tool or change-log entry | modified | check_changelog, check_systems: pass | 006c9968 |
+| `handoff/tasks/ai-failover-1210.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/ai-watch-claude-handoff-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/ai-watch-completion-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/ai-watch-lease-1202.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/app-update-win-path-1205.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/camera-virtual-device.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/deploy-qc-1203.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/deploy-qc-guest-wait.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/deploy-test-full-1220.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/device-neutral-guest-labels.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/dynamic-paths-1219.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/face-data-map.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/fix-watchdog-aiwatch-loop-1215.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/full-test-1204.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/gacha-trial100-1216.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/gemini-lang-parity-1210.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/guard-main-root-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/hub-cold-font-1205.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/leftover-verify-1223.md` | one list of leftover hardware checks | added | check_handoff_tidy: pass | uncommitted |
+| `handoff/tasks/model-check-1219.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/no-popup-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/no-popup-qc-1218.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-files-hang-1219.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-jerk-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-resume-upload-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-sd-retry-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-show-stall-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-start-at-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/nong-wifi-speed-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/partner-update-1205.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/portable-skills-1213.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/qc-child-thread-1214.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/qc-health-nvidia-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/servo-torque-docs-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/sim-torque-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/studio-hub-jump-1219.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/studio-over-accel-1210.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/table-import-export-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/task-files-cleanup-1210.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/vm-winget-uninstall-1205.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/voice-helper-alive-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/watcher-safe-start-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `handoff/tasks/web-skills-required-1218.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
+| `qc/checks/check_ai_dispatch.py` | fake run lets git calls through | modified | run_qc --changed: pass | 006c9968 |
+| `qc/checks/check_direct_gate.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
+| `qc/checks/check_handoff_tidy.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
+| `qc/checks/check_owner_proof.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
+| `tools/codex_dispatch.py` | enters the gate | modified | run_qc --changed: pass | 006c9968 |
+| `tools/gemini_dispatch.py` | enters the gate | modified | run_qc --changed: pass | 006c9968 |
+| `tools/handoff.py` | tidy command; one claim lock for all worktrees | modified | run_qc --changed: pass | 006c9968 |
+| `tools/handoff_live.py` | archived tasks are gone; missing program is not a limit | modified | run_qc --changed: pass | 006c9968 |
+| `tools/handoff_tidy.py` | lists and archives merged tasks | added | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/brief.py` | finds merged tasks | modified | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/completion.py` | uses the owner proof | modified | run_qc --changed: pass | 281b2d27 |
+| `tools/limitwatch/direct_gate.py` | pause, lease and tier gate for direct starts | added | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/lease_dispatch.py` | takes over proven-stopped work | modified | run_qc --changed: pass | 281b2d27 |
+| `tools/limitwatch/owner_proof.py` | proves that an owner and its children stopped | added | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/pinger.py` | unclear ping is unknown; kills its tree on timeout | modified | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/watcher.py` | skips merged tasks | modified | run_qc --changed: pass | 006c9968 |
 
 ## Facts found
 - `tools/limitwatch/owner_proof.py`: record in `.local/ai_watch/owners/<task>.json`; anything unclear means "not proven".
