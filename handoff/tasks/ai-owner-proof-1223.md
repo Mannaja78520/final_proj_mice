@@ -8,9 +8,9 @@ Conversation: d3d82823
 Lease-until: 2026-12-23 19:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 18:33 +0700
+Updated: 2026-12-23 18:35 +0700
 Branch: claude/ai-owner-proof-1223
-Last commit: 006c9968
+Last commit: 373c1fdd
 Plan: -
 
 ## Goal
@@ -61,7 +61,7 @@ Baseline: 066cf058
 | `handoff/tasks/gemini-lang-parity-1210.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `handoff/tasks/guard-main-root-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `handoff/tasks/hub-cold-font-1205.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
-| `handoff/tasks/leftover-verify-1223.md` | one list of leftover hardware checks | added | check_handoff_tidy: pass | uncommitted |
+| `handoff/tasks/leftover-verify-1223.md` | one list of leftover hardware checks | added | check_handoff_tidy: pass | ca17a191 |
 | `handoff/tasks/model-check-1219.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `handoff/tasks/no-popup-1217.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `handoff/tasks/no-popup-qc-1218.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
@@ -87,19 +87,19 @@ Baseline: 066cf058
 | `handoff/tasks/watcher-safe-start-1211.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `handoff/tasks/web-skills-required-1218.md` | merged task closed | deleted | check_handoff_tidy: pass | 006c9968 |
 | `qc/checks/check_ai_dispatch.py` | fake run lets git calls through | modified | run_qc --changed: pass | 006c9968 |
-| `qc/checks/check_direct_gate.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
-| `qc/checks/check_handoff_tidy.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
-| `qc/checks/check_owner_proof.py` | new regression check | added | run_qc --changed: pass | 006c9968 |
+| `qc/checks/check_direct_gate.py` | new regression check | added | run_qc --changed: pass | 373c1fdd |
+| `qc/checks/check_handoff_tidy.py` | new regression check | added | run_qc --changed: pass | 373c1fdd |
+| `qc/checks/check_owner_proof.py` | new regression check | added | run_qc --changed: pass | 373c1fdd |
 | `tools/codex_dispatch.py` | enters the gate | modified | run_qc --changed: pass | 006c9968 |
 | `tools/gemini_dispatch.py` | enters the gate | modified | run_qc --changed: pass | 006c9968 |
 | `tools/handoff.py` | tidy command; one claim lock for all worktrees | modified | run_qc --changed: pass | 006c9968 |
-| `tools/handoff_live.py` | archived tasks are gone; missing program is not a limit | modified | run_qc --changed: pass | 006c9968 |
-| `tools/handoff_tidy.py` | lists and archives merged tasks | added | run_qc --changed: pass | 006c9968 |
+| `tools/handoff_live.py` | archived tasks are gone; missing program is not a limit | modified | run_qc --changed: pass | 83cb0ca5 |
+| `tools/handoff_tidy.py` | lists and archives merged tasks | added | run_qc --changed: pass | 373c1fdd |
 | `tools/limitwatch/brief.py` | finds merged tasks | modified | run_qc --changed: pass | 006c9968 |
 | `tools/limitwatch/completion.py` | uses the owner proof | modified | run_qc --changed: pass | 281b2d27 |
-| `tools/limitwatch/direct_gate.py` | pause, lease and tier gate for direct starts | added | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/direct_gate.py` | pause, lease and tier gate for direct starts | added | run_qc --changed: pass | 83cb0ca5 |
 | `tools/limitwatch/lease_dispatch.py` | takes over proven-stopped work | modified | run_qc --changed: pass | 281b2d27 |
-| `tools/limitwatch/owner_proof.py` | proves that an owner and its children stopped | added | run_qc --changed: pass | 006c9968 |
+| `tools/limitwatch/owner_proof.py` | proves that an owner and its children stopped | added | run_qc --changed: pass | 83cb0ca5 |
 | `tools/limitwatch/pinger.py` | unclear ping is unknown; kills its tree on timeout | modified | run_qc --changed: pass | 006c9968 |
 | `tools/limitwatch/watcher.py` | skips merged tasks | modified | run_qc --changed: pass | 006c9968 |
 
