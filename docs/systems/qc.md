@@ -641,7 +641,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 
 - nothing
 
-## Checks that test it (256)
+## Checks that test it (257)
 
 - `check_advanced`
 - `check_ai_status`
@@ -870,6 +870,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_time_pin`
 - `check_timeline_drag`
 - `check_tools_list`
+- `check_translate`
 - `check_transports`
 - `check_tv_remote`
 - `check_ui_states`

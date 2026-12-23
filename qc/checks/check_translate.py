@@ -147,8 +147,10 @@ def run(t):
         st, body = F.post(base + "/api/report", json.dumps({
             "text": "qc traversal", "time": "../../pwned"}).encode())
         t.eq(st, 200, "a report with a strange clock still files")
+        # Ignore zz.json: check_language.py creates and deletes it in parallel.
         stray = [p for p in F.HUB.parent.rglob("*.json")
-                 if p not in root_before and p.parent != rep_dir]
+                 if p not in root_before and p.parent != rep_dir
+                 and p.name != "zz.json"]
         t.ok(not stray,
              "a crafted clock cannot move a report out of reports/",
              "wrote %s" % ([str(p) for p in stray[:3]],))
