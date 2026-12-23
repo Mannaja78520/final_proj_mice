@@ -22,7 +22,9 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+from . import owner_proof  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
+from .direct_gate import PASS_ENV, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
@@ -283,6 +285,8 @@ class LeaseDispatcher:
             return False
         if task.f.get("Queue", "").strip().lower() == "auto":
             return True
+        if task.f.get("Kind", "").strip().lower() == "rules":
+            return False             # rule work is only ever sent by hand
         end = task.lease_end()
         hours = self.registry.reassign_max_age_hours
         return end is not None and now - end.astimezone() <= dt.timedelta(hours=hours)
@@ -388,6 +392,7 @@ class LeaseDispatcher:
             "stdout": subprocess.DEVNULL,
             "stderr": subprocess.DEVNULL,
         }
+        kwargs["env"][PASS_ENV] = pass_for(task_name, agent_id)      # this launch already holds the lease
         if os.name == "nt":
             kwargs["creationflags"] = NO_WINDOW
         if log in argv:                  # a wrapper tool writes the log itself
@@ -424,12 +429,18 @@ class LeaseDispatcher:
         return bool(job) and bool(job.get("waiting") or self.completion.procs.alive(job, self._procs.get(name)))
 
     def owner_stopped(self, task, owner, quotas, now):
-        """No current source proves a task's former worker and its children have stopped.
+        """True only when the processes behind this exact lease are proven gone (owner_proof.py).
 
-        A quota or lease expiry is not process-liveness evidence. Until a trusted
-        source is available, require an explicit owner release before takeover.
+        A quota or lease expiry alone is not process-liveness evidence. A live lease gives the
+        owner time to come back, unless that AI is confirmed out of quota.
         """
-        return False
+        agent = self.registry.resolve(owner)
+        if task.live(now) and not (self._can_reassign_live(task, agent, now) or self._out_of_quota(task, agent, now)):
+            return False
+        job = self.state["auto_jobs"].get(task.name)
+        if job and not job.get("after"):
+            return False             # the completion tracker owns this job and ends or continues it
+        return owner_proof.stopped(self.repo_root, task.name, task.owner, task.f.get("Lease-until", ""))[0]
 
     def _try_reassign(self, task, copy, owner_agent, now):
         if self._busy(task.name):
@@ -437,15 +448,16 @@ class LeaseDispatcher:
         if task.owner and not self.owner_stopped(task, owner_agent, self._quotas, now):
             return False
         empty = self._out_of_quota(task, owner_agent, now)
-        if self.pinger.is_available(owner_agent, now) and not empty:
-            return False
+        back = self.pinger.is_available(owner_agent, now) and not empty
         if task.live(now) and not empty and not self._can_reassign_live(task, owner_agent, now):
             return False
         tier = self.task_tier(task)
         if not tier or task.f.get("Queue") == "paused":
             self.event("ASSESSMENT_REQUIRED %s: assess before reassign" % task.name)
             return False
-        candidates = [c for c in self.registry.fallback_candidates(exclude=[owner_agent])
+        # The process is gone. The same AI knows the task best, so it goes first when it is free.
+        order = ([owner_agent] if back else []) + self.registry.fallback_candidates(exclude=[owner_agent])
+        candidates = [c for c in order
                       if self._is_ready(c, now, self._quotas) and self.has_capacity(c, now, self._quotas, task.name, tier)
                       and self.registry.takes(c, task.f.get("Role"), task.f.get("Written-by"))]
         if not candidates:
@@ -457,16 +469,17 @@ class LeaseDispatcher:
         target = candidates[0]
         new_owner = "%s:ai-watch" % target
         conv = "%s %s" % (self.registry.get(target).get("cli", target), "dispatch")
-        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path)
+        ok, why = self._claim_and_push(path, new_owner, conv, now, force_release_limited=True, cwd=wt_path, tier=tier)
         if not ok:
             self.event("BACKOFF %s: claim for %s failed (%s)" % (task.name, target, why))
             return False
-        rec = self.state["reassigned"].setdefault(task.name, {
-            "original_agent": owner_agent,
-            "original_owner": task.owner,
-        })
-        rec["current_agent"] = target
-        rec["moved_at"] = _iso(now)
+        if target != owner_agent:
+            rec = self.state["reassigned"].setdefault(task.name, {
+                "original_agent": owner_agent,
+                "original_owner": task.owner,
+            })
+            rec["current_agent"] = target
+            rec["moved_at"] = _iso(now)
         rel = "handoff/tasks/%s.md" % task.name
         prompt = self.task_prompt("reassign", task, task=task.name, task_file=rel, agent=new_owner, head=task.last_commit or "HEAD"
         )
@@ -693,6 +706,20 @@ class LeaseDispatcher:
                "pid": getattr(proc, "pid", None), "log": log, "cwd": str(cwd), "branch": branch}
         self.completion.start_record(job, now)
         jobs[task.name] = job
+        self._note_holder(task.name, job)
+
+    def _note_holder(self, name, job):
+        """Tie the lease just written to the process just launched, so its end can be proven later."""
+        if not job.get("cwd"):
+            return                   # no worktree, no lease to tie: the holder stays "not proven"
+        path = Path(job["cwd"]) / "handoff" / "tasks" / (name + ".md")
+        try:
+            held = L.Task(name, path.read_text(encoding="utf-8"))
+            if self.registry.resolve(held.owner) != job["agent"]:
+                return               # another AI took the lease in the meantime
+            owner_proof.save(self.repo_root, name, held.owner, held.f.get("Lease-until", ""), [(job.get("pid"), job.get("born"))])
+        except OSError as e:
+            self.event("OWNER_RECORD %s not saved: %s" % (name, e))
 
     def _start_tracked(self, agent, task, prompt, cwd, now, section="dispatch"):
         """Launch a hand-over and keep owning it until the task is done."""

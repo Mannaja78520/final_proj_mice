@@ -5,6 +5,7 @@
     python tools/handoff.py take <name> <agent>  write your agent id as Owner, stamp Updated
     python tools/handoff.py sync <name>          program writes the header fields and File status rows from git
     python tools/handoff.py done <name>          delete the file (do it in the merging PR)
+    python tools/handoff.py tidy [--close <name>... --left "..."]   list merged tasks with an open file; archive and remove them
     python tools/handoff.py queue <name> [simple|normal|hard|architect]   let the watchdog start it on a free AI by itself (Queue: auto, Tier:)
     python tools/handoff.py pause <name>        explicitly pause the task in its own worktree
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
@@ -294,6 +295,21 @@ def task_lease(path):
     return fields(path.read_text(encoding="utf-8")).get("Lease-until", "")
 
 
+def _note_holder(path, agent, end=False):
+    """Local record of the AI process that holds this lease (tools/limitwatch/owner_proof.py)."""
+    try:
+        _lease()
+        from limitwatch import owner_proof
+        from limitwatch.worktrees import main_worktree
+        root = main_worktree(ROOT) if (ROOT / ".git").exists() else ROOT
+        if end:
+            owner_proof.clear(root, path.stem)
+        else:
+            owner_proof.note_lease(root, path.stem, agent, task_lease(path))
+    except (ImportError, OSError, ValueError) as e:
+        print("owner process not recorded:", e)
+
+
 def lease_cmd(argv):
     """check | claim | renew | release: thin shell over tools/handoff_lease.py (the logic lives there)."""
     import argparse
@@ -328,7 +344,9 @@ def lease_cmd(argv):
         code, why = task.verdict(a.agent, now, a.seen, _branch_head(task.branch), done)
         if code not in ("CLAIM", "CONTINUE"):
             sys.exit("not claimed: %s - %s" % (code, why))
-        lock = ROOT / ".local" / "handoff_locks" / (path.stem + ".lock")        # one claimer at a time on this PC
+        from limitwatch.worktrees import main_worktree
+        base = main_worktree(ROOT) if (ROOT / ".git").exists() else ROOT
+        lock = base / ".local" / "handoff_locks" / (path.stem + ".lock")        # one claimer at a time on this PC, any worktree
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -356,6 +374,7 @@ def lease_cmd(argv):
         finally:
             os.close(fd)
             lock.unlink()
+        _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
         _maybe_start_watcher()
         return
@@ -366,6 +385,7 @@ def lease_cmd(argv):
         sys.exit("%s is owned by %s, not %s" % (path.stem, local.owner, a.agent))
     if a.act == "renew":
         write(path, L.claim(local.text, a.agent, now, local.f.get("Conversation", ""), a.minutes))
+        _note_holder(path, a.agent)
         # renew happens every step, so the header and file table stay fresh without a second command
         if (ROOT / ".git").exists():
             try:
@@ -378,6 +398,7 @@ def lease_cmd(argv):
             print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s" % (path.stem, a.agent))
     else:
         write(path, L.release(local.text, now, a.done))
+        _note_holder(path, a.agent, end=True)
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
 
 
@@ -410,6 +431,7 @@ def yield_cmd(argv):
     if a.tier:
         text = L.set_field(text, "Tier", a.tier)
     write(path, text)
+    _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
 
@@ -673,6 +695,10 @@ def main(argv):
         sys.exit(usage)
     if argv[0] == "board":
         return board_cmd(argv[1:])
+    if argv[0] == "tidy":
+        live = _live()
+        import handoff_tidy
+        return handoff_tidy.main(argv[1:], ROOT, live.run)
     if argv[0] == "send":
         return send_cmd(argv[1:])
     if argv[0] == "brief":
