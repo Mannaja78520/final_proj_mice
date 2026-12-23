@@ -5,12 +5,12 @@ Owner: claude
 Tier: hard
 Kind: project
 Conversation: project-thread-boot-start
-Lease-until: 2026-12-24 05:34 +0700
+Lease-until: 2026-12-24 05:48 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 04:49 +0700
+Updated: 2026-12-24 05:03 +0700
 Branch: claude/boot-start
-Last commit: 27614fbc
+Last commit: 1109ac85
 Plan: -
 
 ## Goal
@@ -43,7 +43,7 @@ Baseline: 82167b8a
 | `docs/systems/installer.md` | generated | modified | quick QC, see Done | 5c3053aa |
 | `qc/checks/check_deploy_qc.py` | fake answers + two failure cases | modified | quick QC, see Done | 5c3053aa |
 | `qc/checks/check_installer.py` | boot script assertions | modified | quick QC, see Done | 5c3053aa |
-| `tools/boot_probe.py` | new probe | added | quick QC, see Done | uncommitted |
+| `tools/boot_probe.py` | new probe | added | quick QC, see Done | f49b6350 |
 | `tools/deploy_vm/guest.ps1` | nosignin phase | modified | quick QC, see Done | 7b46efaa |
 | `tools/deploy_vm/guest.py` | boot_without_signin | modified | quick QC, see Done | 27614fbc |
 | `tools/deploy_vm/session.py` | bootcheck step | modified | quick QC, see Done | 5c3053aa |
@@ -80,3 +80,5 @@ Baseline: 82167b8a
 
 ## Blocked
 - NUC as-boot probe: someone has to click Allow on the NUC.
+
+- 2026-12-24 05:10: VM run 2 did not start. VirtualBox refuses the base VM ("already locked"); no VM running, old VBox processes from earlier runs hang. Next: after they are ended, `python tools/deploy_qc.py run --level boot --profile cpu --ref claude/boot-start --wait`.
