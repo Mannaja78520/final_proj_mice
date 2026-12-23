@@ -28,6 +28,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* -
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
 
+**Improved**
+
+- Close the task files of work that is already merged — `ai`
+  - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
+
 ## 2026-12-23
 
 **New**
