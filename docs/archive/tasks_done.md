@@ -50,3 +50,14 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-23 13:17 +0700 | `live-board-1210` | PR 402 merged | nothing |
 | 2026-12-23 13:17 +0700 | `rl-video-1203` | never had a PR; the branch task/rl-video-1203 is kept | the RL video work stays on its branch, nothing is deleted |
 | 2026-12-23 19:43 +0700 | `camera-keep-on-1223` | PR 614 merged 2026-12-23 | PC hub restart, then check keeper and virtual camera on the real hub |
+| 2026-12-23 19:54 +0700 | `ai-owner-proof-1223` | PR 610 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `web-skills-1223` | PR 611 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `shared-memory-1223` | PR 613 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `auto-review-1223` | PR 615 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `help-per-app-1123` | PR 263 merged 2026-11-26 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `help-translate-1124` | PR 243 merged 2026-11-24 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `mice-rebrand-1123` | PR 237 merged 2026-11-24 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `shared-memory-1120` | PR 143 merged 2026-11-21 | nothing: its PR is merged |
+| 2026-12-23 19:54 +0700 | `ponytail-trial-1209` | PR 383 merged 2026-12-09 | nothing: its PR is merged |
+| 2026-12-23 20:24 +0700 | `stop-check-load-1223` | PR 617 merged 2026-12-23 | nothing: its PR is merged |
+| 2026-12-23 20:24 +0700 | `rule-clarity-1223` | PR 616 merged 2026-12-23 | nothing: its PR is merged |

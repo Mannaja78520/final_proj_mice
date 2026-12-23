@@ -8,6 +8,9 @@ the screen. This drives the filter with a fake screen and a temp log.
 """
 import importlib.util
 import io
+import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -51,3 +54,8 @@ def run(t):
          "--quick's long skipped list is named on screen, not printed", shown)
     t.ok(kept == "".join(RUN), "the log keeps every line", kept[-200:])
     t.ok("last_run.log" in shown, "the screen says where the full log is", shown[-120:])
+    r = subprocess.run([sys.executable, str(F.CODE / "qc" / "run_qc.py"), "--no-build", "no_such_check_here"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    t.ok(r.returncode == 2 and "QC REFUSED" in r.stdout and "no_such_check_here" in r.stdout and "QC PASS" not in r.stdout,
+         "a check name that matches nothing is refused, not a pass with 0 checks", "%s %s" % (r.returncode, r.stdout[-300:]))

@@ -389,6 +389,14 @@ def _asked_for(f, mod, pats, exact):
                            or p in getattr(mod, "TITLE", f.stem).lower() for p in pats)
 
 
+def _unknown(argv):
+    """The names asked for that match no check. Such a run checked nothing, and its
+    "0 passed, 0 failed" read as green (2026-12-23)."""
+    pats = [] if "--list" in argv else _patterns(argv)
+    found = discover() if pats else []
+    return [p for p in pats if not any(_asked_for(f, mod, [p], None) for f, mod, _err in found)]
+
+
 def _shard_of(argv):
     """`--shard 2/8` as (2, 8), or None."""
     for i, a in enumerate(argv):
@@ -943,6 +951,11 @@ if __name__ == "__main__":
     if {"--help", "-h"} & set(sys.argv[1:]):     # it used to start the whole suite (2026-12-03)
         print(__doc__)
         sys.exit(0)
+    _bad = _unknown(sys.argv[1:])                # before the lock: a refusal never waits for another run
+    if _bad:
+        print("QC REFUSED: no check matches %s. See python qc/run_qc.py --list" % ", ".join(_bad), flush=True)
+        _write_done(_done_file(sys.argv), 2)
+        sys.exit(2)
     # Before anything is started, so every child belongs to the job: the browsers die
     # with the runner even if it is killed hard (qc/lib/jobguard.py).
     _polite = polite.enabled()

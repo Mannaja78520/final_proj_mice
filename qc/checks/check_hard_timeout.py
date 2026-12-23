@@ -52,7 +52,9 @@ def run(t):
     t.ok(kind[2] < 20, "and it was stopped near its budget, not at its natural end", "%.1f s" % kind[2])
     t.ok(len(killed) == 1, "the browser cleanup hook ran once, with the check's pid", repr(killed))
     import runlock
-    time.sleep(1.0)
+    t1 = time.time()                 # a busy PC can take over a second to drop it; its natural end is 120 s
+    while killed and runlock.pid_alive(killed[0]) and time.time() - t1 < 10:
+        time.sleep(0.2)
     t.ok(killed and not runlock.pid_alive(killed[0]),
          "the killed check's process is really gone, not left running", repr(killed))
     nb = res.get("neighbour", ("missing",))
