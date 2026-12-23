@@ -12,6 +12,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
   - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
   - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
+- Require a filled Not run line on pull requests with code — `tools`
+  - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
+  - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
+  - *Numbers:* 32 of 142 PRs reported what was not run before this check.
+  - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
 - Games can show a codename for a visitor who is not registered — `faces`
   - *Problem:* a game could not tell unregistered players apart.
   - *Method:* /present?codename=1 asks Face_Regonize for a codename, only once it offers that route.
