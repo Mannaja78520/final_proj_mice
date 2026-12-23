@@ -11,6 +11,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Nobody was notified when bundled skills in `.agents/skills/` fell behind their upstream GitHub folders.
   - *Method:* Added `sources` in `config/skills_packs.json`, `tools/skill_updates.py` (daily cache under `.local/`, `gh api` per folder, never auto-installs, network error reports `not checked`), one-line cached notice in `tools/handoff_live.py`, and `qc/checks/check_skill_updates.py`.
   - *By:* 2026-12-23 23:28 gemini - Report bundled skill updates from GitHub without auto-installing
+- Verify named web skills were actually opened in local chat logs — `tools`
+  - *Problem:* `check_web_skills.py` only checked that `Web skills:` named skills, not whether a chat of the branch really opened them.
+  - *Method:* Added `tools/skill_use.py` to scan local Claude and Codex JSONL logs (tool names and paths only, since branch start) and wired it into `check_web_skills.py`, skipping GitHub Actions, Gemini, and no-log cases as unprovable.
+  - *Numbers:* Real local log scan for this branch took 0.758 s (budget 5 s).
+  - *By:* 2026-12-23 23:45 gemini - Verify named web skills were actually opened in local chat logs
 - Give work to the shared queue from the Prasan app: any free AI takes it — `tools`
   - *Problem:* work for the shared queue could only be written by an AI or in a terminal; the Prasan app could not hand a job to whichever AI is free.
   - *Method:* tools/new_job.py reads title, goal, topic and tier as JSON, makes the task on its own branch and worktree from origin/main and pushes it; it refuses text that looks like a key, a password or an email, because the repo is public.
@@ -84,6 +89,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Starting AI Watch from a linked task worktree ran that worktree's `tools/ai_watch.py` and `config/ai_watch.json` instead of the main worktree's code and config.
   - *Method:* Added `main_file()` using `main_worktree()` and wired `launch_spec()`, `ensure_running()`, `cmd_start()`, `load_cfg()`, and `make()` to prefer the main worktree's script and config, falling back to the local copy when no main worktree file exists.
   - *By:* 2026-12-23 23:04 gemini - Start AI Watch from the main worktree code and config
+- AI Watch starts again by itself after an update; before, it stayed off until someone turned it on — `tools`
+  - *Problem:* each update of the AI Watch code stopped it; the restart lost the space in "Program Files" and died at once.
+  - *Method:* start the new process with a real argument list; an OFF pressed in between stays OFF.
+  - *Numbers:* a two-line test shows the old call always fails here; after the 7 updates in this PC log AI Watch stayed off from 13 seconds to 3 minutes, until something else started it.
+  - *By:* 2026-12-23 23:38 claude - AI Watch starts again by itself after an update; before, it stayed off until someone turned it on
 - Uninstall check no longer reads this PC's firewall rules — `qc`
   - *Problem:* the uninstall check failed on a PC that has MICE installed.
   - *Method:* the check points the firewall lookup at an empty key.
