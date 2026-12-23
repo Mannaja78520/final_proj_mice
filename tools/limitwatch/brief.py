@@ -1,10 +1,12 @@
 """What a handed-off worker must finish: the repo, its task files, and when it is done.
 
 The handoff contract is the repo's own (HANDOFF.md + one file per task in
-handoff/tasks/), so this only has to name WHICH task files. Order of guesses:
-task files the stopped session mentioned, then files owned by that AI and
-touched recently, then any task file touched recently.
+handoff/tasks/), so this only has to name WHICH task files: the ones the stopped
+session mentioned, else the ones that AI owns and worked on recently (by the
+times in the file header). Nothing else: a guess here starts another AI on
+somebody's old work.
 """
+import datetime as dt
 import glob
 import hashlib
 import json
@@ -17,6 +19,8 @@ from pathlib import Path
 
 TASK_REF = re.compile(r"handoff[/\\]+tasks[/\\]+([\w.\-]+\.md)")
 STOPPED = re.compile(r"(?im)^(?:Status|State):[ \t]*(?:done|blocked)\b|^Waiting-for:[ \t]*person\b")
+EXEC = re.compile(r'"originator":\s*"codex_exec"')
+SANDBOX = re.compile(r'"sandbox_policy":\s*\{\s*"type":\s*"([\w-]+)"')
 TAIL = 400_000  # bytes of a transcript read for task names / last words
 DEFAULT_REVIEW_MAX_CHARS = 24_000
 RULES_POINTERS = ("AI_RULES.md", "HANDOFF.md")
@@ -29,6 +33,18 @@ def repo_of(cwd, fallback):
         if r.returncode == 0 and r.stdout.strip():
             return os.path.normpath(r.stdout.strip())
     return str(fallback)
+
+
+def only_asked(source):
+    """True for a Codex exec session in a read-only sandbox: a question or a review, which leaves no work behind."""
+    text = _tail(source)
+    try:
+        with open(source, "rb") as f:
+            head = f.read(4000).decode("utf-8", "replace")
+    except OSError:
+        return False
+    sandbox = SANDBOX.findall(text)
+    return bool(EXEC.search(head)) and bool(sandbox) and sandbox[-1] == "read-only"
 
 
 def _tail(path):
@@ -61,10 +77,26 @@ def find_tasks(repo, task_glob, source, provider, scope_hours, merged=None):
     named = [by_name[n] for n in dict.fromkeys(TASK_REF.findall(_tail(source))) if n in by_name]
     if named:
         return open_tasks(named, merged)
-    files = open_tasks(files, merged)
-    recent = [f for f in files if time.time() - os.path.getmtime(f) < scope_hours * 3600]
-    owned = [f for f in recent if re.search(r"(?im)^Owner:.*%s" % re.escape(provider), _read(f))]
-    return owned or recent
+    oldest = dt.datetime.now().astimezone() - dt.timedelta(hours=scope_hours)
+    owned = [f for f in files if re.search(r"(?im)^Owner:.*%s" % re.escape(provider), _read(f))]
+    return open_tasks([f for f in owned if (_worked_at(_read(f)) or oldest) > oldest], merged)
+
+
+def _worked_at(text):
+    """The newest time in a task's header, or None. Not the file's own time: a new worktree writes every
+    file again, so 17 tasks from October looked new and went to Gemini (2026-12-23)."""
+    import handoff_lease as L
+    head, found = L.fields(text), []
+    for name in ("Updated", "Lease-until"):
+        value = head.get(name, "")
+        when = L.parse_stamp(value)
+        if when is None:
+            try:
+                when = dt.datetime.fromisoformat(value)
+            except ValueError:
+                continue
+        found.append(when if when.tzinfo else when.astimezone())
+    return max(found, default=None)
 
 
 def _read(path):

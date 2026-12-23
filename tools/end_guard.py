@@ -2,6 +2,7 @@
 
 Asks once per branch head, so a turn is never held in a loop. The main branch and detached heads are left alone."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ def git(cwd, *args):
 
 def check(cwd, data):
     """The reason to keep working, or "" to let the turn end."""
-    if data.get("stop_hook_active"):
+    if data.get("stop_hook_active") or os.environ.get("MICE_ADVISOR"):   # a read-only advisor cannot push
         return ""
     branch = git(cwd, "symbolic-ref", "--short", "-q", "HEAD")
     if branch in ("", "main", "master"):
