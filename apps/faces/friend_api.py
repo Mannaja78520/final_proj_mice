@@ -156,6 +156,33 @@ def look(entry, token, jpeg, camera="", timeout=5.0):
     return "ok", nearest_first(faces), "%s ms" % got.get(a.get("took") or "took_ms", "?")
 
 
+def identify(entry, token, jpeg, source, timeout=5.0):
+    """Faces in ONE frame with a codename each, for a game or a photobooth.
+
+    Unlike look(), their app may keep a small face crop here (its own setting,
+    off by default), so this is only ever sent when somebody asks who is
+    playing, never from the camera loop. None = could not ask.
+    """
+    a = asks(entry, "identify")
+    fields = {k: str(v).replace("{camera}", source)
+              for k, v in (a.get("form") or {}).items()}
+    body, ctype = multipart(fields, a.get("field") or "photo", jpeg)
+    req = urllib.request.Request(_api(entry) + a["path"], data=body,
+                                 headers={"Authorization": "Bearer " + token,
+                                          "Content-Type": ctype})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            got = json.loads(r.read().decode("utf-8"))
+    except (urllib.error.HTTPError, OSError, ValueError):
+        return None
+    out = []
+    for raw in got.get(a.get("faces") or "faces") or []:
+        if isinstance(raw, dict):
+            code = str(raw.get(a.get("codename") or "codename") or "")
+            out.append(dict(person(entry, raw), codename=code))
+    return nearest_first(out)
+
+
 def present(entry, token, node, seconds=10, timeout=3.0):
     """Who one of THEIR cameras sees now. -> (answer or None, why).
 

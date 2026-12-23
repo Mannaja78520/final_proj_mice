@@ -328,8 +328,11 @@ class OptionalPackages(Step):
             if key in done and self.imports_ok(g):
                 continue
             self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
-            if self.install_group(g):
+            ok = self.install_group(g)
+            if ok:
                 done.add(key)
+            elif ok is None:                                  # no yes to the driver: not an error, asked again next time
+                self.warn("opt_driver_skipped", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             else:
                 failed.append(loc(g.get("name", g["id"]), self.ctx.say.lang))
                 self.warn("opt_failed", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
@@ -354,6 +357,7 @@ class OptionalPackages(Step):
         return chosen
 
     def install_group(self, g):
+        """True = installed, False = failed, None = its driver was not agreed to (the rest of the group is in)."""
         ok = True
         pip = [str(self.ctx.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5"]
         pkgs = g.get("pip", [])
@@ -366,13 +370,16 @@ class OptionalPackages(Step):
                                   "--accept-source-agreements"], timeout=900).ok and ok
         if g.get("driver") == "virtual_cam" and self.ctx.is_windows:
             from . import virtual_cam_driver
-            drv_ok, _msg = virtual_cam_driver.install(
+            seconds = int(self.cfg.get("optionalAskSeconds", 30))
+            drv_ok, msg = virtual_cam_driver.install(
                 self.ctx.ours,
                 manifest=self.ctx.manifest,
-                ask_consent=not bool(self.ctx.opt.optional),
+                ask=None if self.ctx.opt.optional else lambda q: self.ctx.chooser.confirm(q, seconds),
                 lang=self.ctx.say.lang,
                 runner=lambda cmd: self.sh(cmd, timeout=180).ok,
             )
+            if ok and msg == virtual_cam_driver.DECLINED:
+                return None
             ok = drv_ok and ok
         return ok
 
