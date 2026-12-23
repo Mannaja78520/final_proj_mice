@@ -365,7 +365,15 @@
     foreach ($x in (Get-Tasks)) {
         Stop-ScheduledTask -TaskName $x.TaskName -TaskPath $x.TaskPath -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $x.TaskName -TaskPath $x.TaskPath -Confirm:$false -ErrorAction SilentlyContinue
-        $script:Done += "auto-start $($x.TaskName)"
+        if (Get-ScheduledTask -TaskName $x.TaskName -TaskPath $x.TaskPath -ErrorAction SilentlyContinue) {
+            # a power-on task was made with Windows' "Yes" window, so removing it needs one too
+            $cmd = "Unregister-ScheduledTask -TaskName '{0}' -TaskPath '{1}' -Confirm:`$false" -f ($x.TaskName -replace "'", "''"), ($x.TaskPath -replace "'", "''")
+            $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+            try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile', '-EncodedCommand', $enc } catch {}
+        }
+        if (Get-ScheduledTask -TaskName $x.TaskName -TaskPath $x.TaskPath -ErrorAction SilentlyContinue) {
+            Write-Warning "Auto-start '$($x.TaskName)' is still there (Windows did not allow removing it)."
+        } else { $script:Done += "auto-start $($x.TaskName)" }
     }
     Say 'stop'
     Stop-Ours

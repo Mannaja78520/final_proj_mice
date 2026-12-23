@@ -912,6 +912,10 @@ def run(t):
     ps_a = S.Autostart.ps_script("MICE Hub", "C:\\p\\pythonw.exe", '"C:\\s.py"', "C:\\m", 30)
     t.ok("-AtLogOn" in ps_a and "-RestartCount" in ps_a and "-AtStartup" not in ps_a and "PT30S" in ps_a,
          "the auto-start task runs at sign-in (not as a hidden service) and restarts itself if it dies")
+    ps_b = S.Autostart.ps_script("MICE Hub", "C:\\p\\pythonw.exe", '"C:\\s.py"', "C:\\m", 30, boot=True, user="PC\\me")
+    t.ok("-AtStartup" in ps_b and "-AtLogOn" in ps_b and "-LogonType S4U" in ps_b and "'PC\\me'" in ps_b,
+         "--boot-start adds a power-on trigger that needs no sign-in and stores no password")
+    t.ok("S4U" not in ps_a, "without --boot-start the task stays a normal sign-in task")
     t.ok("'' " not in ps_a and "O''Brien" in S.Autostart.ps_script("O'Brien", "e", "a", "w", 1), "quotes in a task name or path are escaped")
 
     # ---- Photobooth APOE port separation & existing NUC migration ------------------------------------------

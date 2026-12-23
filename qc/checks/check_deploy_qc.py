@@ -72,6 +72,9 @@ class FakeVBox:
                 self.asked = True
             if "00_ready" in text:
                 return 0, "finished" if self.yes else ""
+            if "MICE_BOOTCHECK" in text:
+                self.boots += 1                              # the system task restarts it again, back to the desktop
+                return 0, "MICE_BOOTCHECK " + json.dumps(self.script.get("boot", {"hub": "v1", "user": "", "desktops": 0}))
             if "explorer" in text and not self.busy:
                 self.busy = True                             # the first one is refused while the test PC is busy
                 return 1, "VBoxManage.exe: error: Error starting guest session (current status is: starting)"
@@ -161,7 +164,7 @@ def run(t):
     t.ok(all(b < 128 for b in guest), "the script for the test PC is ASCII (Windows PowerShell reads it without a BOM)")
     t.ok(not re.search(rb"(?m)^\s*[^#\r\n]*\bStop-Service\b", guest), "guest.ps1 does not use blocking Stop-Service (can hang take_rights on busy Windows Update)")
     t.ok(b"[Win32.MiceAwake]::SetThreadExecutionState(" in guest, "guest.ps1 keeps the headless VM awake during phases without changing powercfg")
-    handled = set(re.findall(r"^\s+'(\w+)' \{", guest.decode("ascii"), re.M)) | {"reboot", "leftovers", "repeat"}
+    handled = set(re.findall(r"^\s+'(\w+)' \{", guest.decode("ascii"), re.M)) | {"reboot", "bootcheck", "leftovers", "repeat"}
     steps = {s for v in real["levels"].values() for s in v["steps"]}
     t.ok(steps <= handled, "every step in config/deploy_qc.json is something the code can do", repr(steps - handled))
     t.ok(all(v["steps"][-2:] == ["uninstall", "leftovers"] for v in real["levels"].values()), "every level ends with the uninstall and the look for leftovers")
@@ -213,6 +216,9 @@ def run(t):
         r, fake, said = go("ok_" + level, level=level, profile="cpu", ref="b/x")
         t.ok(r["ok"] and [s["step"] for s in r["steps"]] == real["levels"][level]["steps"], "%s: all its steps run in order and pass on a PC that comes back clean" % level, said + json.dumps(r)[:800])
         t.ok(untouched(fake), "%s: the copy is deleted, the clean VM and other people's VMs are left alone" % level, repr((fake.vms, fake.running)))
+    for seen, why in (({"hub": "", "user": "", "desktops": 0}, "does not answer"), ({"hub": "v1", "user": "PC\\me", "desktops": 1}, "proves nothing")):
+        r, fake, said = go("boot_" + why[:4].strip(), FakeVBox({"boot": seen}), level="boot", profile="cpu", ref="b/x")
+        t.ok(not r["ok"] and why in said, "boot level fails when the start-up look shows: " + why, said[-800:])
     clone = next(c for c in fake.calls if c[0] == "clonevm")
     t.ok("link" in clone and clone[clone.index("--snapshot") + 1] == "snap", "the copy is a linked clone of the clean snapshot (seconds, not 20 GB)", repr(clone))
     mod = next(c for c in fake.calls if c[0] == "modifyvm")

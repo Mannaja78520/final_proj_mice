@@ -148,6 +148,16 @@ try {
             $a.folders = @(Get-ChildItem $Root -Force | ForEach-Object { $_.Name })
             $a.usedGB = [math]::Round((Get-ChildItem $Root -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1GB, 1)
         }
+        'nosignin' {
+            # the next start shows the sign-in screen; a task of the system turns sign-in back on later and restarts again
+            $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+            $back = "Set-ItemProperty '$k' AutoAdminLogon 1; Unregister-ScheduledTask miceqc_signin -Confirm:`$false; shutdown.exe /r /t 5 /f"
+            $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($back))
+            $tr = New-ScheduledTaskTrigger -AtStartup; $tr.Delay = 'PT6M'
+            Register-ScheduledTask -TaskName miceqc_signin -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -EncodedCommand $enc") `
+                -Trigger $tr -Principal (New-ScheduledTaskPrincipal -UserId SYSTEM -RunLevel Highest) -Force -ErrorAction Stop | Out-Null
+            Set-ItemProperty $k AutoAdminLogon '0' -ErrorAction Stop
+        }
         'uninstall' {
             $env:MICE_YES = '1'; $env:MICE_TOOLS = '1'; $env:MICE_NO_BACKUP = '1'; $env:MICE_ROOT = $Root; $env:MICE_REPORT = "C:\qc\$Name.report.json"
             $a.seconds = Run-Logged "irm $($S.uninstallUrl) | iex" "C:\qc\$Name.log"

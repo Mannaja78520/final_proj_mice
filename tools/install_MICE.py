@@ -9,7 +9,7 @@
     python tools/install_MICE.py --profile nvidia   the kind of PC: nvidia, amd, intel-nuc, amd-apu, cpu (or auto); same as MICE_PROFILE
     python tools/install_MICE.py --ask-profile      show the choice again (the last choice is reused otherwise)
     python tools/install_MICE.py --list-profiles    what each kind of PC installs
-    --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
+    --boot-start  --no-autostart  --no-keep-awake  --no-friend-apps  --no-models  --no-start  --ollama-host 127.0.0.1:11999
 
 Safe to run again at any time: every step checks the disk first and skips what is done.
 Design and the list of steps: docs/INSTALL.md, tools/installer/.
@@ -45,6 +45,7 @@ def build(argv=None):
     ap.add_argument("--hub-port", type=int, default=0, help="the hub's port when not 8642 (tests); shortcuts and auto-start carry it")
     ap.add_argument("--task-name", default="", help="Task Scheduler name for auto-start (tests use a throw-away one)")
     ap.add_argument("--ollama-host", default="", help="host:port for this PC's Ollama (default from config/install.json)")
+    ap.add_argument("--boot-start", action="store_true", help="also start MICE at power-on, before anyone signs in")
     for flag in ("autostart", "keep-awake", "friend-apps", "models", "start"):
         ap.add_argument("--no-" + flag, action="store_true")
     a = ap.parse_args(argv)
@@ -52,7 +53,7 @@ def build(argv=None):
     if a.ollama_host:
         config["ollama"]["host"] = a.ollama_host
     opt = Options(lang=a.lang, only=[s for s in a.only.split(",") if s], skip=[s for s in a.skip.split(",") if s],
-                  dry_run=a.dry_run, autostart=not a.no_autostart, keep_awake=not a.no_keep_awake,
+                  dry_run=a.dry_run, autostart=not a.no_autostart, boot_start=a.boot_start, keep_awake=not a.no_keep_awake,
                   friend_apps=not a.no_friend_apps, models=not a.no_models, start_hub=not a.no_start,
                   hub_port=a.hub_port or None, task_name=a.task_name,
                   profile=a.profile, ask_profile=a.ask_profile, signin=not a.no_signin, forget_key=a.forget_key, optional=a.optional, ask_optional=a.ask_optional)

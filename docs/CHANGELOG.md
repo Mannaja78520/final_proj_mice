@@ -26,6 +26,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-23 21:49 claude - CRASH? reads the last crash over RS485 or WiFi
 - Each camera remembers what you left on — `camera`
   - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
+- Option to start MICE at power-on without signing in — `installer`
+  - *Problem:* after a reboot or power cut MICE stayed off until someone signed in to Windows.
+  - *Method:* installer option `--boot-start` adds a power-on trigger (no password stored); `python tools/boot_probe.py --as-boot` shows what a PC can use in that mode.
+  - *By:* 2026-12-23 23:47 claude - Option to start MICE at power-on without signing in
 - Hard work is read by an AI of another vendor before it merges — `tools`
   - *Problem:* the rules asked for an independent review of hard work, but nothing started one; a branch that conflicted with main was skipped, and two parts of a split could edit one file at the same time.
   - *Method:* AI Watch keeps the PR of a hard task a draft, lets an AI of another vendor read the change, sends findings back to the writer and marks the PR ready after an approval (tools/limitwatch/review_gate.py). A conflicting branch is now started with the order to merge main first, and split parts that share a file wait for each other.
