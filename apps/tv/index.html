@@ -76,6 +76,9 @@
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: var(--sp-2);
 }
+@media (max-width: 480px) {
+  .btn-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .tv-btn {
   min-height: 48px;
   font-size: 15px;
