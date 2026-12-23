@@ -186,6 +186,7 @@ class Looker:
         self.stopped = False
         self.gone = False                     # taken off the list: the thread ends
         self.busy = 0                         # 429s in a row
+        self.last = (None, 0.0)               # newest frame their look answered
         self.status = {"camera": camera, "state": "starting", "why": "",
                        "sent": 0, "at": ""}
 
@@ -232,6 +233,8 @@ class Looker:
             # hour later waited 5 s and said "busy" (2026-10-19).
             self.busy = 0
         if got == "ok":
+            # Held in memory only, for State.visitors(); never written anywhere.
+            self.last = (jpeg, time.time())
             self.state.sighting(self.camera, faces, "look")
             self._say("looking", "%d face(s), %s" % (len(faces), detail))
             return seq, max(0.0, self.gap - (time.time() - began))
