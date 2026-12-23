@@ -1,0 +1,64 @@
+# AI Watch writes down by itself what worked and what did not
+
+Owner:
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-24 05:09 +0700
+Branch: claude/worked-watch-1224
+Last commit:
+Plan: claude 2026-12-24
+Tier: hard
+Kind: rules
+After: worked-memory-1224
+
+## Goal
+tools/worked.py holds what was tried on which files. Today only a person or an AI that runs handoff.py adds to it. AI Watch sees the real end of every managed job, so it adds the record itself.
+
+## Requirements and decisions
+- User 2026-12-23 23:28: the memory of what worked must be smarter and capture by itself from real results. Agreed form: evidence and tokens spent, trust goes up and down, "may be old" when that code changed, never a ban.
+- User 2026-12-23 22:32: it must not make silly mistakes; prove each part with deliberate failures.
+
+## Plan
+1. `tools/limitwatch/completion.py`: one helper `note(name, job, outcome, why, evidence)` that calls `worked.record` with the job's worktree, files changed on its branch, agent, last error and token units. Any fault in it becomes one event line; the watcher never stops for it.
+2. "worked" only where delivery is verified: the merged case in `_follow_merge` and the two AUTO_DONE cases in `_check_ended`. Evidence is the branch and its commit. Units are those since this task's last record. If `release --done` already wrote the success, no second record: it only gets its tokens.
+3. "failed" only where the approach itself went nowhere: LOOP in `_check_running` and "over its token limit and nothing changed" in `_check_ended`. (Changed after review: SAME_ERROR and `_give_up` removed.)
+4. Never recorded: usage limits, a provider switched off, transient network errors, a stall, a pause, a fold into the queue. They say nothing about the approach.
+5. The way is always the task title. A way that a worker reported itself stays its own lesson. (Changed after review.)
+6. `tools/worked.py`: a failed record keeps the file versions the attempt STARTED from (merge base), not those of its unmerged branch. Otherwise every other branch sees "may be old" at once.
+7. No files on the branch: no record, since it could never match anything.
+8. Tests in `qc/checks/check_worked.py` with the throwaway repo of `check_ai_completion.World`: each case of 2 and 3 writes exactly one record, each case of 4 writes none, a broken store does not stop the watcher, and nothing is written to the real store.
+
+Risk: a wrong "failed" would steer later work away from a good way. So only the four cases in step 3 count and the text says it is not a ban.
+Undo: remove the calls to `note`; the records stay readable.
+
+## Plan review
+- Round 1, claude: CHANGES
+  - 1. **Step 5 can record a false lesson.** Rules 23/32 of `AI_RULES.md` tell workers to use `--way` and `--failed-way`. After `yield --failed-way X`, the task's earlier way is X, the approach that failed. A later merge would then record "X worked". Reuse a way only from an earlier "worked" record or from the watcher's own records, never from a worker's failed one.
+  - 2. **One success is counted twice.** `release --done` already records "worked" (`tools/handoff.py:473`), with the PR field or short HEAD as evidence. Step 2 adds "branch and its commit". `record()` drops a duplicate only when the evidence is identical (`tools/worked.py:153`), so trust rises twice. Skip or merge when this task already has a "worked" record for this delivery, and test `release --done` followed by AUTO_DONE.
+  - 3. **Units are inflated.** `group()` adds up the units of every record (`tools/worked.py:206`), but step 2 writes the task total each time. A failure at 3M and a success at 5M total show as 8M. Write only the units since this task's last record. Read them before `new_budget` / `budget_done` move `since`.
+  - 4. **`_give_up` breaks step 4.** STALL calls `_again(worked=False)`, which adds strikes, so stalls or empty rounds alone can reach `_give_up` (`completion.py:593`, `706-715`) and be saved as "failed". Record there only if a strike had real approach evidence, and only after the paused/other-owner return at line 741.
+  - 5. **One event can write two failures.** SAME_ERROR or LOOP goes to `_again`, which can reach `_give_up` in the same pass. The plan needs one record per attempt, or the "exactly one record" test cannot hold there.
+  - 6. **SAME_ERROR is not proof of a bad approach.** `classify()` returns "error" for every nonzero exit that matches no limit or transient pattern (`failover.py:59-66`). A CLI login fault, bad flag or missing model, twice, would blame the task's files. Require a code change in that round, and test a CLI-fault case that writes nothing.
+  - 7. **The step 8 tests can pass while proving nothing.** In `World`, `ack` changes no file and `work` changes only `handoff/`, which `SHARED` removes. Step 7 then writes no record in any case. Every "writes none" case needs a committed code file on the branch, plus a control that does write.
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Answers to round 1 (claude, 2026-12-24): all seven were right.
+  - 1: the way is never taken from an earlier record.
+  - 2: a "worked" after a "worked" of the same task writes no second record; `worked.add_units` fills in its cost. Tested.
+  - 3: units count from the task's last record, read before the token count is reset. Tested with a failure and a merge.
+  - 4 and 5: `_give_up` writes nothing. Every real failure before it already has its own record.
+  - 6: SAME_ERROR writes nothing. Its text is the last error line of the CLI, which says nothing about the approach.
+  - 7: every "writes nothing" case has a committed code file on its branch, and the other cases are the control.
+- Extra guard found while building: a folder that now holds another branch is not read as this job's work.
+
+## File status
+| File | Change | State | Verification | Commit |
+|---|---|---|---|---|
+| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 72, check_ai_completion 73, check_token_budget 38 | uncommitted |
+| tools/worked.py | add_units; failed tries keep the start versions | modified | check_worked 72 | uncommitted |
+| qc/checks/check_worked.py | 12 watcher cases | modified | self | uncommitted |
+| docs/changelog/entries/2026-12-24-worked-watch.md | entry | new | changelog build | uncommitted |
+
+## Next
+1. `--changed` QC when the boot VM test is over. 2. After worked-memory-1224 merges: merge main, push, PR, read by another vendor.

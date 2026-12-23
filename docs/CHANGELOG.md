@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Every AI now sees what was already tried on the same files or error, whether it worked, and what it cost — `tools`
+  - *Problem:* an AI could repeat a way that had already failed on the same files, because nobody wrote down what was tried.
+  - *Method:* tools/worked.py keeps what was tried, with evidence and tokens, on this PC; yield --failed-way and release --done record it by themselves, and claim, check, the brief and the advisor show it as advice, never a ban.
+  - *By:* 2026-12-24 01:30 gemini - tools/worked.py, capture in handoff.py yield/release, advice in claim/check/brief/ai_advisor, check_worked → 2026-12-24 04:50 claude - shared files left out, same way on overlapping files is one lesson, advice first in the brief, rule line for --failed-way and --way
 - Every AI looks at a changed web page the way a customer does — `tools`
   - *Problem:* most AIs did not look at the page after the last edit; the old check only read what they wrote. The Gemini advisor also got only the first line of a longer question.
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
@@ -34,6 +38,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- AI Watch writes down by itself what worked and what did not — `tools`
+  - *Problem:* the memory of what was tried only grew when an AI reported it itself, so jobs that went in circles left no trace.
+  - *Method:* AI Watch adds one record when a job is merged (worked) or goes round in circles (failed), with files, commit and tokens. Usage limits, stalls, pauses and faults of the AI program write nothing.
+  - *By:* 2026-12-24 05:17 claude - note() in tools/limitwatch/completion.py, add_units and start versions in tools/worked.py, check_worked
 - PC assistant watchdog check is much faster — `tools`
   - *Problem:* the watchdog asked Windows for network connections once per Claude process, about 3 s each, so one check took up to 112 s on a busy PC and a QC check timed out.
   - *Method:* one connection query for all processes, then count by process id.
