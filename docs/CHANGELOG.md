@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Every AI now sees what was already tried on the same files or error, whether it worked, and what it cost — `tools`
+  - *Problem:* an AI could repeat a way that had already failed on the same files, because nobody wrote down what was tried.
+  - *Method:* tools/worked.py keeps what was tried, with evidence and tokens, on this PC; yield --failed-way and release --done record it by themselves, and claim, check, the brief and the advisor show it as advice, never a ban.
+  - *By:* 2026-12-24 01:30 gemini - tools/worked.py, capture in handoff.py yield/release, advice in claim/check/brief/ai_advisor, check_worked
 - Every AI looks at a changed web page the way a customer does — `tools`
   - *Problem:* most AIs did not look at the page after the last edit; the old check only read what they wrote. The Gemini advisor also got only the first line of a longer question.
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
