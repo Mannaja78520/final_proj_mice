@@ -2,12 +2,12 @@
 
 Owner: gemini
 Conversation: direct-202612240119
-Lease-until: 2026-12-24 02:04 +0700
+Lease-until: 2026-12-24 02:16 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:19 +0700
+Updated: 2026-12-24 01:31 +0700
 Branch: claude/worked-memory-1224
-Last commit:
+Last commit: 8e285d6c
 Plan:
 Tier: hard
 Kind: project
@@ -56,8 +56,22 @@ Look first at: `tools/memory.py` (main_root, SECRET), `tools/systems.py which`, 
 Plan decision: claude - all seven points of round 1 were right and are in the plan above; no second round needed because nothing is disputed.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: f4d07146
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| `docs/CHANGELOG.md` | - | modified | not run | 8e285d6c |
+| `docs/changelog/entries/2026-12-24-worked-memory.md` | - | added | not run | 8e285d6c |
+| `docs/systems.json` | - | modified | not run | 8e285d6c |
+| `docs/systems/agents.md` | - | modified | not run | 8e285d6c |
+| `docs/systems/job-scheduler.md` | - | modified | not run | 8e285d6c |
+| `docs/systems/qc.md` | - | modified | not run | 8e285d6c |
+| `qc/checks/check_worked.py` | - | added | not run | 8e285d6c |
+| `tools/ai_advisor.py` | - | modified | not run | 2dbf568c |
+| `tools/handoff.py` | - | modified | not run | 2dbf568c |
+| `tools/handoff_brief.py` | - | modified | not run | 2dbf568c |
+| `tools/worked.py` | - | added | not run | 7c24285b |
 
 ## Facts found
 - `t.ok(cond, label, detail)` takes a detail; `t.eq` and `t.contains` do not.
