@@ -20,7 +20,7 @@ Finish the leftover camera work: the camera board's black live view and the unte
 - Open: the OBS virtual camera driver on the PC is half removed; repairing it needs a reinstall the user approves. Firmware is not flashed to a board (no board connected).
 
 ## Doing now
-Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed.
+Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`.
 
 ## File status
 Baseline: 82167b8a

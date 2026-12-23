@@ -71,6 +71,7 @@
   "Its own words (empty uses the words above)": "专用话语（留空则用上面的话语）",
   "today so far:": "今天至今：",
   "somebody seen today…": "今天见过的人…",
-  "(not ready)": "（未就绪）"
+  "(not ready)": "（未就绪）",
+  "today so far: {}": "今天到目前为止：{}"
  }
 }

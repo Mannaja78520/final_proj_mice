@@ -34,11 +34,24 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
+- PC assistant watchdog check is much faster — `tools`
+  - *Problem:* the watchdog asked Windows for network connections once per Claude process, about 3 s each, so one check took up to 112 s on a busy PC and a QC check timed out.
+  - *Method:* one connection query for all processes, then count by process id.
+  - *Numbers:* -Status 112 s before, 8 s after (20 claude.exe processes, 2026-12-24).
+  - *By:* 2026-12-24 00:59 claude - PC assistant watchdog check is much faster
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
 **Fixed**
 
+- Installing again after a stop no longer asks for disk space it already used — `installer`
+  - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
+  - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
+  - *By:* 2026-12-24 01:09 claude - Installing again after a stop no longer asks for disk space it already used
+- Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
+  - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
+  - *Method:* added the five server messages to the camera app language files.
+  - *By:* 2026-12-24 00:43 claude - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese
 - Camera board live view no longer black in the browser; a removed virtual camera driver is now reported — `camera`
   - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
   - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.
@@ -114,6 +127,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-23 00:40 gemini - Faces app standalone/integrated camera sharing fallback and versioned /health
 - Close the finished camera task file — `agents`
   - *By:* 2026-12-23 19:43 claude - Close the finished camera task file
+- Every app page can now open every other app; missing words filled — `hub`
+  - *Problem:* apps had no way to reach each other, and some words stayed untranslated.
+  - *Method:* one Apps menu in the shared top bar; missing words added to the four language files. Web skills: webapp-design, break-ui, fix-layout-shift, impeccable, agent-browser Web proof: 12 app pages and Help through a read-only preview, 390 and 1280 px, console errors 0, opened the Apps menu on every page and followed Cameras from Remote
+  - *By:* 2026-12-23 22:13 claude - Every app page can now open every other app; missing words filled
 - AI Watch pings less and status is shorter — `tools`
   - *Problem:* AI Watch pinged every AI each 5 minutes, even when a limit reset was days away, and status listed 60+ finished goals.
   - *Method:* wait for a known reset (one backstop ping every 6 hours), ping available AIs every 30 minutes, hide finished goals unless status --all.
