@@ -77,8 +77,7 @@ Baseline: 3c4197c3
 - Scanned all pages in pages.json in th, en, zh, ja; fixed the missing texts; scanned again.
 
 ## Next
-1. Push, PR with label auto-merge, follow to merge. Local --changed QC: 4730 passed, 12 failed (6 lease, 6 also on origin/main).
+1. Open the PR (see Blocked), label auto-merge, follow to merge. Local --changed QC: 4730 passed, 12 failed (6 lease, 6 also on origin/main).
 
 ## Blocked
-- nothing
-
+- PR not opened: the session had no permission for the GitHub connector and this PC has no `gh`. Branch is pushed. Open https://github.com/Mannaja78520/final_proj_mice/compare/main...claude/lang-rescan-1223?expand=1 and add the label auto-merge.
