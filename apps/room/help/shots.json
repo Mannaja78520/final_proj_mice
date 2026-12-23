@@ -1,0 +1,85 @@
+{
+  "room-list": {
+    "url": "/app/room/",
+    "clip": "main",
+    "ready": "#room-apps .card",
+    "responses": {
+      "/api/room": {
+        "ok": true,
+        "problems": [
+          {
+            "name": "Voice",
+            "path": "/app/voice/",
+            "says": "The voice helper stopped"
+          }
+        ],
+        "apps": [
+          {
+            "id": "gacha",
+            "name": "Prize machines",
+            "path": "/app/gacha/",
+            "state": "ready",
+            "start": "",
+            "numbers": [
+              {
+                "label": "Prizes given in this event",
+                "value": 42
+              },
+              {
+                "label": "Prize machines",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "id": "voice",
+            "name": "Voice",
+            "path": "/app/voice/",
+            "state": "off",
+            "start": "",
+            "numbers": []
+          },
+          {
+            "id": "all-jao",
+            "name": "All-Jao Games",
+            "path": "/app/all-jao/",
+            "state": "off",
+            "start": "all-jao",
+            "numbers": []
+          },
+          {
+            "id": "camera",
+            "name": "Cameras",
+            "path": "/app/camera/",
+            "state": "ready",
+            "start": "",
+            "numbers": [
+              {
+                "label": "Cameras added",
+                "value": 3
+              }
+            ]
+          }
+        ],
+        "pairs": [
+          {
+            "a": "Prize machines",
+            "b": "All-Jao Games",
+            "does": "Winning a game gives a prize",
+            "off": [
+              "All-Jao Games"
+            ]
+          },
+          {
+            "a": "Prize machines",
+            "b": "Voice",
+            "does": "A right answer to a question can give a prize",
+            "off": [
+              "Voice"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

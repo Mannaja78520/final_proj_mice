@@ -1,0 +1,51 @@
+"""The command room shows every app to signed-in staff only, and one broken app never blanks it.
+
+User 2026-12-23. No friend program, board or camera is touched: the hub is the isolated QC
+hub, and the app probes are replaced by stand-ins.
+"""
+import json
+import types
+
+import qc as F
+
+AREA = "hub"
+TITLE = "command room: sign-in, app cards, pairs, and a card that fails"
+SLOW = False
+
+
+def run(t):
+    base, main = F.start_hub()
+    F.logout_qc()                      # start_hub signs in by itself
+    code, _ = F.get(base + "/api/room")
+    t.eq(code, 401, "not signed in: refused")
+
+    F.login(base)
+    code, body = F.get(base + "/api/room")
+    t.eq(code, 200, "signed in: answered")
+    got = json.loads(body) if code == 200 else {}
+    ids = [a["id"] for a in got.get("apps", [])]
+    t.ok(ids and "room" not in ids, "lists the apps, and not itself", str(ids))
+
+    import command_room
+
+    def app(app_id, **more):
+        return dict(id=app_id, name=app_id, path="/app/%s/" % app_id, **more)
+
+    hub = types.SimpleNamespace(
+        ALONE=[None],
+        read_partner=lambda pid: ({"open": "http://127.0.0.1:1"}, None),
+        partner_launch=types.SimpleNamespace(answers=lambda url, timeout: False))
+    room = command_room.CommandRoom(hub)
+    card = room.card(app("friend", needs="all-jao"), True, None)
+    t.eq((card["state"], card["start"]), ("off", "all-jao"), "a closed friend app can be started")
+
+    def boom(out):
+        raise RuntimeError("broken")
+    room.of_bad = boom
+    card = room.card(app("bad"), True, None)
+    t.eq(card["state"], "unknown", "an app that fails is 'not known'")
+    t.ok(card["problems"], "and is listed as needing a person")
+
+    room.config = lambda: {"pairs": [{"a": "friend", "b": "bad", "does": "x"}]}
+    pairs = room.pairs([room.card(app("friend", needs="all-jao"), True, None), card])
+    t.eq(pairs[0]["off"], ["friend", "bad"], "a pair names which side is not ready")
