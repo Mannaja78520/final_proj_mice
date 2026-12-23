@@ -38,7 +38,11 @@ window.addEventListener('load',async()=>{
   d.getElementById('targetDev').value='usb:COM99'; d.getElementById('targetDev').dispatchEvent(new Event('change'));
   await mark('selected',w.app.activeDev);
   f.style.width='390px'; await sleep(300);
+  const bs=d.querySelectorAll('.btn-row .tv-btn');
   await mark('narrow',d.documentElement.scrollWidth<=w.innerWidth);
+  await mark('lastfull',bs.length>=3 && bs[2].getBoundingClientRect().width>bs[0].getBoundingClientRect().width*1.5);
+  const fg=d.querySelector('[data-mice-forgot]'), mlIn=d.querySelector('.mlogin .mlIn');
+  await mark('forgotin',!fg || (mlIn && mlIn.contains(fg)));
  }catch(e){await mark('error',e.message);}
  await qcMark('done');
 });
@@ -93,8 +97,9 @@ def run(t):
         main.show.start, main.show.status, main.show.stop = start, status, stop
     got = dict(m[3:].split("=", 1) for m in fake_serial.qc_marks if m.startswith("TV~") and "=" in m)
     t.ok("error" not in got and bool(got), "the actual TV page runs", got)
-    for k in ("empty", "stale", "multiple", "narrow"):
+    for k in ("empty", "stale", "multiple", "narrow", "lastfull", "forgotin"):
         t.ok(got.get(k) == "true", "TV %s guard/layout" % k, got)
+    t.ok("indexOf('/api/themes/')!==0" in main.SHIM, "mod SHIM skips hub /api/themes/ routes", main.SHIM[:400])
     t.ok(got.get("target") == "usb:COM99" and got.get("selected") == "usb:COM99", "TV uses the chosen Nong route", got)
     t.ok(got.get("joint") == "140°", "TV displays actual module.joints telemetry", got)
     t.ok(got.get("progress") == "25%|2.5s|10.0s", "TV uses at_ms and total_ms", got)
