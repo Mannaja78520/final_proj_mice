@@ -147,12 +147,12 @@ def sound(rate=16000, hz=1000, seconds=1.5):
 
 def probe(with_sound=False):
     names = camera_names()
-    seen_by_hub = via_hub(names)              # asked first; the hub lets the camera go 2 s after
+    direct = cameras()                        # before the hub: it holds a camera 2 s after a look
     got = {
         "session": session_id(),
-        "cameras": cameras(),
+        "cameras": direct,
         "camera_names": names,
-        "cameras_via_hub": seen_by_hub,
+        "cameras_via_hub": via_hub(names),
         "openvino": openvino_devices(),
         "cuda": cuda(),
         "speakers": ctypes.windll.winmm.waveOutGetNumDevs(),
