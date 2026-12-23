@@ -1656,6 +1656,7 @@ flasher = Flasher()
 
 
 # Groups of api() routes, one file per area (A26-93). Handler inherits them.
+import command_room  # noqa: E402
 import hub_api_apps  # noqa: E402
 hub_api_apps.bind(sys.modules[__name__])
 import hub_api_help  # noqa: E402
@@ -1879,6 +1880,9 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
             if path == "/api/voice/ask":
                 # topic log + prize for this answer (A47-3, hub_api_gacha)
                 got = hub_api_gacha.voice_after_ask(sent, got)
+                # the command room shows who was answered (memory only)
+                command_room.note_answer(sent, got, self.client_address[0],
+                                         is_self(self.client_address[0]))
             # The helper names its own type - /say answers audio/wav,
             # everything else json. Forcing a MIME here would turn the
             # sound into a download the browser refuses to play.

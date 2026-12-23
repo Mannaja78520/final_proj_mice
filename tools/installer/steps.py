@@ -352,7 +352,7 @@ class OptionalPackages(Step):
         failed = []
         for g in groups:
             key = json.dumps(g, sort_keys=True)
-            if key in done and self.imports_ok(g):
+            if key in done and self.imports_ok(g) and self.driver_ok(g):
                 continue
             self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             ok = self.install_group(g)
@@ -409,6 +409,13 @@ class OptionalPackages(Step):
                 return None
             ok = drv_ok and ok
         return ok
+
+    def driver_ok(self, g):
+        """False when a group's Windows driver is gone, so a repeat install puts it back."""
+        if g.get("driver") != "virtual_cam" or not self.ctx.is_windows:
+            return True
+        from . import virtual_cam_driver
+        return virtual_cam_driver.clsid_registered(virtual_cam_driver.driver_spec().get("clsid", ""))
 
     def imports_ok(self, g):
         mods = g.get("imports", [])
@@ -1099,10 +1106,16 @@ class Firewall(Step):
         ports = firewall.collect_ports(self.cfg, c.ours, c.hub_port)
         got = firewall.ensure(lambda cmd: self.sh(cmd), c.local / "tmp", ports)
         if got == "have":
-            raise Skip("skip_have")
+            raise Skip("skip_done")
         if got != "done":
             raise Abort("firewall_declined" if got == "declined" else "firewall_failed", ports=",".join(map(str, ports)))
         self.say("firewall_ok", ports=",".join(map(str, ports)))
+
+
+def windows_user():
+    """Who is installing, read BEFORE any Windows "Yes" window (an admin's window may belong to someone else)."""
+    name, domain = os.environ.get("USERNAME", ""), os.environ.get("USERDOMAIN", "")
+    return domain + "\\" + name if name and domain else name
 
 
 @step
@@ -1117,26 +1130,50 @@ class Autostart(Step):
         sup = c.ours / "main_python" / "supervisor.py"
         ps = c.local / "tmp" / "autostart.ps1"
         ps.parent.mkdir(parents=True, exist_ok=True)
-        ps.write_text(self.ps_script(c.opt.task_name or a["taskName"], str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"), a["delaySeconds"]),
-                      encoding="utf-8-sig")
-        res = self.sh(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps)])
+        name = c.opt.task_name or a["taskName"]
+        boot = c.opt.boot_start
+        run = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass"]
+        # an earlier --boot-start stays: a plain repair or update must not turn it back into sign-in only
+        if not boot and self.sh(run + ["-Command", self.has_boot_trigger(name)]).code == 10:
+            raise Skip("skip_done")
+
+        def register(at_boot):
+            ps.write_text(self.ps_script(name, str(c.venv_pythonw), " ".join(['"%s"' % sup] + c.port_args()), str(c.ours / "main_python"),
+                                         a["delaySeconds"], boot=at_boot, user=windows_user()), encoding="utf-8-sig")
+            elevate = at_boot and not firewall.is_admin()          # a power-on task needs one "Yes" from Windows
+            return self.sh(firewall.elevate_command(ps) if elevate else run + ["-File", str(ps)])
+
+        res = register(boot)
+        if boot and not res.ok:
+            self.warn("autostart_boot_failed")
+            boot, res = False, register(False)
         if not res.ok:
             raise Abort("autostart_failed", why=self.tail(res))
-        self.say("autostart_ok")
+        self.say("autostart_boot_ok" if boot else "autostart_ok")
 
     @staticmethod
-    def ps_script(task, exe, args, wd, delay):
+    def has_boot_trigger(task):
+        """Exit code 10 = the task is there and already starts at power-on."""
+        return ("if ((Get-ScheduledTask -TaskName '%s' -ErrorAction SilentlyContinue).Triggers | Where-Object "
+                "{ $_.CimClass.CimClassName -eq 'MSFT_TaskBootTrigger' }) { exit 10 }" % str(task).replace("'", "''"))
+
+    @staticmethod
+    def ps_script(task, exe, args, wd, delay, boot=False, user=""):
+        """boot: also start at power-on, with nobody signed in (S4U: no password is stored). The program then
+        runs in Windows' hidden session, so what needs a desktop or speakers may not work there."""
         q = lambda s: "'" + str(s).replace("'", "''") + "'"           # noqa: E731
         return "\r\n".join([
             "$ErrorActionPreference = 'Stop'",
             "$act = New-ScheduledTaskAction -Execute %s -Argument %s -WorkingDirectory %s" % (q(exe), q(args), q(wd)),
-            "$trg = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME",
-            "$trg.Delay = 'PT%dS'" % int(delay),
+            "$me = %s" % (q(user) if user else "$env:USERNAME"),
+            "$trg = @(New-ScheduledTaskTrigger -AtLogOn -User $me)",
+            *(["$trg += New-ScheduledTaskTrigger -AtStartup"] if boot else []),
+            "foreach ($t in $trg) { $t.Delay = 'PT%dS' }" % int(delay),
             # a hub that stops is brought back by the supervisor; if the supervisor itself dies, Windows restarts it
             "$set = New-ScheduledTaskSettingsSet -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1) "
             "-ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable "
             "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries",
-            "$pri = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited",
+            "$pri = New-ScheduledTaskPrincipal -UserId $me -LogonType %s -RunLevel Limited" % ("S4U" if boot else "Interactive"),
             "Register-ScheduledTask -TaskName %s -Action $act -Trigger $trg -Settings $set -Principal $pri -Force | Out-Null" % q(task),
         ]) + "\r\n"
 

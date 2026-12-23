@@ -102,6 +102,7 @@ class Options:
         self.skip = kw.get("skip") or []
         self.dry_run = bool(kw.get("dry_run"))
         self.autostart = kw.get("autostart", True)
+        self.boot_start = bool(kw.get("boot_start"))
         self.keep_awake = kw.get("keep_awake", True)
         self.friend_apps = kw.get("friend_apps", True)
         self.models = kw.get("models", True)

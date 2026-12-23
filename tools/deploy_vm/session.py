@@ -138,6 +138,13 @@ class DeployTest:
         if step == "reboot":
             g.reboot()
             r = {"ok": True, "problems": []}
+        elif step == "bootcheck":
+            r = g.phase("nosignin", name, 10, shot=False)
+            if r["ok"]:
+                seen = g.boot_without_signin(self.cfg["port"])
+                bad = ([] if seen.get("hub") else ["the hub does not answer before anybody signs in %s" % seen.get("error", "")]) + \
+                      (["somebody was signed in, so this look proves nothing"] if seen.get("user") or seen.get("desktops") else [])
+                r = {"ok": not bad, "seen": seen, "problems": bad}
         elif step == "leftovers":
             # Windows finishes some uninstallers a moment later: a thing is a leftover when it is still there at the second look
             for look in (1, 2):

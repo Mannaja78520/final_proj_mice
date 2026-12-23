@@ -131,6 +131,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | POST | `/api/rigdefault` | - | - | hub_api_studio.py |
 | GET | `/api/rigpresets` | - | - | hub_api_studio.py |
 | POST | `/api/robot/upload` | - | - | main.py |
+| GET | `/api/room` | - | - | hub_api_apps.py |
 | POST | `/api/save` | - | - | hub_api_studio.py |
 | GET | `/api/scan` | - | force | main.py |
 | GET | `/api/scanusb` | - | force, full, port | main.py |

@@ -47,6 +47,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
   - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
   - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
+- AIs must look at real pictures in Prasan and friend apps too — `qc`
+  - *Problem:* only MICE asked an AI to look at the page it changed. In Prasan and the friends' apps nothing asked for it.
+  - *Method:* `tools/web_look.py --repo <folder>` takes the pictures of another running app and lets another AI, or a fresh chat when no other one is free, look at them. Prasan keeps the record and its own test checks it; for a friend's repo the record stays on this PC.
+  - *Numbers:* first use on Prasan: 4 pictures, 8 findings from a fresh Claude chat (Gemini and Codex gave no usable look). `check_web_look` 64 checks.
+  - *By:* 2026-12-24 04:55 claude - AIs must look at real pictures in Prasan and friend apps too
+- Activities page goes full screen and stays full screen — `hub`
+  - *Problem:* visitors saw the browser bar on the activities page, and full screen would drop on every page change.
+  - *Method:* the page goes full screen on the first tap and opens activities over itself. Staff leave with Esc, F11 or a 2 second hold on the title. Also fixed: a very long activity name no longer makes a phone scroll sideways, and the cards no longer jump when they load. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /guest/, 390 and 1280 px, console errors 0, opened an activity and came back in full screen, switched all four languages, held the title to reach /admin, long names at 360 px; layout shift 0.001 on a slow network (no video, ffmpeg is not installed).
+  - *By:* 2026-12-24 00:10 claude - Activities page goes full screen and stays full screen
 - Four finished task files closed — `tools`
   - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
@@ -59,6 +68,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* compare the two build dates; an older build on GitHub or on the hub next door is refused, and the page says why. A hub now tells its neighbours when its program was built, not when the file was copied. Building the program now stops only the copy it overwrites; before, it closed every MICE program running on the PC.
   - *Numbers:* published build 2026-08-19 (9.7 MB), program built here 2026-12-23 (44.9 MB). Real packaged program: 13 of 13 update checks passed, swap in 0.1 s.
   - *By:* 2026-12-24 06:25 claude - The Update button never puts an older MICE in place of a newer one
+- Thai home page: clean Help label, tidy tool cards — `hub`
+  - *Problem:* the Thai Help button still said "คู่มือ Help", a broken CSS rule left tool names at the wrong size on phones, and tool descriptions started at different heights.
+  - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
+  - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
+  - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
 - Installing again after a stop no longer asks for disk space it already used — `installer`
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
@@ -67,6 +81,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.
   - *By:* 2026-12-24 00:43 claude - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese
+- Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported — `camera`
+  - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
+  - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.
+  - *By:* 2026-12-24 01:06 claude - Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported
 
 ## 2026-12-23
 
@@ -99,8 +117,17 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* the new command CRASH? sends the summary of the core dump saved in flash.
   - *Numbers:* mice_nong builds; not yet run on a board.
   - *By:* 2026-12-23 21:49 claude - CRASH? reads the last crash over RS485 or WiFi
+- Command room: see every app on one page — `hub`
+  - *Problem:* To know what each app was doing, staff had to open the apps one by one.
+  - *Method:* A new Command room page reads every app in one call, lists what needs attention, shows what is happening right now (voice questions and answers with who asked and from which device, who is at each camera, shows, prizes, and for admins which AI is working), shows which apps work together, and can start a closed app. Only signed-in staff can see it; questions are kept in memory only. The picture checker (web_look) now also reads Help files the Hub sends as plain text.
+  - *Numbers:* Layout shift on a slow phone load 0.0006, on desktop 0.0015; no sideways scroll at 320 px with 43 example cards. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /app/room/, 390 and 1280 px, console errors 0, signed in, asked a real question through the voice helper and saw it under Right now, checked the Help section in th, en, zh and ja
+  - *By:* 2026-12-23 23:42 claude - Command room: see every app on one page
 - Each camera remembers what you left on — `camera`
   - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
+- Option to start MICE at power-on without signing in — `installer`
+  - *Problem:* after a reboot or power cut MICE stayed off until someone signed in to Windows.
+  - *Method:* installer option `--boot-start` adds a power-on trigger (no password stored); `python tools/boot_probe.py --as-boot` shows what a PC can use in that mode.
+  - *By:* 2026-12-23 23:47 claude - Option to start MICE at power-on without signing in
 - Hard work is read by an AI of another vendor before it merges — `tools`
   - *Problem:* the rules asked for an independent review of hard work, but nothing started one; a branch that conflicted with main was skipped, and two parts of a split could edit one file at the same time.
   - *Method:* AI Watch keeps the PR of a hard task a draft, lets an AI of another vendor read the change, sends findings back to the writer and marks the PR ready after an approval (tools/limitwatch/review_gate.py). A conflicting branch is now started with the order to merge main first, and split parts that share a file wait for each other.

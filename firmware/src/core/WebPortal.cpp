@@ -1270,7 +1270,7 @@ void WebPortal::setupRoutes() {
                 if (!st->fb) {                       // start the next part
                     st->fb = st->cam->take();
                     if (!st->fb) return RESPONSE_TRY_AGAIN;
-                    st->head = "\r\n--mice\r\nContent-Type: image/jpeg\r\n"
+                    st->head = "\r\n--MICE\r\nContent-Type: image/jpeg\r\n"
                                "Content-Length: " + String((unsigned)st->fb->len) +
                                "\r\n\r\n";
                     st->sent = 0;
