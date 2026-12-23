@@ -20,6 +20,7 @@ from pathlib import Path
 
 import handoff_lease as L
 
+from . import token_budget as TB
 from .burn import BurnRate
 from .review_gate import ReviewGate
 from .worktrees import is_protected_branch
@@ -145,6 +146,7 @@ class CompletionTracker:
         self.max_flat = int(cfg.get("max_flat_checkpoints", 2))
         self.max_same_error = int(cfg.get("max_same_error", 2))
         self.token_budget = int(cfg.get("output_token_budget", 0))
+        self.budget = TB.settings(cfg.get("task_tokens"))
         self.procs = Processes(lambda pid: dispatcher.pid_alive_fn(pid))
         self.review = ReviewGate(dispatcher, self.procs)
 
@@ -165,16 +167,22 @@ class CompletionTracker:
             if rc == 0:                                      # the watcher's own claim commits are not work
                 h.update("\n".join(ln for ln in out.splitlines()
                                    if " claim " not in ln).encode("utf-8"))
-            rc, out, _ = self.d._default_git("status", "--porcelain", "-uall", cwd=cwd)
-            for line in out.splitlines() if rc == 0 else []:
-                path = cwd / line[3:].strip().strip('"')
-                if path == task or ".local" in path.parts:
-                    continue
-                try:
-                    h.update(("%s %s" % (line, path.stat().st_mtime_ns)).encode("utf-8"))
-                except OSError:
-                    h.update(line.encode("utf-8"))
+        self._hash_open_files(h, cwd, task)
         return h.hexdigest()
+
+    def _hash_open_files(self, h, cwd, task):
+        """Changed files that are not committed yet, without the task file."""
+        if not self.d.has_git:
+            return
+        rc, out, _ = self.d._default_git("status", "--porcelain", "-uall", cwd=cwd)
+        for line in out.splitlines() if rc == 0 else []:
+            path = cwd / line[3:].strip().strip('"')
+            if path == task or ".local" in path.parts:
+                continue
+            try:
+                h.update(("%s %s" % (line, path.stat().st_mtime_ns)).encode("utf-8"))
+            except OSError:
+                h.update(line.encode("utf-8"))
 
     def code_signature(self, job):
         """Commits and non-task files only: ignores task.md chatter."""
@@ -194,10 +202,16 @@ class CompletionTracker:
         job.setdefault("rounds", 0)
         job.setdefault("strikes", 0)
         job.pop("waiting", None)
+        job.pop("live_usage", None)
+        before = (self.d.state.get("token_budget") or {}).get(job.get("task")) or {}
+        if before.get("writers"):                            # the review needs another vendor than every writer
+            job.setdefault("writers", before["writers"])
         job["progress_at"] = _iso(now)
         job.setdefault("started_at", _iso(now))
         job["start_work"] = job["work"] = self.work_signature(job)
         job["start_code"] = job["code"] = self.code_signature(job)
+        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (job.get("task", "") + ".md")
+        job["start_sign"] = self.moved_signature(job, path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "")
         job["log_size"] = self.log_size(job)
         job["cpu"] = 0.0
         job.update(flat=0, check_at=job["progress_at"], check_work=job["work"], check_size=job["log_size"])
@@ -235,6 +249,104 @@ class CompletionTracker:
         if job["flat"] >= self.max_flat:
             return "%d checkpoints of talk with no commit or file change" % job["flat"]
         return None
+
+    # ---- tokens per task ------------------------------------------------------------
+    @property
+    def usage_path(self):
+        return Path(self.d.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"
+
+    def moved_signature(self, job, text):
+        """What counts as getting further: files other than the task file, and boxes ticked. Notes alone do not."""
+        cwd = Path(job.get("cwd") or self.d.repo_root)
+        h = hashlib.sha1(b"%d" % TB.boxes(text)[0])
+        if self.d.has_git:
+            rc, out, _ = self.d._default_git("log", "-1", "--format=%H", "--", ".", ":(exclude)handoff/tasks", cwd=cwd)
+            h.update(out.encode("utf-8") if rc == 0 else b"")
+        self._hash_open_files(h, cwd, cwd / "handoff" / "tasks" / (job.get("task", "") + ".md"))
+        return h.hexdigest()
+
+    def budget_step(self, name, job, now, running=True):
+        """(go|extend|fold|change, why): what the tokens of this task say. Saves nothing and stops nothing."""
+        seen = _t(job.get("spent_at"))
+        if running and seen and (now - seen).total_seconds() < self.budget["check_seconds"]:
+            return "go", ""
+        job["spent_at"] = _iso(now)
+        states = self.d.state.setdefault("token_budget", {})
+        rec = states.setdefault(name, {})
+        rec.pop("done", None)
+        if running:
+            from .jobs import parse_token_usage
+            job["live_usage"] = parse_token_usage(job["agent"], log_path=job.get("log"), since=job.get("started_at"))
+        rows = TB.read_rows(self.usage_path)
+        spent = TB.total(rows, self.budget, name, rec.get("since", ""), job.get("live_usage") if running else None)["units"]
+        base, how = TB.limit(rows, self.budget, job.get("tier"), done=TB.finished(states))
+        cap, part = base + rec.get("extra", 0), base * self.budget["extend"]
+        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        text = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+        rec["share"] = TB.done_share(text)
+        sign = self.moved_signature(job, text)
+        silent = running and job["live_usage"].get("status") != "reported"
+        if sign != rec.setdefault("sign", job.get("start_sign")):
+            rec.update(sign=sign, moved_at=spent, unpriced=True)
+        if rec.get("unpriced"):                              # some AIs say their tokens only at the end of a round:
+            rec["moved_at"] = spent                          # until then, what the change cost is not known
+            rec["unpriced"] = silent
+        if spent < cap:
+            return "go", ""
+        near = job.get("branch") in self.d._open_prs or (rec["share"] or 0) >= self.budget["near_done"]
+        step = TB.decide(spent, cap, spent - rec.get("moved_at", 0) < part, near)
+        why = "%s of %s units (%s), %s ticked off" % (TB.short(spent), TB.short(cap), how,
+                                                      "nothing" if rec["share"] is None else "%d%%" % (100 * rec["share"]))
+        if step == "extend":
+            rec["extra"] = spent - base + part
+            self.d.event("BUDGET_MORE %s: %s; nearly finished, goes on" % (name, why))
+        return step, why
+
+    def new_budget(self, name, now):
+        """A fresh count. The rounds before stay in the log and in the table."""
+        rec = self.d.state["token_budget"][name]
+        for k in ("sign", "moved_at", "unpriced", "extra"):
+            rec.pop(k, None)
+        rec["since"] = now.astimezone(dt.timezone.utc).isoformat()
+        return rec
+
+    def fold(self, name, job, now, why):
+        """Over the limit and not near the end: saved, and it waits its turn in the queue. The next start is a fresh chat."""
+        rec = self.new_budget(name, now)
+        rec["folds"] = int(rec.get("folds") or 0) + 1
+        rec["writers"] = list(dict.fromkeys((job.get("writers") or []) + [job["agent"]]))
+        path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (name + ".md")
+        big = rec["folds"] >= self.budget["max_folds"]
+        reason = "token limit, turn %d" % (rec["folds"] + 1)
+        if big:
+            reason = "stopped by its token limit %d times: too big, split it" % rec["folds"]
+        ours = self.d._requeue_task(path, job["agent"], reason, now, tier=job.get("tier"), queue="" if big else "auto")
+        if big and ours:                                     # the same task ate its limit again and again: a person looks
+            text = path.read_text(encoding="utf-8")
+            text = L.set_field(L.set_field(text, "Status", "blocked"), "Waiting-for", "person")
+            path.write_bytes((text.rstrip() + "\n\n## Blocked\n%s (%s)\n" % (reason, why)).encode("utf-8"))
+        self.save_wip(job)
+        self.d.state["auto_jobs"].pop(name, None)
+        if ours is False:                                    # paused, or another AI took it over while this round ran
+            self.d.event("BUDGET_STOP %s: %s; saved, its task file is not ours to change" % (name, why))
+            return []
+        if big:
+            rec["folds"] = 0                                 # sent again by a person = a new start
+            self.d.event("BLOCKED %s: %s; saved (%s)" % (name, reason, why))
+            return [("blocked", name, job["agent"], job.get("tier"))]
+        self.d.event("BUDGET_QUEUE %s: %s; saved, back in the queue (%s)" % (name, why, reason))
+        return [("budget", name, job["agent"], job.get("tier"))]
+
+    def budget_done(self, name, now):
+        """Finished: now it is history for the limit of later tasks; a task opened again counts from here."""
+        self.d.state.setdefault("token_budget", {})[name] = {"done": True, "since": now.astimezone(dt.timezone.utc).isoformat()}
+
+    def _stop(self, job, popen, now):
+        """Stop the round and write down what it used; a round that is cut off costs tokens too."""
+        if not self.procs.stop(job, popen):
+            return False
+        self._record_round_usage(job, None, now)
+        return True
 
     # ---- quota --------------------------------------------------------------------
     @property
@@ -391,6 +503,7 @@ class CompletionTracker:
         if d.job_merged(job):
             d.state["auto_jobs"].pop(name, None)
             d.failover.record_success(job["agent"], name)
+            self.budget_done(name, now)
             d.event("AUTO_DONE %s: merged delivery verified" % name)
             return []
         if d._unsure_reason:
@@ -434,7 +547,7 @@ class CompletionTracker:
         if task_path.is_file():
             task = L.Task(name, task_path.read_text(encoding="utf-8"))
             if task.f.get("Queue") == "paused":
-                if not self.procs.stop(job, popen):
+                if not self._stop(job, popen, now):
                     return []
                 if d.registry.resolve(task.owner) == agent:
                     task_path.write_bytes(L.release(task.text, now).encode("utf-8"))
@@ -443,7 +556,7 @@ class CompletionTracker:
                 d.event("PAUSED %s: managed worker stopped; work retained" % name)
                 return []
         if not d.registry.enabled(agent):
-            if not self.procs.stop(job, popen):
+            if not self._stop(job, popen, now):
                 return []
             d.event("PROVIDER_OFF %s: %s stopped; preserving work and transferring" % (name, agent))
             # Release the stopped lease on origin together with the owned WIP.
@@ -456,19 +569,24 @@ class CompletionTracker:
         if reported_limit and reported_limit > now:
             reset = reported_limit
         if reset:
-            if not self.procs.stop(job, popen):
+            if not self._stop(job, popen, now):
                 return []
             d.state.setdefault("limited", {})[agent] = _iso(reset)
             d.event("NEAR_LIMIT %s: %s stopped before its limit (resets %s)" % (name, agent, _iso(reset)))
             self.save_wip(job)
             return self._start_next(name, job, self._other(job, now, quotas), now, quotas, "HANDOFF")
-        why = self.looping(job, now)
+        step, spent = self.budget_step(name, job, now)
+        if step == "fold":
+            return self.fold(name, job, now, spent) if self._stop(job, popen, now) else []
+        why = self.looping(job, now) or ("over its token limit and nothing changed: " + spent if step == "change" else "")
         if not why and (self.progressed(job, now) or not self.stalled(job, now)):
             return []
-        if not self.procs.stop(job, popen):
+        if not self._stop(job, popen, now):
             return []
         if why:
             d.event("LOOP %s: %s stopped: %s" % (name, agent, why))
+            if step == "change":
+                self.new_budget(name, now)
             self.save_wip(job)
             return self._again(name, job, now, quotas, False, force_hard=True)
         d.event("STALL %s: %s made no progress since %s; stopped" % (name, agent, job.get("progress_at")))
@@ -477,9 +595,12 @@ class CompletionTracker:
     def _record_round_usage(self, job, rc, now):
         from .jobs import parse_token_usage, record_run_usage
         usage = parse_token_usage(job.get("agent", ""), log_path=job.get("log"), since=job.get("started_at"))
-        rec_path = Path(self.d.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"
-        record_run_usage(rec_path, dict(job, rc=rc), usage, now=now)
+        record_run_usage(self.usage_path, dict(job, rc=rc), usage, now=now)
         job["last_usage"] = usage
+        rec = self.d.state.get("token_budget", {}).get(job.get("task")) or {}
+        if rec.get("unpriced"):                              # the round is over: its cost is known now, or never will be
+            spent = TB.total(TB.read_rows(self.usage_path), self.budget, job["task"], rec.get("since", ""))
+            rec.update(moved_at=spent["units"], unpriced=False)
 
     def _check_ended(self, name, job, rc, now, quotas):
         d, agent = self.d, job["agent"]
@@ -497,6 +618,7 @@ class CompletionTracker:
         if not path.is_file():
             if d.job_merged(job):
                 jobs.pop(name, None)
+                self.budget_done(name, now)
                 d.event("AUTO_DONE %s (%s): merged branch verified" % (name, agent))
                 return []
             d.event("MISSING_TASK %s: task removed without merged proof; attempting recovery" % name)
@@ -506,6 +628,7 @@ class CompletionTracker:
         if d.is_done(task, {"source": "worktree", "branch": job.get("branch", "")}) or (not d._cloud_delivery and self.pushed_done(task, job)):
             jobs.pop(name, None)
             d.failover.record_success(agent, name)
+            self.budget_done(name, now)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
             return []
         if task.f.get("Queue") == "paused":
@@ -539,6 +662,14 @@ class CompletionTracker:
         if repeated:
             d.event("SAME_ERROR %s: %s failed the same way %d times" % (name, agent, job["same_error"]))
             res, worked = None, False
+        elif kind != "transient":
+            step, spent = self.budget_step(name, job, now, running=False)
+            if step == "fold":
+                return self.fold(name, job, now, spent)
+            if step == "change":
+                d.event("LOOP %s: %s: over its token limit and nothing changed: %s" % (name, agent, spent))
+                self.new_budget(name, now)
+                worked, repeated = False, True
         return self._again(name, job, now, quotas, worked, res, force_hard=repeated)
 
     def _again(self, name, job, now, quotas, worked, res=None, force_hard=False):
