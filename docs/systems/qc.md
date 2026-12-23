@@ -133,6 +133,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_face_ov_pipeline.py` - Staged multi-camera face pipeline: pipelined stages, newest-frame-wins, batched embed, router spread.  [_Port]
 - `qc/checks/check_face_photos.py` - Still photos down every road a webcam frame takes, against a fake face app.
 - `qc/checks/check_faces_app.py` - The face app is reachable from our hub, and its addresses are data.
+- `qc/checks/check_faces_codename.py` - Games get a codename for whoever is at the camera (user 2026-12-23).
 - `qc/checks/check_faces_concurrency.py` - Poll/live races and partial-frame timeouts must not duplicate or corrupt arrivals.
 - `qc/checks/check_faces_count.py` - How many people came today, the celebration at a milestone, and the two  [Theirs]
 - `qc/checks/check_faces_cursor.py` - Committed history delivery never loses a burst or revives an old sighting.
@@ -689,6 +690,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_dummy`
 - `check_edge_cases`
 - `check_extensions`
+- `check_faces_codename`
 - `check_firmware_build`
 - `check_flaky_retry`
 - `check_flash`
