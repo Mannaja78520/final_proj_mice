@@ -1,13 +1,13 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
-Owner:
-Queue-reason:
-Queue:
-Conversation: auto-202612231902
-Lease-until:
+Owner: gemini
+Queue-reason: resend
+Queue: auto
+Conversation: auto-202612231921
+Lease-until: 2026-12-24 03:06 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 02:20 +0700
+Updated: 2026-12-24 02:21 +0700
 Branch: claude/worked-memory-1224
 Last commit: d677979a
 Plan:
