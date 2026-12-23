@@ -21,6 +21,12 @@
   #room-problems { border: 1px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 0 var(--sp-4); }
   #room-problems li:last-child { border-bottom: 0; }
   #room-body h2 { font-size: 18px; margin: var(--sp-6) 0 var(--sp-3); }
+  #room-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 var(--sp-6); align-items: start; }
+  #room-now > div, #room-now > p { min-width: 0; }
+  #room-now h3 { font-size: 14px; margin: var(--sp-4) 0 0; color: var(--mut); }
+  #room-now li > p { flex-basis: 100%; }
+  .room-line { display: block; }
+  .room-facts { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); }
   main [hidden] { display: none; }
   @media (pointer: coarse) { .room-acts .btn, .room-acts button, .room-list .btn { min-height: 40px; } }
 </style>
@@ -37,6 +43,8 @@
       <h2>Needs you</h2>
       <ul id="room-problems" class="room-list"></ul>
     </section>
+    <h2>Right now</h2>
+    <div id="room-now"></div>
     <h2>Apps</h2>
     <div id="room-apps" class="room-grid"></div>
     <section id="room-together" hidden>

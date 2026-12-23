@@ -33,6 +33,18 @@
   "The robot knows who is speaking and greets them by name": "ロボットは話している人を認識し、名前で挨拶する",
   "The robot moves while it speaks": "ロボットは話しながら動く",
   "Face recognition uses the same cameras as the Hub": "顔認識は Hub と同じカメラを使う",
-  "Visitors open the photo booth from the TV screen": "来場者はテレビ画面からフォトブースを開ける"
+  "Visitors open the photo booth from the TV screen": "来場者はテレビ画面からフォトブースを開ける",
+  "Right now": "いま",
+  "Questions answered": "回答した質問",
+  "In front of the camera": "カメラの前",
+  "Shows playing": "再生中のショー",
+  "Latest prizes": "最近の賞品",
+  "AI at work": "作業中の AI",
+  "Name not known": "名前不明",
+  "At": "時刻",
+  "Faces not known": "未登録の顔",
+  "Module": "モジュール",
+  "Show": "ショー",
+  "Nothing is happening right now.": "いまは何も起きていません。"
  }
 }

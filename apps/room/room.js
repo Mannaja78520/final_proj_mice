@@ -76,13 +76,66 @@ class CommandRoomPage {
     return row;
   }
 
+  // one line of "right now": what happens, then small facts about it
+  row(main, facts) {
+    const row = this.el("li");
+    const words = this.el("p");
+    words.append(...main);
+    const small = this.el("span", "", "mini room-facts");
+    for (const [label, value] of facts) {
+      if (!value) continue;
+      const fact = this.el("span");
+      fact.append(this.el("span", label), " ", this.el("span", value));
+      small.appendChild(fact);
+    }
+    if (small.children.length) words.append(small);
+    row.appendChild(words);
+    return row;
+  }
+
+  who(name) {
+    return this.el("strong", name || "Name not known");
+  }
+
+  nowGroups(now) {
+    const groups = [
+      ["Questions answered", (now.voice || []).map(v => this.row(
+        [this.who(v.who), this.el("span", "“" + v.asked + "”", "room-line"),
+         this.el("span", "→ " + v.said, "room-line")],
+        [["From", v.where || "This PC"], ["At", v.at]]))],
+      ["In front of the camera", (now.cameras || []).map(c => this.row(
+        [this.who(c.who.join(", "))],
+        [["Camera", c.where], ["Faces not known", c.unknown ? String(c.unknown) : ""]]))],
+      ["Shows playing", (now.shows || []).map(s => this.row(
+        [this.el("strong", s.what || "Show")], [["Module", s.where]]))],
+      ["Latest prizes", (now.prizes || []).map(p => this.row(
+        [this.who(p.who), this.el("span", p.item, "room-line")],
+        [["Machine", p.where], ["At", p.at]]))],
+      ["AI at work", (now.ai || []).map(a => this.row(
+        [this.el("strong", a.who || "AI"), this.el("span", a.what, "room-line"),
+         this.el("span", a.doing, "room-line mini")], []))],
+    ];
+    const nodes = [];
+    for (const [title, rows] of groups) {
+      if (!rows.length) continue;
+      const list = this.el("ul", "", "room-list");
+      list.append(...rows);
+      const group = this.el("div");
+      group.append(this.el("h3", title), list);
+      nodes.push(group);
+    }
+    if (!nodes.length) nodes.push(this.el("p", "Nothing is happening right now.", "mini"));
+    return nodes;
+  }
+
   render(data) {
     // redraw only on a change: a button must not move under a finger
-    const next = JSON.stringify([data.apps, data.problems, data.pairs, [...this.starting]]);
+    const next = JSON.stringify([data.apps, data.problems, data.pairs, data.now, [...this.starting]]);
     if (next === this.drawn) return;
     this.drawn = next;
     this.$("apps").replaceChildren(...data.apps.map(a => this.card(a)));
     this.$("problems").replaceChildren(...data.problems.map(p => this.problem(p)));
+    this.$("now").replaceChildren(...this.nowGroups(data.now || {}));
     this.$("pairs").replaceChildren(...data.pairs.map(p => this.pair(p)));
     this.$("attention").hidden = !data.problems.length;
     this.$("together").hidden = !data.pairs.length;

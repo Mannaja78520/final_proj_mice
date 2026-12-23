@@ -35,6 +35,18 @@
   "The robot knows who is speaking and greets them by name": "The robot knows who is speaking and greets them by name",
   "The robot moves while it speaks": "The robot moves while it speaks",
   "Face recognition uses the same cameras as the Hub": "Face recognition uses the same cameras as the Hub",
-  "Visitors open the photo booth from the TV screen": "Visitors open the photo booth from the TV screen"
+  "Visitors open the photo booth from the TV screen": "Visitors open the photo booth from the TV screen",
+  "Right now": "Right now",
+  "Questions answered": "Questions answered",
+  "In front of the camera": "In front of the camera",
+  "Shows playing": "Shows playing",
+  "Latest prizes": "Latest prizes",
+  "AI at work": "AI at work",
+  "Name not known": "Name not known",
+  "At": "At",
+  "Faces not known": "Faces not known",
+  "Module": "Module",
+  "Show": "Show",
+  "Nothing is happening right now.": "Nothing is happening right now."
  }
 }

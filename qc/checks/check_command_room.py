@@ -49,3 +49,18 @@ def run(t):
     room.config = lambda: {"pairs": [{"a": "friend", "b": "bad", "does": "x"}]}
     pairs = room.pairs([room.card(app("friend", needs="all-jao"), True, None), card])
     t.eq(pairs[0]["off"], ["friend", "bad"], "a pair names which side is not ready")
+
+    # "right now": the answered question is kept for staff, a failed one is not
+    command_room.ANSWERS.clear()
+    command_room.note_answer(b'{"text": "where is the toilet"}',
+                             b'{"ok": true, "answer": "Left side", "person": "Blue Fox"}', "10.0.0.7", False)
+    command_room.note_answer(b'{"text": "x"}', b'{"ok": false, "error": "no"}', "10.0.0.7", False)
+    command_room.note_answer(b"not json", b"nor this", "10.0.0.7", False)
+    rows = room.voice_now()
+    t.eq([(r["who"], r["asked"], r["said"], r["where"]) for r in rows],
+         [("Blue Fox", "where is the toilet", "Left side", "10.0.0.7")], "who asked what, and from where")
+    hub.show = types.SimpleNamespace(status=lambda: {"running": True, "name": "Hello", "dev": "nong-1"})
+    now = room.now()                   # this stand-in hub has no AI files: that part stays empty
+    t.eq((now["shows"], now["ai"]), ([{"what": "Hello", "where": "nong-1"}], []),
+         "a failing source is empty and the others still answer")
+    command_room.ANSWERS.clear()

@@ -33,6 +33,18 @@
   "The robot knows who is speaking and greets them by name": "机器人知道谁在说话并叫出名字问候",
   "The robot moves while it speaks": "机器人说话时会做动作",
   "Face recognition uses the same cameras as the Hub": "人脸识别与 Hub 共用摄像头",
-  "Visitors open the photo booth from the TV screen": "访客可从电视屏幕打开拍照亭"
+  "Visitors open the photo booth from the TV screen": "访客可从电视屏幕打开拍照亭",
+  "Right now": "现在",
+  "Questions answered": "已回答的问题",
+  "In front of the camera": "摄像头前",
+  "Shows playing": "正在播放的表演",
+  "Latest prizes": "最新奖品",
+  "AI at work": "正在工作的 AI",
+  "Name not known": "姓名未知",
+  "At": "时间",
+  "Faces not known": "未识别的人脸",
+  "Module": "模块",
+  "Show": "表演",
+  "Nothing is happening right now.": "现在没有任何动静。"
  }
 }

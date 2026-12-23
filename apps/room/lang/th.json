@@ -33,6 +33,18 @@
   "The robot knows who is speaking and greets them by name": "หุ่นรู้ว่าใครกำลังพูดและทักด้วยชื่อ",
   "The robot moves while it speaks": "หุ่นขยับท่าทางขณะพูด",
   "Face recognition uses the same cameras as the Hub": "การจดจำใบหน้าใช้กล้องชุดเดียวกับ Hub",
-  "Visitors open the photo booth from the TV screen": "ผู้ชมเปิดตู้ถ่ายรูปจากจอทีวีได้"
+  "Visitors open the photo booth from the TV screen": "ผู้ชมเปิดตู้ถ่ายรูปจากจอทีวีได้",
+  "Right now": "ตอนนี้",
+  "Questions answered": "คำถามที่ตอบไป",
+  "In front of the camera": "อยู่หน้ากล้อง",
+  "Shows playing": "โชว์ที่กำลังเล่น",
+  "Latest prizes": "รางวัลล่าสุด",
+  "AI at work": "AI ที่กำลังทำงาน",
+  "Name not known": "ยังไม่รู้ชื่อ",
+  "At": "เวลา",
+  "Faces not known": "หน้าที่ยังไม่รู้จัก",
+  "Module": "โมดูล",
+  "Show": "โชว์",
+  "Nothing is happening right now.": "ตอนนี้ยังไม่มีอะไรเกิดขึ้น"
  }
 }
