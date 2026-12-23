@@ -21,6 +21,7 @@ import sys
 import handoff_lease as L
 import handoff_tidy
 import registry
+import skill_updates
 from limitwatch.agents import AgentRegistry
 from limitwatch.calibration import QuotaCalibrator
 from limitwatch.failover import FailoverPolicy
@@ -662,6 +663,7 @@ def collect(root, now, brief=False):
             if count:
                 data["unpushed"].append((name, count))
     data["calibration"] = [] if brief else ai_calibration_lines(root)
+    data["skill_updates"] = "" if brief else skill_updates.board_line(root)
     return data
 
 
@@ -870,4 +872,7 @@ def render(data, show_all=False):
     if calib:
         out.append("\n== CALIBRATION (%d)" % len(calib))
         out += calib
+    skills_line = data.get("skill_updates") or ""
+    if skills_line:
+        out.append("\n" + skills_line)
     return "\n".join(out)
