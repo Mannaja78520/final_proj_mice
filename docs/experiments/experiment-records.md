@@ -4194,3 +4194,15 @@ NONO 0.6, all / all.yaml 2.4, all_move 2.4, hello 1.2, tangVongSungLeft 0.1, yak
 The crash happened once in two runs of the English show. No backtrace was captured (only the RS485
 USB adapter is connected to the PC), so the cause is unknown. During long moves the RS485 part of the
 loop waits up to 0.47 s (lock_by=MOVE@loopTask).
+
+## 2026-12-24 boot probe, signed in (`tools/boot_probe.py`)
+
+Signed-in session only; nothing was run with nobody signed in (`--as-boot`), so there is no verdict on boot start yet.
+
+| Machine | Cameras (mean pixel value) | OpenVINO devices | CUDA | Speakers | Microphones |
+| --- | --- | --- | --- | --- | --- |
+| Laptop (session 20) | dshow 0 640x480 0; dshow 1, 2 and msmf 1, 2 1280x720 3; msmf 0 opens, no picture | CPU, iGPU, RTX 5070 Ti, NPU | yes | 1 | 1 |
+| NUC (session 1, commit 30d6338f, run by the NUC thread) | dshow 0 640x480 1; msmf none | CPU Core Ultra 7 155H, iGPU, NPU | none | 0 | 1 |
+
+On the NUC no venv had both cv2 and openvino, so the camera and device lines come from two different Pythons.
+Nearly black frames: cause not checked (lens cover or dark room are guesses).
