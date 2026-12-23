@@ -33,6 +33,7 @@ def run(t):
         t.eq(cu["source"], "claude_stream_json", "claude source")
         t.eq(cu["input_tokens"], 120, "claude input tokens")
         t.eq(cu["cached_input_tokens"], 350, "claude cached input tokens")
+        t.eq(cu["cache_write_tokens"], 50, "claude text written to the cache has its own number")
         t.eq(cu["output_tokens"], 45, "claude output tokens")
 
         # 2. Codex exec --json turn.completed

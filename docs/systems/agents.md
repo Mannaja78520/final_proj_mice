@@ -139,7 +139,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 
 - nothing
 
-## Checks that test it (85)
+## Checks that test it (86)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -222,6 +222,7 @@ The plan, handoffs, the multi-AI review panel and the files every AI reads first
 - `check_sweep_keeps_live`
 - `check_systems`
 - `check_tidy_pc`
+- `check_token_budget`
 - `check_translate`
 - `check_uninstall`
 - `check_vram_plan`
