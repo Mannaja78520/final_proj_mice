@@ -28,6 +28,8 @@ STORE = pathlib.Path(".local") / "worked" / "records.jsonl"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_ERROR = 400
 OUTCOMES = ("worked", "failed")
+# Nearly every pull request touches these, so they say nothing about what a lesson was about.
+SHARED = re.compile(r"^(handoff/|docs/CHANGELOG\.md$|docs/changelog/|docs/systems(/|\.json$))", re.I)
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
@@ -50,6 +52,11 @@ def _git(root, *args):
 def _norm_path(p):
     p = str(p).replace("\\", "/").strip().strip("`")
     return p[2:] if p.startswith("./") else p
+
+
+def own_files(files):
+    """The files a lesson is about: paths in one form, without those that nearly every change touches."""
+    return sorted({p for p in (_norm_path(f) for f in files if f) if p and not SHARED.match(p)})
 
 
 def blobs(root, files):
@@ -131,7 +138,7 @@ def record(root=None, *, task, agent, way, outcome, why, evidence, files=(), err
         raise ValueError("outcome must be worked or failed")
     if not str(way or "").strip():
         raise ValueError("no way: say in one sentence what was tried")
-    files = sorted({_norm_path(f) for f in files if f})
+    files = own_files(files)
     raw_error = str(error or "")
     rec = {"at": at or datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
            "task": str(task or ""), "agent": str(agent or ""), "way": str(way).strip(), "outcome": outcome,
@@ -173,15 +180,20 @@ def _way_key(way):
 
 
 def group(records):
-    """Records with the same way (normalised words) on the same files are one lesson, oldest record first."""
-    lessons = {}
+    """Records with the same way (normalised words) that share a file (or name none) are one lesson, oldest first."""
+    lessons = []
     for r in sorted(records, key=lambda r: r.get("at", "")):
-        key = (_way_key(r["way"]), tuple(sorted(_norm_path(f).lower() for f in r.get("files") or [])))
-        ls = lessons.setdefault(key, {"worked": 0, "failed": 0, "files": [], "systems": set(), "errors": set(),
-                                      "evidence": [], "units": None, "why": ""})
+        way, files = _way_key(r["way"]), own_files(r.get("files") or [])
+        low = {f.lower() for f in files}
+        ls = next((x for x in lessons if x["key"] == way and (
+            low & {f.lower() for f in x["files"]} or not (low or x["files"]))), None)
+        if ls is None:
+            ls = {"key": way, "worked": 0, "failed": 0, "files": [], "systems": set(), "errors": set(),
+                  "evidence": [], "units": None, "why": "", "blobs": {}}
+            lessons.append(ls)
         ls[r["outcome"]] += 1
-        ls.update(way=r["way"], files=list(r.get("files") or []), last=r["outcome"], at=r.get("at", ""),
-                  blobs=r.get("blobs") or {})
+        ls.update(way=r["way"], files=sorted(set(ls["files"]) | set(files)), last=r["outcome"], at=r.get("at", ""))
+        ls["blobs"].update({f: h for f, h in (r.get("blobs") or {}).items() if f in files})
         ls["systems"].update(r.get("systems") or [])
         ek = r.get("error_key") or (error_key(r["error"]) if r.get("error") else "")
         if ek:
@@ -192,9 +204,9 @@ def group(records):
             ls["why"] = r["why"]
         if isinstance(r.get("units"), int):
             ls["units"] = (ls["units"] or 0) + r["units"]
-    for ls in lessons.values():
+    for ls in lessons:
         ls["trust"] = (ls["worked"] + 1) / (ls["worked"] + ls["failed"] + 2)
-    return list(lessons.values())
+    return lessons
 
 
 def changed(root, lesson, now_blobs=None):
@@ -210,7 +222,7 @@ def changed(root, lesson, now_blobs=None):
 def match(root=None, files=(), error="", systems=None, limit=3, records=None):
     """Best lessons for these files / error / subsystems: [(score, lesson)], old ones last."""
     root = pathlib.Path(root or ROOT)
-    files = [_norm_path(f) for f in files if f]
+    files = own_files(files)
     systems = set(systems if systems is not None else systems_for(root, files))
     files = {f.lower() for f in files}
     key = error_key(error) if error else ""
@@ -272,10 +284,10 @@ def advice(root=None, files=(), error="", systems=None, limit=3, max_chars=900, 
 
 
 def branch_files(root):
-    """Files changed on this branch (against origin/main), committed or not (excluding handoff/tasks/)."""
+    """Files changed on this branch (against origin/main), committed or not, without the shared ones (SHARED)."""
     base = _git(root, "merge-base", "origin/main", "HEAD").strip()
     names = _git(root, "diff", "--name-only", base or "HEAD")
-    return [p for p in (_norm_path(n) for n in names.splitlines()) if p and not p.startswith("handoff/tasks/")]
+    return own_files(names.splitlines())
 
 
 def main(argv=None, root=None):

@@ -92,6 +92,16 @@ def _records(t, W, root):
 
 def _match(t, W, root):
     root.mkdir(parents=True)
+    shared = ["docs/CHANGELOG.md", "docs/changelog/entries/2026-12-24-a.md", "docs/systems/tools.md", "docs/systems.json"]
+    rec = _rec(W, root / "shared", files=shared + ["tools/x.py"], error="")
+    t.eq(rec["files"], ["tools/x.py"], "files that nearly every change touches are not kept with a lesson")
+    t.eq(W.advice(root / "shared", shared), "", "two changes that share only the change log do not see each other's lessons")
+    _rec(W, root / "overlap", files=["tools/x.py", "tools/y.py"], error="")
+    _rec(W, root / "overlap", files=["tools/x.py"], outcome="worked", why="", evidence="PR #2", error="")
+    _rec(W, root / "overlap", files=["tools/z.py"], evidence="PR #3", error="")
+    got = W.group(W.load(root / "overlap"))
+    t.ok([(g["worked"], g["failed"], g["files"]) for g in got] == [(1, 1, ["tools/x.py", "tools/y.py"]), (0, 1, ["tools/z.py"])],
+         "the same way on overlapping files is one lesson; on other files it stays its own", got)
     (root / "docs").mkdir()
     (root / "docs" / "systems.json").write_text(
         json.dumps({"systems": [{"id": "agents", "files": ["tools/a.py", "tools/f0.py"]}]}), encoding="utf-8")
@@ -237,10 +247,25 @@ def _hooks(t, W, root):
         t.ok(rc != 0 and "HANDS_OFF" in out and "Retry" not in err, "no advice on HANDS_OFF", (out, err))
         brief = handoff_brief.build_task_brief(root, f)
         t.ok("## Tried before" in brief and "Retry the lock three times" in brief, "the brief for dispatched workers carries it", brief)
+        full = TASK + "".join("\n## %s\n%s\n" % (s, "word " * 200) for s in handoff_brief.SECTIONS if s not in TASK)
+        f.write_text(full, encoding="utf-8")
+        brief = handoff_brief.build_task_brief(root, f)
+        t.ok("(truncated)" in brief and "Retry the lock three times" in brief,
+             "a full-size task whose brief is cut still carries the earlier try", brief)
+        f.write_text(TASK, encoding="utf-8")
+        call("claim", "t", "--agent", "qc:B")
         rc, out, err = call("release", "t", "--agent", "qc:B", "--done")
         rows = W.load(root)
         t.ok(rc == 0 and len(rows) == 2 and rows[1]["outcome"] == "worked" and rows[1]["way"] == "Fix the flaky timer",
              "release --done records worked with the task title as the way", rows)
+        f.write_text(TASK, encoding="utf-8")
+        rc, out, err = call("release", "t", "--agent", "qc:B", "--done", "--way", "Retry the lock three times")
+        got = [g for g in W.group(W.load(root)) if g["way"] == "Retry the lock three times"]
+        t.ok(rc == 0 and len(got) == 1 and (got[0]["worked"], got[0]["failed"]) == (1, 1),
+             "yield --failed-way, then release --done --way: the commands themselves move the trust", (err, got))
+        f.write_text(TASK, encoding="utf-8")
+        rc, out, err = call("yield", "t", "--agent", "qc:B", "--reason", "low quota")
+        t.ok(rc == 0 and "--failed-way" in err, "a yield without --failed-way says how to write a failure down", err)
         # Thai text on piped Windows cp1252 stderr must never crash yield, check, or claim
         f.write_text(TASK, encoding="utf-8")
 

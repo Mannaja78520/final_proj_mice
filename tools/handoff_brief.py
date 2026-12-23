@@ -127,6 +127,11 @@ def build_task_brief(root, task_path, max_chars=2400):
     if meta:
         lines.append("Meta: " + " | ".join(meta))
 
+    # Before the sections: a normal task file fills max_chars, and what comes last is cut off.
+    tried = worked_advice(root, text)
+    if tried:
+        lines.append("\n## Tried before\n" + tried)
+
     for sec in SECTIONS:
         val = secs.get(sec, "").strip()
         if not val or val in ("-", "_none_", "(none)"):
@@ -136,10 +141,6 @@ def build_task_brief(root, task_path, max_chars=2400):
         elif len(val) > 450:
             val = val[:447].rstrip() + "..."
         lines.append("\n## %s\n%s" % (sec, val))
-
-    tried = worked_advice(root, text)
-    if tried:
-        lines.append("\n## Tried before\n" + tried)
 
     mems = _match_memories(text, paths)
     if mems:

@@ -11,8 +11,8 @@
     python tools/handoff.py check <name> --agent A [--seen SHA]   RESUME RULE: STOP / HANDS_OFF / NEWER_HEAD / CONTINUE / CLAIM
     python tools/handoff.py claim <name> --agent A [--conversation ID] [--minutes N] [--push]   take a free or expired task
     python tools/handoff.py renew <name> --agent A [--minutes N]   extend your lease (every step)
-    python tools/handoff.py release <name> --agent A [--done]      give it back; --done only after the commit is on origin
-    python tools/handoff.py yield <name> --agent A [--reason R] [--tier T]   release the lease and queue for another AI
+    python tools/handoff.py release <name> --agent A [--done [--way W]]   give it back; --done only after the commit is on origin
+    python tools/handoff.py yield <name> --agent A [--reason R] [--failed-way W] [--tier T]   release the lease and queue for another AI; W = what did not work
     python tools/handoff.py split <task>           long work: plan once, then each part runs in its own session
     python tools/handoff.py board --brief         at most 5 lines: running, red, quota (for session start)
     python tools/handoff.py board [--all]         LIVE status of every repo, PR, CI and lease, read now (run before reporting or taking work)
@@ -386,6 +386,7 @@ def lease_cmd(argv):
     ap.add_argument("--minutes", type=int, default=L.LEASE_MIN)
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--done", action="store_true")
+    ap.add_argument("--way", default="", help="with --done: what worked, in one sentence (recorded in tools/worked.py)")
     a = ap.parse_args(argv)
     now = datetime.datetime.now().astimezone()
     if not a.name or not a.agent:
@@ -463,13 +464,14 @@ def lease_cmd(argv):
         print("%s renewed until %s" % (path.stem, task_lease(path)))
         head = _git("rev-parse", "HEAD").stdout.strip()
         if head and L.idle_renews(ROOT / ".local" / "stall" / path.stem, head) >= 2:
-            print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s" % (path.stem, a.agent))
+            print("STALL: no new commit across two renewals. Write what you tried in the task file, then: handoff.py yield %s --agent %s "
+                  "--failed-way \"<what was tried>\" --reason \"<why it failed>\"" % (path.stem, a.agent))
     else:
         write(path, L.release(local.text, now, a.done))
         _note_holder(path, a.agent, end=True)
         print("%s released%s" % (path.stem, " (done)" if a.done else ""))
         if a.done:
-            _capture(path, local.text, a.agent, "worked", _title(local.text) or path.stem,
+            _capture(path, local.text, a.agent, "worked", a.way.strip() or _title(local.text) or path.stem,
                      "finished and released as done", local.f.get("PR", "").strip())
 
 
@@ -509,6 +511,9 @@ def yield_cmd(argv):
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
     if a.failed_way.strip():
         _capture(path, local.text, a.agent, "failed", a.failed_way.strip(), reason)
+    else:
+        _stderr("nothing written to the worked memory. If a way failed (not a quota or limit), next time add "
+                "--failed-way \"<what was tried>\"")
     _warn_plan(text)
 
 
