@@ -1,8 +1,11 @@
 # Installer waits forever at the virtual camera question
 
 Status: doing
-Owner: claude
 Branch: claude/installer-ask-1223
+Owner: claude
+Updated: 2026-12-24 00:17
+Last commit: 15ec2fa6
+Plan: 
 Tier: normal
 
 ## Goal
