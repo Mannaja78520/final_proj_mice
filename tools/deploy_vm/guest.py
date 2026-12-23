@@ -187,40 +187,41 @@ class Guest:
     def boot_without_signin(self, port):
         """Restart to the sign-in screen (phase 'nosignin' was run first): does the hub answer with nobody signed in?
         Returns what the PC showed, then waits for the second restart that brings the desktop back."""
-        self._restart()
-        first = self._boot()
+        first = self._restart()
         look = ("$h=''; $end=(Get-Date).AddSeconds(150); do { try { $h=(Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "
                 "'http://127.0.0.1:%d/api/version').Content } catch { Start-Sleep 3 } } while (-not $h -and (Get-Date) -lt $end); "
                 "'MICE_BOOTCHECK ' + (ConvertTo-Json -Compress @{hub=\"$h\"; user=\"$((Get-CimInstance Win32_ComputerSystem).UserName)\"; "
                 "desktops=@(Get-Process explorer -ErrorAction SilentlyContinue).Count})" % port)
         worked, out = self.ps(look, 200)
         line = out.split("MICE_BOOTCHECK ", 1)[1].splitlines()[0] if "MICE_BOOTCHECK " in out else ""
-        seen = json.loads(line) if line else {"hub": "", "user": "", "desktops": 0, "error": out.strip()[-300:]}
-        end = self.clock() + 1200
-        while self.clock() < end:
-            self.sleep(15)
-            now = self._boot()
-            if now and first and now != first:
-                self.wait_desktop()
-                return seen
-        raise Problem("The test PC did not restart back to the desktop after the no-sign-in look")
+        try:
+            seen = json.loads(line)
+        except ValueError:                               # nothing came back, or the answer was cut off
+            seen = {"hub": "", "user": "", "desktops": 0, "error": out.strip()[-300:]}
+        # 'nosignin' restarts again by itself 10 minutes after this start and turns sign-in back on
+        self._wait_new_boot(first, 1500, 900, "The test PC did not restart back to the desktop after the no-sign-in look")
+        self.wait_desktop()
+        return seen
 
     def _restart(self):
         self.ps("Remove-Item C:\\qc\\up.txt -ErrorAction SilentlyContinue; (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks")
         before = self._boot()
         self.ps("shutdown.exe /r /t 2 /f")
-        t0, end, reset_done = self.clock(), self.clock() + 3600, False
+        return self._wait_new_boot(before, 3600, 300, "Windows in the test VM did not come back after the restart")
+
+    def _wait_new_boot(self, before, seconds, reset_after, problem):
+        t0, end, reset_done = self.clock(), self.clock() + seconds, False
         while self.clock() < end:
             self._nudge()
             self.sleep(10)
             now = self._boot()
             if now and now != before:
-                return
-            if not reset_done and self.clock() - t0 > 300:
+                return now
+            if not reset_done and self.clock() - t0 > reset_after:
                 # Windows 11 under VirtualBox 7.2 NEM can hang on the final ACPI reset ("Restarting" screen) after stopping services (2026-12-20).
                 self.vbox.call("controlvm", self.vm, "reset", ok=True)
                 reset_done = True
-        raise Problem("Windows in the test VM did not come back after the restart")
+        raise Problem(problem)
 
     def _boot(self):
         worked, out = self.ps("'boot=' + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.Ticks", 60)

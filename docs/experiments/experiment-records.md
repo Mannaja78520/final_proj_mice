@@ -4217,3 +4217,7 @@ S4U scheduled task in session 0 while the user was still signed in; not yet afte
 
 Same devices as the signed-in run. Frames are nearly black in both runs, so a usable picture is not shown.
 Speakers and microphones are device counts only; no sound was played or recorded.
+
+## 2026-12-24 correction to the laptop boot probe frames
+
+At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A frame read through the hub was 1280x720, mean 114.2, max 255. So the "nearly black" laptop frames above come from opening a camera already in use, not from darkness; whether it was already held at the 00:42 as-boot run was not checked. A camera picture in session 0 is still not shown.

@@ -153,7 +153,7 @@ try {
             $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
             $back = "Set-ItemProperty '$k' AutoAdminLogon 1; Unregister-ScheduledTask miceqc_signin -Confirm:`$false; shutdown.exe /r /t 5 /f"
             $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($back))
-            $tr = New-ScheduledTaskTrigger -AtStartup; $tr.Delay = 'PT6M'
+            $tr = New-ScheduledTaskTrigger -AtStartup; $tr.Delay = 'PT10M'
             Register-ScheduledTask -TaskName miceqc_signin -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -EncodedCommand $enc") `
                 -Trigger $tr -Principal (New-ScheduledTaskPrincipal -UserId SYSTEM -RunLevel Highest) -Force -ErrorAction Stop | Out-Null
             Set-ItemProperty $k AutoAdminLogon '0' -ErrorAction Stop

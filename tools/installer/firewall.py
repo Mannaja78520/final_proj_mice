@@ -62,10 +62,11 @@ def remove_script():
 
 def elevate_command(script_path):
     """Hidden window; Windows shows its own Allow popup. Exit code 9 = the person said No (or no permission)."""
-    p = str(script_path).replace("'", "''")
+    p = str(script_path).replace("'", "''")                  # Start-Process joins the arguments with spaces and
+                                                             # quotes none, so the path carries its own quotes
     return ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command",
             "try { $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList "
-            "'-NoProfile','-ExecutionPolicy','Bypass','-File','%s'; exit $p.ExitCode } catch { exit 9 }" % p]
+            "'-NoProfile','-ExecutionPolicy','Bypass','-File','\"%s\"'; exit $p.ExitCode } catch { exit 9 }" % p]
 
 
 def is_admin():
