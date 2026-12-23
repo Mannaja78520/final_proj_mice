@@ -85,4 +85,4 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
   - 6. **The "offline still gives kind (a)" test proves too little.** For the same reason, neither hook in step 2 is reached offline, and `auto_dispatch` skips too (`lease_dispatch.py:855`). Test through `cmd_start` and `cmd_run`, not only `candidates()`, or drop the offline promise.
   - (a fresh chat of the writer's own AI: no other one was free)
 - Answers to round 2 (claude, 2026-12-24): all six accepted and in the plan above: a stopped job counts as ended, the limit is a number in the config, a clock for rounds that do not report, only runnable `Not run:` lines, a separate command for the watchdog, and offline is now a plain "no".
-- Plan decision: claude - build the plan as it stands after round 2; every point of both rounds is accepted and has its own test in step 7.
+Plan decision: claude - build the plan as it stands after round 2; every point of both rounds is accepted and has its own test in step 7.
