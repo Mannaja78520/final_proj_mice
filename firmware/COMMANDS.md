@@ -388,6 +388,7 @@ interchangeably.
 | `FWABORT` | `OK update abandoned …` | stop, and keep running the firmware already there |
 | `FWSTAT` | `FWSTAT 4500/1294617 next=30` | how far an update has got |
 | `PERF?` | `PERF loop_avg_us=1010 loop_max_us=4200 work_max_us=300 passes=990 frames=50 frame_max_ms=21 heap=150000 heap_min=120000 heap_big=90000 stack_free=5000 window_ms=1000 up_s=600 boots=1 reset=poweron` | is the board keeping up. Loop, frame and stack figures cover the time since the last `PERF?`; `heap_min` is since boot; `boots` counts resets since power-on (above 1 = it restarted); `reset` is why the last one happened (`CRASH`, `WATCHDOG`, `BROWNOUT` mean trouble); `sd_retries` is how many SD card writes needed another try since boot |
+| `CRASH?` | `CRASH task=loopTask pc=0x400d1234 cause=28 vaddr=0x0 elf=1a2b3c4d5 bt=0x400d1234,0x400d5678` or `CRASH none (...)` | where the last panic happened, from the core dump in flash (kept through power cuts and OTA). Decode pc and bt with `xtensa-esp32-elf-addr2line -pfiaC -e firmware.elf` of the build whose SHA-256 starts with elf= |
 | `AUTH <user> <pass>` | `OK <user>` / `ERR bad login` | check Setup-page login (accounts stored in NVS) |
 | `USER LIST <user> <pass>` | `["manny",...]` | list accounts (caller must be valid) |
 | `USER ADD <user> <pass> <new> <newpass>` | `OK added ...` | add an account (any logged-in user can) |

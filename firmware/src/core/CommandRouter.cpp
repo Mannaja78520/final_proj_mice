@@ -706,6 +706,7 @@ String CommandRouter::handleLocked(const String& line) {
     if (cmd == "FWABORT") return fw_.abort();
     if (cmd == "FWSTAT") return fw_.stat();
     if (cmd == "PERF?") return perf::report();
+    if (cmd == "CRASH?") return perf::lastCrash();
 
     if (cmd == "REBOOT") {
         requestReboot();
