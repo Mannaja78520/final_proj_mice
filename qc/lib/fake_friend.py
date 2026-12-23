@@ -86,6 +86,8 @@ class FakeFriend:
                              "/api/node/status": {"get": {}}}
                     if "look" in fake.offers:
                         paths["/api/look"] = {"post": {"requestBody": {}}}
+                    if "identify" in fake.offers:
+                        paths["/api/visitors/identify"] = {"post": {"requestBody": {}}}
                     if "present" in fake.offers:
                         paths["/api/node/{node_id}/present"] = {"get": {"parameters": [
                             {"name": "node_id", "in": "path"},
@@ -131,6 +133,14 @@ class FakeFriend:
                     return self._send({"image": {"w": 640, "h": 480},
                                        "took_ms": int(fake.delay * 1000) or 84,
                                        "kept": fake.kept, "faces": faces})
+                if u.path == "/api/visitors/identify" and "identify" in fake.offers:
+                    form = parse_multipart(body, self.headers.get("Content-Type") or "")
+                    fake.calls.append(("POST", u.path, {"form": form}))
+                    if not self._authed():
+                        return self._send({"detail": "Not authenticated"}, 401)
+                    return self._send({"kept": True, "faces": [
+                        dict(f, codename="Amber-Otter-%03d" % i)
+                        for i, f in enumerate(fake.look_faces)]})
                 fake.calls.append(("POST", u.path, {"bytes": len(body)}))
                 return self._send({"detail": "Not Found"}, 404)
 

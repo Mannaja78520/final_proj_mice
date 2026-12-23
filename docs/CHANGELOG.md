@@ -12,11 +12,30 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
   - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
   - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
+- Every task has a token limit, and AI Watch acts on it — `tools`
+  - *Problem:* nobody saw what a task cost, a round that was stopped was not counted at all, and a task could go on without a limit.
+  - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
+  - *Numbers:* start limits come from 8 measured tasks (0.35M to 1.8M units). From 3 finished tasks of the same size on, the limit follows the history.
+  - *By:* 2026-12-24 00:40 claude - Every task has a token limit, and AI Watch acts on it
+- Ask a stronger AI after a QC check fails twice — `tools`
+  - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
+  - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
+  - *By:* 2026-12-24 00:58 gemini - Ask a stronger AI after a QC check fails twice
 - Require a filled Not run line on pull requests with code — `tools`
   - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- Games can show a codename for a visitor who is not registered — `faces`
+  - *Problem:* a game could not tell unregistered players apart.
+  - *Method:* /present?codename=1 asks Face_Regonize for a codename, only once it offers that route.
+  - *Numbers:* -
+  - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
+
+**Improved**
+
+- Close the task files of work that is already merged — `ai`
+  - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
 
 ## 2026-12-23
 
