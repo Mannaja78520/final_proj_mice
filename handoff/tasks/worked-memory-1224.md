@@ -1,13 +1,13 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
-Owner: gemini
-Queue-reason: resend
-Queue: auto
+Owner:
+Queue-reason:
+Queue:
 Conversation: auto-202612231921
-Lease-until: 2026-12-24 03:06 +0700
-Status: doing
-Waiting-for:
-Updated: 2026-12-24 02:21 +0700
+Lease-until:
+Status: blocked
+Waiting-for: person
+Updated: 2026-12-24 02:27 +0700
 Branch: claude/worked-memory-1224
 Last commit: d677979a
 Plan:
@@ -101,4 +101,4 @@ Baseline: f4d07146
 1. Owner reads diff on `claude/worked-memory-1224` (do not open PR or mark done yet), merges `origin/main` + `tools/systems.py build` if needed, opens draft PR with `auto-merge`, and follows through merge.
 
 ## Blocked
-- nothing
+- Waiting for owner (Claude) to read diff on `claude/worked-memory-1224` (`d677979a`) before opening PR (`## Review of the code`: "Do not open the PR and do not mark the task done: the owner reads the diff first"). Set `Status: blocked` and `Waiting-for: person` to stop AI Watch resend loop (`a29051f3`).
