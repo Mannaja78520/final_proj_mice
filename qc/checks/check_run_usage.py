@@ -33,7 +33,14 @@ def run(t):
         t.eq(cu["source"], "claude_stream_json", "claude source")
         t.eq(cu["input_tokens"], 120, "claude input tokens")
         t.eq(cu["cached_input_tokens"], 350, "claude cached input tokens")
+        t.eq(cu["cache_write_tokens"], 50, "claude text written to the cache has its own number")
         t.eq(cu["output_tokens"], 45, "claude output tokens")
+
+        # a round that still runs or was cut off has no result line: the same number comes from its messages
+        cut = tmp / "cut.log"
+        part = {"input_tokens": 1, "cache_read_input_tokens": 30, "cache_creation_input_tokens": 7, "output_tokens": 2}
+        cut.write_text("".join(json.dumps({"type": "assistant", "message": {"id": i, "usage": part}}) + "\n" for i in ("m1", "m1", "m2")), encoding="utf-8")
+        t.eq(parse_token_usage("claude", log_path=cut).get("cache_write_tokens"), 14, "a cut off claude round tells what it wrote to the cache")
 
         # 2. Codex exec --json turn.completed
         codex_json_log = tmp / "codex_exec.log"
