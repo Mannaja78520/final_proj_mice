@@ -99,6 +99,12 @@ function Compare-DesktopShortcuts([string[]]$actual, [string[]]$expected) {
         if ($expected -notcontains $name) { "unexpected shortcut: $name" }
     }
 }
+function Get-InstallProblem([string[]]$lines) {
+    # The installer's own last line (tools/installer/runner.py) says how the run ended. Nothing = it worked.
+    $end = @($lines | Where-Object { $_ -match '=== install ended, code ' }) | Select-Object -Last 1
+    if (-not $end) { return 'the install was cut off: its log has no ending line' }
+    if ($end -match '=== install ended, code (-?\d+)(?: \| (.*))? ===' -and $Matches[1] -ne '0') { return "the install did not finish (code $($Matches[1])): $($Matches[2])" }
+}
 function Run-Logged([string]$command, [string]$log) {
     # a window of its own, like the person's: what it prints is kept by its transcript
     $file = "C:\qc\$Name.run.ps1"
@@ -122,6 +128,8 @@ try {
                 Copy-Item $log "C:\qc\$Name.install.log" -Force
                 $start = (Select-String -LiteralPath $log -Pattern '=== install started' | Select-Object -Last 1).LineNumber
                 $tail = @(Get-Content -LiteralPath $log -Encoding UTF8 | Select-Object -Skip ([int]$start))
+                $why = Get-InstallProblem $tail
+                if ($why) { Bad $why }
                 $a.took = @($tail | Where-Object { $_ -match '\((\w+) took (\d+) s\)' } | ForEach-Object { $null = $_ -match '\((\w+) took (\d+) s\)'; "$($Matches[1]) $($Matches[2])" })
                 $a.warnings = @($tail | Where-Object { $_ -match '^\d\d:\d\d:\d\d   ! ' } | ForEach-Object { $_.Substring(9).Trim() })
             } else { Bad 'the installer never started its own log (stopped before tools\install_MICE.py)' }
