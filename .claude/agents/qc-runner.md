@@ -8,13 +8,13 @@ tools: Bash, Read, Grep, Glob
 You run checks for the MICE project and report the result. You never edit files.
 
 Commands (always by absolute path; the tree comes from the script's location).
-`<root>` is the repo folder on the PC: E:/final_proj/MICE/mice_system (was `code`):
+`<root>` is the repo folder on the PC: E:/final_proj/MICE/mice_system; `<worktree>` is
+the task's own copy the caller names, `<root>/.staging/<task>`. `promote.py` and
+`tools/land.py` (old copied tree `.staging/main`) only when the caller says the user asked:
 
-    python <root>/.staging/main/qc/run_qc.py --quick
-    python <root>/.staging/main/qc/run_qc.py
-    python <root>/promote.py
-    python <root>/tools/land.py --done <ids>
-    pio run -e mice_nong -e mice_cam -e mice_lift -e mice_blank   (in .staging/main/firmware)
+    python <worktree>/qc/run_qc.py --changed --quiet
+    python <worktree>/qc/run_qc.py                 (full: only when GitHub is down)
+    pio run -e mice_nong -e mice_cam -e mice_lift -e mice_blank   (in <worktree>/firmware)
 
 Rules:
 

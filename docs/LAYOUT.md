@@ -57,7 +57,8 @@ Where things live. Edit `config/layout.json`, then `python tools/layout.py build
 
 ## Working copies
 
-`.staging/<task>` (default `.staging/main`): `python promote.py --staging <task>`.
+`.staging/<task>`: one Git worktree per task, delivered by its branch's PR. The old copied tree
+`.staging/main` (`python promote.py`) is used only when the user names it.
 
 ## Tool output (git-ignored)
 

@@ -288,6 +288,48 @@ def _check_gemini_dispatch(t):
              "stdin prompt mode reads and normalizes whitespace")
 
 
+def _check_gemini_stream(t):
+    """agy's event stream becomes a plain log, a usage file and an honest exit code."""
+    gemini = _load_mod("mice_gemini_stream_qc", "tools/gemini_dispatch.py")
+    real_popen = subprocess.Popen
+
+    def step(i, text):
+        return {"event": "step_update", "step_update": {"step_type": "agent_response", "step_index": i, "text_delta": text}}
+
+    def result(**kw):
+        return {"event": "result", "result": dict({"status": "SUCCESS", "usage": {"input_tokens": 9, "output_tokens": 3}}, **kw)}
+
+    init = {"event": "init", "init": {"model": "agy-model"}}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        events, usage = root / "events.jsonl", root / "log.usage.json"
+
+        def play(rows, read_only=False):
+            events.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            usage.unlink(missing_ok=True)
+            out, err = io.StringIO(), io.StringIO()
+            code = "import sys; sys.stdout.write(open(sys.argv[1], encoding='utf-8').read())"
+            with mock.patch.object(gemini.subprocess, "Popen", side_effect=lambda cmd, **kw: real_popen(
+                    [sys.executable, "-c", code, str(events)], **kw)):
+                rc = gemini.run_agy(["agy"], str(root), out, err, usage_path=usage, read_only=read_only)
+            return rc, out.getvalue(), err.getvalue()
+
+        rc, out, _ = play([init, step(1, "one "), step(1, "two"), step(2, "three"), result(response="ignored")])
+        t.eq((rc, out), (0, "one two\nthree\n"), "the log holds only the answer text")
+        t.eq(json.loads(usage.read_text(encoding="utf-8")),
+             {"model": "agy-model", "usage": {"input_tokens": 9, "output_tokens": 3}}, "reported model and tokens are saved")
+        t.eq(play([init, result(response="short")])[:2], (0, "short\n"), "an answer that was not streamed still reaches the log")
+        rc, _, err = play([init, step(1, "x"), result(status="ERROR", error="quota")])
+        t.ok(rc == 1 and "quota" in err, "an agy error is a failed run with its reason", "%s %s" % (rc, err))
+        refused = [init, step(1, "x"), result(denied_actions=["run_command"])]
+        t.eq(play(refused)[0], 1, "a refused action fails a run that must change files")
+        t.eq(play(refused, read_only=True)[0], 0, "a read-only question that was answered passes")
+        t.eq(play([init, result(denied_actions=["run_command"])], read_only=True)[0], 1,
+             "a read-only question with a refusal and no answer fails")
+        play([result(usage=None)])
+        t.ok(not usage.exists(), "nothing reported leaves no usage file")
+
+
 def _check_provider_off(t):
     from limitwatch.agents import managed_provider_enabled
     with tempfile.TemporaryDirectory() as tmp:
@@ -313,6 +355,7 @@ def run(t):
     _check_provider_off(t)
     _check_codex_dispatch(t)
     _check_gemini_dispatch(t)
+    _check_gemini_stream(t)
     agents = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
     for action in ("dispatch", "tier_dispatch"):
         argv = agents["agents"]["gemini"][action]["argv"]

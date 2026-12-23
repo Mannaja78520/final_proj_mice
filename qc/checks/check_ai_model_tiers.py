@@ -1,9 +1,9 @@
 """Tiered AI model routing stays in config/ai_model_tiers.json, dispatchers, and rules.
 
-User order (2026-12-02, ai-model-tiers-1202):
-- Codex: simple -> gpt-6-luna (low/medium), normal -> gpt-6.1-terra, hard -> gpt-6.2-sol (medium)
-- Gemini: simple -> gemini-helium-low (low), hard -> gemini-4-neon-medium (medium)
-- Neither dispatcher defaults to high or xhigh.
+User order (2026-12-02, ai-model-tiers-1202; effort of hard work changed by the user 2026-12-23):
+- Codex: simple -> gpt-6-luna (low/medium), normal -> gpt-6.1-terra, hard -> gpt-6.2-sol (high, was medium)
+- Gemini: simple -> gemini-helium-low (low), hard -> gemini-4-neon-high (high, was neon-medium)
+- Simple and normal never default to high or xhigh; hard and architect start at high, never xhigh.
 - CLAUDE.md, AGENTS.md, and GEMINI.md all carry the tiered model & limit-takeover rule.
 """
 import importlib.util
@@ -37,11 +37,14 @@ def run(t):
         t.ok("simple" in tiers and "hard" in tiers,
              "%s defines simple and hard tiers" % provider,
              "got: %s" % sorted(tiers))
-        for tier_name in ("simple", "hard"):
+        for tier_name in ("simple", "normal"):
             eff = str(tiers[tier_name].get("effort", "")).lower()
             t.ok(eff not in FORBIDDEN_DEFAULT_EFFORTS,
                  "%s %s tier does not default to high/xhigh" % (provider, tier_name),
                  "got effort=%r" % eff)
+        for tier_name in ("hard", "architect"):
+            if tier_name in tiers:
+                t.eq(tiers[tier_name].get("effort"), "high", "%s %s tier starts at high" % (provider, tier_name))
 
     codex = _load_mod("mice_codex_dispatch", "tools/codex_dispatch.py")
     gemini = _load_mod("mice_gemini_dispatch", "tools/gemini_dispatch.py")
@@ -49,7 +52,7 @@ def run(t):
     t.eq(codex.resolve_model_effort(tier="simple", config_path=cfg_path),
          ("gpt-6-luna", "low"), "codex simple tier resolves to gpt-6-luna low")
     t.eq(codex.resolve_model_effort(tier="hard", config_path=cfg_path),
-         ("gpt-6.2-sol", "medium"), "codex hard tier resolves to gpt-6.2-sol medium")
+         ("gpt-6.2-sol", "high"), "codex hard tier resolves to gpt-6.2-sol high")
     t.eq(codex.resolve_model_effort(config_path=cfg_path),
          ("gpt-6.1-terra", "medium"), "direct codex CLI default is normal; managed tasks require an assessed tier")
     t.eq(codex.resolve_model_effort(tier="simple", effort="medium", config_path=cfg_path),
@@ -58,7 +61,7 @@ def run(t):
     t.eq(gemini.resolve_model_effort(tier="simple", config_path=cfg_path),
          ("gemini-helium-low", "low"), "gemini simple tier resolves to gemini-helium-low low")
     t.eq(gemini.resolve_model_effort(tier="hard", config_path=cfg_path),
-         ("gemini-4-neon-medium", "medium"), "gemini hard tier resolves to gemini-4-neon-medium medium")
+         ("gemini-4-neon-high", "high"), "gemini hard tier resolves to gemini-4-neon-high high")
     t.eq(gemini.resolve_model_effort(config_path=cfg_path),
          ("gemini-helium-medium", "medium"), "direct Gemini CLI default is normal; managed tasks require an assessed tier")
     t.eq(gemini.resolve_model_effort(tier="simple", model="gemini-helium-medium", effort="medium", config_path=cfg_path),
@@ -84,6 +87,9 @@ def run(t):
         for tier in data[provider]["tiers"]:
             t.eq(registry.resolve_tier(provider, tier), wrapper.resolve_model_effort(tier=tier, config_path=cfg_path),
                  "%s %s telemetry resolves the same request as its dispatch wrapper" % (provider, tier))
+    claude_efforts = agents_data["agents"]["claude"]["tier_efforts"]
+    t.eq([claude_efforts[x] for x in ("simple", "normal", "hard", "architect")], ["low", "medium", "high", "high"],
+         "Claude hard and architect start at high, simple and normal below")
     for tier, model in agents_data["agents"]["claude"]["tier_models"].items():
         effort = agents_data["agents"]["claude"]["tier_efforts"][tier]
         t.eq(registry.resolve_tier("claude", tier), (model, effort), "Claude %s configured request" % tier)
@@ -101,7 +107,7 @@ def run(t):
     t.ok("gpt-6.2-sol" in adv.build_cmd("codex", "q", "."), "codex advisor uses the hard model", "wrong model")
     gem_adv_cmd = adv.build_cmd("gemini", "q", ".")
     t.ok("gemini-4-neon-high" in gem_adv_cmd and "high" in gem_adv_cmd,
-         "gemini advisor uses gemini-4-neon-high (high) while hard worker stays neon-medium", str(gem_adv_cmd))
+         "gemini advisor uses gemini-4-neon-high (high)", str(gem_adv_cmd))
 
     t.ok("do not run shell commands" in adv.build_cmd("gemini", "q", ".")[-1],
          "the advisor is told not to run commands (print mode refuses them and prints nothing)")

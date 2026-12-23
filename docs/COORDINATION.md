@@ -12,6 +12,10 @@ It does not start model calls, share chat histories, or enforce filesystem
 permissions. Each assistant must read it and follow it. Existing sessions
 must be told to reload it; creating this file does not notify them.
 
+A task with its own branch and worktree is claimed by its lease
+(`python tools/handoff.py claim <task> --agent <you> --push`); the BRIDGE claims,
+the mutex and promote.py below are for agents that share ONE tree.
+
 ## Read before writing
 
 1. Read HANDOFF.md and your task file, then AGENTS.md / CLAUDE.md. Read the

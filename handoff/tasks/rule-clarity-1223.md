@@ -14,13 +14,16 @@ Last commit: -
 Plan: -
 
 ## Goal
-<the user's ask, in their words if possible>
+Point 10 of the approved AI teamwork plan: record the model and tokens each CLI really used, make the tier effort match the rules, and remove rule texts that contradict each other.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-23, project thread, user approved all 10 points of the plan and asked to finish them.
+- Hard and architect work starts at high effort. This replaces medium for hard work (user 2026-12-02 and 2026-12-11). Simple and normal keep low and medium.
+- A value the CLI did not report is written as `unreported`, never guessed.
+- `promote.py` and `tools/land.py` stay in the repo with their guards; the rules say they belong to the old copied tree `.staging/main` only.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+Merge main, changed QC, independent review by Gemini, then the PR.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
@@ -36,13 +39,15 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Codex prints `session id:` in its log; the session file under `~/.codex/sessions` holds the model, effort and running token totals (totals cover the whole session, so a resumed run subtracts the earlier part).
+- agy reports the model and tokens only with `--output-format stream-json`; plain text gives none.
+- `main_python/` does not read `config/ai_model_tiers.json` or `config/ai_agents.json`, so MiceHub.exe needs no rebuild.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Code, config, rules and tests written. Real runs: a Codex log gave gpt-6-luna, low, 1410597/1366239/7980 tokens; a Gemini run gave gemini-helium-low, 28804/23 tokens.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Follow the PR to merge, then `python tools/handoff.py tidy`.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing

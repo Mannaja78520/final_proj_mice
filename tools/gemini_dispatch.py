@@ -10,7 +10,9 @@ bypass. MICE_GEMINI_SETTINGS accepts an absolute JSON settings file in either mo
   --project mice   the conversation is saved in the agy project "mice"; `agy conversations list`, `agy -r <id>` or
                    `agy --continue` resume it (the Gemini counterpart of the Codex app list)
   --add-dir <cwd>  scopes the workspace to the task worktree
-  --tier simple|hard  reads model/effort from config/ai_model_tiers.json (simple=gemini-helium-low, hard=gemini-4-neon-medium)
+  --tier simple|normal|hard|architect  reads model/effort from config/ai_model_tiers.json
+agy runs with --output-format stream-json. The log still holds only the plain answer text; the model and token
+counts agy reports go to <log>.usage.json (no file = agy reported none).
 The prompt may not hold a double quote (agy truncates it silently): they are turned into single quotes here.
 Run it detached. Standard library only. Safety rules stay in the prompt text (CLAUDE.md).
 """
@@ -46,6 +48,74 @@ def is_permission_denied(text):
     return any(marker in low for marker in DENIAL_MARKERS)
 
 
+class AgyStream:
+    """Turn agy's stream-json events into the plain answer text, and keep what agy reports about the run."""
+
+    def __init__(self, dst, err):
+        self.dst, self.err = dst, err
+        self.model = self.usage = self.status = None
+        self.denied, self.step, self.wrote, self.at_line_start = [], None, False, True
+
+    def _write(self, text):
+        if text:
+            self.dst.write(text)
+            self.dst.flush()
+            self.wrote, self.at_line_start = True, text.endswith("\n")
+
+    def _end_line(self):
+        if not self.at_line_start:
+            self._write("\n")
+
+    def feed(self, line):
+        """True when the line was an agy event; any other line is the caller's to pass on."""
+        if not line.lstrip().startswith("{"):
+            return False
+        try:
+            row = json.loads(line)
+        except ValueError:
+            return False
+        kind = row.get("event") if isinstance(row, dict) else None
+        body = row.get(kind) if isinstance(kind, str) else None
+        if not isinstance(body, dict):
+            return False
+        if kind == "init":
+            self.model = body.get("model") or self.model
+        elif kind == "step_update" and body.get("step_type") == "agent_response" and body.get("text_delta"):
+            if self.step not in (None, body.get("step_index")):
+                self._end_line()
+            self.step = body.get("step_index")
+            self._write(body["text_delta"])
+        elif kind == "result":
+            self.status = body.get("status")
+            self.usage = body.get("usage") if isinstance(body.get("usage"), dict) else None
+            self.denied = body.get("denied_actions") or []
+            if not self.wrote:
+                self._write(body.get("response") or "")
+            self._end_line()
+            if body.get("error"):
+                self.err.write("agy error: %s\n" % body["error"])
+            if self.denied:
+                self.err.write("agy refused: %s\n" % json.dumps(self.denied, ensure_ascii=False))
+            self.err.flush()
+        return True
+
+    def save(self, path):
+        if path and (self.model or self.usage):
+            Path(path).write_text(json.dumps({"model": self.model, "usage": self.usage}) + "\n", encoding="utf-8")
+
+
+def _pump_events(src, stream, denied_flag):
+    try:
+        for line in src:
+            if stream.feed(line):
+                continue
+            if is_permission_denied(line):
+                denied_flag[0] = True
+            stream._write(line)
+    finally:
+        src.close()
+
+
 def _pump(src, dst, denied_flag):
     try:
         for line in src:
@@ -57,8 +127,10 @@ def _pump(src, dst, denied_flag):
         src.close()
 
 
-def run_agy(cmd, cwd, out_stream=None, err_stream=None):
-    """Run agy while streaming stdout/stderr and failing closed if a headless tool is denied."""
+def run_agy(cmd, cwd, out_stream=None, err_stream=None, usage_path=None, read_only=False):
+    """Run agy while streaming stdout/stderr and failing closed if a headless tool is denied.
+
+    A read-only question may still answer after one refused command, so there only a refusal with no answer fails."""
     out_dst = out_stream or sys.stdout
     err_dst = err_stream or sys.stderr
     proc = subprocess.Popen(
@@ -75,14 +147,17 @@ def run_agy(cmd, cwd, out_stream=None, err_stream=None):
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     denied = [False]
-    t_out = threading.Thread(target=_pump, args=(proc.stdout, out_dst, denied), daemon=True)
+    stream = AgyStream(out_dst, err_dst)
+    t_out = threading.Thread(target=_pump_events, args=(proc.stdout, stream, denied), daemon=True)
     t_err = threading.Thread(target=_pump, args=(proc.stderr, err_dst, denied), daemon=True)
     t_out.start()
     t_err.start()
     rc = proc.wait()
     t_out.join()
     t_err.join()
-    if rc == 0 and denied[0]:
+    stream.save(usage_path)
+    refused = denied[0] or (stream.denied and not (read_only and stream.wrote))
+    if rc == 0 and (refused or stream.status == "ERROR"):
         return 1
     return rc
 
@@ -131,16 +206,19 @@ def main():
         a.prompt = " ".join(sys.stdin.buffer.read().decode("utf-8").split())
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     # no --log: the caller already captures this process (the watcher's own job log)
-    out, err = None, None
+    out, err, usage_path = None, None, None
     if a.log:
         Path(a.log).parent.mkdir(parents=True, exist_ok=True)
+        usage_path = Path(a.log + ".usage.json")
+        usage_path.unlink(missing_ok=True)     # never report the last run's numbers for this one
         out = open(a.log, "w", encoding="utf-8")
         try:
             err = open(a.log + ".err", "w", encoding="utf-8")
         except Exception:
             out.close()
             raise
-    cmd = ["agy", "--mode", "plan" if a.read_only else "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort]
+    cmd = ["agy", "--mode", "plan" if a.read_only else "accept-edits", "--project", a.project, "--add-dir", a.cwd, "--model", model, "--effort", effort,
+           "--output-format", "stream-json"]
     if a.skip_permissions:
         cmd.append("--dangerously-skip-permissions")
     if settings:
@@ -148,7 +226,7 @@ def main():
     cmd += ["-p",
            RULES + a.prompt.replace('"', "'")]
     try:
-        rc = run_agy(cmd, a.cwd, out_stream=out, err_stream=err)
+        rc = run_agy(cmd, a.cwd, out_stream=out, err_stream=err, usage_path=usage_path, read_only=a.read_only)
     finally:
         if out:
             out.close()
