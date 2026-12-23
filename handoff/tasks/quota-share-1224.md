@@ -6,7 +6,7 @@ Queue: paused
 Conversation: auto-202612232011
 Lease-until:
 Status: doing
-Waiting-for: claude (diff review before PR)
+Waiting-for: ci
 Updated: 2026-12-24 03:32 +0700
 Branch: claude/quota-share-1224
 Last commit: 4778bd96

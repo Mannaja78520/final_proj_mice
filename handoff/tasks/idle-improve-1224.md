@@ -5,15 +5,15 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 05:28 +0700
+Updated: 2026-12-24 06:10 +0700
 Branch: claude/idle-improve-1224
 Last commit:
 Plan: claude 2026-12-24
 Tier: hard
 Kind: project
 Queue: paused
-Queue-reason: waits for quota-share-1224 and worked-memory-1224 (same files), then the plan review
-After: quota-share-1224, worked-memory-1224
+Queue-reason: code done; the PR waits for quota-share-1224, worked-memory-1224 and worked-watch-1224 to merge
+After: quota-share-1224, worked-memory-1224, worked-watch-1224
 
 ## Goal
 Once a day, when no AI work is waiting, AI Watch starts one small job that fixes one thing with real evidence behind it. It stays inside a token limit and goes through the normal PR and QC.
@@ -28,15 +28,15 @@ Once a day, when no AI work is waiting, AI Watch starts one small job that fixes
 1. `tools/idle_improve.py`, standard library only.
    - `candidates(root, now)` has two kinds, no AI used: (a) ways that failed twice or more in the last 14 days and never worked since (`tools/worked.py`, local file); (b) `Not run:` lines in the bodies of PRs merged in the last 7 days (`gh pr list --json body`, one call per try), and only a line that names something a PC can run: a `check_...`, a `tools/...` or a `qc/...` command. "nothing", "GitHub runs full QC", robot, lab, camera and person lines never match.
    - `pick(candidates, history)` takes the first one that was not tried in the last 14 days, a before b. None = no job.
-   - `make_task(candidate, agent)` makes a worktree and branch from fetched origin/main and one task file: Tier normal, Kind project, `Queue: auto`, `One-shot: <agent> <units>`, the evidence and one acceptance check.
+   - `make_task(candidate, agent)` makes a worktree and branch from fetched origin/main and one task file: Tier normal, Kind project, `Queue: auto`, `One-shot: <agent> <units> <minutes>`, the evidence and one acceptance check.
 2. When it runs. One file `idle_next` in the watcher's output folder; its time = "do not try before". The watcher calls `idle_improve.run()` when it is about to stop because nothing is left. `tools/rc_watchdog.ps1` calls `python tools/idle_improve.py run` when `idle_next` is in the past (its OFF check and running check stay first). That command does every check of step 3 itself, and starts the watcher only after it made a job, so a "no" costs one short command and no running watcher. After a job, or with no candidate: 20 hours. After any other "no": 1 hour. No file = the watcher has never stopped by itself, so the watchdog does nothing.
-3. It says no when: the switch is off (`config/ai_watch.json` `idle_improve.enabled`); `idle_next` is in the future; GitHub or the board cannot be read; the last job still runs or its PR is open and not older than 3 days (a job that ended as `Waiting-for: idle run` counts as ended, its draft PR stays for the user and is listed by `show`); a full-screen game or presentation runs; no enabled AI has 40% of its 5-hour window AND a known weekly surplus of 0 or more (`limitwatch/share.py`; unknown = no).
-4. `One-shot: <agent> <units>` is one new task field that the watcher obeys:
+3. It says no when: the switch is off (`config/ai_watch.json` `idle_improve.enabled`); `idle_next` is in the future; GitHub or the board cannot be read; the last job still runs or its PR is open and not older than 3 days (a job that ended as `Waiting-for: idle run` counts as ended, its draft PR stays for the user); a full-screen game or presentation runs; no enabled AI has 40% of its 5-hour window AND a known weekly surplus of 0 or more (`limitwatch/share.py`; unknown = no).
+4. `One-shot: <agent> <units> <minutes>` is one new task field that the watcher obeys:
    - `lease_dispatch.auto_dispatch` gives the task to that agent only. No failover to another AI.
    - `<units>` = `config/ai_watch.json` `idle_improve.max_units`, 600000 (the normal start is 1.5M). `idle_improve.max_minutes`, 40, stops a round too: Gemini writes its tokens only when a round ends, so the clock is the stop for a round that does not report.
    - `completion.py`: the limit is that number, not the history. Over it, moving or not, and at any other point where it would fold, change approach, go up a tier or hand over: the work is saved on its branch, `Queue` is emptied, `Status: blocked`, `Waiting-for: idle run` (never `person`), and the result goes to the worked/not-worked memory. It never asks the user and never starts again by itself.
 5. Limits written in the task file: one coherent change; no rule files, guards, secrets, friend repos, hardware, experiment or thesis data; no deletes.
-6. `python tools/idle_improve.py show` prints what it would pick, why it says no, merged tasks nobody closed (closing stays with `handoff.py tidy --close`) and old promo dates. It starts nothing.
+6. `python tools/idle_improve.py show` prints what it would pick or why it says no. It starts nothing. (Dropped while building: a list of unclosed merged tasks and old promo dates; `handoff.py tidy` already shows the first.)
 7. `qc/checks/check_idle_improve.py`: every "no" of step 3 by its own case; no at the stop and yes one hour later makes the job; two tries in one day make one job; unknown surplus = no; offline = no and no watcher left running (tested through the command and through `cmd_run`); a stopped job of yesterday does not block today; `Not run: nothing` and a lab line are skipped; a round that reports no tokens ends at the clock; an old task file never becomes a job; the wrong AI never gets a one-shot task; over the limit with and without progress both end saved, blocked, not waiting for a person, not queued; a crash in `candidates` never keeps the watcher alive.
 
 Risks: a job nobody wants (small, one open at most); quota gone when the user needs it (step 3); two workers in the same file (only when no task is live or queued).
@@ -45,6 +45,17 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
+| tools/idle_improve.py | new: finds the evidence, decides, makes the task | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/limitwatch/one_shot.py | new: one AI, one limit, ends without asking | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/limitwatch/completion.py | asks one_shot before folding or handing over | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/limitwatch/lease_dispatch.py | gives the task to its own AI only | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/ai_watch.py | tries one job before it stops by itself | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| tools/rc_watchdog.ps1 | tries again when idle_next has passed | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| config/ai_watch.json | idle_improve limits | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| config/handoff_fields.json | One-shot field, `idle run` | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| qc/checks/check_idle_improve.py | new check | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| qc/checks/check_rc_watchdog.py | one line for the new start | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
+| docs/systems.json | owns the new files | done | check_idle_improve 57/57, check_rc_watchdog 43/43; --changed QC not run | this branch |
 
 ## Facts found
 - `tools/ai_watch.py` cmd_run: the stop is at `auto_stop_when_idle and not w.has_active_work()`.

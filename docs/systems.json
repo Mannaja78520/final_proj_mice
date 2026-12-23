@@ -676,6 +676,7 @@
       "summary": "PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage limit, resumes the worker 1 minute after the reset, and on a weekly or far-away limit hands the open handoff/tasks to the next AI until they say done (tools/ai_watch.py, tools/limitwatch). Nothing else needs it.",
       "files": [
         "tools/ai_watch.py",
+        "tools/idle_improve.py",
         "tools/limitwatch/",
         "config/ai_watch.json",
         "config/ai_agents.json",
@@ -696,7 +697,8 @@
         "check_review_gate",
         "check_run_usage",
         "check_token_budget",
-        "check_quota_share"
+        "check_quota_share",
+        "check_idle_improve"
       ],
       "depends": []
     },

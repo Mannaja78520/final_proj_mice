@@ -326,6 +326,25 @@ try {
             [System.Diagnostics.Process]::Start($psi) | Out-Null
         } catch {}
     }
+    elseif (-not $awStop -and -not $awRunning) {
+        # nothing waits: once `idle_next` is in the past, idle_improve.py looks for one small improvement (it may say no)
+        $idleDue = $false
+        foreach ($idleFile in @((Join-Path $Repo "_out\ai_watch\idle_next"), (Join-Path $Repo ".local\ai_watch\idle_next"))) {
+            try { if ((Test-Path $idleFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $idleFile).Trim()) -lt [datetimeoffset]::Now) { $idleDue = $true } } catch {}
+        }
+        if ($idleDue -and (Test-Path (Join-Path $Repo "tools\idle_improve.py"))) {
+            try {
+                $psiIdle = New-Object System.Diagnostics.ProcessStartInfo
+                $psiIdle.FileName = "python"
+                $psiIdle.Arguments = "`"$(Join-Path $Repo 'tools\idle_improve.py')`" run"
+                $psiIdle.WorkingDirectory = $Repo
+                $psiIdle.UseShellExecute = $false
+                $psiIdle.CreateNoWindow = $true
+                $psiIdle.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+                [System.Diagnostics.Process]::Start($psiIdle) | Out-Null
+            } catch {}
+        }
+    }
     if ($d.Action -in @("restart", "launch")) {
         if ($d.Action -eq "restart" -and $d.Pid -gt 0) {
             Write-Log "restart: stopping only pid $($d.Pid)"
