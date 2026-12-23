@@ -18,6 +18,7 @@ from pathlib import Path
 
 from limitwatch import model_choice
 from limitwatch.agents import managed_provider_enabled
+from limitwatch.direct_gate import enter
 
 HOME = os.path.expanduser("~/.codex")
 DB = HOME + "/state_5.sqlite"
@@ -88,10 +89,13 @@ def main():
     ap.add_argument("--cwd", required=True); ap.add_argument("--log", required=True)
     ap.add_argument("--tier", choices=("simple", "normal", "hard", "architect"), default=None)
     ap.add_argument("--model", default=None); ap.add_argument("--effort", default=None)
+    ap.add_argument("--read-only", action="store_true", help="a question or review: no lease, no file changes")
     ap.add_argument("prompt")
     a = ap.parse_args()
     if not managed_provider_enabled(Path(__file__).resolve().parents[1], "codex"):
         raise SystemExit("codex is disabled by the user")
+    a.tier = enter(Path(__file__).resolve().parents[1], a.cwd, "codex", a.tier, a.read_only, a.model)
+    access = ["-s", "read-only"] if a.read_only else ["--dangerously-bypass-approvals-and-sandbox"]
     model, effort = resolve_model_effort(tier=a.tier, model=a.model, effort=a.effort)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     bk = HOME + "/backups_visible"; os.makedirs(bk, exist_ok=True)
@@ -100,7 +104,7 @@ def main():
     env = dict(os.environ, CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_work_desktop")
     with open(a.log, "ab") as out, open(a.log + ".err", "ab") as err:
         p = subprocess.Popen(["node", codex_js(), "exec", "-m", model, "-c", f"model_reasoning_effort={effort}",
-                              "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                              *access, "--skip-git-repo-check", "-C", a.cwd, a.prompt], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=a.cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         mine, flipped = norm(a.cwd), set()
 
         def scan():

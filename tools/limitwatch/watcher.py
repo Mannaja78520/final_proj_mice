@@ -80,7 +80,8 @@ class Watcher:
         )
         self.failover = FailoverPolicy(self.registry, self.state, clock=self.clock) if self.registry else None
         self.pinger = pinger or (
-            AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event)
+            AgentPinger(self.registry, self.clock, self.repo_root, self.state, now=self.now, event_fn=self.event,
+                        quota_fn=self.quota_reader.read if self.quota_reader else None)
             if self.registry else None
         )
         self.dispatcher = dispatcher or (
@@ -266,14 +267,14 @@ class Watcher:
                     self.event("  repo already handed off (goal %s)" % g["id"])
                     return True
             tasks = brief.find_tasks(repo, self.cfg["handoff_task_glob"], hit.source,
-                                     hit.provider, self.cfg["task_scope_hours"])
+                                     hit.provider, self.cfg["task_scope_hours"], brief.merges(repo))
             if not tasks:
                 self.event("  no runnable tasks to hand off")
                 return True
             goal = {"id": uuid.uuid4().hex[:6], "repo": repo, "tasks": tasks, "from": hit.provider,
                     "rounds": 0, "last_text": brief.last_words(hit.source), "reset": _iso(reset)}
             self.state["goals"][goal["id"]] = goal
-        goal["tasks"] = brief.open_tasks(goal["tasks"])
+        goal["tasks"] = brief.open_tasks(goal["tasks"], brief.merges(goal["repo"]))
         if not goal["tasks"]:
             goal["finished"] = "waiting"
             self.event("  no runnable tasks to hand off")
@@ -423,7 +424,7 @@ class Watcher:
             return  # its limit already scheduled a resume / next handoff
         if limited and limited > _t(job["started"]):
             return
-        left = brief.open_tasks(g["tasks"]) if g["tasks"] else ["?"]
+        left = brief.open_tasks(g["tasks"], brief.merges(g["repo"])) if g["tasks"] else ["?"]
         if not left:
             g["finished"] = "done"
             self.event("GOAL DONE %s: every task file says done" % g["repo"])

@@ -49,7 +49,7 @@
  },
  "ping_interval_seconds": 1800,
  "unavailable_recheck_seconds": 21600,
- "ping_timeout_seconds": 30,
+ "ping_timeout_seconds": 60,
  "ping_log": ".local/ai_watch/ping.log",
  "unknown_reset_retry_minutes": 30,
  "unclear_heartbeat_minutes": 20,

@@ -1,0 +1,51 @@
+# Closed tasks
+
+One line for each task file that was closed. Written by `python tools/handoff.py tidy --close`. The full task
+file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.md`.
+
+| Closed | Task | Proof | Left over |
+|---|---|---|---|
+| 2026-12-23 13:16 +0700 | `ai-watch-lease-1202` | PR 329 merged 2026-12-03 | nothing |
+| 2026-12-23 13:16 +0700 | `camera-virtual-device` | PR 598 merged 2026-12-22 | nothing |
+| 2026-12-23 13:16 +0700 | `deploy-qc-guest-wait` | PR 577 merged 2026-12-20 | nothing |
+| 2026-12-23 13:16 +0700 | `device-neutral-guest-labels` | PR 372 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `dynamic-paths-1219` | PR 574 merged 2026-12-19 | nothing |
+| 2026-12-23 13:16 +0700 | `gacha-trial100-1216` | PR 540 merged 2026-12-16 | nothing |
+| 2026-12-23 13:16 +0700 | `no-popup-1217` | PR 542 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `no-popup-qc-1218` | PR 565 merged 2026-12-18 | nothing |
+| 2026-12-23 13:16 +0700 | `nong-files-hang-1219` | PR 576 merged 2026-12-19 | nothing |
+| 2026-12-23 13:16 +0700 | `nong-jerk-1217` | PR 559 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `nong-resume-upload-1217` | PR 557 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `nong-start-at-1217` | PR 564 merged 2026-12-18 | nothing |
+| 2026-12-23 13:16 +0700 | `servo-torque-docs-1217` | PR 554 merged 2026-12-18 | nothing |
+| 2026-12-23 13:16 +0700 | `sim-torque-1217` | PR 558 merged 2026-12-18 | nothing |
+| 2026-12-23 13:16 +0700 | `studio-hub-jump-1219` | PR 571 merged 2026-12-19 | nothing |
+| 2026-12-23 13:16 +0700 | `web-skills-required-1218` | PR 567 merged 2026-12-18 | nothing |
+| 2026-12-23 13:16 +0700 | `face-data-map` | PR 600 merged 2026-12-22 | nothing |
+| 2026-12-23 13:16 +0700 | `fix-watchdog-aiwatch-loop-1215` | PR 533 merged 2026-12-15 | nothing |
+| 2026-12-23 13:16 +0700 | `nong-sd-retry-1217` | PR 561 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `qc-health-nvidia-1217` | PR 562 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `table-import-export-1217` | PR 545 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `guard-main-root-1211` | PR 426 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `task-files-cleanup-1210` | PR 421 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `studio-over-accel-1210` | PR 422 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `watcher-safe-start-1211` | PR 407 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `ai-failover-1210` | PR 404 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `ai-watch-claude-handoff-1211` | PR 424 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `ai-watch-completion-1211` | PR 427 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `gemini-lang-parity-1210` | PR 391 merged 2026-12-11 | nothing |
+| 2026-12-23 13:16 +0700 | `qc-child-thread-1214` | PR 603 merged 2026-12-22 | nothing |
+| 2026-12-23 13:16 +0700 | `voice-helper-alive-1217` | PR 544 merged 2026-12-17 | nothing |
+| 2026-12-23 13:16 +0700 | `model-check-1219` | PR 573 merged 2026-12-19 | nothing |
+| 2026-12-23 13:17 +0700 | `app-update-win-path-1205` | PR 377 merged 2026-12-05 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `deploy-qc-1203` | PR 341 merged 2026-12-04 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `deploy-test-full-1220` | PR 583 merged 2026-12-21 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `full-test-1204` | PR 361 merged 2026-12-04 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `hub-cold-font-1205` | PR 375 merged 2026-12-05 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `partner-update-1205` | PR 376 merged 2026-12-05 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `vm-winget-uninstall-1205` | PR 378 merged 2026-12-05 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `nong-show-stall-1217` | PR 560 merged 2026-12-17 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `nong-wifi-speed-1217` | PR 553 merged 2026-12-17 | real PC, VM or robot run: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `portable-skills-1213` | its skills are on main under .agents/skills | skills not bundled yet: task leftover-verify-1223 |
+| 2026-12-23 13:17 +0700 | `live-board-1210` | PR 402 merged | nothing |
+| 2026-12-23 13:17 +0700 | `rl-video-1203` | never had a PR; the branch task/rl-video-1203 is kept | the RL video work stays on its branch, nothing is deleted |
