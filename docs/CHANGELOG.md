@@ -65,6 +65,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* a mistyped check name ran nothing and still ended with "QC PASS 0 passed, 0 failed". The drive guard check also failed in every AI Watch worker, whose temp folder sits inside its worktree.
   - *Method:* run_qc.py names the unknown check and exits 2 before it waits for the run lock. The drive guard check now uses the drive root as its unmanaged folder. The hung-check test waits up to 10 seconds for the killed process to go, not a fixed 1.
   - *By:* 2026-12-23 19:53 claude - QC refuses a check name that does not exist
+- Camera live view no longer stays black — `camera`
+  - *Problem:* the camera page stayed black on live view although the camera sent pictures.
+  - *Method:* the stream header named the boundary MICE and the parts used mice; a browser matches the case.
+  - *Numbers:* in Edge the image width was 0 before and 1280 after.
+  - *By:* 2026-12-23 20:21 claude - Camera live view no longer stays black
 - AI rules, effort settings and delivery steps no longer contradict each other — `tools`
   - *Problem:* the rules asked for high effort on hard work while the config said medium, and some texts still sent finished work through promote.py.
   - *Method:* hard and architect work starts at high effort; every text says one worktree per task and delivery by PR.
