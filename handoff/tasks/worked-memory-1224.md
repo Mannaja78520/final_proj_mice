@@ -1,15 +1,15 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
-Owner: gemini
-Queue-reason: waiting for provider capacity
-Queue: auto
+Owner:
+Queue-reason:
+Queue:
 Conversation: auto-202612231902
-Lease-until: 2026-12-24 02:47 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 02:02 +0700
+Updated: 2026-12-24 02:20 +0700
 Branch: claude/worked-memory-1224
-Last commit: 8e285d6c
+Last commit: d677979a
 Plan:
 Tier: hard
 Kind: project
@@ -59,6 +59,7 @@ Plan decision: claude - all seven points of round 1 were right and are in the pl
 
 ## Review of the code (gemini, 2026-12-24 01:45): fix all seven
 Steps 1 to 4 are built. The only work left: check each finding against the code, fix the real ones, add for each one a case to `qc/checks/check_worked.py` that fails without the fix, run `check_worked`, `check_handoff_lease`, `check_ai_failover`, commit and push. If a finding is wrong, write why under it. Do not open the PR and do not mark the task done: the owner reads the diff first.
+Status (2026-12-24 02:20, gemini): all 7 confirmed real, proved failing pre-fix (11 failing assertions in `check_worked`), fixed in `d677979a`, and verified green (`412 passed, 0 failed` across 9 checks).
 - tools/worked.py:138, `record()` truncates raw `error` to 400 chars while `error_key()` reads up to 4000 chars so any error over 400 chars produces a different key in `group()` than in `match()` and never matches itself, store `"error_key": error_key(error)` before truncating `error` and read `r.get("error_key") or error_key(r["error"])` in `group()`.
 - tools/worked.py:170, `_way_key()` uses `[a-z0-9]+` which strips all non-ASCII characters (including Thai task titles captured by `release --done`) so unrelated Thai lessons on the same files hash to `""` and merge with wrong counts and trust, keep Unicode/Thai characters in `_way_key()` (e.g. `r"(?:[^\W_]|[\u0e00-\u0e7f])+"`).
 - tools/worked.py:276, `branch_files()` includes `handoff/tasks/<task>.md` so `_capture()` skips its `_extract_paths` fallback when only the task file changed on the branch and records the task file in `blobs` causing the next `claim --push` or post-merge deletion to immediately flag every captured lesson `(may be old: handoff/tasks/... changed since)` even when no code changed, exclude `handoff/tasks/` in `branch_files()`.
@@ -73,26 +74,31 @@ Baseline: f4d07146
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | 8e285d6c |
-| `docs/changelog/entries/2026-12-24-worked-memory.md` | - | added | not run | 8e285d6c |
-| `docs/systems.json` | - | modified | not run | 8e285d6c |
-| `docs/systems/agents.md` | - | modified | not run | 8e285d6c |
-| `docs/systems/job-scheduler.md` | - | modified | not run | 8e285d6c |
-| `docs/systems/qc.md` | - | modified | not run | 8e285d6c |
-| `qc/checks/check_worked.py` | - | added | not run | 8e285d6c |
-| `tools/ai_advisor.py` | - | modified | not run | 2dbf568c |
-| `tools/handoff.py` | - | modified | not run | 2dbf568c |
-| `tools/handoff_brief.py` | - | modified | not run | 2dbf568c |
-| `tools/worked.py` | - | added | not run | 7c24285b |
+| `docs/CHANGELOG.md` | Built changelog with worked-memory entry | modified | PASS (`check_changelog`) | 8e285d6c |
+| `docs/changelog/entries/2026-12-24-worked-memory.md` | New changelog entry | added | PASS (`check_changelog`) | 8e285d6c |
+| `docs/systems.json` | Added `tools/worked.py`, `check_worked.py` | modified | PASS (`check_systems`, `systems.py verify`) | 8e285d6c |
+| `docs/systems/agents.md` | Rebuilt subsystem header | modified | PASS (`check_systems`) | 8e285d6c |
+| `docs/systems/job-scheduler.md` | Rebuilt subsystem header | modified | PASS (`check_systems`) | 8e285d6c |
+| `docs/systems/qc.md` | Rebuilt subsystem header | modified | PASS (`check_systems`) | 8e285d6c |
+| `qc/checks/check_worked.py` | Regression tests for steps 1-4 + all 7 review fixes | added | PASS (`check_worked`, 412/412 in 9-check run) | d677979a |
+| `tools/ai_advisor.py` | `--files`/`--error` advice hook; pass `a.cwd` as `root` | modified | PASS (`check_worked`, `check_no_window`) | d677979a |
+| `tools/handoff.py` | Auto-capture, advice on check/claim, safe `_stderr`, `task.text` | modified | PASS (`check_worked`, `check_handoff_lease`, `check_ai_failover`) | d677979a |
+| `tools/handoff_brief.py` | Include `worked_advice` in worker briefs | modified | PASS (`check_worked`, `check_handoff_brief`) | 2dbf568c |
+| `tools/worked.py` | Worked store/match/advice + `error_key`, Thai `_way_key`, exclude `handoff/tasks/` | added | PASS (`check_worked`, `check_no_window`) | d677979a |
 
 ## Facts found
 - `t.ok(cond, label, detail)` takes a detail; `t.eq` and `t.contains` do not.
 - Checks must not write into the real `.local`: pass the folder as an argument.
+- `check_systems` matches `motion-smooth` needle `pass` as a substring in `qc/checks/`; avoid `pass`/`passes` in non-motion check text.
+- `origin/main` advanced with PRs #645/#646/#648: dry-run merge shows only generated `docs/systems/agents.md` and `docs/systems/qc.md` conflict (zero code conflicts; rebuild with `systems.py build` when opening PR).
 
 ## Done
+- Steps 1-4 built (`0a3b5b78`, `7c24285b`, `2dbf568c`, `8e285d6c`).
+- All 7 review findings verified, proved failing pre-fix (11 failing assertions in `check_worked`), fixed in `d677979a`, and verified green (`check_worked`, `check_handoff_lease`, `check_ai_failover`, `check_handoff_brief`, `check_handoff_fields`, `check_handoff_first`, `check_changelog`, `check_systems`, `check_no_window`: 412 passed, 0 failed; `tools/systems.py verify` OK; real `.local/worked/` untouched).
+- Skills used: `mice-debugging`, `mice-contract-check`, `mice-verification`.
 
 ## Next
-1. Read this plan, build steps 1 to 4 in order, commit after each.
+1. Owner reads diff on `claude/worked-memory-1224` (do not open PR or mark done yet), merges `origin/main` + `tools/systems.py build` if needed, opens draft PR with `auto-merge`, and follows through merge.
 
 ## Blocked
 - nothing
