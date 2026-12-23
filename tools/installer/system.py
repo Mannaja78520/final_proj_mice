@@ -367,6 +367,22 @@ class Chooser:
                 buf += ch
         return set(default)
 
+    def confirm(self, question, seconds):
+        """Yes or no to one question. True only for a typed y; Enter, any other key or no answer in `seconds` is no."""
+        if not self.interactive():
+            return False
+        print("%s [y/N] (%d s): " % (question, seconds), end="", flush=True)
+        end, buf = time.time() + seconds, ""
+        while time.time() < end:
+            ch = self._key(min(0.5, max(0.0, end - time.time())))
+            if ch is None:
+                continue
+            if "\n" in ch or "\r" in ch:
+                return (buf + ch).strip().lower() in ("y", "yes")
+            buf = buf[:-1] if ch in ("\b", "\x7f") else buf + ch
+        print(flush=True)
+        return False
+
     def pick(self, count, default, seconds):
         """Returns a 0-based index. Enter takes the default; a bad answer asks again."""
         end = time.time() + seconds
