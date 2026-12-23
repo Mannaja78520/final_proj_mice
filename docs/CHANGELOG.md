@@ -11,6 +11,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
   - *By:* 2026-12-23 04:48 claude - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch
+- Each camera remembers what you left on — `camera`
+  - *By:* 2026-12-23 18:38 claude - Each camera remembers what you left on
 
 **Improved**
 

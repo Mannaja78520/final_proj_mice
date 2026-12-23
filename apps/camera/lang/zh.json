@@ -1,5 +1,8 @@
 {
  "strings": {
+  "Log in first (the box at the top) to keep this choice": "请先登录（顶部的框）才能记住此选择",
+  "New on this USB port. Same camera as before?": "这是新的 USB 端口。是原来那个摄像头吗？",
+  "Use the settings of": "使用此摄像头的设置：",
   "No camera chosen: open this from the Cameras page.": "尚未选择摄像头：请从摄像头页面打开。",
   "reconnecting…": "正在重新连接…",
   "the camera is not answering — trying again…": "摄像头没有响应——正在重试…",

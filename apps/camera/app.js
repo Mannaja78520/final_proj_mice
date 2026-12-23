@@ -15,6 +15,7 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     };
     this.cams = [];
     this.kinds = [];
+    this.seen = new Set();
     this.vcam = {available: false, active: false, dev: '', device: '', missing_reason: ''};
     this.KIND_WORDS = {esp32: 'Camera board', usb: 'USB camera on this PC',
                        link: 'Network camera', demo: 'Demo camera'};
@@ -105,7 +106,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
     box.innerHTML = '';
     this.$('none').hidden = this.cams.length > 0;
     this.$('stat').innerHTML = this.cams.length ? ('<span>Cameras found:</span> ' + this.cams.length) : '';
-    this.cams.forEach(c => box.appendChild(this.createCard(c, live.has(c.dev))));
+    // Live view starts by itself for a camera left on (user 2026-12-23); after
+    // that the tick on screen decides until the page is closed.
+    this.cams.forEach(c => box.appendChild(this.createCard(c,
+      live.has(c.dev) || (c.keepLive && !this.seen.has(c.dev)))));
+    this.cams.forEach(c => this.seen.add(c.dev));
   }
 
   createCard(c, wasLive) {
@@ -136,6 +141,11 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
         (c.removable ? `<button class="secondary rm">Remove</button>` : '') +
       `</div>` +
       (live ? `<div class="mini vcam-status" aria-live="polite"></div>` : '') +
+      (c.previous && c.previous.length ?
+        `<div class="row old"><span class="mini">New on this USB port. Same camera as before?</span>` +
+        c.previous.map(p => `<button class="secondary use-old" data-from="${this.esc(p.key)}">` +
+          `<span>Use the settings of</span> <span data-user-text>${this.esc(p.name)}</span></button>`).join('') +
+        `</div>` : '') +
       `<div class="mini say"></div>` +
       (c.kind === 'usb' || c.kind === 'esp32' ? `<div class="mini">Use this camera for faces only through the switch above. Do not also pick the same camera inside Face_Regonize: a USB camera can be held by one program only, and a camera board allows one connection.</div>` : '') +
       (live ? '' : `<div class="mini">Reachable only on a cable. Pictures need WiFi — a JPEG does not fit down a command line. Put this camera on the network to see it here; its settings still work over the cable.</div>`) +
@@ -168,13 +178,21 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       };
       img.src = url('cam.stream') + '&t=' + Date.now();
     };
-    box.onchange = () => {
-      if (box.checked) start();
+    box.onchange = async () => {
+      const on = box.checked;
+      if (on) start();
       else {
         img.removeAttribute('src');      // dropping the src closes the connection
         img.hidden = true; ph.hidden = false;
         say.textContent = '';
       }
+      c.keepLive = on;
+      // The picture works without a login; remembering the tick needs one.
+      try {
+        const r = await fetch('/api/cameras/live',
+          {method: 'POST', body: JSON.stringify({dev: c.dev, on})});
+        if (r.status === 401) say.textContent = 'Log in first (the box at the top) to keep this choice';
+      } catch (_) { say.textContent = 'the hub did not answer'; }
     };
     if (wasLive && live) { box.checked = true; start(); }
 
@@ -239,6 +257,16 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       } catch (_) { say.textContent = 'the hub did not answer'; }
       turn.value = String(c.turn || 0);
     };
+
+    card.querySelectorAll('.use-old').forEach(btn => {
+      btn.onclick = async () => {
+        const r = await fetch('/api/cameras/use-old',
+          {method: 'POST', body: JSON.stringify({dev: c.dev, from: btn.dataset.from})});
+        if (r.status === 401) { say.textContent = 'Log in first (the box at the top)'; return; }
+        this.seen.delete(c.dev);
+        this.load(false);
+      };
+    });
 
     const rm = card.querySelector('.rm');
     if (rm) rm.onclick = async () => {
