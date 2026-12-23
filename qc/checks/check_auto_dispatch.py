@@ -48,7 +48,7 @@ def run(t):
 
     cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
     t.ok(cfg.get("auto_dispatch") is True, "auto-dispatch is on in config/ai_agents.json", repr(cfg.get("auto_dispatch")))
-    for aid in ("codex", "gemini"):
+    for aid in ("codex", "gemini", "claude_agy"):
         argv = " ".join(cfg["agents"][aid]["tier_dispatch"]["argv"])
         t.ok("--tier {tier}" in argv and "_dispatch.py" in argv, aid + " dispatches through its tool with --tier", argv)
     watcher = (F.CODE / "tools" / "limitwatch" / "watcher.py").read_text(encoding="utf-8")
@@ -99,7 +99,8 @@ def run(t):
                 return (0, "", "") if args[2] == "dddd1111" else (1, "", "")
             return (0, "", "")
 
-        state = {"limited": {"codex": reset.isoformat(), "gemini": far.isoformat(), "claude": far.isoformat()}}
+        state = {"limited": {"codex": reset.isoformat(), "gemini": far.isoformat(),
+                             "claude": far.isoformat(), "claude_agy": far.isoformat()}}
         reg = AgentRegistry(cfg)
         pinger = AgentPinger(reg, ResetClock({}), root, state)
         disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
@@ -173,9 +174,9 @@ def run(t):
         class MixedQuota:
             def read_all(self, at):
                 return {aid: AgentQuota(aid, status="ok", buckets=[QuotaBucket("5h", left)], observed_at=at)
-                        for aid, left in (("codex", 10), ("gemini", 90), ("claude", 0))}
+                        for aid, left in (("codex", 10), ("gemini", 90), ("claude", 0), ("claude_agy", 0))}
         reg = AgentRegistry(cfg)
-        state = {"limited": {"claude": far.isoformat()}}
+        state = {"limited": {"claude": far.isoformat(), "claude_agy": far.isoformat()}}
         pinger = AgentPinger(reg, ResetClock({}), root, state)
         disp = LeaseDispatcher(reg, pinger, root, state, popen_fn=popen, git_fn=git,
                                quota_reader=MixedQuota(), pid_alive_fn=lambda pid: pid in alive)

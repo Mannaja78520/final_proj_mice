@@ -87,9 +87,12 @@ def agents_any_work():
     move with today's quota policy (that policy is asserted on the real file, check_ai_failover)."""
     import json
     cfg = json.loads((CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
-    cfg["fallback_order"] = ["claude", "codex", "gemini"]
-    cfg["tier_prefer"] = {"simple": ["gemini", "codex", "claude"], "normal": ["codex", "claude", "gemini"],
-                          "hard": ["claude", "codex", "gemini"]}
+    cfg["fallback_order"] = ["claude", "codex", "gemini", "claude_agy"]
+    cfg["tier_prefer"] = {
+        "simple": ["gemini", "codex", "claude", "claude_agy"],
+        "normal": ["codex", "claude", "gemini", "claude_agy"],
+        "hard": ["claude", "codex", "gemini", "claude_agy"],
+    }
     for spec in cfg["agents"].values():
         spec.pop("auto_roles", None)
     return cfg
