@@ -113,6 +113,12 @@ def run(t):
                 {other: elsewhere}, risk, {"tools/handoff.py": "x"}], "no other AI"),
             ("the plan of another task does not make a late plan early", [
                 {other: elsewhere}, code(4), plan], "Late plan"),
+            ("a first plan that named other files is extended", [
+                {"task": PLAN}, code(4), plan], ""),
+            ("a reviewed task drops the finished files from its plan", [
+                agreed, code(8), {"task": agreed["task"].replace("tools/x/", "tools/x/f7.py")}], ""),
+            ("a file that left the plan before the review is not reviewed", [
+                plan, {"task": agreed["task"].replace("tools/x/", "tools/x/f0.py")}, code(8)], "reviewed plan does not name"),
             ("the other AI refused once", [{"task": refused}, code(8)], "ask once more"),
             ("refused twice and nobody decided", [{"task": twice}, code(8)], "Plan decision"),
             ("refused twice and the decision is written", [
