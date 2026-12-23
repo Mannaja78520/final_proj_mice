@@ -51,7 +51,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 
 - nothing
 
-## Checks that test it (28)
+## Checks that test it (29)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -80,6 +80,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_rl_compare`
 - `check_run_usage`
 - `check_stt_openvino`
+- `check_stuck`
 - `check_token_budget`
 
-Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_direct_gate check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_token_budget`
+Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_direct_gate check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_stuck check_token_budget`
