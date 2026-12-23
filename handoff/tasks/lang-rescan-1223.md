@@ -8,12 +8,12 @@ Queue: auto
 Tier: normal
 Kind: project
 Conversation: auto-202612231546
-Lease-until: 2026-12-24 00:11 +0700
+Lease-until: 2026-12-24 00:39 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 23:26 +0700
+Updated: 2026-12-23 23:54 +0700
 Branch: claude/lang-rescan-1223
-Last commit: c2d758bd
+Last commit: 64ada4fe
 Plan: -
 
 ## Goal
@@ -47,8 +47,8 @@ Baseline: 3c4197c3
 | `apps/voice/lang/ja.json` | - | modified | not run | b3c3a994 |
 | `apps/voice/lang/th.json` | - | modified | not run | b3c3a994 |
 | `apps/voice/lang/zh.json` | - | modified | not run | b3c3a994 |
-| `docs/CHANGELOG.md` | - | modified | not run | b3c3a994 |
-| `docs/changelog/entries/2026-12-23-lang-rescan-1223.md` | - | added | not run | b3c3a994 |
+| `docs/CHANGELOG.md` | - | modified | not run | 64ada4fe |
+| `docs/changelog/entries/2026-12-23-lang-rescan-1223.md` | - | added | not run | 64ada4fe |
 | `main_python/web/home/parts/home.html` | - | modified | not run | b3c3a994 |
 | `main_python/web/home/parts/home.js` | - | modified | not run | b3c3a994 |
 | `main_python/web/home/parts/modules.js` | - | modified | not run | b3c3a994 |
@@ -70,13 +70,14 @@ Baseline: 3c4197c3
 - The QC fake DOM has no `append` / `replaceChildren`: apps/voice/app.js uses `addText()` (appendChild + createTextNode).
 - Scan on this PC needs PW_CHANNEL=chrome and a Node `playwright` module (a local shim in .local/shim was used).
 - While this task holds its lease, `check_ai_dispatch` (and the land cycle in `check_dev_tools`) can fail locally: "claude holds the lease".
-- Layout problems seen: none noted.
+- Layout problems seen: none noted. Home page shifts while the module list loads; the same on origin/main (belongs to web-visual-1223).
+- `check_dev_tools` land cycle fails 6 checks on this PC on a clean origin/main too: not from this branch.
 
 ## Done
 - Scanned all pages in pages.json in th, en, zh, ja; fixed the missing texts; scanned again.
 
 ## Next
-1. Merge origin/main, confirm QC, push, PR with label auto-merge, follow to merge.
+1. Push, PR with label auto-merge, follow to merge. Local --changed QC: 4730 passed, 12 failed (6 lease, 6 also on origin/main).
 
 ## Blocked
 - nothing
