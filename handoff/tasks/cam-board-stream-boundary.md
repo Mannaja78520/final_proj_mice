@@ -20,7 +20,7 @@ Finish the leftover camera work: the camera board's black live view and the unte
 - Open: the OBS virtual camera driver on the PC is half removed; repairing it needs a reinstall the user approves. Firmware is not flashed to a board (no board connected).
 
 ## Doing now
-Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`.
+Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`, `apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json` (translate the new reason).
 
 ## File status
 Baseline: 82167b8a
@@ -36,6 +36,9 @@ Baseline: 82167b8a
 | `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md` | entry | done | run_qc --changed | e4a2b265 |
 | `docs/CHANGELOG.md` | built | done | run_qc --changed | e4a2b265 |
 | `docs/systems/fw-core.md` | rebuilt header | done | run_qc --changed | fe6319b3 |
+| `apps/camera/lang/th.json` | new reason text | done | run_qc --changed | this checkpoint |
+| `apps/camera/lang/ja.json` | new reason text | done | run_qc --changed | this checkpoint |
+| `apps/camera/lang/zh.json` | new reason text | done | run_qc --changed | this checkpoint |
 
 ## Facts found
 - `HKCR/CLSID/<OBS>/InprocServer32` on the PC points to a DLL that no longer exists.

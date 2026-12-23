@@ -49,7 +49,7 @@
   "Virtual camera is off.": "虚拟摄像头已关闭。",
   "Virtual camera add-on is not installed (missing pyvirtualcam and virtual camera driver). Run the MICE installer add-ons picker to install it.": "尚未安装虚拟摄像头附加组件（缺少 pyvirtualcam 和虚拟摄像头驱动）。请在 MICE 安装程序的附加组件中安装。",
   "Python package pyvirtualcam is not installed. Run the MICE installer add-ons picker to install the Virtual Camera add-on.": "尚未安装 Python 包 pyvirtualcam。请在 MICE 安装程序的附加组件中安装虚拟摄像头。",
-  "No virtual camera driver is registered on Windows (install the Virtual Camera add-on for UnityCapture, or OBS Virtual Camera).": "Windows 未注册虚拟摄像头驱动（请安装用于 UnityCapture 的虚拟摄像头附加组件，或 OBS Virtual Camera）。",
+  "No working virtual camera driver on Windows: none is registered, or its file is missing after an uninstall. Reinstall OBS Studio, or install the Virtual Camera add-on (UnityCapture).": "Windows 上没有可用的虚拟摄像头驱动：尚未注册，或卸载后文件缺失。请重新安装 OBS Studio，或安装虚拟摄像头附加组件（UnityCapture）。",
   "Linux v4l2loopback kernel module is not loaded (install v4l2loopback-dkms and run sudo modprobe v4l2loopback).": "Linux 的 v4l2loopback 内核模块未加载（请安装 v4l2loopback-dkms 并运行 sudo modprobe v4l2loopback）。",
   "No supported virtual camera driver found on this OS.": "在此操作系统上找不到受支持的虚拟摄像头驱动。",
   "Virtual camera could not start.": "无法启动虚拟摄像头。",
