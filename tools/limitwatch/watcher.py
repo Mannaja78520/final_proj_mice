@@ -223,6 +223,9 @@ class Watcher:
         if reset and reset <= now and long:
             self.event("  limit already over, nothing to do")
             return
+        if goal is None and brief.only_asked(hit.source):
+            self.event("  it only answered a question (read-only); nothing to hand over or resume")
+            return
         if long:
             if self._handoff(hit, reset, goal, now):
                 return
