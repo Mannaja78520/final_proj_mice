@@ -7,6 +7,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- A bigger change needs a plan that covers it, and a second AI argues against large or risky plans — `tools`
+  - *Problem:* the rules asked for a plan first, but only 2 of 12 code branches of 2026-12-23 had one before the code.
+  - *Method:* from 4 files or 150 lines a plan must be committed first and must name every changed file; from 8 files, or in a risky file, another AI argues with it for at most 2 rounds.
+  - *Numbers:* of the last 105 code commits, 66% would need a plan and the rest stay free of it.
+  - *By:* 2026-12-23 22:41 claude - A bigger change needs a plan that covers it, and a second AI argues against large or risky plans
 - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch — `faces`
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.

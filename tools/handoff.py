@@ -181,6 +181,13 @@ def _need_plan(name, text):
         sys.exit("refused: %s has %s. First %s" % (name, missing, plan_gate.HOW))
 
 
+def _warn_plan(text):
+    import plan_gate
+    missing = plan_gate.gap(text)
+    if missing:
+        print("PLAN FIRST: this task has %s. Before any code: %s" % (missing, plan_gate.HOW))
+
+
 def cmd_pause(name):
     """Pause in the task's authoritative worktree, not a stale main copy."""
     path = task_path(name)
@@ -385,10 +392,7 @@ def lease_cmd(argv):
             lock.unlink()
         _note_holder(path, a.agent)
         print("%s claimed by %s until %s" % (path.stem, a.agent, task_lease(path)))
-        import plan_gate
-        missing = plan_gate.gap(path.read_text(encoding="utf-8"))
-        if missing:                      # the claim may come before the plan, the code may not
-            print("PLAN FIRST: this task has %s. Before any code: %s" % (missing, plan_gate.HOW))
+        _warn_plan(path.read_text(encoding="utf-8"))     # the claim may come before the plan, the code may not
         _maybe_start_watcher()
         return
     if task.owner and task.owner != a.agent:
@@ -447,6 +451,7 @@ def yield_cmd(argv):
     _note_holder(path, a.agent, end=True)
     _maybe_start_watcher()
     print("%s yielded by %s and queued (%s)" % (path.stem, a.agent, reason))
+    _warn_plan(text)
 
 
 def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):

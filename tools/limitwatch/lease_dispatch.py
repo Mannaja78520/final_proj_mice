@@ -22,6 +22,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+import plan_gate  # noqa: E402
 from . import owner_proof  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
@@ -623,6 +624,9 @@ class LeaseDispatcher:
         gate = getattr(getattr(self, "completion", None), "review", None)
         if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        missing = plan_gate.gap(row.text)
+        if missing:                      # never left waiting: the worker writes the plan, QC checks it
+            prompt = "PLAN FIRST: this task has %s. Before any code: %s. %s" % (missing, plan_gate.HOW, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:
