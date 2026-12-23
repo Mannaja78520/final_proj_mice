@@ -22,6 +22,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
+import plan_gate  # noqa: E402
 from . import owner_proof  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
@@ -32,6 +33,7 @@ from .roles import Roles  # noqa: E402
 from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
+STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
 
 
 def _iso(t):
@@ -623,6 +625,9 @@ class LeaseDispatcher:
         gate = getattr(getattr(self, "completion", None), "review", None)
         if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
+        missing = key in STARTS and plan_gate.gap(row.text)
+        if missing:                      # never left waiting: the worker writes the plan, QC checks it
+            prompt = "PLAN FIRST: %s. Write and commit ## Goal and ## Doing now before any code. %s" % (missing, prompt)
         if (row.f.get("Role") or "").strip().lower() == "reviewer":
             target_repo = brief_cwd or getattr(self, "repo_root", None)
             if target_repo:
@@ -658,7 +663,7 @@ class LeaseDispatcher:
         except OSError:
             return ""
 
-    def _requeue_task(self, path, agent_id, reason, now, tier=None):
+    def _requeue_task(self, path, agent_id, reason, now, tier=None, queue="auto"):
         if not path.is_file():
             return
         text = path.read_text(encoding="utf-8")
@@ -667,7 +672,7 @@ class LeaseDispatcher:
             return False  # do not modify explicitly paused or other-owned tasks
         if self.registry.resolve(task.owner) == agent_id:
             text = L.release(text, now, done=False)
-        text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", reason)
+        text = L.set_field(L.set_field(text, "Queue", queue), "Queue-reason", reason)
         if tier in self.registry.tiers:
             text = L.set_field(text, "Tier", tier)
         path.write_bytes(text.encode("utf-8"))
@@ -776,10 +781,11 @@ class LeaseDispatcher:
             review = job.get("review") or {}
             if review.get("pid") and review.get("agent") == agent and self.completion.procs.alive(review, self._procs.get(name + "-review")):
                 active[name + "-review"] = "normal"
-        for name, task, _ in self._capacity_entries:
+        for name, task, copy in self._capacity_entries:
             if name == exclude or name in active or self.registry.resolve(task.owner) != agent:
                 continue
-            if task.status != "done" and task.live(now):
+            # Merged work uses no AI, and `release` refuses it: its lease must not block others.
+            if task.live(now) and not self.is_done(task, copy):
                 active[name] = task.f.get("Tier") or self.task_tier(task)
         quota = (quotas or {}).get(agent)
         budget = self.registry.quota_parallel(agent, quota, now)

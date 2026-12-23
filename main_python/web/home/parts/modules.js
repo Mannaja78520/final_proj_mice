@@ -56,7 +56,7 @@ async function scan(force){
     window.MODS = r.modules;
     repaintMods();
     if(!(r.modules||[]).length)
-      el.innerHTML='<span class="mini">no modules found on '+ (r.lan||'?') +'/24 — are they powered and on the same WiFi? (⟳ Rescan)</span>';
+      el.innerHTML='<span class="mini" role="status">no modules found on '+ (r.lan||'?') +'/24 — are they powered and on the same WiFi? (⟳ Rescan)</span>';
     modsAt = Date.now(); modsHtml = el.innerHTML;
     if(typeof paintHome === "function") paintHome();
   }catch(e){
@@ -211,7 +211,7 @@ function viaHtml(r, me){
   if(r.kind === 'wifi')  return 'over WiFi' + tech(' · ' + (r.ip || '?'));
   if(r.kind === 'usb')   return 'by cable · ' + esc(where) + tech(' · ' + (r.port || '?'));
   if(r.kind === 'rs485') return 'by cable · ' + esc(where)
-                              + tech(' · RS485 #' + (r.bus != null ? r.bus : '?') + ' behind ' + (r.port || '?'));
+                              + tech(' · RS485 #' + (r.bus != null ? r.bus : '?')) + '<span class="tech"> behind </span>' + tech(r.port || '?');
   if(r.kind === 'hub'){
     const tail = String(r.dev || '').split('/').slice(1).join('/');
     return 'through ' + esc(r.host || 'another PC')

@@ -94,7 +94,7 @@ def parse(path):
     body = text[m.end():]
     fields = {}
     for name in FIELDS:
-        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS + ("By",))), body, re.S | re.M)
+        f = re.search(r"^%s:[ \t]*(.*?)(?=^(?:%s):|\Z)" % (name, "|".join(FIELDS + ("Late plan", "By"))), body, re.S | re.M)
         if f:
             fields[name] = f.group(1).strip()
     prs = [p.strip().lstrip("#") for p in m.group(3).split(",") if p.strip() and p.strip() != "-"]

@@ -176,13 +176,40 @@ class HardwareStep(Step):
         return ids[got]
 
     def need_gb(self, profile):
-        d, o = self.cfg["diskGB"], self.cfg["ollama"]
-        need = d["base"] + d[profile.get("diskKey", "ollamaCpu")] + profile.get("approxGB", 0)
-        if self.ctx.opt.friend_apps:
-            need += d["friendApps"]
-        if self.ctx.opt.models:
-            need += sum(m.get("approxGB", 3) for m in o["models"]) + self.cfg["speech"].get("approxGB", 0)
-        return need
+        """The free space this run still wants: every part's size minus what an earlier run already put there.
+        A part never counts for more than its own size, so a person's big files do not hide a missing part."""
+        left = sum(gb - self.folder_gb(folders, gb) for gb, folders in self.disk_parts(profile))
+        return max(left, self.cfg["diskGB"].get("rerunMin", 0))
+
+    def disk_parts(self, profile):
+        """[(GB, the folders it ends up in)]"""
+        c, d, o = self.ctx, self.cfg["diskGB"], self.cfg["ollama"]
+        parts = [(d["base"] + profile.get("approxGB", 0), [c.venv, c.local / "node", c.local / "cache"]),
+                 (d[profile.get("diskKey", "ollamaCpu")], [c.ours / o["folder"]])]
+        if c.opt.friend_apps:
+            parts.append((d["friendApps"], sorted({c.root / Path(a["folder"]).parts[0] for a in self.cfg["friendApps"]})))
+        if c.opt.models:
+            parts.append((sum(m.get("approxGB", 3) for m in o["models"]), [c.ours / o["modelsFolder"]]))
+            hub = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface") / "hub"
+            names = [n.split("/")[-1] for n in self.cfg["speech"]["models"]]       # "medium" is kept as models--Systran--faster-whisper-medium
+            speech = [p for p in (hub.iterdir() if hub.is_dir() else []) if p.name.endswith(tuple("-" + n for n in names))]
+            parts.append((self.cfg["speech"].get("approxGB", 0), speech))
+        return parts
+
+    @staticmethod
+    def folder_gb(folders, cap):
+        """GB in these folders; stops counting at `cap`, so a huge folder costs no time."""
+        total, cap = 0, cap * 1073741824.0
+        for folder in folders:
+            for here, _dirs, files in os.walk(str(folder)):
+                for name in files:
+                    try:
+                        total += os.lstat(os.path.join(here, name)).st_size
+                    except OSError:
+                        pass
+                if total >= cap:
+                    return cap / 1073741824.0
+        return total / 1073741824.0
 
 
 @step
@@ -328,8 +355,11 @@ class OptionalPackages(Step):
             if key in done and self.imports_ok(g):
                 continue
             self.say("opt_install", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
-            if self.install_group(g):
+            ok = self.install_group(g)
+            if ok:
                 done.add(key)
+            elif ok is None:                                  # no yes to the driver: not an error, asked again next time
+                self.warn("opt_driver_skipped", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
             else:
                 failed.append(loc(g.get("name", g["id"]), self.ctx.say.lang))
                 self.warn("opt_failed", name=loc(g.get("name", g["id"]), self.ctx.say.lang))
@@ -354,6 +384,7 @@ class OptionalPackages(Step):
         return chosen
 
     def install_group(self, g):
+        """True = installed, False = failed, None = its driver was not agreed to (the rest of the group is in)."""
         ok = True
         pip = [str(self.ctx.venv_python), "-m", "pip", "install", "--disable-pip-version-check", "--retries", "5"]
         pkgs = g.get("pip", [])
@@ -366,13 +397,16 @@ class OptionalPackages(Step):
                                   "--accept-source-agreements"], timeout=900).ok and ok
         if g.get("driver") == "virtual_cam" and self.ctx.is_windows:
             from . import virtual_cam_driver
-            drv_ok, _msg = virtual_cam_driver.install(
+            seconds = int(self.cfg.get("optionalAskSeconds", 30))
+            drv_ok, msg = virtual_cam_driver.install(
                 self.ctx.ours,
                 manifest=self.ctx.manifest,
-                ask_consent=not bool(self.ctx.opt.optional),
+                ask=None if self.ctx.opt.optional else lambda q: self.ctx.chooser.confirm(q, seconds),
                 lang=self.ctx.say.lang,
                 runner=lambda cmd: self.sh(cmd, timeout=180).ok,
             )
+            if ok and msg == virtual_cam_driver.DECLINED:
+                return None
             ok = drv_ok and ok
         return ok
 

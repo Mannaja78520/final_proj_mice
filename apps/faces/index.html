@@ -136,7 +136,7 @@ p.warn{color:var(--warn)}
     </div>
     <h3>Celebrations</h3>
     <p class="mini">Said once a day when this many people have come today
-      (<span id="rCount">today's count not known yet</span>).</p>
+      (<span id="rCount" role="status">today's count not known yet</span>).</p>
     <div id="rMiles"></div>
     <div class="row"><button onclick="addMile()">Add a celebration</button></div>
     <div data-mice-table="faces-milestones"></div>
@@ -278,7 +278,7 @@ async function pollWatcher() {
       const li = document.createElement("li");
       const cam = s.hasCamera ? "📷 has camera" : "no camera";
       const rep = s.reports && s.reports.length ? s.reports.join(", ") : "nothing";
-      li.textContent = `${s.kind}: ${cam}, reports ${rep}`;
+      li.append(`${s.kind}: `, cam, ", ", "reports", " " + rep);
       list.appendChild(li);
     }
   } else {
@@ -320,7 +320,8 @@ function rSay(msg, cls, tech){
 function pick(options, value, set, blank){
   const sel = el("select", {on: {change: () => set(sel.value)}});
   if (blank !== undefined) sel.appendChild(el("option", {value: "", text: blank}));
-  options.forEach(([v, words]) => sel.appendChild(el("option", {value: v, text: words})));
+  // words may be several parts: each becomes its own text node, translated by itself
+  options.forEach(([v, words]) => sel.appendChild(el("option", {value: v})).append(...[].concat(words)));
   if (value && !options.some(([v]) => v === value))
     sel.appendChild(el("option", {value: value, text: value + " (not found now)"}));
   sel.value = value || "";
@@ -340,7 +341,7 @@ async function loadLists(){
   const get = u => fetch(u, {cache: "no-store"}).then(r => r.json()).catch(() => ({}));
   const [sp, mv, md] = await Promise.all([get("/api/speakers"),
       get("/api/list?kind=sequences"), get("/api/modules")]);
-  lists.speakers = (sp.speakers || []).map(s => [s.id, s.name + (s.ready ? "" : " (not ready)")]);
+  lists.speakers = (sp.speakers || []).map(s => [s.id, s.ready ? s.name : [s.name, " ", "(not ready)"]]);
   lists.moves = (mv.files || []).map(f => [f, f.replace(/\.ya?ml$/i, "")]);
   lists.robots = [...new Set((md.modules || []).map(m => m.name).filter(Boolean))].map(n => [n, n]);
 }
@@ -357,8 +358,9 @@ async function loadRules(){
   if (!got.ok) return rSay(got.error || "the greeting words could not be read.", "err", got.detail);
   R = got.rules || {};
   seenPeople = got.peopleSeen || [];
-  document.getElementById("rCount").textContent = got.count && got.count.today !== undefined
-      ? "today so far: " + got.count.today : "today's count not known yet";
+  const count = document.getElementById("rCount");
+  if (got.count && got.count.today !== undefined) count.replaceChildren("today so far:", " " + got.count.today);
+  else count.textContent = "today's count not known yet";
   drawRules((got.camerasSeen || []));
   rSay(got.error ? "The saved words have a problem — fix it and save: " + got.error
                  : "These are the words the rig uses now.", got.error ? "warn" : "ok");

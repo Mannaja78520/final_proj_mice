@@ -203,6 +203,10 @@ def run(t):
         t.ok(not disp.has_capacity("codex", now, low, tier="simple"), "low quota waits for the active task")
         t.ok(not disp.has_capacity("codex", now, high, tier="unknown"), "unknown tier uses conservative weight")
 
+        disp._merged_branches = {disp._capacity_entries[0][1].branch}
+        t.ok(disp.has_capacity("codex", now, low, tier="simple"), "the lease of a merged task keeps no AI busy")
+        disp._merged_branches = set()
+
         out = root / "_out" / "ai_watch"
         with dispatch_lock(out) as acquired:
             t.ok(acquired, "first dispatcher can reserve admission")

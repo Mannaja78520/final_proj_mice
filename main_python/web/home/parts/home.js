@@ -59,15 +59,17 @@ function paintHome(){
     // REACHABLE, not "on": a board with a cable and WiFi is one board with
     // two ways in, and saying "3 on cables, 2 over WiFi" about four boards
     // reads as five.
+    // one text node per phrase: each is one "{} ..." line of the language packs
     var bits = [];
     if (usb)   bits.push(usb + ' on a USB cable');
     if (bus)   bits.push(bus + ' on the RS485 bus');
     if (wifi)  bits.push(wifi + ' over WiFi');
     if (other) bits.push(other + ' through another PC');
-    sum.textContent = total + (total === 1 ? ' module' : ' modules') + ', '
-                    + 'reachable: ' + bits.join(', ')
-                    + (both ? ' (' + both + ' both by cable and over WiFi)' : '')
-                    + '.';
+    sum.textContent = '';
+    sum.append(total + (total === 1 ? ' module' : ' modules') + ', reachable:', ' ');
+    bits.forEach(function(b, i){ sum.append(i ? ', ' : '', b); });
+    if (both) sum.append(' ', '(' + both + ' both by cable and over WiFi)');
+    sum.append('.');
   }
 
   // Anything the page is currently unhappy about, gathered in one place. The

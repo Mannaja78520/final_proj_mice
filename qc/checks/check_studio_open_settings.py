@@ -36,7 +36,10 @@ function shown(d){
 window.addEventListener("load", async function(){
   try{
     var f = document.getElementById("s"), w = f.contentWindow;
-    await qcWaitFor(function(){ return typeof w.showTab === "function" && w.eval("OPEN_WITHOUT_LOGIN.length"); }, 20000);
+    await qcWaitFor(function(){ return w.document.readyState === "complete" && typeof w.showTab === "function" && w.eval("OPEN_WITHOUT_LOGIN.length"); }, 20000);
+    // Studio asks the hub who is logged in when the page loads; let that answer
+    // land first, or it puts the user back after the log out below.
+    await w.syncHubLogin();
     // QC's own browser is logged in to the hub; log THIS page out the way
     // Studio does when the hub says the session ended (currentUser = null).
     w.eval("currentUser = null");

@@ -25,4 +25,11 @@ jobs:
         run: python -m compileall -q main_python tools qc shared
       - name: Light QC checks (no hardware)
         # Names are matched against check files; see `python qc/run_qc.py --list`.
-        run: python qc/run_qc.py --quiet check_changelog check_systems check_ref check_designer_first check_ui_needs_lang check_one_app_per_pr
+        run: python qc/run_qc.py --quiet check_changelog check_systems check_ref check_designer_first check_ui_needs_lang check_one_app_per_pr check_pr_body
+      - name: PR states what was not run
+        if: github.event_name == 'pull_request'
+        env:
+          EVENT_PATH: ${{ github.event_path }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python tools/pr_body.py --event "$EVENT_PATH" --base "$BASE_SHA" --head "$HEAD_SHA"

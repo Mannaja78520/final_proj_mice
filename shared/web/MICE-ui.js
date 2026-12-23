@@ -238,6 +238,38 @@
     body.visitor[data-app-toolbar] .topbar-peek{background:var(--app-toolbar-bg,var(--card));color:var(--app-toolbar-ink,var(--txt));border-color:currentColor;opacity:1}
   `;
 
+  // Only pages that draw the app menu load its look.
+  const APPS_LOOK = `
+    /* The menu to every other app (TopBar.apps). */
+    .topbar-apps{position:relative;z-index:30;order:1}
+    /* Only the mark, before the bar's end group: a wide button after the Hub link pushed
+       the title onto a new row while the page was loading. */
+    .topbar-apps summary::before{content:"";width:18px;height:18px;
+                                  background:radial-gradient(circle,currentColor 1.6px,transparent 2.1px) 0 0/6px 6px}
+    .topbar-apps summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:34px;padding:0 var(--sp-3);
+                         border:1px solid var(--line);border-radius:var(--r-sm);background:var(--btn);
+                         color:var(--txt);font-size:14px;cursor:pointer;list-style:none}
+    .topbar-apps summary::-webkit-details-marker{display:none}
+    /* On a wide screen the mark must not add a row: tighter gaps, and the status line
+       takes what is left and wraps in place. */
+    @media (min-width:900px){.topbar:has(.topbar-apps){column-gap:var(--sp-2)}
+                             .topbar:has(.topbar-apps)>.statline{flex:1 1 90px;min-width:0;max-width:260px}}
+    .topbar-apps summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .topbar-apps summary{justify-content:center;min-width:36px;padding:0 var(--sp-2)}
+    .topbar-apps summary:hover,.topbar-apps[open] summary{border-color:var(--acc);background:var(--acc-soft)}
+    .topbar-apps nav{position:absolute;right:0;top:calc(100% + var(--sp-1));width:220px;max-height:70vh;overflow:auto;
+                     padding:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-sm);
+                     background:var(--card);color:var(--txt);font-size:14px}
+    @media (max-width:480px){.topbar-apps nav{position:fixed;top:auto;left:var(--sp-2);right:var(--sp-2);width:auto}}
+    .topbar-apps nav a{display:flex;align-items:center;min-height:36px;overflow-wrap:anywhere;padding:0 var(--sp-3);
+                       border-radius:var(--r-sm);color:var(--txt);text-decoration:none}
+    .topbar-apps nav a:hover{background:var(--acc-soft)}
+    .topbar-apps nav a[aria-current]{font-weight:700;background:var(--acc-soft)}
+    .topbar-apps nav a.tech{display:none}
+    body.adv .topbar-apps nav a.tech{display:flex}
+    @media (pointer:coarse){.topbar-apps summary,.topbar-apps nav a{min-height:44px}}
+  `;
+
   /* ------------------------------------------------------------ Visitor */
   // Did this person come from the play screen (/guest/)? Then the way back is
   // that screen, and staff buttons are not shown. The mark is ?from=guest on
@@ -446,6 +478,7 @@
         home.title = visitor ? "back to the page where you pick something to play"
                              : "back to the hub's Home page";
         el.insertBefore(home, el.firstChild);
+        if (!visitor && !alone) TopBar.apps(el);
       }
       // One switch per page: a page that already carries its own keeps it.
       // Visitors from the play screen get the language picker but never the technical switch.
@@ -472,6 +505,61 @@
         box.checked = !!(window.MICEAdv && window.MICEAdv.on());
         box.onchange = () => window.MICEAdv && window.MICEAdv.set(box.checked);
       }
+    }
+    // Every app reaches every other app from its own head (user 2026-12-23: every
+    // pair). The list is the hub's own /api/apps, read when the menu is first
+    // opened. A visitor and an app running alone get no menu.
+    static apps(bar) {
+      const box = document.createElement("details");
+      box.className = "topbar-apps";
+      const sum = document.createElement("summary");
+      sum.title = "Apps";
+      sum.appendChild(document.createElement("span")).textContent = "Apps";
+      const list = document.createElement("nav");
+      list.setAttribute("aria-label", "Apps");
+      box.append(sum, list);
+      bar.appendChild(box);
+      const look = document.createElement("style");
+      look.textContent = APPS_LOOK;
+      document.head.appendChild(look);
+      const link = (path, name, tech) => {
+        const a = document.createElement("a");
+        a.href = here(path);
+        a.textContent = name;
+        if (tech) a.className = "tech";
+        if (location.pathname === path) a.setAttribute("aria-current", "page");
+        list.appendChild(a);
+      };
+      // Open toward the side with room: a menu under a button near the left edge
+      // must not hang over the page's side tabs. The phone layout places itself.
+      box.addEventListener("toggle", () => {
+        const fits = window.innerWidth > 480 &&
+                     box.getBoundingClientRect().left + 220 <= window.innerWidth - 8;
+        list.style.left = fits ? "0" : "";
+        list.style.right = fits ? "auto" : "";
+      });
+      let filled = false;
+      const fill = async () => {
+        if (filled) return;
+        filled = true;
+        list.textContent = "Loading…";
+        const ans = await Api.get("/api/apps");
+        list.textContent = "";
+        if (!ans.ok || !Array.isArray(ans.data.apps)) {
+          filled = false;                      // the next opening asks again
+          list.textContent = "Could not load the list. Close and open it again.";
+          return;
+        }
+        for (const app of ans.data.apps)
+          if (app && typeof app.path === "string" && app.path.startsWith("/"))
+            link(app.path, app.name || app.id, app.tech);
+        link("/help", "Help");
+      };
+      box.addEventListener("toggle", () => { if (box.open) fill(); });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && box.open) { box.open = false; sum.focus(); }
+      });
+      document.addEventListener("click", e => { if (box.open && !box.contains(e.target)) box.open = false; });
     }
     // The visitor's head is only the way back. The rest comes with the reveal key
     // (page_access.json guestHeader.revealKey, e.g. "Ctrl+Shift+H") or the small dots.

@@ -13,6 +13,8 @@ Ask one narrow question with the facts it needs; the answer is capped by the lin
 __import__("os").environ.setdefault("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
 import argparse
 import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -59,6 +61,12 @@ def build_cmd(provider, question, cwd, lines=LINES, raw=False):
     return ["agy", "--mode", "plan", "--add-dir", cwd, "--model", model, "--effort", effort, "-p", prompt]
 
 
+def child_env(env):
+    """Tells the repo's Stop hook (tools/end_guard.py) that this session cannot push. Without it the hook asked
+    about unpushed commits and the reply to that replaced the advice (2026-12-23)."""
+    return dict(env, MICE_ADVISOR="1")
+
+
 def exit_code(returncode, answer):
     """An empty answer is a failure: agy exits 0 and prints nothing when it was refused a tool (2026-12-10)."""
     return returncode or (0 if answer.strip() else 1)
@@ -98,8 +106,11 @@ def main():
     if not registry.enabled(a.provider):
         raise SystemExit("%s is disabled by the user; enable it before requesting advice" % a.provider)
     cmd = build_cmd(a.provider, a.ask, a.cwd, lines=a.lines, raw=a.raw)
-    r = subprocess.run(cmd, cwd=a.cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", shell=(a.provider == "gemini" and sys.platform == "win32"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    # Never through a shell: cmd.exe ends the command at the first new line, so Gemini got line 1 of every question
+    # (found 2026-12-24), and it acts on & | > in the text.
+    cmd[0] = shutil.which(cmd[0]) or cmd[0]
+    r = subprocess.run(cmd, cwd=a.cwd, env=child_env(os.environ), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     sys.stdout.write(r.stdout)
     code = exit_code(r.returncode, r.stdout)
     if code:

@@ -178,6 +178,11 @@
                 // What each refusal means to us. 429 = still on the last frame.
                 "codes": { "400": "badImage", "401": "login", "413": "tooBig",
                            "429": "busy", "503": "loading" } },
+      // A look that also answers a codename per face, for games. Their app may
+      // keep a face crop, so it is sent only when a game asks who is playing.
+      "identify": { "path": "/api/visitors/identify", "method": "post", "field": "photo",
+                    "form": { "source": "{camera}" }, "faces": "faces",
+                    "codename": "codename" },
       // Who is in front of one of THEIR cameras now (brief 3.5 item 4).
       "present": { "path": "/api/node/{node_id}/present", "method": "get",
                    "query": "seconds={seconds}", "maxSeconds": 30, "people": "people",
