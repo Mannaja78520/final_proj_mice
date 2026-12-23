@@ -143,8 +143,9 @@ def _parse_claude_usage(provider, raw):
         if row.get("type") == "result" and isinstance(row.get("usage"), dict):
             u = row["usage"]
             cached = int(u.get("cache_read_input_tokens", 0) or 0) + int(u.get("cache_creation_input_tokens", 0) or 0)
-            return _usage_row(provider, "claude_stream_json",
-                              u.get("input_tokens", 0) or 0, cached, u.get("output_tokens", 0) or 0)
+            return dict(_usage_row(provider, "claude_stream_json",
+                                   u.get("input_tokens", 0) or 0, cached, u.get("output_tokens", 0) or 0),
+                        cache_write_tokens=int(u.get("cache_creation_input_tokens", 0) or 0))
         msg = row.get("message") if row.get("type") == "assistant" else None
         if isinstance(msg, dict) and msg.get("id") and isinstance(msg.get("usage"), dict):
             seen[msg["id"]] = msg["usage"]
@@ -153,7 +154,9 @@ def _parse_claude_usage(provider, raw):
         cached = sum(int(u.get("cache_read_input_tokens", 0) or 0) + int(u.get("cache_creation_input_tokens", 0) or 0)
                      for u in seen.values())
         out = sum(int(u.get("output_tokens", 0) or 0) for u in seen.values())
-        return _usage_row(provider, "claude_stream_json", inp, cached, out)
+        # cached = read + written; the written part is text the AI sees for the first time (token_budget.split)
+        return dict(_usage_row(provider, "claude_stream_json", inp, cached, out),
+                    cache_write_tokens=sum(int(u.get("cache_creation_input_tokens", 0) or 0) for u in seen.values()))
     return None
 
 

@@ -5,7 +5,6 @@ tools/deploy_vm code against a pretend VBoxManage that behaves like the real one
 in the result folder). What only a real VM shows is the test itself: python tools/deploy_qc.py run.
 """
 import base64
-import base64
 import json
 import os
 import re
@@ -26,10 +25,11 @@ CLEAN = ["program Microsoft Edge", "folder C:\\Windows", "folder C:\\Users\\t", 
 class FakeVBox:
     """VBoxManage with one clean VM, somebody's other VM, and a Windows that answers the phases from `script`."""
 
-    def __init__(self, script=None, desktop=True, hang=()):
+    def __init__(self, script=None, desktop=True, hang=(), crash=()):
         self.vms, self.running, self.calls = {"clean", "other"}, {"other"}, []
         self.script, self.desktop, self.hang = script or {}, desktop, hang
         self.files, self.states, self.boots, self.ejected = {}, 0, 1, set()
+        self.crash = set(crash)
         self.asked = self.yes = self.locked = self.busy = False
 
     def answer(self, phase, name):
@@ -77,7 +77,7 @@ class FakeVBox:
                 return 1, "VBoxManage.exe: error: Error starting guest session (current status is: starting)"
             if "explorer" in text:
                 return (0, "desktop") if self.desktop else (1, "not signed in")
-            if "boot=" in text:
+            if "boot=" in text and ".done" not in text:
                 return 0, "boot=%d" % self.boots
             if "shutdown.exe" in text:
                 self.boots += 1
@@ -86,8 +86,12 @@ class FakeVBox:
                 self.files[m.group(2) + ".json"] = json.dumps(self.answer(*m.groups()))
                 return 0, "started"
             m = re.search(r"Test-Path C:\\qc\\(\w+)\.done", text)
+            if m and any(h in m.group(1) for h in self.crash):
+                self.crash, self.hang, self.boots = set(), tuple(self.hang) + (m.group(1),), self.boots + 1
             if m:
-                return 0, "" if any(h in m.group(1) for h in self.hang) else "finished"
+                return 0, "boot=%d" % self.boots if any(h in m.group(1) for h in self.hang) else "finished"
+            if "Get-WinEvent" in text:
+                return 0, "event 1001 The computer has rebooted from a bugcheck."
             if args[2] == "copyfrom":
                 name = text.rsplit("\\", 1)[-1]
                 if name not in self.files:
@@ -141,6 +145,24 @@ if ($issues.Count -ne 2 -or $issues -notcontains ('missing shortcut: ' + $valid[
          "VM accepts its configured shortcuts and reports a missing and an extra name", r.stdout + r.stderr)
 
 
+def check_install_end(t, guest):
+    """The install phase believes the installer's own last line, read by the real PowerShell function."""
+    if sys.platform != "win32" or not shutil.which("powershell"):
+        t.ok(True, "how the install ended is not checked here: no Windows PowerShell")
+        return
+    body = "function Get-InstallProblem" + guest.decode("ascii").split("function Get-InstallProblem", 1)[1].split("function Run-Logged", 1)[0]
+    cases = {"good": "00:49:31 === install ended, code 0 ===",
+             "disk": "00:49:31 === install ended, code 1 | hardware: Not enough disk space: needs about 26 GB ===",
+             "cut": "00:03:41   Downloading nvidia_cublas-13.6.0.2-py3-none-win_amd64.whl (394.6 MB)"}
+    script = body + "".join("\n'%s=' + (Get-InstallProblem @('00:00:01 [1/16] x', '%s'))" % kv for kv in cases.items())
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    r = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", encoded], capture_output=True, text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    got = dict(x.split("=", 1) for x in r.stdout.splitlines() if "=" in x)
+    t.ok(got.get("good") == "", "an install that ended with code 0 has no problem", r.stdout + r.stderr)
+    t.ok("26 GB" in got.get("disk", "") and "code 1" in got.get("disk", ""), "an install that stopped is a failed step and the reason is passed on", r.stdout + r.stderr)
+    t.ok("cut off" in got.get("cut", ""), "an install log without its last line was cut off", r.stdout + r.stderr)
+
+
 def run(t):
     sys.path.insert(0, str(F.CODE / "tools"))
     import registry
@@ -156,6 +178,7 @@ def run(t):
     called = [str(p.relative_to(F.CODE)) for p in users if re.search(r"deploy_qc\.py|import deploy_qc|deploy_vm", p.read_text(encoding="utf-8", errors="replace"))]
     t.ok(not called, "nothing starts the deploy test by itself: not run_qc.py, not CI, not the hub", repr(called))
     guest = (F.CODE / "tools" / "deploy_vm" / "guest.ps1").read_bytes()
+    check_install_end(t, guest)
     check_shortcuts(t, guest, registry.load(F.CODE / "config/install.json"),
                     registry.load(F.CODE / "config/install_optional.json"))
     t.ok(all(b < 128 for b in guest), "the script for the test PC is ASCII (Windows PowerShell reads it without a BOM)")
@@ -314,6 +337,9 @@ def run(t):
     r, fake, said = go("hang", FakeVBox(hang=("install",)))
     t.ok(not r["ok"] and "not finished after" in said and any(c[0] == "controlvm" and c[2] == "screenshotpng" for c in fake.calls) and untouched(fake),
          "an install that hangs ends at the time limit with a picture of the screen", said)
+    r, fake, said = go("bluescreen", FakeVBox(crash=("install",)))
+    t.ok(not r["ok"] and len(r["steps"]) == 1 and "restarted by itself during 'install'" in said and "bugcheck" in said and r["steps"][0]["minutes"] < 10
+         and untouched(fake), "a test PC that goes down in the middle of the install is noticed at once and said, not waited out", said)
     r, fake, said = go("nologin", FakeVBox(desktop=False))
     t.ok(not r["ok"] and "desktop" in r["problem"] and untouched(fake), "a Windows that never signs in ends the run and the copy is deleted", repr(r))
     r, fake, said = go("keep", keep=True)

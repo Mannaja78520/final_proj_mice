@@ -557,6 +557,29 @@ class State:
         return dict(out, **{"from": "feed", "facesNow": len(people) + strangers,
                             "unknownNow": strangers, "people": people})
 
+    def visitors(self, camera=""):
+        """Who is at `camera` now, with codenames (their /api/visitors/identify).
+
+        One request per camera, only when a caller asks. Empty when their app
+        has no such route yet, no camera has a fresh picture, or nothing
+        answers: a game then simply has no name to show.
+        """
+        entry = self.entry()
+        stale = float(self.look.get("staleSeconds") or 5)
+        fresh = [(lk.camera, lk.last[0]) for lk in list(self.lookers)
+                 if (not camera or lk.camera == camera)
+                 and lk.last[0] and time.time() - lk.last[1] <= stale]
+        if not fresh or not friend_api.offers(entry, "identify", timeout=1.0)[0]:
+            return []
+        token, _why = self.token_now()
+        if not token:
+            return []
+        out = []
+        for name, jpeg in fresh:
+            faces = friend_api.identify(entry, token, jpeg, name) or []
+            out += [f for f in faces if f["codename"] or f["known"]]
+        return friend_api.nearest_first(out)
+
     def note(self, event):
         with self._events_lock:
             return self._note(event)
@@ -1011,7 +1034,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 secs = 10.0
             cors = self._present_cors_origin()
-            res = dict({"ok": True}, **self.state.present((q.get("camera") or [""])[0], secs))
+            cam = (q.get("camera") or [""])[0]
+            res = dict({"ok": True}, **self.state.present(cam, secs))
+            if (q.get("codename") or [""])[0] == "1":
+                res["visitors"] = [
+                    {"codename": v["codename"], "who": v["who"], "id": v["id"], "known": v["known"]}
+                    for v in self.state.visitors(cam)]
             if cors:
                 # Cross-origin callers (e.g. APOE) receive alias/id only, never boxes/photos.
                 res["people"] = [

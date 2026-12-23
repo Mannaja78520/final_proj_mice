@@ -176,13 +176,40 @@ class HardwareStep(Step):
         return ids[got]
 
     def need_gb(self, profile):
-        d, o = self.cfg["diskGB"], self.cfg["ollama"]
-        need = d["base"] + d[profile.get("diskKey", "ollamaCpu")] + profile.get("approxGB", 0)
-        if self.ctx.opt.friend_apps:
-            need += d["friendApps"]
-        if self.ctx.opt.models:
-            need += sum(m.get("approxGB", 3) for m in o["models"]) + self.cfg["speech"].get("approxGB", 0)
-        return need
+        """The free space this run still wants: every part's size minus what an earlier run already put there.
+        A part never counts for more than its own size, so a person's big files do not hide a missing part."""
+        left = sum(gb - self.folder_gb(folders, gb) for gb, folders in self.disk_parts(profile))
+        return max(left, self.cfg["diskGB"].get("rerunMin", 0))
+
+    def disk_parts(self, profile):
+        """[(GB, the folders it ends up in)]"""
+        c, d, o = self.ctx, self.cfg["diskGB"], self.cfg["ollama"]
+        parts = [(d["base"] + profile.get("approxGB", 0), [c.venv, c.local / "node", c.local / "cache"]),
+                 (d[profile.get("diskKey", "ollamaCpu")], [c.ours / o["folder"]])]
+        if c.opt.friend_apps:
+            parts.append((d["friendApps"], sorted({c.root / Path(a["folder"]).parts[0] for a in self.cfg["friendApps"]})))
+        if c.opt.models:
+            parts.append((sum(m.get("approxGB", 3) for m in o["models"]), [c.ours / o["modelsFolder"]]))
+            hub = Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface") / "hub"
+            names = [n.split("/")[-1] for n in self.cfg["speech"]["models"]]       # "medium" is kept as models--Systran--faster-whisper-medium
+            speech = [p for p in (hub.iterdir() if hub.is_dir() else []) if p.name.endswith(tuple("-" + n for n in names))]
+            parts.append((self.cfg["speech"].get("approxGB", 0), speech))
+        return parts
+
+    @staticmethod
+    def folder_gb(folders, cap):
+        """GB in these folders; stops counting at `cap`, so a huge folder costs no time."""
+        total, cap = 0, cap * 1073741824.0
+        for folder in folders:
+            for here, _dirs, files in os.walk(str(folder)):
+                for name in files:
+                    try:
+                        total += os.lstat(os.path.join(here, name)).st_size
+                    except OSError:
+                        pass
+                if total >= cap:
+                    return cap / 1073741824.0
+        return total / 1073741824.0
 
 
 @step

@@ -41,8 +41,9 @@
     "timeoutSeconds": 8
   },
 
-  // Disk the install needs, in GB (checked before anything is downloaded).
-  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 5 },
+  // Disk the install needs, in GB (checked before anything is downloaded). What an earlier run already put on this disk
+  // is taken off, part by part; "rerunMin" is what a second run always wants free (logs, unpacking, updates).
+  "diskGB": { "base": 6, "ollamaCpu": 2, "ollamaGpu": 5, "friendApps": 5, "rerunMin": 3 },
 
   // Python packages: the hub's own requirements.txt minus the huge optional ones
   // (the local model runs in Ollama; torch is only a fallback nobody needs on a fresh PC).

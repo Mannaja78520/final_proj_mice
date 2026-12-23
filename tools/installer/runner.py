@@ -13,6 +13,7 @@ class Installer:
         self.say = ctx.say
         self.results = []                                   # [(step name, "ok"|"have"|"skip"|"warn"|"fail")]
         self._buffer = []
+        self.why = ""                                       # the step that stopped the install and its reason, in English
         self.say.log = self.log
         ctx.run.log = self.log
 
@@ -77,6 +78,7 @@ class Installer:
                     break
             except KeyboardInterrupt:
                 self.say.both("interrupted")
+                self.ended(130, "%s: stopped by the person" % name)
                 return 130
             except Exception as e:                          # noqa: BLE001 - never a raw traceback for a newcomer
                 self.log(traceback.format_exc())
@@ -85,7 +87,12 @@ class Installer:
                     break
             self.log("  (%s took %.0f s)" % (name, time.time() - t0))
         self.summary(code)
+        self.ended(code, self.why)
         return code
+
+    def ended(self, code, why=""):
+        """The last line of every run, for programs: the deploy test reads it (tools/deploy_vm/guest.ps1). No line = the run was cut off."""
+        self.log("=== install ended, code %d%s ===" % (code, " | " + " ".join(why.split()) if why else ""))
 
     def fail(self, name, abort, is_optional):
         if is_optional:
@@ -93,6 +100,7 @@ class Installer:
             self.results.append((name, "warn"))
             return 0
         self.say.both(abort.key, **abort.words)
+        self.why = "%s: %s" % (name, self.say.text(abort.key, lang="en", **abort.words))
         self.results.append((name, "fail"))
         return 1
 
