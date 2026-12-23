@@ -1,17 +1,17 @@
 # Find text in the wrong language on every page and fix it
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
-Queue-reason: explicit queue
+Owner: claude
+Queue-reason: waiting for provider capacity
 Priority: urgent
 Queue: auto
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: auto-202612231546
+Lease-until: 2026-12-23 23:31 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 22:26 +0700
+Updated: 2026-12-23 22:46 +0700
 Branch: claude/lang-rescan-1223
 Last commit: -
 Plan: -
