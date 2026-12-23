@@ -1,43 +1,60 @@
-"""A branch that changes a web screen says which web skills the AI ran (user 2026-12-18).
+"""A branch that changes a web screen names every web skill the AI ran and what it saw in a browser.
 
-The rule to use them existed since 2026-12-10, but it was only text: logs showed agent-browser,
-break-ui and fix-layout-shift called 0 times. This makes a silent skip turn QC red. It proves
-that the AI wrote the line down, not that the work was good.
+User 2026-12-18: the web skills are mandatory. Until 2026-12-23 one known name was enough and
+`apps/*.js` was not looked at, so a screen could pass with one skill and no browser. Which skills
+are needed is data: `must_run` in config/skills_packs.json. This proves that the AI wrote the
+lines, not that the work was good; the browser checks of the QC suite test the pages themselves.
 """
 import re
 import subprocess
+import sys
 
 import qc as F
 
+sys.path.insert(0, str(F.CODE / "tools"))
+import skill_pick  # noqa: E402
+
 AREA = "tools"
-TITLE = "a web screen change names the web skills that were run"
+TITLE = "a web screen change names all web skills and its browser proof"
 SLOW = False
 
-SCREEN = re.compile(r"^(?!qc/|docs/|tools/|\.)(.*/)?web/.+\.(html|css|js)$|^apps/.+\.(html|css)$")
 NOTES = ("docs/changelog/entries/", "handoff/tasks/")
-LINE = re.compile(r"^Web skills:[ \t]*(.+)$", re.M)
-KNOWN = ("agent-browser", "break-ui", "fix-layout-shift", "webapp-design", "impeccable", "animate",
-         "review-animations", "animation-performance", "mice-web-check")
+SKILLS = re.compile(r"^Web skills:[ \t]*(.+)$", re.M)
+PROOF = re.compile(r"^Web proof:[ \t]*(.+)$", re.M)
+NONE = re.compile(r"none\s*-\s*\S.{9,}")
+PHONE, DESK = 430, 1200       # one width a phone has, one width a desktop has
 
 
-def stated(text):
-    for m in LINE.finditer(text):
-        said = m.group(1).strip()
-        if any(k in said for k in KNOWN) or re.match(r"none\s*-\s*\S.{9,}", said):
-            return True
-    return False
+def proof_gap(text):
+    """What the `Web proof:` lines do not say; '' when they are complete."""
+    said = " ".join(PROOF.findall(text))
+    if not said:
+        return "add 'Web proof: <page>, 390 and 1280 px, console errors 0, <what you clicked>'"
+    widths = [int(n) for n in re.findall(r"\b(\d{3,4})\b", said)]
+    if not any(300 <= w <= PHONE for w in widths) or not any(DESK <= w <= 4000 for w in widths):
+        return "Web proof needs a phone width (390) and a desktop width (1280)"
+    if not re.search(r"console errors?:?\s*\d+", said):
+        return "Web proof needs 'console errors <number>'"
+    return ""
 
 
-def missing(files, read):
-    """The changed screen files, when no changed note states the skills; else []."""
-    screens = [f for f in files if SCREEN.match(f)]
-    if not screens or any(stated(read(f)) for f in files if f.startswith(NOTES) and f.endswith(".md")):
-        return []
-    return screens
+def gap(files, read, added=""):
+    """What this change still has to write down; '' when nothing."""
+    need = skill_pick.must_run(files, added, F.CODE)
+    if not need:
+        return ""
+    text = "\n".join(read(f) for f in files if f.startswith(NOTES) and f.endswith(".md"))
+    lines = SKILLS.findall(text)
+    if any(NONE.match(x.strip()) for x in lines):
+        return ""
+    said = set(re.findall(r"[a-z][a-z-]+", " ".join(lines)))
+    left = [s for s in need if s not in said]
+    return ("skills not named: " + ", ".join(left)) if left else proof_gap(text)
 
 
 def git(*args):
     r = subprocess.run(["git", *args], cwd=str(F.CODE), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace",
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.stdout.strip() if r.returncode == 0 else None
 
@@ -50,21 +67,39 @@ def read(rel):
 def run(t):
     note = "docs/changelog/entries/x.md"
     page = "main_python/web/hub/parts/a.html"
-    for label, files, text, red in (
-            ("a screen change with no line is refused", [page], "", True),
-            ("an empty claim is refused", [page, note], "Web skills: yes\n", True),
-            ("named skills pass", [page, note], "Web skills: agent-browser, break-ui\n", False),
-            ("none with a reason passes", [page, note], "Web skills: none - only a comment changed\n", False),
-            ("none without a reason is refused", [page, note], "Web skills: none\n", True),
-            ("a backend change needs no line", ["tools/plan.py"], "", False),
-            ("an app page counts as a screen", ["apps/voice/parts/x.css"], "", True)):
-        t.ok(bool(missing(files, lambda f, x=text: x)) == red, label)
+    base5 = "Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift"
+    proof = "\nWeb proof: hub page, 390 and 1280 px, console errors 0, clicked Save\n"
+    moves = ".a{transition: opacity .2s}"
+    for label, files, text, added, red in (
+            ("a screen change with no line is refused", [page], "", "", True),
+            ("an empty claim is refused", [page, note], "Web skills: yes\n", "", True),
+            ("one or two names are refused", [page, note], "Web skills: agent-browser, break-ui" + proof, "", True),
+            ("all names with browser proof pass", [page, note], base5 + proof, "", False),
+            ("all names without browser proof are refused", [page, note], base5 + "\n", "", True),
+            ("proof with one width is refused", [page, note],
+             base5 + "\nWeb proof: hub page, 1280 px, console errors 0\n", "", True),
+            ("proof without the console count is refused", [page, note],
+             base5 + "\nWeb proof: hub page, 390 and 1280 px\n", "", True),
+            ("new motion also needs the motion skills", [page, note], base5 + proof, moves, True),
+            ("new motion with the motion skills passes", [page, note],
+             base5 + ", animate, review-animations" + proof, moves, False),
+            ("none with a reason passes", [page, note], "Web skills: none - only a comment changed\n", "", False),
+            ("none without a reason is refused", [page, note], "Web skills: none\n", "", True),
+            ("a backend change needs no line", ["tools/plan.py"], "", "", False),
+            ("a test page is not a screen", ["qc/web/x.html"], "", "", False),
+            ("an app page counts as a screen", ["apps/voice/parts/x.css"], "", "", True),
+            ("an app script counts as a screen", ["apps/camera/app.js"], "", "", True)):
+        said = gap(files, lambda f, x=text: x, added)
+        t.ok(bool(said) == red, label, said)
     base = git("merge-base", "origin/main", "HEAD")
     if not base:
         return
     # committed changes only: a QC run rebuilds some web pages in the working tree
-    files = (git("diff", "--name-only", base, "HEAD") or "").splitlines()
-    bad = missing(files, read)
-    t.ok(not bad, "this branch's web screen changes name the web skills that were run",
-         "run the skills in docs/ai_rules/packs/ui_design.md, then add a line 'Web skills: agent-browser, break-ui, ...' "
-         "(or 'Web skills: none - <reason>') to your change-log entry; changed: " + ", ".join(bad[:5]))
+    files = (git("diff", "--name-only", "--diff-filter=d", base, "HEAD") or "").splitlines()
+    screens = [f for f in files if skill_pick.is_screen(f, F.CODE)]
+    diff = git("diff", "-U0", base, "HEAD", "--", *screens) if screens else ""
+    added = "\n".join(x[1:] for x in (diff or "").splitlines() if x.startswith("+") and not x.startswith("+++"))
+    said = gap(files, read, added)
+    t.ok(not said, "this branch's web screen changes name the web skills and the browser proof",
+         said + " | write it in your change-log entry after really running them "
+         "(or 'Web skills: none - <reason>'); changed: " + ", ".join(screens[:5]))
