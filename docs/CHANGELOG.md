@@ -80,6 +80,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Starting AI Watch from a linked task worktree ran that worktree's `tools/ai_watch.py` and `config/ai_watch.json` instead of the main worktree's code and config.
   - *Method:* Added `main_file()` using `main_worktree()` and wired `launch_spec()`, `ensure_running()`, `cmd_start()`, `load_cfg()`, and `make()` to prefer the main worktree's script and config, falling back to the local copy when no main worktree file exists.
   - *By:* 2026-12-23 23:04 gemini - Start AI Watch from the main worktree code and config
+- AI Watch starts again by itself after an update; before, it stayed off until someone turned it on — `tools`
+  - *Problem:* each update of the AI Watch code stopped it; the restart lost the space in "Program Files" and died at once.
+  - *Method:* start the new process with a real argument list; an OFF pressed in between stays OFF.
+  - *Numbers:* a two-line test shows the old call always fails here; after the 7 updates in this PC log AI Watch stayed off from 13 seconds to 3 minutes, until something else started it.
+  - *By:* 2026-12-23 23:38 claude - AI Watch starts again by itself after an update; before, it stayed off until someone turned it on
 - Uninstall check no longer reads this PC's firewall rules — `qc`
   - *Problem:* the uninstall check failed on a PC that has MICE installed.
   - *Method:* the check points the firewall lookup at an empty key.
