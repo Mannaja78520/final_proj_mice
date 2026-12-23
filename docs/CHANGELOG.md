@@ -32,6 +32,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Only Claude could see the notes Claude had saved, and a checkout behind main gave old rules without a word.
   - *Method:* `tools/memory.py list` also shows the notes kept on this PC, `add --pc` keeps private facts out of git, and `tools/start_note.py` reports old rules in the start hook and in `handoff.py check` and `claim`.
   - *By:* 2026-12-23 18:42 claude - All AIs read the same notes and hear when their rules are old
+- Robot lab results: update over WiFi, file listing and SD card checks — `nong`
+  - *Numbers:* 8 of 8 uploaded files read back the same; recovery after a WiFi drop took 20 s. See docs/experiments/experiment-records.md (2026-12-23).
+  - *By:* 2026-12-23 20:03 claude - Robot lab results: update over WiFi, file listing and SD card checks
 - Finished AI tasks leave the board, and AI Watch no longer sends them out again — `tools`
   - *Problem:* 66 merged tasks still had an open task file. AI Watch sent six of them out again and a worker only found that nothing was left.
   - *Method:* `python tools/handoff.py tidy` lists merged tasks and archives them with proof; the board and AI Watch skip a task whose PR merged; unfinished robot, VM and PC checks went into one task.
