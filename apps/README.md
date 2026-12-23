@@ -32,5 +32,6 @@ flowchart LR
 | `studio` | Nong robot studio & choreography | `voice`, `faces`, `firmware` | [studio/README.md](studio/README.md) |
 | `tv` | Venue TV & `/guest/` launcher | `photobooth`, `photobooth-apoe`, `APOE`, `camera` | [tv/README.md](tv/README.md) |
 | `ai-status` | AI provider & NPU/GPU monitor | `voice`, `faces` | [ai-status/README.md](ai-status/README.md) |
+| `room` | Command room: every app's state and pairs | `gacha`, `faces`, `voice`, `camera` | [room/README.md](room/README.md) |
 | `lab-test` | RS485 & servo bench diagnostics | `firmware` | [lab-test/README.md](lab-test/README.md) |
 | `help` | 4-language unified Help | All `apps/*/help/` | [help/README.md](help/README.md) |

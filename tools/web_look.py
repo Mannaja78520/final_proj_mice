@@ -241,7 +241,7 @@ class Shooter:
 
     def _keep(self, resp):
         kind = resp.headers.get("content-type", "")
-        if re.search(r"html|javascript|css|json", kind):
+        if re.search(r"html|javascript|css|json|text/plain", kind):    # the hub sends an app's Help as plain text
             try:
                 self.received.append(resp.text())
             except Exception:       # a redirect or a closed page has no body

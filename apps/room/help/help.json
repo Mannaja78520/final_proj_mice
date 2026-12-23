@@ -1,0 +1,16 @@
+{
+  "title": {
+    "th": "ห้องบัญชาการ",
+    "en": "Command room",
+    "zh": "指挥室",
+    "ja": "指令室"
+  },
+  "summary": {
+    "th": "ดูทุกแอปในหน้าเดียว",
+    "en": "See every app on one screen",
+    "zh": "一个页面查看所有应用",
+    "ja": "すべてのアプリを1画面で確認"
+  },
+  "group": "use",
+  "order": 5
+}
