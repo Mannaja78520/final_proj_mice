@@ -244,7 +244,8 @@
     .topbar-apps{position:relative;z-index:30;order:1}
     /* Only the mark, before the bar's end group: a wide button after the Hub link pushed
        the title onto a new row while the page was loading. */
-    .topbar-apps summary::before{content:"▦"}
+    .topbar-apps summary::before{content:"";width:18px;height:18px;
+                                  background:radial-gradient(circle,currentColor 1.6px,transparent 2.1px) 0 0/6px 6px}
     .topbar-apps summary{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:34px;padding:0 var(--sp-3);
                          border:1px solid var(--line);border-radius:var(--r-sm);background:var(--btn);
                          color:var(--txt);font-size:14px;cursor:pointer;list-style:none}
@@ -529,6 +530,14 @@
         if (location.pathname === path) a.setAttribute("aria-current", "page");
         list.appendChild(a);
       };
+      // Open toward the side with room: a menu under a button near the left edge
+      // must not hang over the page's side tabs. The phone layout places itself.
+      box.addEventListener("toggle", () => {
+        const fits = window.innerWidth > 480 &&
+                     box.getBoundingClientRect().left + 220 <= window.innerWidth - 8;
+        list.style.left = fits ? "0" : "";
+        list.style.right = fits ? "auto" : "";
+      });
       let filled = false;
       const fill = async () => {
         if (filled) return;
