@@ -8,9 +8,9 @@ Conversation:
 Lease-until: 2026-12-23 21:09 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 20:24 +0700
+Updated: 2026-12-23 20:28 +0700
 Branch: claude/close-done-tasks-1223
-Last commit: ecc09b68
+Last commit: fcf37410
 Plan: -
 
 ## Goal
@@ -29,21 +29,22 @@ Baseline: ec356aca
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `docs/CHANGELOG.md` | - | modified | not run | 4b02846f |
-| `docs/archive/tasks_done.md` | - | modified | not run | uncommitted |
-| `docs/changelog/entries/2026-12-23-qc-unknown-name.md` | - | added | not run | 4b02846f |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/archive/tasks_done.md` | - | modified | not run | fcf37410 |
+| `docs/changelog/entries/2026-12-23-qc-unknown-name.md` | - | added | not run | uncommitted |
 | `handoff/tasks/ai-owner-proof-1223.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/auto-review-1223.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/help-per-app-1123.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/help-translate-1124.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/mice-rebrand-1123.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/ponytail-trial-1209.md` | - | deleted | not run | 4b02846f |
-| `handoff/tasks/rule-clarity-1223.md` | - | deleted | not run | uncommitted |
+| `handoff/tasks/rule-clarity-1223.md` | - | deleted | not run | fcf37410 |
 | `handoff/tasks/shared-memory-1120.md` | - | deleted | not run | 4b02846f |
 | `handoff/tasks/shared-memory-1223.md` | - | deleted | not run | 4b02846f |
-| `handoff/tasks/stop-check-load-1223.md` | - | deleted | not run | uncommitted |
+| `handoff/tasks/stop-check-load-1223.md` | - | deleted | not run | fcf37410 |
 | `handoff/tasks/web-skills-1223.md` | - | deleted | not run | 4b02846f |
 | `qc/checks/check_drive_root_guard.py` | - | modified | not run | a630efa4 |
+| `qc/checks/check_hard_timeout.py` | - | modified | not run | uncommitted |
 | `qc/checks/check_qc_quiet.py` | - | modified | not run | a630efa4 |
 | `qc/run_qc.py` | - | modified | not run | a630efa4 |
 
