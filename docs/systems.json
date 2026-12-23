@@ -1078,6 +1078,7 @@
         "HANDOFF.md",
         "handoff/",
         "tools/handoff_brief.py",
+        "tools/new_job.py",
         "config/cloud_board.json"
       ],
       "checks": [
@@ -1086,6 +1087,7 @@
         "check_handoff_live",
         "check_handoff_tidy",
         "check_handoff_fields",
+        "check_new_job",
         "check_web_skills",
         "check_skill_packs",
         "check_ai_failover",
