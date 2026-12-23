@@ -1,13 +1,13 @@
 # Remember what worked and what did not, and show it before the work is repeated
 
-Owner:
+Owner: gemini
 Queue-reason: waiting for provider capacity
 Queue: auto
-Conversation: direct-202612240119
-Lease-until:
+Conversation: auto-202612231902
+Lease-until: 2026-12-24 02:47 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 01:47 +0700
+Updated: 2026-12-24 02:02 +0700
 Branch: claude/worked-memory-1224
 Last commit: 8e285d6c
 Plan:
