@@ -1,14 +1,14 @@
 # Camera app: remember live view, share and faces per physical camera
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude
 Tier: normal
 Kind: project
-Conversation:
-Lease-until:
+Conversation: d3d6299e-bd20-4ace-9a1f-ce32aff654dd
+Lease-until: 2026-12-23 19:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 18:33 +0700
+Updated: 2026-12-23 18:48 +0700
 Branch: claude/camera-keep-on
 Last commit: -
 Plan: -
