@@ -1,14 +1,14 @@
 # A task needs a written plan before its code
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner:
 Tier: hard
 Kind: rules
 Conversation: direct-202612232209
-Lease-until: 2026-12-23 22:54 +0700
+Lease-until:
 Status: doing
-Waiting-for:
-Updated: 2026-12-23 22:09 +0700
+Waiting-for: user answer on which tasks need a plan (paused in d2cf2ef2)
+Updated: 2026-12-23 22:14 +0700
 Branch: claude/plan-first-1223
 Last commit: -
 Plan: -
@@ -51,4 +51,5 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 1. Write `tools/plan_gate.py`.
 
 ## Blocked
-- nothing
+- Waiting for user answer on which tasks need a plan (paused by Claude in `d2cf2ef2`).
+- 2026-12-23 22:09 +0700: AI Watch legacy `codex -> gemini_argon` handoff misfired into this worktree (sweeping 17 old Oct-Nov `codex:*` backlog tasks because fresh worktree mtimes < 48h) and `direct_gate` auto-claimed `plan-first-1223` (`2e90a6a2`). Lease released without touching code, dirty web files, or old idle backlog.
