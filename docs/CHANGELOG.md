@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Report bundled skill updates from GitHub without auto-installing — `tools`
+  - *Problem:* Nobody was notified when bundled skills in `.agents/skills/` fell behind their upstream GitHub folders.
+  - *Method:* Added `sources` in `config/skills_packs.json`, `tools/skill_updates.py` (daily cache under `.local/`, `gh api` per folder, never auto-installs, network error reports `not checked`), one-line cached notice in `tools/handoff_live.py`, and `qc/checks/check_skill_updates.py`.
+  - *By:* 2026-12-23 23:28 gemini - Report bundled skill updates from GitHub without auto-installing
 - Sign up a face from the Faces page: QR code, link and a Google Sheet copy switch — `faces`
   - *Problem:* the sign-up page had no link or QR code, and the Sheet copy needed editing a config file.
   - *Method:* a new tab on the Faces page; the address and secret stay on this PC in .local/ and saving needs the hub login.
