@@ -36,6 +36,18 @@
   "คำถามเหล่านี้ผู้คนถามเข้ามาบ่อย แต่หุ่นยนต์ยังไม่มีคำตอบในตาราง (ใช้ AI คิดสดหรือยังตอบไม่ได้) — กดปุ่ม": "People ask these questions often, but the robot has no answer in the table yet (it thinks one up with AI or cannot answer) — press",
   "คั่นระหว่างตัวเลือก)": "separates the options)",
   "(พิมพ์ 1 คำถามต่อ 1 บรรทัด); ด้านล่างคือ": "(type 1 question per line); below is",
-  "เพื่อสร้างคำตอบลงในตาราง หุ่นยนต์จะจำและตอบแบบนี้ทุกครั้ง": "to write an answer into the table. The robot will remember it and answer this way every time."
+  "เพื่อสร้างคำตอบลงในตาราง หุ่นยนต์จะจำและตอบแบบนี้ทุกครั้ง": "to write an answer into the table. The robot will remember it and answer this way every time.",
+  "หญิง 1 · เสียงทุ้ม (Woman 1, lower)": "Woman 1, lower",
+  "หญิง 2 · เสียงกลาง (Woman 2, middle)": "Woman 2, middle",
+  "หญิง 3 · เสียงสูง (Woman 3, higher)": "Woman 3, higher",
+  "ชาย 1 · เสียงกลาง (Man 1, middle)": "Man 1, middle",
+  "ชาย 2 · เสียงสูงกว่า (Man 2, higher)": "Man 2, higher",
+  "ชาย 3 · เสียงทุ้ม (Man 3, lower)": "Man 3, lower",
+  "ขี้เล่น (Playful)": "Playful",
+  "อ้อน (Sweet, coaxing)": "Sweet, coaxing",
+  "ทำนองเสนาะ (Poem recital)": "Poem recital",
+  "Play {}": "Play {}",
+  "🇯🇵 日本語 (JA)": "🇯🇵 Japanese (JA)",
+  "🇨🇳 中文 (ZH)": "🇨🇳 Chinese (ZH)"
  }
 }

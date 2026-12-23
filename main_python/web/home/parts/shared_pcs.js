@@ -102,8 +102,10 @@ async function addHotspotPeers(slot,port,self){
   const head=document.createElement('div');
   head.className='mini';
   head.style.margin='6px 0 2px 24px';
-  head.textContent='through '+(self&&self.name?self.name:port)+
-    '’s own hotspot — no venue WiFi needed:';
+  const via=self&&self.name?self.name:port;
+  head.textContent=window.MICELang
+    ? MICELang.say('through '+via+'’s own hotspot — no venue WiFi needed:')
+    : 'through '+via+'’s own hotspot — no venue WiFi needed:';
   slot.appendChild(head);
   others.forEach(p=>{
     const row=modRow(p,port+' → '+(self&&self.name?self.name:'hotspot'),port,0,p.name);
