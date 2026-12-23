@@ -1,13 +1,13 @@
 # Command room: one page for every app's state and what works together
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation: 9a8d7012-ba05-4396-adc1-82c515e41842
-Lease-until: 2026-12-24 00:50 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 00:05 +0700
+Updated: 2026-12-24 00:30 +0700
 Branch: claude/command-room-1223
 Last commit: -
 Plan: -
@@ -24,7 +24,7 @@ One place that shows how every app and each thing in it is doing, and what works
 - Open: nothing.
 
 ## Doing now
-QC, then commit, push and draft PR.
+Draft PR #639 is open; waiting for the user to look.
 
 ## File status
 Baseline: 4739ece4
@@ -47,7 +47,7 @@ Baseline: 4739ece4
 - config/room.json - which apps are hidden and which pairs are listed; add a pair there.
 
 ## Done
-- First version of the page, tried in a browser with a test Hub and with example data.
+- First version of the page, tried in a browser with a test Hub and with example data. Draft PR #639.
 
 ## Next
 1. User looks at the draft PR; then add the auto-merge label if they say so.
