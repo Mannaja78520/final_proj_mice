@@ -202,6 +202,19 @@ def run(t):
             finally:
                 virtual_cam_driver.driver_spec = old
 
+    # A registered driver whose file was removed is not a driver: the registry key
+    # outlives an uninstall, and the camera it lists cannot be opened.
+    if os.name == "nt":
+        from unittest import mock
+
+        def registered(dll):
+            fake = mock.MagicMock()
+            fake.QueryValueEx.return_value = (dll, 1)
+            with mock.patch.dict(sys.modules, {"winreg": fake}):
+                return virtual_cam.VirtualCameraDetector._win_clsid_exists("{0-qc}")
+        t.eq(registered(sys.executable), True, "a driver whose file is there counts")
+        t.eq(registered(sys.executable + ".gone.dll"), False, "a driver whose file is gone does not")
+
     # 7. Hub endpoint GET /api/cameras/virtual + auth-gated POST /api/cameras/virtual
     import urllib.error
     import urllib.request

@@ -13,6 +13,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
   - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
 
+**Fixed**
+
+- Camera board live view no longer black in the browser; a removed virtual camera driver is now reported — `camera`
+  - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
+  - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.
+  - *By:* 2026-12-24 01:06 claude - Camera board live view no longer black in the browser; a removed virtual camera driver is now reported
+
 ## 2026-12-23
 
 **New**
