@@ -42,6 +42,10 @@ Once a day, when no AI work is waiting, AI Watch starts one small job that fixes
 Risks: a job nobody wants (small, one open at most); quota gone when the user needs it (step 3); two workers in the same file (only when no task is live or queued).
 What can go: no web page and no setting in the app. Closing merged tasks and promo dates are only shown, not made into AI jobs.
 
+## Doing now
+- `tools/limitwatch/one_shot.py`: new; the one-AI, one-limit rules live here so `completion.py` stays small. Checked by check_idle_improve.
+- `config/handoff_fields.json`: the `One-shot` field and the `idle run` value have to be allowed there. Checked by check_handoff_fields.
+
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
