@@ -44,6 +44,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Thai home page: clean Help label, tidy tool cards — `hub`
+  - *Problem:* the Thai Help button still said "คู่มือ Help", a broken CSS rule left tool names at the wrong size on phones, and tool descriptions started at different heights.
+  - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
+  - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
+  - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
 - Installing again after a stop no longer asks for disk space it already used — `installer`
   - *Problem:* after an install was cut off, running the same command again stopped with "Not enough disk space", because it asked for the full size again.
   - *Method:* the disk check takes off what is already there. The log now ends with one line that says how the install ended, and the clean-Windows test reads it and also notices when Windows restarts by itself.
