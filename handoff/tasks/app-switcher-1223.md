@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation: 14ecdf09
-Lease-until: 2026-12-24 00:01 +0700
+Lease-until: 2026-12-24 01:23 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-23 23:16 +0700
+Updated: 2026-12-24 00:38 +0700
 Branch: claude/app-switcher-1223
-Last commit: -
+Last commit: 189432a5
 Plan: -
 
 ## Goal
@@ -27,29 +27,31 @@ Apps menu and words done and checked in a read-only preview; next PR, then funct
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 1e0bad0a
+Baseline: b3d6fabc
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/faces/index.html` | status role so counts translate | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/faces/lang/en.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/faces/lang/ja.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/faces/lang/th.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/faces/lang/zh.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/lab-test/lang/ja.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/lab-test/lang/th.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `apps/lab-test/lang/zh.json` | add missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `config/lab_tests.d/noncam.json` | Japanese and Chinese test names | changed | not run live (hub serves main) | this checkpoint |
-| `docs/CHANGELOG.md` | rebuilt | changed | not run | this checkpoint |
-| `docs/changelog/entries/2026-12-23-app-switcher.md` | change log entry | changed | not run | this checkpoint |
-| `handoff/tasks/app-switcher-1223.md` | this task | changed | not run | this checkpoint |
-| `main_python/web/home/parts/modules.js` | status role so the empty text translates | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `main_python/web/hub.html` | rebuilt | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `shared/web/MICE-ui.js` | Apps menu in the top bar | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `shared/web/lang/en.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `shared/web/lang/ja.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `shared/web/lang/th.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
-| `shared/web/lang/zh.json` | add Apps menu and missing words | changed | QC --changed; headless preview 390/1280/1440 | this checkpoint |
+| `apps/faces/index.html` | status role so counts translate | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/faces/lang/en.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | bf300402 |
+| `apps/faces/lang/ja.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/faces/lang/th.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/faces/lang/zh.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/lab-test/lang/ja.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/lab-test/lang/th.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `apps/lab-test/lang/zh.json` | add missing words | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `config/lab_tests.d/noncam.json` | Japanese and Chinese test names | modified | not run live (hub serves main) | fdd6e46e |
+| `docs/CHANGELOG.md` | rebuilt | modified | not run | bf300402 |
+| `docs/changelog/entries/2026-12-23-app-switcher.md` | change log entry | added | not run | bf300402 |
+| `main_python/web/home/parts/modules.js` | status role so the empty text translates | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `main_python/web/hub.html` | rebuilt | modified | QC --changed; headless preview 390/1280/1440 | fdd6e46e |
+| `qc/checks/check_studio_open_settings.py` | - | modified | not run | d603e33f |
+| `shared/web/MICE-ui.js` | Apps menu in the top bar | modified | QC --changed; headless preview 390/1280/1440 | d603e33f |
+| `shared/web/lang/en.json` | add Apps menu and missing words | modified | QC --changed; headless preview 390/1280/1440 | bf300402 |
+| `shared/web/lang/help/ja.json` | - | modified | not run | d603e33f |
+| `shared/web/lang/help/zh.json` | - | modified | not run | d603e33f |
+| `shared/web/lang/ja.json` | add Apps menu and missing words | modified | QC --changed; headless preview 390/1280/1440 | bf300402 |
+| `shared/web/lang/th.json` | add Apps menu and missing words | modified | QC --changed; headless preview 390/1280/1440 | bf300402 |
+| `shared/web/lang/zh.json` | add Apps menu and missing words | modified | QC --changed; headless preview 390/1280/1440 | bf300402 |
 
 ## Facts found
 - shared/web/MICE-ui.js TopBar.apps - the "Apps" menu on every page with header.topbar; reads /api/apps on open.
@@ -64,3 +66,4 @@ Baseline: 1e0bad0a
 
 ## Blocked
 - nothing
+
