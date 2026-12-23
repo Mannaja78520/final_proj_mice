@@ -24,32 +24,28 @@ import time
 from pathlib import Path
 
 
-def _kill_running_exe():
-    """Terminate running MiceHub.exe instances to prevent PermissionError WinError 5 on dist/MiceHub.exe."""
-    if os.name != "nt":
+def _stop_old_build():
+    """Stop only the MiceHub.exe this build is about to overwrite (else WinError 5).
+
+    A hub running from another folder is somebody's live hub: it is never touched.
+    """
+    target = os.path.join(DISTPATH, "MiceHub.exe")        # noqa: F821 - PyInstaller gives it
+    if os.name != "nt" or not os.path.isfile(target):
         return
-    target = "MiceHub.exe"
+    ask = ("Get-CimInstance Win32_Process -Filter \"Name='MiceHub.exe'\" | "
+           "Where-Object { $_.ExecutablePath -eq $env:MICE_OLD_BUILD } | "
+           "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $_.ProcessId }")
     try:
-        r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % target],
-                           capture_output=True, text=True, check=False)
-        if target.lower() in (r.stdout or "").lower():
-            print("[MICEHub.spec] %s is currently running." % target)
-            print("[MICEHub.spec] Terminating running instances automatically to avoid PermissionError...")
-            subprocess.run(["taskkill", "/F", "/T", "/IM", target],
-                           capture_output=True, text=True, check=False)
-            for _ in range(30):
-                time.sleep(0.1)
-                chk = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % target],
-                                     capture_output=True, text=True, check=False)
-                if target.lower() not in (chk.stdout or "").lower():
-                    break
-            print("[MICEHub.spec] Successfully terminated running %s." % target)
-    except Exception as e:
-        print("[MICEHub.spec] Warning: could not auto-kill %s: %s" % (target, e))
-        print("[MICEHub.spec] If build fails with PermissionError, run: taskkill /F /IM %s" % target)
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ask], capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, MICE_OLD_BUILD=os.path.abspath(target)))
+        if r.stdout.split():
+            print("[MiceHub.spec] Stopped the old build in %s (process %s)." % (DISTPATH, ", ".join(r.stdout.split())))  # noqa: F821
+            time.sleep(1)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("[MiceHub.spec] Could not look for a running old build: %s. Close %s if the build fails." % (e, target))
 
 
-_kill_running_exe()
+_stop_old_build()
 
 ROOT = Path(SPECPATH)                                    # noqa: F821 - code/
 sys.path.insert(0, str(ROOT / "main_python"))
@@ -117,7 +113,7 @@ a = Analysis(                                            # noqa: F821
 a.datas = [d for d in a.datas if not build_stamp.skipped(d[0], names=False)]
 pyz = PYZ(a.pure)                                        # noqa: F821
 
-_kill_running_exe()
+_stop_old_build()
 exe = EXE(                                               # noqa: F821
     pyz, a.scripts, a.binaries, a.datas, [],
     name="MiceHub",
