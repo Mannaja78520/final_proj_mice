@@ -176,7 +176,14 @@ def main(argv=None):
         print("installed" if ok else "missing")
         return 0 if ok else 1
     if args.action == "install":
-        ok, msg = install(args.root, cfg=cfg, ask_consent=not args.yes, lang=args.lang)
+        ask = None
+        if not args.yes:
+            try:
+                from .system import Chooser
+            except ImportError:                            # run as a file, not as part of the package
+                from installer.system import Chooser
+            ask = lambda question: Chooser().confirm(question, 30)
+        ok, msg = install(args.root, cfg=cfg, ask=ask, lang=args.lang)
     else:
         ok, msg = uninstall(args.root, cfg=cfg)
     print(msg)

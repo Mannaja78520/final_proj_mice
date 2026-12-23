@@ -20,7 +20,7 @@ Finish the leftover camera work: the camera board's black live view and the unte
 - Open: the OBS virtual camera driver on the PC is half removed; repairing it needs a reinstall the user approves. Firmware is not flashed to a board (no board connected).
 
 ## Doing now
-Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`, `apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json` (translate the new reason). Also `tools/installer/virtual_cam_driver.py` (same file-exists test), `apps/camera/cam_stream.py` (hub stream says MICE, as the friend doc says), `qc/checks/check_mice_ids.py` (scan apps too).
+Make the board's stream part delimiter match the header boundary (firmware WebPortal.cpp, fake boards, check_cam_viewers), and report a registered virtual camera driver whose DLL is gone as unavailable (apps/camera/virtual_cam.py, check_virtual_cam). Checked by those checks, check_friend_api and run_qc --changed. Files: `qc/lib/fake_wifi.py` and `qc/checks/check_friend_api.py` (fake board stream bytes), `qc/checks/check_cam_viewers.py`, `qc/checks/check_virtual_cam.py`, `apps/camera/virtual_cam.py`, `firmware/src/core/WebPortal.cpp`, `docs/CHANGELOG.md`, `docs/changelog/entries/2026-12-24-cam-board-stream-boundary.md`, `docs/systems/fw-core.md`, `apps/camera/lang/th.json`, `apps/camera/lang/ja.json`, `apps/camera/lang/zh.json` (translate the new reason). Also `tools/installer/virtual_cam_driver.py` (same file-exists test), `apps/camera/cam_stream.py` (hub stream says MICE, as the friend doc says), `qc/checks/check_mice_ids.py` (scan apps too), `tools/installer/steps.py` (a repeat install reinstalls a missing driver).
 
 ## File status
 Baseline: 82167b8a
@@ -38,6 +38,7 @@ Baseline: 82167b8a
 | `tools/installer/virtual_cam_driver.py` | driver counts only with its DLL | done | check_virtual_cam, check_installer | this checkpoint |
 | `apps/camera/cam_stream.py` | boundary MICE | done | check_cam_viewers, check_mice_ids | this checkpoint |
 | `qc/checks/check_mice_ids.py` | scan apps | done | check_mice_ids | this checkpoint |
+| `tools/installer/steps.py` | stamped add-on with a missing driver installs again | done | check_virtual_cam, check_installer | this checkpoint |
 | `docs/systems/fw-core.md` | rebuilt header | done | run_qc --changed | fe6319b3 |
 | `apps/camera/lang/th.json` | new reason text | done | run_qc --changed | this checkpoint |
 | `apps/camera/lang/ja.json` | new reason text | done | run_qc --changed | this checkpoint |
@@ -68,3 +69,11 @@ Baseline: 82167b8a
   - (a fresh chat of the writer's own AI: no other one was free)
 
 - Answer to round 1: 1, 2, 3 fixed; 4 mice_cam build passed here; check_qemu_firmware only reports a skip on this PC (not run), no hardware; 5 title says "after a firmware update", Next has the board test; 6 the other modified files are line endings written by QC runs, discarded and never committed.
+- Round 2, claude: CHANGES
+  - 1. **Wrong assumption, the repair still does nothing on a repeat install:** `tools/installer/steps.py:355` skips a group when its stamp is in `.local/install_optional.json` and `imports_ok(g)` passes. That test only imports `pyvirtualcam`. If the add-on was installed once and its DLL is now gone, `virtual_cam_driver.install()` is never called. The new page text ("install the Virtual Camera add-on") and the `check_virtual_cam.py:217` label ("so the installer registers it again") are then false. Fix: for a group with `driver: virtual_cam`, also require `clsid_registered()` before the skip.
+  - 2. **Broken caller in a file this task edits:** `tools/installer/virtual_cam_driver.py:179` calls `install(..., ask_consent=...)`, but `install()` (line 94) takes `ask`. The `install` command raises `TypeError` every time, with or without `--yes`. The bug looks older than this task, but it is the other way to repair the driver. Pass `ask=None` for `--yes`, otherwise a real question with a time limit.
+  - 3. **Missing tests:** no check covers either path. `check_virtual_cam.py` calls `clsid_registered()` and `install()` directly, so it stays green with both bugs. Add (a) a stamped group whose DLL is gone must reach the driver install, and (b) `main(["install", "--yes"])` with a fake `install` that keeps the real signature.
+  - 4. The boundary part holds: the firmware, hub, fake boards and friend doc all say `MICE`, and I found no reader in the repo that still expects `--mice`.
+  - (a fresh chat of the writer's own AI: no other one was free)
+- Answer to round 2: 1, 2, 3 fixed with tests in check_virtual_cam; 4 no change needed. The two rounds are used up.
+Plan decision: claude - go ahead: every finding of both rounds is fixed and tested; only the real camera board test (FW-039) stays open.

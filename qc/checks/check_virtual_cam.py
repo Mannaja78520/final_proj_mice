@@ -202,6 +202,20 @@ def run(t):
             finally:
                 virtual_cam_driver.driver_spec = old
 
+            # A repeat install must not skip an add-on whose driver is gone, and the
+            # install command must call install() with the arguments it really takes.
+            group = {"driver": "virtual_cam"}
+            from unittest import mock
+            for there in (False, True):
+                with mock.patch.object(virtual_cam_driver, "clsid_registered", lambda clsid: there):
+                    t.eq(holder.driver_ok(group), there, "a stamped add-on is skipped only with its driver there: %s" % there)
+            fake = mock.create_autospec(virtual_cam_driver.install, return_value=(True, "ok"))
+            with mock.patch.object(virtual_cam_driver, "install", fake):
+                t.eq(virtual_cam_driver.main(["install", "--yes"]), 0, "the install command runs")
+                t.ok(fake.call_args.kwargs.get("ask") is None, "--yes asks nothing")
+                virtual_cam_driver.main(["install"])
+                t.ok(callable(fake.call_args.kwargs.get("ask")), "without --yes the person is asked")
+
     # A registered driver whose file was removed is not a driver: the registry key
     # outlives an uninstall, and the camera it lists cannot be opened.
     if os.name == "nt":
