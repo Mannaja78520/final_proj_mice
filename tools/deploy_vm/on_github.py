@@ -19,6 +19,7 @@ CODE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CODE / "tools"))
 import registry                                                      # noqa: E402
 from deploy_vm.session import diff_state                             # noqa: E402
+from installer.system import child_env                               # noqa: E402
 
 QC = Path("C:/qc")
 SKIPPED = ("reboot", "bootcheck")
@@ -44,8 +45,8 @@ def phase(name_of_phase, name, minutes, qc=QC, run=subprocess.run):
     """One guest.ps1 phase; its answer, or a plain problem when it hangs or writes none."""
     cmd = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(qc / "guest.ps1"), "-Phase", name_of_phase, "-Name", name]
     try:
-        # no pipes: the hub the install starts would keep them open for ever
-        run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=minutes * 60)
+        # no pipes: the hub the install starts would keep them open for ever. child_env: GitHub starts us from PowerShell 7
+        run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=minutes * 60, env=child_env())
     except subprocess.TimeoutExpired:
         return {"ok": False, "problems": ["not finished after %d minutes" % minutes]}
     answer = qc / (name + ".json")
@@ -70,6 +71,12 @@ def leftovers(before, name, noise, ask, sleep=time.sleep):
             "problems": ["left on the PC: " + x for x in new] + ["missing afterwards: " + x for x in gone]}
 
 
+def steps_here(steps):
+    """The steps GitHub can do; two equal ones that end up next to each other (check, restart, check) are one."""
+    left = [s for s in steps if s not in SKIPPED]
+    return [s for n, s in enumerate(left) if n == 0 or s != left[n - 1]]
+
+
 def run_level(cfg, level, ask, say=print, sleep=time.sleep, clock=time.time):
     """The steps of one level in order. A failed install stops the run: the later steps need it."""
     lv, t0 = cfg["levels"][level], clock()
@@ -81,7 +88,7 @@ def run_level(cfg, level, ask, say=print, sleep=time.sleep, clock=time.time):
     if "state" not in before:
         result["problem"] = "the PC could not be read before the install"
         return result
-    steps = [s for s in lv["steps"] if s not in SKIPPED]
+    steps = steps_here(lv["steps"])
     noise = cfg["windowsNoise"] + (cfg["firefoxNoise"] if any("Mozilla Firefox" in x for x in before["state"]) else [])
     for n, step in enumerate(steps, 1):
         say("%d/%d %s ..." % (n, len(steps), step))

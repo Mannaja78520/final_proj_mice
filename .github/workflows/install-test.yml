@@ -21,7 +21,7 @@ jobs:
   windows:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (startsWith(github.event.label.name, 'install-test') &&
+      ((github.event.label.name == 'install-test' || github.event.label.name == 'install-test-full') &&
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: windows-latest
     timeout-minutes: 350
@@ -34,6 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ env.INSTALL_SHA }}          # the same commit the installer is taken from, not GitHub's trial merge
       # GitHub's PC is nearly full (7.9 GB left after a full install, 2026-12-24); the Android tools on it are not used here
       - if: env.INSTALL_LEVEL == 'full'
         shell: cmd

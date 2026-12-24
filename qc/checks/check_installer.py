@@ -948,6 +948,11 @@ def run(t):
         envs = [c.kwargs["env"] for c in popen.call_args_list]
         t.ok(len(envs) == 4 and all("PSMODULEPATH" not in {k.upper() for k in e} for e in envs) and envs[0] == {"PATH": "x"},
              "no program the installer starts gets the PowerShell module path of PowerShell 7", repr(envs[:3]))
+        with mock.patch.dict(SY.os.environ, {"PSModulePath": "C:/7/Modules"}), mock.patch.object(SY.subprocess, "run", side_effect=OSError("not started")) as asked:
+            SY.Net._warm_win_tls("https://x")
+            SY.Hardware._powershell("x")
+        t.ok(len(asked.call_args_list) == 2 and all("PSMODULEPATH" not in {k.upper() for k in c.kwargs["env"]} for c in asked.call_args_list),
+             "the questions the installer asks Windows PowerShell do not get it either")
         t.ok("PSModulePath" in given, "the caller's own environment is not changed")
 
         # Python 3.13 for Reconize: installed when `py -3.13` is missing (winget first, else python.org), a plain stop when that fails

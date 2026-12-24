@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 import qc as F
 
@@ -172,7 +173,9 @@ def check_on_github(t, real):
     flow = (F.CODE / ".github" / "workflows" / "install-test.yml").read_text(encoding="utf-8")
     on = flow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
     t.eq(re.findall(r"(?m)^  (\w+):", on), ["workflow_dispatch", "pull_request"], "GitHub's install test starts by hand or by a label on a PR")
-    t.ok("types: [labeled]" in on and "startsWith(github.event.label.name, 'install-test')" in flow, "a push or another label never starts it")
+    when = flow.split("    if: >-", 1)[1].split("runs-on:", 1)[0]
+    t.eq(re.findall(r"label\.name == '([^']+)'", when), ["install-test", "install-test-full"], "only the two exact labels start it")
+    t.ok("types: [labeled]" in on and "startsWith" not in when, "a push or another label never starts it")
     t.ok("contents: read" in flow and "secrets." not in flow, "it can only read the repo and gets no secrets")
     t.ok(not G.allowed({}) and not G.allowed({"GITHUB_ACTIONS": "true"}) and not G.allowed({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"})
          and G.allowed({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}), "it refuses every PC that is not GitHub's own")
@@ -187,7 +190,9 @@ def check_on_github(t, real):
             asked.append(phase)
             return dict({"ok": True, "problems": [], "state": list(CLEAN)}, **answers.get(phase, {}))
         return G.run_level(real, level, ask, say=lambda s: None, sleep=lambda s: None), asked
+    t.ok("ref: ${{ env.INSTALL_SHA }}" in flow, "the test program and the installer come from the same commit")
     r, asked = play("full")
+    t.eq([s["step"] for s in r["steps"]], ["install", "check", "repeat", "check", "uninstall", "leftovers"], "without the restart the two checks around it are one")
     t.ok(r["ok"] and r["skipped"] == ["reboot"] and asked.count("install") == 2 and "reboot" not in asked, "full runs every step but the restart, and says so", repr(asked))
     r, asked = play("quick", install={"ok": False, "problems": ["x"]})
     t.ok(not r["ok"] and asked == ["baseline", "install"], "a failed install stops the run and is a failure", repr(asked))
@@ -198,7 +203,10 @@ def check_on_github(t, real):
     t.ok(r["ok"], "the folders of a Firefox that was there before are not a leftover", repr(r["steps"][-1]))
     r, asked = play("quick", state={"state": CLEAN + [made]})
     t.ok(not r["ok"], "without Firefox the same folder is a leftover")
-    box = Path(tempfile.mkdtemp())
+    box, given = Path(tempfile.mkdtemp()), []
+    with mock.patch.dict(os.environ, {"PSModulePath": "C:/7/Modules"}):
+        G.phase("install", "x", 1, box, lambda *a, **k: given.append(k["env"]))
+    t.ok(given and "PSMODULEPATH" not in {k.upper() for k in given[0]}, "the install starts without the module path of PowerShell 7, like on a person's PC")
 
     def hang(cmd, timeout, **kw):
         raise subprocess.TimeoutExpired(cmd, timeout)
@@ -267,7 +275,9 @@ def run(t):
         fake = fake or FakeVBox()
         fake.home = box
         clock, said = Clock(), []
-        test = S.DeployTest(cfg, box / "code", box / name, VBox(cfg, run=fake), host or FakeHost(), said.append, clock.sleep, clock.time)
+        vbox = VBox(cfg, run=fake)
+        vbox.retry = 0                                       # no real VirtualBox, so no real waiting between tries
+        test = S.DeployTest(cfg, box / "code", box / name, vbox, host or FakeHost(), said.append, clock.sleep, clock.time)
         return test.run(**kw), fake, "\n".join(said)
 
     def untouched(fake):

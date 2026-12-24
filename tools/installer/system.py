@@ -236,7 +236,7 @@ class Net:
             subprocess.run(["powershell", "-NoProfile", "-Command",
                             "try { Invoke-WebRequest -Uri '%s' -Method Head -UseBasicParsing -TimeoutSec 10 | Out-Null } catch { }"
                             % u.replace("'", "''")],
-                           capture_output=True, timeout=15, creationflags=NO_WINDOW)
+                           capture_output=True, timeout=15, creationflags=NO_WINDOW, env=child_env())
             return True
         except (OSError, subprocess.SubprocessError):
             return False
@@ -259,7 +259,7 @@ class Hardware:
     def _powershell(expr):
         try:
             out = subprocess.run(["powershell", "-NoProfile", "-Command", expr], capture_output=True, text=True,
-                                 timeout=20, creationflags=NO_WINDOW).stdout
+                                 timeout=20, creationflags=NO_WINDOW, env=child_env()).stdout
         except (OSError, subprocess.SubprocessError):
             return []
         return [l.strip() for l in out.splitlines() if l.strip()]
