@@ -38,6 +38,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- Send a problem report to AI: it opens a draft pull request — `hub`
+  - *By:* 2026-12-24 19:59 claude - Send a problem report to AI: it opens a draft pull request
 - AI can no longer restart or switch off a real machine — `tools`
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.

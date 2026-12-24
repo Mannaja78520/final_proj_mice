@@ -1,0 +1,61 @@
+{
+ "taken": "2026-12-24T20:26:03+07:00",
+ "screens": {
+  "main_python/web/help.html": "bbe640fa4ecce5d3",
+  "main_python/web/help/parts/hub.html": "bbe640fa4ecce5d3",
+  "main_python/web/home/parts/complaints.js": "876662cc533349fc",
+  "main_python/web/hub.html": "876662cc533349fc"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/",
+   "w": 390,
+   "sha": "37fe565b4138d04d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/",
+   "w": 1280,
+   "sha": "dc93f8a18f0557fc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help",
+   "w": 390,
+   "sha": "d57969fb250efa93",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help",
+   "w": 1280,
+   "sha": "75eb71b1b857dc57",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, several Hub tab and header button labels do not match the actual Hub labels (`ข้อร้องเรียน`, `หยุด`, `รายงาน`, `ทางลัด`, `ช่วยเหลือ`), and `Reconize` is misspelled.": "not from this change: the diff adds one Help paragraph in the hub section and does not touch that box or those labels; Reconize is the app's real name",
+  "p2-phone.png: The search input placeholder text is cut off mid-word (`หรือ \"เ...`) on the narrow phone width.": "not from this change: the Help search box is untouched by this diff"
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "GOOD",
+  "notes": [],
+  "shots": "126b2302396f6e77",
+  "at": "2026-12-24T20:27:04+07:00"
+ },
+ "rounds": 2
+}

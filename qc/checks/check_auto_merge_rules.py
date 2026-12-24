@@ -147,6 +147,7 @@ def scenarios():
     s["quick_qc_pending"] = one(pr(20, "c0"), runs=[{"name": "quick-qc", "conclusion": None}, GREEN[1]])
     s["green_on_old_sha"] = one(pr(21, "c1"), runs=[])
     s["green_on_old_sha"]["runs"] = {"old-sha": GREEN, "c1": []}
+    s["draft_report"] = one(pr(25, "c5", head={"sha": "c5", "ref": "claude/draft-report-x", "repo": {"full_name": FULL}}))
     # payload says ready, a fresh read says draft (someone converted it after CI)
     s["stale_payload"] = one(pr(22, "c2", draft=True), event="pull_request",
                              payload={"pull_request": pr(22, "c2")})
@@ -234,6 +235,7 @@ def run(t):
                       ("full_qc_missing", "a PR whose full-qc has not run"),
                       ("quick_qc_pending", "a PR whose quick-qc is still running"),
                       ("green_on_old_sha", "a PR green only on an older commit"),
+                      ("draft_report", "a PR a person has to merge (draft-report branch)"),
                       ("stale_payload", "a PR that became a draft after the event was sent"),
                       ("sweep_unlabelled", "an unlabelled PR during the sweep"),
                       ("label_removed", "a PR whose label was taken off before CI finished")):
