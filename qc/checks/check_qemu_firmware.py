@@ -145,7 +145,7 @@ def run(t):
         t.contains(b.cmd("MOVE bad.yaml"), "OK playing", "it plays")
         t.ok(b.wait_for("yaml document!)", 8, since=mark),   # the whole line is out
              "the broken step is skipped with a log line", b.log[mark:][-500:])
-        t.eq(b.cmd("PING"), "PONG 7 QEMU-NONG nong", "the board is still up after it")
+        t.eq(b.cmd("PING"), "PONG 7 bench-one nong", "the board is still up after it")
         t.ok("abort()" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
              "and it did not crash", b.log[mark:][-500:])
 
