@@ -135,7 +135,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 05:38 claude - Help opens at once instead of after 4.6 seconds
 - Prize machine stops smoothly on the hall, first dispense primes the wheel — `gacha`
   - *Problem:* the motor pulsed stop-start near the magnet, could overshoot to the next one, and the first dispense did not prime the wheel.
-  - *Method:* ramp the speed up and down, brake once on the hall, search back and forth if missed, separate slow 2-pocket first dispense.
+  - *Method:* ramp the speed up and down, brake once on the hall, search back and forth if missed, separate slow 2-pocket first dispense. Calibration also turns steadily and times the pass across the magnet.
   - *By:* 2026-12-24 15:46 claude - Prize machine stops smoothly on the hall, first dispense primes the wheel
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.

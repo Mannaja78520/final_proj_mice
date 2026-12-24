@@ -38,8 +38,6 @@
     #define GACHA_RETURN_MS        0      // optional shake: back again (ms, 0 = off)
     #define GACHA_RETURN_SPEED     360    // gentle reverse rock speed (0-1023)
     #define GACHA_CENTER_SPEED     260    // creep speed into the hall (0-1023)
-    #define GACHA_CENTER_PULSE_MS   15    // motor-on step; loop stays responsive to Hall and STOP
-    #define GACHA_CENTER_REST_MS    35    // motor-off rest between steps
     #define GACHA_CENTER_WAIT_MS    40    // settle before accepting debounced Hall
     #define GACHA_REVERSE_REST_MS   60    // additional nonblocking rest after reversing
     #define GACHA_CENTER_ADVANCE_MS 18    // estimate into Hall band; GCALIB may update it
@@ -51,9 +49,6 @@
     #define GACHA_CALIB_REVERSE_MS  260
     #define GACHA_CALIB_REVERSE_PWM 320
     #define GACHA_CALIB_REST_MS     100
-    #define GACHA_CALIB_FIND_STEPS  50
-    #define GACHA_CALIB_SPAN_STEPS  20
-    #define GACHA_CALIB_SPAN_MS     10
     #define GACHA_PAUSE_MS         5000   // 4. stationary pause after Hall found (ms, user requested 5s)
     #define GACHA_FALLBACK_SLOT_MS 0      // timed slot backup if sensor fails (0 = disable, ms per slot)
     // Hardware note: Motor has anti-back-EMF Schottky diode (drop ~0.187V). Future INA219 sensor on I2C.

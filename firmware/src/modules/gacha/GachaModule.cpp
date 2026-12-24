@@ -48,7 +48,6 @@ void GachaModule::startTurn(Job job, int passes) {
     want_ = passes < 0 ? -passes : passes;
     sign_ = passes < 0 ? -1 : 1;
     got_ = 0;
-    center_.cancel();
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
     startMs_ = lastPassMs_ = millis();
@@ -68,7 +67,6 @@ void GachaModule::startNudge(int pwm, uint32_t duration) {
     posKnown_ = false;
     motionResult_ = "turning";
     want_ = got_ = 0;
-    center_.cancel();
     startMs_ = millis();
     phaseUntil_ = startMs_ + duration;
     state_ = TURNING;
@@ -124,7 +122,6 @@ void GachaModule::startCalibrate() {
     posKnown_ = false;
     motionResult_ = "turning";
     want_ = got_ = 0;
-    center_.cancel();
     startMs_ = millis();
     state_ = TURNING;
     settlePhase_ = CALIB_REVERSE;
@@ -133,11 +130,11 @@ void GachaModule::startCalibrate() {
 }
 
 void GachaModule::startSpan(uint32_t now) {
-    motorOff();
     settlePhase_ = CALIB_SPAN;
-    spanOnMs_ = 0; spanTickMs_ = now; spanWasOn_ = false;
-    center_.begin(now, (uint32_t)timeoutMs_, GACHA_CALIB_SPAN_MS,
-                  GACHA_CENTER_REST_MS, 0, GACHA_CALIB_SPAN_STEPS);
+    spanStartMs_ = now;
+    // Wider than twice the largest advance we accept = not a magnet: give up.
+    phaseUntil_ = now + 2 * GACHA_ADVANCE_MAX_MS + (uint32_t)debounceMs_;
+    if (motor_) motor_->spin(dir_ * centerSpeed_);
 }
 
 // Every motion ends here, whatever ended it: the motor is off and a dispense
@@ -145,7 +142,6 @@ void GachaModule::startSpan(uint32_t now) {
 void GachaModule::finish(const char* result) {
     if (testing_ && !strcmp(result, "done") && !hall_.stable) result = "jam";
     motorOff();
-    center_.cancel();
     motionResult_ = result;
     settlePhase_ = SETTLE_NONE;
     phaseUntil_ = 0;
@@ -212,31 +208,26 @@ void GachaModule::loop() {
         if (settlePhase_ == CALIB_REST) {
             if ((int32_t)(now - phaseUntil_) >= 0) {
                 settlePhase_ = CALIB_FIND;
-                center_.begin(now, (uint32_t)timeoutMs_, GACHA_CENTER_PULSE_MS,
-                              GACHA_CENTER_REST_MS, 0, GACHA_CALIB_FIND_STEPS);
+                phaseUntil_ = now + (uint32_t)timeoutMs_;
+                if (motor_) motor_->spin(dir_ * centerSpeed_);
             }
             return;
         }
+        // Both phases turn steadily: find the magnet, then time the way across it.
         if (settlePhase_ == CALIB_FIND || settlePhase_ == CALIB_SPAN) {
             const bool spanning = settlePhase_ == CALIB_SPAN;
-            if (spanning && spanWasOn_) spanOnMs_ += now - spanTickMs_;
-            spanTickMs_ = now;
-            const auto step = center_.tick(spanning ? !hall_.stable : hall_.stable, now);
-            if (step == gachamath::CenterMotion::TIMED_OUT) {
+            if (spanning != (bool)hall_.stable) {
+                if (!spanning) { startSpan(now); return; }
+                motorOff();
+                const uint32_t half = (now - spanStartMs_ + 1) / 2;
+                if (!half || half > GACHA_ADVANCE_MAX_MS) { finish("jam"); return; }
+                learnedAdvanceMs_ = (int)half;
+                settlePhase_ = CALIB_BACK;
+                // the magnet was seen to leave one debounce late
+                phaseUntil_ = now + half + (uint32_t)debounceMs_;
+                if (motor_) motor_->spin(-dir_ * centerSpeed_);
+            } else if ((int32_t)(now - phaseUntil_) >= 0) {
                 finish("jam");
-            } else if (step == gachamath::CenterMotion::AT_HALL) {
-                motorOff(); spanWasOn_ = false;
-                if (!spanning) startSpan(now);
-                else if (!spanOnMs_ || (spanOnMs_ + 1) / 2 > GACHA_ADVANCE_MAX_MS) finish("jam");
-                else {
-                    learnedAdvanceMs_ = (int)((spanOnMs_ + 1) / 2);
-                    settlePhase_ = CALIB_BACK;
-                    phaseUntil_ = now + (uint32_t)learnedAdvanceMs_;
-                    if (motor_) motor_->spin(-dir_ * centerSpeed_);
-                }
-            } else {
-                spanWasOn_ = step == gachamath::CenterMotion::PULSE;
-                if (motor_) motor_->spin(spanWasOn_ ? dir_ * centerSpeed_ : 0);
             }
             return;
         }

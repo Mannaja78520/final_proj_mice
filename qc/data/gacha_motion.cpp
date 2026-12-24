@@ -53,7 +53,6 @@ public:
     Controller io;
     Controller* motor_ = &io;
     gachamath::HallCounter hall_;
-    gachamath::CenterMotion center_;
     bool sensor = false, activeLow_ = true;
     int magnets_ = GACHA_MAGNETS, slots_ = GACHA_SLOTS, drop_ = GACHA_DROP_SLOTS;
     int intakeDwellMs_ = GACHA_INTAKE_DWELL_MS;
@@ -80,8 +79,7 @@ public:
     int drainMax_ = 0, drainCount_ = 0;
     bool testing_ = false;
     int testMax_ = 0, testCount_ = 0;
-    uint32_t total_ = 0, seq_ = 0, spanOnMs_ = 0, spanTickMs_ = 0;
-    bool spanWasOn_ = false;
+    uint32_t total_ = 0, seq_ = 0, spanStartMs_ = 0;
     int learnedAdvanceMs_ = 0;
     String lastWho_;
     uint32_t hits_ = 0, lastPassMs_ = 0, phaseUntil_ = 0;
@@ -143,6 +141,8 @@ void calibrationScenario(bool verify, uint32_t start) {
         if (lastPhase == GachaModule::CALIB_BACK) sensor = true;
         if (lastPhase == GachaModule::CALIB_VERIFY) sensor = verify;
         tick(m, now, sensor);
+        if (m.settlePhase_ == GachaModule::CALIB_FIND || m.settlePhase_ == GachaModule::CALIB_SPAN)
+            check(m.io.pwm != 0, "calibration turns steadily, without stop-start pulses");
     }
     check(m.state_ == GachaModule::IDLE && m.io.pwm == 0, "calibration terminates with motor off");
     if (verify) {
@@ -303,11 +303,11 @@ int main() {
                        GachaModule::CALIB_BACK, GachaModule::CALIB_VERIFY}) {
         GachaModule m; String reply; clockMs = 0;
         m.startTurn(GachaModule::JOB_DISPENSE, 1); m.settlePhase_ = phase;
-        m.center_.begin(0, 200, 20, 35, 40); m.io.spin(250);
+        m.io.spin(250);
         m.stop(reply); tick(m, 10000, false);
         check(m.state_ == GachaModule::IDLE && m.settlePhase_ == GachaModule::SETTLE_NONE,
               "STOP cancels active phase and stale timers");
-        check(m.io.pwm == 0 && !m.center_.active && m.lastResult_ == "stopped",
+        check(m.io.pwm == 0 && m.lastResult_ == "stopped",
               "STOP cannot restart motor on later loop");
     }
     {

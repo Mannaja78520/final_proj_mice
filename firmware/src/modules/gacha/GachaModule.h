@@ -41,7 +41,6 @@ private:
     SDStore* sd_;
     Controller* motor_ = nullptr;
     gachamath::HallCounter hall_;
-    gachamath::CenterMotion center_;
 
     // settings (GCFG, NVS)
     int magnets_ = GACHA_MAGNETS, slots_ = GACHA_SLOTS, drop_ = GACHA_DROP_SLOTS;
@@ -102,8 +101,7 @@ private:
     bool primed_ = false;          // the wheel already holds a ball up to the chute (NVS)
     uint32_t seekStart_ = 0, seekLeg_ = 0;
     int seekDir_ = -1;
-    uint32_t spanOnMs_ = 0, spanTickMs_ = 0;
-    bool spanWasOn_ = false;
+    uint32_t spanStartMs_ = 0;
     int learnedAdvanceMs_ = 0;
 
     // last dispense, for apps polling G?
