@@ -7,6 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **New**
 
+- Games and the booth can ask who is playing — `faces`
+  - *Problem:* a camera cannot say for sure which person at a place is the one playing.
+  - *Method:* a game or booth shows the faces at its place with codenames, the player taps, and the face app is told at start and end; the admin turns it on per place.
+  - *By:* 2026-12-25 03:13 claude - Games and the booth can ask who is playing
 - Hub can say who the face app sees at one camera — `camera`
   - *Problem:* the Cameras page had no way to ask who was in front of one camera.
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.

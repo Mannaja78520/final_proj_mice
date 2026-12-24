@@ -603,6 +603,43 @@ class State:
             out["visitors"] = [p for p in everyone if p["known"] or p["codename"]]
         return out
 
+    def players(self, zone, seconds=10.0):
+        """The people a "who is playing?" screen may offer at a place. Off (and
+        empty) whenever anything is missing, so the game simply starts."""
+        off = {"zone": zone, "picker": {"enabled": False, "timeout_s": 10},
+               "people": [], "why": ""}
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zonePlayers", timeout=1.0)
+        token = ""
+        if ok:
+            token, why = self.token_now()
+        if not zone or not token:
+            return dict(off, why=why or "no place chosen")
+        got, why = friend_api.zone_players(entry, token, zone, seconds)
+        if not got:
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
+            return dict(off, why=why)
+        return dict(off, **got)
+
+    def play(self, d):
+        """Pass one start/end of a game to their app. -> (answer, http code)."""
+        play, why = friend_api.play_event(d)
+        if not play:
+            return {"ok": False, "error": why}, 400
+        entry = self.entry()
+        ok, why = friend_api.offers(entry, "zonePlays", timeout=1.0)
+        token = ""
+        if ok:
+            token, why = self.token_now()
+        if token:
+            ok, why = friend_api.zone_play(entry, token, play)
+            if why.endswith("answered 401"):
+                self.invalidate_token(token)
+            if ok:
+                return {"ok": True}, 200
+        return {"ok": False, "error": why or "the face app is not ready"}, 502
+
     def zones(self):
         """The places set up in their app, for a game or photobooth to pick from."""
         entry = self.entry()
@@ -1118,6 +1155,18 @@ class Handler(BaseHTTPRequestHandler):
                     for p in (res.get("people") or []) if isinstance(p, dict) and p.get("known")
                 ]
             return self._json(res, cors_origin=cors)
+        if path == "/players":
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                secs = float((q.get("seconds") or ["10"])[0])
+            except ValueError:
+                secs = 10.0
+            # Carries face pictures: a website gets them only when it is listed
+            # in presentCorsOrigins (the game's own address).
+            return self._json(dict({"ok": True}, **self.state.players(
+                (q.get("zone") or [""])[0].strip(), secs)),
+                cors_origin=self._present_cors_origin())
         if path == "/zones":
             return self._json(dict({"ok": True}, **self.state.zones()),
                               cors_origin=self._present_cors_origin())
@@ -1142,8 +1191,23 @@ class Handler(BaseHTTPRequestHandler):
             got, code = self.state.enroller().check_alias(alias)
             return self._json(got, code)
         return self._json({"ok": False, "error": "no such address: %s" % path,
-                           "try": ["/health", "/state", "/presence", "/present", "/zones",
+                           "try": ["/health", "/state", "/presence", "/present", "/zones", "/players",
                                    "/rules", "/enroll", "/enroll/check"]}, 404)
+
+    def do_OPTIONS(self):                                    # noqa: N802
+        """The browser asks first before a listed game may POST /plays. Every
+        other path, and every other website, stays refused."""
+        origin = self._present_cors_origin()
+        if urlparse(self.path).path != "/plays" or not origin:
+            return self._json({"ok": False, "error": "not allowed"}, 403)
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):                                       # noqa: N802
         """A6-3: another Python program on this PC needs ONE address and ONE
@@ -1164,7 +1228,8 @@ class Handler(BaseHTTPRequestHandler):
                 "http://localhost:%d" % self.server.server_port,
             )
         )
-        if (origin and not same_loopback) or ctype != "application/json":
+        game = self._present_cors_origin() if path == "/plays" else ""
+        if (origin and not same_loopback and not game) or ctype != "application/json":
             return self._json({"ok": False, "error": "only a program on this PC, "
                                "sending JSON, may ask this"}, 403)
         try:
@@ -1174,6 +1239,9 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         except (ValueError, UnicodeDecodeError):
             return self._json({"ok": False, "error": "that request was not readable"}, 400)
+        if path == "/plays":
+            got, code = self.state.play(d)
+            return self._json(got, code, cors_origin=game)
         if path == "/enroll":
             got, code = self.state.enroller().enroll(d)
             return self._json(got, code)

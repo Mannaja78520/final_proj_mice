@@ -24,7 +24,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 
 - nothing
 
-## Checks that test it (275)
+## Checks that test it (276)
 
 - `check_accounts`
 - `check_accounts_firmware`
@@ -85,6 +85,7 @@ One smoothing stage for every move (A54-1): pass through keyframes instead of st
 - `check_face_ov_pipeline`
 - `check_face_photos`
 - `check_faces_app`
+- `check_faces_codename`
 - `check_faces_concurrency`
 - `check_faces_count`
 - `check_faces_cursor`
