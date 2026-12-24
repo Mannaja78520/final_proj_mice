@@ -106,34 +106,36 @@ def run(t):
                 json.dumps({"dev": dev, "port": port}), encoding="utf-8")
         real_peers = (tech_room.peers.folder, tech_room.peers.answers)
         tech_room.peers.folder, tech_room.peers.answers = lambda: claims, lambda port: port == 1
-        tech = tech_room.TechRoom(types.SimpleNamespace(
-            DATA=base_dir, REPORTS=base_dir / "reports", _reports_lock=threading.Lock(),
-            _usbscan_cache={"at": 0.0, "usb": [
-                {"port": "COM9", "module": {"chip": "a", "name": "Nong", "type": "nong"}}]},
-            MODULES=types.SimpleNamespace(age=None, find=no_search, cached=lambda: [
-                {"chip": "a", "ip": "10.0.0.5"}]),
-            serial_ports_cached=lambda: [{"port": "COM9"}, {"port": "COM10"}],
-            _flash_ports=set(), usb_in_use=lambda port: port == "COM9", _usb_open={},
-            probe_usb_all=no_search, scan_modules=no_search))
-        got = tech.read(admin=True)
-        t.eq([(b["name"], [r["how"] for r in b["routes"]]) for b in got["boards"]],
-             [("Nong", ["cable", "wifi"])], "one board, both ways in, from the last search")
-        t.eq([p["state"] for p in got["ports"]], ["busy", "free"], "what each port is doing")
-        t.eq((got["searched"], got["failed"]), (None, []), "never searched, and every part answered")
-        t.eq(got["log"], ["[hub] usb probe: failed"], "an administrator sees the error lines")
-        t.eq(tech.read()["log"], None, "other staff do not")
-        t.eq([r["text"] for r in got["reports"]], ["1.json"], "only open reports")
-        t.eq([c["camera"] for c in got["cameras"]], ["live cam"], "a dead holder is left out")
+        try:
+            tech = tech_room.TechRoom(types.SimpleNamespace(
+                DATA=base_dir, REPORTS=base_dir / "reports", _reports_lock=threading.Lock(),
+                _usbscan_cache={"at": 0.0, "usb": [
+                    {"port": "COM9", "module": {"chip": "a", "name": "Nong", "type": "nong"}}]},
+                MODULES=types.SimpleNamespace(age=None, find=no_search, cached=lambda: [
+                    {"chip": "a", "ip": "10.0.0.5"}]),
+                serial_ports_cached=lambda: [{"port": "COM9"}, {"port": "COM10"}],
+                _flash_ports=set(), usb_in_use=lambda port: port == "COM9", _usb_open={},
+                probe_usb_all=no_search, scan_modules=no_search))
+            got = tech.read(admin=True)
+            t.eq([(b["name"], [r["how"] for r in b["routes"]]) for b in got["boards"]],
+                 [("Nong", ["cable", "wifi"])], "one board, both ways in, from the last search")
+            t.eq([p["state"] for p in got["ports"]], ["busy", "free"], "what each port is doing")
+            t.eq((got["searched"], got["failed"]), (None, []), "never searched, and every part answered")
+            t.eq(got["log"], ["[hub] usb probe: failed"], "an administrator sees the error lines")
+            t.eq(tech.read()["log"], None, "other staff do not")
+            t.eq([r["text"] for r in got["reports"]], ["1.json"], "only open reports")
+            t.eq([c["camera"] for c in got["cameras"]], ["live cam"], "a dead holder is left out")
 
-        # two boards with no chip and the same id, on two buses, are two boards
-        tech.hub._usbscan_cache = {"at": 1.0, "usb": [
-            {"port": p, "rs485": [{"type": "lift", "id": 5}]} for p in ("COM3", "COM4")]}
-        tech.hub.serial_ports_cached = lambda: 1 / 0
-        got = tech.read()
-        t.eq(len([b for b in got["boards"] if b["type"] == "lift"]), 2, "one board per bus")
-        t.ok(got["searched"] is not None, "one search is enough to say when")
-        t.eq((got["failed"], got["ports"]), (["ports"], []), "one broken part, the rest still shown")
-        tech_room.peers.folder, tech_room.peers.answers = real_peers
+            # two boards with no chip and the same id, on two buses, are two boards
+            tech.hub._usbscan_cache = {"at": 1.0, "usb": [
+                {"port": p, "rs485": [{"type": "lift", "id": 5}]} for p in ("COM3", "COM4")]}
+            tech.hub.serial_ports_cached = lambda: 1 / 0
+            got = tech.read()
+            t.eq(len([b for b in got["boards"] if b["type"] == "lift"]), 2, "one board per bus")
+            t.ok(got["searched"] is not None, "one search is enough to say when")
+            t.eq((got["failed"], got["ports"]), (["ports"], []), "one broken part, the rest still shown")
+        finally:
+            tech_room.peers.folder, tech_room.peers.answers = real_peers
 
     code, _ = F.get(base + "/api/tech-room")
     t.eq(code, 200, "the technician page answers a signed-in person")

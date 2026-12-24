@@ -128,6 +128,6 @@ class TechRoom:
                 out[key] = source()
             except Exception as e:                  # noqa: BLE001 - one part never blanks the page
                 print("[hub] technician page, %s: %s" % (key, e))
-                out[key] = []
+                out[key] = None if key == "searched" else []
                 out["failed"].append(key)
         return out
