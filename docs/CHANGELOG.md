@@ -16,6 +16,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
   - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
   - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
+- Four more Microsoft voices can be picked for Thai — `voice`
+  - *Problem:* the two Thai voices sounded unnatural; Ava, Emma, Andrew and Brian also speak Thai and can now be chosen on the Voice page. The starting voice is unchanged.
+  - *By:* 2026-12-24 15:56 claude - Four more Microsoft voices can be picked for Thai
 - Every task has a token limit, and AI Watch acts on it — `tools`
   - *Problem:* nobody saw what a task cost, a round that was stopped was not counted at all, and a task could go on without a limit.
   - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
@@ -112,6 +115,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
+- Shared PC camera runs at 30 frames a second, with 50 Hz anti-flicker — `camera`
+  - *Problem:* live view and the virtual camera looked choppy; the hub itself cut the camera to 10 frames a second.
+  - *Method:* share at 30 frames a second (4K modes stay at 10) and set the camera's anti-flicker to 50 Hz.
+  - *Numbers:* 720p test source, 10 to 30 new pictures a second; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 20:38 claude - Shared PC camera runs at 30 frames a second, with 50 Hz anti-flicker
 
 **Fixed**
 

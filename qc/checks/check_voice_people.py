@@ -86,6 +86,15 @@ def _data(t, brain):
     t.ok(len(own) == len([p for p in people.values() if "th" in p["languages"]])
          and all(r["name"].startswith("person:") and r["gender"] in ("Female", "Male") for r in own),
          "the Thai voice list offers every saved voice, with its gender", own[:2])
+    real_list = getattr(brain, "_edge_list", None)
+    brain._edge_list = [{"ShortName": "en-US-AvaMultilingualNeural", "Locale": "en-US", "Gender": "Female"},
+                        {"ShortName": "en-US-JennyNeural", "Locale": "en-US", "Gender": "Female"}]
+    try:
+        also = [r for r in brain.voices_by_lang().get("th") or [] if r.get("also")]
+        t.ok([r["name"] for r in also] == ["en-US-AvaMultilingualNeural"],
+             "a many-language voice heard to speak Thai is offered for Thai, others are not", also)
+    finally:
+        brain._edge_list = real_list
     t.ok(abs(brain.tempo_of("+20%") - 1.2) < 1e-9 and abs(brain.tempo_of("-10%") - 0.9) < 1e-9
          and brain.tempo_of("") == 1.0, "a speed of +20% is a tempo of 1.2")
 
