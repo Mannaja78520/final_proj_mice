@@ -4307,3 +4307,20 @@ Verdict: at 12 scans/s the iGPU+NPU pair keeps up, takes the NVIDIA card to idle
 each reply is about 30 ms slower. **Whole-PC power is not concluded**: the CPU package watts (Windows Energy Meter, RAPL) moved with the other load
 (idle 13 to 54 W), so no net saving is claimed. Not tested: the real camera, more than 3 faces (each face is one NPU inference, so a crowd may not keep 12/s).
 The try server for this branch now uses iGPU+NPU.
+
+### 2026-12-24 (later) Every detect + recognise chip pair, same PC and load (claude)
+
+Question (user): is there an NVIDIA + NPU pair (NVIDIA first, NPU checks), and is it better? Same load as above (12 scans/s, 3 faces, 60 s, two rounds),
+switched on the running server with `PUT /api/node/face-device`. The MICE hub and another try server (idle) ran at the same time; package watts move with them.
+
+| Detect + recognise | reply median ms (r1 / r2) | p95 ms | NVIDIA W | CPU package W | scans/s | accuracy vs NVIDIA+NVIDIA: cosine median / min, match decisions changed at 0.45 |
+| --- | --- | --- | --- | --- | --- | --- |
+| iGPU + NPU | 64.2 / 64.4 | 102 / 118 | 6.5 / 7.3 | 39.4 / 33.6 | 11.7 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| NVIDIA + NPU | 63.5 / 72.9 | 102 / 129 | 16.4 / 16.5 | 35.3 / 34.9 | 12.0 / 11.9 | 1.0000 / 1.0000, 1 of 341,551 |
+| NVIDIA + NVIDIA | 41.4 / 39.0 | 84 / 75 | 28.5 / 28.0 | 40.2 / 36.5 | 12.0 / 12.0 | reference |
+| iGPU + NVIDIA | 44.4 / 42.4 | 87 / 79 | 23.2 / 23.9 | 36.3 / 35.4 | 12.0 / 12.0 | 0.9996 / 0.9833, 10 of 340,725 |
+| CPU + CPU | 2391 / 2179 | 3021 / 3075 | 5.4 / 5.4 | 26.4 / 26.6 | 0.8 / 0.8 | 0.99998 / 0.9988, 4 of 341,551 |
+
+Verdict: NVIDIA + NPU is not better. It is as slow as iGPU + NPU (the NPU recognising each face in turn sets the time) and keeps the NVIDIA card awake.
+Least power: iGPU + NPU (NVIDIA + package about 43 W, against 52 NVIDIA+NPU, 59 iGPU+NVIDIA, 67 NVIDIA), and Auto stays on it. Fastest reply: NVIDIA + NVIDIA.
+The small accuracy difference comes from where detection runs, not from the NPU. CPU alone cannot do live boxes. Accuracy set: 421 photos, about 827 faces.
