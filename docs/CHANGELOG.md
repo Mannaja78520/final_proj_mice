@@ -47,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
   - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
+- A booth PC opens the guest screen by itself after a restart — `install`
+  - *Problem:* after a Windows restart the hub came back but no page opened.
+  - *Method:* sign-in opens the guest page (config/install.json autostart.openPath, or install_mice.py --open-path); a power-on install adds a Startup shortcut for it.
+  - *By:* 2026-12-24 23:14 claude - A booth PC opens the guest screen by itself after a restart
 - The install test can run on a throw-away Windows of GitHub — `installer`
   - *Problem:* four full install tests in VirtualBox gave no complete result, because the test PC froze.
   - *Method:* the same steps run on a Windows PC that GitHub throws away afterwards. It starts by hand or by a label only, and refuses to run on any other PC.
