@@ -5,7 +5,7 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 07:42 +0700
+Updated: 2026-12-24 10:14 +0700
 Branch: claude/idle-improve-1224
 Last commit:
 Plan: claude 2026-12-24
@@ -64,6 +64,8 @@ What can go: no web page and no setting in the app. Closing merged tasks and pro
 ## Facts found
 - `tools/ai_watch.py` cmd_run: the stop is at `auto_stop_when_idle and not w.has_active_work()`.
 - `tools/limitwatch/token_budget.py` decide(): go, extend, fold, change; `max_folds` is one number for all tasks today.
+
+- Gemini reading 2 (2026-12-24): a job that finds nothing to do ended in the state but stayed `Queue: auto`, so it was sent a second time. Fixed: `one_shot.found_nothing()` takes it out of the queue, `one_shot.finished()` skips an old copy.
 
 ## Plan review
 - Round 1, claude: CHANGES

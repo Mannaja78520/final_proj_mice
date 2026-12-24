@@ -274,6 +274,19 @@ def check_round(t, tmp):
         w.d.check_auto_jobs(CC.NOW + dt.timedelta(minutes=3))
         t.ok("demo" not in w.jobs and there(w).status == "done" and any("AUTO_DONE" in e for e in w.events), "nothing to repair: it ends done", "\n".join(w.events))
         t.eq(notes, [], "and nothing is learned from it")
+        t.eq((there(w).f.get("Queue"), there(w).owner), ("", ""), "nothing to repair: it is out of the queue on GitHub too")
+        n = len(w.events)
+        w.d.auto_dispatch(CC.NOW + dt.timedelta(minutes=4))
+        t.ok("demo" not in w.jobs and not any("DISPATCH" in e for e in w.events[n:]), "nothing to repair: it is not sent again", "\n".join(w.events[n:]))
+        # another PC may still show the old copy: done but queued
+        w.task.write_text(L.set_field(w.task.read_text(), "Queue", "auto"), newline="\n")
+        CC._git(w.repo, "commit", "-qam", "old copy")
+        CC._git(w.repo, "push", "-q")
+        w.d.auto_dispatch(CC.NOW + dt.timedelta(minutes=5))
+        t.ok("demo" not in w.jobs and not any("DISPATCH" in e for e in w.events[n:]), "a done idle task that still says queued is not sent", "\n".join(w.events[n:]))
+        from limitwatch.watcher import Watcher
+        watcher = argparse.Namespace(state=w.state, dispatcher=w.d)
+        t.eq(Watcher.has_active_work(watcher, CC.NOW + dt.timedelta(minutes=5)), False, "and it does not keep the watcher on")
     finally:
         w.stop_all()
 

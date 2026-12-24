@@ -698,6 +698,8 @@ class CompletionTracker:
             d.failover.record_success(agent, name)
             if proven:
                 self.note(name, job, "worked", "done and on origin", now)
+            else:
+                OS.found_nothing(self, job, path, now)
             self.budget_done(name, now)
             d.event("AUTO_DONE %s (%s)" % (name, agent))
             return []

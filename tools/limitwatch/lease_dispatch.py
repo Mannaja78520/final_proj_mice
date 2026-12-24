@@ -880,6 +880,8 @@ class LeaseDispatcher:
         for _, task, copy in sorted(entries, key=queue_priority):
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
+            if one_shot.finished(task):
+                continue
             if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):

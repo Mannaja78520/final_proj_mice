@@ -78,6 +78,21 @@ def close_file(path, why, now):
     path.write_bytes((text.rstrip() + "\n\n## Blocked\nThe idle run ended: %s. Nobody has to do anything.\n" % why).encode("utf-8"))
 
 
+def found_nothing(c, job, path, now):
+    """Done without a pull request: nothing can merge, so the file itself must leave the queue, or it is sent again."""
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    for field, value in (("Queue", ""), ("Queue-reason", "idle run found nothing to do"), ("Owner", ""), ("Lease-until", ""),
+                         ("Updated", L.stamp(now))):
+        text = L.set_field(text, field, value)
+    path.write_bytes(text.encode("utf-8"))
+    c.save_wip(job)
+
+
+def finished(task):
+    """An idle task that says done is over, also when no merge proves it: it never gets a second round."""
+    return "One-shot" in task.f and task.status == "done"
+
+
 def end(c, name, job, now, why, failed=False):
     d = c.d
     path = Path(job.get("cwd") or d.repo_root) / "handoff" / "tasks" / (name + ".md")
