@@ -1,0 +1,59 @@
+{
+ "taken": "2026-12-24T05:39:13+07:00",
+ "screens": {
+  "main_python/web/help.html": "6839e39a07ff2e0f",
+  "main_python/web/help/index.template.html": "398cdf36915efbfa",
+  "main_python/web/help/parts/bytask.html": "1b3df76a324e9c02",
+  "main_python/web/help/parts/search.js": "17c0999f84604e4a",
+  "main_python/web/help/style.css": "b5e3065f65b9ba61"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/help",
+   "w": 390,
+   "sha": "c571009c4eccb090",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/help",
+   "w": 1280,
+   "sha": "a3b255707d65b6a2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-desk.png: In the \"ส่วนที่ยาก แบบมีรูป\" section, the text inside most screenshots is too small to read. The three pictures in the top row and the red STOP picture are thin strips that show almost nothing useful.": "Existing captures of wide screens; the caption under each says what to do. New closer captures are a separate job.",
+  "p1-phone.png: The hint text in the search box is cut off at the right edge. It ends in \"เ...\" so the last example cannot be read.": "Only the third example is cut on a phone; the two before it are readable and the field works the same.",
+  "p1-desk.png: The first card, \"ทำความรู้จักหน้าต่างๆ\", is a long wall of small grey text with no sub-headings or lists. It pushes the useful \"คุณอยากทำอะไร?\" cards far down the page.": "Existing text, not part of this speed fix. Shortening it needs all four languages; noted as the next Help job.",
+  "p1-desk.png: Near the end of the first card, English names run together inside a Thai sentence with no commas: \"กล้อง Voice Reconize Photobooth All-Jao\". \"Reconize\" also looks like a spelling mistake, and it appears again in the next line.": "Reconize is the program's own name. The missing commas are existing text, noted with the same next Help job.",
+  "p1-phone.png: The menu takes up almost half of the first screen, so the main title and search box start low. Only the start of the first card is visible.": "Existing phone layout of the menu, not changed here.",
+  "p1-phone.png: The arrows that open the menu groups (beside 9, 5 and 4) are tiny and faint. It is not clear that these rows can be tapped, or what the numbers mean.": "Existing menu style, not changed here; the whole row can be tapped.",
+  "p1-desk.png: In the \"คุณอยากทำอะไร?\" cards, the last card of the second row (\"มีบางอย่างผิดปกติ\") is taller than the two beside it, so the bottom edges do not line up. The picture cards above also end at three different heights.": "Chosen: cards keep the height of their own text instead of stretching into empty boxes.",
+  "p1-phone.png: The big title breaks in the middle of a phrase (\"สำหรับชุด\" / \"หุ่นของคุณ\") and takes three lines, because the robot picture takes the space on the right.": "Existing title layout; the words are whole and readable."
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-desk.png: In the \"ส่วนที่ยาก แบบมีรูป\" section, the text inside most screenshots is too small to read. The three pictures in the top row and the red STOP picture are thin strips that show almost nothing useful.",
+   "p1-phone.png: The hint text in the search box is cut off at the right edge. It ends in \"เ...\" so the last example cannot be read.",
+   "p1-desk.png: The first card, \"ทำความรู้จักหน้าต่างๆ\", is a long wall of small grey text with no sub-headings or lists. It pushes the useful \"คุณอยากทำอะไร?\" cards far down the page.",
+   "p1-desk.png: Near the end of the first card, English names run together inside a Thai sentence with no commas: \"กล้อง Voice Reconize Photobooth All-Jao\". \"Reconize\" also looks like a spelling mistake, and it appears again in the next line.",
+   "p1-phone.png: The menu takes up almost half of the first screen, so the main title and search box start low. Only the start of the first card is visible.",
+   "p1-phone.png: The arrows that open the menu groups (beside 9, 5 and 4) are tiny and faint. It is not clear that these rows can be tapped, or what the numbers mean.",
+   "p1-desk.png: In the \"คุณอยากทำอะไร?\" cards, the last card of the second row (\"มีบางอย่างผิดปกติ\") is taller than the two beside it, so the bottom edges do not line up. The picture cards above also end at three different heights.",
+   "p1-phone.png: The big title breaks in the middle of a phrase (\"สำหรับชุด\" / \"หุ่นของคุณ\") and takes three lines, because the robot picture takes the space on the right."
+  ],
+  "shots": "c56ad54a88e30341",
+  "at": "2026-12-24T05:40:32+07:00"
+ },
+ "rounds": 3
+}
