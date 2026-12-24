@@ -20,7 +20,7 @@ The camera page shows, per camera, how many registered and unregistered people a
 - Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
 
 ## Doing now
-Deliver by PR. Files: main_python/hub_api_faces.py, main_python/hub_api_cameras.py, apps/camera/app.js, style.css, lang/, help/, qc/checks/check_camera_people.py.
+Deliver by PR. Files: main_python/hub_api_faces.py, main_python/hub_api_cameras.py, apps/camera/app.js, apps/camera/style.css, apps/camera/index.html, apps/camera/lang/th.json, apps/camera/lang/ja.json, apps/camera/lang/zh.json, apps/camera/help/en.html, apps/camera/help/th.html, apps/camera/help/ja.html, apps/camera/help/zh.html, qc/checks/check_camera_people.py, docs/systems/ (rebuilt), docs/experiments/experiment-records.md, docs/CHANGELOG.md.
 How it is checked: qc/checks/check_camera_people.py, qc --changed, pictures in docs/changelog/looks/cam-people.json.
 Approach: the hub asks the face app's own /present for that camera; names only for logged-in staff.
 
