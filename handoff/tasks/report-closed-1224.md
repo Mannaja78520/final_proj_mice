@@ -26,3 +26,10 @@ A person closes a draft-report pull request: AI Watch hands the job to no AI aga
 | tools/limitwatch/lease_dispatch.py | closed draft waits for a person | done | check_report_fix 31 passed | 7c14fa08 |
 | qc/checks/check_report_fix.py | cover closed and reopened | done | 31 passed | 7c14fa08 |
 | docs/CHANGELOG.md, docs/changelog/ | record | done | QC --changed | 7c14fa08 |
+
+## Doing now
+- tools/handoff_live.py: the live record also reads the last 50 closed pull requests.
+- tools/limitwatch/lease_dispatch.py: a closed draft-report branch with no open pull request waits for a person; the tick, resume and auto dispatch all ask waits_for_person.
+- qc/checks/check_report_fix.py: closed waits, other closed branches do not, reopened is work again. Checked with `python qc/run_qc.py --only report_fix`.
+- docs/CHANGELOG.md, docs/changelog/entries/2026-12-24-report-closed-1224.md: the record.
+
