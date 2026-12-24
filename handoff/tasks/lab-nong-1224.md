@@ -1,13 +1,13 @@
 # Lab 2026-12-24: fix the show-crash and finish the Nong tests
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 13:50 +0700
+Updated: 2026-12-24 13:52 +0700
 Branch: claude/lab-nong-1224
 Last commit: 4f1a4877
 Plan: -
@@ -79,3 +79,9 @@ Answer to round 2: 1 and 2 applied to Next. 4 applied to the checks (MOVE reply,
 check_qemu_firmware failed twice on the new broken-header case. Wrong idea: the reply of MOVE arrives before the log line. Real error: wait_for matched half of the reply line, so the next cmd() read the tail "(memory)". The firmware reply was correct. Fix: wait for the whole line.
 
 Plan decision: claude - go on. Round 2 points 1, 2 and 4 are applied; point 3 (parse once) is not, because it needs a library-internal call and the gain is not measured.
+
+## Gemini code review 2026-12-24 (PR 666)
+
+- Verdict CHANGES. Fixed: deep nesting, self-alias and non-scalar keys rebooted the board (bounded tree walk in `YamlSafe.h`), double parse, `loadYaml` on a directory, static check missing other library entry points, weak QEMU asserts.
+- Not changed: no size cap on settings files read by `loadYaml` (files are small; not reproduced).
+- STUCK note: QEMU check failed twice. Wrong idea: the fix did not work. Real cause: `check_qemu_firmware` boots the already built image, and it ran before `check_firmware_build` rebuilt, so it tested the old code. Build first, then run QEMU.

@@ -159,8 +159,12 @@ def run(t):
         mark = len(b.log)
         t.contains(b.cmd("MOVE bad2.yaml"), "OK playing", "the show with bad steps starts")
         t.ok(b.wait_for("yaml document!)", 8, since=mark), "the unreadable step is reported", b.log[mark:][-500:])
-        time.sleep(3)
-        t.contains(b.cmd("POSE?"), "100", "the step after the broken and empty ones ran")
+        for _ in range(20):                       # poll: a slow emulator takes longer
+            time.sleep(1)
+            pose = b.cmd("POSE?")
+            if "100 140 90" in pose or "100,140,90" in pose:
+                break
+        t.contains(pose, "100", "the step after the broken and empty ones ran")
         t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
              "and nothing crashed", b.log[mark:][-500:])
 
@@ -173,6 +177,23 @@ def run(t):
         t.ok(b.wait_for("ERR cannot parse (memory)", 8, since=mark), "MOVE says the header is unreadable", b.log[mark:][-500:])
         time.sleep(1)
         t.contains(b.cmd("PING"), "PONG", "the board still answers")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and nothing crashed", b.log[mark:][-500:])
+
+        # text libyaml loads but the converter cannot walk: very deep, a list
+        # that holds itself, a key that is a list. Each is skipped, no reboot
+        seq = (b"steps:\n- pose: " + b"[" * 200 + b"]" * 200 + b"\n"
+               b"- pose: &a [*a]\n- ? [1]\n  : 2\n- wait: 0.2\n")
+        t.contains(b.cmd("FBEGIN bad4.yaml"), "OK writing", "a sequence with hostile steps uploads")
+        for i in range(0, len(seq), 90):
+            t.contains(b.cmd("FDATA " + base64.b64encode(seq[i:i + 90]).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        t.contains(b.cmd("MOVE bad4.yaml"), "OK playing", "it starts")
+        time.sleep(6)
+        t.contains(b.cmd("PING"), "PONG 7", "the board is still up after the hostile steps")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:]
+             and "abort()" not in b.log[mark:], "and none of them crashed it", b.log[mark:][-600:])
 
         # ---- a good image switches the boot slot ---------------------
         t.contains(b.cmd("FWBEGIN %d %s" % (len(img), md5)), "OK FWBEGIN", "begin the good image")

@@ -79,7 +79,7 @@ bool SDStore::loadYaml(const char* path, JsonDocument& doc) {
     if (!ok_ || !fs_) return false;
     lock();
     File f = fs_->open(path, FILE_READ);
-    if (!f) {
+    if (!f || f.isDirectory()) {
         unlock();
         return false;
     }
