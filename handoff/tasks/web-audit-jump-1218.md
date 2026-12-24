@@ -1,17 +1,17 @@
 # Audit main web pages with the web skills and fix page jump on load
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: gemini
+Owner: claude
 Kind: project
-Queue-reason: explicit queue
+Queue-reason: handoff
 Priority: urgent
 Tier: normal
 Queue: auto
-Conversation: auto-202612240843
-Lease-until: 2026-12-24 16:28 +0700
+Conversation: auto-202612240845
+Lease-until: 2026-12-24 16:30 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 15:43 +0700
+Updated: 2026-12-24 15:45 +0700
 Branch: claude/web-jump-1224
 Last commit:
 Plan:
