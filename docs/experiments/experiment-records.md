@@ -4290,4 +4290,7 @@ Verdict: a full pass of the 24 December version is **not proven yet**. The freez
 | --- | --- | --- | --- |
 | 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
 | 2 (`51554037939`) | full | 15.0 | **fail**: install 12.6 (friend apps 499 s, optional packages 62 s, speech model 40 s, Python packages 37 s, Ollama 25 s, AI models 25 s) and all 11 checks passed, 12 GB used, uninstall 0.7. Repeat failed: 7.9 GB free, 8 GB asked. Left behind: two Mozilla folders. Both Photobooth apps did not install (Node 22 on the PC; `Get-FileHash` missing). |
+| 3 (`51559477120`, commit `f031135d`) | full | 23.9 | **pass**: install 17.2 (friend apps 765 s, optional packages 62 s, Python packages 42 s, speech model 41 s, Ollama 26 s, AI models 23 s, FFmpeg 17 s, final check 11 s), two checks 0.4 and 0.2, repeat install 4.9, check 0.2, uninstall 1.0, nothing left behind. Both Photobooth apps and the face app installed. 34.4 GB free at the start. |
+
+Verdict: the full install, repeat and uninstall of the 24 December version **pass** on GitHub's Windows after the fixes of run 2. Not covered there: a restart of the PC, a Windows without Git and Python, a real graphics card, the virtual camera driver (needs a person to answer y) and All-Jao Games (private repo, not downloaded). The VirtualBox runs above stay incomplete.
 

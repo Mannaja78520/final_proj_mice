@@ -51,10 +51,11 @@ Baseline: 274dc12e
 - 2026-12-24 06:39: second full VM run started.
 
 - 2026-12-24 15:46: VM runs 2, 3 and 4 gave no complete result (cut by a shutdown, froze, no desktop). See the experiment records.
+- 2026-12-24 17:19: full install test passed on GitHub's Windows (run 51559477120, 23.9 minutes of steps). Restart, real graphics card, virtual camera and All-Jao Games are not covered there.
 
 ## Next
-1. Second AI reviews the plan and the diff, then run the label `install-test`, then `install-test-full`.
-2. Fix what fails, record the numbers, update `leftover-verify-1223` items 1 and 2.
+1. Second AI reviews the plan and the diff, then merge PR 673.
+2. Update `leftover-verify-1223` items 1 and 2.
 3. Ask the user once whether to publish a new `app` branch.
 
 ## Blocked
