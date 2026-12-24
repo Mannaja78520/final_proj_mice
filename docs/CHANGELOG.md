@@ -38,6 +38,8 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- Send a problem report to AI: it opens a draft pull request — `hub`
+  - *By:* 2026-12-24 19:59 claude - Send a problem report to AI: it opens a draft pull request
 - AI can no longer restart or switch off a real machine — `tools`
   - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
   - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
@@ -67,6 +69,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the memory of what was tried only grew when an AI reported it itself, so jobs that went in circles left no trace.
   - *Method:* AI Watch adds one record when a job is merged (worked) or goes round in circles (failed), with files, commit and tokens. Usage limits, stalls, pauses and faults of the AI program write nothing.
   - *By:* 2026-12-24 05:17 claude - note() in tools/limitwatch/completion.py, add_units and start versions in tools/worked.py, check_worked
+- The playful voice manner now teases lightly and uses the person's name (#686) — `voice`
+  - *Problem:* the playful manner only changed speed and pitch, so its words never teased.
+  - *Method:* an `answer.wording` line per language in config/voice_styles.json, with no guessing names and no teasing about looks.
+  - *By:* 2026-12-24 14:11 claude - The playful voice manner now teases lightly and uses the person's name
 - PC assistant watchdog check is much faster — `tools`
   - *Problem:* the watchdog asked Windows for network connections once per Claude process, about 3 s each, so one check took up to 112 s on a busy PC and a QC check timed out.
   - *Method:* one connection query for all processes, then count by process id.
@@ -114,6 +120,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Fix remaining page jumps on Hub home and Voice phone — `web`
+  - *Problem:* Hub home jumped when the first-run password banner arrived with /api/login (0.06-0.07) and when #homeTools loaded (0.051 at 1440 px), and Voice on a phone jumped when translated tab labels re-packed rows (0.084).
+  - *Method:* Reserved space for #loginFirstRun on localhost until /api/login replies (cached in mice.hub.firstrun), reserved min-height on #homeTools[aria-busy="true"] (430 px desktop, 360 px phone), and made Voice phone tabs a two-column grid.
+  - *Numbers:* Hub 390 0.06-0.07 -> 0.0123, Hub 1440 0.051 -> 0.0016, Voice 390 0.084 -> 0.0020, Voice 1440 0.036 -> 0.0007 (see docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: Hub home (/) and Voice (/app/voice/), 390 and 1440 px (Slow 4G, cache off, CPU x4 phone), console errors 0, overflow false, web_look shoot captured 4 PNGs and Claude reviewed all 8 findings (answered as pre-existing/out of scope). UI impact: unchanged - layout-shift space reservation and grid columns only; no wording, ids, or behavior changed.
+  - *By:* 2026-12-24 20:28 gemini - Fix remaining page jumps on Hub home and Voice phone
 - Gacha, Lab test and Photobooth no longer jump while loading on a phone — `web`
   - *Problem:* on a slow phone the header, tab list and login strip of the app pages arrived late and pushed the page down (Gacha, Lab test, Photobooth).
   - *Method:* keep the header status line and login strip the same size from the first paint, hold the Hub link and language boxes for 8 s not 1.5 s, put the status line on its own row on a phone, and keep room for the Gacha tab list and prize select.
