@@ -4282,3 +4282,28 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
 
 Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
+
+## 2026-12-24 Face on the NPU under a live CCTV load (Face_Regonize `feature/visitor-codename`, same PC as 2026-12-02, claude)
+
+Question (user): is the NPU better than the RTX for fast face boxes (CCTV, about 12 scans per second)?
+Setup: Core Ultra 9 275HX, RTX 5070 Ti Laptop 12 GB, Arc iGPU, NPU, OpenVINO 2026.5.0, buffalo_l, det 320. New side: det on `GPU.0`, embed on `NPU`
+(`apps/faces/ov_session.py`, `FACE_OV_FORCE`). Load: one 1280x720 frame with 3 faces, sent to the local server's `recognize-central` at 12/s for 60 s
+(every 6th scan saved), no camera; idle 20 s before each. A VirtualBox VM and other work ran on the PC at the same time.
+
+| Run | nvidia util % | nvidia W | VRAM MB | reply median / p95 ms | scans/s | CPU package W idle / load | total CPU % idle / load |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CUDA 1 | 15.4 | 25.1 | 1530 | 35.7 / 62.4 | 12.0 | 12.9 / 24.3 | 13.2 / 32.5 |
+| iGPU+NPU 1 | 0.0 | 5.4 | 142 | 65.0 / 98.1 | 12.0 | 45.6 / 36.6 | 80.1 / 56.1 |
+| CUDA 2 | 13.8 | 23.9 | 1556 | 36.6 / 71.2 | 12.0 | 53.7 / 31.9 | 81.7 / 57.4 |
+| iGPU+NPU 2 | 0.0 | 5.4 | 142 | 60.4 / 88.1 | 12.0 | 53.8 / 33.5 | 80.6 / 47.9 |
+| iGPU+NPU 3 | 0.0 | 5.2 | 142 | 68.1 / 99.4 | 12.0 | 23.7 / 41.5 | 33.1 / 72.1 |
+| CUDA 3 | 20.6 | 24.7 | 1514 | 34.7 / 60.4 | 12.0 | 37.9 / 27.7 | 61.5 / 35.7 |
+
+**Accuracy** (421 test photos, 826 faces found by both, 340,725 face pairs, CUDA as reference): found by CUDA only 1, by OpenVINO only 2; embedding cosine
+median 0.9996, min 0.9833. Same-person decisions that change (all on OpenVINO / stored CUDA embedding against a new OpenVINO one):
+at 0.35: 19 / 12 of 4830; at 0.45: 17 / 10 of 4305; at 0.55: 31 / 23 of 3651. One image (all its faces): 16.8 ms CUDA, 30.7 ms OpenVINO, median.
+
+Verdict: at 12 scans/s the iGPU+NPU pair keeps up, takes the NVIDIA card to idle (about 19 W and 1.4 GB VRAM less) and decides almost the same;
+each reply is about 30 ms slower. **Whole-PC power is not concluded**: the CPU package watts (Windows Energy Meter, RAPL) moved with the other load
+(idle 13 to 54 W), so no net saving is claimed. Not tested: the real camera, more than 3 faces (each face is one NPU inference, so a crowd may not keep 12/s).
+The try server for this branch now uses iGPU+NPU.
