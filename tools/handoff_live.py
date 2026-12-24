@@ -106,6 +106,7 @@ _REPO = """r%d: repository(owner: "%s", name: "%s") {
     number title headRefName headRefOid isDraft mergeable updatedAt labels(first: 10) { nodes { name } }
     commits(last: 1) { nodes { commit { """ + _CHECKS + """ } } } } }
   merged: pullRequests(states: MERGED, first: %d, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName headRefOid mergedAt } }
+  closed: pullRequests(states: CLOSED, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { headRefName } }
   refs(refPrefix: "refs/heads/", first: 50, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes {
     name target { ... on Commit { committedDate } } } }
 }"""

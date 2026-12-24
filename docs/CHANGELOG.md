@@ -5,6 +5,13 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**New**
+
+- Hub can say who the face app sees at one camera — `camera`
+  - *Problem:* the Cameras page had no way to ask who was in front of one camera.
+  - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
+  - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
+
 **Improved**
 
 - Voice teasing comparison recorded — `voice`
@@ -12,6 +19,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
   - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- AI helpers look for real problems in every new task and say them before they start (#700) — `agents`
+  - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
+  - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule. The review of hard work follows the user's earlier decision too: another vendor reads it when one is free, and when none is, the strongest AI left does, in a fresh chat, as an expert who argues against it. AI Watch no longer leaves such a pull request waiting for days.
+  - *By:* 2026-12-25 02:21 claude - AI helpers look for real problems in every new task and say them before they start
 
 **Fixed**
 
@@ -89,6 +100,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
 - Games and photobooths can ask who is at a place — `faces`
   - *By:* 2026-12-24 23:08 claude - zone on present, list of places
+- Camera page shows who the face app sees — `camera`
+  - *Problem:* the Cameras page did not say who was in front of a camera.
+  - *Method:* the card shows how many people the face app sees now, in total, registered and unregistered; names and codenames only after log in.
+  - *By:* 2026-12-24 23:10 claude - Camera page shows who the face app sees
+- AI tools log in to boards and the hub with the login saved on this PC — `hub`
+  - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
+  - *Method:* tools/board_login.py reads the login saved in Windows, tries once, never shows it, and prints one line for a person when it is missing or refused. The lab tests use it.
+  - *By:* 2026-12-24 20:51 claude - AI tools log in to boards and the hub with the login saved on this PC
 - One report of what every AI is doing, what failed and what got done — `tools`
   - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
   - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
@@ -185,6 +204,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A closed send-to-AI pull request stays closed — `agents`
+  - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
+  - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
+  - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
 - Guides in other languages can quote a Thai button name — `help`
   - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
   - *Method:* text marked with the ui-quote class is read as a quoted button label.
