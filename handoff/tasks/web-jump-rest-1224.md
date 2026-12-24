@@ -29,7 +29,11 @@ Done means: each page measures 0.02 or less at 390 px and 1440 px on a slow conn
 - Web rules apply: `docs/ai_rules/packs/ui_design.md`, the changelog lines `Web skills:` and `Web proof:`, and the look gate `tools/web_look.py`.
 
 ## Doing now
-Fixed both remaining layout shifts, re-measured all 4 viewports below 0.02, captured and answered `web_look.py` review, and running `qc/run_qc.py --changed --quiet`.
+Fixed both remaining layout shifts, re-measured all 4 viewports below 0.02, and captured and answered `web_look.py` review:
+1. `main_python/web/home/parts/top.html`: reserve `#loginFirstRun` space from first paint on localhost until `/api/login` responds; fix literal `\n` comment typo. Checked via Playwright CLS (390 px `0.0123`, 1440 px `0.0016`).
+2. `main_python/web/home/parts/login.js`: clear `visibility` override and cache `mice.hub.firstrun` after `/api/login`. Checked via Playwright CLS on default and `firstrun=0`/`firstrun=1`.
+3. `main_python/web/home/style.css`: reserve `#homeTools[aria-busy="true"]` min-height (430 px desk / 360 px phone) so "Your modules" does not jump down when `/api/apps` loads. Checked via Playwright CLS (1440 px `0.051` -> `0.0016`).
+4. `apps/voice/style.css`: use a two-column grid for `.tabbed > .tabs` on phones (<= 899 px) so late-arriving translated tab labels do not re-pack rows. Checked via Playwright CLS (390 px `0.084` -> `0.0020`, 1440 px `0.036` -> `0.0007`).
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
