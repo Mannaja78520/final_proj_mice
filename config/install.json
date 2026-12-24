@@ -28,7 +28,7 @@
 
   // Where every download comes from. Pinned where a version matters.
   "downloads": {
-    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "minVersion": [22, 12] },   // Reconize frontend build needs Node 22.12+ (its setup script, 2026-12-02)
+    "node":      { "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip", "major": 24 },   // both Photobooth apps refuse any other major (">=24 <25" in their package.json; a real install on Node 22 failed 2026-12-24)
     "ollama":    { "url": "https://ollama.com/download/ollama-windows-amd64.zip" },
     "ollamaAmd": { "url": "https://ollama.com/download/ollama-windows-amd64-rocm.zip" },
     // Reconize's setup only accepts `py -3.13` (64-bit); the bootstrap installs the same one
