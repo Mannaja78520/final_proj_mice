@@ -54,6 +54,17 @@ def _table(text):
 
 
 def run(t):
+    # YAMLDuino THROWS on text it cannot load; uncaught it rebooted the robot
+    # mid-show (2026-12-23). core/YamlSafe.h is the one place allowed to call it.
+    bare = [p.name for p in sorted((F.FIRMWARE / "src").rglob("*.[ch]*"))
+            if p.name != "YamlSafe.h"
+            and re.search(r"deserializeYml\w*\(|YAMLNode::load|YAMLTo\w+::|#include\s*[<\"](YAMLDuino|ArduinoYaml)", re.sub(r"//.*", "", p.read_text(encoding="utf-8", errors="replace")))]
+    t.ok(not bare, "firmware reads YAML only through yamlLoad (it cannot throw)", ", ".join(bare))
+    safe = (F.FIRMWARE / "src" / "core" / "YamlSafe.h").read_text(encoding="utf-8")
+    t.contains(safe, "catch (const std::exception", "and yamlLoad catches what the library throws")
+    t.contains(safe, "if (!node.getNode()) return true;", "and never hands the library a document with no root")
+    t.contains(safe, "if (!yamlTreeOk(", "and measures the tree before the library recurses into it")
+
     head = HEADER.read_text(encoding="utf-8", errors="replace")
     player = PLAYER.read_text(encoding="utf-8", errors="replace")
     table = _table(head)

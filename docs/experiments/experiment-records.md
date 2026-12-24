@@ -4258,3 +4258,15 @@ At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A 
 - Verdict: FAIL. The 15 install steps finished; the last one, `verify`, failed because the face app (Reconize) refused the connection. The steps after install never ran.
 - Cause: not proven. The app was either still starting or had died; the installer did not print its error then. PR 663 waits up to 300 s and prints that error.
 - Evidence: `_out/deploy_qc/20261224-063942_full_auto` on the laptop.
+
+## 2026-12-24 Nong 67 lab run over WiFi (FHD camera)
+
+Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on build 0925eb0b; sequences and bad-file tests on build c8c65b60.
+
+- Joints: all 10, both ends and neutral (POSE T 2500): POSE? within 1 degree, no reboot (boots=2 throughout).
+- Shows (seconds, loop_max_us, heap_min): en 195/404035/44440, mc 225/466119/44228, lp 210/428400/44188, fcw 169/279408/44188. All finished, boots=2, sd_retries=0.
+- Sequences (NookYung, SeiyngSung, VongSungKhwa, WonderWomen, my_move): all finished in 5-7 s, boots=3, sd_retries=0.
+- Unreadable step file (0925eb0b): skipped, no reboot. Comment-only/bare-dash steps and broken header (c8c65b60): no reboot; the header file answers ERR cannot parse.
+- Audio: PLAY en.mp3 answers OK playing, INFO module.audio.playing=true (vol 70). Sound not heard or recorded by me.
+- RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
+- Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.

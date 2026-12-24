@@ -177,7 +177,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 
 - nothing
 
-## Checks that test it (54)
+## Checks that test it (55)
 
 - `check_ai_dispatch`
 - `check_app_help`
@@ -196,6 +196,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_friend_api`
 - `check_gacha`
 - `check_gacha_routes`
+- `check_gemini_guard`
 - `check_handoff_live`
 - `check_help_drift`
 - `check_help_groups`
@@ -234,4 +235,4 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 - `check_voice_identify`
 - `check_web_apps`
 
-Run them: `python qc/run_qc.py --no-build check_ai_dispatch check_app_help check_board_frame check_build_web check_busmap_screen check_camera check_deploy_qc check_design_system check_dev_tools check_docs check_end_guard check_faces_login check_faces_login_default check_faces_poll check_friend_api check_gacha check_gacha_routes check_handoff_live check_help_drift check_help_groups check_help_links check_history check_hub_api check_hub_font check_installer check_login_anywhere check_no_data_loss check_no_ignored_secrets check_no_rainbow check_old_browser check_one_cable check_over_accel check_page_frame check_page_login check_page_version check_password_reset check_pinout check_previews check_rebrand check_resource_policy`
+Run them: `python qc/run_qc.py --no-build check_ai_dispatch check_app_help check_board_frame check_build_web check_busmap_screen check_camera check_deploy_qc check_design_system check_dev_tools check_docs check_end_guard check_faces_login check_faces_login_default check_faces_poll check_friend_api check_gacha check_gacha_routes check_gemini_guard check_handoff_live check_help_drift check_help_groups check_help_links check_history check_hub_api check_hub_font check_installer check_login_anywhere check_no_data_loss check_no_ignored_secrets check_no_rainbow check_old_browser check_one_cable check_over_accel check_page_frame check_page_login check_page_version check_password_reset check_pinout check_previews check_rebrand`

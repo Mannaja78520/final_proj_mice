@@ -30,6 +30,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- AI can no longer restart or switch off a real machine — `tools`
+  - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
+  - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
+  - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
   - *Method:* once a day, only when an AI has quota to spare and no full-screen program runs, AI Watch starts one small job from fresh evidence (a way that failed twice, or a check a merged PR says was not run). One fixed AI, a limit of 600,000 units and 40 minutes a round; over it the work is saved and nobody is asked. Off switch: `idle_improve.enabled` in `config/ai_watch.json`.
@@ -90,6 +94,15 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
   - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
   - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
+- A broken step in a sequence is skipped instead of restarting the robot — `firmware`
+  - *Problem:* the YAML library throws on text it cannot load; nothing caught it, so the board restarted mid-show (lab, 2026-12-23).
+  - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
+  - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
+  - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- The Write over WiFi button is translated — `home`
+  - *Problem:* on the home page in zh and ja the firmware button still said Write over WiFi in English.
+  - *Method:* added the missing zh, ja and th strings to shared/web/lang.
+  - *By:* 2026-12-24 13:26 claude - The Write over WiFi button is translated
 - The installer waits for the face app and installs Photobooth again — `installer`
   - *Problem:* in an empty Windows test PC the installer ended red. Photobooth's own setup refused to run because their main has a new folder layout, and the face app got only 45 seconds for its first start, with no reason shown when it failed.
   - *Method:* Photobooth's setup now runs from the release it belongs to and the app is then updated to main; the last check waits up to 5 minutes for the face app and, when it stops, shows the end of its log.
