@@ -20,14 +20,15 @@ User 2026-12-24 (thread "Make voice natural and playful"): the voice sounds unna
 - Voice choice is the user's: samples first, then wire it in. Open: which sample.
 
 ## Doing now
-PR 686 open with auto-merge. Voice samples sent; waiting for the user to pick one.
+User 2026-12-24 (later): "do it until it is finished". Coordinator: offer voices 3-6 for Thai without changing the default, then check Premwadee and the playful manner on the laptop.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `config/voice_styles.json` | playful manner `answer.wording` | done | QC --changed; model output not heard | this checkpoint |
-| `docs/changelog/entries/2026-12-24-voice-playful-tease.md`, `docs/CHANGELOG.md` | entry | done | QC --changed | this checkpoint |
-| `handoff/tasks/voice-playful-1224.md` | this file | done | - | this checkpoint |
+| `apps/voice/speaker.py` | `alsoSpeaks` voices listed; stand-in follows the line's language | done | QC --changed | this checkpoint |
+| `config/voice_providers.json` | edge `alsoSpeaks.th` | done | QC --changed | this checkpoint |
+| `qc/checks/check_voice_people.py` | check for the list | done | passed | this checkpoint |
+| `docs/changelog/entries/2026-12-24-voice-many-lang-thai.md`, `docs/CHANGELOG.md` | entry | done | QC | this checkpoint |
 
 ## Facts found
 - Thai voices: tts.voices.th in config/voice.json; the UI lists a voice by its name prefix (apps/voice/speaker.py voice_lang), so en-US *MultilingualNeural voices cannot be picked for Thai yet. edge-tts speaks Thai with them (tried 2026-12-24, cloud).
@@ -35,8 +36,8 @@ PR 686 open with auto-merge. Voice samples sent; waiting for the user to pick on
 - Manner wording reaches model answers only, not saved answers (answerer.py `_think_prompt`).
 
 ## Next
-1. After the pick: let a multilingual voice be chosen for Thai (speaker.py voices_by_lang / voice_lang), test ครับ/ค่ะ agreement.
+1. Laptop: Premwadee check, playful manner with the local model, voices 3-6 on the Voice page.
 2. On the PC: hear the playful manner with the local model, check the teasing is polite; hear the samples on the robot speaker.
 
 ## Blocked
-- The user's voice choice; the PC for listening tests.
+- Nothing; the voice choice is the user's.

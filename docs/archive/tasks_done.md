@@ -130,3 +130,4 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 20:10 +0700 | `ux-nonengineer-1120` | PR 677 merged 2026-12-24 | nothing |
 | 2026-12-24 20:10 +0700 | `queue-new-branch-1224` | PR 679 merged 2026-12-24 | nothing |
 | 2026-12-24 20:10 +0700 | `deploy-full-1223` | PR 673 merged 2026-12-24 | the user decides on publishing the `app` branch again; not tested: restart, a PC without Git or Python, a real graphics card |
+| 2026-12-24 23:16 +0700 | `web-jump-rest-1224` | merged as PR 682, tests green on GitHub | 1. Finish `qc/run_qc.py --changed --quiet`, commit, push branch, open PR with `auto-merge`, and track CI to merge. |

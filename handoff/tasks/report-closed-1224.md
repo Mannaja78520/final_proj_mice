@@ -1,10 +1,16 @@
 # A closed send-to-AI pull request stays closed
 
 Owner: claude
-Status: doing
-Kind: rules
 Tier: normal
+Kind: rules
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-25 00:00 +0700
 Branch: claude/report-closed-1224
+Last commit: 7c14fa08
+Plan: -
 
 ## Goal
 A person closes a draft-report pull request: AI Watch hands the job to no AI again.
@@ -16,7 +22,7 @@ A person closes a draft-report pull request: AI Watch hands the job to no AI aga
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| tools/handoff_live.py | read closed PRs | done | check_report_fix 31 passed | uncommitted |
-| tools/limitwatch/lease_dispatch.py | closed draft waits for a person | done | check_report_fix 31 passed | uncommitted |
-| qc/checks/check_report_fix.py | cover closed and reopened | done | 31 passed | uncommitted |
-| docs/CHANGELOG.md, docs/changelog/ | record | done | QC --changed | uncommitted |
+| tools/handoff_live.py | read closed PRs | done | check_report_fix 31 passed | 7c14fa08 |
+| tools/limitwatch/lease_dispatch.py | closed draft waits for a person | done | check_report_fix 31 passed | 7c14fa08 |
+| qc/checks/check_report_fix.py | cover closed and reopened | done | 31 passed | 7c14fa08 |
+| docs/CHANGELOG.md, docs/changelog/ | record | done | QC --changed | 7c14fa08 |
