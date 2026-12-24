@@ -41,3 +41,6 @@ Deliver by PR, then check on the laptop that only one camera is watched.
 
 ## Blocked
 - nothing
+
+## Status check
+- 2026-12-25 05:23 +0700 (claude_agy): error: conversation "dispatch" not found
