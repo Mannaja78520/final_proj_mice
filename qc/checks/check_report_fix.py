@@ -128,7 +128,7 @@ def run(t):
     t.ok(not LeaseDispatcher.pr_needs_repair(draft), "a healthy draft-report PR is not broken work")
     t.ok(LeaseDispatcher.pr_needs_repair(dict(draft, mergeable="CONFLICTING")), "a conflict is still repaired")
     t.ok(LeaseDispatcher.pr_needs_repair(dict(draft, headRefName="claude/other")), "another draft is still repaired")
-    fake_d = type("D", (), {"_open_prs": {branch: draft}, "pr_needs_repair": staticmethod(LeaseDispatcher.pr_needs_repair)})()
+    fake_d = type("D", (), {"_open_prs": {branch: draft}, "state": {}, "pr_needs_repair": staticmethod(LeaseDispatcher.pr_needs_repair)})()
     t.ok(LeaseDispatcher.waits_for_person(fake_d, branch) and not LeaseDispatcher.waits_for_person(fake_d, "claude/x"),
          "it waits for a person")
     for label, other in (("CI still running", commit(None)), ("not a draft", None)):
@@ -144,6 +144,16 @@ def run(t):
                           "_try_return": lambda self, *a: touched.append(a)})()
     t.ok(LeaseDispatcher.tick(disp) == [] and not touched and not disp.state["reassigned"],
          "a healthy draft-report PR is never handed back to an AI")
+    # A person closes the draft PR: no AI takes the job again, and reopening gives it back.
+    closed = type("D", (), {"_open_prs": {}, "state": {}})()
+    LeaseDispatcher._note_closed_drafts(closed, [{"headRefName": branch}, {"headRefName": "claude/other"}])
+    t.ok(LeaseDispatcher.waits_for_person(closed, branch) and closed.state["closed_drafts"] == [branch],
+         "a closed draft-report PR waits for a person, other closed PRs do not")
+    closed._open_prs = {branch: draft}
+    LeaseDispatcher._note_closed_drafts(closed, [])
+    t.ok(closed.state["closed_drafts"] == [], "a reopened PR is work again")
+    live = (F.CODE / "tools" / "handoff_live.py").read_text(encoding="utf-8")
+    t.ok("states: CLOSED" in live, "closed PRs are read from GitHub")
     import batch_land
     real = batch_land.gh
     listed = [{"number": n, "draft": False, "base": {"ref": "main"}, "labels": [{"name": "ready"}],

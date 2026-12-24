@@ -145,6 +145,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A closed send-to-AI pull request stays closed — `agents`
+  - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
+  - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
+  - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
 - AI Watch starts queued work that has no branch yet — `tools`
   - *Problem:* a queued task whose branch did not exist yet failed every time with "not found locally or on origin", and nobody made the branch. Two old tasks waited for that on 24 December.
   - *Method:* AI Watch makes the branch from main, only for a queued task with no owner and no commit. A task that has commits but lost its branch is still reported, never restarted. A refused send or a failed first claim leaves no branch behind, and a queued task without a branch can be paused.
