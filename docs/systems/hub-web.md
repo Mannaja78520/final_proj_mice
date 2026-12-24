@@ -177,7 +177,7 @@ The pages the hub serves: Home/Modules, help, login, and their patch snapshots.
 
 - nothing
 
-## Checks that test it (55)
+## Checks that test it (56)
 
 - `check_ai_dispatch`
 - `check_app_help`
