@@ -22,6 +22,12 @@ User 2026-12-24 (thread "Make voice natural and playful"): the voice sounds unna
 ## Doing now
 Laptop checks done (2026-12-24 night, Claude). Delivering the one code fix they found.
 
+Plan (file: why; how it is checked):
+- `apps/voice/answerer.py`: no คุณ before a name that has a title; `check_voice_styles`.
+- `main_python/resource_hardware.py`: GPU query limit 1.5 s to 5 s, a sleeping laptop GPU needs 2.3 s; timed on the GPU, `check_health_fast`, `check_resource_policy`.
+- `apps/voice/user_voice.py`: own-voice switch per PC (`voice/own_voice.json`); `check_voice_user_clips`.
+- `config/voice_clips.json`: comment that names the per-PC switch; `check_voice_user_clips`.
+
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
 Baseline: a60fbf1c
