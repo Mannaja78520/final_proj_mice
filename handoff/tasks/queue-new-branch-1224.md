@@ -7,7 +7,7 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 16:06 +0700
+Updated: 2026-12-24 19:42 +0700
 Branch: claude/queue-new-branch-1224
 Last commit:
 Plan:
@@ -28,15 +28,19 @@ Plan (3 code files, small, but AI Watch is a risky path):
 2. `tools/limitwatch/lease_dispatch.py`: pass `start="origin/main"` only when the task is queued, has no owner and has no `Last commit`. Write the queued task file into the new worktree when main does not have it.
 3. `qc/checks/check_ai_failover.py`: a real git test for both cases, and that main never moves.
 4. `tools/handoff.py`: `_send` passes `create=not a.dry_run`, so a dry run only looks. Checked by check_handoff_live and check_handoff_split.
+5. `tools/handoff_live.py`: `resolve_copy` lets the claim on the task's own branch win over never-started queued text of the same minute. Two owners, a pause or another branch stay "unsure".
+6. `tools/handoff.py`: `_send` makes the branch only after every refusal check, right before the claim. `cmd_pause` pauses the queued file itself when there is no branch yet.
+7. `tools/limitwatch/lease_dispatch.py`: when the first claim cannot be committed or pushed, `_undo_start` removes the branch and worktree this run just made, only if they hold nothing but the task text.
 Risk: a branch name typed wrong makes a new branch instead of an error. Accepted: the worktree holds only main plus the task, and nothing is lost.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `tools/limitwatch/worktrees.py` | make a missing branch from `start` | done | check_ai_failover 76 passed, 0 failed | this branch |
-| `tools/limitwatch/lease_dispatch.py` | only for never-started queued tasks | done | check_ai_failover 76 passed, 0 failed | this branch |
-| `qc/checks/check_ai_failover.py` | 7 new assertions | done | check_ai_failover 76 passed, 0 failed | this branch |
-| `tools/handoff.py` | a dry run only looks | done | check_handoff_live 51, check_handoff_split 15, 0 failed | this branch |
+| `tools/limitwatch/worktrees.py` | make a missing branch from `start` | done | check_ai_failover 85 passed, 0 failed | this branch |
+| `tools/limitwatch/lease_dispatch.py` | only for never-started queued tasks | done | check_ai_failover 85 passed, 0 failed | this branch |
+| `qc/checks/check_ai_failover.py` | 16 new assertions | done | check_ai_failover 85 passed, 0 failed | this branch |
+| `tools/handoff_live.py` | a claim wins over queued text of the same minute | done | check_ai_failover 85, check_handoff_live 51, 0 failed | this branch |
+| `tools/handoff.py` | a dry run or a refused send only looks; pause without a branch | done | check_handoff_live 51, check_handoff_split 15, 0 failed | this branch |
 | `docs/changelog/entries/2026-12-24-queue-new-branch.md` | change log | done | changelog build | this branch |
 
 ## Next
@@ -59,3 +63,15 @@ Risk: a branch name typed wrong makes a new branch instead of an error. Accepted
   - The caller now checks `branch_known` before the worktree is made.
   - Two copies with the same newest minute but a different Queue or owner stay "unsure" (`handoff_live.resolve_copy`): the watcher reports them and starts nothing. That guard is old, on purpose, and not changed here. `queue` stamps a new `Updated`.
 Plan decision: claude - accept points 1 to 3 and their tests, keep the same-minute guard, because starting on a guess is worse than waiting for the next edit
+- Round 2, gemini: CHANGES
+  - Same-minute `UNSURE` lockout (Round 1 missed this self-inflicted case): `cmd_queue` stamps `Updated` (`%Y-%m-%d %H:%M`) in `main` and starts the watcher; when `auto_dispatch` or `send` copies and claims it in the same minute, `main` (unclaimed) and the new branch (claimed) tie at the newest minute, so `handoff_live.py` `resolve_copy` permanently breaks `check`/`renew`/`release` (`_truth`), `pause`, and later ticks. Fix: advance claim's `Updated` past the copied minute (or update/clear the source copy) and verify `discover_tasks`/`truth` right after `auto_dispatch(now)`.
+  - `handoff.py` `_send` calls `_resolve_task_target(..., create=not a.dry_run)` at line 569 before checking `unsure`, `is_done`, `tier`, `_need_plan`, disabled/unknown `--agent`, and free capacity (and `_never_started` ignores `Status: done`/`blocked`), so a refused `send` still creates a branch, worktree, and uncommitted task file. Defer creation until after validation, right before `_claim_and_push`.
+  - `handoff.py` `cmd_pause` cannot pause a queued branchless task: `_resolve_task_target` (`create=False`) returns `None` and exits `pause refused: task worktree unavailable`, leaving `Queue: auto` in `main` for AI Watch to dispatch. Pause `copy["path"]` when `_never_started` and the branch does not exist yet.
+  - `lease_dispatch.py` leaves a local branch and dirty worktree if `_claim_and_push` fails (`commit`/`push refused`) right after `made=True`; on the next tick `branch_known` is `True` (`made=False`) and `_queued_copy` (`lease_dispatch.py`) ignores newer `main` edits as `HANDS_OFF` because `task_path` is dirty.
+  - `check_ai_failover.py` only calls `_resolve_task_target` directly; add tests for `handoff.send_cmd` (`--dry-run` and refused `send`), `handoff.cmd_pause` on a branchless queued task, and `discover_tasks`/`HL.truth` immediately after same-minute `auto_dispatch(now)`.
+- Replies to round 2:
+  - Same minute: fixed in `resolve_copy` (point 5). This replaces the round 1 decision to leave it alone. Tested right after `auto_dispatch` in the same minute.
+  - `send` that is refused makes nothing (point 6). `_never_started` also needs `Status: doing`. Tested with `--dry-run` and an unknown AI.
+  - Pause works without a branch (point 6). Tested.
+  - A failed first claim leaves no branch or worktree (point 7). Tested with a push that really fails, and the next send then starts.
+Plan decision: claude - accept all five points of round 2, because each one was confirmed in the code and has a test now

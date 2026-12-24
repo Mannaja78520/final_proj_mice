@@ -81,6 +81,7 @@ class LeaseDispatcher:
         self.now = now or (lambda: dt.datetime.now(UTC))
         self.popen_fn = popen_fn or subprocess.Popen
         self.git_fn = git_fn or self._default_git
+        self._made = {}                          # worktree -> branch that this run made for queued work
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
         self.pid_alive_fn = pid_alive_fn or pid_alive
@@ -212,7 +213,7 @@ class LeaseDispatcher:
         """Queued work with no owner and no commit yet: its branch may be made now. A task that has commits
         but lost its branch stays an error, so nobody restarts it from nothing."""
         return (task.f.get("Queue", "").strip().lower() == "auto" and not task.owner
-                and not task.f.get("Last commit", "").strip(" -"))
+                and task.status == "doing" and not task.f.get("Last commit", "").strip(" -"))
 
     def _resolve_task_target(self, task, copy, create=False):
         """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main.
@@ -234,7 +235,9 @@ class LeaseDispatcher:
                 return None, None, branch
             wt_path = Path(wt_path)
             task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
-            if made:                             # main may hold no copy of the queued file, or an older one
+            if made:
+                self._made[str(wt_path)] = branch
+                # main may hold no copy of the queued file, or an older one
                 task_path.parent.mkdir(parents=True, exist_ok=True)
                 task_path.write_bytes(copy["text"].replace("\r\n", "\n").encode("utf-8"))
             if not task_path.is_file():
@@ -244,6 +247,19 @@ class LeaseDispatcher:
         task_path = Path(copy["path"]) if copy.get("path") else (self.tasks_dir / (task.name + ".md"))
         wt_path = Path(copy["worktree"]) if copy.get("worktree") else self.repo_root
         return wt_path, task_path, branch
+
+    def _undo_start(self, wt_path, path):
+        """The first claim of a branch we just made failed: remove both, so the next try starts from the queued text.
+        Only when they hold nothing but that text."""
+        branch = self._made.pop(str(wt_path), None)
+        if not branch:
+            return
+        rc, ahead, _ = self._default_git("rev-list", "--count", "origin/main..HEAD", cwd=wt_path)
+        rc2, dirty, _ = self._default_git("status", "--porcelain", "--untracked-files=all", cwd=wt_path)
+        if rc or rc2 or ahead.strip() != "0" or any(not x.endswith("/" + path.name) for x in dirty.splitlines()):
+            return
+        self._default_git("worktree", "remove", "--force", str(wt_path), cwd=self.repo_root)
+        self._default_git("branch", "-D", branch, cwd=self.repo_root)
 
     def tick(self, now=None, observe_only=False):
         now = now or self.now()
@@ -375,11 +391,13 @@ class LeaseDispatcher:
             if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), "--only", "--", str(path), cwd=cwd) != 0:
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
+                self._undo_start(cwd, path)
                 return False, "commit failed"
             if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
+                self._undo_start(cwd, path)
                 return False, "push refused"
             return True, "claimed"
         finally:

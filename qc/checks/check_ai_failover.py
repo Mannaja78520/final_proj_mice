@@ -669,6 +669,63 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
         t.ok(worktree_for_branch(main_repo, "claude/task-lost") is None and "task-lost" not in state["auto_jobs"]
              and any("WORKTREE_ERROR task-lost" in e for e in events),
              "a task with commits but no branch is reported, not restarted", str(events[-4:]))
+        same = {n: c for n, _, c in disp.discover_tasks(now)}
+        t.ok(not same["task-new"].get("unsure"), "queued and claimed in the same minute is not a conflict",
+             str(same["task-new"].get("unsure")))
+        waiting = {"text": queued("task-new", ""), "source": "main", "branch": "main"}
+        mine = {"text": waiting["text"].replace("Owner: ", "Owner: claude:1"), "source": "own", "branch": "claude/task-new"}
+        t.eq(HL.resolve_copy("task-new", [waiting, mine]), (mine, ""), "the claim on the task's own branch wins the same minute")
+        t.ok(HL.resolve_copy("task-new", [waiting, dict(mine, branch="claude/other")])[1],
+             "a claim on another branch in the same minute stays a conflict")
+        t.ok(HL.resolve_copy("task-new", [dict(waiting, text=waiting["text"].replace("Queue: auto", "Queue: paused")), mine])[1],
+             "a pause in the same minute stays a conflict")
+
+        def no_start(name):
+            return (_git(main_repo, "branch", "--list", "claude/" + name) == ""
+                    and worktree_for_branch(main_repo, "claude/" + name) is None)
+        import handoff
+        old_h = (handoff.ROOT, handoff.TASKS, handoff._ensure_watcher)
+        handoff.ROOT, handoff.TASKS, handoff._ensure_watcher = main_repo, new_file.parent, lambda root: True
+        try:
+            real = L.stamp(dt.datetime.now().astimezone())
+
+            class RealQuota:
+                def read(self, aid, when=None):
+                    at = when or dt.datetime.now().astimezone()
+                    return AgentQuota(aid, "ok", [QuotaBucket("5h", 90, at + dt.timedelta(hours=1))], observed_at=at)
+
+            def send(*argv):
+                out = io.StringIO()
+                try:
+                    with redirect_stdout(out):
+                        handoff.send_cmd(list(argv), popen_fn=fake_popen, quota_reader=RealQuota())
+                except SystemExit as exc:
+                    return out.getvalue() + str(exc)
+                return out.getvalue()
+            send_file = new_file.parent / "task-send.md"
+            send_file.write_text(queued("task-send", "").replace(L.stamp(now), real), encoding="utf-8")
+            before = len(launched)
+            out = send("task-send", "--tier", "normal", "--dry-run")
+            t.ok("chosen" in out and no_start("task-send"), "send --dry-run makes no branch", out)
+            out = send("task-send", "--tier", "normal", "--agent", "nobody")
+            t.ok("unknown agent" in out and no_start("task-send"), "a refused send makes no branch", out)
+
+            _git(main_repo, "config", "remote.origin.pushurl", str(tmp / "no-such-remote.git"))
+            out = send("task-send", "--tier", "normal")
+            _git(main_repo, "config", "--unset", "remote.origin.pushurl")
+            t.ok("push refused" in out and no_start("task-send") and len(launched) == before,
+                 "a first claim that cannot be pushed leaves no branch behind", out)
+            out = send("task-send", "--tier", "normal")
+            t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
+                 "the next send starts it on its new branch", out)
+            pause_file = new_file.parent / "task-pause.md"
+            pause_file.write_text(queued("task-pause", "").replace(L.stamp(now), real), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                handoff.cmd_pause("task-pause")
+            t.ok("Queue: paused" in pause_file.read_text(encoding="utf-8") and no_start("task-pause"),
+                 "a queued task without a branch can be paused")
+        finally:
+            handoff.ROOT, handoff.TASKS, handoff._ensure_watcher = old_h
     finally:
         # Remove linked worktrees before rmtree so Windows git handles release cleanly
         try:

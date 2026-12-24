@@ -439,6 +439,17 @@ def newest(copies):
     return max(copies, key=lambda c: _updated(c["text"]) or OLDEST)
 
 
+def _started_from_queue(task, copy):
+    return bool(task.owner and task.branch and copy.get("branch") == task.branch and task.status == "doing"
+                and task.f.get("Queue") == "auto")
+
+
+def _only_queued(task, copy):
+    """Queued text that nobody ever worked on, lying outside the task's own branch."""
+    return bool(not task.owner and task.branch and copy.get("branch") != task.branch and task.status == "doing"
+                and task.f.get("Queue") == "auto" and not task.f.get("Last commit", "").strip(" -"))
+
+
 def resolve_copy(name, copies):
     """(copy, unsure_reason): newest copy by Updated across all branches/worktrees; flags missing/tied conflicts."""
     if len(copies) == 1:
@@ -448,6 +459,10 @@ def resolve_copy(name, copies):
     if best_ts is None:
         return best, "multiple copies without Updated timestamp"
     tied = [c for c in copies if _updated(c["text"]) == best_ts]
+    # Queued and started within one minute: the claim on the task's own branch came after the queued text elsewhere.
+    if any(_started_from_queue(L.Task(name, c["text"]), c) for c in tied):
+        tied = [c for c in tied if not _only_queued(L.Task(name, c["text"]), c)]
+        best = tied[0]
     sigs = set()
     for c in tied:
         t = L.Task(name, c["text"])

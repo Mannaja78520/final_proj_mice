@@ -191,7 +191,7 @@ def _warn_plan(text):
 def cmd_pause(name):
     """Pause in the task's authoritative worktree, not a stale main copy."""
     path = task_path(name)
-    from limitwatch.worktrees import is_git_repo
+    from limitwatch.worktrees import branch_known, is_git_repo
     if is_git_repo(ROOT) and TASKS.resolve() == (ROOT / "handoff/tasks").resolve():
         from limitwatch.agents import AgentRegistry
         from limitwatch.lease_dispatch import LeaseDispatcher
@@ -207,7 +207,10 @@ def cmd_pause(name):
                 continue
             if copy.get("unsure"):
                 sys.exit("pause refused: " + copy["unsure"])
-            _, target, _ = finder._resolve_task_target(task, copy)
+            if finder._never_started(task) and not branch_known(ROOT, task.branch) and copy.get("path"):
+                target = pathlib.Path(copy["path"])          # queued, no branch yet: pause the queued file itself
+            else:
+                _, target, _ = finder._resolve_task_target(task, copy)
             if not target:
                 sys.exit("pause refused: task worktree unavailable")
             path = target
@@ -539,7 +542,7 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
 
 def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
-    from limitwatch.worktrees import main_worktree
+    from limitwatch.worktrees import branch_known, main_worktree
     L = _lease()
     live = _live()
     from limitwatch.agents import AgentRegistry
@@ -562,10 +565,15 @@ def _send(a, popen_fn, git_fn, quota_reader):
     entries = finder.discover_tasks(now, do_fetch=True)
     if finder._unsure_reason:
         sys.exit("refused: live task state unavailable: %s" % finder._unsure_reason)
+    first = None                             # queued work whose branch is made at the very end, when all is allowed
     if finder.has_git:                       # the task file may live only on its own branch
         for name, found, copy in entries:
             if name == a.name and found.branch:
-                wt, wt_path, _ = finder._resolve_task_target(found, copy, create=not a.dry_run)
+                if finder._never_started(found) and not branch_known(ROOT, found.branch):
+                    first = (found, copy)
+                    path = pathlib.Path(copy.get("path") or path)
+                    continue
+                wt, wt_path, _ = finder._resolve_task_target(found, copy)
                 if wt_path:
                     work, path = wt, wt_path
     if not path.is_file():
@@ -641,6 +649,12 @@ def _send(a, popen_fn, git_fn, quota_reader):
         print("waiting: %s holds %s until %s; ai_watch sends it to %s when it is released or that AI hits its limit"
               % (task.owner, path.stem, task.f.get("Lease-until"), chosen))
         return
+
+    if first and not a.dry_run:
+        wt, wt_path, _ = dispatcher._resolve_task_target(first[0], first[1], create=True)
+        if not wt_path:
+            sys.exit("not sent: no worktree for %s" % first[0].branch)
+        work, path = wt, wt_path
 
     spec = registry.get(chosen) or {}
     section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
