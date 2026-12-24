@@ -380,4 +380,34 @@ def run(t):
         t.ok(raised and not fake.calls, "%s refuses a VM that is not one of its own copies" % what, repr(fake.calls))
     text = deploy_qc.summary({"ok": False, "level": "quick", "profile": "cpu", "ref": "main", "minutes": 3, "steps": [{"step": "install", "ok": False, "minutes": 1.5, "problems": ["x"]}]})
     t.ok("FAIL" in text and "install" in text and "- x" in text, "the summary names the step and the reason", text)
+
+    # ---- the progress line of a long step (fake clock, fake disk file, no VM) ------------------------------------------------------
+    from deploy_vm.heartbeat import Heartbeat, disk_bytes
+    disk = box / "copy" / "disk.vdi"
+    disk.parent.mkdir()
+    disk.write_bytes(b"x" * 1048576)
+    clk, lines = Clock(), []
+    hb = Heartbeat(lines.append, clk.time, lambda: disk_bytes(disk.parent), "install", 300)
+    clk.now = 299
+    hb.tick()
+    t.ok(not lines, "a short step stays quiet (nothing before 5 minutes)", repr(lines))
+    disk.write_bytes(b"x" * 6 * 1048576)
+    clk.now = 301
+    hb.tick()
+    t.ok(len(lines) == 1 and "install" in lines[0] and "5 min" in lines[0] and "+5 MB" in lines[0], "the line appears at 5 minutes with the step, the time and the disk growth", repr(lines))
+    clk.now = 400
+    hb.tick()
+    clk.now = 601
+    hb.tick()
+    t.ok(len(lines) == 2 and "10 min" in lines[1] and "+0 MB" in lines[1], "then one line about every 5 minutes, not more", repr(lines))
+    disk.unlink()
+    clk.now = 905
+    hb.tick()
+    t.ok(len(lines) == 3 and "not readable" in lines[2], "a missing disk file gives a plain line and does not break the step", repr(lines))
+    boom = Heartbeat(lines.append, clk.time, lambda: 1 / 0, "install", 300)
+    clk.now += 400
+    boom.tick()
+    t.ok(len(lines) == 4, "a failing size reader is swallowed", repr(lines))
+    r, fake, said = go("beat", level="quick", profile="cpu", ref="b/x")
+    t.ok(r["ok"] and "still running" not in said, "a normal fast step prints no progress line", said[-300:])
     shutil.rmtree(str(box), ignore_errors=True)
