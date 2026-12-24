@@ -144,7 +144,7 @@ def plan(have, want, once, record, known):
                 out["kept"].append(path)
             else:
                 out["add"].append(path)
-        elif now == record.get(path) or now in known:
+        elif now == record.get(path) or (now in known and path not in once):
             out["change"].append(path)
         elif path not in once:
             out["kept"].append(path)
@@ -227,7 +227,7 @@ class GitHub:
         return "https://github.com/%s.git" % repo
 
     def last(self, repo, branch):
-        got = json.loads(gh("pr", "list", "-R", repo, "--head", branch, "--state", "all", "--limit", "1", "--json", "number,state,url"))
+        got = json.loads(gh("pr", "list", "-R", repo, "--head", branch, "--state", "all", "--limit", "1", "--json", "number,state,url,headRefOid"))
         return got[0] if got else None
 
     def open(self, repo, branch, title, text, label):
@@ -267,8 +267,9 @@ def send(src, entry, hub, again=False, dry=False):
         if old:
             git(clone, "fetch", "-q", "--depth", "1", "origin", ref)
             sent = KEY.search(git(clone, "log", "-1", "--format=%B", "FETCH_HEAD").decode("utf-8"))
-            if not sent and last and last["state"] == "OPEN":
-                return "left alone: somebody added a commit to %s." % last["url"]
+            merged = last and last["state"] == "MERGED" and last["headRefOid"] == old      # that work is on main already
+            if not sent and not merged:
+                return "left alone: somebody added a commit to %s." % (last["url"] if last else branch)
             if sent and sent.group(1) == todo["key"] and last and last["state"] == "OPEN":
                 return "waiting for %s to merge.%s" % (last["url"], kept)
         name, mail = hub.author()

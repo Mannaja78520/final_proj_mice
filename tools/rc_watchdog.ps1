@@ -330,7 +330,7 @@ try {
         # nothing waits: once `idle_next` is in the past, idle_improve.py looks for one small improvement (it may say no)
         $idleDue = $false
         foreach ($idleFile in @((Join-Path $Repo "_out\ai_watch\idle_next"), (Join-Path $Repo ".local\ai_watch\idle_next"))) {
-            try { if ((Test-Path $idleFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $idleFile).Trim()) -lt [datetimeoffset]::Now) { $idleDue = $true } } catch {}
+            try { if ((Test-Path $idleFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $idleFile).Trim(), [cultureinfo]::InvariantCulture) -lt [datetimeoffset]::Now) { $idleDue = $true } } catch {}
         }
         if ($idleDue -and (Test-Path (Join-Path $Repo "tools\idle_improve.py"))) {
             try {
@@ -350,10 +350,10 @@ try {
         try {
             $shareFile = Join-Path $Repo ".local\share_rules_next"
             $shareDue = $true
-            try { if ((Test-Path $shareFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $shareFile).Trim()) -gt [datetimeoffset]::Now) { $shareDue = $false } } catch {}
+            try { if ((Test-Path $shareFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $shareFile).Trim(), [cultureinfo]::InvariantCulture) -gt [datetimeoffset]::Now) { $shareDue = $false } } catch {}
             if ($shareDue) {
                 # the time is written before the start: this script runs every few minutes and must not start a second one
-                [System.IO.File]::WriteAllText($shareFile, [datetimeoffset]::Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:sszzz"))
+                [System.IO.File]::WriteAllText($shareFile, [datetimeoffset]::Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:sszzz", [cultureinfo]::InvariantCulture))
                 $psiShare = New-Object System.Diagnostics.ProcessStartInfo
                 $psiShare.FileName = "python"
                 $psiShare.Arguments = "`"$(Join-Path $Repo 'tools\share_rules.py')`" run"

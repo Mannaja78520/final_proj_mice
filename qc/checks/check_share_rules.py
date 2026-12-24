@@ -41,7 +41,7 @@ class FakeHub:
         return self.prs.get(repo)
 
     def open(self, repo, branch, title, text, label):
-        self.prs[repo] = {"number": 1, "state": "OPEN", "url": "pr/" + repo}
+        self.prs[repo] = {"number": 1, "state": "OPEN", "url": "pr/" + repo, "headRefOid": ""}
         self.calls.append(("open", repo, text))
         return "pr/" + repo, ""
 
@@ -85,7 +85,8 @@ def merge(box, hub, name):
     """What GitHub does when the pull request goes in."""
     bare = box / (name + ".git")
     g(bare, "update-ref", "refs/heads/main", "refs/heads/mice-sync/rules")
-    hub.prs["x/" + name] = {"number": 1, "state": "MERGED", "url": "pr/x/" + name}
+    head = g(bare, "rev-parse", "refs/heads/mice-sync/rules").strip()
+    hub.prs["x/" + name] = {"number": 1, "state": "MERGED", "url": "pr/x/" + name, "headRefOid": head}
     g(box / name, "pull", "-q", "--ff-only", "origin", "main")
 
 
@@ -100,6 +101,8 @@ def plan_table(t):
             ("the same name in other letter case counts as there", {"agents.md": "mine"}, {"AGENTS.md": "new"}, ("AGENTS.md",), {}, ("kept", ["AGENTS.md"])),
             ("a file we no longer send is removed when nobody edited it", {"a": "v1"}, {}, (), {"a": "v1"}, ("delete", ["a"])),
             ("a file we no longer send but edited there stays", {"a": "mine"}, {}, (), {"a": "v1"}, ("delete", [])),
+            ("an entry file is never replaced, even when it equals an older version of ours", {"AGENTS.md": "old"}, {"AGENTS.md": "new"},
+             ("AGENTS.md",), {}, ("change", [])),
             ("the current version needs nothing", {"a": "new"}, {"a": "new"}, (), {}, ("change", []))):
         got = S.plan(have, want, set(once), record, known)
         t.eq(got[expect[0]], expect[1], label)
@@ -155,7 +158,13 @@ def rounds(t, box):
     g(friend, "push", "-q", "origin", "theirs:mice-sync/rules")
     put(mice, {"tools/shared_rules/friend_rules.md": "friend rules 3\n"})
     t.contains(go("friend"), "left alone: somebody added a commit", "a commit a person added to our branch is not pushed away")
-    hub.prs["x/friend"]["state"] = "CLOSED"
+    theirs = g(friend, "rev-parse", "theirs").strip()
+    was = hub.prs.pop("x/friend")
+    t.contains(go("friend", again=True), "left alone: somebody added a commit to mice-sync/rules", "the same without any pull request")
+    hub.prs["x/friend"] = dict(was, state="CLOSED")
+    t.contains(go("friend", again=True), "left alone", "and after the pull request was closed, even when asked to send again")
+    t.eq(g(box / "friend.git", "rev-parse", "refs/heads/mice-sync/rules").strip(), theirs, "their commit is still the tip of the branch")
+    g(friend, "push", "-q", "-f", "origin", "%s~1:refs/heads/mice-sync/rules" % theirs)
     t.contains(go("friend"), "stopped: pr/x/friend was closed", "a closed pull request is not opened again by itself")
     t.contains(go("friend", again=True), "opened", "it is sent again when asked")
 

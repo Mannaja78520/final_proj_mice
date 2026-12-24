@@ -214,6 +214,9 @@ def run(t):
     due, start_at = wd_txt.find("WriteAllText($shareFile"), wd_txt.find("Process]::Start($psiShare)")
     t.ok("share_rules.py')`\" run" in wd_txt and 0 < due < start_at,
          "rc_watchdog.ps1 sends changed rules to the other repos, and writes the next time before it starts", "")
+    dated = [line for line in wd_txt.splitlines() if "[datetimeoffset]::Parse(" in line or "Now.AddHours(1).ToString(" in line]
+    t.ok(len(dated) == 3 and all("[cultureinfo]::InvariantCulture" in line for line in dated),
+         "rc_watchdog.ps1 reads and writes times the same on a Thai Windows, where the year would become 2569", str(dated)[:200])
     t.ok("rc_watchdog_uninstall.ps1" in stop and "-StopSession" in stop and ":\\" not in start + stop,
          "Stop PC Assistant turns the check off and stops only that session; no hardcoded drive paths", stop[:80])
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],
