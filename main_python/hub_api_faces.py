@@ -157,6 +157,9 @@ class FacesRoutes:
             qs = urlencode({k: v[0] for k, v in (q or {}).items() if v})
             got, code = ask("GET", what="/present" + ("?" + qs if qs else ""))
             return self.send_json(got, code)
+        if path == "/api/faces/zones":
+            got, code = ask("GET", what="/zones")
+            return self.send_json(got, code)
         if path == "/api/faces/enroll/link":
             ip = _hub.lan_ip()
             return self.send_json({"ok": True, "lan": not ip.startswith("127."),
