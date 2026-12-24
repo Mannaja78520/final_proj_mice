@@ -21,6 +21,7 @@ import providers
 import registry
 import friend_api
 import spoken_form
+import voice_import
 from langs import DEF_PARTICLES, DEF_PRONOUNS, detect_lang, scripts_in
 from user_voice import UserVoice, PERSON as USER_PERSON
 
@@ -589,8 +590,11 @@ class Speaker:
             self._people = got
         mine = self.user_voice_folder()
         extra = UserVoice(self._m().CODE / "config" / "voice_clips.json").person(mine)
+        added = voice_import.people(mine)            # voices added from a file on the Voice page
         if extra:                                    # the user's own recorded voice, if switched on
-            return dict(got[1], people=dict(got[1].get("people") or {}, **{USER_PERSON: extra}))
+            added[USER_PERSON] = extra
+        if added:
+            return dict(got[1], people=dict(got[1].get("people") or {}, **added))
         return got[1]
 
     def user_voice_folder(self):

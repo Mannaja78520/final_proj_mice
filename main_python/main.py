@@ -1847,6 +1847,14 @@ class Handler(hub_api_scheduler.SchedulerRoutes, hub_api_resources.ResourceRoute
                 return self.send_err("that file could not be read", 400)
             if length < 0 or length > 3 * 1024 * 1024:
                 return self.send_err("choose a file smaller than 2 MB", 400)
+        if method == "POST" and path == "/api/voice/import":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self.send_err("that file could not be read", 400)
+            if length < 0 or length > 64 * 1048576:
+                self.close_connection = True
+                return self.send_err("choose a sound file smaller than 64 MB", 400)
         base, why_not = voice_service_url()
         if not base:
             return self.send_err(

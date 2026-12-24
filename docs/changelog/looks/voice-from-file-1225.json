@@ -1,0 +1,143 @@
+{
+ "taken": "2026-12-25T03:47:56+07:00",
+ "screens": {
+  "apps/voice/app.js": "a0b7311413885181",
+  "apps/voice/help/en.html": "2d912586652ca121",
+  "apps/voice/help/ja.html": "6d9cbb4d952fda34",
+  "apps/voice/help/th.html": "0635f7a08ed0129c",
+  "apps/voice/help/zh.html": "96193e713999aa94",
+  "apps/voice/index.html": "694cede533684da7",
+  "apps/voice/index.template.html": "12b2c2a9af275fd3",
+  "apps/voice/style.css": "d7d63a5adb70b0be"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"addVoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}document.getElementById(\"importReview\").hidden=false;document.getElementById(\"importWarn\").innerHTML=\"<li>There may be more than one person. Only the voice heard most was kept.</li>\";d.scrollIntoView()})()|wait:800",
+   "w": 390,
+   "sha": "9932240496b8beee",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/voice/|eval:(function(){var d=document.getElementById(\"addVoice\");for(var e=d;e;e=e.parentElement){e.hidden=false;if(e.tagName===\"DETAILS\")e.open=true}document.getElementById(\"importReview\").hidden=false;document.getElementById(\"importWarn\").innerHTML=\"<li>There may be more than one person. Only the voice heard most was kept.</li>\";d.scrollIntoView()})()|wait:800",
+   "w": 1280,
+   "sha": "a692217a04378e6e",
+   "overflow": false,
+   "blank": false,
+   "errors": [
+    "console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+   ]
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/voice/help/en.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('Add a voice from a file')>=0}).scrollIntoView()",
+   "w": 390,
+   "sha": "c182564a51ce1a67",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/voice/help/en.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('Add a voice from a file')>=0}).scrollIntoView()",
+   "w": 1280,
+   "sha": "beb6fcf1a6f1d4aa",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/voice/help/th.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('เพิ่มเสียงจากไฟล์')>=0}).scrollIntoView()",
+   "w": 390,
+   "sha": "c2aa3c195d99ded5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/voice/help/th.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('เพิ่มเสียงจากไฟล์')>=0}).scrollIntoView()",
+   "w": 1280,
+   "sha": "1e7472d464a2302c",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/voice/help/ja.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('ファイルから声を追加')>=0}).scrollIntoView()",
+   "w": 390,
+   "sha": "063981f18d3ff47a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/voice/help/ja.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('ファイルから声を追加')>=0}).scrollIntoView()",
+   "w": 1280,
+   "sha": "a3ecdf01073a1663",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/voice/help/zh.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('从文件添加声音')>=0}).scrollIntoView()",
+   "w": 390,
+   "sha": "dbcfd895e3ccf832",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/voice/help/zh.html|eval:[...document.querySelectorAll('li')].find(function(l){return l.textContent.indexOf('从文件添加声音')>=0}).scrollIntoView()",
+   "w": 1280,
+   "sha": "4ac34c9d2757d746",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+ ],
+ "answers": {
+  "p1-phone: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its voice calls answer 503.",
+  "p1-desk: console: Failed to load resource: the server responded with a status of 503 (Service Unavailable)": "Expected: the demo hub has no voice helper, so its voice calls answer 503.",
+  "p1-desk: the left menu (พูดคุย, คำตอบ, เสียงพูด…) starts far down the page, next to \"เพิ่มเสียงจากไฟล์\". Above it, the left column is a big empty gap of about 450 px.": "Existing Voice page layout (side menu centres next to a tall panel), not changed by this branch.",
+  "p1-phone / p1-desk: The browser's own file button reads \"Choose File / No file chosen\" in English. The rest of the page is in Thai.": "The file button text is drawn by the browser in the browser's own language; the page cannot set it.",
+  "p1-phone / p1-desk: Under \"เสียงที่เพิ่มจากไฟล์\" (voices added from a file) there is nothing at all. There is no \"no voices yet\" message, so it looks broken.": "With the helper off the list is not loaded in this picture; with the helper the page shows No voice has been added yet or the reason (app.js listImports).",
+  "p1-phone / p1-desk: The heading \"ความเร็ว\" (speed) has nothing under it. Several dropdowns (สำหรับภาษา, เสียง, ความเร็ว, ระดับเสียง, ภาษาหลัก) are blank with no placeholder text. The empty fields look like normal content.": "Those fields are filled by the voice helper, which the demo hub does not run; not changed by this branch.",
+  "p1-desk: The two checkboxes \"พูดคำตอบออกเสียง\" and \"ตอบเร็วขึ้นด้วยเสียงที่ติดตั้งในเครื่องนี้\" sit on one line and run together, so they read as one sentence. On phone they are on separate lines.": "Existing checkbox layout, not changed by this branch.",
+  "p2/p3/p4/p5 (phone and desk): A \"new\" tag runs straight into the end of headings with no space: \"itselfnew\", \"typingnew\", \"Excelnew\", \"ตัวช่วยเริ่มเองใหม่\", \"起動新\", \"启动新\".": "Existing Help page tag styling, not changed by this branch.",
+  "p2-desk / p3-desk / p4-desk / p5-desk: Pictures in Help are broken. Only alt text shows (\"Voice Chat Box\", \"Set up the speaking voice\", and the same in each language).": "Help pictures are captured separately on the real hub; the demo hub has none. Not changed by this branch.",
+  "p3-desk / p4-desk / p5-desk: Some text stays in English inside the Thai, Japanese and Chinese Help, for example \"code/apps/voice · served at /app/voice/\" and \"Load the AI, Unload the AI\" in Thai. The Help pages are plain unstyled text, which looks unfinished next to the styled Voice page.": "Existing Help text; the new bullet is fully translated in all four languages."
+ },
+ "look": {
+  "by": "claude_agy",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p1-desk: the left menu (พูดคุย, คำตอบ, เสียงพูด…) starts far down the page, next to \"เพิ่มเสียงจากไฟล์\". Above it, the left column is a big empty gap of about 450 px.",
+   "p1-phone / p1-desk: The browser's own file button reads \"Choose File / No file chosen\" in English. The rest of the page is in Thai.",
+   "p1-phone / p1-desk: Under \"เสียงที่เพิ่มจากไฟล์\" (voices added from a file) there is nothing at all. There is no \"no voices yet\" message, so it looks broken.",
+   "p1-phone / p1-desk: The heading \"ความเร็ว\" (speed) has nothing under it. Several dropdowns (สำหรับภาษา, เสียง, ความเร็ว, ระดับเสียง, ภาษาหลัก) are blank with no placeholder text. The empty fields look like normal content.",
+   "p1-desk: The two checkboxes \"พูดคำตอบออกเสียง\" and \"ตอบเร็วขึ้นด้วยเสียงที่ติดตั้งในเครื่องนี้\" sit on one line and run together, so they read as one sentence. On phone they are on separate lines.",
+   "p2/p3/p4/p5 (phone and desk): A \"new\" tag runs straight into the end of headings with no space: \"itselfnew\", \"typingnew\", \"Excelnew\", \"ตัวช่วยเริ่มเองใหม่\", \"起動新\", \"启动新\".",
+   "p2-desk / p3-desk / p4-desk / p5-desk: Pictures in Help are broken. Only alt text shows (\"Voice Chat Box\", \"Set up the speaking voice\", and the same in each language).",
+   "p3-desk / p4-desk / p5-desk: Some text stays in English inside the Thai, Japanese and Chinese Help, for example \"code/apps/voice · served at /app/voice/\" and \"Load the AI, Unload the AI\" in Thai. The Help pages are plain unstyled text, which looks unfinished next to the styled Voice page."
+  ],
+  "shots": "ec99f78499dd8251",
+  "at": "2026-12-25T03:48:39+07:00"
+ },
+ "rounds": 2
+}

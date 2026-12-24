@@ -237,3 +237,15 @@ body.adv .not-adv{display:none}
   .tabbed > .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tabbed > .tabs .tab { min-width: 0; text-align: left; }
 }
+
+/* Add a voice from a file */
+.addvoice{margin:var(--sp-3) 0;border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--sp-3)}
+.addvoice[open]{padding-bottom:var(--sp-3)}
+.addvoice summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+.addvoice audio{width:100%;max-width:420px}
+.addvoice input[type=file]{max-width:100%;min-width:0}
+.imports{list-style:none;padding:0;margin:0}
+.imports li{display:flex;gap:var(--sp-2);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.imports span{overflow-wrap:anywhere;min-width:0}
+@media (pointer:coarse){.addvoice button,.addvoice input[type=text],.addvoice select{min-height:40px}}
+#importWarn { padding-left: 18px; margin: 4px 0; }
