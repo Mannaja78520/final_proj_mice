@@ -948,13 +948,6 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if getattr(self.brain, "profiles", None):
                     out["profile"] = self.brain.profiles.active
                 return self._answer(out)
-            # Small talk under a manner with prepared lines: no model, no wait.
-            line = self.brain.teasing_line(question, person, eff_lang)
-            if line:
-                out = {"ok": True, "answer": line, "source": "lines", "lang": eff_lang}
-                if person:
-                    out["person"] = person
-                return self._answer(out)
             # Grey zone: close enough to suspect, not close enough to trust.
             # Asking again beats a confident wrong answer to a visitor.
             again = float(self.brain.cfg.get("faqAskAgain", 0))
@@ -962,6 +955,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "repeat": True, "score": score,
                                    "error": "I am not sure I heard that right "
                                             "- say it again"})
+            # Small talk under a manner with prepared lines: no model, no wait.
+            line = self.brain.teasing_line(question, person, eff_lang)
+            if line:
+                out = {"ok": True, "answer": line, "source": "lines", "lang": eff_lang}
+                if person:
+                    out["person"] = person
+                return self._answer(out)
             def early(first, voice):
                 self.brain.firsts.give(rid, first, eff_lang, voice)
                 self.brain.pre_speak(first, eff_lang, voice=voice)    # its sound starts now too
