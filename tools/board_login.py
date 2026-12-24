@@ -274,11 +274,11 @@ def _needs(place, why_en, why_th):
 
 def _shipped_hub():
     """The hub password that ships in the public repo, for a hub nobody changed yet."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "main_python"))
+    # The file, not hub_auth.py: the packed MiceHub.exe carries only the file for lab tests.
     try:
-        import hub_auth
-        return hub_auth.DEFAULT_USER, hub_auth.DEFAULT_PASSWORD
-    except Exception:                                                # noqa: BLE001 - the hub code may need packages
+        d = json.loads((Path(__file__).resolve().parents[1] / "main_python" / "hub_login.default.json").read_text(encoding="utf-8"))
+        return next(a["name"] for a in d["accounts"] if a["role"] == "super_admin"), d["password"]
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
         return None
 
 

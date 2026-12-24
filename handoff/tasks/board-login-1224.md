@@ -34,6 +34,7 @@ Plan (one PR, one coherent change):
 3. New `qc/checks/check_board_login.py` with a fake board, a fake hub and a fake store: one try, no password in output, no redirect, no public address, a page that answers 200 is not a login, `localhost`, other hub ports, no Windows store, `forget every`.
 4. Rule: `docs/ai_rules/safety_and_repos.md`, `docs/ai_rules/packs/friend_and_public.md`, `docs/ai_rules/packs/qc_and_merge.md`, `handoff/memory/robot-lab-rules.md`, `HANDOFF.md`; generated files by `tools/build_ai_rules.py`. Friend and Prasan rule files stay as they are: those repos have no boards. Split app repos get the new `AI_RULES.md` from the hourly sender. After the edit `python tools/share_rules.py confirm` writes `tools/shared_rules/checked.txt`.
 5. `docs/systems.json`, `python tools/systems.py build`, and the change log.
+6. Found in the diff review: the packed program must carry the tool (`MICEHub.spec`, `main_python/build_stamp.py`, `qc/checks/check_lab_test_api.py`).
 
 Risks: a wrong login could lock the hub (5 tries), so one try and a remembered refusal; a fake device on the same WiFi could ask for the shared password, so the board check and private-address rule reduce it but plain HTTP cannot remove it.
 Not doing: a password in git, a login on friend apps, any motor movement in this task.

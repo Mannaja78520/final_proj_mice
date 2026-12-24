@@ -60,7 +60,7 @@ class Hub:
     """The real hub over HTTP (GET needs no login; commands need the cookie)."""
 
     def __init__(self, url, clock=None):
-        self.url = url.rstrip("/")
+        self.url = self.where = url.rstrip("/")             # url becomes the IP after login, where keeps the saved login's name
         self.clock = clock or Clock()
         self.jar = http.cookiejar.CookieJar()
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
@@ -98,7 +98,7 @@ class Hub:
         import board_login
         try:
             # The same address the cookie belongs to: a cookie for 127.0.0.1 is not sent to "localhost".
-            self.url = board_login.login(self.url, jar=self.jar, hub=True).place.url
+            self.url = board_login.login(self.where, jar=self.jar, hub=True).place.url
         except board_login.LoginProblem as e:
             return False, str(e)
         return True, ""

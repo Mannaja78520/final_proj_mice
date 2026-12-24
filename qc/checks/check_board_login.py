@@ -250,4 +250,9 @@ def _hub(t, B, core, new, fails, cli):
     t.eq(list(box.rows), [B.PREFIX + changed.where], "the hub login is saved for that hub only")
     with mock.patch.object(B, "store", lambda: box):
         t.eq(core.Hub("http://" + changed.where).login(), (True, ""), "after the printed line the lab test logs in by itself")
+    named = "localhost:%d" % changed.server_address[1]
+    with mock.patch.object(B, "store", lambda: Store({B.PREFIX + named: ("super_admin", GOOD, 1)})):
+        hub = core.Hub("http://" + named)
+        t.eq([hub.login(), hub.login()], [(True, "")] * 2, "one hub given by name logs in again before every lab test")
+    t.eq(B._shipped_hub(), (hub_auth.DEFAULT_USER, hub_auth.DEFAULT_PASSWORD), "the shipped login is read without the hub code")
     t.eq(B.Place("hub").key, "hub", "the word hub means the hub on this PC")
