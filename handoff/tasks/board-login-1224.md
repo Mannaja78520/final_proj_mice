@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 23:05 +0700
+Updated: 2026-12-24 23:15 +0700
 Branch: claude/board-login-1224
-Last commit: 6a71ed59
+Last commit: caa61559
 Plan: -
 
 ## Goal
@@ -50,6 +50,7 @@ Baseline: eb5c88b3
 | `CLAUDE.md` | generated | modified | by its builder | d0ea9110 |
 | `GEMINI.md` | generated | modified | by its builder | d0ea9110 |
 | `HANDOFF.md` | the login rule | modified | read again | d0ea9110 |
+| `MICEHub.spec` | - | modified | not run | caa61559 |
 | `config/lab_noncam.json` | text | modified | check_lab_noncam 14/0 | d0ea9110 |
 | `docs/CHANGELOG.md` | generated | modified | by its builder | cbd5baa7 |
 | `docs/ai_rules/packs/friend_and_public.md` | the login rule | modified | read again | cbd5baa7 |
@@ -61,11 +62,13 @@ Baseline: eb5c88b3
 | `docs/systems/installer.md` | generated | modified | by its builder | d0ea9110 |
 | `docs/systems/motion-smooth.md` | generated | modified | by its builder | d0ea9110 |
 | `handoff/memory/robot-lab-rules.md` | the login rule | modified | read again | cbd5baa7 |
-| `qc/checks/check_board_login.py` | check with a fake board, hub and store | added | 44/0 | 6a71ed59 |
+| `main_python/build_stamp.py` | - | modified | not run | caa61559 |
+| `qc/checks/check_board_login.py` | check with a fake board, hub and store | added | 44/0 | caa61559 |
+| `qc/checks/check_lab_test_api.py` | - | modified | not run | caa61559 |
 | `tools/bench_nongpins.py` | logs in with the tool | modified | check_bench_nongpins 8/0 | 6a71ed59 |
 | `tools/bench_perf.py` | says which login to use | modified | pyflakes | d0ea9110 |
-| `tools/board_login.py` | the login tool | added | check_board_login 44/0, 5 of 5 breaks caught | 6a71ed59 |
-| `tools/lab_tests/core.py` | logs in with the tool | modified | check_board_login 44/0 | d0ea9110 |
+| `tools/board_login.py` | the login tool | added | check_board_login 44/0, 5 of 5 breaks caught | caa61559 |
+| `tools/lab_tests/core.py` | logs in with the tool | modified | check_board_login 44/0 | caa61559 |
 | `tools/lab_tests/fake.py` | fake hub fits the new login | modified | check_board_login 44/0 | d0ea9110 |
 | `tools/rs485_test.py` | logs in with the tool | modified | pyflakes | d0ea9110 |
 | `tools/shared_rules/checked.txt` | confirmed after the rule edit | modified | check_share_rules 71/0 | cbd5baa7 |
