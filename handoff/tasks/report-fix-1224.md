@@ -1,13 +1,13 @@
 # Problem report: send to AI to fix (draft PR only)
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Kind: project
 Conversation:
-Lease-until: 2026-12-24 20:33 +0700
+Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 19:48 +0700
+Updated: 2026-12-24 20:33 +0700
 Branch: claude/report-fix-1224
 Last commit: -
 Plan: -
