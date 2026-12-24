@@ -3100,7 +3100,7 @@ static SAMPLES = {
   // English alone has dozens of voices: show the chosen voice's country
   // (en-US, en-GB...) - the full list stays in the box below.
   const cur = list.find(v => sel && v.name === sel.value);
-  const near = v => v.own || !cur || !cur.locale || v.locale === cur.locale;
+  const near = v => v.own || v.also || !cur || cur.also || !cur.locale || v.locale === cur.locale;
   [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
     const mine = list.filter(v => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
     if (!mine.length) return;

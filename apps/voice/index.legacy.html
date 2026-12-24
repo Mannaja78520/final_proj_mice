@@ -3186,7 +3186,7 @@ const _VoiceApp = class _VoiceApp extends (typeof MICE !== "undefined" && MICE.A
     const sel = ((this.langVoice || {})[lang] || {}).sel;
     const one = (this.$("oneVoice") || {}).value || "";
     const cur = list.find((v) => sel && v.name === sel.value);
-    const near = (v) => v.own || !cur || !cur.locale || v.locale === cur.locale;
+    const near = (v) => v.own || v.also || !cur || cur.also || !cur.locale || v.locale === cur.locale;
     [["Female", "Women"], ["Male", "Men"]].forEach(([g, head]) => {
       const mine = list.filter((v) => v.gender === g && near(v)).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
       if (!mine.length) return;
