@@ -25,6 +25,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
   - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
   - *By:* 2026-12-24 00:58 gemini - Ask a stronger AI after a QC check fails twice
+- Changed AI rules and skills now reach every other repo by themselves — `tools`
+  - *Problem:* nothing sent changed rules or skills to the friend repos, Prasan and the split apps. The friend repos still had the text copied by hand on 10 December.
+  - *Method:* `tools/share_rules.py` compares each of 13 repos with origin/main and opens one pull request per repo. The PC watchdog starts it once an hour. It waits until the rules were quiet for 2 hours, at most a day. A file edited in a repo is kept and named, and a closed pull request is not opened again. The list is `config/shared_rules.json`.
+  - *By:* 2026-12-24 15:02 claude - Changed AI rules and skills now reach every other repo by themselves
 - Require a filled Not run line on pull requests with code — `tools`
   - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
@@ -43,6 +47,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* /present?codename=1 asks Face_Regonize for a codename, only once it offers that route.
   - *Numbers:* -
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
+- One report of what every AI is doing, what failed and what got done — `tools`
+  - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
+  - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
+  - *By:* 2026-12-24 14:16 claude - One report of what every AI is doing, what failed and what got done
 
 **Improved**
 
@@ -88,6 +96,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Gacha, Lab test and Photobooth no longer jump while loading on a phone — `web`
+  - *Problem:* on a slow phone the header, tab list and login strip of the app pages arrived late and pushed the page down (Gacha, Lab test, Photobooth).
+  - *Method:* keep the header status line and login strip the same size from the first paint, hold the Hub link and language boxes for 8 s not 1.5 s, put the status line on its own row on a phone, and keep room for the Gacha tab list and prize select.
+  - *Numbers:* layout shift, slow 4G, no cache, local hub, same harness before / after: Gacha phone 0.384 / 0.001, Gacha desktop 0.068 to 0.307 / 0.004, Lab test phone 0.198 / 0.000, Photobooth phone 0.177 / 0.010. Hub home 0.06-0.07 and Voice phone 0.084 unchanged. Web skills: fix-layout-shift, agent-browser, webapp-design. See docs/experiments/experiment-records.md. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift, animate, review-animations (measured with Playwright Chrome on Slow 4G; pictures looked at by another AI via web_look) Web proof: /app/gacha/, /app/lab-test/ and /app/photobooth/, 390 and 1280 px, console errors 0, switched the second Gacha tab (demo hub, Slow 4G, cache off; load shift 0.01 at most)
+  - *By:* 2026-12-24 16:06 claude - Gacha, Lab test and Photobooth no longer jump while loading on a phone
 - The graphics memory test prints its help instead of starting — `qc`
   - *Problem:* `python tools/vram_measure.py --help` or a typing mistake took the PC-wide QC lock and would have stopped the real Voice.
   - *Method:* An unknown word prints the help and ends. A test runs `--help` and a wrong word.

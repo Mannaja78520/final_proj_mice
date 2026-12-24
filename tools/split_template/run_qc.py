@@ -16,7 +16,8 @@ CODE = (".py", ".js", ".mjs")
 
 
 def files():
-    skip = (".git/", ".core/", "node_modules/", "__pycache__/")
+    # .agents/skills/ is a copy of the shared skills MICE sends: example emails and scripts, not this app's code
+    skip = (".git/", ".core/", "node_modules/", "__pycache__/", ".agents/skills/")
     return [p for p in ROOT.rglob("*") if p.is_file() and not any(s in p.relative_to(ROOT).as_posix() + "/" for s in skip)]
 
 
