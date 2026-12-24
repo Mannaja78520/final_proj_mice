@@ -5,6 +5,12 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**New**
+
+- The playful voice manner teases with prepared lines — `voice`
+  - *Numbers:* unseen small talk 3 of 10 matched, information 10 of 10 left to the model, 0 wrong matches (docs/experiments/experiment-records.md).
+  - *By:* 2026-12-25 02:12 claude - The playful voice manner teases with prepared lines
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`

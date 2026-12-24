@@ -723,6 +723,7 @@
         "config/voice_intents.json",
         "config/voice_providers.json",
         "config/voice_styles.json",
+        "config/voice_teasing.json",
         "config/voice_profiles.json",
         "config/voice_profiles/",
         "config/voice_people.json",
