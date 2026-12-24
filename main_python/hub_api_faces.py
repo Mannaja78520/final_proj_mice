@@ -22,6 +22,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 from pathlib import Path
 
 NOT_MINE = object()
@@ -51,6 +52,55 @@ def pc_camera():
         return (_hub.registry.load(path) or {}).get("pcCamera") or {}
     except Exception:                                        # noqa: BLE001
         return {}
+
+
+def people_at(dev, name, staff):
+    """Who the face watcher sees at one Cameras-page card right now. It only
+    reads their answer: no picture is looked at a second time (user
+    2026-12-24). Counts are for everyone; names and codenames only for a
+    logged-in person, as in the command room."""
+    none = {"ok": True, "watching": False, "known": 0, "unknown": 0, "people": []}
+    got, code = ask("GET", what="/present", timeout=2)
+    if code != 200 or not isinstance(got, dict):
+        return none
+    watched = got.get("cameras") or []
+    # config/faces.json look.cameras keeps its own name for a camera, and
+    # "pc:" there means this PC's first webcam.
+    path = Path(os.environ.get("MICE_FACES_CONFIG") or _hub.asset("config", "faces.json"))
+    try:
+        fixed = ((_hub.registry.load(path) or {}).get("look") or {}).get("cameras") or []
+    except Exception:                                        # noqa: BLE001
+        fixed = []
+    first = ""
+    if dev.startswith("pc:") and any(c.get("dev") == "pc:" for c in fixed):
+        first = next(iter(_hub.cam_relay.pc_devices(pc_camera())), "")
+    names = [c.get("name") for c in fixed
+             if c.get("dev") == dev or (c.get("dev") == "pc:" and first and dev == "pc:" + first)]
+    # The card's own name counts only when faces.json has not given that
+    # name to another camera.
+    if name not in [c.get("name") for c in fixed]:
+        names.append(name)
+    camera = next((n for n in names if n and n in watched), "")
+    if not camera:
+        return none
+    query = {"camera": camera}
+    if staff:
+        query["codenames"] = "1"
+    got, code = ask("GET", what="/present?" + urlencode(query), timeout=4)
+    if (code != 200 or not isinstance(got, dict) or got.get("from") != "look"
+            or not got.get("looking")):
+        return none
+    unknown = int(got.get("unknownNow") or 0)
+    known = max(0, int(got.get("facesNow") or 0) - unknown)
+    people = []
+    if staff:
+        # A codename comes from their list, so only a registered person has one.
+        codes = got.get("codenames") or {}
+        for p in got.get("people") or []:
+            people.append({"name": p.get("callAs") or p.get("who") or "",
+                           "codename": codes.get(p.get("who"), "")})
+    return {"ok": True, "watching": True, "known": known, "unknown": unknown,
+            "people": people, "named": bool(staff)}
 
 
 def ask(method, body=None, what="/rules", timeout=5):
