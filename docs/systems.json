@@ -1097,6 +1097,7 @@
         "handoff/",
         "tools/handoff_brief.py",
         "tools/worked.py",
+        "tools/ai_report.py",
         "tools/new_job.py",
         "config/cloud_board.json"
       ],
@@ -1114,7 +1115,8 @@
         "check_skill_updates",
         "check_ai_failover",
         "check_end_guard",
-        "check_worked"
+        "check_worked",
+        "check_ai_report"
       ],
       "depends": []
     },
