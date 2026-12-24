@@ -67,7 +67,7 @@ jobs:
               if (pr.state !== 'open') { skip('not open'); continue; }
               if (pr.draft) { skip('draft'); continue; }
               // A report sent to an AI: only a person merges it (tools/limitwatch/draft_only.py).
-              if (/^[^/]+\/draft-report-/.test(pr.head.ref)) { skip('a person merges draft-report branches'); continue; }
+              if (/(^|\/)draft-report-/.test(pr.head.ref)) { skip('a person merges draft-report branches'); continue; }
               if (pr.base.ref !== 'main') { skip('base is not main'); continue; }
               if (!pr.head.repo || pr.head.repo.full_name !== `${owner}/${repo}`) { skip('branch is from a fork'); continue; }
               if (!pr.labels.some(l => l.name === LABEL)) { skip('no auto-merge label'); continue; }

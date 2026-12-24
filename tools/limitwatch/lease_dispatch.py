@@ -296,6 +296,9 @@ class LeaseDispatcher:
             if copy.get("unsure"):
                 self.event("UNSURE %s: %s (skip)" % (task.name, copy["unsure"]))
                 continue
+            if self.waits_for_person(task.branch) and not task.live(now):
+                self.state["reassigned"].pop(task.name, None)   # healthy draft: never handed back to any AI
+                continue
             if self._try_return(task, copy, now):
                 actions.append(("return", task.name))
                 continue

@@ -530,6 +530,7 @@ class CompletionTracker:
             self.review.hold_running(name, job, pr, now)          # back to draft if somebody's AI marked it ready
         if pr and d.waits_for_person(branch):
             d.state["auto_jobs"].pop(name, None)
+            d.state.get("reassigned", {}).pop(name, None)
             d.failover.record_success(job["agent"], name)
             self.note(name, job, "worked", "draft PR waits for a person", now)
             self.budget_done(name, now)

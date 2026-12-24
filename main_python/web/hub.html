@@ -1544,6 +1544,8 @@ async function offerAiFix(rep, actions, box){
       var back = await r.json().catch(function(){ return {}; });
       if(r.ok && back.ok){
         rep.sent = back.name;
+        // Another report may be open by now: leave its box alone.
+        if(actions.dataset.report !== mine || !box.isConnected) return;
         t.readOnly = true;
         offerAiFix(rep, actions, box);
         return;
