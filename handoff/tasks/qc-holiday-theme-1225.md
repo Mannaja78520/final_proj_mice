@@ -50,3 +50,10 @@ Baseline: e04d581d
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: APPROVE
+  - Verified assumptions in `themes.json`, `theme_settings.py`, `MICE.js`, and `qc.py`: writing `{"event": {"enabled": false}}` to the throwaway `MICE_THEME_CONFIG` in `start_hub()` disables the 12-25..01-05 `aurora` override with zero product-code changes and no risk to real `.local/theme_settings.json`.
+  - Verified callers: `serve_hub.py` (used by `web_look.py` and `help_shots.py`), `check_theme_contrast.py`, `check_themes.py`, and `check_studio_theme.py` all keep working or get fixed too; `check_theme_packs.py` tests the schedule directly with fixed dates.
+  - Non-blocking note: in `check_theme_first_paint.py`, passing `json.loads(F.get(base + "/api/themes/settings")[1])["settings"]` to `active_event(..., today=day)` would also prove the live Hub route reads `MICE_THEME_CONFIG` on off-season dates.
+Plan decision: claude - go ahead as planned; the note about the live route is not needed, the page checks on 25 December already read it and fail without the fix.
