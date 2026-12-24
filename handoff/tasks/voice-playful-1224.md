@@ -4,12 +4,12 @@
 Owner: claude
 Kind: project
 Conversation: project-thread-laptop
-Lease-until: 2026-12-24 23:49 +0700
+Lease-until: 2026-12-25 01:18 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 23:04 +0700
+Updated: 2026-12-25 00:33 +0700
 Branch: claude/voice-laptop-checks-1224
-Last commit: -
+Last commit: 49bc3f4e
 Plan: -
 
 ## Goal
@@ -23,12 +23,15 @@ User 2026-12-24 (thread "Make voice natural and playful"): the voice sounds unna
 Laptop checks done (2026-12-24 night, Claude). Delivering the one code fix they found.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: a60fbf1c
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/voice/answerer.py` | the prompt no longer adds คุณ before a name such as พี่บอส | done | QC --changed | this checkpoint |
-| `qc/checks/check_voice_styles.py` | check for it | done | QC --changed | this checkpoint |
-| `docs/changelog/entries/` voice-title-once, `docs/CHANGELOG.md` | entry | done | QC --changed | this checkpoint |
-| `handoff/tasks/voice-playful-1224.md` | results | done | not run | this checkpoint |
+| `apps/voice/answerer.py` | the prompt no longer adds คุณ before a name such as พี่บอส | modified | QC --changed | 49bc3f4e |
+| `docs/CHANGELOG.md` | - | modified | not run | 49bc3f4e |
+| `docs/changelog/entries/2026-12-24-voice-title-once.md` | - | added | not run | 49bc3f4e |
+| `qc/checks/check_voice_styles.py` | check for it | modified | QC --changed | 49bc3f4e |
 
 ## Facts found
 - Manner wording reaches model answers only, not saved answers (answerer.py `_think_prompt`).
@@ -38,6 +41,12 @@ Laptop checks done (2026-12-24 night, Claude). Delivering the one code fix they 
 - Playful with typhoon25-4b, 3 wordings x 13 questions: current = hardly teases, no looks, repeats the question at times; "must tease" = more jokes but invents memories; with examples = copies them and one answer looped. None shipped: the 4B model is the limit.
 - "เดาสิว่าเราชื่ออะไร" matches the saved answer for the robot's own name.
 - Samples (PC only): .local/voice-samples-2026-12-24 in the main folder.
+
+- 2026-12-25 user: all the Microsoft samples sound too AI; asks if the natural voice they tried is gone.
+- It is not gone: `.local/tts_spark` in the main folder is a junction to D:\moved_from_E\tts_spark, which no longer exists; the whole install (12 GB) is at D:\Projects\MICE\backups\moved_from_E\tts_spark. So the feeling voice and the six saved voices do not start on this PC.
+- Started from that folder (`server.py --runtime`), it answers; it chose the CPU here (25-40 s a line) although torch sees the RTX 5070 Ti. Why is not checked.
+- The old `scratch/voice-human|clear|a45-24` sample folders were not found on D: or E:.
+- New samples (PC only): .local/voice-samples-2026-12-25 in the main folder.
 
 ## Next
 1. User picks a voice from the samples; hears it on the robot speaker.
