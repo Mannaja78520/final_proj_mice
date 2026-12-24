@@ -291,7 +291,8 @@ def _relist(cfg, key):
 
 
 # This hub's own shared picture is a "camera" to Windows. Watching it feeds the
-# output back into itself (user 2026-12-24). Names from config/virtual_camera.json.
+# output back into itself (user 2026-12-24). faces.json pcCamera.hide wins; this
+# default matches the driver label in config/virtual_camera.json (QC checks it).
 OWN_OUTPUT = ["Unity Video Capture"]
 
 

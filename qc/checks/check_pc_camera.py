@@ -111,6 +111,13 @@ def run(t):
         relay, why = relay_mod.pc_relay(main.hub_api_faces.pc_camera(), "Unity Video Capture")
         t.ok(relay is None and "own shared picture" in (why or ""),
              "the hub's own shared picture is never opened as a camera", (relay, why))
+        t.ok(relay_mod.own_output({"hide": ["My Output"]}, "My Output")
+             and not relay_mod.own_output({"hide": ["My Output"]}, "FHD Camera"),
+             "pcCamera.hide in faces.json chooses what is hidden")
+        # The driver config holds comments, so look for the label as text.
+        drivers = (F.CODE / "config" / "virtual_camera.json").read_text(encoding="utf-8")
+        t.contains(drivers, '"label": "%s"' % relay_mod.OWN_OUTPUT[0],
+                   "the built-in hidden name is the driver's own label")
 
         url = base + "/api/dev/cam.stream?dev=pc:"
         out = {}

@@ -68,3 +68,11 @@ Baseline: 73527c9d
 
 ## Blocked
 - Real-camera retest: waiting for the user's CCTV trial to end.
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - Merging and rebuilding `MiceHub.exe` before the blocked real FHD test ([cam-share-login.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/handoff/tasks/cam-share-login.md#L64-L66)) ships an unproven `_ctypes.pyd` `0xc0000005` crash guess and an unverified `"ทำไมกดดูสดพร้อมกันไม่ได้"` (live + share) fix; split the verified UI/hide work from the COM crash fix or hold merge until the real FHD test passes.
+  - Marking an unproven COM/ctypes crash fix bundled across 19 files as `Tier: simple` ([cam-share-login.md](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/handoff/tasks/cam-share-login.md#L5)) misclassifies uncertain crash work and bypasses hard-tier review.
+  - [cam_xu.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/main_python/cam_xu.py#L109-L138) gets the COM release-order edit, but [check_cam_uvc.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_cam_uvc.py#L99-L143) only tests `DirectShowUvcBackend`, never `KsXuBackend.open_device`.
+  - [check_pc_camera.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/qc/checks/check_pc_camera.py#L93-L108) omits `hide` from its temp `faces.json`, so it only tests the hardcoded `OWN_OUTPUT` default in [cam_relay.py](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/apps/camera/cam_relay.py#L281-L287) and never tests `pcCamera.hide` in [faces.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/config/faces.json#L47-L48); `cam_relay.py` also duplicates `"Unity Video Capture"` instead of reading [virtual_camera.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/config/virtual_camera.json#L14-L29) as its comment claims.
+  - No automated QC test covers the new `.need-login` flow in [app.js](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/apps/camera/app.js#L76-L103) (notice on 401, unfolding/focusing login, removal on `mice-auth`/`mice-login`); [cam-share-login.json](file:///E:/final_proj/MICE/mice_system/.staging/cam-share-login/docs/changelog/looks/cam-share-login.json#L13-L25) is only a one-off snapshot of `.vcam`.
