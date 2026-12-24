@@ -1,8 +1,8 @@
 # Fix report: TEST of the send button (safe to close). The small file docs/report-button-test.
 
-Owner:
-Conversation:
-Lease-until:
+Owner: gemini
+Conversation: auto-202612241557
+Lease-until: 2026-12-24 23:42 +0700
 Status: doing
 Queue: auto
 Priority: urgent
