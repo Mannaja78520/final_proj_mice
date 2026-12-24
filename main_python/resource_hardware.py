@@ -102,6 +102,8 @@ def _read_windows_devices():
     """Read present Windows display and accelerator PnP records, with their drivers (slow)."""
     if os.name != "nt":
         return []
+    # Started from PowerShell 7, Windows PowerShell would look in the module folders of 7 and find no devices at all.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
     try:
         result = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
@@ -111,7 +113,7 @@ def _read_windows_devices():
              " $_.DeviceID -in $ids -and ($_.DeviceClass -eq 'DISPLAY' -or"
              " $_.DeviceName -match 'Intel.*(?:AI Boost|Neural Processing Unit|NPU)')"
              "} | Select-Object DeviceName,DeviceClass,DriverVersion | ConvertTo-Json -Compress"],
-            capture_output=True, encoding="utf-8", errors="replace", timeout=15,
+            capture_output=True, encoding="utf-8", errors="replace", timeout=15, env=env,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True,
         )
         rows = json.loads(result.stdout) if result.stdout.strip() else []
@@ -318,7 +320,9 @@ class Capabilities:
                                         stderr=subprocess.DEVNULL,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 try:
-                    proc.wait(timeout=1.5)
+                    # A sleeping laptop GPU answers in 2.3 s (2026-12-25, RTX 5070 Ti
+                    # Laptop). At 1.5 s the probe gave up and models loaded on the CPU.
+                    proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=1)

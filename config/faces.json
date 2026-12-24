@@ -41,10 +41,11 @@
   "pcCamera": {
     "run": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
             "{mode_args}",
-            "-i", "video={device}", "-vf", "fps=10",
+            "-i", "video={device}", "-vf", "fps=30",
             "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"],
     "probe": ["ffmpeg", "-hide_banner", "-list_options", "true", "-f", "dshow", "-i", "video={device}"],
     "profileJob": "shared_capture",
+    "largeModeFps": {"overWidth": 1920, "fps": 10},
     // This hub's own virtual camera output: never listed, never opened.
     "hide": ["Unity Video Capture"],
     // Opt-in high-res / ROI face stream from the SAME single ffmpeg process

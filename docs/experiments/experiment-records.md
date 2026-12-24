@@ -4271,7 +4271,7 @@ Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on bu
 - RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
 - Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.
 
-## 2026-12-24 Windows 11 VM full deploy test (three runs, claude)
+## 2026-12-24 Windows 11 VM full deploy test (four runs, claude)
 
 Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs), `python tools/deploy_qc.py run --level full --wait`, kind of PC picked by itself.
 
@@ -4280,8 +4280,19 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 1 (`20261224-0639`) | 06:39 | 136 | **fail** at install step 16 (check): the face app of the friend program answered "connection refused" on 127.0.0.1:8000. Photobooth was not installed (the installer looked for the new `Sandbox/app` folders), All-Jao Games could not be downloaded, the virtual camera driver was not installed (no answer to the y/N question). The installer part was changed in PR 663. |
 | 2 (`mice-deploy-1224-095814`) | 09:58 | 45 | **not finished**: the PC was shut down at 10:56. |
 | 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
+| 4 (`20261224-152116`, `--cpus 2`) | 15:21 | 25 | **fail** before any install step: Windows in the test PC did not reach its desktop in 15 minutes. |
 
-Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
+Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Run 4 with `--cpus 2` did not avoid the trouble (cause of run 4 not proven). Next: the same steps on a throw-away Windows of GitHub (`.github/workflows/install-test.yml`).
+
+### The same steps on GitHub's Windows (Windows Server 2025, 10.0.26100)
+
+| Run | Level | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
+| 2 (`51554037939`) | full | 15.0 | **fail**: install 12.6 (friend apps 499 s, optional packages 62 s, speech model 40 s, Python packages 37 s, Ollama 25 s, AI models 25 s) and all 11 checks passed, 12 GB used, uninstall 0.7. Repeat failed: 7.9 GB free, 8 GB asked. Left behind: two Mozilla folders. Both Photobooth apps did not install (Node 22 on the PC; `Get-FileHash` missing). |
+| 3 (`51559477120`, commit `f031135d`) | full | 23.9 | **pass**: install 17.2 (friend apps 765 s, optional packages 62 s, Python packages 42 s, speech model 41 s, Ollama 26 s, AI models 23 s, FFmpeg 17 s, final check 11 s), two checks 0.4 and 0.2, repeat install 4.9, check 0.2, uninstall 1.0, nothing left behind. Both Photobooth apps and the face app installed. 34.4 GB free at the start. |
+
+Verdict: the full install, repeat and uninstall of the 24 December version **pass** on GitHub's Windows after the fixes of run 2. Not covered there: a restart of the PC, a Windows without Git and Python, a real graphics card, the virtual camera driver (needs a person to answer y) and All-Jao Games (private repo, not downloaded). The VirtualBox runs above stay incomplete.
 
 ## 2026-12-24 Layout shift on load, Gacha / Lab test / Photobooth (claude, web-audit-jump-1218)
 
@@ -4289,3 +4300,32 @@ Verdict: a full pass of the 24 December version is **not proven yet**. The freez
 - Before / after (390 | 1440): Gacha 0.384 / 0.001 | 0.068-0.307 / 0.004; Lab test 0.198 / 0.000 | 0.007 / 0.007; Photobooth 0.177 / 0.010 | 0.009 / 0.001; Camera 0.001 | 0.001 (unchanged); Voice 0.084 | 0.036 / 0.001 (the 390 value is unchanged, an apps menu row arrives late, not fixed here).
 - Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
 - Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
+
+## 2026-12-24 Shared PC camera frame rate, 10 vs 30 (claude, cam-smooth)
+
+- Setup: this PC, ffmpeg test source (testsrc2, real time) -> hub relay -> virtual camera pump with a stand-in camera paced at 30 (no real camera, no driver), 3 s warm-up then 20 s, one run per cell. CPU is percent of one core; ffmpeg CPU includes drawing the test picture.
+- 1280x720, limit 10: 10.0 new pictures/s, hub Python 6%, ffmpeg 7%. Limit 30: 30.0/s, Python 21%, ffmpeg 16%.
+- 3840x2160, limit 10: 10.0/s, Python 73%, ffmpeg 30%. Limit 30: 13.1/s, Python 97%, ffmpeg 110%.
+- Real FHD Camera on the running hub with the old limit of 10: two viewers 10.1 fps each, a program reading "Unity Video Capture" got about 6 new pictures/s (cause of the gap to 10 not found). The new limit is not yet measured on the real camera.
+- Anti-flicker: the camera was set to 60 Hz; changed to 50 Hz. No grey bands could be captured before or after.
+- Verdict: 30 for modes up to 1920 wide, 4K stays at 10.
+
+## 2026-12-24 Layout shift on load, Hub home and Voice (gemini, web-jump-rest-1224)
+
+- Setup: demo hub (`tools/visual/serve_hub.py`, throwaway auth with default password) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562.5 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, `PerformanceObserver({type:'layout-shift', buffered:true})` computed as Chrome session-window CLS over load + `networkidle` + 3 s, one run per cell. Widths 390x844 and 1440x900.
+- Before / after (390 | 1440):
+  - Hub home `/`: `0.06-0.07` (prior record; `0.0424` when `mice.hub.firstrun=0` unreserved) / **`0.0123`** | `0.051` (this run before `#homeTools` hold) / **`0.0016`**.
+  - Voice `/app/voice/`: `0.084` (prior record) / **`0.0020`** | `0.036` (prior record) / **`0.0007`**.
+- Console errors: `0` on all 4 cells. Horizontal overflow: `False` on all 4 cells.
+- Causes fixed: (1) Hub home `#loginFirstRun` reserves its space from first paint on localhost until `/api/login` responds and caches `mice.hub.firstrun`; (2) Hub home `#homeTools[aria-busy="true"]` reserves `min-height: 430px` (`360px` <= 700px) while `/api/apps` loads so "Your modules" does not jump down; (3) Voice phone `.tabbed > .tabs` uses a two-column grid (`grid-template-columns: repeat(2, minmax(0, 1fr))`) so late-arriving translated tab labels do not re-pack rows.
+- Verdict: both pages are now well under the `0.02` target at both 390 px and 1440 px. Remaining Hub 390 shift (`0.0123`) is `#tabs` height (`19 -> 64 px`) before `style.css` arrives; remaining Hub 1440 shift (`0.0016`) is `#loginPass`/`#loginBtn` width shift; Voice 390 (`0.0020`) is minor header subtitle/title adjustment.
+
+## 2026-12-24/25 Voice on the laptop: Edge voices, playful manner, feeling voice
+- Setup: laptop (RTX 5070 Ti 12 GB), voice helper from branch claude/voice-laptop-checks-1224, temporary copy of voice.json.
+- Edge, 5 Thai lines each: Premwadee 0/5 (NoAudioReceived, 2.7-3.0 s), Niwat 5/5 (0.8-1.3 s), Ava 0.6-0.8 s, Emma 0.7-0.9 s, Andrew 6.3 s then 0.7-1.0 s, Brian 0.6-0.9 s.
+- Playful manner, typhoon25-4b, 3 wordings x 13 questions: no wording shipped (hardly teases, or invents memories, or copies examples / loops). Model answers 0.3-0.8 s warm.
+- Feeling voice (SparkTTS-Thai-Emotion-Control) on CPU: 25-42 s a line.
+- Verdict: ears decide the voice; not judged by machine.
+- 2026-12-25 cause of CPU: cold GPU query (nvidia-smi after 90 s idle) took 2.29 s, warm 0.04-0.9 s; the probe stopped at 1.5 s. Limit now 5 s.
+- 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
+- 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.

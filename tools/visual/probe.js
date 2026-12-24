@@ -13,7 +13,7 @@ function visualProbe(doc) {
     if (!/[\u0E00-\u0E7F\u3040-\u30ff\u4e00-\u9fff]/.test(t) && /^[A-Za-z][A-Za-z ,.'()\/-]{2,}$/.test(tl) && win.getComputedStyle(e).display !== "none" && e.getClientRects().length && !e.closest("[data-user-text],code,pre,.tech,.adv")) r.latin.push(t.slice(0, 160));
     if (/[฀-๿]/.test(t)) {
       var cs = win.getComputedStyle(e);
-      if (cs.visibility !== "hidden" && cs.display !== "none" && e.getClientRects().length && !e.closest("[data-user-text]")) r.thai.push(t.slice(0, 60));
+      if (cs.visibility !== "hidden" && cs.display !== "none" && e.getClientRects().length && !e.closest("[data-user-text],.ui-quote")) r.thai.push(t.slice(0, 60));
     }
   }
   var at = doc.querySelectorAll("[placeholder],[title],[aria-label]");

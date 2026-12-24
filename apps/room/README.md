@@ -2,6 +2,8 @@
 
 One screen for every app: what is on, a few numbers, what needs a person, and which apps work together. Staff only.
 
+**Technician page** (`/app/room/tech.html`, from `main_python/tech_room.py`): boards, USB ports, cameras in use, open reports, log errors (administrators). It reads only what the Hub already knows; **Search again** is the one thing that searches.
+
 ## Run Modes (Standalone / Hub)
 
 - **Via Hub:** `http://127.0.0.1:8642/app/room/`

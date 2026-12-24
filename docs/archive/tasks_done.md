@@ -125,3 +125,9 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 15:06 +0700 | `vram-plan-1126` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
 | 2026-12-24 15:07 +0700 | `lang-leftovers-1123` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |
 | 2026-12-24 15:07 +0700 | `stop-and-voice-1122` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |
+| 2026-12-24 20:10 +0700 | `share-rules-1224` | PR 671 merged 2026-12-24 | nothing |
+| 2026-12-24 20:10 +0700 | `web-audit-jump-1218` | PR 674 merged 2026-12-24 | two smaller jumps, now in task web-jump-rest-1224 |
+| 2026-12-24 20:10 +0700 | `ux-nonengineer-1120` | PR 677 merged 2026-12-24 | nothing |
+| 2026-12-24 20:10 +0700 | `queue-new-branch-1224` | PR 679 merged 2026-12-24 | nothing |
+| 2026-12-24 20:10 +0700 | `deploy-full-1223` | PR 673 merged 2026-12-24 | the user decides on publishing the `app` branch again; not tested: restart, a PC without Git or Python, a real graphics card |
+| 2026-12-24 23:16 +0700 | `web-jump-rest-1224` | merged as PR 682, tests green on GitHub | 1. Finish `qc/run_qc.py --changed --quiet`, commit, push branch, open PR with `auto-merge`, and track CI to merge. |

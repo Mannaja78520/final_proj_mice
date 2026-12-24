@@ -362,11 +362,13 @@
         "config/app_modes.json",
         "apps/room/",
         "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "main_python/tech_room.py",
         "config/room.json"
       ],
       "names": [
         "/api/apps",
         "/api/room",
+        "/api/tech-room",
         "/api/ai-status",
         "/api/access",
         "/api/partners",
@@ -392,6 +394,7 @@
       "files": [
         "main_python/hub_api_support.py",
         "main_python/report_images.py",
+        "main_python/report_fix.py",
         "main_python/hub_update.py"
       ],
       "names": [
@@ -403,6 +406,9 @@
         "diagnostics",
         "update_state",
         "do_update"
+      ],
+      "checks": [
+        "check_report_fix"
       ],
       "depends": []
     },

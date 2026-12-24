@@ -258,6 +258,13 @@
    "file": "hub_api_faces.py"
   },
   {
+   "path": "/api/faces/zones",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_faces.py"
+  },
+  {
    "path": "/api/flash",
    "method": "GET",
    "what": "",
@@ -813,6 +820,13 @@
    "file": "hub_api_support.py"
   },
   {
+   "path": "/api/report/fix",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_support.py"
+  },
+  {
    "path": "/api/report/image",
    "method": "GET",
    "what": "",
@@ -1070,6 +1084,13 @@
    "what": "",
    "params": [],
    "file": "hub_api_play.py"
+  },
+  {
+   "path": "/api/tech-room",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
   },
   {
    "path": "/api/themes",

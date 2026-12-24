@@ -198,14 +198,17 @@ def run(t):
          "shared 4K profile falls back on webcams without higher-resolution MJPEG")
     vf_idx = brio_run.index("-vf")
     t.eq(brio_run[vf_idx + 1], "fps=10",
-         "shared camera output does not shrink the selected mode")
+         "a 4K mode keeps the lower rate from pcCamera.largeModeFps")
+    lap_run, _ = cam_relay.build_pc_run(pc_cfg, laptop, caps=caps)
+    t.eq(lap_run[lap_run.index("-vf") + 1], "fps=30",
+         "a 720p webcam is shared at 30 frames a second")
 
     broken = cam_caps.CameraDevice(name="Broken Cam", usb_id="0000:0000")
     fb_run, fb_plan = cam_relay.build_pc_run(pc_cfg, broken, caps=caps)
     t.ok(fb_plan.fallback_used, "broken probe triggers fallback", fb_plan)
     expected_baseline = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow",
-        "-i", "video=Broken Cam", "-vf", "fps=10",
+        "-i", "video=Broken Cam", "-vf", "fps=30",
         "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-",
     ]
     t.eq(fb_run, expected_baseline, "probe failure falls back to exact baseline command")
@@ -263,14 +266,14 @@ def run(t):
     t.eq(faces_look.stream_path("wifi:192.168.4.2", "face"), "/api/dev/cam.stream?dev=wifi:192.168.4.2",
          "ESP32 board camera never appends &stream=face")
 
-    # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, full-size primary output at 10 fps and face output at job fps
+    # 9a. Laptop opt-in: ONE -i at 1080p30 realtime_face, full-size primary output at 30 fps and face output at job fps
     lap_dual, lap_dual_plan = cam_relay.build_pc_run(opt_pc, laptop, caps=caps)
     t.eq(lap_dual_plan.job, "realtime_face", "opt-in faceStream uses realtime_face profile job")
     t.eq(lap_dual.count("-i"), 1, "laptop dual output opens camera only once (-i count == 1)")
     t.ok("-video_size" in lap_dual and lap_dual[lap_dual.index("-video_size") + 1] == "1920x1080",
          "laptop dual output captures at 1080p realtime_face mode", lap_dual)
-    t.ok("fps=10" in lap_dual and "-" in lap_dual,
-         "laptop dual output preserves the full-size primary output at 10 fps output on stdout", lap_dual)
+    t.ok("fps=30" in lap_dual and "-" in lap_dual,
+         "laptop dual output preserves the full-size primary output at 30 fps output on stdout", lap_dual)
     t.ok("fps=30" in lap_dual and "tcp://127.0.0.1:{face_port}" in lap_dual,
          "laptop dual output adds full-res face stream at job fps on loopback sink", lap_dual)
 

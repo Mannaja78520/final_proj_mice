@@ -921,9 +921,9 @@ def run(t):
         t.ok(code == 0 and "NameError" not in out.getvalue(),
              "optional_packages loads config/install_optional.json without crashing", out.getvalue()[-300:])
 
-        # Node: Reconize's frontend build needs 22.12+, so an older system Node is not enough (checked on its setup script 2026-12-02)
+        # Node: both Photobooth apps accept Node 24 only, so any other system Node is not enough (real install on GitHub's Windows 2026-12-24)
         which_node = lambda n: "/usr/bin/" + n if n in ("git", "node") else None             # noqa: E731
-        for ver, portable in (("v20.18.0", True), ("v22.11.9", True), ("v22.12.0", False), ("v24.19.0", False)):
+        for ver, portable in (("v22.24.0", True), ("v24.0.0", False), ("v24.19.0", False), ("v25.1.0", True)):
             with mock.patch.object(S.shutil, "which", which_node):
                 ctx, runner, dl, out = setup("node" + ver)
                 runner.node_version = ver                       # the fake keeps saying this one, so a download then ends in tool_broken: fine here
@@ -932,7 +932,34 @@ def run(t):
                 except Exception:                               # noqa: BLE001 - Skip when it was enough, Abort when the fake stays old
                     pass
             t.ok(any("nodejs.org" in u for u in dl.fetched) == portable,
-                 "Node %s: %s" % (ver, "too old for Reconize, the portable Node is downloaded" if portable else "is enough, nothing downloaded"), repr(dl.fetched))
+                 "Node %s: %s" % (ver, "not the major the friend apps need, the portable Node is downloaded" if portable else "is enough, nothing downloaded"), repr(dl.fetched))
+
+        # started from PowerShell 7: its module folders must not reach the Windows PowerShell of a friend's setup
+        from installer import system as SY
+        given = {"PSModulePath": "C:/7/Modules", "PATH": "x"}
+        with mock.patch.object(SY.subprocess, "Popen", side_effect=OSError("not started")) as popen:
+            for start in ("run", "spawn", "start_detached"):
+                try:
+                    getattr(SY.Runner(), start)(["x"], env=given)
+                except OSError:
+                    pass
+            with mock.patch.dict(SY.os.environ, {"PSModulePath": "C:/7/Modules"}):
+                SY.Runner().run(["x"])
+        envs = [c.kwargs["env"] for c in popen.call_args_list]
+        t.ok(len(envs) == 4 and all("PSMODULEPATH" not in {k.upper() for k in e} for e in envs) and envs[0] == {"PATH": "x"},
+             "no program the installer starts gets the PowerShell module path of PowerShell 7", repr(envs[:3]))
+        with mock.patch.dict(SY.os.environ, {"PSModulePath": "C:/7/Modules"}), mock.patch.object(SY.subprocess, "run", side_effect=OSError("not started")) as asked:
+            SY.Net._warm_win_tls("https://x")
+            SY.Hardware._powershell("x")
+        t.ok(len(asked.call_args_list) == 2 and all("PSMODULEPATH" not in {k.upper() for k in c.kwargs["env"]} for c in asked.call_args_list),
+             "the questions the installer asks Windows PowerShell do not get it either")
+        import resource_hardware as RH
+        with mock.patch.dict(RH.os.environ, {"PSModulePath": "C:/7/Modules"}), mock.patch.object(RH.os, "name", "nt"), \
+                mock.patch.object(RH.subprocess, "run", side_effect=OSError("not started")) as asked:
+            RH._read_windows_devices()
+        t.ok(len(asked.call_args_list) == 1 and "PSMODULEPATH" not in {k.upper() for k in asked.call_args.kwargs["env"]},
+             "the search for the graphics card and NPU does not get it either")
+        t.ok("PSModulePath" in given, "the caller's own environment is not changed")
 
         # Python 3.13 for Reconize: installed when `py -3.13` is missing (winget first, else python.org), a plain stop when that fails
         app = base_cfg["friendApps"][0]
@@ -1051,6 +1078,11 @@ def run(t):
          "--boot-start adds a power-on trigger that needs no sign-in and stores no password")
     t.ok("S4U" not in ps_a, "without --boot-start the task stays a normal sign-in task")
     t.ok("'' " not in ps_a and "O''Brien" in S.Autostart.ps_script("O'Brien", "e", "a", "w", 1), "quotes in a task name or path are escaped")
+
+    ps_p = S.Autostart.page_script("MICE Hub", "C:\\p\\pythonw.exe", '"C:\\s.py" --open-page --page-path /guest/', "C:\\m")
+    t.ok("Startup" in ps_p and "--page-path /guest/" in ps_p and "$l.Save()" in ps_p,
+         "a power-on PC gets a sign-in shortcut that opens the guest page")
+    t.ok("Remove-Item" in S.Autostart.page_script("MICE Hub", "e", "", "w"), "without a page that shortcut is removed")
 
     # ---- Photobooth APOE port separation & existing NUC migration ------------------------------------------
     from installer.apoe import configure_apoe
