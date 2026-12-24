@@ -56,7 +56,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 
 - nothing
 
-## Checks that test it (35)
+## Checks that test it (36)
 
 - `check_ai_calibration`
 - `check_ai_completion`
@@ -84,6 +84,7 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_plan_first`
 - `check_quota_share`
 - `check_rc_watchdog`
+- `check_report_fix`
 - `check_resource_policy`
 - `check_review_brief`
 - `check_review_gate`
@@ -94,4 +95,4 @@ PC helper (user 2026-10-29): watches Codex, Gemini and Claude logs for a usage l
 - `check_token_budget`
 - `check_voice_standalone`
 
-Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_camera_standalone check_direct_gate check_faces_standalone check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_idle_improve check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_quota_share check_rc_watchdog check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_stuck check_token_budget check_voice_standalone`
+Run them: `python qc/run_qc.py --no-build check_ai_calibration check_ai_completion check_ai_dispatch check_ai_failover check_ai_fallback check_ai_model_tiers check_ai_roles check_ai_watch check_ai_watch_guard check_ai_watch_lease check_auto_dispatch check_camera_hub check_camera_standalone check_direct_gate check_faces_standalone check_fresh_resume check_handoff_brief check_handoff_live check_handoff_split check_idle_improve check_no_window check_owner_proof check_pc_assistant_ensure check_plan_first check_quota_share check_rc_watchdog check_report_fix check_resource_policy check_review_brief check_review_gate check_rl_compare check_run_usage check_stt_openvino check_stuck check_token_budget check_voice_standalone`
