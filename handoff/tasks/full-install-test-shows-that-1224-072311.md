@@ -24,5 +24,10 @@ Done when: the check proves the line appears on time, stays quiet for a short st
 ## Requirements and decisions
 - 2026-12-24 (user, from the app): the goal above.
 
+## Doing now
+- New tools/deploy_vm/heartbeat.py: Heartbeat (tick with injected clock + disk-size function; line every 300 s; silent before; size errors ignored) + daemon thread runner.
+- session.py step(): wrap the step in the heartbeat (disk = sum of vdi/vmdk/vhd under <vm folder>/<copy name>, read-only os.stat; no VBoxManage call, no guest).
+- check_deploy_qc.py: fake clock + fake disk file tests (on time, quiet when short, missing file ok).
+
 ## Next
-1. Write the plan.
+1. Code, run QC --changed, changelog, PR.
