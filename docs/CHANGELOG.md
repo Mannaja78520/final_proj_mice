@@ -117,6 +117,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- The language check no longer reads the names of real boards on the network — `qc`
+  - *Problem:* with two prize machines on the network, their names showed on the home page and the check called them untranslated English.
+  - *Method:* the check now looks only at the fake cable, as four other checks already do.
+  - *Numbers:* 7 failed language items before, 165 passed and 0 failed after, with both machines still on.
+  - *By:* 2026-12-24 17:09 claude - The language check no longer reads the names of real boards on the network
 - The Write over WiFi button is translated — `home`
   - *Problem:* on the home page in zh and ja the firmware button still said Write over WiFi in English.
   - *Method:* added the missing zh, ja and th strings to shared/web/lang.
