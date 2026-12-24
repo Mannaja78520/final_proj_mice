@@ -4283,3 +4283,10 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 4 (`20261224-152116`, `--cpus 2`) | 15:21 | 25 | **fail** before any install step: Windows in the test PC did not reach its desktop in 15 minutes. |
 
 Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Run 4 with `--cpus 2` did not avoid the trouble (cause of run 4 not proven). Next: the same steps on a throw-away Windows of GitHub (`.github/workflows/install-test.yml`).
+
+### The same steps on GitHub's Windows (Windows Server 2025, 10.0.26100)
+
+| Run | Level | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`51553356857`) | quick | 2.3 | **pass**: install 1.7, check 0.1, uninstall 0.4, nothing left behind. |
+

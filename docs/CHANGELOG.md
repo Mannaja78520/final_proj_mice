@@ -41,6 +41,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 - The install test can run on a throw-away Windows of GitHub — `installer`
   - *Problem:* four full install tests in VirtualBox gave no complete result, because the test PC froze.
   - *Method:* the same steps run on a Windows PC that GitHub throws away afterwards. It starts by hand or by a label only, and refuses to run on any other PC.
+  - *Numbers:* first quick run on GitHub passed all 4 steps in 2.3 minutes (install 1.7).
   - *By:* 2026-12-24 16:13 claude - The install test can run on a throw-away Windows of GitHub
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
