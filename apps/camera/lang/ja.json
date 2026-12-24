@@ -1,6 +1,7 @@
 {
  "strings": {
-  "Log in first (the box at the top) to keep this choice": "この選択を保存するには先にログインしてください（上の欄）",
+  "Not shared. Log in first, then tick it again.": "共有されていません。ログインしてから、もう一度チェックしてください",
+  "Not saved. Log in first, then try again.": "保存されていません。ログインしてから、もう一度お試しください",
   "New on this USB port. Same camera as before?": "新しい USB ポートです。以前と同じカメラですか？",
   "Use the settings of": "次の設定を使う：",
   "No camera chosen: open this from the Cameras page.": "カメラが選ばれていません。カメラのページから開いてください。",
@@ -19,7 +20,6 @@
   "Log in first (the box at the top), then add the camera": "先にログインしてください（上のボックス）。そのあとカメラを追加できます",
   "No camera answered. A camera board has to be powered and on this network, a USB camera plugged into this PC, or add a network camera with “Add a camera”.": "応答するカメラがありません。カメラボードは電源を入れて同じネットワークに接続し、USBカメラはこのPCに接続してください。ネットワークカメラは「カメラを追加」で追加できます。",
   "Camera boards and USB cameras on this PC show up by themselves. Add a camera that is on your network, or try the demo camera.": "カメラボードとこのPCのUSBカメラは自動で表示されます。ネットワーク上のカメラは追加してください。デモカメラで試すこともできます。",
-  "Log in first (the box at the top)": "先にログインしてください（上のボックス）",
   "The face app no longer uses this camera.": "顔認識アプリはこのカメラを使わなくなりました。",
   "Recognise faces with this camera": "このカメラで顔を認識する",
   "Network camera": "ネットワークカメラ",

@@ -1,6 +1,7 @@
 {
  "strings": {
-  "Log in first (the box at the top) to keep this choice": "เข้าสู่ระบบก่อน (กล่องด้านบน) จึงจะจำช่องนี้ไว้",
+  "Not shared. Log in first, then tick it again.": "ยังไม่ได้แชร์ เข้าสู่ระบบก่อน แล้วติ๊กอีกครั้ง",
+  "Not saved. Log in first, then try again.": "ยังไม่ได้บันทึก เข้าสู่ระบบก่อน แล้วลองอีกครั้ง",
   "New on this USB port. Same camera as before?": "ช่อง USB ใหม่ ใช่กล้องตัวเดิมหรือไม่",
   "Use the settings of": "ใช้ค่าของ",
   "No camera chosen: open this from the Cameras page.": "ยังไม่ได้เลือกกล้อง: เปิดจากหน้ากล้อง",
@@ -19,7 +20,6 @@
   "Log in first (the box at the top), then add the camera": "เข้าสู่ระบบก่อน (กล่องด้านบน) แล้วค่อยเพิ่มกล้อง",
   "No camera answered. A camera board has to be powered and on this network, a USB camera plugged into this PC, or add a network camera with “Add a camera”.": "ไม่มีกล้องตอบกลับ บอร์ดกล้องต้องเปิดไฟและอยู่ในเครือข่ายเดียวกัน กล้อง USB ต้องเสียบกับเครื่องนี้ หรือเพิ่มกล้องเครือข่ายด้วยปุ่ม “เพิ่มกล้อง”",
   "Camera boards and USB cameras on this PC show up by themselves. Add a camera that is on your network, or try the demo camera.": "กล้องบนบอร์ดและกล้อง USB ของเครื่องนี้จะโผล่มาเอง ถ้าเป็นกล้องที่อยู่ในเครือข่าย ให้เพิ่มเอง หรือลองกล้องตัวอย่างก่อนก็ได้",
-  "Log in first (the box at the top)": "เข้าสู่ระบบก่อน (กล่องด้านบน)",
   "The face app no longer uses this camera.": "แอปจำใบหน้าเลิกใช้กล้องตัวนี้แล้ว",
   "Recognise faces with this camera": "จำใบหน้าด้วยกล้องตัวนี้",
   "Network camera": "กล้องเครือข่าย",

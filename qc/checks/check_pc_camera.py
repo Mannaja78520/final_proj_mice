@@ -44,6 +44,7 @@ if sys.argv[2] == "list":
         f.write("list\n")
     sys.stderr.write('[in#0 @ 0x1] "manny (Windows Virtual Camera)" (video)\n'
                      '[in#0 @ 0x1] "FHD Camera" (video)\n'
+                     '[in#0 @ 0x1] "Unity Video Capture" (video)\n'
                      '[in#0 @ 0x1]   Alternative name "@device_pnp_x"\n'
                      '[in#0 @ 0x1] "Microphone (USB)" (audio)\n')
     sys.exit(1)
@@ -105,6 +106,21 @@ def run(t):
         t.eq(relay_mod.pc_devices(main.hub_api_faces.pc_camera()),
              ["FHD Camera", "manny (Windows Virtual Camera)"],
              "this PC's cameras are found, virtual ones last")
+        # The hub's own virtual camera is its OUTPUT: listed as a camera, the
+        # page offered to watch the hub watching itself (user, 2026-12-24).
+        relay, why = relay_mod.pc_relay(main.hub_api_faces.pc_camera(), "Unity Video Capture")
+        t.ok(relay is None and "own shared picture" in (why or ""),
+             "the hub's own shared picture is never opened as a camera", (relay, why))
+        t.ok(relay_mod.own_output({"hide": ["My Output"]}, "My Output")
+             and not relay_mod.own_output({"hide": ["My Output"]}, "FHD Camera"),
+             "pcCamera.hide in faces.json chooses what is hidden")
+        # The driver config holds comments, so look for the label as text.
+        drivers = (F.CODE / "config" / "virtual_camera.json").read_text(encoding="utf-8")
+        t.contains(drivers, '"label": "%s"' % relay_mod.OWN_OUTPUT[0],
+                   "the built-in hidden name is the driver's own label")
+        t.contains((F.CODE / "config" / "faces.json").read_text(encoding="utf-8"),
+                   '"hide": ["%s"]' % relay_mod.OWN_OUTPUT[0],
+                   "the shipped faces.json hides our own output")
 
         url = base + "/api/dev/cam.stream?dev=pc:"
         out = {}

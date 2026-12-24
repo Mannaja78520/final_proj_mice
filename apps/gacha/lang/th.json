@@ -301,6 +301,27 @@
   "add balls": "เพิ่มลูกบอล",
   "set balls": "ตั้งจำนวนลูกบอล",
   "to loading": "ไปตำแหน่งใส่ลูก",
-  "closed": "ปิดอยู่"
+  "closed": "ปิดอยู่",
+  "What the machine was told": "คำสั่งที่ตู้ได้รับ",
+  "🟢 Slot sensor: slot found": "🟢 เซนเซอร์ช่อง: เจอช่อง",
+  "⚪ Slot sensor: no slot": "⚪ เซนเซอร์ช่อง: ไม่เจอช่อง",
+  "Give 1 prize right now, even if the machine is empty or the event is closed (for testing)": "ให้รางวัล 1 ชิ้นทันที แม้เครื่องว่างหรืองานปิดอยู่ (ไว้ทดสอบ)",
+  "⚡ Give 1 prize now": "⚡ ให้รางวัล 1 ชิ้นทันที",
+  "Keep giving prizes until none are left or you stop it": "ปล่อยรางวัลต่อเนื่องจนหมดหรือกดหยุด",
+  "🌀 Give out every prize": "🌀 ปล่อยรางวัลจนหมดเครื่อง",
+  "Let the machine work out the extra turn after the sensor; check the machine afterwards": "ให้เครื่องคำนวณระยะหมุนเพิ่มหลังเซนเซอร์ แล้วตรวจเครื่องอีกครั้ง",
+  "⚡ Auto-set the extra turn now": "⚡ ตั้งระยะหมุนเพิ่มอัตโนมัติตอนนี้",
+  "⚡ Auto-set the extra turn": "⚡ ตั้งระยะหมุนเพิ่มอัตโนมัติ",
+  "Turn the machine one slot as a test": "ลองหมุนเครื่องไป 1 ช่องเพื่อทดสอบ",
+  "🧪 Test one slot": "🧪 ทดสอบ 1 ช่อง",
+  "Test each slot you set up and check the sensor sees it": "ทดสอบทุกช่องที่ตั้งไว้ และตรวจว่าเซนเซอร์เจอช่อง",
+  "🔄 Test every slot": "🔄 ทดสอบทุกช่อง",
+  "Change speeds, waits and slots per prize": "ปรับความเร็ว เวลารอ และจำนวนช่องต่อรางวัล",
+  "Slots to turn for each prize:": "จำนวนช่องที่หมุนต่อรางวัล 1 ชิ้น:",
+  "Wait for the ball to drop in (ms):": "รอให้ลูกบอลตกลงมา (ms):",
+  "Extra push past the slot (ms / speed):": "ดันเลยช่องเพิ่ม (ms / ความเร็ว):",
+  "Back-and-forth shake (ms / speed):": "สั่นไปมา (ms / ความเร็ว):",
+  "Extra turn after the sensor (ms):": "หมุนเพิ่มหลังเซนเซอร์เจอ (ms):",
+  "Slow speed near the center (50-1023):": "ความเร็วช้าใกล้ตรงกลาง (50-1023):"
  }
 }
