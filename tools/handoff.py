@@ -565,7 +565,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
     if finder.has_git:                       # the task file may live only on its own branch
         for name, found, copy in entries:
             if name == a.name and found.branch:
-                wt, wt_path, _ = finder._resolve_task_target(found, copy)
+                wt, wt_path, _ = finder._resolve_task_target(found, copy, create=not a.dry_run)
                 if wt_path:
                     work, path = wt, wt_path
     if not path.is_file():

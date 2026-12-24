@@ -638,20 +638,34 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
 
         # Queued work whose branch nobody made yet starts on a fresh branch from main; work that has
         # commits but lost its branch must not be restarted from nothing.
-        for name, commit in (("task-new", ""), ("task-lost", "aaaa1111")):
-            (main_repo / "handoff" / "tasks" / (name + ".md")).write_text(
-                BASE_TASK.replace("Branch: claude/demo", "Branch: claude/" + name)
-                .replace("Last commit: aaaa1111", "Last commit: " + commit).format(
-                    owner="", lease="", status="doing", queue="auto", tier="normal", updated=L.stamp(now)),
-                encoding="utf-8")
+        def queued(name, commit, queue="auto", when=now):
+            return (BASE_TASK.replace("Branch: claude/demo", "Branch: claude/" + name)
+                    .replace("Last commit: aaaa1111", "Last commit: " + commit).format(
+                        owner="", lease="", status="doing", queue=queue, tier="normal", updated=L.stamp(when)))
+        new_file = main_repo / "handoff" / "tasks" / "task-new.md"
+        # main already holds an older text: the queued one must win
+        new_file.write_text(queued("task-new", "", queue="", when=now - dt.timedelta(minutes=5)).replace("Demo goal", "OLD GOAL"), encoding="utf-8")
+        _git(main_repo, "add", "handoff/tasks/task-new.md")
+        _git(main_repo, "commit", "-m", "older task text")
+        _git(main_repo, "push", "origin", "main")
+        main_pushed = _git(main_repo, "rev-parse", "HEAD")
+        new_file.write_text(queued("task-new", ""), encoding="utf-8")
+        (new_file.parent / "task-lost.md").write_text(queued("task-lost", "aaaa1111"), encoding="utf-8")
+        looked = L.Task("task-new", new_file.read_text(encoding="utf-8"))
+        t.eq(disp._resolve_task_target(looked, {"text": looked.text})[0], None,
+             "only looking at a queued task (pause, brief, dry run) finds no worktree")
+        t.eq(_git(main_repo, "branch", "--list", "claude/task-new"), "", "only looking makes no branch")
         disp.auto_dispatch(now)
         wt_new = worktree_for_branch(main_repo, "claude/task-new")
         t.ok(wt_new is not None and "task-new" in state["auto_jobs"],
              "queued task without a branch gets one and starts", str(events[-4:]))
         t.eq(_git(main_repo, "ls-remote", "--heads", "origin", "claude/task-new").split("\t")[-1],
              "refs/heads/claude/task-new", "the new branch is pushed under its own name")
-        t.eq(_git(main_repo, "ls-remote", "--heads", "origin", "main").split("\t")[0], main_head_before,
+        t.eq(_git(main_repo, "ls-remote", "--heads", "origin", "main").split("\t")[0], main_pushed,
              "the new branch never pushes to main")
+        started = (Path(wt_new) / "handoff" / "tasks" / "task-new.md").read_text(encoding="utf-8")
+        t.ok("Demo goal" in started and "OLD GOAL" not in started,
+             "the new branch holds the queued task text, not main's older copy", started[:300])
         t.ok(worktree_for_branch(main_repo, "claude/task-lost") is None and "task-lost" not in state["auto_jobs"]
              and any("WORKTREE_ERROR task-lost" in e for e in events),
              "a task with commits but no branch is reported, not restarted", str(events[-4:]))

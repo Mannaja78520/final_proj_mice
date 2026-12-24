@@ -30,7 +30,7 @@ from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
 from .roles import Roles  # noqa: E402
-from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
+from .worktrees import branch_known, ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
 STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
@@ -214,25 +214,28 @@ class LeaseDispatcher:
         return (task.f.get("Queue", "").strip().lower() == "auto" and not task.owner
                 and not task.f.get("Last commit", "").strip(" -"))
 
-    def _resolve_task_target(self, task, copy):
-        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main."""
+    def _resolve_task_target(self, task, copy, create=False):
+        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main.
+
+        Only a real start passes `create`: it may make the branch of a queued task that never started."""
         branch = (task.branch or "").strip() or (copy.get("branch") or "").strip()
         if is_protected_branch(branch):
             self.event("SKIP_MAIN %s: refusing to run job on %s" % (task.name, branch or "main"))
             return None, None, branch
         if not self._custom_git and is_git_repo(self.repo_root):
-            fresh = self._never_started(task)
+            made = (create and bool(copy.get("text")) and self._never_started(task)
+                    and not branch_known(self.repo_root, branch))
             if self.worktree_fn:
                 wt_path, err = self.worktree_fn(self.repo_root, branch)
             else:
-                wt_path, err = ensure_worktree(self.repo_root, branch, start="origin/main" if fresh else None)
+                wt_path, err = ensure_worktree(self.repo_root, branch, start="origin/main" if made else None)
             if err or not wt_path:
                 self.event("WORKTREE_ERROR %s (%s): %s" % (task.name, branch, err or "unknown"))
                 return None, None, branch
             wt_path = Path(wt_path)
             task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
-            if not task_path.is_file() and fresh and copy.get("text"):
-                task_path.parent.mkdir(parents=True, exist_ok=True)      # queued before its file reached main
+            if made:                             # main may hold no copy of the queued file, or an older one
+                task_path.parent.mkdir(parents=True, exist_ok=True)
                 task_path.write_bytes(copy["text"].replace("\r\n", "\n").encode("utf-8"))
             if not task_path.is_file():
                 self.event("WORKTREE_ERROR %s (%s): task file missing in %s" % (task.name, branch, wt_path))
@@ -922,7 +925,7 @@ class LeaseDispatcher:
                     self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
-            wt_path, path, branch = self._resolve_task_target(task, copy)
+            wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue
             target = min(free, key=lambda agent: share.rank(agent, (quotas or {}).get(agent), counts, now))

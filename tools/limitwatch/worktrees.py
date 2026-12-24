@@ -122,6 +122,13 @@ def _worktree_dir(main_root, branch):
     return base
 
 
+def branch_known(root, branch, run_fn=None):
+    """True when `branch` exists here or was fetched from origin."""
+    runner = run_fn or _default_run
+    return any(runner(["git", "show-ref", "--verify", "--quiet", ref + branch], root)[0] == 0
+               for ref in ("refs/heads/", "refs/remotes/origin/"))
+
+
 def ensure_worktree(root, branch, run_fn=None, start=None):
     """Find or create a worktree for `branch` beside the main worktree. Never returns main.
 
