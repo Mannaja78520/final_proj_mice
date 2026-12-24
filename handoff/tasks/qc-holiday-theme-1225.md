@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 01:10 +0700
+Updated: 2026-12-25 01:22 +0700
 Branch: claude/qc-holiday-theme-1225
-Last commit: -
+Last commit: e2d2be0b
 Plan: -
 
 ## Goal
@@ -33,8 +33,11 @@ Baseline: e04d581d
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
+| `docs/CHANGELOG.md` | - | modified | not run | e2d2be0b |
+| `docs/changelog/entries/2026-12-25-qc-holiday-theme.md` | - | added | not run | e2d2be0b |
+| `docs/systems/hub-themes.md` | - | modified | not run | e2d2be0b |
+| `qc/checks/check_theme_first_paint.py` | - | modified | not run | e2d2be0b |
+| `qc/lib/qc.py` | seasonal schedule off in the test Hub | modified | not run | e2d2be0b |
 
 ## Facts found
 - `shared/web/MICE.js` `syncFromHub()` applies the event theme after a fetch, so during a holiday a page first draws the saved theme and then changes. Seen by people too; a separate product question, not changed here.
