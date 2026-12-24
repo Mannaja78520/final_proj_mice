@@ -181,6 +181,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A closed send-to-AI pull request stays closed — `agents`
+  - *Problem:* after a person closed a send-to-AI draft pull request, AI Watch still held the job as queued and could hand it to an AI again.
+  - *Method:* AI Watch now reads closed pull requests and leaves a closed draft-report job alone until someone reopens it.
+  - *By:* 2026-12-24 23:07 claude - A closed send-to-AI pull request stays closed
 - Guides in other languages can quote a Thai button name — `help`
   - *Problem:* a guide that quoted a Thai-only button name failed the language check as untranslated text.
   - *Method:* text marked with the ui-quote class is read as a quoted button label.
