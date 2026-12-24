@@ -1,16 +1,16 @@
 # Full install test shows that a long step is still alive
 
 Owner: claude_agy
-Conversation: auto-202612240023
-Lease-until: 2026-12-24 08:08 +0700
+Conversation: auto-202612240036
+Lease-until: 2026-12-24 08:21 +0700
 Status: doing
 Queue: auto
 Priority: urgent
-Queue-reason: explicit queue
+Queue-reason: repair_pr
 Kind: project
 Tier: normal
 Topic: Install test
-Updated: 2026-12-24 07:23 +0700
+Updated: 2026-12-24 07:36 +0700
 Branch: claude/full-install-test-shows-that-1224-072311
 Last commit: -
 Plan: -
