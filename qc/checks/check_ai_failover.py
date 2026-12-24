@@ -718,6 +718,29 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             out = send("task-send", "--tier", "normal")
             t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
                  "the next send starts it on its new branch", out)
+            # written in the main folder: `handoff.py new` can only say Branch: main (2026-12-24)
+            on_main = new_file.parent / "task-main.md"
+            on_main.write_text(L.set_field(L.set_field(queued("task-main", "").replace(L.stamp(now), real),
+                                                       "Branch", "main"), "Queue", ""), encoding="utf-8")
+            before = len(launched)
+            out = send("task-main", "--tier", "normal")
+            t.ok("no branch of its own" in out and len(launched) == before, "send never starts an AI in the main folder", out)
+            with redirect_stdout(io.StringIO()):
+                handoff.cmd_queue("task-main", "normal")
+            t.eq(L.Task("task-main", on_main.read_text(encoding="utf-8")).branch, "claude/task-main",
+                 "queue gives a task from the main folder a branch of its own")
+            t.ok(no_start("task-main"), "queue only writes the name; the branch is made when the work starts")
+            out = send("task-main", "--tier", "normal")
+            t.ok("sent task-main" in out and not no_start("task-main"), "it starts on its own branch", out)
+            again = new_file.parent / "task-send.md"
+            again.write_text(L.set_field(queued("task-send", "").replace(L.stamp(now), real), "Branch", "main"), encoding="utf-8")
+            try:
+                handoff.cmd_queue("task-send", "normal")
+                out = "queued"
+            except SystemExit as exc:
+                out = str(exc)
+            t.ok("already exists" in out, "queue never takes over a branch that exists", out)
+            again.unlink()
             waits = new_file.parent / "task-waits.md"
             text = L.set_field(queued("task-waits", "").replace(L.stamp(now), real), "Waiting-for", "hardware")
             waits.write_text(text, encoding="utf-8")

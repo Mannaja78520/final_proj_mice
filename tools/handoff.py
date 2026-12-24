@@ -168,9 +168,23 @@ def cmd_queue(name, tier=None):
     text = L.set_field(text, "Priority", task.f.get("Priority") or "urgent")
     text = L.set_field(text, "Queue-reason", "explicit queue")
     text = L.set_field(text, "Kind", task.f.get("Kind") or "project")
+    text = L.set_field(text, "Branch", _own_branch(path.stem, L.Task(name, text)))
     write(path, text)
     _maybe_start_watcher()
     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
+
+
+def _own_branch(name, task):
+    """A task written in the main folder says `Branch: main`, and no AI may work there: it gets a branch of its own.
+    AI Watch makes that branch when the work starts."""
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.worktrees import branch_known, is_git_repo, is_protected_branch
+    if not is_protected_branch(task.branch) or not LeaseDispatcher._never_started(task):
+        return task.f.get("Branch", "")
+    branch = "claude/" + name
+    if is_git_repo(ROOT) and branch_known(ROOT, branch):
+        sys.exit("refused: %s says Branch: main, and %s already exists. Write the right branch in the file" % (name, branch))
+    return branch
 
 
 def _need_plan(name, text):
@@ -542,7 +556,8 @@ def send_cmd(argv, popen_fn=None, git_fn=None, quota_reader=None):
 
 def _send(a, popen_fn, git_fn, quota_reader):
     import shlex
-    from limitwatch.worktrees import branch_known, main_worktree
+    import handoff_fields
+    from limitwatch.worktrees import branch_known, is_protected_branch, main_worktree
     L = _lease()
     live = _live()
     from limitwatch.agents import AgentRegistry
@@ -637,7 +652,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
             for key, value in (("Queue", "auto"), ("Tier", tier), ("Kind", "project"),
                                ("Queue-reason", "waiting for provider capacity"), ("Updated", L.stamp(now))):
                 text = L.set_field(text, key, value)
-            write(path, text)
+            write(path, L.set_field(text, "Branch", _own_branch(path.stem, L.Task(path.stem, text))))
             _maybe_start_watcher()
             print("queued: no free AI; AI Watch will dispatch when capacity returns")
             return
@@ -659,6 +674,9 @@ def _send(a, popen_fn, git_fn, quota_reader):
         if not wt_path:
             sys.exit("not sent: no worktree for %s" % first[0].branch)
         work, path = wt, wt_path
+    if finder.has_git and work == ROOT and not a.dry_run and is_protected_branch(handoff_fields.current_branch(ROOT)):
+        sys.exit("not sent: %s has no branch of its own, and no AI may work on main. "
+                 "Run: python tools/handoff.py queue %s" % (path.stem, path.stem))
 
     spec = registry.get(chosen) or {}
     section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
