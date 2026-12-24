@@ -129,7 +129,7 @@ def run(t):
             _one_try(t, B, new, cli)
             _setup(t, B, new, cli)
             _wrong_places(t, B, new, fails)
-            _hub(t, B, core, new, fails)
+            _hub(t, B, core, new, fails, cli)
         finally:
             for s in servers:
                 s.shutdown()
@@ -217,7 +217,7 @@ def _wrong_places(t, B, new, fails):
     t.eq(end.logins, [], "the password does not follow a redirect")
 
 
-def _hub(t, B, core, new, fails):
+def _hub(t, B, core, new, fails, cli):
     import hub_auth
     s = new("hub", hub_auth.DEFAULT_PASSWORD)
     port = s.server_address[1]
@@ -237,5 +237,12 @@ def _hub(t, B, core, new, fails):
     changed = new("hub")
     with mock.patch.object(B, "store", Store):
         ok, why = core.Hub("http://" + changed.where).login()
-    t.ok(not ok and "setup" in why, "a changed hub password: the lab test tells the person what to run", why)
+    line = next((x.strip() for x in why.splitlines() if x.strip().startswith("python ")), "")
+    t.ok(not ok and line, "a changed hub password: the lab test tells the person what to run", why)
+    box = Store()
+    code, out = cli(box, *line.rsplit('" ', 1)[-1].split())
+    t.ok(code == 0, "the printed line works for a hub on another port", out)
+    t.eq(list(box.rows), [B.PREFIX + changed.where], "the hub login is saved for that hub only")
+    with mock.patch.object(B, "store", lambda: box):
+        t.eq(core.Hub("http://" + changed.where).login(), (True, ""), "after the printed line the lab test logs in by itself")
     t.eq(B.Place("hub").key, "hub", "the word hub means the hub on this PC")

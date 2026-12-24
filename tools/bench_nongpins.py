@@ -12,9 +12,7 @@ qc/lib/nongpins.py and is unit-checked by check_bench_nongpins.
 """
 import json
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "qc" / "lib"))
@@ -25,38 +23,19 @@ import board_login                                         # noqa: E402
 HUB = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8642"
 
 
-def _post(path: str, data: dict):
-    req = urllib.request.Request(
-        HUB + path, json.dumps(data).encode(),
-        {"Content-Type": "application/json"})
-    return urllib.request.urlopen(req, timeout=15).read().decode()
-
-
-def _get(path: str):
-    try:
-        return urllib.request.urlopen(HUB + path, timeout=30).read().decode()
-    except urllib.error.HTTPError as e:
-        return e.read().decode()
-
-
 try:
     session = board_login.login(HUB, hub=True)
-    opener, HUB = session.op, session.place.url        # the cookie belongs to this address
 except board_login.LoginProblem as e:
     print(e)
     sys.exit(1)
 
 
 def ask(dev: str, c: str) -> str:
-    u = "%s/api/dev/cmd?dev=%s&c=%s" % (
-        HUB, urllib.parse.quote(dev), urllib.parse.quote(c))
-    try:
-        return opener.open(u, timeout=30).read().decode()
-    except urllib.error.HTTPError as e:
-        return ""
+    status, text = session.get("/api/dev/cmd?dev=%s&c=%s" % (urllib.parse.quote(dev), urllib.parse.quote(c)), timeout=30)
+    return text if status == 200 else ""
 
 
-mods = json.loads(_get("/api/modules/all")).get("modules") or []
+mods = json.loads(session.get("/api/modules/all", timeout=30)[1]).get("modules") or []
 nongs = [m for m in mods if m.get("type") == "nong"]
 if not nongs:
     print("no nong module is visible to the hub - nothing to audit")

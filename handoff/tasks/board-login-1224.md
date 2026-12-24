@@ -46,13 +46,8 @@ Baseline: ca97bdd1
 | --- | --- | --- | --- | --- |
 
 ## Next
-PC switched off 2026-12-24 21:00 (man left the lab). All code, rules and texts are written and committed.
-Checked: check_board_login 40/0, check_lab_noncam 14/0, check_systems 20/0, check_changelog 12/0, check_share_rules 71/0. Real login worked on the hub and on gacha-1 (one try, no motor moved).
-Not run yet, in this order:
-1. Plan review round 2, the last one (stopped by the shutdown, no result): `python tools/plan_gate.py review board-login-1224 --by claude`, then the `Plan decision:` line.
-2. Break it on purpose: `python tools/sabotage.py --check board_login --spec -` (specs in `.local/sab.json`: retry after a refusal, redirect, public address, old cookie, not a board).
-3. `python qc/run_qc.py --changed --quiet`, then a diff review by another vendor until APPROVE.
-4. PR, merge, close this task, `python tools/share_rules.py run`, tell man.
+Plan review is finished (2 rounds) and its points are done. Left: `--changed` QC, diff review by another vendor until APPROVE, PR, merge, close this task, `python tools/share_rules.py run`, tell man.
+No real board or motor command now: man is at home (2026-12-24 22:54).
 
 ## Blocked
 nothing
@@ -66,3 +61,11 @@ nothing
   - Un-forgettable `EVERY_BOARD` and weak success check: `forget` parses via `Place()`, which rejects `*`, leaving the shared every-board entry un-removable; `_try()` accepts any non-JSON `200` (`answer.get("ok", True) is not False`), letting a non-MICE `200` pass `setup` (require `ok is True` and a session cookie).
   - Docs/config gaps: [HANDOFF.md](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/HANDOFF.md) is at 147/150 lines ([check_handoff_first.py](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/qc/checks/check_handoff_first.py#L23)), [lab_noncam.json](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/config/lab_noncam.json#L177-L179) `need.login.no` contradicts `setup hub` by telling users to run `hub_reset_password.py`, and step 5 needs `python tools/systems.py build`.
   - Missing tests in step 3: `check_board_login.py` should also test `localhost` cookie-jar reuse with `Hub`, non-8642 hub URLs, non-JSON `200` rejection, and `forget *`.
+- Round 2, gemini: CHANGES
+  - Round 1 fixes are in place (`checked.txt`, `bench_perf.py`, `core.py` `sys`/host, non-Windows fallback, `forget every`, strict `_try`), leaving these verified gaps:
+  - [board_login.py](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/tools/board_login.py#L122-L126), [L258-L262](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/tools/board_login.py#L258-L262), [L353](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/tools/board_login.py#L353): `setup_line()` prints `setup <host>:<port>` without a hub flag and `_run()` calls `Place(args.where)` with `hub=None`, so any non-8642 hub (`lab_noncam.py --hub`, `bench_nongpins.py <url>`, `--alone` apps) sets `place.hub=False` and posts form-encoded `pass=` instead of JSON `password`, which [main.py](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/main_python/main.py#L2745-L2749) rejects with 401 (and `forget`/`login` key `"board ..."` instead of `"hub ..."`). Fix: add `--hub` to CLI and emit it in `setup_line()` when `place.hub and place.key != "hub"`.
+  - [check_board_login.py](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/qc/checks/check_board_login.py#L238-L241): tests `core.Hub("http://" + changed.where).login()` on a non-8642 port but only checks `"setup" in why` without running the printed `setup` command against `changed`, missing the CLI bug above.
+  - [bench_nongpins.py](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/tools/bench_nongpins.py#L28-L39): `_post()` is unused dead code, and `_get()` still calls bare `urllib.request.urlopen` instead of `session.get()` (skipping `ProxyHandler({})`).
+  - [board-login-1224.md](file:///E:/final_proj/MICE/mice_system/.staging/board-login-1224/handoff/tasks/board-login-1224.md#L42-L50): `## File status` is empty and `Last commit: -` despite `## Next` saying code/rules/texts are committed; run `python tools/handoff.py sync`.
+
+Plan decision: claude - go on with the plan. All four points of round 2 were right and are done: `setup` has `--hub` and the printed line carries it for a hub on another port, the check runs that printed line, the dead and bare requests in `tools/bench_nongpins.py` are gone, and the file table is filled.

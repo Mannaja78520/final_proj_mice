@@ -261,7 +261,8 @@ def setup_line(place):
     if ".staging" in here.parts:                       # a task folder goes away; the main copy stays
         kept = Path(*here.parts[:here.parts.index(".staging")]) / "tools" / here.name
         here = kept if kept.is_file() else here
-    return 'python "%s" setup %s' % (here, place.key)
+    odd_hub = place.hub and not place.url.endswith(":%d" % HUB_PORT)       # nothing in the address says it is a hub
+    return 'python "%s" setup %s%s' % (here, place.key, " --hub" if odd_hub else "")
 
 
 def _needs(place, why_en, why_th):
@@ -362,7 +363,7 @@ def _run(args):
     if args.do == "forget" and args.where.lower() in ("every", "*"):
         print("removed" if _forget_every(store()) else "nothing was saved for every board")
         return
-    place = Place(args.where)
+    place = Place(args.where, hub=args.hub or None)
     if args.do == "setup":
         _setup(place, store())
     elif args.do == "forget":
@@ -394,6 +395,7 @@ def main(argv=None):
                        ("post", "log in, then send name=value fields")):
         p = sub.add_parser(name, help=text)
         p.add_argument("where", help="an address such as 192.168.137.75, or the word hub")
+        p.add_argument("--hub", action="store_true", help="the address is a hub on another port than %d" % HUB_PORT)
         if name in ("get", "post"):
             p.add_argument("path")
         if name == "post":
