@@ -24,6 +24,8 @@ if str(TOOLS_DIR) not in sys.path:
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
 from . import one_shot, owner_proof, share  # noqa: E402
+from . import token_budget as TB  # noqa: E402
+from .calibration import QuotaCalibrator  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
@@ -845,6 +847,15 @@ class LeaseDispatcher:
         return (budget > 0 and len(active) + legacy < self.registry.max_parallel(agent)
                 and load + weight <= max(budget, weight))
 
+    def round_need(self, agent, tier, now):
+        """{window: percent of quota one usual round takes}; empty when tokens or calibration are unknown."""
+        tokens = TB.round_tokens(TB.read_rows(Path(self.repo_root) / ".local" / "ai_watch" / "token_usage.jsonl"),
+                                 agent, tier)
+        if not tokens:
+            return {}
+        per = QuotaCalibrator(self.repo_root, now=lambda: now).tokens_per_percent(agent)
+        return {window: tokens / one for window, one in per.items()}
+
     def legacy_has_capacity(self, provider, now):
         agent = self.registry.resolve(provider)
         return (not self._unsure_reason and bool(agent) and self._is_ready(agent, now, self._quotas)
@@ -962,6 +973,15 @@ class LeaseDispatcher:
                     self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
+            if "One-shot" not in task.f:             # a one-shot is a person's order for that AI
+                need = {agent: self.round_need(agent, tier, now) for agent in free}
+                fit = [a for a in free if share.fits((quotas or {}).get(a), need[a], self.registry.min_left_percent, now)]
+                if not fit:
+                    self.event("WAIT_QUOTA %s: a usual %s round needs %s; it waits for a reset" % (
+                        task.name, tier, ", ".join("%s %s" % (a, "/".join(
+                            "%.1f%% of %s" % (p, w) for w, p in sorted(need[a].items()))) for a in free)))
+                    continue
+                free = fit
             wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue

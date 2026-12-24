@@ -399,8 +399,61 @@ def _check_promos_and_calibration(t):
              repr((got_entries, entry_logs)))
 
 
+def _check_round_fits(t, now):
+    from limitwatch import share, token_budget as TB
+    from limitwatch.agents import AgentRegistry
+    from limitwatch.lease_dispatch import LeaseDispatcher
+    from limitwatch.pinger import AgentPinger
+    from limitwatch.quota import AgentQuota, QuotaBucket
+    from limitwatch.reset_time import ResetClock
+
+    def usage(new):
+        return {"status": "reported", "source": "agy_json", "input_tokens": new,
+                "cached_input_tokens": 0, "output_tokens": 0}
+
+    rows = [{"task": "old%d" % n, "agent": "gemini", "tier": "normal", "usage": usage(2_000_000)} for n in range(3)]
+    t.eq(TB.round_tokens(rows, "gemini", "normal"), 2_000_000, "a usual round comes from recorded tokens")
+    t.eq(TB.round_tokens(rows[:2], "gemini", "normal"), None, "too little history gives no estimate")
+    t.eq(TB.round_tokens(rows, "codex", "normal"), None, "another AI's history is not used")
+
+    low = AgentQuota("gemini", "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(not share.fits(low, {"5h": 40.0}, 3.0, now), "a round bigger than what is left does not fit")
+    t.ok(share.fits(low, {"5h": 10.0}, 3.0, now), "a small round fits")
+    t.ok(share.fits(low, {}, 3.0, now) and share.fits(None, {"5h": 40.0}, 3.0, now), "unknown data never blocks")
+    full = AgentQuota("gemini", "ok", [QuotaBucket("5h", 95.0, now + dt.timedelta(hours=2))], observed_at=now)
+    t.ok(share.fits(full, {"5h": 140.0}, 3.0, now), "an almost full window starts even a very big round")
+
+    cfg = json.loads((F.CODE / "config" / "ai_agents.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(prefix="qc_share_fit_") as d:
+        root = Path(d)
+        (root / "handoff" / "tasks").mkdir(parents=True)
+        (root / "handoff" / "tasks" / "t1.md").write_text(
+            "# t1\n\nOwner: \nStatus: doing\nQueue: auto\nTier: normal\nUpdated: 2026-12-24 02:00 +0700\n"
+            "Branch: claude/t1\nLast commit: aaaa1111\n\n## Next\n1. go\n", encoding="utf-8")
+        reg = AgentRegistry(cfg)
+        state = {"limited": {}}
+        order = [a for a in reg.prefer_order("normal")]
+        qmap = {a: AgentQuota(a, "ok", [QuotaBucket("5h", 30.0, now + dt.timedelta(hours=1))], observed_at=now)
+                for a in order}
+
+        class FakeQR:
+            def read_all(self, _at=None):
+                return qmap
+
+        disp = LeaseDispatcher(
+            reg, AgentPinger(reg, ResetClock({}), root, state, now=lambda: now), root, state, now=lambda: now,
+            quota_reader=FakeQR(), popen_fn=lambda argv, **kw: _FakeProc(),
+            git_fn=lambda *a: (1, "", "") if a[:2] == ("merge-base", "--is-ancestor") else (0, "", ""))
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0}
+        t.eq(disp.auto_dispatch(now), [], "no AI can hold the round: the task waits")
+        disp.round_need = lambda agent, tier, at: {"5h": 50.0} if agent != order[-1] else {"5h": 5.0}
+        got = disp.auto_dispatch(now)
+        t.eq([(g[1], g[2]) for g in got], [("t1", order[-1])], "the task goes to the AI that can hold the round")
+
+
 def run(t):
     now = dt.datetime(2026, 12, 24, 3, 0, tzinfo=BKK)
+    _check_round_fits(t, now)
     _check_surplus_and_rank(t, now)
     _check_claude_agy_and_vendor_rules(t, now)
     _check_promos_and_calibration(t)
