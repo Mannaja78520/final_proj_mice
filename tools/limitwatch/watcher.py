@@ -136,7 +136,7 @@ class Watcher:
         for _, task, copy in entries:
             if self.dispatcher and self.dispatcher.is_done(task, copy):
                 continue
-            if task.status == "done" and not self.dispatcher:
+            if task.status == "done" and (not self.dispatcher or "One-shot" in task.f):
                 continue
             if task.live(now) or task.f.get("Queue", "").strip().lower() == "auto":
                 return True

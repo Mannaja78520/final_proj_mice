@@ -23,7 +23,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 import handoff_lease as L  # noqa: E402
 import plan_gate  # noqa: E402
-from . import owner_proof, share  # noqa: E402
+from . import one_shot, owner_proof, share  # noqa: E402
 from .completion import CompletionTracker  # noqa: E402
 from .direct_gate import PASS_ENV, pass_for  # noqa: E402
 from .failover import FailoverPolicy  # noqa: E402
@@ -285,6 +285,8 @@ class LeaseDispatcher:
         itself, and old unfinished task files must not all wake up (and spend quota) the first time it runs."""
         if task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person":
             return False
+        if "One-shot" in task.f:
+            return False             # one fixed AI, one round: never handed on, never resumed
         if task.f.get("Queue", "").strip().lower() == "auto":
             return True
         if task.f.get("Kind", "").strip().lower() == "rules":
@@ -878,6 +880,8 @@ class LeaseDispatcher:
         for _, task, copy in sorted(entries, key=queue_priority):
             if task.f.get("Queue", "").strip().lower() != "auto":
                 continue                     # only queued tasks start without a person (handoff.py queue)
+            if one_shot.finished(task):
+                continue
             if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
@@ -891,8 +895,14 @@ class LeaseDispatcher:
                 continue
             owner = self.registry.resolve(task.owner)
             order = ([owner] if owner else []) + self.registry.prefer_order(tier, exclude=[owner] if owner else ())
+            if "One-shot" in task.f:                 # that AI or nobody; an unreadable limit is no permission
+                one = one_shot.parse(task.text)
+                order = [one[0]] if one else []
             free = [a for a in order if self.registry.takes(a, task.f.get("Role"), task.f.get("Written-by"))
                     and self._is_ready(a, now, quotas) and self.has_capacity(a, now, quotas, task.name, tier)]
+            if not free and "One-shot" in task.f:
+                one_shot.expire(self, task, copy, now)
+                continue
             if not free:
                 if (task.f.get("Role") or "").strip().lower() == "reviewer" and task.f.get("Written-by"):
                     # never a pass: the review waits, and a person may hand the brief to Claude Duet instead

@@ -238,6 +238,18 @@
    "scope": "full"
   }
  },
+ "idle_improve": {
+  "enabled": true,
+  "max_units": 600000,
+  "max_minutes": 40,
+  "min_5h_left": 40,
+  "hours_after_job": 20,
+  "hours_after_no": 1,
+  "retry_days": 14,
+  "evidence_days": 14,
+  "pr_days": 7,
+  "open_pr_days": 3
+ },
  "active_lock": ".local/ai_active.lock",
  "handback_on_reset": true,
  "agents_config": "config/ai_agents.json"
