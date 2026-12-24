@@ -125,6 +125,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* Help now only reads which programs are installed. The buttons follow the chosen language, list dots stay inside their card, short cards are not stretched, and the line with program file names shows only with technical details on.
   - *Numbers:* text visible after 261 to 405 ms (before: 4624 to 4779 ms), Thai and English at 390 and 1280 px. 0 px sideways overflow in 4 languages at 360, 390 and 1280 px.
   - *By:* 2026-12-24 05:38 claude - Help opens at once instead of after 4.6 seconds
+- Prize machine stops smoothly on the hall, first dispense primes the wheel — `gacha`
+  - *Problem:* the motor pulsed stop-start near the magnet, could overshoot to the next one, and the first dispense did not prime the wheel.
+  - *Method:* ramp the speed up and down, brake once on the hall, search back and forth if missed, separate slow 2-pocket first dispense.
+  - *By:* 2026-12-24 15:46 claude - Prize machine stops smoothly on the hall, first dispense primes the wheel
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.

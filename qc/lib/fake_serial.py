@@ -705,7 +705,7 @@ class _Gacha:
         if head == "GITEM":
             self.item = " ".join(tok[1:])
             return "OK item"
-        if head in ("GHOME", "STOP"):
+        if head in ("GHOME", "STOP", "GPRIME"):
             return "OK"
         return "ERR unknown cmd"
 

@@ -344,6 +344,16 @@
   "to loading": "装填位置へ",
   "closed": "停止中",
   "Magnets passed": "通過した磁石の数",
-  "Board": "基板"
+  "Board": "基板",
+  "Old values shown - the hub is not answering": "古い値を表示中 - hub が応答しません",
+  "Not answering": "応答がありません",
+  "Live again": "ライブ更新に戻りました",
+  "Pockets for the first dispense:": "初回の払い出しポケット数",
+  "First dispense speed:": "初回の速度",
+  "Speed up over (ms):": "加速時間 (ms)",
+  "Slow down over (ms):": "減速時間 (ms)",
+  "Start slowing at (% of the way):": "減速を始める位置 (区間の %)",
+  "Search leg after passing (ms):": "行き過ぎ後の探索時間 (ms)",
+  "Wheel is empty: next one is the first": "ホイールは空：次を初回にする"
  }
 }

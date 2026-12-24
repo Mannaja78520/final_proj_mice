@@ -1,12 +1,18 @@
 # Gachapon prize dispenser (firmware + hub app + voice)
 
 Owner:
-Updated: 2026-10-22 17:20Z
-Branch: claude/project-thread-3pztbe
+Updated: 2026-12-24 10:30Z
+Branch: claude/gacha-bench
 Last commit: (none yet)
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
+User 2026-12-24 (Thai, summarised): two real boards are on the bench. Stop smoothly on the hall (ramp, not pulses);
+only the very first dispense turns 2 pockets slowly, later 1 pocket fast; the hub page shows each board,
+stage, hall reading and magnets passed. Only gacha-1 has a mechanism, gacha-2 is a bare board.
+The user is rewiring: no motor commands until they say so.
+
+Earlier goal:
 User 2026-10-22 (Thai, summarised): a new ESP32 module that hands out prizes.
 Motor + everything the other modules have (RS485, WiFi/AP, web admin/admin123,
 OTA, module name, many machines at once) except the SD card. One hall sensor
@@ -25,7 +31,9 @@ SolidWorks: E:\final_proj\mice\model\gachapong (read only, never in git).
 Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 
 ## Doing now
-nothing: A47-1..4 merged; only A47-5 (bench) left, owner free.
+claude 2026-12-24 (claude/gacha-bench): PR with smooth stop + live status (sim and unit tested, not on the
+mechanism). Next: after the user confirms wiring, flash gacha-1 (warn first), set overshoot 0 / return 0,
+test one pocket and a game-win dispense.
 
 ## Done
 - A47-1 firmware written: firmware/src/modules/gacha/, env mice_gacha builds (71.3% flash), web cards, COMMANDS.md, commands.json, native tests. Not on hardware.

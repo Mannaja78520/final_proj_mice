@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <utility>
@@ -26,6 +28,7 @@ struct String : std::string {
     }
 };
 constexpr int PWM_Max = 1023;
+using std::min;
 uint32_t clockMs = 0;
 int delayCalls = 0, removedCfg = 0;
 uint32_t millis() { return clockMs; }
@@ -61,6 +64,14 @@ public:
     int centerSpeed_ = GACHA_CENTER_SPEED, pauseMs_ = GACHA_PAUSE_MS;
     int advanceMs_ = GACHA_CENTER_ADVANCE_MS;
     int fallbackSlotMs_ = GACHA_FALLBACK_SLOT_MS;
+    int first_ = GACHA_FIRST_SLOTS, firstSpeed_ = GACHA_FIRST_SPEED;
+    int accelMs_ = GACHA_ACCEL_MS, decelMs_ = GACHA_DECEL_MS;
+    int brakeAt_ = GACHA_BRAKE_AT_PCT, seekMs_ = GACHA_SEEK_MS;
+    uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
+    int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
+    bool fullRun_ = false, primed_ = false;
+    uint32_t seekStart_ = 0, seekLeg_ = 0;
+    int seekDir_ = -1;
     State state_ = IDLE;
     Job job_ = JOB_SPIN;
     SettlePhase settlePhase_ = SETTLE_NONE;
@@ -73,19 +84,22 @@ public:
     bool spanWasOn_ = false;
     int learnedAdvanceMs_ = 0;
     String lastWho_;
-    uint32_t hits_ = 0, lastPassMs_ = 0, settleUntil_ = 0, phaseUntil_ = 0;
+    uint32_t hits_ = 0, lastPassMs_ = 0, phaseUntil_ = 0;
     uint32_t startMs_ = 0, lastMs_ = 0;
     String lastResult_ = "turning";
     String motionResult_ = "idle";
     int saves = 0, countSaves = 0;
     bool hallActive() const { return sensor; }
     int perSlot() const { return gachamath::passesPerSlot(magnets_, slots_); }
+    int dispensePasses() const { return (primed_ ? drop_ : first_) * perSlot(); }
     void motorOff() { if (motor_) motor_->spin(0); }
     void saveCfg() { ++saves; }
     void saveCounts() { ++countSaves; }
     void startTurn(Job job, int passes);
     void startNudge(int pwm, uint32_t duration);
-    void startCenter(uint32_t now, uint32_t rest = GACHA_CENTER_WAIT_MS);
+    void beginRun(uint32_t now);
+    void driveRun(uint32_t now);
+    void beginVerify(uint32_t now, uint32_t rest);
     void startCalibrate();
     void startSpan(uint32_t now);
     void invalidateReference(bool resetHall);
@@ -143,7 +157,76 @@ void calibrationScenario(bool verify, uint32_t start) {
 }
 /*__CONFIG_REFERENCE_CHECKS__*/
 
+struct Wheel {
+    double pos = 0, vel = 0;                 // in pockets; a magnet at every whole number
+    double gain = 0.004, runTau = 80, stopTau = 30;
+    int dead = 180;                          // below this the motor does not turn
+    bool hall() const { return std::fabs(pos - std::round(pos)) < 0.04; }
+    bool on(int magnet) const { return hall() && std::llround(pos) == magnet; }
+    void step(int pwm) {                     // 1 ms
+        const int drive = std::abs(pwm) - dead;
+        const double target = drive > 0 ? (pwm > 0 ? 1 : -1) * drive * gain : 0;
+        vel += (target - vel) / (pwm ? runTau : stopTau);
+        pos += vel / 1000.0;
+    }
+};
+struct Run { double moved; int maxPwm, starts, lastPwm; uint32_t ms; };
+Run dispenseOnWheel(GachaModule& m, Wheel& w) {
+    Run r{0, 0, 0, 0, 0};
+    const double from = w.pos;
+    const uint32_t begin = clockMs;
+    m.io.history.clear(); m.io.pwm = 0;
+    m.startTurn(GachaModule::JOB_DISPENSE, m.dispensePasses());
+    int previous = 0;
+    while (m.state_ != GachaModule::IDLE && clockMs - begin < 40000) {
+        tick(m, clockMs + 1, w.hall());
+        w.step(m.io.pwm);
+        const int pwm = std::abs(m.io.pwm);
+        if (pwm > r.maxPwm) r.maxPwm = pwm;
+        if (pwm && !previous) ++r.starts;
+        if (pwm) r.lastPwm = pwm;
+        previous = pwm;
+    }
+    r.moved = w.pos - from; r.ms = clockMs - begin;
+    return r;
+}
+void wheelScenarios() {
+    {
+        GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
+        const Run first = dispenseOnWheel(m, w);
+        check(m.lastResult_ == "done" && w.on(2),
+              "wheel: the first prize turns two pockets and stops on the Hall");
+        check(first.maxPwm <= m.firstSpeed_ && first.starts == 1, "wheel: the first turn is slow and never restarts");
+        check(m.primed_ && m.learnedArea_ > 0, "wheel: the first turn primes and learns the travel");
+        const Run next = dispenseOnWheel(m, w);
+        check(m.lastResult_ == "done" && w.on(3),
+              "wheel: later prizes turn one pocket and stop on the Hall");
+        check(next.maxPwm == m.speed_ && next.starts == 1, "wheel: later turns reach travel speed in one smooth run");
+        check(next.lastPwm <= m.centerSpeed_ + 40, "wheel: it arrives at creep speed");
+    }
+    struct Motor { double gain; int dead; };
+    for (const Motor motor : {Motor{0.0025, 180}, Motor{0.006, 180}, Motor{0.003, 80}, Motor{0.005, 220}}) {
+        GachaModule m; Wheel w; w.gain = motor.gain; w.dead = motor.dead; clockMs = 1000; m.sensor = true; m.loop();
+        dispenseOnWheel(m, w);
+        bool stops = true;
+        for (int magnet = 3; magnet < 7; ++magnet) {
+            dispenseOnWheel(m, w);
+            stops = stops && m.lastResult_ == "done" && w.on(magnet);
+        }
+        check(stops, "wheel: weaker and stronger motors stop on each magnet, turn after turn");
+    }
+    {
+        GachaModule m; Wheel w; w.stopTau = 150; clockMs = 1000; m.sensor = true; m.loop();
+        dispenseOnWheel(m, w);
+        const bool first = w.on(2);
+        dispenseOnWheel(m, w);
+        check(first && m.lastResult_ == "done" && w.on(3),
+              "wheel: coasting past the Hall comes back to the same magnet");
+    }
+}
+
 int main() {
+    wheelScenarios();
     GachaConfigChecks::run();
     {
         GachaModule m; String reply, args[] = {"GTEST"}; m.magnets_ = 8;
@@ -162,8 +245,8 @@ int main() {
     }
     {
         GachaModule m; clockMs = 0; m.timeoutMs_ = 200;
-        m.startTurn(GachaModule::JOB_DISPENSE, 1); m.startCenter(0);
-        for (uint32_t now = 0; now <= 200; ++now) tick(m, now, false);
+        m.startTurn(GachaModule::JOB_DISPENSE, 1); m.beginVerify(0, GACHA_CENTER_WAIT_MS);
+        for (uint32_t now = 0; now <= 300; ++now) tick(m, now, false);
         check(m.state_ == GachaModule::IDLE && m.io.pwm == 0, "missing Hall stops at deadline");
         check(m.lastResult_ == "jam", "missing Hall is a fault, never success");
         check(m.settlePhase_ == GachaModule::SETTLE_NONE, "fault does not enter success pause");
@@ -171,42 +254,43 @@ int main() {
     }
     {
         GachaModule m; clockMs = 0; m.timeoutMs_ = 200;
-        m.startTurn(GachaModule::JOB_HOME, 1); m.startCenter(0);
-        for (uint32_t now = 0; now <= 200; ++now) tick(m, now, false);
+        m.startTurn(GachaModule::JOB_HOME, 1); m.beginVerify(0, GACHA_CENTER_WAIT_MS);
+        for (uint32_t now = 0; now <= 300; ++now) tick(m, now, false);
         check(m.pos_ == 2 && m.state_ == GachaModule::IDLE, "failed HOME does not claim pocket zero");
         check(m.motionResult_ == "jam", "failed HOME exposes its own fault result");
     }
     {
         GachaModule m; clockMs = 0; m.loop();
-        m.startTurn(GachaModule::JOB_DISPENSE, 1); m.startCenter(0);
+        m.startTurn(GachaModule::JOB_DISPENSE, 1); m.beginVerify(0, GACHA_CENTER_WAIT_MS);
         tick(m, 40, false);
-        check(m.io.pwm == m.centerSpeed_, "center pulse starts after configured wait");
-        tick(m, 55, false);
-        check(m.io.pwm == 0, "center pulse ends without blocking loop");
-        tick(m, 89, false);
-        check(m.io.pwm == 0, "center motor rests for full configured interval");
-        tick(m, 90, false);
-        check(m.io.pwm == m.centerSpeed_, "next center pulse uses clock, not delay");
-        tick(m, 91, true); tick(m, 92, false);
+        check(m.settlePhase_ == GachaModule::SETTLE_CENTER && m.io.pwm == -m.centerSpeed_,
+              "resting off the Hall creeps back to it");
+        m.io.history.clear();
+        for (uint32_t now = 41; now < 200; ++now) tick(m, now, false);
+        check(m.io.history.empty(), "the search drives steadily, without stop-start pulses");
+        tick(m, 200, true); tick(m, 201, false);
         check(m.settlePhase_ == GachaModule::SETTLE_CENTER, "one noisy raw Hall sample cannot finish");
-        tick(m, 100, true); tick(m, 105, true);
-        check(m.settlePhase_ == GachaModule::SETTLE_ADVANCE, "debounced Hall starts bounded advance");
-        tick(m, 123, true); tick(m, 158, true);
+        tick(m, 210, true); tick(m, 215, true);
+        check(m.settlePhase_ == GachaModule::SETTLE_VERIFY && m.io.pwm == 0, "debounced Hall brakes once");
+        tick(m, 255, true);
         check(m.settlePhase_ == GachaModule::SETTLE_PAUSE && m.io.pwm == 0, "Hall verified at rest enters pause");
-        tick(m, 5157, true);
+        tick(m, 255 + GACHA_PAUSE_MS - 1, true);
         check(m.state_ != GachaModule::IDLE && m.io.pwm == 0, "default five-second pause is not shortened");
-        tick(m, 5158, true);
+        tick(m, 255 + GACHA_PAUSE_MS, true);
         check(m.state_ == GachaModule::IDLE && m.lastResult_ == "done", "only confirmed Hall completes after pause");
     }
     {
-        GachaModule m; clockMs = 0; m.intakeDwellMs_ = 0; m.loop(); m.startTurn(GachaModule::JOB_DISPENSE, 1);
+        GachaModule m; clockMs = 0; m.intakeDwellMs_ = 0; m.overshootMs_ = 180; m.returnMs_ = 250;
+        m.loop(); m.startTurn(GachaModule::JOB_DISPENSE, 1);
         tick(m, 10, true); tick(m, 15, true);
         check(m.settlePhase_ == GachaModule::SETTLE_ROCK_FWD && m.io.pwm > 0, "arrival starts forward rock");
         tick(m, 195, true);
         check(m.settlePhase_ == GachaModule::SETTLE_ROCK_BACK && m.io.pwm < 0, "forward deadline starts reverse rock");
         tick(m, 196, false); tick(m, 201, false); tick(m, 475, false);
-        check(m.settlePhase_ == GachaModule::SETTLE_CENTER && m.io.pwm == 0, "reverse deadline starts bounded center");
-        tick(m, 575, false); tick(m, 578, true); tick(m, 583, true);
+        check(m.settlePhase_ == GachaModule::SETTLE_VERIFY && m.io.pwm == 0, "reverse deadline brakes and rests");
+        tick(m, 575, false);
+        check(m.settlePhase_ == GachaModule::SETTLE_CENTER && m.io.pwm > 0, "a miss searches towards the magnet");
+        tick(m, 578, true); tick(m, 583, true);
         tick(m, 601, true); tick(m, 636, true);
         check(m.settlePhase_ == GachaModule::SETTLE_PAUSE && m.io.pwm == 0, "full phase chain confirms Hall");
         tick(m, 5636, true);
@@ -228,9 +312,9 @@ int main() {
     }
     {
         GachaModule m; clockMs = UINT32_MAX - 30; m.timeoutMs_ = 200;
-        const uint32_t start = clockMs; m.startTurn(GachaModule::JOB_DISPENSE, 1); m.startCenter(start);
-        tick(m, start + 40, false); check(m.io.pwm > 0, "center clock handles millis wrap");
-        tick(m, start + 200, false);
+        const uint32_t start = clockMs; m.startTurn(GachaModule::JOB_DISPENSE, 1); m.beginVerify(start, GACHA_CENTER_WAIT_MS);
+        tick(m, start + 40, false); check(m.io.pwm != 0, "center clock handles millis wrap");
+        tick(m, start + 240, false);
         check(m.io.pwm == 0 && m.lastResult_ == "jam", "center timeout handles millis wrap");
     }
     for (const auto& values : std::vector<std::pair<String, String>>{
@@ -281,12 +365,17 @@ int main() {
         tick(m, GACHA_INTAKE_DWELL_MS - 1, false);
         check(m.io.pwm == 0 && m.state_ != GachaModule::IDLE, "intake dwell keeps motor off without premature jam");
         tick(m, GACHA_INTAKE_DWELL_MS, false);
-        check(m.io.pwm == m.speed_ && m.lastPassMs_ == GACHA_INTAKE_DWELL_MS, "intake completion starts slot timeout from motor start");
+        check(m.io.pwm == m.centerSpeed_ && m.lastPassMs_ == GACHA_INTAKE_DWELL_MS, "intake completion starts slot timeout from motor start");
+        tick(m, GACHA_INTAKE_DWELL_MS + GACHA_ACCEL_MS / 2, false);
+        check(m.io.pwm > m.centerSpeed_ && m.io.pwm < m.firstSpeed_, "speed ramps up instead of jumping");
     }
     {
-        GachaModule m; String reply; clockMs = 0; m.loop();
-        m.startTurn(GachaModule::JOB_SPIN, 1); m.startCenter(0);
-        tick(m, 40, true); tick(m, 45, true); tick(m, 63, false); tick(m, 68, false); tick(m, 98, false);
+        GachaModule m; clockMs = 0; m.timeoutMs_ = 200; m.loop();
+        m.startTurn(GachaModule::JOB_SPIN, 1);
+        tick(m, 10, true); tick(m, 15, true);
+        for (uint32_t now = 16; now < 80; ++now) tick(m, now, false);
+        check(m.settlePhase_ == GachaModule::SETTLE_CENTER, "leaving the Hall after arrival searches back");
+        for (uint32_t now = 80; now < 500 && m.state_ != GachaModule::IDLE; ++now) tick(m, now, false);
         check(m.motionResult_ == "jam" && m.io.pwm == 0, "leaving Hall after advance fails final verification");
     }
     {

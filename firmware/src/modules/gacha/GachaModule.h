@@ -57,6 +57,9 @@ private:
     int advanceMs_ = GACHA_CENTER_ADVANCE_MS;
     int pauseMs_ = GACHA_PAUSE_MS;
     int fallbackSlotMs_ = GACHA_FALLBACK_SLOT_MS;
+    int first_ = GACHA_FIRST_SLOTS, firstSpeed_ = GACHA_FIRST_SPEED;
+    int accelMs_ = GACHA_ACCEL_MS, decelMs_ = GACHA_DECEL_MS;
+    int brakeAt_ = GACHA_BRAKE_AT_PCT, seekMs_ = GACHA_SEEK_MS;
     bool activeLow_ = GACHA_HALL_ACTIVE_LOW;
     String item_;                  // item type this machine holds ("" = not set)
 
@@ -74,7 +77,7 @@ private:
         SETTLE_INTAKE,     // 0. Dwell at receive position before turning so gravity drops capsule
         SETTLE_ROCK_FWD,   // 1. Overshoot forward gently past drop lip
         SETTLE_ROCK_BACK,  // 2. Reverse rock past hall to other side (agitating prize)
-        SETTLE_CENTER,     // 3. Bounded forward steps until Hall is stable
+        SETTLE_CENTER,     // 3. Coasted past: creep back (then forward) until Hall
         SETTLE_ADVANCE, SETTLE_VERIFY,
         SETTLE_PAUSE,      // 4. Hold stationary after Hall is found
         SETTLE_NUDGE,      // manual timed movement; no stock or position claim
@@ -90,7 +93,15 @@ private:
     int want_ = 0, got_ = 0, sign_ = 1;
     int pos_ = 0;                  // pocket at the sensor, counted from boot / GHOME
     bool posKnown_ = false;
-    uint32_t lastPassMs_ = 0, settleUntil_ = 0, phaseUntil_ = 0, startMs_ = 0;
+    uint32_t lastPassMs_ = 0, phaseUntil_ = 0, startMs_ = 0;
+    // speed profile: "area" = useful PWM x ms driven since the last magnet. The area of
+    // a whole magnet-to-magnet run is learned, so time and duty are enough.
+    uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
+    int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
+    bool fullRun_ = false;         // this stretch began on a magnet: worth learning
+    bool primed_ = false;          // the wheel already holds a ball up to the chute (NVS)
+    uint32_t seekStart_ = 0, seekLeg_ = 0;
+    int seekDir_ = -1;
     uint32_t spanOnMs_ = 0, spanTickMs_ = 0;
     bool spanWasOn_ = false;
     int learnedAdvanceMs_ = 0;
@@ -106,7 +117,10 @@ private:
     int perSlot() const { return gachamath::passesPerSlot(magnets_, slots_); }
     void startTurn(Job job, int passes);
     void startNudge(int pwm, uint32_t duration);
-    void startCenter(uint32_t now, uint32_t rest = GACHA_CENTER_WAIT_MS);
+    int dispensePasses() const { return (primed_ ? drop_ : first_) * perSlot(); }
+    void beginRun(uint32_t now);
+    void driveRun(uint32_t now);
+    void beginVerify(uint32_t now, uint32_t rest);
     void startCalibrate();
     void startSpan(uint32_t now);
     void invalidateReference(bool resetHall);

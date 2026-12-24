@@ -35,7 +35,14 @@ struct HallCounter {
     }
 };
 
-// Nonblocking centering clock. The caller supplies debounced Hall and applies
+// Speed ramp: `from` at elapsed 0, `to` from durationMs on. Only the hall, so
+// every speed change is by time (user 2026-12-24: no more stop-stop-stop).
+inline int ramp(uint32_t elapsedMs, uint32_t durationMs, int from, int to) {
+    if (!durationMs || elapsedMs >= durationMs) return to;
+    return from + (int)((int64_t)(to - from) * elapsedMs / durationMs);
+}
+
+// Nonblocking centering clock (GCALIB). The caller supplies debounced Hall and applies
 // the requested motor state. A missing sensor must end as a fault, not a
 // successful pocket; unsigned elapsed time also works across millis() wrap.
 struct CenterMotion {

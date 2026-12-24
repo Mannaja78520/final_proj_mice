@@ -1,0 +1,131 @@
+{
+ "taken": "2026-12-24T16:52:04+07:00",
+ "screens": {
+  "apps/gacha/help/en.html": "8b9af3a3497d7237",
+  "apps/gacha/help/ja.html": "e2ca7bd9db51c21b",
+  "apps/gacha/help/th.html": "4f3c2a031fb466cf",
+  "apps/gacha/help/zh.html": "6ebc35b1ca8631a1",
+  "apps/gacha/index.html": "f8ace7fc6dca5fb3"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/gacha/|eval:[...document.querySelectorAll('button,[role=tab],a,div,span')].find(e=>['ตู้และชนิดรางวัล','Machines and kinds'].some(s=>e.textContent.trim().endsWith(s))).click()|wait:4000|eval:document.querySelector('td[data-live=status]').scrollIntoView({block:'center',inline:'center'})|wait:1500",
+   "w": 390,
+   "sha": "d5b8b49e725574b5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/gacha/|eval:[...document.querySelectorAll('button,[role=tab],a,div,span')].find(e=>['ตู้และชนิดรางวัล','Machines and kinds'].some(s=>e.textContent.trim().endsWith(s))).click()|wait:4000|eval:document.querySelector('td[data-live=status]').scrollIntoView({block:'center',inline:'center'})|wait:1500",
+   "w": 1280,
+   "sha": "77d07f615d2be233",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/gacha/help/th.html",
+   "w": 390,
+   "sha": "7fe471c8d2d439e5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/gacha/help/th.html",
+   "w": 1280,
+   "sha": "567b49eaca571e11",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/app/gacha/help/en.html",
+   "w": 390,
+   "sha": "a859ced1b54fa0e4",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/app/gacha/help/en.html",
+   "w": 1280,
+   "sha": "e31caf61c93e1706",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/app/gacha/help/ja.html",
+   "w": 390,
+   "sha": "605d1c1042dd14d8",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/app/gacha/help/ja.html",
+   "w": 1280,
+   "sha": "a7b30a99769cd02b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/app/gacha/help/zh.html",
+   "w": 390,
+   "sha": "3072ee0ac408a477",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/app/gacha/help/zh.html",
+   "w": 1280,
+   "sha": "d627a8dec559084b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p1-desk: The stock table shows the English word \"none\" after \"Pen 0\" on the Thai page.": "Old stock table code, not touched by this change, which only changes the live status cell and help text.",
+  "p1-phone: The buttons sit in a narrow column and the Thai words break across lines inside them (\"ไป / ตำแหน่ง / ใส่ลูก\", \"ระยะเดิน / ต่อจาก / Hall\"). \"ไม่ได้ / นับ\" also breaks. A large empty area is left on the left side.": "Old button column in the Machines table, not touched here; all buttons stay readable and tappable.",
+  "p1-desk: Each machine row is very tall because of a long stack of buttons, which leaves big empty space in the other columns. The name box is cut to \"gacha-'\" and the \"แจก ไป แล้ว\" header is split over three lines.": "Old row layout with many action buttons; this change does not add buttons or columns.",
+  "p3-desk: Some English sentences run together or read badly, for example \"with Odds Games or other apps can read\", \"with the name app Yes.\", \"Set Mode of the machine to random Load a mix\" and \"in Give a prize Choose Prize type\". The Japanese and Chinese pages have the same kind of broken sentence, for example \"名前: app できます\" and \"名称为 app 可以\".": "Old help sentences, not part of this change, which only adds the stopping and live-status paragraphs.",
+  "p2-desk, p3-desk, p4-desk, p5-desk: The word \"new\" is stuck to the end of a heading: \"Excelnew\", \"Excel で編集するnew\", \"在 Excel 中编辑表格new\".": "Old 'new' badge glued to a help heading; this change does not touch that section.",
+  "p2 to p5, phone and desk: All four help pages have no page styling. They show plain black serif text on white, and the tables have no borders. They do not look like the dark app page in p1.": "The help pages are shot bare here; this branch does not change their styling, only paragraph text.",
+  "p2-phone, p2-desk, p3-desk, p4-desk, p5-desk: The picture near the top is broken. Only its alt text shows, for example \"Prize machines tabs and Give a prize controls\".": "Old help screenshot placeholder filled by the help viewer; this change does not touch it.",
+  "p2-desk, p3-desk, p4-desk, p5-desk: The mechanism diagram shows only two big solid black shapes, a round blob and a rectangle. No labels, magnets or wheel parts can be seen, yet the caption below it explains M1–M4.": "Old SVG diagram styled by the help viewer; this change does not touch the drawing."
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk, p3-desk, p4-desk, p5-desk: The mechanism diagram shows only two big solid black shapes, a round blob and a rectangle. No labels, magnets or wheel parts can be seen, yet the caption below it explains M1–M4.",
+   "p2-phone, p2-desk, p3-desk, p4-desk, p5-desk: The picture near the top is broken. Only its alt text shows, for example \"Prize machines tabs and Give a prize controls\".",
+   "p2 to p5, phone and desk: All four help pages have no page styling. They show plain black serif text on white, and the tables have no borders. They do not look like the dark app page in p1.",
+   "p2-desk, p3-desk, p4-desk, p5-desk: The word \"new\" is stuck to the end of a heading: \"Excelnew\", \"Excel で編集するnew\", \"在 Excel 中编辑表格new\".",
+   "p3-desk: Some English sentences run together or read badly, for example \"with Odds Games or other apps can read\", \"with the name app Yes.\", \"Set Mode of the machine to random Load a mix\" and \"in Give a prize Choose Prize type\". The Japanese and Chinese pages have the same kind of broken sentence, for example \"名前: app できます\" and \"名称为 app 可以\".",
+   "p1-desk: Each machine row is very tall because of a long stack of buttons, which leaves big empty space in the other columns. The name box is cut to \"gacha-'\" and the \"แจก ไป แล้ว\" header is split over three lines.",
+   "p1-phone: The buttons sit in a narrow column and the Thai words break across lines inside them (\"ไป / ตำแหน่ง / ใส่ลูก\", \"ระยะเดิน / ต่อจาก / Hall\"). \"ไม่ได้ / นับ\" also breaks. A large empty area is left on the left side.",
+   "p1-desk: The stock table shows the English word \"none\" after \"Pen 0\" on the Thai page."
+  ],
+  "shots": "d46386ffc43ed803",
+  "at": "2026-12-24T16:53:07+07:00"
+ },
+ "rounds": 4
+}
