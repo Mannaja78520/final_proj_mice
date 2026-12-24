@@ -187,6 +187,13 @@
       "present": { "path": "/api/node/{node_id}/present", "method": "get",
                    "query": "seconds={seconds}", "maxSeconds": 30, "people": "people",
                    "facesNow": "faces_now", "unknownNow": "unknown_now" },
+      // Who is at a PLACE (set up in their app), whichever camera saw them, and
+      // the list of places. A game or photobooth only picks its place.
+      "zonePresent": { "path": "/api/zones/present", "method": "get",
+                       "query": "zone={zone}&seconds={seconds}", "maxSeconds": 60,
+                       "people": "people", "facesNow": "faces_now",
+                       "unknownNow": "unknown_now", "codename": "codename" },
+      "zoneNames": { "path": "/api/zones/names", "method": "get" },
       // One person, in any of the answers above, the feed and history.
       "person": { "who": "name", "first": "first_name", "id": "participant_id",
                   "status": "status", "matched": "matched", "callAs": "call_as",

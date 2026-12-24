@@ -210,4 +210,7 @@
   <div class="f"><h3>ทำงานแบบเดี่ยวหรือแชร์กล้องร่วมกับแอป MICE อื่น<span class="tag t-new">new</span></h3>
     <p>ตัวติดตามใบหน้าทำงานได้เองแม้ไม่ได้เปิด MICE Hub หรือแอป Camera และรายงานสถานะแบบมีเวอร์ชันที่ <code>GET /health</code> (<code>schemaVersion</code>, <code>standalone</code>, <code>hubPresent</code>, <code>cameraAppPresent</code>) เมื่อเปิดแอป MICE Camera ไว้ ตัวติดตามใบหน้าจะอ่านภาพจากสตรีมที่แชร์ แต่ถ้าไม่ได้เปิดแอป Camera แอปแรกจะได้ใช้กล้องจริง และแอปที่สองจะแสดงข้อความแจ้งเตือนให้ติดตั้งหรือเปิดแอป MICE Camera เพื่อแชร์กล้อง</p>
   </div>
+  <div class="f"><h3>เกมและ Photobooth ใช้จุดเดียวกัน<span class="tag t-new">new</span></h3>
+    <p>ตั้งจุดของกล้องแต่ละตัวใน Reconize (หน้า CCTV หัวข้อ <b>Places and linked apps</b>) จากนั้นเกมหรือ Photobooth ถามตามชื่อจุด โดยเติม <code>?zone=Central%20hall</code> ต่อท้าย <code>/api/faces/present</code> หลายโปรแกรมถามจุดเดียวกันพร้อมกันได้ และแต่ละโปรแกรมก็ใช้แยกเดี่ยวได้ <code>/api/faces/zones</code> บอกรายชื่อจุด ต้องใช้ Reconize รุ่นที่ตั้งจุดได้</p>
+  </div>
 </section>
