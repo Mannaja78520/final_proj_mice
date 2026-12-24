@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 23:15 +0700
+Updated: 2026-12-25 01:54 +0700
 Branch: claude/board-login-1224
-Last commit: caa61559
+Last commit: 00cb60d5
 Plan: -
 
 ## Goal
@@ -42,7 +42,7 @@ Not doing: a password in git, a login on friend apps, any motor movement in this
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: eb5c88b3
+Baseline: 4b33287e
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -53,17 +53,18 @@ Baseline: eb5c88b3
 | `HANDOFF.md` | the login rule | modified | read again | d0ea9110 |
 | `MICEHub.spec` | - | modified | not run | caa61559 |
 | `config/lab_noncam.json` | text | modified | check_lab_noncam 14/0 | d0ea9110 |
-| `docs/CHANGELOG.md` | generated | modified | by its builder | cbd5baa7 |
+| `docs/CHANGELOG.md` | generated | modified | by its builder | e2d2be0b |
 | `docs/ai_rules/packs/friend_and_public.md` | the login rule | modified | read again | cbd5baa7 |
 | `docs/ai_rules/packs/qc_and_merge.md` | the login rule | modified | read again | d0ea9110 |
 | `docs/ai_rules/safety_and_repos.md` | the login rule | modified | read again | d0ea9110 |
 | `docs/changelog/entries/2026-12-24-board-login.md` | change log | added | check_changelog 12/0 | cbd5baa7 |
 | `docs/systems.json` | generated | modified | by its builder | cbd5baa7 |
-| `docs/systems/hub-auth.md` | generated | modified | by its builder | cbd5baa7 |
+| `docs/systems/hub-auth.md` | generated | modified | by its builder | a09b23d2 |
 | `docs/systems/installer.md` | generated | modified | by its builder | d0ea9110 |
 | `docs/systems/motion-smooth.md` | generated | modified | by its builder | d0ea9110 |
 | `handoff/memory/robot-lab-rules.md` | the login rule | modified | read again | cbd5baa7 |
 | `main_python/build_stamp.py` | - | modified | not run | caa61559 |
+| `qc/checks/check_ai_watch.py` | longer stop wait in the test only | modified | not run | 43d8a765 |
 | `qc/checks/check_board_login.py` | check with a fake board, hub and store | added | 44/0 | caa61559 |
 | `qc/checks/check_lab_test_api.py` | - | modified | not run | caa61559 |
 | `tools/bench_nongpins.py` | logs in with the tool | modified | check_bench_nongpins 8/0 | 6a71ed59 |
