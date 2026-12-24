@@ -86,3 +86,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Gemini 02:24 on the first wording: APPROVE.
 - Gemini 02:44 on the second wording: CHANGES. Say how big a doubt must be, do not stop small work, cover doubts found later. All three are in the text now.
 - Gemini on the third wording: not possible, its week limit is used up until 2026-12-28 11:30. Codex is limited until 2026-12-27 04:54.
+- Claude (a fresh chat) 02:52: CHANGES. Say when to wait and when to keep working, and name other AIs' work in the short brief. Both are in the text now.

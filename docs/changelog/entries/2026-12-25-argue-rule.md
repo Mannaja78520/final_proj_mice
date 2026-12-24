@@ -2,7 +2,7 @@
 date: 2026-12-25
 kind: improved
 prs: -
-area: hub
+area: agents
 title: AI helpers look for problems in every request and object before they start
 ---
 Problem: AIs often stayed silent about a doubt, and the user took silence as "this can be done".
