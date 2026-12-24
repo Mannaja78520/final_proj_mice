@@ -483,11 +483,15 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
       this.esc(k) + '</option>').join("") + '</select></td>';
   }
 
-  drawMachines() {
-    this.$("mTable").tBodies[0].innerHTML = this.S.machines.map((m, i) => {
+  liveStock(L) {
+    return L.error ? "-" : (L.stock < 0 ? "not counted" : L.stock);
+  }
+
+  // what the board says right now: stage, Hall sensor, magnets passed, and which board it is
+  liveStatus(m) {
       const L = m.live || {};
       const c = L.cfg || {};
-      let statusHtml = "";
+    let statusHtml = "";
       if (L.error) {
         statusHtml = '<span class="tech mini danger">' + this.esc(L.error) + '</span>';
       } else {
@@ -497,13 +501,48 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
           ? '<span style="color:var(--ok);font-weight:bold;font-size:12px">🟢 Hall detected</span>' 
           : '<span style="color:var(--mut);font-size:12px">⚪ Hall clear</span>';
         const pocketInfo = L.pos_known && L.pos !== undefined ? '<span style="font-size:12px;color:var(--mut)"> (P' + (L.pos + 1) + '/' + (c.slots || 4) + ')</span>' : '';
-        statusHtml = '<div><b>' + this.esc(stText) + '</b>' + phaseBadge + '</div><div>' + hallBadge + pocketInfo + (L.open === false ? ' <span class="mini danger">closed</span>' : '') + '</div>';
+        statusHtml = '<div><b>' + this.esc(stText) + '</b>' + phaseBadge + '</div><div>' + hallBadge + pocketInfo + (L.open === false ? ' <span class="mini danger">closed</span>' : '') + '</div>' +
+          (L.hits === undefined ? '' : '<div class="mini"><span>Magnets passed</span> <b>' + this.esc(L.hits) + '</b></div>');
       }
 
+    const board = '<div class="mini" style="color:var(--mut)"><span>Board</span> ' + this.esc(m.module || m.id) +
+      (m.at ? ' &middot; ' + this.esc(m.at) : '') + '</div>';
+    return statusHtml + board;
+  }
+
+  // Keeps the live cells fresh without redrawing the inputs someone may be typing in.
+  async pollLive() {
+    if (this.polling || document.hidden || !this.S || !this.S.machines.length) return;
+    this.polling = true;
+    try {
+      const a = await MICE.Api.get("/api/gacha", {timeout: 15000});
+      if (!a.ok) return;
+      const rows = this.$("mTable").tBodies[0].querySelectorAll("tr[data-i]");
+      rows.forEach(tr => {
+        const old = this.S.machines[tr.dataset.i];
+        const m = old && a.data.machines.find(x => x.id === old.id);
+        if (!m) return;
+        old.live = m.live; old.at = m.at;
+        const L = m.live || {};
+        const put = (k, html) => {
+          const td = tr.querySelector('[data-live="' + k + '"]');
+          if (td && td.dataset.html !== String(html)) { td.dataset.html = html; td.innerHTML = html; }
+        };
+        put("stock", this.liveStock(L));
+        put("given", L.given == null ? "-" : L.given);
+        put("status", this.liveStatus(old));
+      });
+    } finally { this.polling = false; }
+  }
+
+  drawMachines() {
+    this.$("mTable").tBodies[0].innerHTML = this.S.machines.map((m, i) => {
+      const L = m.live || {};
+      const c = L.cfg || {};
       let tr = '<tr data-i="' + i + '">' + this.cell(m.label, "label") + this.cell(m.module || m.id, "module") +
         this.cell(m.item, "item") + this.modeCell(m.mode) + this.cell(m.place, "place") + this.cell((m.near || []).join(" "), "near") +
-        '<td>' + (L.error ? "-" : (L.stock < 0 ? "not counted" : L.stock)) + '</td><td>' + (L.given == null ? "-" : L.given) + '</td>' +
-        '<td>' + statusHtml + '</td>' +
+        '<td data-live="stock">' + this.liveStock(L) + '</td><td data-live="given">' + (L.given == null ? "-" : L.given) + '</td>' +
+        '<td data-live="status">' + this.liveStatus(m) + '</td>' +
         '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
         '<button onclick="mcmd(' + i + ',\'GSTOCK ADD \'+val(\'ballN\'))">add balls</button>' +
         '<button onclick="mcmd(' + i + ',\'GSTOCK \'+val(\'ballN\'))">set balls</button>' +
@@ -1068,6 +1107,7 @@ class GachaApp extends (window.MICE && window.MICE.App ? window.MICE.App : Objec
   }
 
   init() {
+    setInterval(() => this.pollLive(), 2000);   // the live cells only
     this.drawHooks();
     this.vpLoad();
     if (window.MICELogin) MICELogin.mount(this.$("loginHere"));

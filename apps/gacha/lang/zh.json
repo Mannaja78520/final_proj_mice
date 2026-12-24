@@ -342,6 +342,8 @@
   "add balls": "添加球",
   "set balls": "设定球数",
   "to loading": "回到装球位置",
-  "closed": "已关闭"
+  "closed": "已关闭",
+  "Magnets passed": "已经过的磁铁数",
+  "Board": "控制板"
  }
 }

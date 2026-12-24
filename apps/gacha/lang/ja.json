@@ -342,6 +342,8 @@
   "add balls": "ボールを追加",
   "set balls": "ボール数を設定",
   "to loading": "装填位置へ",
-  "closed": "停止中"
+  "closed": "停止中",
+  "Magnets passed": "通過した磁石の数",
+  "Board": "基板"
  }
 }
