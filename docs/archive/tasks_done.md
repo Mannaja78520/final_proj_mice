@@ -123,3 +123,5 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 15:06 +0700 | `smoother-jerk-1030` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
 | 2026-12-24 15:06 +0700 | `uppercase-mice-1203` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
 | 2026-12-24 15:06 +0700 | `vram-plan-1126` | PRs 374, 432, 332, 659, 384, 362, 650, 293, 385, 147, 305, 308, 649, 92, 431, 115, 346, 259, 269, 280, 282 are merged; checked 2026-12-24 | nothing |
+| 2026-12-24 15:07 +0700 | `lang-leftovers-1123` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |
+| 2026-12-24 15:07 +0700 | `stop-and-voice-1122` | PRs 211, 226 and 188 merged; checked 2026-12-24 | softer icon plates (looks only); the hub window's X button was never tried on a real PC |

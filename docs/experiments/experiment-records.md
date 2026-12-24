@@ -4270,3 +4270,15 @@ Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on bu
 - Audio: PLAY en.mp3 answers OK playing, INFO module.audio.playing=true (vol 70). Sound not heard or recorded by me.
 - RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
 - Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.
+
+## 2026-12-24 Windows 11 VM full deploy test (three runs, claude)
+
+Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs), `python tools/deploy_qc.py run --level full --wait`, kind of PC picked by itself.
+
+| Run | Start | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`20261224-0639`) | 06:39 | 136 | **fail** at install step 16 (check): the face app of the friend program answered "connection refused" on 127.0.0.1:8000. Photobooth was not installed (the installer looked for the new `Sandbox/app` folders), All-Jao Games could not be downloaded, the virtual camera driver was not installed (no answer to the y/N question). The installer part was changed in PR 663. |
+| 2 (`mice-deploy-1224-095814`) | 09:58 | 45 | **not finished**: the PC was shut down at 10:56. |
+| 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
+
+Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
