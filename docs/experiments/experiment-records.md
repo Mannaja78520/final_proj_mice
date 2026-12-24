@@ -4335,3 +4335,13 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - 2026-12-25 cause of CPU: cold GPU query (nvidia-smi after 90 s idle) took 2.29 s, warm 0.04-0.9 s; the probe stopped at 1.5 s. Limit now 5 s.
 - 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
 - 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.
+
+## 2026-12-25 Voice teasing: 4B model vs 30B model vs prepared lines (claude)
+
+- Question: can visitors be teased better than the current 4B model does.
+- Setup: lab laptop, same voice prompt (manner playful), temperature 0, 10 questions, each without a name and with one made-up registered name (20 answers per arm). Nothing turned on.
+- 4B: Typhoon 2.5 4B Q4 on Ollama. Answer time median 0.38 s, max 0.70 s; ready plus first answer 19.1 s; GPU about 2.8 GB. Often echoes the question; weak teasing; never judged looks.
+- 30B: typhoon2.5-qwen3-30b-a3b Q3_K_M on llama-server CUDA (first GPU test of this quant). Median 1.00 s, max 1.38 s; load plus first answer 94.4 s; GPU about 8.9 GB. More playful, but judged looks in 2 of 20 answers (breaks the rule); one hours answer dropped the weekdays.
+- Prepared lines (keyword chosen; factual questions = 4B answer plus a tag with no facts): 0.00 s for chat, up to 0.42 s for facts. Most teasing, never about looks. Caveat: the lines were written knowing the 10 questions, so unseen topics are not measured.
+- Verdict: 30B not suitable as default (rule break, memory, load time). Prepared lines for chat plus 4B for facts is the candidate; the user decides.
+- Raw answers, on the lab laptop only: `.local/teasing-trial-2026-12-25/`.
