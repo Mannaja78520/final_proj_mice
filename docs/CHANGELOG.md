@@ -84,6 +84,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Gacha, Lab test and Photobooth no longer jump while loading on a phone — `web`
+  - *Problem:* on a slow phone the header, tab list and login strip of the app pages arrived late and pushed the page down (Gacha, Lab test, Photobooth).
+  - *Method:* keep the header status line and login strip the same size from the first paint, hold the Hub link and language boxes for 8 s not 1.5 s, put the status line on its own row on a phone, and keep room for the Gacha tab list and prize select.
+  - *Numbers:* layout shift, slow 4G, no cache, local hub, same harness before / after: Gacha phone 0.384 / 0.001, Gacha desktop 0.068 to 0.307 / 0.004, Lab test phone 0.198 / 0.000, Photobooth phone 0.177 / 0.010. Hub home 0.06-0.07 and Voice phone 0.084 unchanged. Web skills: fix-layout-shift, agent-browser, webapp-design. See docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 16:06 claude - Gacha, Lab test and Photobooth no longer jump while loading on a phone
 - The graphics memory test prints its help instead of starting — `qc`
   - *Problem:* `python tools/vram_measure.py --help` or a typing mistake took the PC-wide QC lock and would have stopped the real Voice.
   - *Method:* An unknown word prints the help and ends. A test runs `--help` and a wrong word.

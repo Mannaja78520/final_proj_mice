@@ -200,6 +200,8 @@ body.page:has(.tabbed){max-width:1180px}
   .tabbed>.tabs .tab{text-align:left;border-radius:var(--r-sm)}
   .tabbed>div>.card:first-child{margin-top:0}
 }
+/* On a phone the tab list is drawn by script after load and is a few rows tall; a page sets --tabs-hold to its height so the cards below do not jump down (2026-12-24). */
+@media (max-width:899px){.tabbed>nav:empty{min-height:var(--tabs-hold,0px)}}
 
 /* ------------------------------------------------- the states people forget */
 /* An error keeps the last good data on screen and says it is old, rather than
@@ -408,15 +410,23 @@ select{color-scheme:inherit}
 .mlogin .row { margin: 0; }
 /* keep the strip's place before the login state arrives, or the page below jumps (fix-layout-shift 2026-12-19) */
 .mlogin, #loginHere { min-height: 94px; box-sizing: border-box; }
+/* Same gap before and after MICELogin.mount adds the .mlogin class (its 12px margin moved the page, 2026-12-24). */
+#loginHere { margin-bottom: 12px; }
 @media (max-width:700px){ .mlogin, #loginHere { min-height: 100px; } }
 /* MICE-ui.js adds the Hub link and the language corner after the first paint. Their place is held by
    two empty boxes of the same size until then, so the header does not grow and push the page down.
-   On a wide screen the header does not wrap, so only a phone needs them. They go away at once when the real parts arrive, and by themselves after 1.5 s if a page never gets them. */
+   On a wide screen the header does not wrap, so only a phone needs them. They go away at once when the real parts arrive, and by themselves after 8 s if a page never gets them (1.5 s was too short on a slow phone: the real parts came later and the page jumped, 2026-12-24). */
 @media (max-width:700px){
-header.topbar:not(.nohold):not(:has(.topbar-home))::before{content:"";flex:none;order:-1;width:93px;height:34px;animation:mice-hold-off 0s 1.5s forwards}
-header.topbar:not(.nohold):not(:has(.topbar-end))::after{content:"";flex:none;order:2;width:292px;height:33px;margin-left:auto;animation:mice-hold-off 0s 1.5s forwards}
+header.topbar:not(.nohold):not(:has(.topbar-home))::before{content:"";flex:none;order:-1;width:93px;height:34px;animation:mice-hold-off 0s 8s forwards}
+header.topbar:not(.nohold):not(:has(.topbar-end))::after{content:"";flex:none;order:2;width:292px;height:33px;margin-left:auto;animation:mice-hold-off 0s 8s forwards}
 }
 @keyframes mice-hold-off{to{display:none;width:0;height:0;margin:0}}
+/* The status text in the header starts as "checking..." (one line) and becomes a sentence (two lines), which moved the page. Keep two lines of room from the first paint. */
+header.topbar > .statline{min-height:3.3em;box-sizing:border-box}
+/* On a phone the sentence wraps onto its own row anyway; start it there so the button below does not drop a row when the text arrives. */
+@media (max-width:700px){header.topbar > .statline{flex:1 1 100%}
+/* The apps menu (44px) joins the button's row after load; a 44px button row keeps the header the same height. */
+header.topbar > button{min-height:44px}}
 .mlogin button { padding: 4px 10px; font-size: 13px; }
 .mlogin .row { gap: 8px; }
 /* folded login on a phone: one button, the form opens when pressed */

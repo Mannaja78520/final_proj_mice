@@ -8,12 +8,12 @@ Priority: urgent
 Tier: normal
 Queue: auto
 Conversation: auto-202612240845
-Lease-until: 2026-12-24 16:30 +0700
+Lease-until: 2026-12-24 16:33 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 15:45 +0700
+Updated: 2026-12-24 15:48 +0700
 Branch: claude/web-jump-1224
-Last commit:
+Last commit: e81ee539
 Plan:
 
 ## Goal
@@ -29,11 +29,20 @@ Nothing on a MICE page may jump while it loads. The TV, Help and Studio pages ar
 4. Checked by: the same measurement after the fix, `tools/web_look.py` pictures looked at by a second AI, and `python qc/run_qc.py --changed --quiet`.
 
 ## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: fc8177be
+
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
+| shared/web/MICE.css | hold 8 s, statline own row + min height, #loginHere margin, tabs hold, 44px topbar button | uncommitted | measured 2026-12-24, QC not run | - |
+| apps/gacha/index.html | --tabs-hold, #gItem min-width | uncommitted | measured, QC not run | - |
+| generated pages (hub/help/camera/voice/nong html+js) | build_web output | uncommitted | build ok | - |
+| docs/changelog entry, docs/CHANGELOG.md, docs/experiments/experiment-records.md | numbers | uncommitted | changelog build ok | - |
+| `promt.md` | - | modified | not run | uncommitted |
 
 ## Next
-1. Start with step 1 of `## Doing now`.
+1. Run `python qc/run_qc.py --changed --quiet`, commit, push, PR with auto-merge label, follow to merge.
+2. Not fixed (separate causes): Hub first-run banner (0.06), Voice phone apps-menu row (0.084).
 
 ## Blocked
 - nothing
