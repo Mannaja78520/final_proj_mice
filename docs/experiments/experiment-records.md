@@ -4249,3 +4249,12 @@ At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A 
 - Verdict: PASS. An earlier run on 30d6338f failed (VM stuck on "Restarting"; no reset fallback then).
 - Evidence: `_out/deploy_qc/20261224-050815_boot_cpu/result.json` on the laptop.
 - Not covered: camera, sound and recording with nobody signed in; a real PC reboot.
+
+## 2026-12-24 full install test in a VM, run 1 (failed)
+
+- Setup: `tools/deploy_qc.py run --level full`, VirtualBox Windows 11 Pro 10.0.26300, 6144 MB, commit 37c0e9fd.
+- Raw install step seconds: preflight 1, hardware 33, node 51, ffmpeg 302, python_env 562, optional_packages 75, ollama 231, models 910, speech_model 335, friend_apps 3718, launchers 24, keep_awake 2, firewall 113, autostart 48, first_start 37. Install 127.4 min; total 136 min.
+- The VM froze at 07:18 and 07:49; both times pause and resume brought it back.
+- Verdict: FAIL. The 15 install steps finished; the last one, `verify`, failed because the face app (Reconize) refused the connection. The steps after install never ran.
+- Cause: not proven. The app was either still starting or had died; the installer did not print its error then. PR 663 waits up to 300 s and prints that error.
+- Evidence: `_out/deploy_qc/20261224-063942_full_auto` on the laptop.

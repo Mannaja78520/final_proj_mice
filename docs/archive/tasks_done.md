@@ -79,3 +79,10 @@ file stays in the git history: `git log --diff-filter=D -- handoff/tasks/<task>.
 | 2026-12-24 05:43 +0700 | `install-resume-1224` | PR 647 merged 2026-12-24 | 1. After the merge: a fresh full run, `python tools/deploy_qc.py run --level full --now`. |
 | 2026-12-24 05:43 +0700 | `stuck-asks-stronger-1223` | PR 645 merged 2026-12-24 | 1. Push updated task file to re-trigger `quick-qc` with the updated PR body, then confirm auto-merge completes. |
 | 2026-12-24 05:43 +0700 | `token-budget-1224` | PR 646 merged 2026-12-24 | nothing |
+| 2026-12-24 10:18 +0700 | `help-fast-1224` | PR 657 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `look-other-repos-1224` | PR 654 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `quota-share-1224` | PR 653 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `worked-memory-1224` | PR 652 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `worked-watch-1224` | PR 661 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `install-verify-1224` | PR 663 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
+| 2026-12-24 10:18 +0700 | `full-install-test-shows-that-1224-072311` | PR 662 merged 2026-12-24 | Nothing in these tasks. The second full VM install test continues in deploy-full-1223. |
