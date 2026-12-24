@@ -103,7 +103,7 @@ def run(cfg, vbox, a):
                     return str(e) if "memory" in str(e) else ""      # only memory comes back by waiting
             wait_for_turn(print, room if a.wait else lambda: "")
         out = OUT / (datetime.now().strftime("%Y%m%d-%H%M%S") + "_%s_%s" % (a.level, kind))
-        r = DeployTest(cfg, CODE, out, vbox, say=lambda s: print(datetime.now().strftime("%H:%M:%S ") + s, flush=True)).run(
+        r = DeployTest(cfg, CODE, out, vbox, say=lambda s: print(datetime.now().strftime("%H:%M:%S ") + s, flush=True), beat_thread=True).run(
             level=a.level, profile=kind, ref=a.ref, steps=steps, memory=a.memory, cpus=a.cpus, keep=a.keep, show=a.show)
         print(summary(r))
         print("  files: %s" % out, flush=True)

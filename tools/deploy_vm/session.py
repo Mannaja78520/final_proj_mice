@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .guest import Guest
+from .heartbeat import Heartbeat, disk_bytes
 from .vbox import Problem
 
 
@@ -50,9 +51,10 @@ class Host:
 
 
 class DeployTest:
-    def __init__(self, cfg, code_dir, out, vbox, host=None, say=print, sleep=time.sleep, clock=time.time):
+    def __init__(self, cfg, code_dir, out, vbox, host=None, say=print, sleep=time.sleep, clock=time.time, beat_thread=False, beat_every=300):
         self.cfg, self.code_dir, self.out, self.vbox, self.host, self.say = cfg, Path(code_dir), Path(out), vbox, host or Host(), say
         self.sleep, self.clock = sleep, clock
+        self.beat_thread, self.beat_every, self.disk_dir, self.beat = beat_thread, beat_every, None, None
 
     # ---- is there room ---------------------------------------------------------------------------------
     def memory(self, want=0):
@@ -92,6 +94,7 @@ class DeployTest:
             result.update(commit=sha, memoryMB=mb, vm=name)
             self.say("Test PC: %s, %.1f GB memory, %s version %s" % (name, mb / 1024, ref, sha[:8]))
             made = True
+            self.disk_dir = folder.parent / name
             self.vbox.clone(name, str(folder.parent), mb, cpus or self.cfg["vmSettings"]["cpus"])
             self.vbox.start(name, show)
             g = Guest(self.vbox, name, login, self.out, self.say, self.sleep, self.clock)
@@ -134,6 +137,14 @@ class DeployTest:
         return result
 
     def step(self, g, step, name, minutes, before):
+        """One step, with a progress line every few minutes while it runs (information only, never touches the guest)."""
+        self.beat = Heartbeat(self.say, self.clock, lambda: disk_bytes(self.disk_dir) if self.disk_dir else None, step, self.beat_every)
+        if not self.beat_thread:
+            return self._step(g, step, name, minutes, before)
+        with self.beat.watch():
+            return self._step(g, step, name, minutes, before)
+
+    def _step(self, g, step, name, minutes, before):
         t = self.clock()
         if step == "reboot":
             g.reboot()
