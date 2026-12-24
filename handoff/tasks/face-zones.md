@@ -21,7 +21,13 @@ One camera and place can serve Photobooth and games together; each app also work
 - 2026-12-24, user: continue until finished.
 
 ## Doing now
-Watcher and hub: `zone=` on `/present`, `GET /zones`, `GET /api/faces/zones`. Face app side is ChocolateOwO/Face_Regonize PR 7; nothing is asked until their /openapi.json lists the route.
+A place is asked for by name; only the face app knows which camera is where. Face app side is ChocolateOwO/Face_Regonize PR 7; nothing is asked until their /openapi.json lists the route.
+- config/partners.json: the two new routes (zonePresent, zoneNames). Checked by check_faces_codename.
+- apps/faces/friend_api.py, apps/faces/service.py: `zone=` on `/present` (no fallback to another place) and `GET /zones`. Checked by check_faces_codename and a simulated end-to-end run.
+- main_python/hub_api_faces.py: `GET /api/faces/zones` passes to the watcher. Same end-to-end run.
+- qc/lib/fake_friend.py, qc/checks/check_faces_codename.py: place cases.
+- apps/faces/help/{en,th,ja,zh}.html and the same four under docs/friend/reconize_help_package/help/: one paragraph. Checked by app_help and real pictures.
+- docs/changelog/entries/2026-12-24-face-zones.md, docs/CHANGELOG.md: change log.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
