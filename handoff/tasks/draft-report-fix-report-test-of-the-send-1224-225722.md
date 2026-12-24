@@ -42,13 +42,12 @@ Find the cause, fix it and add a check that fails without the fix.
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `handoff/tasks/draft-report-fix-report-test-of-the-send-1224-225722.md` | plan, file status, evidence | uncommitted | not run | - |
-| `docs/report-button-test.md` | create file with `the send button works.` | uncommitted | `check_report_button_test` (fails without, passes with) | - |
-| `qc/checks/check_report_button_test.py` | add QC check (`AREA = "docs"`) | uncommitted | `WITHOUT_FIX_RC=1`; `check_report_button_test` pass in `--changed` | - |
-| `docs/changelog/entries/2026-12-24-report-button-test-doc.md` | add changelog entry | uncommitted | `check_changelog` PASS (12/12) | - |
-| `docs/CHANGELOG.md` | regenerated via `tools/changelog.py build` | uncommitted | `check_changelog` PASS (12/12) | - |
-| `docs/systems/qc.md` | regenerated via `tools/systems.py build` (624 -> 625) | uncommitted | `run_qc.py --changed --quiet` | - |
+| `handoff/tasks/draft-report-fix-report-test-of-the-send-1224-225722.md` | plan, file status, evidence, PR #688 | committed | not run | `31413117` |
+| `docs/report-button-test.md` | create file with `the send button works.` | committed | `check_report_button_test` (fails without, passes with) | `31413117` |
+| `qc/checks/check_report_button_test.py` | add QC check (`AREA = "docs"`) | committed | `WITHOUT_FIX_RC=1`; `check_report_button_test` pass in `--changed` | `31413117` |
+| `docs/changelog/entries/2026-12-24-report-button-test-doc.md` | add changelog entry | committed | `check_changelog` PASS (12/12) | `31413117` |
+| `docs/CHANGELOG.md` | regenerated via `tools/changelog.py build` | committed | `check_changelog` PASS (12/12) | `31413117` |
+| `docs/systems/qc.md` | regenerated via `tools/systems.py build` (624 -> 625) | committed | `run_qc.py --changed --quiet` | `31413117` |
 
 ## Next
-1. Open DRAFT PR for `claude/draft-report-fix-report-test-of-the-send-1224-225722` (no `auto-merge` label, do not mark ready, do not merge).
-2. A person reviews and merges or closes this send-button test PR.
+1. A person reviews and merges or closes DRAFT PR https://github.com/Mannaja78520/final_proj_mice/pull/688 (no `auto-merge` label).
