@@ -1,16 +1,16 @@
 # Fix report: TEST of the send button (safe to close). The small file docs/report-button-test.
 
-Owner: gemini
-Conversation: auto-202612241608
-Lease-until: 2026-12-24 23:53 +0700
-Status: doing
-Queue: auto
+Owner:
+Conversation: -
+Lease-until:
+Status: cancelled
+Queue: off
 Priority: urgent
-Queue-reason: resend
+Queue-reason: -
 Kind: project
 Tier: normal
 Topic: problem reports
-Updated: 2026-12-24 23:08 +0700
+Updated: 2026-12-24 23:10 +0700
 Branch: claude/draft-report-fix-report-test-of-the-send-1224-225722
 Last commit: -
 Plan: -
@@ -59,3 +59,4 @@ Do not reopen, push repairs, or open a new PR.
 - `gh run view 51621022892 --log-failed`: `quick-qc` failed on `PR body is missing a filled 'Not run:' line` (run finished `2026-12-24T16:05:53Z`, after owner closed PR).
 - AI Watch claim `4fedb5ac` (`repair_pr`) landed `2026-12-24T16:05:47Z`, 3s after close. No code changed; lease released.
 - AI Watch claim `61147c2d` (`resend`) landed `2026-12-24T16:07:29Z`, 11s after close commit `38411233`. Verified PR #688 remains `CLOSED` (comment by `Mannaja78520`), restored `Status: cancelled` / `Queue: off`, cleared lease, no code changed, no PR reopened or created.
+- AI Watch claim `85c8f00c` (`resend`, `auto-202612241608`) landed `2026-12-24T16:09:05Z`, 38s after `6436febb`. Verified PR #688 remains `CLOSED` (comment by `Mannaja78520`), restored `Status: cancelled` / `Queue: off`, cleared lease, no code changed, no PR reopened or created.
