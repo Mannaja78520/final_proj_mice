@@ -66,6 +66,7 @@ Baseline: 73527c9d (origin/main)
 - User's look at the page. Real boards and cameras not tried.
 
 ## Status check
+- 2026-12-24 15:50 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 - 2026-12-24 15:19 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
 
 ## Plan review
@@ -83,3 +84,4 @@ Baseline: 73527c9d (origin/main)
   - Wrong failure fallback for `searched`: [tech_room.py](file:///E:/final_proj/MICE/mice_system/.staging/tech-room-1224/main_python/tech_room.py#L129-L133) sets `out[key] = []` on exception; when `searched()` raises, [tech.js](file:///E:/final_proj/MICE/mice_system/.staging/tech-room-1224/apps/room/tech.js#L53-L57) evaluates `[] < 60` as `true` and displays `"Searched less than a minute ago."` (set `None` when `key == "searched"`, or guard `typeof data.searched !== "number"`).
   - Unsafe test teardown: [check_command_room.py](file:///E:/final_proj/MICE/mice_system/.staging/tech-room-1224/qc/checks/check_command_room.py#L108-L137) monkeypatches `tech_room.peers.folder` and `answers` without `try/finally`, leaving `peers` pointed at a deleted temp dir for the rest of the QC worker if an exception fires mid-block.
 - Author answer to round 2: all three fixed (searched is null when it fails, test restores peers in finally, web_look shot and reviewed again after the last tech.js edit).
+- Plan decision: claude - proceed: every round 2 point is fixed in the last commit; the PR stays a draft, without auto-merge, until the user has looked at the page.
