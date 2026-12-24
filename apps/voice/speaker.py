@@ -338,6 +338,17 @@ class Speaker:
             for l in langs:
                 if loc.split("-")[0].lower() == l.lower():
                     out[l].append(self._voice_row(v))
+        # Voices of another country that also speak a language, as listed in
+        # the edge speak job's `alsoSpeaks` (only ones heard to speak it).
+        also = ((self.service("edge").get("jobs") or {}).get("speak") or {}).get("alsoSpeaks") or {}
+        by_name = {str(v.get("ShortName") or ""): v for v in self._edge_voices()}
+        for l, names in also.items():
+            have = {r["name"] for r in out.get(l, ())}
+            # Listed under the language's own locale ("th-TH"): the page's quick
+            # tiles show only the chosen voice's country.
+            loc = next((r["locale"] for r in out.get(l, ()) if "-" in r["locale"]), l)
+            out.get(l, []).extend(dict(self._voice_row(by_name[n]), also=True, locale=loc)
+                                  for n in names if n in by_name and n not in have)
         return out
 
     def tts_status(self):
@@ -903,7 +914,10 @@ class Speaker:
         alt_after = float(job.get("fallbackAfterSeconds") or 0)
         down_for = float(job.get("voiceDownSeconds") or 0)
         alts = (self.cfg.get("tts") or {}).get("fallbackVoices") or {}
-        alt = next((v for v in alts.get(voice.split("-")[0], ()) if v != voice and v not in _tried), None)
+        # A many-language voice is backed up in the LINE's language: an English
+        # stand-in says nothing for a Thai line read by en-US-Ava.
+        said = (main_lang(clean) if "Multilingual" in voice else "") or voice.split("-")[0]
+        alt = next((v for v in alts.get(said, ()) if v != voice and v not in _tried), None)
         down = bool(alt and down_for and time.time() - _VOICE_DOWN.get(voice, -1e18) < down_for)
         # (start after s, voice): the chosen voice and one spare of it, then the stand-in.
         if not alt or not alt_after:
@@ -962,7 +976,7 @@ class Speaker:
         # the same text and edge-tts 7.3.1). A line in another voice of the same
         # language beats silence; the list is data (config/voice.json tts.fallbackVoices).
         tried = tuple(_tried) + (voice,)
-        for alt in alts.get(voice.split("-")[0], ()):
+        for alt in alts.get(said, ()):
             if alt not in tried:
                 got2, why2 = self._edge_speak(alt, text, rate, pitch, tried)
                 if got2:
