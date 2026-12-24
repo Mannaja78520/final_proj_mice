@@ -100,7 +100,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_camera_hub.py` - One camera system: boards, this PC's webcams and added links, watched together.
 - `qc/checks/check_camera_keep.py` - What is left on for one camera stays on for that camera only (user 2026-12-23).
 - `qc/checks/check_camera_need_login.py` - The Cameras page says "log in first" at the control that was refused.
-- `qc/checks/check_camera_people.py` - The hub says who the face app sees at each camera (user 2026-12-24).
+- `qc/checks/check_camera_people.py` - The Cameras page says who the face app sees at each camera (user 2026-12-24).
 - `qc/checks/check_camera_standalone.py` - Standalone and integrated fallback for apps/camera and shared camera_share.py.
 - `qc/checks/check_cast_mix.py` - Sound to the robot from a browser: several sources at once, each switchable,
 - `qc/checks/check_changelog.py` - Every change adds a short change-log entry (patch-notes style: kind + one plain line, optional problem/method/

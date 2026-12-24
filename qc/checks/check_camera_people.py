@@ -1,4 +1,4 @@
-"""The hub says who the face app sees at each camera (user 2026-12-24).
+"""The Cameras page says who the face app sees at each camera (user 2026-12-24).
 
 * Counting never sends a second picture: names come from the look already
   made, codenames from their visitor list. identify is never called.
@@ -7,13 +7,16 @@
   and never for a cross-origin caller.
 """
 import importlib.util
+import json
+import shutil
+import subprocess
 import sys
 
 import qc as F
 
 
 AREA = "hub"
-TITLE = "a camera's people are counted, registered and unregistered, without a second scan"
+TITLE = "the camera card counts registered and unregistered people without a second scan"
 
 
 def _load(name, rel):
@@ -31,6 +34,7 @@ def run(t):
     _watcher(t)
     _hub(t)
     _route(t)
+    _page(t)
 
 
 def _watcher(t):
@@ -167,3 +171,27 @@ def _route(t):
     finally:
         C._hub = old
 
+
+def _page(t):
+    node = shutil.which("node")
+    if not node:
+        t.ok(True, "page text not checked here: node is not installed")
+        return
+    src = (F.CODE / "apps/camera/app.js").read_text(encoding="utf-8")
+    at = src.index("  peopleHtml(d, face) {")
+    method = src[at:src.index("\n  }\n", at) + 4]
+    code = ("const c = { esc: s => String(s).replace(/</g, '&lt;'),\n" + method + "};\n"
+            "console.log(JSON.stringify([c.peopleHtml(null, {checked: true}),"
+            " c.peopleHtml({watching: false}, {checked: false}),"
+            " c.peopleHtml({watching: true, known: 1, unknown: 1, named: false, people: []}),"
+            " c.peopleHtml({watching: true, known: 1, unknown: 0, named: true,"
+            " people: [{name: '<b>x', codename: 'Fox'}]})]));")
+    run_ = subprocess.run([node, "-e", code], capture_output=True, text=True,
+                          encoding="utf-8", timeout=30)
+    t.ok(run_.returncode == 0, "the page code runs", run_.stderr[-300:])
+    if run_.returncode:
+        return
+    off, unticked, guest, staff = json.loads(run_.stdout)
+    t.ok("not running" in off and unticked == "", "off is said only when the switch is on", off)
+    t.ok("after you log in" in guest, "a guest is told why there are no names", guest)
+    t.ok("&lt;b>x (Fox)" in staff, "names are escaped and carry the codename", staff)

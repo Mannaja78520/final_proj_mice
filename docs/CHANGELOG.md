@@ -95,6 +95,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
 - Games and photobooths can ask who is at a place — `faces`
   - *By:* 2026-12-24 23:08 claude - zone on present, list of places
+- Camera page shows who the face app sees — `camera`
+  - *Problem:* the Cameras page did not say who was in front of a camera.
+  - *Method:* the card shows how many people the face app sees now, in total, registered and unregistered; names and codenames only after log in.
+  - *By:* 2026-12-24 23:10 claude - Camera page shows who the face app sees
 - AI tools log in to boards and the hub with the login saved on this PC — `hub`
   - *Problem:* the login helper lived in a folder on one PC that git ignores, so other AIs did not know it and asked the user to log in.
   - *Method:* tools/board_login.py reads the login saved in Windows, tries once, never shows it, and prints one line for a person when it is missing or refused. The lab tests use it.
