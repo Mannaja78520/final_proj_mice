@@ -51,13 +51,16 @@ class TechRoomPage {
   }
 
   render(data) {
-    const next = JSON.stringify([data.boards, data.ports, data.cameras, data.reports, data.log]);
-    this.$("searched").textContent = data.searched === null || data.searched === undefined ?
-      "No search has run yet. Press Search again." :
+    const never = data.searched === null || data.searched === undefined;
+    const next = JSON.stringify([never, data.boards, data.ports, data.cameras, data.reports, data.log]);
+    this.$("searched").textContent = never ?
+      "No search has run yet." :
       data.searched < 60 ? "Searched less than a minute ago." : "This list is old. Press Search again.";
+    if (!this.$("search").disabled) this.$("search").textContent = never ? "Search" : "Search again";
     if (next === this.drawn) return;
     this.drawn = next;
-    this.list("boards", data.boards.map(b => this.board(b)), "No board found.");
+    if (never && !data.boards.length) this.$("boards").replaceChildren();
+    else this.list("boards", data.boards.map(b => this.board(b)), "No board found.");
     this.list("ports", data.ports.map(p => this.port(p)), "No USB port on this PC.");
     this.list("cameras", data.cameras.map(c => this.row(
       [this.el("strong", c.camera)], [["Held by the app on port", String(c.port)]])), "No app is holding a camera.");
@@ -73,6 +76,7 @@ class TechRoomPage {
     button.textContent = "Searching…";
     const result = await MICE.Api.get("/api/modules/all?force=1", {timeout: 30000});
     button.disabled = false;
+    if (document.activeElement === document.body) button.focus();
     button.textContent = "Search again";
     await this.refresh();
     if (!result.ok) this.status.warn("The search did not finish. Try again.");

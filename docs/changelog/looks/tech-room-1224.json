@@ -1,0 +1,101 @@
+{
+ "taken": "2026-12-24T15:21:09+07:00",
+ "screens": {
+  "apps/room/help/en.html": "3d5a89b218a20508",
+  "apps/room/help/ja.html": "c60bf593990e714a",
+  "apps/room/help/th.html": "736498f82df78a91",
+  "apps/room/help/zh.html": "a79feccd95b8786a",
+  "apps/room/index.html": "d940207d2ec41ba7",
+  "apps/room/room.css": "4411c131fa1afba6",
+  "apps/room/tech.html": "24be9277fefd26c1",
+  "apps/room/tech.js": "01ecf7cfd78b7b7f"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/room/tech.html",
+   "w": 390,
+   "sha": "62f094d4f47c00b5",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/room/tech.html",
+   "w": 1280,
+   "sha": "98e708dbe39c6e44",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/app/room/|wait:8000",
+   "w": 390,
+   "sha": "e1613f1b32ff3af6",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/app/room/|wait:8000",
+   "w": 1280,
+   "sha": "9a1307a4dde7fee7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help#room",
+   "w": 390,
+   "sha": "a3c959cb71dd9ae8",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help#room",
+   "w": 1280,
+   "sha": "242b4c41a41d57cb",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [
+  "apps/room/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/room/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)",
+  "apps/room/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)"
+ ],
+ "answers": {
+  "apps/room/help/en.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same three lines as the Thai help, translated; language files and key parity are checked by QC, the tool shoots one language per run.",
+  "apps/room/help/ja.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same three lines as the Thai help, translated; language files and key parity are checked by QC, the tool shoots one language per run.",
+  "apps/room/help/zh.html: no picture shows its new lines (old copy, or a page that does not use it)": "Same three lines as the Thai help, translated; language files and key parity are checked by QC, the tool shoots one language per run.",
+  "p3-phone.png: The preview image under \"ห้องบัญชาการ\" shrinks a wide multi-column layout down to phone width, making almost all text inside it too tiny and blurry to read.": "Existing embedded Command Room preview on the help page, shrunk by the shared help preview component; not part of this change.",
+  "p3-phone.png: The bullet dots in the list below the preview sit almost against the far left edge of the screen outside the page margin, and the first bullet sits nearly touching the bottom of the preview with very little vertical gap.": "Bullet margin and preview spacing come from the shared help page style, same on every help section.",
+  "p3-desk.png: The example preview under \"ห้องบัญชาการ\" has no border, frame, or label marking it as an example, so its orange warning banner and \"เปิด\"/\"เริ่ม\" controls look like real live status and buttons on the help page.": "Existing help preview of the Command Room, unchanged by this work.",
+  "p3-phone.png: In the top header, the second row with the language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox is shifted to the right instead of aligning with the left margin, and the search box placeholder text is cut off mid-word (\"หรือ \\\"เ...\").": "Shared top bar and help search box, same on every page; not changed here.",
+  "p3-desk.png: The bullet dots in the explanation list hang to the left outside the main content column alignment.": "Shared help list style, same on every section.",
+  "p3-desk.png: Inside the Thai help page example preview, several sample entries are in English (\"Where is the restroom?\", \"Walk straight ahead and look for the sign on the left.\", \"Front door\", \"Sticker\") mixed into Thai text.": "Sample data inside the existing help preview, not added by this change."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p3-phone.png: The preview image under \"ห้องบัญชาการ\" shrinks a wide multi-column layout down to phone width, making almost all text inside it too tiny and blurry to read.",
+   "p3-phone.png: The bullet dots in the list below the preview sit almost against the far left edge of the screen outside the page margin, and the first bullet sits nearly touching the bottom of the preview with very little vertical gap.",
+   "p3-desk.png: The example preview under \"ห้องบัญชาการ\" has no border, frame, or label marking it as an example, so its orange warning banner and \"เปิด\"/\"เริ่ม\" controls look like real live status and buttons on the help page.",
+   "p3-phone.png: In the top header, the second row with the language selector and \"แสดงรายละเอียดทางเทคนิค\" checkbox is shifted to the right instead of aligning with the left margin, and the search box placeholder text is cut off mid-word (\"หรือ \\\"เ...\").",
+   "p3-desk.png: The bullet dots in the explanation list hang to the left outside the main content column alignment.",
+   "p3-desk.png: Inside the Thai help page example preview, several sample entries are in English (\"Where is the restroom?\", \"Walk straight ahead and look for the sign on the left.\", \"Front door\", \"Sticker\") mixed into Thai text."
+  ],
+  "shots": "40f1644ac5fab53b",
+  "at": "2026-12-24T15:22:38+07:00"
+ },
+ "rounds": 6
+}

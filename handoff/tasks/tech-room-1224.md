@@ -21,28 +21,49 @@ A separate page for the technician side; the command room is for the organizer (
 
 ## Doing now
 Page apps/room/tech.html + main_python/tech_room.py; checked by qc/checks/check_command_room.py and web_look.
+Files: apps/room/README.md, apps/room/help/en.html, apps/room/help/ja.html, apps/room/help/th.html, apps/room/help/zh.html, apps/room/index.html, apps/room/lang/en.json, apps/room/lang/ja.json, apps/room/lang/th.json, apps/room/lang/zh.json, apps/room/room.css, apps/room/tech.html, apps/room/tech.js, docs/CHANGELOG.md, docs/changelog/entries/2026-12-24-tech-room.md, docs/systems.json, docs/systems/hub-apps.md, docs/systems/hub-usb.md, handoff/tasks/tech-room-1224.md, main_python/hub_api_apps.py, main_python/tech_room.py, qc/checks/check_command_room.py, docs/changelog/looks/tech-room-1224.json
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
+Baseline: 73527c9d (origin/main)
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
+| `apps/room/README.md` | technician page | done | see Done | this checkpoint |
+| `apps/room/help/en.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/help/ja.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/help/th.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/help/zh.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/index.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/lang/en.json` | technician page | done | see Done | this checkpoint |
+| `apps/room/lang/ja.json` | technician page | done | see Done | this checkpoint |
+| `apps/room/lang/th.json` | technician page | done | see Done | this checkpoint |
+| `apps/room/lang/zh.json` | technician page | done | see Done | this checkpoint |
+| `apps/room/room.css` | technician page | done | see Done | this checkpoint |
+| `apps/room/tech.html` | technician page | done | see Done | this checkpoint |
+| `apps/room/tech.js` | technician page | done | see Done | this checkpoint |
+| `docs/CHANGELOG.md` | technician page | done | see Done | this checkpoint |
+| `docs/changelog/entries/2026-12-24-tech-room.md` | technician page | done | see Done | this checkpoint |
+| `docs/systems.json` | technician page | done | see Done | this checkpoint |
+| `docs/systems/hub-apps.md` | technician page | done | see Done | this checkpoint |
+| `docs/systems/hub-usb.md` | technician page | done | see Done | this checkpoint |
+| `handoff/tasks/tech-room-1224.md` | technician page | done | see Done | this checkpoint |
+| `main_python/hub_api_apps.py` | technician page | done | see Done | this checkpoint |
+| `main_python/tech_room.py` | technician page | done | see Done | this checkpoint |
+| `qc/checks/check_command_room.py` | technician page | done | see Done | this checkpoint |
+| `docs/changelog/looks/tech-room-1224.json` | technician page | done | see Done | this checkpoint |
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- apps/room/ is the organizer command room; the technician page is a separate page beside it.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Page, API and links built; browser click-through and worst-case data tried (changelog Web proof).
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Draft PR; the user looks before any merge (no auto-merge label).
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- User's look at the page. Real boards and cameras not tried.
+
+## Status check
+- 2026-12-24 15:19 +0700 (claude): Ignoring 9 permissions.allow entries from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["E:/final_proj/MICE/mice_system"].hasTrustDialogAccep
