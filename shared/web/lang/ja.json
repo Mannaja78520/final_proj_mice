@@ -1287,6 +1287,12 @@
     "We haven't found any modules yet. Please plug one in over USB, or put it on this WiFi, then press Refresh.": "モジュールがまだ見つかりません。USBで接続するか、このWiFiにつないでから更新を押してください。",
     "probe anyway": "それでも調べる",
     "no modules found on {} — are they powered and on the same WiFi? (⟳ Rescan)": "{} にモジュールが見つかりません。電源が入り、同じWiFiにありますか？（⟳ 再スキャン）",
-    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "このPCで顔認識ヘルパーが動いていないため、ルールを読み込みも保存もできません。「Reconizeの追従を開始」を押してください。"
+    "the face helper is not running on this PC, so the rules cannot be read or saved. Press Start following Reconize.": "このPCで顔認識ヘルパーが動いていないため、ルールを読み込みも保存もできません。「Reconizeの追従を開始」を押してください。",
+  "module number": "モジュール番号",
+  "+ USB direct (only this tab can use it)": "+ USB 直接（このタブだけが使用）",
+  "⚠ Check for collisions": "⚠ 衝突をチェック",
+  "front (left/right + up/down)": "正面（左右 + 上下）",
+  "side (forward + up/down)": "側面（前後 + 上下）",
+  "top (left/right + forward)": "上面（左右 + 前後）"
   }
 }

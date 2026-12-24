@@ -354,6 +354,27 @@
   "Slow down over (ms):": "减速时间 (ms)",
   "Start slowing at (% of the way):": "开始减速位置 (行程的 %)",
   "Search leg after passing (ms):": "越过后的回找时长 (ms)",
-  "Wheel is empty: next one is the first": "转轮已空：下次按首次出奖"
+  "Wheel is empty: next one is the first": "转轮已空：下次按首次出奖",
+  "What the machine was told": "发给机器的指令",
+  "🟢 Slot sensor: slot found": "🟢 格口传感器：检测到格口",
+  "⚪ Slot sensor: no slot": "⚪ 格口传感器：未检测到",
+  "Give 1 prize right now, even if the machine is empty or the event is closed (for testing)": "即使机器已空或活动已关闭，也立即出1个奖品（用于测试）",
+  "⚡ Give 1 prize now": "⚡ 立即出1个奖品",
+  "Keep giving prizes until none are left or you stop it": "持续出奖，直到没有库存或被停止",
+  "🌀 Give out every prize": "🌀 出完所有奖品",
+  "Let the machine work out the extra turn after the sensor; check the machine afterwards": "让机器计算传感器之后的额外转动，之后请检查机器",
+  "⚡ Auto-set the extra turn now": "⚡ 立即自动设置额外转动",
+  "⚡ Auto-set the extra turn": "⚡ 自动设置额外转动",
+  "Turn the machine one slot as a test": "作为测试转动一个格口",
+  "🧪 Test one slot": "🧪 测试1个格口",
+  "Test each slot you set up and check the sensor sees it": "测试已设置的每个格口，并确认传感器能检测到",
+  "🔄 Test every slot": "🔄 测试所有格口",
+  "Change speeds, waits and slots per prize": "调整速度、等待时间和每次出奖的格口数",
+  "Slots to turn for each prize:": "每个奖品转动的格口数：",
+  "Wait for the ball to drop in (ms):": "等待球落入的时间 (ms)：",
+  "Extra push past the slot (ms / speed):": "越过格口的额外推动 (ms / 速度)：",
+  "Back-and-forth shake (ms / speed):": "来回抖动 (ms / 速度)：",
+  "Extra turn after the sensor (ms):": "传感器检测后的额外转动 (ms)：",
+  "Slow speed near the center (50-1023):": "接近中心时的慢速 (50-1023)："
  }
 }

@@ -67,6 +67,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Auto-dispatch ignored reset times, left the Antigravity Claude pool unused, and mixed promo with normal calibration samples.
   - *Method:* Added pure surplus ranking in share.py, registered claude_agy with vendor independence and switch cascade, cached agy usage, and split promo/normal fits via config/ai_promos.json.
   - *By:* 2026-12-24 02:47 gemini - Share AI work by quota surplus, add claude_agy pool, and split promo calibration
+- Plainer words on the Prize machines and Studio panels — `web`
+  - *Problem:* Hall, pocket, drain and bus id are words only an engineer knows.
+  - *Method:* Reworded 20 labels on the Prize machines tuning panel and 6 in Studio, in four languages. UI impact: unchanged - English is the page's own text and en.json only maps Thai source lines; th, ja and zh were updated. Web skills: none - words only, no layout or style change; real pictures at 390 and desktop width were looked at by a second AI (tools/web_look.py).
+  - *By:* 2026-12-24 15:48 claude - Plainer words on the Prize machines and Studio panels
 - AIs must look at real pictures in Prasan and friend apps too — `qc`
   - *Problem:* only MICE asked an AI to look at the page it changed. In Prasan and the friends' apps nothing asked for it.
   - *Method:* `tools/web_look.py --repo <folder>` takes the pictures of another running app and lets another AI, or a fresh chat when no other one is free, look at them. Prasan keeps the record and its own test checks it; for a friend's repo the record stays on this PC.
@@ -151,6 +155,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.
   - *By:* 2026-12-24 00:43 claude - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese
+- Cameras: Share and Live view say to log in where you tick, the virtual camera is no longer listed as a camera, and a hub crash is guarded — `camera`
+  - *Problem:* not logged in, a tick just cleared itself; the hub listed its own virtual camera as a source; the hub process died once (access violation in _ctypes) after sharing started.
+  - *Method:* a log-in notice at the tick; the own output is hidden and refused; COM pointers are released before CoUninitialize (cause of the crash not proven). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: console errors 0 (the one 401 line in the picture is the refusal under test); demo hub with a fake camera, 360/768/1440 px: no sideways scroll, Log in focuses the name field, notice gone after login; Thai text wraps; the notice appears only on the click that caused it. web_look reviewed by gemini: GOOD.
+  - *By:* 2026-12-24 14:33 claude - Cameras: Share and Live view say to log in where you tick, the virtual camera is no longer listed as a camera, and a hub crash is guarded
 - Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported — `camera`
   - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.
   - *Method:* the parts use --MICE like the header; a driver counts only when its registered file exists.

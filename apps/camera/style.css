@@ -16,6 +16,9 @@
 .vcam-status{min-height:0;margin-top:var(--sp-1)}
 .vcam-status.vcam-on{color:var(--ok);font-weight:600}
 .vcam-status.vcam-missing{color:var(--warn)}
+.need-login{flex-basis:100%;width:100%;display:flex;flex-wrap:wrap;align-items:center;
+    gap:var(--sp-2);border:1px solid var(--warn);border-radius:var(--r-md);
+    padding:var(--sp-2) var(--sp-3);font-size:13px}
 @media (pointer:coarse){
   .cam label{min-height:36px;display:inline-flex;align-items:center;gap:var(--sp-2)}
 }
