@@ -41,7 +41,16 @@ a private file leaking (only listed paths of the public MICE main are read).
 Done when: QC is green, a real run opens the 7 split-app pull requests, and a second run says every repo is up to date.
 
 ## Doing now
-The files in the plan.
+The files in the plan, all written and tested on throwaway repos; a dry run against the 13 real repos gave the expected lists.
+
+## File status
+| File | Change | State | Verification | Commit |
+|---|---|---|---|---|
+| `tools/share_rules.py`, `config/shared_rules.json`, `tools/shared_rules/` | the sender, its list, its texts | done | `check_share_rules`, dry run on 13 repos | branch head |
+| `tools/split_app.py`, `config/split_apps.json`, `tools/publish_split.py` | fixed split day, one text builder, shared files left alone | done | `check_split_app` | branch head |
+| `tools/split_template/RULES.md`, `tools/split_template/run_qc.py`, `tools/code_map_for.py` | skills named, not read as app code | done | `check_split_app` | branch head |
+| `tools/rc_watchdog.ps1` | starts it once an hour | done | `check_rc_watchdog` | branch head |
+| `qc/checks/check_share_rules.py`, `check_split_app.py`, `check_rc_watchdog.py` | tests | done | QC | branch head |
 
 ## Next
 1. Second AI reads the plan, then build, test, pull request.

@@ -48,6 +48,7 @@
   ],
   // git blob ids of texts sent by hand before this tool existed: they are ours to update
   "earlier": [
+    "5f147f05f427806153b95c387186476fda27c5fd",
     "a8ee72bcbedb41517ef74391a1a42b786139e39b", "e6dd0d142a9325ef37a02bfdda712e2bbed490fc",
     "7a900cd753bbe46106fab68949bfaa743e8a106d",
     "5d7ca4549f19dd00e1aec6e51c7b214c67639fcd", "9d1d1da41dc6c6ecbcec3a4d538be19f4fd9e7ec", "fe92a65dbbc8b408af41c23ee18470b90748112e",

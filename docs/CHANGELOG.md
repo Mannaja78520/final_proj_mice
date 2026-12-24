@@ -25,6 +25,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
   - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
   - *By:* 2026-12-24 00:58 gemini - Ask a stronger AI after a QC check fails twice
+- Changed AI rules and skills now reach every other repo by themselves — `tools`
+  - *Problem:* nothing sent changed rules or skills to the friend repos, Prasan and the split apps. The friend repos still had the text copied by hand on 10 December.
+  - *Method:* `tools/share_rules.py` compares each of 13 repos with origin/main and opens one pull request per repo. The PC watchdog starts it once an hour. It waits until the rules were quiet for 2 hours, at most a day. A file edited in a repo is kept and named, and a closed pull request is not opened again. The list is `config/shared_rules.json`.
+  - *By:* 2026-12-24 15:02 claude - Changed AI rules and skills now reach every other repo by themselves
 - Require a filled Not run line on pull requests with code — `tools`
   - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
