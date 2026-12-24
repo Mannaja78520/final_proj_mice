@@ -412,7 +412,7 @@ class Supervisor:
                 self.misses = 0
                 if self.open_page and not self.page_opened:
                     self.page_opened = True
-                    self.open_page("http://127.0.0.1:%d/admin" % cfg["hubPort"])
+                    self.open_page("http://127.0.0.1:%d%s" % (cfg["hubPort"], cfg.get("pagePath") or "/admin"))
             elif age >= float(cfg["startGraceSeconds"]):
                 self.misses += 1
                 if self.misses >= int(cfg["healthFailsToRestart"]):
@@ -511,10 +511,22 @@ def serve_commands(lock, sup):
     threading.Thread(target=loop, daemon=True).start()
 
 
+def wait_for_hub(port, seconds=120):
+    """Wait until the hub answers, so the page a person sees is not "cannot be reached"."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/version" % port, timeout=3):
+                return
+        except OSError:
+            time.sleep(2)
+
+
 def main(argv=None, open_page=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--open-page", action="store_true", help="open the hub page once it answers")
+    ap.add_argument("--page-path", default="/admin", help="which hub page --open-page opens (a booth PC uses /guest/)")
     ap.add_argument("--stop", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--root", default=str(ROOT))
@@ -522,6 +534,7 @@ def main(argv=None, open_page=None):
     ap.add_argument("--child", nargs=argparse.REMAINDER, help="run this command instead of the hub (tests)")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    cfg["pagePath"] = a.page_path
     if a.port:
         cfg["hubPort"] = a.port
         cfg["lockPort"] = 0                                   # derived from the hub port again
@@ -551,7 +564,8 @@ def main(argv=None, open_page=None):
             if opener is None:
                 import webbrowser
                 opener = webbrowser.open
-            opener("http://127.0.0.1:%d/admin" % cfg["hubPort"])
+                wait_for_hub(cfg["hubPort"])             # signing in just after power-on: the hub may still be starting
+            opener("http://127.0.0.1:%d%s" % (cfg["hubPort"], a.page_path))
         return 0
     env = tool_path(dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", MICE_NO_BROWSER="1"))
     cmd = a.child or [console_python(), "-u", str(HERE / "main.py"), "--no-browser", "--port", str(cfg["hubPort"])]

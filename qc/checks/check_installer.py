@@ -1079,6 +1079,11 @@ def run(t):
     t.ok("S4U" not in ps_a, "without --boot-start the task stays a normal sign-in task")
     t.ok("'' " not in ps_a and "O''Brien" in S.Autostart.ps_script("O'Brien", "e", "a", "w", 1), "quotes in a task name or path are escaped")
 
+    ps_p = S.Autostart.page_script("MICE Hub", "C:\\p\\pythonw.exe", '"C:\\s.py" --open-page --page-path /guest/', "C:\\m")
+    t.ok("Startup" in ps_p and "--page-path /guest/" in ps_p and "$l.Save()" in ps_p,
+         "a power-on PC gets a sign-in shortcut that opens the guest page")
+    t.ok("Remove-Item" in S.Autostart.page_script("MICE Hub", "e", "", "w"), "without a page that shortcut is removed")
+
     # ---- Photobooth APOE port separation & existing NUC migration ------------------------------------------
     from installer.apoe import configure_apoe
     apoe_box = Path(tempfile.mkdtemp(prefix="qc_apoe_"))
