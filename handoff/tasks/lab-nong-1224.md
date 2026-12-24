@@ -77,3 +77,5 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 Answer to round 2: 1 and 2 applied to Next. 4 applied to the checks (MOVE reply, broken header, YAMLNode callers, NULL-root guard). 3 not applied: a single parse needs the library's internal converter; steps are under 1 KB and the second parse is left in place (time cost not measured).
 
 check_qemu_firmware failed twice on the new broken-header case. Wrong idea: the reply of MOVE arrives before the log line. Real error: wait_for matched half of the reply line, so the next cmd() read the tail "(memory)". The firmware reply was correct. Fix: wait for the whole line.
+
+Plan decision: claude - go on. Round 2 points 1, 2 and 4 are applied; point 3 (parse once) is not, because it needs a library-internal call and the gain is not measured.
