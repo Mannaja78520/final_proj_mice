@@ -27,6 +27,7 @@ Plan (3 code files, small, but AI Watch is a risky path):
 1. `tools/limitwatch/worktrees.py`: `ensure_worktree(..., start=None)`. With `start` and no such branch anywhere, make the branch from `start` without tracking it.
 2. `tools/limitwatch/lease_dispatch.py`: pass `start="origin/main"` only when the task is queued, has no owner and has no `Last commit`. Write the queued task file into the new worktree when main does not have it.
 3. `qc/checks/check_ai_failover.py`: a real git test for both cases, and that main never moves.
+4. `tools/handoff.py`: `_send` passes `create=not a.dry_run`, so a dry run only looks. Checked by check_handoff_live and check_handoff_split.
 Risk: a branch name typed wrong makes a new branch instead of an error. Accepted: the worktree holds only main plus the task, and nothing is lost.
 
 ## File status
