@@ -4195,6 +4195,25 @@ The crash happened once in two runs of the English show. No backtrace was captur
 USB adapter is connected to the PC), so the cause is unknown. During long moves the RS485 part of the
 loop waits up to 0.47 s (lock_by=MOVE@loopTask).
 
+## 2026-12-24 Update button on a real packaged MiceHub.exe (PC, no board)
+
+Setup: Windows 11 PC, MiceHub built from branch claude/deploy-full-1223 with PyInstaller 1-file, 45.0 MB,
+started from test folders on loopback ports. The published build came from GitHub for the refusal rows and
+from a local server that imitates GitHub for the swap rows.
+
+| Measurement | Value | Result |
+| --- | --- | --- |
+| start of the packaged program, first run | 4.7 s | PASS |
+| published build of 2026-08-19 offered to a build of 2026-12-24 | refused, reason shown; pressing anyway replaced nothing | PASS |
+| newer build offered to an old-dated build | offered | PASS |
+| download cut at 1,000,000 bytes | nothing replaced | PASS |
+| whole download swapped in while the hub runs (local source) | 0.1 s; old program kept as MiceHub.old.exe; hub still answers | PASS |
+| start of the new program | 4.1 s; same password works; saved work unchanged | PASS |
+| back to the previous program | starts and answers | PASS |
+| build stops a running MiceHub.exe | only the copy in its own output folder; a copy in another folder kept running (2 test processes) | PASS |
+
+Verdict: 13 of 13 checks passed. Not measured: the swap with a real 45 MB download from GitHub.
+
 ## 2026-12-24 boot probe, signed in (`tools/boot_probe.py`)
 
 Signed-in session only; nothing was run with nobody signed in (`--as-boot`), so there is no verdict on boot start yet.

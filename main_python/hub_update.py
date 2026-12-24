@@ -4,6 +4,7 @@ Moved out of main.py on 2026-09-23 (A26-93). Nothing here changed in
 behaviour. main.py imports these names back and calls bind() with itself;
 names that live there, and names QC swaps on main, are read late as _hub.
 """
+from datetime import datetime
 from pathlib import Path
 import json
 import re
@@ -33,6 +34,25 @@ APP_RAW = "https://raw.githubusercontent.com/%s/%s/MiceHub.exe" % (APP_REPO, APP
 def _my_sha_file():
     """Beside the exe, so it travels with the thing it describes."""
     return Path(sys.executable).parent / "MiceHub.sha"
+
+
+def _when(text):
+    """Seconds for a build date: GitHub's UTC one ("...Z") or the build receipt's local one. None = no date."""
+    text = (text or "").strip()
+    try:
+        d = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+        return d.timestamp()                                  # no zone in it = this PC's own time
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def is_older(offered, built):
+    """True when the build on offer was made before the one running.
+
+    A different build is not a newer one: the published build stood still from 2026-08-20 while programs were built
+    here, and the button offered to put the four months older one in place (found 2026-12-24)."""
+    a, b = _when(offered), _when(built)
+    return a is not None and b is not None and a < b
 
 
 def update_state():
@@ -76,6 +96,10 @@ def update_state():
         out["can"] = bool(out["offered"]) and out["offered"] != mine
         if not out["can"] and out["offered"]:
             out["why"] = "this is already the newest build"
+        elif out["can"] and is_older(out["when"], st["built"]):
+            out["can"] = False
+            out["why"] = ("this build (%s) is newer than the published one (%s)"
+                          % (st["built"][:10], out["when"][:10]))
     except Exception as e:                                    # noqa: BLE001
         # No internet is the NORMAL case at a venue, so it is a plain answer
         # and not an error page.
@@ -84,7 +108,7 @@ def update_state():
     # THE HUB NEXT DOOR. On show day there is no internet, and the newest build
     # a PC can reach is the one on the desk beside it, not GitHub.
     near = hub_offers()
-    if near and near.get("sha") and near["sha"] != mine:
+    if near and near.get("sha") and near["sha"] != mine and not is_older(near.get("when"), st["built"]):
         newer = (not out["offered"]) or (near.get("when", "") > out.get("when", ""))
         if newer:
             out.update({"offered": near["sha"], "when": near.get("when", ""),
@@ -112,6 +136,13 @@ def app_here():
     if f.is_file():
         sha = f.read_text(encoding="utf-8", errors="replace").strip()[:40]
     return exe, exe.stat().st_size, sha
+
+
+def app_when(exe):
+    """When this program was BUILT, in UTC, for the hub next door. The file's own date is only the way back: copying
+    or downloading an old program gives it today's date, and the next hub would take it for the newest."""
+    built = _when(_hub.build_stamp.state()["built"])
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(exe.stat().st_mtime if built is None else built))
 
 
 def hub_offers():

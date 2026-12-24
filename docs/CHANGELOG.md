@@ -63,6 +63,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- The Update button never puts an older MICE in place of a newer one — `hub`
+  - *Problem:* the button offered every published build that was different, even one made four months before the program running here.
+  - *Method:* compare the two build dates; an older build on GitHub or on the hub next door is refused, and the page says why. A hub now tells its neighbours when its program was built, not when the file was copied. Building the program now stops only the copy it overwrites; before, it closed every MICE program running on the PC.
+  - *Numbers:* published build 2026-08-19 (9.7 MB), program built here 2026-12-23 (44.9 MB). Real packaged program: 13 of 13 update checks passed, swap in 0.1 s.
+  - *By:* 2026-12-24 06:25 claude - The Update button never puts an older MICE in place of a newer one
 - Thai home page: clean Help label, tidy tool cards — `hub`
   - *Problem:* the Thai Help button still said "คู่มือ Help", a broken CSS rule left tool names at the wrong size on phones, and tool descriptions started at different heights.
   - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
