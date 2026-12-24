@@ -68,3 +68,14 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Blocked
 - <what it waits on: robot, user account, a person, a decision; or "nothing">
+
+## Plan review
+- Round 1, claude: APPROVE
+  - I checked the plan's claims in the code and found nothing I am over 80% sure is wrong.
+  - Rule merged, not added twice:** `docs/ai_rules/start_here.md:9` widens the existing "Disagree honestly" rule. All four generated files (`AI_RULES.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) carry the same line. `brief_style.md:52` and `tools/ai_brief.txt:52` match.
+  - Split app repos need no extra edit:** `split_app.rule_file` (`tools/split_app.py:98`) puts `tools/split_template/RULES.md` first, then appends the MICE `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`. So split repos get the wider rule anyway.
+  - Friend and Prasan repos are covered:** `config/shared_rules.json:20,25` sends `friend_rules.md` and `prasan_AGENTS.md`, and both now have the rule (`friend_rules.md:20`, `prasan_AGENTS.md:16`). `prasan_CLAUDE.md` and `prasan_GEMINI.md` are short files of 1–3 lines.
+  - `checked.txt` is right to change:** `rules_digest` (`tools/share_rules.py:391`) hashes `docs/ai_rules/*.md`, so editing those files requires running `confirm` again.
+  - The three task closures look safe:** each one has a merged PR or a change-log entry (`2026-12-24-queue-own-branch.md` exists). The `queue-own-branch-1224` row in `tasks_done.md:135` also cites PR 693, copied from the holiday row. That is harmless.
+  - Not done yet:** every Verification cell says "not run". `python qc/run_qc.py --changed --quiet` must pass before the push.
+  - (a fresh chat of the writer's own AI: no other one was free)
