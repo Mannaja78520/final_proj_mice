@@ -14,6 +14,10 @@
     color:var(--mut);font-size:13px}
 .ph[hidden],.shot[hidden]{display:none}
 .vcam-status{min-height:0;margin-top:var(--sp-1)}
+/* One line is kept, so the card does not jump when the first count lands. */
+.people{min-height:1.5em;margin:var(--sp-1) 0 var(--sp-2);overflow-wrap:anywhere}
+/* a full room must not push the card apart: the names scroll in their own box */
+.people [data-user-text]{display:block;max-height:4.5em;overflow:auto}
 .vcam-status.vcam-on{color:var(--ok);font-weight:600}
 .vcam-status.vcam-missing{color:var(--warn)}
 .need-login{flex-basis:100%;width:100%;display:flex;flex-wrap:wrap;align-items:center;
