@@ -361,6 +361,13 @@ def build_pc_run(cfg, device, job=None, caps=None, uvc=None, face_sink=None):
         run = [str(a).replace("{device}", dev.input_name) for a in run_template if str(a) != "{mode_args}"]
         plan = None
 
+    # A mode this large cannot be re-encoded at the full rate (3840x2160 reached
+    # 13 fps on two cores, measured 2026-12-24), so it keeps a lower rate.
+    large = cfg.get("largeModeFps") or {}
+    mode = getattr(plan, "mode", None)
+    if large and mode is not None and mode.width > int(large.get("overWidth", 0)) and "-vf" in run:
+        run[run.index("-vf") + 1] = "fps=%d" % int(large["fps"])
+
     if dual_on:
         sink = face_sink or "tcp://127.0.0.1:{face_port}"
         run = cam_caps.DualOutputBuilder.build(

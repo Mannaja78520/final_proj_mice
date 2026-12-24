@@ -4300,3 +4300,12 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Before / after (390 | 1440): Gacha 0.384 / 0.001 | 0.068-0.307 / 0.004; Lab test 0.198 / 0.000 | 0.007 / 0.007; Photobooth 0.177 / 0.010 | 0.009 / 0.001; Camera 0.001 | 0.001 (unchanged); Voice 0.084 | 0.036 / 0.001 (the 390 value is unchanged, an apps menu row arrives late, not fixed here).
 - Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
 - Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
+
+## 2026-12-24 Shared PC camera frame rate, 10 vs 30 (claude, cam-smooth)
+
+- Setup: this PC, ffmpeg test source (testsrc2, real time) -> hub relay -> virtual camera pump with a stand-in camera paced at 30 (no real camera, no driver), 3 s warm-up then 20 s, one run per cell. CPU is percent of one core; ffmpeg CPU includes drawing the test picture.
+- 1280x720, limit 10: 10.0 new pictures/s, hub Python 6%, ffmpeg 7%. Limit 30: 30.0/s, Python 21%, ffmpeg 16%.
+- 3840x2160, limit 10: 10.0/s, Python 73%, ffmpeg 30%. Limit 30: 13.1/s, Python 97%, ffmpeg 110%.
+- Real FHD Camera on the running hub with the old limit of 10: two viewers 10.1 fps each, a program reading "Unity Video Capture" got about 6 new pictures/s (cause of the gap to 10 not found). The new limit is not yet measured on the real camera.
+- Anti-flicker: the camera was set to 60 Hz; changed to 50 Hz. No grey bands could be captured before or after.
+- Verdict: 30 for modes up to 1920 wide, 4K stays at 10.
