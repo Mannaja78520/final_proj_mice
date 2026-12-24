@@ -685,7 +685,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
         sys.exit("no free AI available")
 
     here, named = handoff_fields.current_branch(work) if finder.has_git else "", _named_branch(task)
-    if finder.has_git and not first and (is_protected_branch(here) or (named and here != named)):
+    if finder.has_git and not first and (not named or here != named or is_protected_branch(here)):
         sys.exit("not sent: no branch found for %s (Branch: %s; this folder is on %s), and no AI may work on main or on "
                  "another task's branch. New work: python tools/handoff.py queue %s. Started work: write its real "
                  "branch in the file" % (path.stem, named or "(nothing)", here or "(nothing)", path.stem))

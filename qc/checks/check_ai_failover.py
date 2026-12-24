@@ -827,6 +827,10 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             here.write_text(text, encoding="utf-8")
             for empty in ("", "-"):
                 here.write_text(L.set_field(here.read_text(encoding="utf-8"), "Branch", empty), encoding="utf-8")
+                before = len(launched)
+                outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+                t.ok(all("no branch found" in o for o in outs) and len(launched) == before,
+                     "with Branch: %r, send never starts it on the branch of the folder it is sent from" % empty, str(outs))
                 refusal(lambda: handoff.cmd_queue("task-here", "normal"))
                 t.eq(L.Task("task-here", here.read_text(encoding="utf-8")).branch, "claude/task-send",
                      "with Branch: %r in a task folder, queue names that folder's branch" % empty)

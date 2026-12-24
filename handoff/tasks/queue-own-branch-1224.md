@@ -25,7 +25,7 @@ Plan (one code file and its check):
 1. `tools/handoff.py`: `queue`, and `send` when no AI is free, write `Branch: claude/<task>` (the same name rule as `split`) when the task says main and never started. When that branch already exists it refuses, because the work may belong to somebody.
 2. `tools/handoff.py`: `send` (also `--dry-run`, and before it orders work for later) refuses when the only folder it found is on main. Before, it could start an AI there.
 3. `tools/handoff.py`: `split` (the parent) and `yield` name the branch the same way; giving work back never fails.
-4. `qc/checks/check_handoff_live.py` (its test task gets a real branch), `qc/checks/check_ai_failover.py` and `qc/checks/check_handoff_split.py`: 23 new assertions with real git folders.
+4. `qc/checks/check_handoff_live.py` (its test task gets a real branch), `qc/checks/check_ai_failover.py` and `qc/checks/check_handoff_split.py`: 25 new assertions with real git folders.
 `new` keeps writing `Branch: main`, because the person may still take the task into a worktree of their own.
 Risk: a task that a person works on by hand on another branch, but whose file still says main, gets a new branch when it is queued. Only never-started tasks (no owner, no commit) are changed.
 
