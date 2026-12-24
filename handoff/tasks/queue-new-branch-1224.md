@@ -74,4 +74,7 @@ Plan decision: claude - accept points 1 to 3 and their tests, keep the same-minu
   - `send` that is refused makes nothing (point 6). `_never_started` also needs `Status: doing`. Tested with `--dry-run` and an unknown AI.
   - Pause works without a branch (point 6). Tested.
   - A failed first claim leaves no branch or worktree (point 7). Tested with a push that really fails, and the next send then starts.
+- Diff review by gemini, 2026-12-24 19:45: CHANGES, two points, both right and fixed:
+  - Every refused claim removes the branch made for it, not only a failed commit or push. Only "lock held" keeps it: another program is claiming it. A claimed task is never undone. A task that waits for anything is skipped before a branch is made. Tested with a refused claim.
+  - `send` works for queued work that is only on origin/main. Tested.
 Plan decision: claude - accept all five points of round 2, because each one was confirmed in the code and has a test now

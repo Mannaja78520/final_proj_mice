@@ -355,32 +355,37 @@ class LeaseDispatcher:
             return local
         return authoritative
 
+    def _refuse(self, cwd, path, why):
+        """A claim that did not happen: a branch made for it goes away again."""
+        self._undo_start(cwd, path)
+        return False, why
+
     def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None, tier=None, authoritative=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         local = L.Task(path.stem, path.read_text(encoding="utf-8"))
         task = self._queued_copy(path, local, authoritative, now, cwd)
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
-            return False, "owner termination is unverified"
+            return self._refuse(cwd, path, "owner termination is unverified")
         done = self.is_done(task) if task.status == "done" else None
         if done:
-            return False, "already done on origin"
+            return self._refuse(cwd, path, "already done on origin")
         if not force_release_limited:
             code, why = task.verdict(new_owner, now, done_on_origin=done)
             if code not in ("CLAIM", "CONTINUE"):
-                return False, "%s - %s" % (code, why)
+                return self._refuse(cwd, path, "%s - %s" % (code, why))
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            return False, "lock held"
+            return False, "lock held"          # another program is claiming it right now: its folder stays
         try:
             old = path.read_text(encoding="utf-8")
             current = self._queued_copy(path, L.Task(path.stem, old), authoritative, now, cwd)
             if current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
-                return False, "task paused or ownership changed"
+                return self._refuse(cwd, path, "task paused or ownership changed")
             if self.is_done(current):
-                return False, "already delivered"
+                return self._refuse(cwd, path, "already delivered")
             updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
                 updated = L.set_field(updated, "Tier", tier)
@@ -391,14 +396,13 @@ class LeaseDispatcher:
             if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), "--only", "--", str(path), cwd=cwd) != 0:
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                self._undo_start(cwd, path)
-                return False, "commit failed"
+                return self._refuse(cwd, path, "commit failed")
             if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                self._undo_start(cwd, path)
-                return False, "push refused"
+                return self._refuse(cwd, path, "push refused")
+            self._made.pop(str(cwd), None)       # it is a started task now, never undone
             return True, "claimed"
         finally:
             os.close(fd)
@@ -916,7 +920,7 @@ class LeaseDispatcher:
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if one_shot.finished(task):
                 continue
-            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip() or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
                 continue

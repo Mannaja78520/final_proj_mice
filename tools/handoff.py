@@ -576,7 +576,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
                 wt, wt_path, _ = finder._resolve_task_target(found, copy)
                 if wt_path:
                     work, path = wt, wt_path
-    if not path.is_file():
+    if not path.is_file() and not first:       # queued work may live only on origin/main
         sys.exit("task not found: %s" % _shown(path))
     task = _truth(path, a.agent, now)
     if finder.is_done(task):
@@ -625,6 +625,10 @@ def _send(a, popen_fn, git_fn, quota_reader):
             break
         print("skipped %s: %s" % (aid, why))
     if not chosen:
+        if first and not path.is_file() and not a.dry_run:
+            _maybe_start_watcher()
+            print("queued: no free AI; it is already in the queue on origin/main")
+            return
         if not a.dry_run and task.f.get("Kind", "project") == "project":
             text = path.read_text(encoding="utf-8")
             current = L.Task(path.stem, text)

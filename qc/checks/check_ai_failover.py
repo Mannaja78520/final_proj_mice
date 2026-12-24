@@ -718,6 +718,22 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
             out = send("task-send", "--tier", "normal")
             t.ok("sent task-send" in out and not no_start("task-send") and len(launched) == before + 1,
                  "the next send starts it on its new branch", out)
+            waits = new_file.parent / "task-waits.md"
+            text = L.set_field(queued("task-waits", "").replace(L.stamp(now), real), "Waiting-for", "hardware")
+            waits.write_text(text, encoding="utf-8")
+            out = send("task-waits", "--tier", "normal")
+            t.ok("not sent: BLOCKED" in out and no_start("task-waits"), "a claim refused before its commit leaves no branch behind", out)
+            waits.unlink()
+            cloud = new_file.parent / "task-cloud.md"
+            cloud.write_text(queued("task-cloud", "").replace(L.stamp(now), real), encoding="utf-8")
+            _git(main_repo, "add", "handoff/tasks/task-cloud.md")
+            _git(main_repo, "commit", "-m", "queued on another PC", "--only", "--", "handoff/tasks/task-cloud.md")
+            _git(main_repo, "push", "origin", "HEAD:main")
+            _git(main_repo, "reset", "--soft", "HEAD~1")
+            _git(main_repo, "rm", "-q", "-f", "--cached", "handoff/tasks/task-cloud.md")
+            cloud.unlink()
+            out = send("task-cloud", "--tier", "normal")
+            t.ok("sent task-cloud" in out and not no_start("task-cloud"), "queued work that is only on origin/main can be sent", out)
             pause_file = new_file.parent / "task-pause.md"
             pause_file.write_text(queued("task-pause", "").replace(L.stamp(now), real), encoding="utf-8")
             with redirect_stdout(io.StringIO()):
