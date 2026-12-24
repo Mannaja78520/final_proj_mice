@@ -869,6 +869,11 @@ reference (`pos_known` false, `pos` 0); `GCFG CLEAR` also clears it. Polarity
 changes and CLEAR discard the previous Hall state and prime from fresh input.
 Rejected settings preserve the existing reference. Use GHOME to establish it again.
 
+A turn that starts off the Hall (the holder slid back past its magnet) does not
+count a magnet met within less than half a pocket of travel. The learned pocket
+length is forgotten on `GCFG CLEAR` and when `magnets`, `slots`, `dir`,
+`active_low` or `center_speed` change.
+
 Other apps (simple API): over WiFi `GET /api/cmd?c=G%3F` needs no login;
 `GDISPENSE` needs a login session (`POST /api/login`), or go through the hub's
 gacha app, which logs in for you. Over RS485: `#<id> GDISPENSE <who>`.

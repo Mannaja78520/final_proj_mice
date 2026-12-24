@@ -68,7 +68,7 @@ public:
     int brakeAt_ = GACHA_BRAKE_AT_PCT, seekMs_ = GACHA_SEEK_MS;
     uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
     int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
-    bool fullRun_ = false, primed_ = false;
+    bool fullRun_ = false, primed_ = false, skipNear_ = false;
     uint32_t seekStart_ = 0, seekLeg_ = 0;
     int seekDir_ = -1;
     State state_ = IDLE;
@@ -191,6 +191,19 @@ Run dispenseOnWheel(GachaModule& m, Wheel& w) {
     return r;
 }
 void wheelScenarios() {
+    {
+        GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
+        dispenseOnWheel(m, w);
+        dispenseOnWheel(m, w);
+        bool stops = true;
+        for (int magnet = 4; magnet < 7; ++magnet) {
+            w.pos = magnet - 1 - 0.15;   // slid back past the magnet it stopped on
+            for (int i = 0; i < 100; ++i) tick(m, clockMs + 1, w.hall());
+            dispenseOnWheel(m, w);
+            stops = stops && m.lastResult_ == "done" && w.on(magnet);
+        }
+        check(stops, "wheel: slid back past the magnet, the next prize still moves to the next pocket");
+    }
     {
         GachaModule m; Wheel w; clockMs = 1000; m.sensor = true; m.loop();
         const Run first = dispenseOnWheel(m, w);

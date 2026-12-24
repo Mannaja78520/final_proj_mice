@@ -96,6 +96,7 @@ private:
     // speed profile: "area" = useful PWM x ms driven since the last magnet. The area of
     // a whole magnet-to-magnet run is learned, so time and duty are enough.
     uint32_t runStart_ = 0, runTick_ = 0, decelStart_ = 0, area_ = 0, learnedArea_ = 0;
+    bool skipNear_ = false;       // started off the Hall: a magnet just ahead is the old one
     int cruise_ = 0, pwm_ = 0, decelFrom_ = 0;
     bool fullRun_ = false;         // this stretch began on a magnet: worth learning
     bool primed_ = false;          // the wheel already holds a ball up to the chute (NVS)

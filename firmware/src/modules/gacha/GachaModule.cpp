@@ -81,6 +81,9 @@ void GachaModule::beginRun(uint32_t now) {
     runStart_ = runTick_ = lastPassMs_ = now;
     decelStart_ = area_ = 0;
     fullRun_ = hall_.stable;
+    // Starting off the Hall, the holder may have slid back past the magnet it
+    // stopped on: that magnet must not count as the next pocket.
+    skipNear_ = job_ != JOB_HOME && !hall_.stable && learnedArea_ > 0;
     cruise_ = speed_;
     if (job_ == JOB_HOME || !learnedArea_ || (job_ == JOB_DISPENSE && !primed_)) {
         cruise_ = min(speed_, firstSpeed_);
@@ -328,6 +331,16 @@ void GachaModule::loop() {
         }
     }
 
+    if (arrived && skipNear_) {
+        skipNear_ = false;
+        // Less than half a pocket of travel: this is the old magnet again.
+        if ((uint64_t)area_ * 2 < learnedArea_) {
+            area_ = 0;
+            fullRun_ = true;
+            lastPassMs_ = now;
+            return;
+        }
+    }
     if (arrived) {
         hits_++;
         got_++;
@@ -624,6 +637,7 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             if (p.begin("gacha", false)) { p.remove("cfg"); p.end(); }
             resetDefaults();
             saveCfg();
+            saveCounts();   // the learned pocket length lives with the counts
             reply = "OK settings back to defaults";
             return true;
         }
@@ -668,6 +682,12 @@ bool GachaModule::handleCommand(String argv[], int argc, String& reply) {
             const bool polarityChanged = activeLow_ != (low != 0);
             activeLow_ = low != 0;
             if (referenceChanged) invalidateReference(polarityChanged);
+            // The pocket length is measured in duty above the dead zone: a new
+            // wheel or creep speed makes the old measure wrong.
+            if (referenceChanged || (old != v && k == "center_speed")) {
+                learnedArea_ = 0;
+                saveCounts();
+            }
             saveCfg();
             reply = "OK " + k + "=" + String(v);
             return true;
