@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -39,6 +40,8 @@ class FakeServer:
         self.faces_logged_in = True
         self.faces_error = ""
         self.fail_paths = set()
+        self.partner_start = {"ok": True, "watcher": "started", "watcherError": "", "reconize": {"ok": True}}
+        self.partner_up_after, self.starts, self.asked_up = 0, 0, 0     # "up" from the Nth question on
 
         class H(BaseHTTPRequestHandler):
             def _send(self, body, status=200):
@@ -51,6 +54,9 @@ class FakeServer:
                     self._send({"ok": False}, status=500)
                 elif self.path == "/api/tags":
                     self._send({"models": [{"name": m + ":latest"} for m in outer.models]})
+                elif self.path.startswith("/api/partners/health"):
+                    outer.asked_up += 1
+                    self._send({"ok": True, "up": outer.asked_up > outer.partner_up_after})
                 elif self.path == "/health":
                     self._send({"ok": True, "loggedIn": outer.faces_logged_in, "loginError": outer.faces_error})
                 else:
@@ -58,6 +64,10 @@ class FakeServer:
 
             def do_POST(self):
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                if self.path == "/api/faces/start":
+                    outer.starts += 1
+                    answer = outer.partner_start
+                    return self._send(answer(outer.starts) if callable(answer) else answer)
                 self._send({"response": "สวัสดีครับ"})
 
             def log_message(self, *a):
@@ -206,6 +216,88 @@ class FakeRunner:
         self.cmds.append(["DETACHED"] + [str(c) for c in cmd])
 
 
+def verify_partner_start(t, setup, Installer, hub_srv, box):
+    """The VM run of 2026-12-24: a slow first start must be waited for, a dead one must say why."""
+    fine = hub_srv.partner_start
+
+    def go(name, start, up_after):
+        hub_srv.partner_start, hub_srv.partner_up_after, hub_srv.starts, hub_srv.asked_up = start, up_after, 0, 0
+        try:
+            ctx, _, _, out = setup(name, vendor="intel")
+            return Installer(ctx).run(), out.getvalue(), hub_srv.starts
+        finally:
+            hub_srv.partner_start, hub_srv.partner_up_after = fine, 0
+
+    code, said, starts = go("verify_slow", fine, 4)
+    t.ok(code == 0 and starts >= 2, "a face app that needs a while to load is waited for, and asked again meanwhile", "%s %s %s" % (code, starts, said[-300:]))
+    code, said, _ = go("verify_never", fine, 10 ** 6)
+    t.ok(code == 1 and "did not answer within 3 s" in said, "a face app that never answers still fails the install, and says so", said[-400:])
+    log = box / "mice_reconize_0.log"
+    log.write_text("loading\nImportError: DLL load failed\n", encoding="utf-8")
+    dead = {"ok": False, "watcher": "started", "watcherError": "", "reconize": {
+        "ok": False, "log": str(log), "error": "the backend part of Reconize stopped on its own (exit 1) - see the log"}}
+    code, said, starts = go("verify_dead", lambda n: fine if n == 1 else dead, 10 ** 6)
+    t.ok(code == 1 and "stopped on its own (exit 1)" in said and "DLL load failed" in said and starts == 2,
+         "a face app that died is reported at once with the last lines of its log", "%s %s" % (starts, said[-500:]))
+    code, said, _ = go("verify_nowatch", {**fine, "ok": False, "watcherError": "the face helper is not on this PC"}, 0)
+    t.ok(code == 1 and "the face helper is not on this PC" in said, "our own watcher not starting is said in its own words", said[-300:])
+
+
+def booth_setup_ref(t, S, base_cfg):
+    """Real git, no network: their setup runs from its tag, and both copies can be updated from main afterwards."""
+    box = Path(tempfile.mkdtemp(prefix="qc_ref_"))
+
+    def git(folder, *args, ok=True):
+        r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(folder), *args],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if ok and r.returncode:
+            raise AssertionError("git %s: %s" % (" ".join(args), r.stderr))
+        return r.stdout.strip()
+
+    app = next(a for a in base_cfg["friendApps"] if a["id"] == "photobooth")
+    ref = app["setupRef"]
+    t.ok(app["setup"][-1] == ref, "Photobooth's setup script comes from the same tag it is told to install", repr(app["setup"][-2:]))
+    theirs = box / "theirs"
+    theirs.mkdir()
+    git(theirs, "init", "-q", "-b", "main")
+    (theirs / "layout.txt").write_text("Dummy")
+    git(theirs, "add", "-A"), git(theirs, "commit", "-qm", "old layout"), git(theirs, "tag", "-a", ref, "-m", "x")
+    (theirs / "layout.txt").write_text("Sandbox")
+    git(theirs, "commit", "-qam", "new layout")
+    source, main_app = box / "Dummy" / "app", box / "Main" / "app"
+    source.parent.mkdir(), main_app.parent.mkdir()
+    git(box, "clone", "-q", str(theirs), str(source))
+
+    class Shell:                                            # the step's own git calls, really run
+        def __init__(self):
+            self.seen, self.setup_ok = "", True
+
+        def __call__(self, cmd, cwd=None, env=None, **kw):
+            r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            return SimpleNamespace(ok=r.returncode == 0, code=r.returncode, out=r.stdout + (r.stderr if r.returncode else ""))
+    step = S.FriendApps.__new__(S.FriendApps)
+    step.sh = Shell()
+    step.prepare_installed_booth = step.build_friend_frontend = lambda *a: None
+    git(source, "checkout", "-q", "--detach", ref)
+    t.eq((source / "layout.txt").read_text(), "Dummy", "their setup sees the layout its tag was written for")
+    # what their install-main.ps1 does with the source it stands in
+    git(box, "clone", "-q", "--no-checkout", "--no-hardlinks", "--origin", "dummy-remote", str(source), str(main_app))
+    git(main_app, "checkout", "-q", "--force", "-B", "main", git(source, "rev-parse", "HEAD"))
+    t.ok(not step.sh(["git", "-C", str(main_app), "pull", "--ff-only"]).ok, "a plain pull in that copy fails: its main follows nothing")
+    t.eq(step.leave_setup_ref("git", source, None), "", "the source goes back to main")
+    t.eq(git(source, "branch", "--show-current"), "main", "and stands on main")
+    step.update_installed_booth(app, "git", main_app, None)
+    t.eq((main_app / "layout.txt").read_text(), "Sandbox", "the installed copy reaches their main")
+    (theirs / "layout.txt").write_text("newer")
+    git(theirs, "commit", "-qam", "newer"), git(source, "pull", "-q", "--ff-only")
+    step.update_installed_booth(app, "git", main_app, None)
+    t.eq((main_app / "layout.txt").read_text(), "newer", "and the next update still works")
+    git(source, "checkout", "-q", "--detach", ref)
+    (source / "layout.txt").write_text("changed by hand")
+    t.ok(step.leave_setup_ref("git", source, None) and (source / "layout.txt").read_text() == "changed by hand",
+         "a file changed by hand is never thrown away to get back to main: it is reported")
+
+
 def run(t):
     tools = str(F.CODE / "tools")
     sys.path.insert(0, tools)
@@ -282,6 +374,8 @@ def run(t):
     t.ok("Thaweewat/whisper-th-medium-ct2" in base_cfg["speech"]["models"] and "Thaweewat/whisper-th-medium-ct2" in json.dumps(voice),
          "the Thai hearing model the voice app uses is downloaded ahead of time")
 
+    booth_setup_ref(t, S, base_cfg)
+
     # ---- the bootstrap script ---------------------------------------------------------------------------
     ps = (F.CODE / "install.ps1").read_bytes()
     t.ok(all(b < 128 for b in ps), "install.ps1 is ASCII only (Thai is \\u escapes) so it survives irm | iex")
@@ -315,7 +409,7 @@ def run(t):
         cfg["friendGit"]["retrySeconds"] = 0
         if "verify" in cfg and "facesWatcher" in cfg["verify"]:
             cfg["verify"]["facesWatcher"]["healthUrl"] = "http://127.0.0.1:%d/health" % hub_srv.port
-            cfg["verify"]["facesWatcher"]["waitSeconds"] = 2
+            cfg["verify"]["facesWatcher"].update(waitSeconds=2, partnerWaitSeconds=3, retrySeconds=0.3)
         if diskGB is not None:
             cfg["diskGB"]["base"] = diskGB
         out = io.StringIO()
@@ -359,6 +453,10 @@ def run(t):
         pb_pw = (runner.stdins[pb_idx] or "").strip() if pb_idx is not None else ""
         t.ok(pb_idx is not None and not pb_pw and "-AdminPasswordStdin" not in flat[pb_idx],
              "Photobooth gets no generated password: its script sets the factory login admin / admin123 itself", repr((pb_idx, pb_pw)))
+        ref = next(a["setupRef"] for a in base_cfg["friendApps"] if a["id"] == "photobooth")
+        out_i = next((i for i, c in enumerate(flat) if "checkout --detach " + ref in c), -1)
+        back_i = next((i for i, c in enumerate(flat) if "switch main" in c and i > out_i), -1)
+        t.ok(0 <= out_i < (pb_idx or 0) < back_i, "Photobooth: tag checked out, their setup, then back to main", repr((out_i, pb_idx, back_i)))
         t.ok(any("Photobooth" in c and "--depth" not in c for c in flat if "clone" in c),
              "Photobooth is cloned with full tags so -Release finds its annotated tag")
         t.ok((ctx.root / "Photobooth" / "Dummy" / "tools" / "node24").is_dir(),
@@ -928,6 +1026,8 @@ def run(t):
                  "post-install verify fails when Reconize -> MICE returns 401", out_401.getvalue()[-400:])
         finally:
             hub_srv.faces_logged_in, hub_srv.faces_error = True, ""
+
+        verify_partner_start(t, setup, Installer, hub_srv, box)
 
         # Verify fails loudly when a core Hub page returns 500
         hub_srv.fail_paths = {"/studio/"}

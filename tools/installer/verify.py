@@ -11,6 +11,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 
 class PostInstallVerifier:
@@ -51,10 +52,10 @@ class PostInstallVerifier:
         failures.append((name, why))
         return passed, failures
 
-    def _http_status(self, url, method="GET"):
+    def _http_status(self, url, method="GET", timeout=None):
         req = urllib.request.Request(url, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
                 return r.status, r.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             return e.code, ""
@@ -81,6 +82,57 @@ class PostInstallVerifier:
         tail = " | ".join(res.out.splitlines()[-2:]) if res.out else "exit %d" % res.code
         return False, tail
 
+    def _start_partner(self, base, partner, fw):
+        """Start the friend's app and our watcher and wait until the app answers. Returns "" or why it did not.
+
+        VM, 2026-12-24: the hub's answer was thrown away and only the watcher got 45 s, so a first start that was still
+        loading, or had died, both ended as the same unhelpful "connection refused"."""
+        start_url = base + fw["startPath"]
+        health_url = "%s%s?id=%s" % (base, fw.get("healthPath", "/api/partners/health"), partner)
+        wait_s = max(1, int(fw.get("partnerWaitSeconds", 300)))
+        retry_s = max(0.2, float(fw.get("retrySeconds", 10)))
+        began = time.time()
+        while True:
+            code, body = self._http_status(start_url, method="POST", timeout=30)
+            answer = self._json(body)
+            theirs = answer.get("reconize") or {}
+            if theirs and not theirs.get("ok"):
+                return "%s did not start: %s%s" % (partner, theirs.get("error") or theirs.get("detail") or "no reason given",
+                                                   self._log_tail(theirs.get("log")))
+            if answer.get("watcherError"):
+                return "%s%s" % (answer["watcherError"], self._log_tail(answer.get("detail")))
+            if code in (401, 403, 404, 405):                # the hub refuses: asking again changes nothing
+                return "%s answered HTTP %d" % (fw["startPath"], code)
+            again = time.time() + retry_s
+            while True:
+                if self._json(self._http_status(health_url)[1]).get("up"):
+                    return ""
+                if time.time() - began >= wait_s:
+                    return "%s was started but did not answer within %d s" % (partner, wait_s)
+                if time.time() >= again:                    # ask again: a process that died meanwhile is only told by start
+                    break
+                time.sleep(min(1.5, retry_s))
+
+    @staticmethod
+    def _json(body):
+        try:
+            got = json.loads(body)
+        except ValueError:
+            return {}
+        return got if isinstance(got, dict) else {}
+
+    @staticmethod
+    def _log_tail(path, lines=4):
+        """The last lines of the program's own log: the reason is in there, and the PC may be far away."""
+        try:
+            if not path or not Path(path).is_file():
+                return ""
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+        last = [l.strip()[:200] for l in text.splitlines() if l.strip()][-lines:]
+        return " | log: " + " | ".join(last) if last else ""
+
     def _check_faces_bridge(self, fw):
         partner = fw.get("partner", "reconize")
         login_file = self.ctx.ours / "main_python" / "faces_login.json"
@@ -97,7 +149,9 @@ class PostInstallVerifier:
         base = "http://127.0.0.1:%d" % self.ctx.hub_port
         start_path = fw.get("startPath")
         if start_path:
-            self._http_status(base + start_path, method="POST")
+            why = self._start_partner(base, partner, fw)
+            if why:
+                return False, why
 
         health_url = fw.get("healthUrl", "http://127.0.0.1:8769/health")
         wait_s = max(1, int(fw.get("waitSeconds", 45)))
