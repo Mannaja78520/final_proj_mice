@@ -1,10 +1,10 @@
 {
- "taken": "2026-12-24T20:04:17+07:00",
+ "taken": "2026-12-24T20:26:03+07:00",
  "screens": {
   "main_python/web/help.html": "bbe640fa4ecce5d3",
   "main_python/web/help/parts/hub.html": "bbe640fa4ecce5d3",
-  "main_python/web/home/parts/complaints.js": "e8247183cdcf1f91",
-  "main_python/web/hub.html": "e8247183cdcf1f91"
+  "main_python/web/home/parts/complaints.js": "876662cc533349fc",
+  "main_python/web/hub.html": "876662cc533349fc"
  },
  "shots": [
   {
@@ -53,12 +53,9 @@
   "by": "gemini",
   "author": "claude",
   "verdict": "GOOD",
-  "notes": [
-   "p2-desk.png: In the \"ทำความรู้จักหน้าต่างๆ\" box, several Hub tab and header button labels do not match the actual Hub labels (`ข้อร้องเรียน`, `หยุด`, `รายงาน`, `ทางลัด`, `ช่วยเหลือ`), and `Reconize` is misspelled.",
-   "p2-phone.png: The search input placeholder text is cut off mid-word (`หรือ \"เ...`) on the narrow phone width."
-  ],
+  "notes": [],
   "shots": "126b2302396f6e77",
-  "at": "2026-12-24T20:05:39+07:00"
+  "at": "2026-12-24T20:27:04+07:00"
  },
- "rounds": 1
+ "rounds": 2
 }

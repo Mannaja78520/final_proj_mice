@@ -48,10 +48,10 @@ Plan decision: claude - both rounds taken. Round 2: tick already skips a healthy
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| main_python/report_fix.py | send one report to the queue | done | QC --changed | uncommitted |
-| main_python/hub_api_support.py, main_python/hub_auth.py | route, sign-in, sent flag | done | QC --changed | uncommitted |
-| main_python/web/home/parts/complaints.js, main_python/web/help/parts/hub.html | button, Help line | done | QC --changed | uncommitted |
-| shared/web/lang/ | words, four languages | done | QC --changed | uncommitted |
-| main_python/web/hub.html, help.html, api_index.json, docs/HUB_API.md, docs/systems*, docs/CHANGELOG.md, docs/changelog/ | generated and records | done | QC --changed | uncommitted |
-| tools/new_job.py, tools/limitwatch/, tools/batch_land.py, .github/workflows/auto-merge.yml | a draft-report PR waits for a person | done | QC --changed | uncommitted |
-| qc/checks/check_report_fix.py, qc/checks/check_auto_merge_rules.py | checks | done | QC --changed | uncommitted |
+| main_python/report_fix.py | send one report to the queue | done | QC --changed | 534dc83c |
+| main_python/hub_api_support.py, main_python/hub_auth.py | route, sign-in, sent flag | done | QC --changed | 534dc83c |
+| main_python/web/home/parts/complaints.js, main_python/web/help/parts/hub.html | button, Help line | done | QC --changed | 534dc83c |
+| shared/web/lang/ | words, four languages | done | QC --changed | 534dc83c |
+| main_python/web/hub.html, help.html, api_index.json, docs/HUB_API.md, docs/systems*, docs/CHANGELOG.md, docs/changelog/ | generated and records | done | QC --changed | 534dc83c |
+| tools/new_job.py, tools/limitwatch/, tools/batch_land.py, .github/workflows/auto-merge.yml | a draft-report PR waits for a person | done | QC --changed | 534dc83c |
+| qc/checks/check_report_fix.py, qc/checks/check_auto_merge_rules.py | checks | done | QC --changed | 534dc83c |
