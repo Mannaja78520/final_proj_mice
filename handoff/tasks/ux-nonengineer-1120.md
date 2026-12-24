@@ -2,11 +2,16 @@
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
 Owner:
+Kind: project
+Queue-reason: explicit queue
+Priority: urgent
+Tier: normal
+Queue: auto
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 15:07 +0700
+Updated: 2026-12-24 15:38 +0700
 Branch: claude/ux-nonengineer-1120
 Last commit:
 Plan:
