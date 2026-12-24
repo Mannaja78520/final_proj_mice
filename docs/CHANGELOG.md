@@ -29,11 +29,19 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
   - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
   - *By:* 2026-12-24 00:58 gemini - Ask a stronger AI after a QC check fails twice
+- Changed AI rules and skills now reach every other repo by themselves — `tools`
+  - *Problem:* nothing sent changed rules or skills to the friend repos, Prasan and the split apps. The friend repos still had the text copied by hand on 10 December.
+  - *Method:* `tools/share_rules.py` compares each of 13 repos with origin/main and opens one pull request per repo. The PC watchdog starts it once an hour. It waits until the rules were quiet for 2 hours, at most a day. A file edited in a repo is kept and named, and a closed pull request is not opened again. The list is `config/shared_rules.json`.
+  - *By:* 2026-12-24 15:02 claude - Changed AI rules and skills now reach every other repo by themselves
 - Require a filled Not run line on pull requests with code — `tools`
   - *Problem:* Only 32 of 142 merged pull requests with code since 2026-12-11 stated what was not run.
   - *Method:* Added Checks run: and Not run: lines to the PR template, tools/pr_body.py reading GITHUB_EVENT_PATH (skipping notes-only and older branches), ci.yml step, and qc/checks/check_pr_body.py.
   - *Numbers:* 32 of 142 PRs reported what was not run before this check.
   - *By:* 2026-12-24 00:43 gemini - Add PR body Not run check, template lines, CI step, and QC check
+- AI can no longer restart or switch off a real machine — `tools`
+  - *Problem:* An AI session could run shutdown or reboot on the PC, a robot or the NUC by itself.
+  - *Method:* tools/gemini_guard.py denies those commands for Gemini and, through a PreToolUse hook, for Claude in the repo. Not covered: Codex, chats opened outside the repo, reboots made from inside a script.
+  - *By:* 2026-12-24 14:29 claude - AI can no longer restart or switch off a real machine
 - AI Watch makes one small improvement a day by itself — `tools`
   - *Problem:* when no work was waiting, the AIs' unused quota did nothing, and ways that kept failing stayed as they were.
   - *Method:* once a day, only when an AI has quota to spare and no full-screen program runs, AI Watch starts one small job from fresh evidence (a way that failed twice, or a check a merged PR says was not run). One fixed AI, a limit of 600,000 units and 40 minutes a round; over it the work is saved and nobody is asked. Off switch: `idle_improve.enabled` in `config/ai_watch.json`.
@@ -43,6 +51,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* /present?codename=1 asks Face_Regonize for a codename, only once it offers that route.
   - *Numbers:* -
   - *By:* 2026-12-24 00:21 claude - Games can show a codename for a visitor who is not registered
+- One report of what every AI is doing, what failed and what got done — `tools`
+  - *Problem:* no single place showed what each AI did overnight, what failed and which memory notes went stale.
+  - *Method:* tools/ai_report.py reads task files, AI Watch events, worked records and memory; it changes nothing.
+  - *By:* 2026-12-24 14:16 claude - One report of what every AI is doing, what failed and what got done
 
 **Improved**
 
@@ -72,6 +84,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* A long install step printed nothing for 30+ minutes, so a slow download looked like a stopped test.
   - *Method:* While a step runs, one line about every 5 minutes: step, minutes so far, disk file growth (read only, no guest session).
   - *By:* 2026-12-24 07:27 claude - The install test prints a progress line every 5 minutes
+- Close 38 finished old tasks and record three install test runs — `tools`
+  - *Problem:* finished tasks still looked open, so nobody could see what was really left.
+  - *Method:* each task was compared with its merged pull request and the files on main, then archived; two that can still be done got a real goal.
+  - *Numbers:* 38 closed; the three install runs of 24 December did not pass, see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 15:24 claude - Close 38 finished old tasks and record three install test runs
 - Four finished task files closed — `tools`
   - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
