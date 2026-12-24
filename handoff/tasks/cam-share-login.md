@@ -5,12 +5,12 @@ Owner: claude-camera
 Tier: hard
 Kind: project
 Conversation: d3d6299e
-Lease-until: 2026-12-24 15:28 +0700
+Lease-until: 2026-12-24 16:32 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 14:46 +0700
+Updated: 2026-12-24 15:47 +0700
 Branch: claude/cam-share-login
-Last commit: d2c65041
+Last commit: 282e939a
 Plan: -
 
 ## Goal
@@ -37,7 +37,7 @@ Baseline: 73527c9d
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `apps/camera/app.js` | log-in notice at each refused tick | modified | simulated (QC) | af381359 |
-| `apps/camera/cam_relay.py` | own output hidden and refused | modified | simulated (QC) | 3eaa2b0c |
+| `apps/camera/cam_relay.py` | own output hidden and refused | modified | simulated (QC) | d955ab2f |
 | `apps/camera/help/en.html` | own virtual camera not listed | modified | simulated (QC) | 3eaa2b0c |
 | `apps/camera/help/ja.html` | same | modified | simulated (QC) | 3eaa2b0c |
 | `apps/camera/help/th.html` | same | modified | simulated (QC) | 3eaa2b0c |
@@ -49,12 +49,17 @@ Baseline: 73527c9d
 | `apps/camera/style.css` | notice style | modified | simulated (QC) | 3eaa2b0c |
 | `config/faces.json` | pcCamera.hide | modified | simulated (QC) | 3eaa2b0c |
 | `docs/CHANGELOG.md` | generated | modified | simulated (QC) | d2c65041 |
-| `docs/changelog/entries/2026-12-24-cam-share-login.md` | change log | added | simulated (QC) | uncommitted |
+| `docs/changelog/entries/2026-12-24-cam-share-login.md` | change log | added | simulated (QC) | d7120987 |
 | `docs/changelog/looks/cam-share-login.json` | - | added | not run | d2c65041 |
+| `docs/systems.json` | - | modified | not run | afd2db5a |
+| `docs/systems/app-camera.md` | - | modified | not run | d955ab2f |
+| `docs/systems/hub-media.md` | - | modified | not run | d955ab2f |
+| `docs/systems/qc.md` | - | modified | not run | d955ab2f |
 | `main_python/cam_uvc.py` | release COM before CoUninitialize | modified | simulated (QC) | 3eaa2b0c |
 | `main_python/cam_xu.py` | same | modified | simulated (QC) | 3eaa2b0c |
-| `qc/checks/check_cam_uvc.py` | release-order check | modified | simulated (QC) | 3eaa2b0c |
-| `qc/checks/check_pc_camera.py` | own-output check | modified | simulated (QC) | 3eaa2b0c |
+| `qc/checks/check_cam_uvc.py` | release-order check | modified | simulated (QC) | 4de6b389 |
+| `qc/checks/check_camera_need_login.py` | - | added | not run | 4de6b389 |
+| `qc/checks/check_pc_camera.py` | own-output check | modified | simulated (QC) | 4de6b389 |
 
 ## Facts found
 - Hub died 2026-12-24 14:24:54: python.exe in _ctypes.pyd 0xc0000005. COM release order is the suspected, unproven cause.
