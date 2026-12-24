@@ -34,14 +34,14 @@ Baseline: fc8177be
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| shared/web/MICE.css | hold 8 s, statline own row + min height, #loginHere margin, tabs hold, 44px topbar button | uncommitted | measured 2026-12-24, QC not run | - |
-| apps/gacha/index.html | --tabs-hold, #gItem min-width | uncommitted | measured, QC not run | - |
-| generated pages (hub/help/camera/voice/nong html+js) | build_web output | uncommitted | build ok | - |
-| docs/changelog entry, docs/CHANGELOG.md, docs/experiments/experiment-records.md | numbers | uncommitted | changelog build ok | - |
+| shared/web/MICE.css | hold 8 s, statline own row + min height, #loginHere margin, tabs hold, 44px topbar button | committed | measured; local --changed QC green | PR 674 |
+| apps/gacha/index.html | --tabs-hold, #gItem min-width | committed | measured; local --changed QC green | PR 674 |
+| generated pages (hub/help/camera/voice/nong html+js) | build_web output | committed | build ok | PR 674 |
+| docs/changelog entry, docs/CHANGELOG.md, docs/experiments/experiment-records.md | numbers | committed | changelog build ok | PR 674 |
 | `promt.md` | - | modified | not run | uncommitted |
 
 ## Next
-1. Run `python qc/run_qc.py --changed --quiet`, commit, push, PR with auto-merge label, follow to merge.
+1. PR 674 open with auto-merge; follow CI to merge (PR body now has the Not run line).
 2. Not fixed (separate causes): Hub first-run banner (0.06), Voice phone apps-menu row (0.084).
 
 ## Blocked
