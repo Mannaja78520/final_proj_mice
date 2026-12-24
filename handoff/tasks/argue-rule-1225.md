@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:47 +0700
+Updated: 2026-12-25 02:49 +0700
 Branch: claude/close-done-1225
-Last commit: 36b0352e
+Last commit: 66890648
 Plan: -
 
 ## Goal
@@ -33,26 +33,26 @@ Risk: AIs argue about small things. The rule says the doubt comes with a reason 
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: 5ae243f1
+Baseline: bdd08101
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `AGENTS.md` | - | modified | not run | 36b0352e |
-| `AI_RULES.md` | - | modified | not run | 36b0352e |
-| `CLAUDE.md` | - | modified | not run | 36b0352e |
-| `GEMINI.md` | - | modified | not run | 36b0352e |
-| `docs/CHANGELOG.md` | - | modified | not run | c1c69488 |
-| `docs/ai_rules/brief_style.md` | - | modified | not run | 36b0352e |
-| `docs/ai_rules/start_here.md` | - | modified | not run | 36b0352e |
+| `AGENTS.md` | - | modified | not run | 19bcbdf9 |
+| `AI_RULES.md` | - | modified | not run | 19bcbdf9 |
+| `CLAUDE.md` | - | modified | not run | 19bcbdf9 |
+| `GEMINI.md` | - | modified | not run | 19bcbdf9 |
+| `docs/CHANGELOG.md` | - | modified | not run | 66890648 |
+| `docs/ai_rules/brief_style.md` | - | modified | not run | 19bcbdf9 |
+| `docs/ai_rules/start_here.md` | - | modified | not run | 19bcbdf9 |
 | `docs/archive/tasks_done.md` | - | modified | not run | 6c4427c2 |
-| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | 19bcbdf9 |
 | `handoff/tasks/board-login-1224.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/qc-holiday-theme-1225.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/queue-own-branch-1224.md` | - | deleted | not run | 6c4427c2 |
-| `tools/ai_brief.txt` | - | modified | not run | 36b0352e |
-| `tools/shared_rules/checked.txt` | - | modified | not run | 36b0352e |
-| `tools/shared_rules/friend_rules.md` | - | modified | not run | 36b0352e |
-| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | 36b0352e |
+| `tools/ai_brief.txt` | - | modified | not run | 19bcbdf9 |
+| `tools/shared_rules/checked.txt` | - | modified | not run | 19bcbdf9 |
+| `tools/shared_rules/friend_rules.md` | - | modified | not run | 19bcbdf9 |
+| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | 19bcbdf9 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
@@ -87,3 +87,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Gemini 02:44 on the second wording: CHANGES. Say how big a doubt must be, do not stop small work, cover doubts found later. All three are in the text now.
 - Gemini on the third wording: not possible, its week limit is used up until 2026-12-28 11:30. Codex is limited until 2026-12-27 04:54.
 - Claude (a fresh chat) 02:52: CHANGES. Say when to wait and when to keep working, and name other AIs' work in the short brief. Both are in the text now.
+- Claude (a fresh chat) on the last wording: APPROVE. No AI of another vendor has read the last wording.
