@@ -1,0 +1,77 @@
+{
+ "taken": "2026-12-24T15:51:05+07:00",
+ "screens": {
+  "apps/gacha/index.html": "2760a65e373bbe74",
+  "nong/main_python_set_nong/web/html_parts/pose.html": "96280fe4b4eabcce",
+  "nong/main_python_set_nong/web/html_parts/robot.html": "2f0d2eb1c44892e1",
+  "nong/main_python_set_nong/web/html_parts/timeline.html": "e7acc523d4226904",
+  "nong/main_python_set_nong/web/index.html": "1aa2508eca0590a3"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/gacha/",
+   "w": 390,
+   "sha": "86fe7ae01f7d5108",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/gacha/",
+   "w": 1280,
+   "sha": "dbaf88b7051767bc",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/studio",
+   "w": 390,
+   "sha": "aed0cc2bead6ed9f",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/studio",
+   "w": 1280,
+   "sha": "cd4639d4904ca0c2",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p2-phone.png: The floating red \"หยุด\" and \"คู่มือ\" buttons overlap the top of the \"ปั้นท่าทาง\" card, hiding the first two joint sliders shown on desktop.": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p2-phone.png: Mixed English and Thai appear in the note at the bottom (\"keyframe 0 is the ท่าเริ่มต้น — เลือกเมื่อไรก็ได้...\").": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p2-phone.png: Four joint slider labels in \"ปั้นท่าทาง\" are cut off with \"...\" (\"ไหล่ขวา ก้ม...\", \"ไหล่ขวา กา...\", \"เอว (หมุนซ้า...\", \"ยักไหล่ (โย...\"), making the controls hard to tell apart.": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p2-phone.png: Both hand dropdowns inside the \"0 ท่าเริ่มต้น\" keyframe card cut off the last letter (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\" instead of \"ตะแคงมือ\").": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p2-desk.png: Both hand dropdowns inside the \"0 ท่าเริ่มต้น\" keyframe card cut off the last letter (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\"), and the card is clipped at the bottom edge of the screen.": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p1-phone.png: The \"ชนิด\" dropdown in the \"แจกรางวัล\" card cuts off the end of its text (\"ยังไม่มีชนิดรางวัล เพิ่มได้ในแท็บ “ตู้และชนิดรางวั\").": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p1-desk.png: The Thai preset card mixes English words (\"Quick Event Presets\" and \"แล้วกด Save\") even though no button on the page is labeled \"Save\" (also visible in p1-phone.png).": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task.",
+  "p2-desk.png: Two different buttons in the \"ไทม์ไลน์\" area use the exact same label \"ทำซ้ำ\" (top row and second row next to \"ย้อนกลับ\"), and the keyframe card uses an unexplained \"T\" label next to \"1000\" with no unit (also visible in p2-phone.png).": "Old flaw outside this change (words-only edit of 26 labels; layout untouched). Separate task."
+ },
+ "look": {
+  "by": "gemini",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-phone.png: The floating red \"หยุด\" and \"คู่มือ\" buttons overlap the top of the \"ปั้นท่าทาง\" card, hiding the first two joint sliders shown on desktop.",
+   "p2-phone.png: Mixed English and Thai appear in the note at the bottom (\"keyframe 0 is the ท่าเริ่มต้น — เลือกเมื่อไรก็ได้...\").",
+   "p2-phone.png: Four joint slider labels in \"ปั้นท่าทาง\" are cut off with \"...\" (\"ไหล่ขวา ก้ม...\", \"ไหล่ขวา กา...\", \"เอว (หมุนซ้า...\", \"ยักไหล่ (โย...\"), making the controls hard to tell apart.",
+   "p2-phone.png: Both hand dropdowns inside the \"0 ท่าเริ่มต้น\" keyframe card cut off the last letter (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\" instead of \"ตะแคงมือ\").",
+   "p2-desk.png: Both hand dropdowns inside the \"0 ท่าเริ่มต้น\" keyframe card cut off the last letter (\"ซ้าย ตะแคงมื\" and \"ขวา ตะแคงมื\"), and the card is clipped at the bottom edge of the screen.",
+   "p1-phone.png: The \"ชนิด\" dropdown in the \"แจกรางวัล\" card cuts off the end of its text (\"ยังไม่มีชนิดรางวัล เพิ่มได้ในแท็บ “ตู้และชนิดรางวั\").",
+   "p1-desk.png: The Thai preset card mixes English words (\"Quick Event Presets\" and \"แล้วกด Save\") even though no button on the page is labeled \"Save\" (also visible in p1-phone.png).",
+   "p2-desk.png: Two different buttons in the \"ไทม์ไลน์\" area use the exact same label \"ทำซ้ำ\" (top row and second row next to \"ย้อนกลับ\"), and the keyframe card uses an unexplained \"T\" label next to \"1000\" with no unit (also visible in p2-phone.png)."
+  ],
+  "shots": "bbd1e94b8503df75",
+  "at": "2026-12-24T15:52:28+07:00"
+ },
+ "rounds": 1
+}
