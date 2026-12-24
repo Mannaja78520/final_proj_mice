@@ -359,10 +359,14 @@
         "main_python/web/guest/",
         "main_python/lab_test_api.py",
         "main_python/app_modes.py",
-        "config/app_modes.json"
+        "config/app_modes.json",
+        "apps/room/",
+        "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "config/room.json"
       ],
       "names": [
         "/api/apps",
+        "/api/room",
         "/api/ai-status",
         "/api/access",
         "/api/partners",
@@ -680,6 +684,7 @@
         "config/ai_watch.json",
         "config/ai_agents.json",
         "config/ai_calibration.default.json",
+        "config/ai_promos.json",
         "config/ai_roles.json"
       ],
       "checks": [
@@ -694,7 +699,8 @@
         "check_review_brief",
         "check_review_gate",
         "check_run_usage",
-        "check_token_budget"
+        "check_token_budget",
+        "check_quota_share"
       ],
       "depends": []
     },
@@ -1147,6 +1153,7 @@
         "config/deploy_qc.json",
         "docs/deploy_test.md",
         "tools/install_MICE.py",
+        "tools/boot_probe.py",
         "tools/fix_network.py",
         "tools/installer/*",
         "config/install.json",

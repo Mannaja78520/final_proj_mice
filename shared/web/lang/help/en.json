@@ -14,6 +14,8 @@
     "และบันทึกการเลือกไว้ใน": "and the choice is kept in",
     "(ไม่เข้า git); เปลี่ยนรายการผ่าน": "(not in git); the list is changed with",
     "; โฟลเดอร์บอกว่าเป็นแอปอะไรด้วย": ";a folder says which app it is with",
+    "หน้าเต็มจอ:": "Full screen:",
+    "แตะจอครั้งแรก หน้ากิจกรรมจะเต็มจอเหมือนกด F11 และยังเต็มจอเมื่อกลับมาจากแอป เจ้าหน้าที่ออกจากเต็มจอด้วยปุ่ม Esc หรือ F11 หรือกดหัวข้อหน้าค้าง 2 วินาทีเพื่อไปหน้าผู้ดูแล": "The first tap makes the activities page full screen, like F11, and it stays full screen when a visitor comes back from an app. Staff leave full screen with Esc or F11, or hold the page title for 2 seconds to go to the admin page.",
     "โหมดโชว์ลูกค้า:": "Show mode:",
     "ดูความคืบหน้างาน AI": "See AI work progress",
     "เข้าสู่ระบบด้วยบัญชีผู้ดูแล Hub แล้วเปิด งาน AI จากเมนูเครื่องมือ หน้าเปิดในแท็บใหม่": "Sign in as a Hub administrator, then open AI work from Tools in a new tab.",

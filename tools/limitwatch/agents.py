@@ -49,7 +49,17 @@ class AgentRegistry:
 
     def enabled(self, agent_id):
         aid = self.resolve(agent_id)
-        return bool(aid and (self.control_dir is None or not (self.control_dir / aid).exists()))
+        if not aid:
+            return False
+        if self.control_dir is None:
+            return True
+        if (self.control_dir / aid).exists():
+            return False
+        vendor = (self.agents[aid].get("vendor") or "").strip().lower()
+        parent = self.resolve(vendor) if vendor else None
+        if parent and parent != aid and (self.control_dir / parent).exists():
+            return False
+        return True
 
     def set_enabled(self, agent_id, enabled):
         aid = self.resolve(agent_id)
@@ -75,10 +85,16 @@ class AgentRegistry:
         head = owner_or_id.split(":", 1)[0].strip().lower()
         if head in self.agents:
             return head
-        for aid, spec in self.agents.items():
-            if head in (spec.get("vendor", "").lower(), spec.get("cli", "").lower()):
+        order = self.fallback_candidates()
+        ordered = order + [a for a in self.agents if a not in order]
+        primary = [a for a in ordered if "_" not in a] + [a for a in ordered if "_" in a]
+        for aid in primary:
+            if head == self.agents[aid].get("vendor", "").lower():
                 return aid
-        for aid in self.agents:
+        for aid in primary:
+            if head == self.agents[aid].get("cli", "").lower():
+                return aid
+        for aid in primary:
             if head.startswith(aid + "_"):
                 return aid
         return None

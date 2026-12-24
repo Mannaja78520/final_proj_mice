@@ -337,7 +337,7 @@ class _Mjpeg(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             for _ in range(40):
-                self.wfile.write(b"\r\n--mice\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                self.wfile.write(b"\r\n--MICE\r\nContent-Type: image/jpeg\r\nContent-Length: "
                                  + str(len(JPEG)).encode() + b"\r\n\r\n" + JPEG)
                 self.wfile.flush()
                 time.sleep(0.05)

@@ -197,6 +197,14 @@ def run(t):
          % (qa * 1000, qb * 1000),
          "frames are handed out latest-first, never queued per viewer")
 
+    # ---- the board's own stream names one boundary -----------------------
+    fw = (F.FIRMWARE / "src" / "core" / "WebPortal.cpp").read_text(
+        encoding="utf-8", errors="replace")
+    named = re.findall(r"x-mixed-replace; boundary=(\w+)", fw)
+    t.ok(bool(named) and all("\\r\\n--%s\\r\\n" % b in fw for b in named),
+         "the board's stream parts use the exact boundary its header names",
+         "header names %s" % named)
+
     # ---- and the page no longer blames another viewer ------------------
     ui = (F.FIRMWARE / "src" / "web" / "WebUI.h").read_text(
         encoding="utf-8", errors="replace")

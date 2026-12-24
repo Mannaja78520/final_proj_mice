@@ -1,0 +1,21 @@
+{
+  // The command room (apps/room): one screen for every app's state.
+  // Adding a pair or hiding an app is an edit here, never code.
+
+  // Apps with no card: this page itself, the manuals, and technician tools.
+  "hide": ["room", "help", "ai-status", "lab-test"],
+
+  // What two apps do together. "does" is the English words on screen; its
+  // translations are in apps/room/lang/. Only list what the two apps' README
+  // says they really do. A pair shows when both apps are on this PC.
+  "pairs": [
+    { "a": "gacha",  "b": "all-jao",    "does": "Winning a game gives a prize" },
+    { "a": "gacha",  "b": "voice",      "does": "A right answer to a question can give a prize" },
+    { "a": "gacha",  "b": "faces",      "does": "A prize is counted for the person the camera knows" },
+    { "a": "all-jao", "b": "faces",     "does": "A game win is recorded for the person the camera knows" },
+    { "a": "voice",  "b": "faces",      "does": "The robot knows who is speaking and greets them by name" },
+    { "a": "voice",  "b": "studio",     "does": "The robot moves while it speaks" },
+    { "a": "faces",  "b": "camera",     "does": "Face recognition uses the same cameras as the Hub" },
+    { "a": "tv",     "b": "photobooth", "does": "Visitors open the photo booth from the TV screen" }
+  ]
+}
