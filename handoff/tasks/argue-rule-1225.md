@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:54 +0700
+Updated: 2026-12-25 02:55 +0700
 Branch: claude/close-done-1225
-Last commit: 9cc2b3cc
+Last commit: 5829d1fa
 Plan: -
 
 ## Goal
@@ -46,11 +46,11 @@ Baseline: bdd08101
 | `AI_RULES.md` | - | modified | not run | uncommitted |
 | `CLAUDE.md` | - | modified | not run | uncommitted |
 | `GEMINI.md` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | 5829d1fa |
 | `docs/ai_rules/brief_style.md` | - | modified | not run | uncommitted |
 | `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
 | `docs/archive/tasks_done.md` | - | modified | not run | 6c4427c2 |
-| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | uncommitted |
+| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | 5829d1fa |
 | `handoff/tasks/board-login-1224.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/qc-holiday-theme-1225.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/queue-own-branch-1224.md` | - | deleted | not run | 6c4427c2 |
