@@ -151,6 +151,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Problem:* the motor pulsed stop-start near the magnet, could overshoot to the next one, and the first dispense did not prime the wheel. A holder that slid back behind its magnet counted that magnet again, so the next prize stayed in the same pocket.
   - *Method:* ramp the speed up and down, brake once on the hall, search back and forth if missed, separate slow 2-pocket first dispense. Calibration also turns steadily and times the pass across the magnet. Starting off the hall, a magnet met within less than half a pocket of travel is not counted.
   - *By:* 2026-12-24 15:46 claude - Prize machine stops smoothly on the hall, first dispense primes the wheel
+- Gacha goes back and forth until it rests on the magnet — `gacha`
+  - *Problem:* a wheel that slid past the magnet backed up too far once and ended the dispense as a jam.
+  - *Method:* search both sides of the magnet, with short pulses after each slip past it, until it rests on the magnet or times out.
+  - *By:* 2026-12-24 20:40 claude - Gacha goes back and forth until it rests on the magnet
 - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese — `camera`
   - *Problem:* the reason the virtual camera is unavailable stayed English on Thai, Japanese and Chinese pages.
   - *Method:* added the five server messages to the camera app language files.

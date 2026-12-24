@@ -4,9 +4,9 @@ Owner:
 Status: doing
 Lease-until:
 Conversation:
-Updated: 2026-12-24 20:30 +0700
+Updated: 2026-12-24 21:01 +0700
 Branch: claude/gacha-bench
-Last commit: 38d609ae
+Last commit: 5bc6b34a
 Plan: A47-1 firmware, A47-2 hub app, A47-3 voice, A47-4 friend list, A47-5 [hw] bench
 
 ## Goal
@@ -34,9 +34,14 @@ SolidWorks: E:\final_proj\mice\model\gachapong (read only, never in git).
 Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 
 ## Doing now
-claude 2026-12-24 (claude/gacha-bench): PR with smooth stop + live status (sim and unit tested, not on the
-mechanism). Next: after the user confirms wiring, flash gacha-1 (warn first), set overshoot 0 / return 0,
-test one pocket and a game-win dispense.
+claude 2026-12-24 21:05 (claude/gacha-bench), saved while the user leaves the lab. PR 681 is a DRAFT on purpose:
+back-and-forth centering and the stall push are sim tested only. `--changed` QC and QEMU: not run.
+Bench: build md5 d553d26e: prize 1 PASS, prize 2 jam (reversed too far). Build md5 d4d5ad5c: seq 16 jam,
+wheel did not turn, 0 magnets. The user says power dropped around then, so motor power may be the cause;
+start torque is NOT proven. Back at the lab: repeat seq 16 on the same build first, then flash the new one.
+Newest build: firmware/.pio/build/mice_gacha/firmware.bin md5 de37d490bfed8badf1464238aacc6403 (1451232 bytes).
+Test: several dispenses in a row, each `done` + at_hall after the pause; note jam_why, stall_pwm, seek_slips;
+then move the wheel off the magnet by hand and press "to loading" (GHOME).
 Files (why; how checked):
 - apps/gacha/help/en.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
 - apps/gacha/help/ja.html (page, live status and help in 4 languages; web and i18n checks, check_docs)
@@ -81,20 +86,22 @@ Baseline: 287498ee
 | `apps/gacha/lang/ja.json` | - | modified | not run | 38d609ae |
 | `apps/gacha/lang/th.json` | - | modified | not run | 38d609ae |
 | `apps/gacha/lang/zh.json` | - | modified | not run | 38d609ae |
-| `docs/CHANGELOG.md` | - | modified | not run | 83cd039e |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/changelog/entries/2026-12-24-gacha-back-and-forth.md` | - | added | not run | uncommitted |
 | `docs/changelog/entries/2026-12-24-gacha-live-status.md` | - | added | not run | d0e34d1f |
 | `docs/changelog/entries/2026-12-24-gacha-smooth-stop.md` | - | added | not run | 83cd039e |
 | `docs/changelog/looks/gacha-bench.json` | - | added | not run | 0cfe58fb |
-| `firmware/COMMANDS.md` | - | modified | not run | 83cd039e |
+| `firmware/COMMANDS.md` | - | modified | not run | uncommitted |
 | `firmware/config/commands.json` | - | modified | not run | d0e34d1f |
-| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | 06c5c469 |
+| `firmware/config/esp32_hardware_gacha_module.h` | - | modified | not run | uncommitted |
 | `firmware/src/modules/gacha/GachaMath.h` | - | modified | not run | 06c5c469 |
-| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | 83cd039e |
-| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | 2d178f2d |
+| `firmware/src/modules/gacha/GachaModule.cpp` | - | modified | not run | uncommitted |
+| `firmware/src/modules/gacha/GachaModule.h` | - | modified | not run | uncommitted |
 | `firmware/src/web/WebUI.h` | - | modified | not run | d0e34d1f |
 | `firmware/test/test_logic/test_main.cpp` | - | modified | not run | d0e34d1f |
-| `qc/checks/check_gacha_motion.py` | - | modified | not run | d0e34d1f |
-| `qc/data/gacha_motion.cpp` | - | modified | not run | 83cd039e |
+| `nong/main_python_set_nong/models/qc_lupper.stl` | - | added | not run | uncommitted |
+| `qc/checks/check_gacha_motion.py` | - | modified | not run | uncommitted |
+| `qc/data/gacha_motion.cpp` | - | modified | not run | uncommitted |
 | `qc/lib/fake_serial.py` | - | modified | not run | 83cd039e |
 
 ## Done

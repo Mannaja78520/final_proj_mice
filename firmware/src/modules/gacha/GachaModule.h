@@ -102,6 +102,11 @@ private:
     bool primed_ = false;          // the wheel already holds a ball up to the chute (NVS)
     uint32_t seekStart_ = 0, seekLeg_ = 0;
     int seekDir_ = -1;
+    const char* jamWhy_ = "";
+    int stallPwm_ = 0;
+    int seekReach_ = 0, seekPulse_ = 0, seekMiss_ = 0, seekSlips_ = 0;
+    int32_t seekNet_ = 0;           // ms driven either way since the search began
+    bool seekSeen_ = false;
     uint32_t spanStartMs_ = 0;
     int learnedAdvanceMs_ = 0;
 
@@ -120,6 +125,7 @@ private:
     void beginRun(uint32_t now);
     void driveRun(uint32_t now);
     void beginVerify(uint32_t now, uint32_t rest);
+    void seekMove(uint32_t now, uint32_t duration);
     void startCalibrate();
     void startSpan(uint32_t now);
     void invalidateReference(bool resetHall);

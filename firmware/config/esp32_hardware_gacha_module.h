@@ -27,7 +27,15 @@
     #define GACHA_ACCEL_MS         300    // ramp from creep speed up to travel speed
     #define GACHA_DECEL_MS         250    // ramp back down before the last magnet
     #define GACHA_BRAKE_AT_PCT     70     // start slowing at this % of the learned travel between magnets
-    #define GACHA_SEEK_MS          800    // first search leg when the hall was coasted past, then it doubles
+    #define GACHA_STALL_MS        2500    // no magnet this long while travelling: push harder, never above speed
+    #define GACHA_STALL_STEP_MS    300
+    #define GACHA_STALL_STEP_PWM    45
+    #define GACHA_SEEK_MS          800    // furthest the search goes to each side of where it stopped
+    #define GACHA_SEEK_PULSE_MS     60    // after running past the magnet: first pulse, halved each time again
+    #define GACHA_SEEK_PULSE_MIN_MS 15
+    #define GACHA_SEEK_PULSE_MAX_MS 150   // it grows to this when a pulse does not reach the magnet
+    #define GACHA_SEEK_REST_MS     100    // stand still between pulses
+    #define GACHA_SEEK_MAX_SLIPS    12    // rolled off the magnet this often = give up
     #define GACHA_INTAKE_DWELL_MS  300    // dwell time at receive position before rotating to let gravity feed capsule (ms)
     #define GACHA_SPEED            500    // travel speed between pockets (0-1023)
     #define GACHA_SLOT_TIMEOUT_MS  5000   // no magnet for this long while turning = jammed

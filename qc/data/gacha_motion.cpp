@@ -29,6 +29,8 @@ struct String : std::string {
 };
 constexpr int PWM_Max = 1023;
 using std::min;
+using std::max;
+using std::abs;
 uint32_t clockMs = 0;
 int delayCalls = 0, removedCfg = 0;
 uint32_t millis() { return clockMs; }
@@ -71,6 +73,11 @@ public:
     bool fullRun_ = false, primed_ = false, skipNear_ = false;
     uint32_t seekStart_ = 0, seekLeg_ = 0;
     int seekDir_ = -1;
+    const char* jamWhy_ = "";
+    int stallPwm_ = 0;
+    int seekReach_ = 0, seekPulse_ = 0, seekMiss_ = 0, seekSlips_ = 0;
+    int32_t seekNet_ = 0;
+    bool seekSeen_ = false;
     State state_ = IDLE;
     Job job_ = JOB_SPIN;
     SettlePhase settlePhase_ = SETTLE_NONE;
@@ -98,6 +105,7 @@ public:
     void beginRun(uint32_t now);
     void driveRun(uint32_t now);
     void beginVerify(uint32_t now, uint32_t rest);
+    void seekMove(uint32_t now, uint32_t duration);
     void startCalibrate();
     void startSpan(uint32_t now);
     void invalidateReference(bool resetHall);
@@ -161,10 +169,13 @@ struct Wheel {
     double pos = 0, vel = 0;                 // in pockets; a magnet at every whole number
     double gain = 0.004, runTau = 80, stopTau = 30;
     int dead = 180;                          // below this the motor does not turn
-    bool hall() const { return std::fabs(pos - std::round(pos)) < 0.04; }
+    int stick = 0;                           // a holder at rest needs this much to start
+    double half = 0.04;                      // half width of the magnet as the Hall sees it
+    bool hall() const { return std::fabs(pos - std::round(pos)) < half; }
     bool on(int magnet) const { return hall() && std::llround(pos) == magnet; }
     void step(int pwm) {                     // 1 ms
-        const int drive = std::abs(pwm) - dead;
+        const bool stuck = std::fabs(vel) < 0.02 && std::abs(pwm) < stick;
+        const int drive = stuck ? 0 : std::abs(pwm) - dead;
         const double target = drive > 0 ? (pwm > 0 ? 1 : -1) * drive * gain : 0;
         vel += (target - vel) / (pwm ? runTau : stopTau);
         pos += vel / 1000.0;
@@ -228,6 +239,49 @@ void wheelScenarios() {
         }
         check(stops, "wheel: weaker and stronger motors stop on each magnet, turn after turn");
     }
+    for (int stick : {290, 310}) {           // bench 2026-12-24: prize 2 jammed off the Hall
+        GachaModule m; Wheel w; w.dead = 230; w.stick = stick; w.gain = 0.006;
+        clockMs = 1000; m.sensor = true; m.loop();
+        bool stops = true;
+        for (int magnet = 2; magnet < 8; ++magnet) {
+            dispenseOnWheel(m, w);
+            stops = stops && m.lastResult_ == "done" && w.on(magnet);
+        }
+        check(stops, "wheel: a holder that needs a push to start still ends every prize on its magnet");
+    }
+    // bench 2026-12-24: resting between magnets after a reboot, too weak to start
+    {
+        GachaModule m; Wheel w; w.stick = 420; w.pos = 0.5;
+        clockMs = 1000; m.sensor = false; m.loop();
+        m.primed_ = true; m.learnedArea_ = 0;
+        const Run r = dispenseOnWheel(m, w);
+        check(m.lastResult_ == "done" && w.on(1), "stall: pushes harder until the holder starts, then stops on the magnet");
+        check(r.maxPwm <= m.speed_ && std::string(m.jamWhy_).empty() && m.learnedArea_ == 0,
+              "stall: never above speed, and a pushed stretch is not learned");
+    }
+    {
+        GachaModule m; Wheel w; w.stick = 1024; w.pos = 0.5;
+        clockMs = 1000; m.sensor = false; m.loop();
+        m.primed_ = true;
+        const Run r = dispenseOnWheel(m, w);
+        check(m.lastResult_ == "jam" && std::string(m.jamWhy_) == "no_magnet" && r.maxPwm == m.speed_,
+              "stall: a holder that never moves ends as jam / no_magnet");
+    }
+    struct Narrow { double half, stopTau; int dead; };
+    // bench 2026-12-24: the wheel passed the magnet, reversed too far, jammed
+    for (const Narrow n : {Narrow{0.008, 40, 180}, Narrow{0.006, 30, 180}, Narrow{0.012, 60, 180}}) {
+        GachaModule m; Wheel w; w.half = n.half; w.stopTau = n.stopTau; w.dead = n.dead;
+        clockMs = 1000; m.sensor = true; m.loop();
+        bool stops = true;
+        double furthest = 0;
+        for (int magnet = 2; magnet < 8; ++magnet) {
+            dispenseOnWheel(m, w);
+            stops = stops && m.lastResult_ == "done" && w.on(magnet);
+            furthest = std::max(furthest, std::fabs(w.pos - magnet));
+        }
+        check(stops, "wheel: passing a narrow magnet, it goes back and forth until it rests on it");
+        check(furthest < 0.5, "wheel: the search never wanders to the next pocket");
+    }
     {
         GachaModule m; Wheel w; w.stopTau = 150; clockMs = 1000; m.sensor = true; m.loop();
         dispenseOnWheel(m, w);
@@ -282,14 +336,14 @@ int main() {
         for (uint32_t now = 41; now < 200; ++now) tick(m, now, false);
         check(m.io.history.empty(), "the search drives steadily, without stop-start pulses");
         tick(m, 200, true); tick(m, 201, false);
-        check(m.settlePhase_ == GachaModule::SETTLE_CENTER, "one noisy raw Hall sample cannot finish");
+        check(m.settlePhase_ == GachaModule::SETTLE_VERIFY && m.io.pwm == 0 && m.state_ != GachaModule::IDLE,
+              "the first raw Hall sample brakes, one noisy sample cannot finish");
         tick(m, 210, true); tick(m, 215, true);
-        check(m.settlePhase_ == GachaModule::SETTLE_VERIFY && m.io.pwm == 0, "debounced Hall brakes once");
-        tick(m, 255, true);
+        tick(m, 320, true);
         check(m.settlePhase_ == GachaModule::SETTLE_PAUSE && m.io.pwm == 0, "Hall verified at rest enters pause");
-        tick(m, 255 + GACHA_PAUSE_MS - 1, true);
+        tick(m, 320 + GACHA_PAUSE_MS - 1, true);
         check(m.state_ != GachaModule::IDLE && m.io.pwm == 0, "default five-second pause is not shortened");
-        tick(m, 255 + GACHA_PAUSE_MS, true);
+        tick(m, 320 + GACHA_PAUSE_MS, true);
         check(m.state_ == GachaModule::IDLE && m.lastResult_ == "done", "only confirmed Hall completes after pause");
     }
     {
@@ -437,7 +491,10 @@ int main() {
     {
         GachaModule m; clockMs = 0; m.startTurn(GachaModule::JOB_SPIN, 1);
         m.settlePhase_ = GachaModule::SETTLE_PAUSE; m.phaseUntil_ = 100;
-        tick(m, 90, false); tick(m, 100, false);
+        tick(m, 90, false); tick(m, 100, false); tick(m, 101, false);
+        check(m.state_ != GachaModule::IDLE && m.settlePhase_ == GachaModule::SETTLE_CENTER,
+              "lost Hall during pause goes back for the magnet");
+        for (uint32_t now = 102; now <= 102 + GACHA_SLOT_TIMEOUT_MS; ++now) tick(m, now, false);
         check(m.motionResult_ == "jam" && m.io.pwm == 0, "lost Hall during pause cannot finish successfully");
     }
     {
