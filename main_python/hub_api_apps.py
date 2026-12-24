@@ -138,7 +138,7 @@ class AppRoutes:
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
                                               "needs_internet", "tech")}
-                       for a in visible]
+                       for a in _hub.EXT.tell_apart(visible)]
                 out.sort(key=lambda a: (a["order"], (a["name"] or "").lower()))
             except Exception as e:                          # noqa: BLE001
                 return self.send_json({"ok": False, "apps": [],
