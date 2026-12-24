@@ -30,7 +30,7 @@ from .failover import FailoverPolicy  # noqa: E402
 from .jobs import NO_WINDOW, pid_alive, session_running  # noqa: E402
 from .pinger import _resolve_exe  # noqa: E402
 from .roles import Roles  # noqa: E402
-from .worktrees import ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
+from .worktrees import branch_known, ensure_worktree, is_git_repo, is_protected_branch, main_worktree  # noqa: E402
 
 UTC = dt.timezone.utc
 STARTS = ("reassign", "return", "fresh_resume")   # prompts that begin work; a status question never asks for a plan
@@ -81,6 +81,7 @@ class LeaseDispatcher:
         self.now = now or (lambda: dt.datetime.now(UTC))
         self.popen_fn = popen_fn or subprocess.Popen
         self.git_fn = git_fn or self._default_git
+        self._made = {}                          # worktree -> branch that this run made for queued work
         self.session_alive_fn = session_alive_fn or session_running
         self.event = event_fn or (lambda msg: None)
         self.pid_alive_fn = pid_alive_fn or pid_alive
@@ -207,20 +208,38 @@ class LeaseDispatcher:
             found.append((path.stem, task, copy))
         return found
 
-    def _resolve_task_target(self, task, copy):
-        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main."""
+    @staticmethod
+    def _never_started(task):
+        """Queued work with no owner and no commit yet: its branch may be made now. A task that has commits
+        but lost its branch stays an error, so nobody restarts it from nothing."""
+        return (task.f.get("Queue", "").strip().lower() == "auto" and not task.owner
+                and task.status == "doing" and not task.f.get("Last commit", "").strip(" -"))
+
+    def _resolve_task_target(self, task, copy, create=False):
+        """Return (worktree_path, task_path, branch) for a job, creating a worktree if needed; never main.
+
+        Only a real start passes `create`: it may make the branch of a queued task that never started."""
         branch = (task.branch or "").strip() or (copy.get("branch") or "").strip()
         if is_protected_branch(branch):
             self.event("SKIP_MAIN %s: refusing to run job on %s" % (task.name, branch or "main"))
             return None, None, branch
         if not self._custom_git and is_git_repo(self.repo_root):
-            wt_fn = self.worktree_fn or ensure_worktree
-            wt_path, err = wt_fn(self.repo_root, branch)
+            made = (create and bool(copy.get("text")) and self._never_started(task)
+                    and not branch_known(self.repo_root, branch))
+            if self.worktree_fn:
+                wt_path, err = self.worktree_fn(self.repo_root, branch)
+            else:
+                wt_path, err = ensure_worktree(self.repo_root, branch, start="origin/main" if made else None)
             if err or not wt_path:
                 self.event("WORKTREE_ERROR %s (%s): %s" % (task.name, branch, err or "unknown"))
                 return None, None, branch
             wt_path = Path(wt_path)
             task_path = wt_path / "handoff" / "tasks" / (task.name + ".md")
+            if made:
+                self._made[str(wt_path)] = branch
+                # main may hold no copy of the queued file, or an older one
+                task_path.parent.mkdir(parents=True, exist_ok=True)
+                task_path.write_bytes(copy["text"].replace("\r\n", "\n").encode("utf-8"))
             if not task_path.is_file():
                 self.event("WORKTREE_ERROR %s (%s): task file missing in %s" % (task.name, branch, wt_path))
                 return None, None, branch
@@ -228,6 +247,19 @@ class LeaseDispatcher:
         task_path = Path(copy["path"]) if copy.get("path") else (self.tasks_dir / (task.name + ".md"))
         wt_path = Path(copy["worktree"]) if copy.get("worktree") else self.repo_root
         return wt_path, task_path, branch
+
+    def _undo_start(self, wt_path, path):
+        """The first claim of a branch we just made failed: remove both, so the next try starts from the queued text.
+        Only when they hold nothing but that text."""
+        branch = self._made.pop(str(wt_path), None)
+        if not branch:
+            return
+        rc, ahead, _ = self._default_git("rev-list", "--count", "origin/main..HEAD", cwd=wt_path)
+        rc2, dirty, _ = self._default_git("status", "--porcelain", "--untracked-files=all", cwd=wt_path)
+        if rc or rc2 or ahead.strip() != "0" or any(not x.endswith("/" + path.name) for x in dirty.splitlines()):
+            return
+        self._default_git("worktree", "remove", "--force", str(wt_path), cwd=self.repo_root)
+        self._default_git("branch", "-D", branch, cwd=self.repo_root)
 
     def tick(self, now=None, observe_only=False):
         now = now or self.now()
@@ -323,32 +355,37 @@ class LeaseDispatcher:
             return local
         return authoritative
 
+    def _refuse(self, cwd, path, why):
+        """A claim that did not happen: a branch made for it goes away again."""
+        self._undo_start(cwd, path)
+        return False, why
+
     def _claim_and_push(self, path, new_owner, conversation, now, force_release_limited=False, cwd=None, tier=None, authoritative=None):
         """handoff.py claim --push semantics: create-exclusive lock + push; refused push rolls back."""
         local = L.Task(path.stem, path.read_text(encoding="utf-8"))
         task = self._queued_copy(path, local, authoritative, now, cwd)
         if task.owner and not self.owner_stopped(task, task.owner, self._quotas, now):
-            return False, "owner termination is unverified"
+            return self._refuse(cwd, path, "owner termination is unverified")
         done = self.is_done(task) if task.status == "done" else None
         if done:
-            return False, "already done on origin"
+            return self._refuse(cwd, path, "already done on origin")
         if not force_release_limited:
             code, why = task.verdict(new_owner, now, done_on_origin=done)
             if code not in ("CLAIM", "CONTINUE"):
-                return False, "%s - %s" % (code, why)
+                return self._refuse(cwd, path, "%s - %s" % (code, why))
         lock = self.repo_root / ".local" / "handoff_locks" / (path.stem + ".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         try:
             fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            return False, "lock held"
+            return False, "lock held"          # another program is claiming it right now: its folder stays
         try:
             old = path.read_text(encoding="utf-8")
             current = self._queued_copy(path, L.Task(path.stem, old), authoritative, now, cwd)
             if current.f.get("Queue") == "paused" or (current.owner and not self.owner_stopped(current, current.owner, self._quotas, now)):
-                return False, "task paused or ownership changed"
+                return self._refuse(cwd, path, "task paused or ownership changed")
             if self.is_done(current):
-                return False, "already delivered"
+                return self._refuse(cwd, path, "already delivered")
             updated = L.claim(current.text, new_owner, now, conversation, self.registry.lease_minutes)
             if tier in self.registry.tiers:
                 updated = L.set_field(updated, "Tier", tier)
@@ -359,12 +396,13 @@ class LeaseDispatcher:
             if self._git_rc("commit", "-m", "claim %s for %s" % (path.stem, new_owner), "--only", "--", str(path), cwd=cwd) != 0:
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                return False, "commit failed"
+                return self._refuse(cwd, path, "commit failed")
             if self._git_rc("push", "-u", "origin", "HEAD", cwd=cwd) != 0:
                 self._git_rc("reset", "--soft", "HEAD~1", cwd=cwd)
                 self._git_rc("reset", "HEAD", "--", str(path), cwd=cwd)
                 path.write_bytes(old.encode("utf-8"))
-                return False, "push refused"
+                return self._refuse(cwd, path, "push refused")
+            self._made.pop(str(cwd), None)       # it is a started task now, never undone
             return True, "claimed"
         finally:
             os.close(fd)
@@ -894,7 +932,7 @@ class LeaseDispatcher:
                 continue                     # only queued tasks start without a person (handoff.py queue)
             if one_shot.finished(task):
                 continue
-            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip().lower() == "person" or self.is_done(task, copy):
+            if copy.get("unsure") or task.name in jobs or task.live(now) or task.status == "blocked" or task.f.get("Waiting-for", "").strip() or self.is_done(task, copy):
                 continue
             if not self.deps_met(task, entries):
                 continue
@@ -921,7 +959,7 @@ class LeaseDispatcher:
                     self.event("NO_INDEPENDENT_REVIEW %s: no AI of another vendor than %s is free; "
                                "it waits, or send the brief to Claude Duet by hand" % (task.name, task.f.get("Written-by")))
                 continue
-            wt_path, path, branch = self._resolve_task_target(task, copy)
+            wt_path, path, branch = self._resolve_task_target(task, copy, create=True)
             if not path:
                 continue
             target = min(free, key=lambda agent: share.rank(agent, (quotas or {}).get(agent), counts, now))
