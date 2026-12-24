@@ -457,7 +457,7 @@ class Answerer:
             elif lang == "zh":
                 person_hint = f"\n向你提问的用户已被识别为「{s_name}」。请礼貌地称呼其名字回答。\n"
             else:
-                thai_title = s_name if s_name.startswith("คุณ") else f"คุณ{s_name}"
+                thai_title = s_name if s_name.startswith(tuple(self.address_words())) else f"คุณ{s_name}"
                 person_hint = f"\nผู้ใช้ที่กำลังคุยกับคุณได้รับการระบุชื่อคือ '{thai_title}' จงกล่าวทักทายหรือเรียกชื่อ{thai_title}อย่างสุภาพในคำตอบด้วย\n"
         is_verse = bool(re.search(r'(กลอน|บทกลอน|กาพย์|โคลง|ฉันท์|กวี|คำประพันธ์|verse|poem|poetry|rhyme)', last_q, re.I) or
                         (scenario and re.search(r'(กลอน|บทกลอน|กาพย์|โคลง|ฉันท์|กวี|verse|poem|poetry)', scenario, re.I)))

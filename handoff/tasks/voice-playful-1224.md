@@ -8,7 +8,7 @@ Lease-until: 2026-12-24 23:49 +0700
 Status: doing
 Waiting-for:
 Updated: 2026-12-24 23:04 +0700
-Branch: claude/project-thread-esv74f
+Branch: claude/voice-laptop-checks-1224
 Last commit: -
 Plan: -
 
@@ -20,24 +20,28 @@ User 2026-12-24 (thread "Make voice natural and playful"): the voice sounds unna
 - Voice choice is the user's: samples first, then wire it in. Open: which sample.
 
 ## Doing now
-User 2026-12-24 (later): "do it until it is finished". Coordinator: offer voices 3-6 for Thai without changing the default, then check Premwadee and the playful manner on the laptop.
+Laptop checks done (2026-12-24 night, Claude). Delivering the one code fix they found.
 
 ## File status
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `apps/voice/speaker.py` | `alsoSpeaks` voices listed; stand-in follows the line's language | done | QC --changed | this checkpoint |
-| `config/voice_providers.json` | edge `alsoSpeaks.th` | done | QC --changed | this checkpoint |
-| `qc/checks/check_voice_people.py` | check for the list | done | passed | this checkpoint |
-| `docs/changelog/entries/2026-12-24-voice-many-lang-thai.md`, `docs/CHANGELOG.md` | entry | done | QC | this checkpoint |
+| `apps/voice/answerer.py` | the prompt no longer adds คุณ before a name such as พี่บอส | done | QC --changed | this checkpoint |
+| `qc/checks/check_voice_styles.py` | check for it | done | QC --changed | this checkpoint |
+| `docs/changelog/entries/` voice-title-once, `docs/CHANGELOG.md` | entry | done | QC --changed | this checkpoint |
+| `handoff/tasks/voice-playful-1224.md` | results | done | not run | this checkpoint |
 
 ## Facts found
-- Thai voices: tts.voices.th in config/voice.json; the UI lists a voice by its name prefix (apps/voice/speaker.py voice_lang), so en-US *MultilingualNeural voices cannot be picked for Thai yet. edge-tts speaks Thai with them (tried 2026-12-24, cloud).
-- From the cloud th-TH-PremwadeeNeural closed the connection on every try (about 7) while Niwat and multilingual voices answered. Not checked on the PC.
 - Manner wording reaches model answers only, not saved answers (answerer.py `_think_prompt`).
+- Laptop 2026-12-24 23:00: th-TH-PremwadeeNeural answered 0/5 (NoAudioReceived, 2.7-3.0 s); Niwat 5/5 (0.8-1.3 s). Through the app Niwat stands in: first line 3.7 s, later lines 1.0-1.6 s while marked down.
+- Laptop: the four Multilingual voices are listed under th and all answer. 5 direct tries each: 0.6-1.0 s (Andrew once 6.3 s; a first line slower than 3 s is spoken by Niwat and Andrew is skipped for 5 min).
+- Laptop: `.local/local_ai.json` points Ollama at D:\local-ai\ollama-models, which holds no model; typhoon25-4b is in D:\AI\local-ai\ollama-models. So the hub's Voice falls back to Qwen 0.5B. Setting NOT changed (user's).
+- Playful with typhoon25-4b, 3 wordings x 13 questions: current = hardly teases, no looks, repeats the question at times; "must tease" = more jokes but invents memories; with examples = copies them and one answer looped. None shipped: the 4B model is the limit.
+- "เดาสิว่าเราชื่ออะไร" matches the saved answer for the robot's own name.
+- Samples (PC only): .local/voice-samples-2026-12-24 in the main folder.
 
 ## Next
-1. Laptop: Premwadee check, playful manner with the local model, voices 3-6 on the Voice page.
-2. On the PC: hear the playful manner with the local model, check the teasing is polite; hear the samples on the robot speaker.
+1. User picks a voice from the samples; hears it on the robot speaker.
+2. User decides: fix the Ollama models folder; better teasing by saved answers or a bigger/online model.
 
 ## Blocked
-- Nothing; the voice choice is the user's.
+- Nothing; both choices are the user's.

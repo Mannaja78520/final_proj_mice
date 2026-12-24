@@ -142,6 +142,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* An unknown word prints the help and ends. A test runs `--help` and a wrong word.
   - *Numbers:* -
   - *By:* 2026-12-24 07:09 claude - The graphics memory test prints its help instead of starting
+- A name such as พี่บอส is no longer called คุณพี่บอส by the AI — `voice`
+  - *Problem:* the AI was told to call a person saved as พี่บอส "คุณพี่บอส".
+  - *Method:* add คุณ only when the saved name has no form of address yet.
+  - *By:* 2026-12-24 23:11 claude - A name such as พี่บอส is no longer called คุณพี่บอส by the AI
 - The Update button never puts an older MICE in place of a newer one — `hub`
   - *Problem:* the button offered every published build that was different, even one made four months before the program running here.
   - *Method:* compare the two build dates; an older build on GitHub or on the hub next door is refused, and the page says why. A hub now tells its neighbours when its program was built, not when the file was copied. Building the program now stops only the copy it overwrites; before, it closed every MICE program running on the PC.
