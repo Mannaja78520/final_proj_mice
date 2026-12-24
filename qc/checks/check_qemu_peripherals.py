@@ -69,7 +69,8 @@ def _gacha(t):
         t.contains(b.cmd("GDISPENSE who1"), "OK dispensing", "a prize is dispensed")
         t.contains(b.cmd("~PWM?"), "pin25=", "the motor pins are being driven")
         time.sleep(1.0)
-        b.cmd("~PIN 33 0")                          # the magnet arrives and stays: count, then centre on it
+        _pulse(b, 33)                               # first turn after boot is two slots: one magnet passes
+        b.cmd("~PIN 33 0")                          # the second arrives and stays: count, then centre on it
         j = _wait(b, "G?", lambda j: j.get("state") == "idle", 15)
         b.cmd("~PIN 33 1")
         t.eq(j.get("motion_result"), "done", "with a hall pulse the dispense ends done, not jam")

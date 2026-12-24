@@ -35,7 +35,7 @@ Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 
 ## Doing now
 claude 2026-12-24 21:05 (claude/gacha-bench), saved while the user leaves the lab. PR 681 is a DRAFT on purpose:
-back-and-forth centering and the stall push are sim tested only. `--changed` QC and QEMU: not run.
+back-and-forth centering and the stall push are sim tested only. `--changed` QC PASS 7846/0 and QEMU (firmware 84/0, peripherals 24/0, bus 12/0): run 2026-12-25.
 Bench: build md5 d553d26e: prize 1 PASS, prize 2 jam (reversed too far). Build md5 d4d5ad5c: seq 16 jam,
 wheel did not turn, 0 magnets. The user says power dropped around then, so motor power may be the cause;
 start torque is NOT proven. Back at the lab: repeat seq 16 on the same build first, then flash the new one.
