@@ -648,7 +648,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 
 - nothing
 
-## Checks that test it (261)
+## Checks that test it (262)
 
 - `check_advanced`
 - `check_ai_status`
@@ -909,6 +909,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `check_ways_in`
 - `check_wifi_live`
 - `check_wifi_ssid`
+- `check_worked`
 - `check_yaml_save_load`
 - `check_zero_lock`
 

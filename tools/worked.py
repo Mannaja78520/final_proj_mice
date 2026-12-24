@@ -59,18 +59,23 @@ def own_files(files):
     return sorted({p for p in (_norm_path(f) for f in files if f) if p and not SHARED.match(p)})
 
 
-def blobs(root, files):
-    """{file: git blob hash at HEAD}; a file not in HEAD (or no git) gets None."""
+def blobs(root, files, rev="HEAD"):
+    """{file: git blob hash at `rev`}; a file not in `rev` (or no git) gets None."""
     files = [_norm_path(f) for f in files if f]
     out = dict.fromkeys(files)
     if not files or not (pathlib.Path(root) / ".git").exists():
         return out
-    for row in _git(root, "ls-tree", "-z", "HEAD", "--", *files).split("\0"):
+    for row in _git(root, "ls-tree", "-z", rev, "--", *files).split("\0"):
         meta, _, path = row.partition("\t")
         parts = meta.split()
         if len(parts) == 3 and parts[1] == "blob" and path in out:
             out[path] = parts[2]
     return out
+
+
+def _base(root):
+    """The commit this branch started from (its merge base with origin/main), HEAD when there is none."""
+    return _git(root, "merge-base", "origin/main", "HEAD").strip() or "HEAD"
 
 
 def systems_for(root, files):
@@ -140,12 +145,14 @@ def record(root=None, *, task, agent, way, outcome, why, evidence, files=(), err
         raise ValueError("no way: say in one sentence what was tried")
     files = own_files(files)
     raw_error = str(error or "")
+    # A failed try is not merged. Other branches hold the versions it started from, so those are what can change.
+    rev = _base(root) if outcome == "failed" else "HEAD"
     rec = {"at": at or datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
            "task": str(task or ""), "agent": str(agent or ""), "way": str(way).strip(), "outcome": outcome,
            "why": str(why or "").strip(), "evidence": str(evidence).strip(), "files": files,
            "systems": systems_for(root, files), "error": raw_error[:MAX_ERROR],
            "error_key": error_key(raw_error) if raw_error else "",
-           "units": int(units) if units not in (None, "") else None, "blobs": blobs(root, files)}
+           "units": int(units) if units not in (None, "") else None, "blobs": blobs(root, files, rev)}
     if _secret(" ".join(str(v) for v in rec.values())):
         raise ValueError("refused: the record looks like it holds a secret or an e-mail address")
     path = store_path(root)
@@ -173,6 +180,32 @@ def load(root=None):
         if isinstance(rec, dict) and rec.get("outcome") in OUTCOMES and rec.get("way"):
             out.append(rec)
     return out
+
+
+def confirm(root, task, units, at):
+    """The newest success of `task` without a cost was merged at `at`. release --done records it while the round still
+    runs: a repair may change more files after it. So the time, the files, their versions and the cost (when known, all
+    tokens up to `at`) become those of the merge. True when written."""
+    path = store_path(root)
+    with _locked(path):
+        lines = path.read_text(encoding="utf-8", errors="surrogateescape").splitlines() if path.exists() else []
+        for i in range(len(lines) - 1, -1, -1):
+            try:
+                rec = json.loads(lines[i])
+            except ValueError:
+                continue
+            if not isinstance(rec, dict) or (rec.get("task"), rec.get("outcome"), rec.get("units")) != (task, "worked", None):
+                continue
+            files = sorted(set(rec.get("files") or []) | set(branch_files(root)))
+            new_rec = dict(rec, at=at, files=files, systems=systems_for(root, files), blobs=blobs(root, files))
+            if units:
+                new_rec.update(units=int(units), counted=at)
+            lines[i] = json.dumps(new_rec, ensure_ascii=False)
+            new = path.with_suffix(".tmp")
+            new.write_text("\n".join(lines) + "\n", encoding="utf-8", errors="surrogateescape")
+            os.replace(new, path)
+            return True
+    return False
 
 
 def _way_key(way):
@@ -285,8 +318,7 @@ def advice(root=None, files=(), error="", systems=None, limit=3, max_chars=900, 
 
 def branch_files(root):
     """Files changed on this branch (against origin/main), committed or not, without the shared ones (SHARED)."""
-    base = _git(root, "merge-base", "origin/main", "HEAD").strip()
-    names = _git(root, "diff", "--name-only", base or "HEAD")
+    names = _git(root, "diff", "--name-only", _base(root))
     return own_files(names.splitlines())
 
 
