@@ -320,7 +320,9 @@ class Capabilities:
                                         stderr=subprocess.DEVNULL,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 try:
-                    proc.wait(timeout=1.5)
+                    # A sleeping laptop GPU answers in 2.3 s (2026-12-25, RTX 5070 Ti
+                    # Laptop). At 1.5 s the probe gave up and models loaded on the CPU.
+                    proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=1)

@@ -286,6 +286,11 @@ def _sassy(t, brain):
         brain.styles = real
     finally:
         brain.cfg["tts"]["style"] = ""
+    # A call_as that already carries its form of address is not given a second one.
+    brain.cfg["face"] = {"addressWords": ["คุณ", "พี่"]}
+    named, _l, _v = brain._think_prompt([{"role": "user", "content": "ทดสอบ"}], "th", "พี่บอส", "")
+    t.ok("พี่บอส" in named and "คุณพี่" not in named,
+         "the model is told พี่บอส, never คุณพี่บอส")
     t.eq(brain.tidy_answer("ผมว่าอากาศดีครับ", "th"), "ผมว่าอากาศดีครับ",
          "no manner: the store's ผม/ครับ, exactly as before")
     t.eq(brain.manner_saved("ทางซ้ายครับ", "th"), "ทางซ้ายครับ", "and saved answers untouched")
