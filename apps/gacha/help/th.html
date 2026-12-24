@@ -134,6 +134,7 @@
         <li><code>GCALIB</code> สแกนแถบ Hall แบบมีขีดจำกัดเวลาไม่เกิน 5 วินาที ถอยครึ่งเวลาที่วัดแล้วตรวจ Hall ขณะหยุด บันทึก advance เฉพาะเมื่อสำเร็จ ตอบรับ <code>OK calibrating</code> ไม่ใช่ผลสำเร็จสุดท้าย ดู <code>G? motion_result</code> เป็น done / jam / stopped</li>
         <li><code>GTEST 1</code> หรือ <code>GTEST 4</code> ทดสอบทีละช่อง ดู <code>test_done / test_total</code> และผลสุดท้ายจากบอร์ด</li>
         <li><code>GNUDGE &lt;pwm&gt; &lt;ms&gt;</code> รับเมื่อเครื่องว่าง เวลา 1–1000 ms ทำงานโดยไม่บล็อก และใช้ STOP ยกเลิกได้</li>
+        <li><code>GPRIME RESET</code> วงล้อว่างอีกครั้ง การแจกครั้งถัดไปนับเป็นครั้งแรก: หมุนหลายช่องกว่าและหมุนช้า</li>
         <li><code>GDRAIN [&lt;max&gt;]</code> ไม่เกิน 999 ครั้ง หยุดเมื่อถึงขีดจำกัด ของหมด ปิดงาน ติดขัด หรือ STOP หน้าเว็บต้องมีสต็อกบวกที่นับไว้ หากไม่นับสต็อกต้องระบุ max</li>
       </ul>
     </div>

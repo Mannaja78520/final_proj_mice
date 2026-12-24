@@ -34,6 +34,33 @@ Lab window ended 14:00Z 2026-10-22: do NOT flash; the PC RC session flashes.
 claude 2026-12-24 (claude/gacha-bench): PR with smooth stop + live status (sim and unit tested, not on the
 mechanism). Next: after the user confirms wiring, flash gacha-1 (warn first), set overshoot 0 / return 0,
 test one pocket and a game-win dispense.
+Files (why; how checked):
+- apps/gacha/help/en.html (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/ja.html (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/th.html (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/help/zh.html (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/index.html (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/ja.json (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/th.json (page and help text, 4 languages; web and i18n checks, check_docs)
+- apps/gacha/lang/zh.json (page and help text, 4 languages; web and i18n checks, check_docs)
+- docs/PLAN.html (test of the change above; run by QC)
+- docs/experiments/experiment-records.md (test of the change above; run by QC)
+- docs/plan_state.js (test of the change above; run by QC)
+- firmware/COMMANDS.md (command and settings reference; check_docs, firmware build)
+- firmware/config/commands.json (command and settings reference; check_docs, firmware build)
+- firmware/config/esp32_hardware_gacha_module.h (command and settings reference; check_docs, firmware build)
+- firmware/src/modules/gacha/GachaMath.h (motion and status; check_gacha_motion, native tests)
+- firmware/src/modules/gacha/GachaModule.cpp (motion and status; check_gacha_motion, native tests)
+- firmware/src/modules/gacha/GachaModule.h (motion and status; check_gacha_motion, native tests)
+- firmware/src/web/WebUI.h (motion and status; check_gacha_motion, native tests)
+- firmware/test/test_logic/test_main.cpp (motion and status; check_gacha_motion, native tests)
+- handoff/tasks/lab-nong-1224.md (test of the change above; run by QC)
+- handoff/tasks/web-audit-jump-1218.md (test of the change above; run by QC)
+- qc/checks/check_gacha_motion.py (test of the change above; run by QC)
+- qc/checks/check_visual_language.py (test of the change above; run by QC)
+- qc/data/gacha_motion.cpp (test of the change above; run by QC)
+- qc/lib/fake_serial.py (test of the change above; run by QC)
+- shared/web/MICE.css (test of the change above; run by QC)
 
 ## Done
 - A47-1 firmware written: firmware/src/modules/gacha/, env mice_gacha builds (71.3% flash), web cards, COMMANDS.md, commands.json, native tests. Not on hardware.

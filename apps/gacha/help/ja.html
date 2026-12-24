@@ -131,6 +131,7 @@
         <li><code>GCALIB</code> ホール効果センサーを最大 5 秒の制限時間でスキャンし、測定時間の半分だけ後退して停止中にセンサーを確認します。成功した場合のみ advance を記録し、次の応答を返します： <code>OK calibrating</code> これだけでは、最後まで正常に完了したことの確認にはなりません。詳しくは <code>G? motion_result</code> done / jam / stopped として</li>
         <li><code>GTEST 1</code> または <code>GTEST 4</code> チャンネルごとに1つずつテストし、以下を確認してください： <code>test_done / test_total</code> そして、ボードからの最終結果</li>
         <li><code>GNUDGE &lt;pwm&gt; &lt;ms&gt;</code> マシンが空いているときに受け付けます。1〜1000 ms で、ブロックせずに動き、STOP で取り消せます</li>
+        <li><code>GPRIME RESET</code> ホイールが空に戻ったことを伝えます。次の排出は初回扱いになり、より多くのポケットをゆっくり回します</li>
         <li><code>GDRAIN [&lt;max&gt;]</code> 999 回まで。上限に達したとき、景品がなくなったとき、イベントが閉じたとき、詰まったとき、STOP を押したときに止まります。ウェブページには数えた正の在庫が必要で、在庫を数えない場合は max を指定する必要があります。</li>
       </ul>
     </div>

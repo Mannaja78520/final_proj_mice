@@ -131,6 +131,7 @@
         <li><code>GCALIB</code> Scans the Hall strip with a 5-second timeout, reverses for half the measured time, and checks the Hall sensor while stopped. Saves advance only on success. Acknowledges with <code>OK calibrating</code> This isn’t the final confirmation of success. See <code>G? motion_result</code> as done / jam / stopped</li>
         <li><code>GTEST 1</code> or <code>GTEST 4</code> Test channels one by one; check <code>test_done / test_total</code> and the final result from the board</li>
         <li><code>GNUDGE &lt;pwm&gt; &lt;ms&gt;</code> accepted when the machine is free, 1–1000 ms, runs without blocking and can be cancelled with STOP</li>
+        <li><code>GPRIME RESET</code> the wheel is empty again, so the next dispense is a first one: more pockets, turned slowly</li>
         <li><code>GDRAIN [&lt;max&gt;]</code> no more than 999 times, and it stops when it reaches the limit, the items run out, the event is closed, it jams or STOP is pressed. The web page must have a positive stock that was counted; if the stock is not counted, a max must be given.</li>
       </ul>
     </div>

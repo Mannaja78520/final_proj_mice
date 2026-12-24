@@ -131,6 +131,7 @@
         <li><code>GCALIB</code> 扫描霍尔传感器磁条（限时 5 秒以内），回退测得时间的一半，并在静止时检测霍尔状态。仅在成功时保存 advance。回复确认 <code>OK calibrating</code> 这不是最终的成功确认，请参阅 <code>G? motion_result</code> 为 done / jam / stopped</li>
         <li><code>GTEST 1</code> 或 <code>GTEST 4</code> 逐项测试各个通道，查看 <code>test_done / test_total</code> 以及控制板的最终结果</li>
         <li><code>GNUDGE &lt;pwm&gt; &lt;ms&gt;</code> 机器空闲时接受，1–1000 毫秒，运行时不阻塞，可用 STOP 取消</li>
+        <li><code>GPRIME RESET</code> 转盘又空了，下一次出奖按首次处理：多转几格并且慢速</li>
         <li><code>GDRAIN [&lt;max&gt;]</code> 不超过 999 次，达到上限、物品用完、活动关闭、卡住或按下 STOP 时停止。网页必须有已计数的正库存；如果不计库存，必须给出 max。</li>
       </ul>
     </div>
