@@ -122,8 +122,18 @@ def _worktree_dir(main_root, branch):
     return base
 
 
-def ensure_worktree(root, branch, run_fn=None):
-    """Find or create a worktree for `branch` beside the main worktree. Never returns main."""
+def branch_known(root, branch, run_fn=None):
+    """True when `branch` exists here or was fetched from origin."""
+    runner = run_fn or _default_run
+    return any(runner(["git", "show-ref", "--verify", "--quiet", ref + branch], root)[0] == 0
+               for ref in ("refs/heads/", "refs/remotes/origin/"))
+
+
+def ensure_worktree(root, branch, run_fn=None, start=None):
+    """Find or create a worktree for `branch` beside the main worktree. Never returns main.
+
+    `start` (such as origin/main) makes a branch that exists nowhere yet; without it that is an error.
+    """
     target = (branch or "").strip()
     if is_protected_branch(target):
         return None, "refusing to run job on main (branch=%r)" % target
@@ -139,9 +149,11 @@ def ensure_worktree(root, branch, run_fn=None):
         rc, _, err = runner(["git", "worktree", "add", str(wt_path), target], main_root)
     else:
         has_remote = runner(["git", "show-ref", "--verify", "--quiet", "refs/remotes/origin/" + target], main_root)[0] == 0
-        if not has_remote:
+        if not has_remote and not start:
             return None, "branch %r not found locally or on origin" % target
-        rc, _, err = runner(["git", "worktree", "add", "-b", target, str(wt_path), "origin/" + target], main_root)
+        base = "origin/" + target if has_remote else start
+        track = [] if has_remote else ["--no-track"]      # a new branch must never push to main
+        rc, _, err = runner(["git", "worktree", "add"] + track + ["-b", target, str(wt_path), base], main_root)
     if rc != 0:
         msg = (err or "").strip().splitlines()
         return None, msg[0][:160] if msg else ("git worktree add failed (rc %d)" % rc)
