@@ -345,6 +345,26 @@ try {
             } catch {}
         }
     }
+    # once an hour: rules or skills that changed on origin/main go to the other repos by pull request
+    if (Test-Path (Join-Path $Repo "tools\share_rules.py")) {
+        try {
+            $shareFile = Join-Path $Repo ".local\share_rules_next"
+            $shareDue = $true
+            try { if ((Test-Path $shareFile) -and [datetimeoffset]::Parse((Get-Content -Raw -Path $shareFile).Trim()) -gt [datetimeoffset]::Now) { $shareDue = $false } } catch {}
+            if ($shareDue) {
+                # the time is written before the start: this script runs every few minutes and must not start a second one
+                [System.IO.File]::WriteAllText($shareFile, [datetimeoffset]::Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm:sszzz"))
+                $psiShare = New-Object System.Diagnostics.ProcessStartInfo
+                $psiShare.FileName = "python"
+                $psiShare.Arguments = "`"$(Join-Path $Repo 'tools\share_rules.py')`" run"
+                $psiShare.WorkingDirectory = $Repo
+                $psiShare.UseShellExecute = $false
+                $psiShare.CreateNoWindow = $true
+                $psiShare.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+                [System.Diagnostics.Process]::Start($psiShare) | Out-Null
+            }
+        } catch {}
+    }
     if ($d.Action -in @("restart", "launch")) {
         if ($d.Action -eq "restart" -and $d.Pid -gt 0) {
             Write-Log "restart: stopping only pid $($d.Pid)"

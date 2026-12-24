@@ -211,6 +211,9 @@ def run(t):
          "rc_watchdog.ps1 checks _out/ai_watch/watcher.pid and only starts ai_watch on live leases/queued work", "")
     t.ok("elseif (-not $awStop -and -not $awRunning)" in wd_txt and "idle_improve.py')`\" run" in wd_txt,
          "rc_watchdog.ps1 asks for an idle improvement only when AI Watch is neither running nor switched off", "")
+    due, start_at = wd_txt.find("WriteAllText($shareFile"), wd_txt.find("Process]::Start($psiShare)")
+    t.ok("share_rules.py')`\" run" in wd_txt and 0 < due < start_at,
+         "rc_watchdog.ps1 sends changed rules to the other repos, and writes the next time before it starts", "")
     t.ok("rc_watchdog_uninstall.ps1" in stop and "-StopSession" in stop and ":\\" not in start + stop,
          "Stop PC Assistant turns the check off and stops only that session; no hardcoded drive paths", stop[:80])
     r = subprocess.run([sys.executable, str(F.CODE / "tools" / "make_launchers.py"), "--check"],

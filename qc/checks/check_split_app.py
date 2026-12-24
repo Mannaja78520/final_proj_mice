@@ -76,4 +76,10 @@ def sync(t, split_app, built):
     publish_split.apply_plan(repo, fresh, plan)
     t.ok((repo / "docs" / "ai_rules" / "local.md").exists() and (repo / "README.md").read_text(encoding="utf-8") == "edited in the repo\n"
          and not (repo / "CHANGELOG.md").exists(), "after the sync the repo's own work is still there")
+    record = repo / split_app.SHARED_RECORD
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text('{"files": {"index.html": "x"}}', encoding="utf-8")
+    (repo / "index.html").write_text("newer, from share_rules", encoding="utf-8")
+    t.ok("index.html" not in sum((v for v in publish_split.plan_update(repo, fresh).values() if isinstance(v, list)), []),
+         "sync leaves the files tools/share_rules.py sends alone, so the two never undo each other")
     shutil.rmtree(box, ignore_errors=True)

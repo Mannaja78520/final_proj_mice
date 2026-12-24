@@ -48,3 +48,20 @@ The files in the plan.
 
 ## Blocked
 - nothing
+
+## Plan review
+- Round 1, gemini: CHANGES
+  - 1. Daily false PRs: [split_app.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/split_app.py#L100-L101) stamps `date.today().isoformat()` into [RULES.md](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/split_template/RULES.md#L4), so blob-ID comparison will differ every day and renew all 7 split-app PRs daily; preserve the repo's split date or remove `{date}`.
+  - 2. Split-app CI failure on existing repos: updating [run_qc.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/split_template/run_qc.py#L18) only fixes future splits, while the 7 live repos' old `qc/run_qc.py` still scans `.agents/skills/` in `secrets()`/`code_map()` and blocks auto-merge unless `share_rules.py` also syncs `qc/run_qc.py`; [code_map_for.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/code_map_for.py#L15) must also skip `.agents/`.
+  - 3. `.mice-split.json` bootstrap & conflict: the 7 split apps have no `.agents/mice-shared.json` yet, so "unknown = keep" will skip their existing `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`/`AI_RULES.md`; and editing them without updating `.mice-split.json` makes [publish_split.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/publish_split.py#L53-L77) mark them `keep_edited` forever (and vice versa).
+  - 4. Open-PR renewal loop: comparing only against `main` will force-push `mice-sync/rules` every hour (and fail the second-run "up to date" check) while a PR is still open; compare against the existing `mice-sync/rules` branch head too before pushing.
+  - 5. Friend repos (`auto-merge` & 10 Dec rules): repos in [install.json](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/config/install.json#L86-L118) and [board_repos.json](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/config/board_repos.json#L5-L9) belong to `ChocolateOwO`/`Kittifirst` and lack MICE's `auto-merge` label/workflow (make `auto-merge` per-repo opt-in), and "only add entry files when missing" leaves existing 10 Dec `CLAUDE.md`/`AGENTS.md`/`GEMINI.md` stale unless the plan defines how their synced rules file is loaded.
+  - 6. Watchdog concurrency & acceptance gap: [rc_watchdog.ps1](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/rc_watchdog.ps1#L308-L335) ticks every 3 min asynchronously, so `share_rules.py run` needs a lock and must bump `.local/share_rules_next` before running (like [idle_improve.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/tools/idle_improve.py#L298-L303)) without breaking the `elseif` check in [check_rc_watchdog.py](file:///E:/final_proj/MICE/mice_system/.staging/share-rules-1224/qc/checks/check_rc_watchdog.py#L218); "Done when" also skips verifying Prasan and the friend repos.
+
+Plan decision: claude - all six points are right and are taken into the plan. How:
+  - 1. The split day is now data (`split_on` in `config/split_apps.json`), so a rebuild writes the same text.
+  - 2. The split repos also get the new `qc/run_qc.py` and both workflows; it and `tools/code_map_for.py` skip `.agents/`.
+  - 3. A copy counts as ours when its git blob id was ever in MICE history or is in the `earlier` list. `publish_split.py --update` leaves the files in `.agents/mice-shared.json` alone.
+  - 4. The commit message carries a key of the changes. Same key on an open pull request: nothing is pushed.
+  - 5. Label and workflow exist in the friend repos (three pull requests merged by them today). Five public split repos have no auto-merge workflow yet: the user merges the first one, which brings it.
+  - 6. One lock file, and the watchdog writes the next time before it starts. Friend repos and Prasan are part of "done".

@@ -15,4 +15,5 @@ It was split from `{core_repo}` on {date}; the hub clones it, so keep `mice-app.
 9. Protected data (user 2026-12-10): never commit or open real user data (registered faces, face databases, embeddings, photos, recordings, models, passwords, `.env`, `*.local.json`). Tests that delete, move or migrate data use a temporary folder and their own free port and remove them at the end; never a running app's data. `python qc/run_qc.py` refuses such files.
 10. `docs/APP_RULES.md` holds this app's traps and a `Do not change without the user` list: whatever is listed needs the user's word first.
 11. Never push to `main` directly; one branch per task, open a PR.
-10. Never delete, cut down or summarize over experiment, RL, benchmark or thesis data; only move it to another disk.
+12. Shared skills are in `.agents/skills/` (list in its `README.md`): read the matching `SKILL.md` yourself before web, animation or writing work. MICE sends them and these rules here by pull request (`tools/share_rules.py`); a file edited here is kept.
+13. Never delete, cut down or summarize over experiment, RL, benchmark or thesis data; only move it to another disk.
