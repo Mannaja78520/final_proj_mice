@@ -90,6 +90,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* one Thai label, one repaired selector, descriptions start at the top of their row, and the "looking for modules" line breaks into two even lines.
   - *Numbers:* 4 languages at 360, 390 and 1280 px: 0 px sideways overflow, tool names 15 px, 7 of 7 tabs open. Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: /, 360, 390 and 1280 px in 4 languages, console errors 1 (the 401 before login, expected), clicked all 7 tabs, tried the longest believable tool names
   - *By:* 2026-12-24 05:25 claude - Thai home page: clean Help label, tidy tool cards
+- A broken step in a sequence is skipped instead of restarting the robot — `firmware`
+  - *Problem:* the YAML library throws on text it cannot load; nothing caught it, so the board restarted mid-show (lab, 2026-12-23).
+  - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
+  - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
+  - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
 - The Write over WiFi button is translated — `home`
   - *Problem:* on the home page in zh and ja the firmware button still said Write over WiFi in English.
   - *Method:* added the missing zh, ja and th strings to shared/web/lang.

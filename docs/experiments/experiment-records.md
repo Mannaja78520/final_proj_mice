@@ -4249,3 +4249,15 @@ At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A 
 - Verdict: PASS. An earlier run on 30d6338f failed (VM stuck on "Restarting"; no reset fallback then).
 - Evidence: `_out/deploy_qc/20261224-050815_boot_cpu/result.json` on the laptop.
 - Not covered: camera, sound and recording with nobody signed in; a real PC reboot.
+
+## 2026-12-24 Nong 67 lab run over WiFi (FHD camera)
+
+Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on build 0925eb0b; sequences and bad-file tests on build c8c65b60.
+
+- Joints: all 10, both ends and neutral (POSE T 2500): POSE? within 1 degree, no reboot (boots=2 throughout).
+- Shows (seconds, loop_max_us, heap_min): en 195/404035/44440, mc 225/466119/44228, lp 210/428400/44188, fcw 169/279408/44188. All finished, boots=2, sd_retries=0.
+- Sequences (NookYung, SeiyngSung, VongSungKhwa, WonderWomen, my_move): all finished in 5-7 s, boots=3, sd_retries=0.
+- Unreadable step file (0925eb0b): skipped, no reboot. Comment-only/bare-dash steps and broken header (c8c65b60): no reboot; the header file answers ERR cannot parse.
+- Audio: PLAY en.mp3 answers OK playing, INFO module.audio.playing=true (vol 70). Sound not heard or recorded by me.
+- RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
+- Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.

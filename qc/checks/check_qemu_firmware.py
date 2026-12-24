@@ -28,6 +28,7 @@ build is absent (python tools/qemu_esp32.py install; pio run -e mice_nong).
 """
 import base64
 import hashlib
+import time
 from pathlib import Path
 
 import qc as F
@@ -134,6 +135,65 @@ def run(t):
         b.cmd("SET NAME bench-one")
         t.ok(b.reboot(), "REBOOT comes back to ready", b.log[-400:])
         t.eq(b.cmd("PING"), "PONG 7 bench-one nong", "the name saved to NVS survives the reboot")
+
+        # ---- a step the YAML library cannot load must not reboot it ---
+        # lab crash 2026-12-23: the library throws, uncaught = abort mid-show
+        seq = b"steps:\n- pose: [90, 90\n- wait: 0.2\n"
+        t.contains(b.cmd("FBEGIN bad.yaml"), "OK writing", "a sequence with one broken step uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(seq).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        t.contains(b.cmd("MOVE bad.yaml"), "OK playing", "it plays")
+        t.ok(b.wait_for("yaml document!)", 8, since=mark),   # the whole line is out
+             "the broken step is skipped with a log line", b.log[mark:][-500:])
+        t.eq(b.cmd("PING"), "PONG 7 bench-one nong", "the board is still up after it")
+        t.ok("abort()" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and it did not crash", b.log[mark:][-500:])
+
+        # no content at all used to panic the library (NULL root node), and a
+        # step after the bad ones must still run: the POSE moves J1 to 100
+        seq = b"# made by hand\nsteps:\n-\n- # nothing\n- pose: [90, 90\n- pose: [100, 140, 90, 90, 90, 40, 90, 90, 90, 90]\n"
+        t.contains(b.cmd("FBEGIN bad2.yaml"), "OK writing", "a sequence with empty steps uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(seq).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        t.contains(b.cmd("MOVE bad2.yaml"), "OK playing", "the show with bad steps starts")
+        t.ok(b.wait_for("yaml document!)", 8, since=mark), "the unreadable step is reported", b.log[mark:][-500:])
+        for _ in range(20):                       # poll: a slow emulator takes longer
+            time.sleep(1)
+            pose = b.cmd("POSE?")
+            if "100 140 90" in pose or "100,140,90" in pose:
+                break
+        t.contains(pose, "100", "the step after the broken and empty ones ran")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and nothing crashed", b.log[mark:][-500:])
+
+        # a header the library cannot load is refused, not a reboot
+        t.contains(b.cmd("FBEGIN bad3.yaml"), "OK writing", "a sequence with a broken header uploads")
+        t.contains(b.cmd("FDATA " + base64.b64encode(b"loop: [1\nsteps:\n- wait: 1\n").decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        b.write("MOVE bad3.yaml")   # the reason is logged first, then the reply
+        t.ok(b.wait_for("ERR cannot parse (memory)", 8, since=mark), "MOVE says the header is unreadable", b.log[mark:][-500:])
+        time.sleep(1)
+        t.contains(b.cmd("PING"), "PONG", "the board still answers")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:],
+             "and nothing crashed", b.log[mark:][-500:])
+
+        # text libyaml loads but the converter cannot walk: very deep, a list
+        # that holds itself, a key that is a list. Each is skipped, no reboot
+        seq = (b"steps:\n- pose: " + b"[" * 200 + b"]" * 200 + b"\n"
+               b"- pose: &a [*a]\n- ? [1]\n  : 2\n- wait: 0.2\n")
+        t.contains(b.cmd("FBEGIN bad4.yaml"), "OK writing", "a sequence with hostile steps uploads")
+        for i in range(0, len(seq), 90):
+            t.contains(b.cmd("FDATA " + base64.b64encode(seq[i:i + 90]).decode()), "OK", "its bytes are taken")
+        t.contains(b.cmd("FEND"), "OK", "and it is stored")
+        mark = len(b.log)
+        t.contains(b.cmd("MOVE bad4.yaml"), "OK playing", "it starts")
+        time.sleep(6)
+        t.contains(b.cmd("PING"), "PONG 7", "the board is still up after the hostile steps")
+        t.ok("Guru Meditation" not in b.log[mark:] and "Backtrace" not in b.log[mark:]
+             and "abort()" not in b.log[mark:], "and none of them crashed it", b.log[mark:][-600:])
 
         # ---- a good image switches the boot slot ---------------------
         t.contains(b.cmd("FWBEGIN %d %s" % (len(img), md5)), "OK FWBEGIN", "begin the good image")
