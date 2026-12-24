@@ -5,7 +5,7 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 05:09 +0700
+Updated: 2026-12-24 07:20 +0700
 Branch: claude/worked-watch-1224
 Last commit:
 Plan: claude 2026-12-24
@@ -63,15 +63,23 @@ Undo: remove the calls to `note`; the records stay readable.
   - 3: a success that `release --done` wrote now gets its cost without looking at the files. Without it a real merge commit still writes nothing. This repo only squash-merges, so no more code for that.
   - 4: tested with a file that main has in another version.
   - 5: tested: both ends in `_check_ended`, a running round over its limit, an AI switched off, a network fault, a fold.
+- Answers to the code reading (gemini, 2026-12-24, CHANGES, two real bugs, both fixed):
+  - An old success without a cost hid the next delivery of a reopened task. AI Watch now keeps when each delivery began; only a success written after that counts as "already said". This also closes what round 2 left open (an AI that never reports tokens).
+  - A repair after `release --done` changed the files, but the record kept the old versions and time. `worked.confirm` now writes the time, versions and cost of the merge.
+  - Left: a person's `release --done` followed by an AI Watch repair of the same delivery is written as two successes.
+- Answers to the second code reading (gemini, 2026-12-24, CHANGES, three real gaps):
+  - A worker sent by hand that finished before AI Watch woke up: the delivery now begins when the worker started. Fixed and tested.
+  - A task that somebody else finished while the job waited: the delivery ends there. Fixed and tested. Left: a job that ended as blocked or paused, finished by a person in a chat, and later opened again under the same name counts as one success. Rare, and it loses one count, not a lesson.
+  - A repair in another file: the lesson now also names the files changed after `release --done`. Fixed and tested.
 Plan decision: claude - the plan stands, with the round 2 fixes above; every case in steps 2 to 7 has its own test
 
 ## File status
 | File | Change | State | Verification | Commit |
 |---|---|---|---|---|
-| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 82, check_ai_completion 73, check_token_budget 38 | this branch |
-| tools/worked.py | add_units; failed tries keep the start versions | modified | check_worked 82 | this branch |
-| qc/checks/check_worked.py | 21 watcher cases | modified | self | this branch |
+| tools/limitwatch/completion.py | note() at merge, loop and over-limit | modified | check_worked 89, check_ai_completion 73, check_token_budget 38 | this branch |
+| tools/worked.py | confirm (was add_units); failed tries keep the start versions | modified | check_worked 89 | this branch |
+| qc/checks/check_worked.py | 28 watcher cases | modified | self | this branch |
 | docs/changelog/entries/2026-12-24-worked-watch.md | entry | new | changelog build | this branch |
 
 ## Next
-1. `--changed` QC. 2. Read by another vendor. 3. PR.
+1. `--changed` QC. 2. The same reader looks at the last three fixes. 3. PR.

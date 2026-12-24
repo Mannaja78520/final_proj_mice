@@ -25,7 +25,8 @@
     "gacha": "off",
     "all-jao": "off",
     "tv": "off",
-    "ai-status": "off"
+    "ai-status": "off",
+    "room": "off"
   },
 
   // Optional per-task overrides (empty by default; overrides app mode when set).

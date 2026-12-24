@@ -11,6 +11,8 @@ import json
 import os
 import shutil
 import ai_status
+import command_room
+import peers
 import partner_enter
 import show_mode
 import hub_api_resources
@@ -83,6 +85,15 @@ class AppRoutes:
             return self.send_json(ai_status.AiStatus.from_config(
                 _hub.DATA, _hub.asset("config", "ai_status.json")).read())
 
+        if path == "/api/room" and method == "GET":
+            # staff only: the numbers and faults are not for visitors
+            if not self.logged_in():
+                return self.send_err("Sign in to view the command room.", 401)
+            return self.send_json(command_room.CommandRoom(_hub).read(
+                here=_hub.is_self(self.client_address[0]),
+                # AI work is for administrators only, the same as /api/ai-status
+                admin=_hub.auth().is_super(self.logged_in_user())))
+
         if path == "/api/lab-tests" and method == "GET":
             return self.send_json({"ok": True, "tests": _lab_catalog().list_tests()})
 
@@ -120,6 +131,10 @@ class AppRoutes:
                 visible = [a for a in _hub.hub_apps() if a.get("show", True)]
                 if view == "guest":
                     visible = _hub.EXT.guest_apps(visible)
+                mode = _hub.ALONE[0]
+                if mode and len({p.get("app") for p in peers.peers()} | {mode.app["id"]}) < 2:
+                    # one app alone has nothing to gather in one place
+                    visible = [a for a in visible if a.get("id") != "room"]
                 out = [{k: a.get(k) for k in ("id", "name", "blurb", "icon", "image",
                                               "path", "order", "help", "web",
                                               "needs_internet", "tech")}

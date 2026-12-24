@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command room — MICE</title>
+<link rel="stylesheet" href="/mice.css">
+<style>
+  .room-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+  .room-grid .card { margin: 0; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--sp-2); }
+  .room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .room-head h3 { margin: 0; font-size: 16px; }
+  .room-state { font-size: 12px; font-weight: 600; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: var(--sunk); }
+  .room-grid dl { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--sp-3); margin: 0; font-size: 13px; }
+  .room-grid dt { color: var(--mut); }
+  .room-grid dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+  .room-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: auto; }
+  .room-acts button { margin: 0; }
+  .room-list { list-style: none; margin: 0; padding: 0; }
+  .room-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .room-list li > p { margin: 0; flex: 1 1 260px; min-width: 0; }
+  #room-problems { border: 1px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 0 var(--sp-4); }
+  #room-problems li:last-child { border-bottom: 0; }
+  #room-body h2 { font-size: 18px; margin: var(--sp-6) 0 var(--sp-3); }
+  #room-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 var(--sp-6); align-items: start; }
+  #room-now > div, #room-now > p { min-width: 0; }
+  #room-now h3 { font-size: 14px; margin: var(--sp-4) 0 0; color: var(--mut); }
+  #room-now li > p { flex-basis: 100%; }
+  .room-line:not(.tech), body.adv .room-line.tech { display: block; }
+  .room-facts { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); }
+  main [hidden] { display: none; }
+  @media (pointer: coarse) {
+    .room-acts a, .room-list a { display: inline-flex; align-items: center; min-height: 40px; }
+    .room-acts button { min-height: 40px; }
+  }
+</style>
+<body class="page">
+<header class="topbar">
+  <h1>Command room</h1>
+  <a class="btn" href="/help#room">Help</a>
+</header>
+<main>
+  <p id="room-status" class="statline" aria-live="polite">Looking at every app…</p>
+  <div id="room-login" hidden></div>
+  <div id="room-body" hidden>
+    <section id="room-attention" hidden>
+      <h2>Needs you</h2>
+      <ul id="room-problems" class="room-list"></ul>
+    </section>
+    <h2>Right now</h2>
+    <div id="room-now"></div>
+    <h2>All apps</h2>
+    <div id="room-apps" class="room-grid"></div>
+    <section id="room-together" hidden>
+      <h2>Working together</h2>
+      <ul id="room-pairs" class="room-list"></ul>
+    </section>
+  </div>
+</main>
+<script src="/mice.js"></script>
+<script src="/MICE-ui.js"></script>
+<script src="/app/room/room.js"></script>
+</body>
+</html>

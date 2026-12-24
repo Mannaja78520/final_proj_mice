@@ -88,7 +88,8 @@ class AloneMode:
         /studio/), when that app is not this one: else None."""
         for a in all_apps:
             base = a["path"].rstrip("/")
-            if a["id"] != self.app["id"] and (path == base or path.startswith(base + "/")):
+            # the command room belongs to whoever is running, so it opens here
+            if a["id"] not in (self.app["id"], "room") and (path == base or path.startswith(base + "/")):
                 return a
         return None
 

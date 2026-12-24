@@ -209,6 +209,10 @@ class CompletionTracker:
             job.setdefault("writers", before["writers"])
         job["progress_at"] = _iso(now)
         job.setdefault("started_at", _iso(now))
+        # When this delivery began: the start of the worker, which may be minutes before we see it. It outlives folds and
+        # transfers; budget_done ends it.
+        begun = min(_t(job["started_at"]) or now, now)
+        self.d.state.setdefault("deliveries", {}).setdefault(job.get("task", ""), begun.astimezone().isoformat())
         job["start_work"] = job["work"] = self.work_signature(job)
         job["start_code"] = job["code"] = self.code_signature(job)
         path = Path(job.get("cwd") or self.d.repo_root) / "handoff" / "tasks" / (job.get("task", "") + ".md")
@@ -343,6 +347,7 @@ class CompletionTracker:
 
     def budget_done(self, name, now):
         """Finished: now it is history for the limit of later tasks; a task opened again counts from here."""
+        self.d.state.get("deliveries", {}).pop(name, None)
         self.d.state.setdefault("token_budget", {})[name] = {"done": True, "since": now.astimezone(dt.timezone.utc).isoformat()}
 
     def _stop(self, job, popen, now):
@@ -570,11 +575,17 @@ class CompletionTracker:
                 return
             mine = [r for r in worked.load(cwd) if r.get("task") == name]
             stamp = now.astimezone().isoformat()             # local time, like every other record
-            since = max((r.get("counted") or r.get("at", "") for r in mine if r.get("units") is not None), key=dt.datetime.fromisoformat, default="")
+            when = dt.datetime.fromisoformat
+            opened = self.d.state.get("deliveries", {}).get(name, "")
+            if opened:                                       # a record written in the same second still belongs to it
+                opened = (when(opened) - dt.timedelta(seconds=1)).isoformat()
+            since = max([r.get("counted") or r.get("at", "") for r in mine if r.get("units") is not None] + ([opened] if opened else []),
+                        key=when, default="")
             units = TB.total(TB.read_rows(self.usage_path), self.budget, name, since)["units"]
-            if outcome == "worked" and any(r["outcome"] == "worked" and r.get("units") is None for r in mine):
-                if units:                                    # release --done said it already; only its cost is new
-                    worked.add_units(cwd, name, units, stamp)
+            # release --done in this delivery said it already; an older success without a cost belongs to an older delivery.
+            if outcome == "worked" and any(r["outcome"] == "worked" and r.get("units") is None
+                                           and (not opened or when(r.get("at", "")) >= when(opened)) for r in mine):
+                worked.confirm(cwd, name, units, stamp)
                 return
             files = worked.branch_files(cwd)
             if not files:                                    # it could never match later work
@@ -854,7 +865,8 @@ class CompletionTracker:
             d.event("HANDS_OFF %s: requeue refused" % name)
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
-        if d.is_done(task):
+        if d.is_done(task):                                  # somebody else finished it: that delivery is over
+            self.budget_done(name, now)
             jobs.pop(name, None)
             return []
         old = job["agent"]
