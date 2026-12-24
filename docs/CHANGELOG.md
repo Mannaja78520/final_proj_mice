@@ -16,6 +16,9 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* `tools/web_look.py` takes phone and desktop pictures of the new code and another AI looks at them as a first-time visitor. `check_web_look` compares the record with the branch.
   - *Numbers:* chats since 2026-12-13 that changed a page / looked at a picture after the last edit: Claude 49/18, Gemini 8/1, Codex 6/0. A page with two overlapping buttons and unreadable text was refused by Gemini and by Claude.
   - *By:* 2026-12-24 00:10 claude - Every AI looks at a changed web page the way a customer does
+- Four more Microsoft voices can be picked for Thai — `voice`
+  - *Problem:* the two Thai voices sounded unnatural; Ava, Emma, Andrew and Brian also speak Thai and can now be chosen on the Voice page. The starting voice is unchanged.
+  - *By:* 2026-12-24 15:56 claude - Four more Microsoft voices can be picked for Thai
 - Every task has a token limit, and AI Watch acts on it — `tools`
   - *Problem:* nobody saw what a task cost, a round that was stopped was not counted at all, and a task could go on without a limit.
   - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
@@ -116,6 +119,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 05:44 claude - Four finished task files closed
 - Close the task files of work that is already merged — `ai`
   - *By:* 2026-12-24 01:38 claude - Close the task files of work that is already merged
+- Shared PC camera runs at 30 frames a second, with 50 Hz anti-flicker — `camera`
+  - *Problem:* live view and the virtual camera looked choppy; the hub itself cut the camera to 10 frames a second.
+  - *Method:* share at 30 frames a second (4K modes stay at 10) and set the camera's anti-flicker to 50 Hz.
+  - *Numbers:* 720p test source, 10 to 30 new pictures a second; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-24 20:38 claude - Shared PC camera runs at 30 frames a second, with 50 Hz anti-flicker
 
 **Fixed**
 
@@ -149,6 +157,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* all firmware YAML reading goes through core/YamlSafe.h, which turns the throw into a skipped step or an error reply.
   - *Numbers:* emulated ESP32, one broken step: before = abort and reboot, after = step skipped, board keeps running.
   - *By:* 2026-12-24 13:21 claude - A broken step in a sequence is skipped instead of restarting the robot
+- A task queued from the main folder starts — `tools`
+  - *Problem:* a task written in the main folder says `Branch: main`. AI Watch refused it with SKIP_MAIN, so it waited in the queue for ever. A direct `send` could even start an AI in the main folder.
+  - *Method:* `queue`, `split`, `yield` and a `send` that has to wait now give a task that never started a branch name of its own. They refuse when that branch already exists here or on GitHub, and when started work still says main (`yield` only warns). `send` never starts an AI in a folder that is on main, also when the branch named in the file does not exist. An empty Branch line counts as no name.
+  - *By:* 2026-12-24 20:09 claude - A task queued from the main folder starts
 - AI Watch starts queued work that has no branch yet — `tools`
   - *Problem:* a queued task whose branch did not exist yet failed every time with "not found locally or on origin", and nobody made the branch. Two old tasks waited for that on 24 December.
   - *Method:* AI Watch makes the branch from main, only for a queued task with no owner and no commit. A task that has commits but lost its branch is still reported, never restarted. A refused send or a failed first claim leaves no branch behind, and a queued task without a branch can be paused.

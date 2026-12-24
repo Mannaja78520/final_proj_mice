@@ -4301,6 +4301,15 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
 - Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
 
+## 2026-12-24 Shared PC camera frame rate, 10 vs 30 (claude, cam-smooth)
+
+- Setup: this PC, ffmpeg test source (testsrc2, real time) -> hub relay -> virtual camera pump with a stand-in camera paced at 30 (no real camera, no driver), 3 s warm-up then 20 s, one run per cell. CPU is percent of one core; ffmpeg CPU includes drawing the test picture.
+- 1280x720, limit 10: 10.0 new pictures/s, hub Python 6%, ffmpeg 7%. Limit 30: 30.0/s, Python 21%, ffmpeg 16%.
+- 3840x2160, limit 10: 10.0/s, Python 73%, ffmpeg 30%. Limit 30: 13.1/s, Python 97%, ffmpeg 110%.
+- Real FHD Camera on the running hub with the old limit of 10: two viewers 10.1 fps each, a program reading "Unity Video Capture" got about 6 new pictures/s (cause of the gap to 10 not found). The new limit is not yet measured on the real camera.
+- Anti-flicker: the camera was set to 60 Hz; changed to 50 Hz. No grey bands could be captured before or after.
+- Verdict: 30 for modes up to 1920 wide, 4K stays at 10.
+
 ## 2026-12-24 Layout shift on load, Hub home and Voice (gemini, web-jump-rest-1224)
 
 - Setup: demo hub (`tools/visual/serve_hub.py`, throwaway auth with default password) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562.5 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, `PerformanceObserver({type:'layout-shift', buffered:true})` computed as Chrome session-window CLS over load + `networkidle` + 3 s, one run per cell. Widths 390x844 and 1440x900.

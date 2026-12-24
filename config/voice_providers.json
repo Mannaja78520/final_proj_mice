@@ -61,7 +61,12 @@
       "says": "Microsoft Edge voices", "kind": "edge",
       "free": "Free, no key, natural Thai voices. Needs internet; Microsoft can slow it down without notice.",
       "jobs": {"speak": {"hedgeSeconds": 1.5, "timeoutSeconds": 10, "styles": "prosody",
-                         "fallbackAfterSeconds": 3, "voiceDownSeconds": 300}}
+                         "fallbackAfterSeconds": 3, "voiceDownSeconds": 300,
+                         // Voices of another country offered for a language too
+                         // (user 2026-12-24: the Thai voices sound unnatural).
+                         // Only ones that read a Thai line back in whisper.
+                         "alsoSpeaks": {"th": ["en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural",
+                                               "en-US-AndrewMultilingualNeural", "en-US-BrianMultilingualNeural"]}}}
     },
     // A45-25 (user 2026-10-21: real feeling, no key). Thai speech with a feeling
     // on this PC: SparkTTS-Thai-Emotion-Control in its own venv, started on

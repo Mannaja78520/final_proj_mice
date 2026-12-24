@@ -382,6 +382,8 @@ def _branch_lease_and_send(t, handoff, L, HL, now):
 
         # Remove the other branch so task is free, mark codex (first for hard work) limited in watcher state, test send --dry-run
         _git(repo, "branch", "-D", "other-branch")
+        _git(repo, "checkout", "-b", "claude/t")         # the branch that holds the work: nothing is started on main
+        tfile.write_text(L.set_field(tfile.read_text(encoding="utf-8"), "Branch", "claude/t"), encoding="utf-8")
         state_dir = repo / "_out" / "ai_watch"
         state_dir.mkdir(parents=True)
         until = (now + datetime.timedelta(hours=1)).astimezone(datetime.timezone.utc).isoformat()
