@@ -7,16 +7,18 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 13:26 +0700
+Updated: 2026-12-24 13:39 +0700
 Branch: claude/lab-nong-1224
-Last commit: 0925eb0b
+Last commit: c8c65b60
 Plan: -
 
 ## Goal
 User 2026-12-24 (lab, project chat): test everything on the real Nong (id 67) and fix what breaks. First: the 2026-12-23 show crash.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-24, user, project chat: test everything on the real Nong 67 and fix what breaks. Arm motion is allowed (standing permission 2026-12-17).
+- 2026-12-24, user: camera is the PC's FHD Camera only, never a phone camera.
+- 2026-12-23, repo rule: firmware boots in QEMU before it is flashed.
 
 ## Doing now
 Fix the reboot on an unreadable sequence step: firmware/src/core/YamlSafe.h, SDStore.cpp, SequencePlayer.cpp. Checked by check_seq_steps, check_qemu_firmware (boots the image, plays a broken step), then OTA and the same broken file on the real robot. Then the remaining robot tests; raw numbers go to docs/experiments/experiment-records.md.
@@ -28,12 +30,12 @@ Baseline: bae858f0
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
 | `docs/CHANGELOG.md` | - | modified | not run | 0925eb0b |
-| `docs/changelog/entries/2026-12-24-seq-bad-step.md` | - | added | not run | 0925eb0b |
+| `docs/changelog/entries/2026-12-24-seq-bad-step.md` | - | added | not run | 38632683 |
 | `docs/systems/fw-core.md` | - | modified | not run | 0925eb0b |
-| `firmware/src/core/SDStore.cpp` | - | modified | not run | 0925eb0b |
+| `firmware/src/core/SDStore.cpp` | - | modified | not run | c8c65b60 |
 | `firmware/src/core/SequencePlayer.cpp` | - | modified | not run | 0925eb0b |
-| `firmware/src/core/YamlSafe.h` | - | added | not run | 0925eb0b |
-| `qc/checks/check_qemu_firmware.py` | - | modified | not run | uncommitted |
+| `firmware/src/core/YamlSafe.h` | - | added | not run | c8c65b60 |
+| `qc/checks/check_qemu_firmware.py` | - | modified | not run | c8c65b60 |
 | `qc/checks/check_seq_steps.py` | - | modified | not run | 0925eb0b |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
@@ -42,16 +44,22 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Root cause was read, not guessed: CRASH? on nong 67 was saved and decoded with the matching ELF (`.local/crash_1224/`): __cxa_throw <- YAMLNode::loadString <- SequencePlayer::loop. The older "cause is unknown" row in experiment-records predates that decode.
+- Second panic (plan review round 1): a document with no content has a NULL root and YAMLDuino dereferences it. Reproduced on QEMU (Guru Meditation LoadProhibited) with a comment-only step and with a comment-only header; fixed in firmware/src/core/YamlSafe.h.
+- check_qemu_firmware now runs a step after the broken and empty ones and checks the pose it sets.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- 0925eb0b try/catch: check_qemu_firmware, peripherals, bus passed; OTA to nong 67; a broken step did not reboot it.
+- c8c65b60 empty documents: 123 checks passed (3 QEMU checks, check_firmware_build, check_ota); not yet flashed.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Robot run over WiFi with the camera: every joint both ends (accept: POSE? within 1 degree, boots unchanged), the five sequences and four shows (accept: MOVE OK, running false at the end, boots unchanged, motion visible). Raw numbers to docs/experiments/experiment-records.md.
+2. OTA c8c65b60 to nong 67 after the run ends, then play a comment-only-step file and a comment-only-header file (accept: boots unchanged); delete both files.
+3. RS485 ping on COM9 (accept: reply to `#67 PING`); audio play of one track (accept: MUSIC? reports playing).
+4. python qc/run_qc.py --changed --quiet, push, draft PR.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Second board, gachapon, ears and eyes are not on the bench: not tested.
 
 ## Plan review
 - Round 1, gemini: CHANGES
