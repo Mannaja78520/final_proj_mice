@@ -143,7 +143,7 @@ def check_job(t, tmp):
 
     # while it waits it blocks the next one; ended by itself it does not
     t.ok(not w.go(after=20 * HOUR) and "other work" in w.said(), "yesterday's job still waits: no second one", w.said())
-    path = next(p for p in Path(tmp).rglob(h["task"] + ".md"))
+    path = next(w.repo_root.parent.rglob(h["task"] + ".md"))   # only this world: check_no made a job with the same name
     # its pull request is open: discovery clears that list (GitHub fills it in real life), so it is filled again after
     seen, ended_at = w.dispatcher.discover_tasks, L.stamp(w.clock)
 
