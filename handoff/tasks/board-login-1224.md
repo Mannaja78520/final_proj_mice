@@ -1,0 +1,54 @@
+# AIs log in to boards and the hub by themselves for tests
+
+<!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
+Owner: claude
+Tier: hard
+Kind: rules
+Conversation:
+Lease-until:
+Status: doing
+Waiting-for:
+Updated: 2026-12-24 20:40 +0700
+Branch: claude/board-login-1224
+Last commit: -
+Plan: -
+
+## Goal
+AIs log in to boards and to the hub by themselves for lab tests. The person types a password once per PC, never again unless it changes.
+
+## Requirements and decisions
+- 2026-12-24 20:33 (user, project thread): make the login tool really exist for every AI. On a new PC, or when the password was changed and the saved one is refused, tell the user to type it in PowerShell or cmd.
+- 2026-12-24 20:38 (user): put the tool and the rule in git now. A person logging in the first time on a new PC is fine.
+- 2026-12-24 20:39 (user, agreed): only the tool and the rule go in git, never the password (public repo). A login on the web page does not give the AI the password, so a new PC needs it typed once for the AI.
+- Earlier (user): use the saved lab login for nong and the other lab boards, never ask the user to log in by hand.
+- Found: the old helper lived only in an ignored `.local/` folder on one PC, so no other AI could know it. The lab tests always used the shipped hub password.
+
+## Doing now
+Plan (one PR, one coherent change):
+1. New `tools/board_login.py`. Commands: `setup <address>|hub`, `login`, `forget`, `get`, `post`. Importable `login(host)` gives a logged-in session.
+   - Password: only in Windows Credential Manager. Order: this address, then the "every board" entry, then the old helper's entry (so nobody types again). For the hub: saved entry, else the shipped default.
+   - One try. A refused password is remembered (address and entry time, no secret), so later AIs do not try again until `setup` ran.
+   - Then print ONE line that works in PowerShell and cmd. `setup` hides typing, checks the password first, saves only a right one, and refuses to run without a real keyboard.
+   - Safety: private addresses only, no redirects, no proxy, "every board" password only to a device that answers like a MICE board, no cookie on disk, no password in output.
+2. Lab tools use it instead of the shipped password: `tools/lab_tests/core.py`, `tools/lab_tests/fake.py`, `tools/rs485_test.py`, `tools/bench_nongpins.py`.
+3. New `qc/checks/check_board_login.py` with a fake board and a fake store.
+4. Rule: `docs/ai_rules/safety_and_repos.md`, `docs/ai_rules/packs/qc_and_merge.md`, `handoff/memory/robot-lab-rules.md`, `HANDOFF.md`; generated files by `tools/build_ai_rules.py`. Friend and Prasan rule files stay as they are: those repos have no boards. Split app repos get the new `AI_RULES.md` from the hourly sender.
+5. `docs/systems.json` and the change log.
+
+Risks: a wrong login could lock the hub (5 tries), so one try and a remembered refusal; a fake device on the same WiFi could ask for the shared password, so the board check and private-address rule reduce it but plain HTTP cannot remove it.
+Not doing: a password in git, a login on friend apps, any motor movement in this task.
+
+## File status
+<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
+Baseline: ca97bdd1
+
+| File | Change | State | Verification | Commit |
+| --- | --- | --- | --- | --- |
+
+## Next
+Second AI argues the plan, build, QC, review, PR, merge, send rules, update memory.
+
+## Blocked
+nothing
+
+## Plan review
