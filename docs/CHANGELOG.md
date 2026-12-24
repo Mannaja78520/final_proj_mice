@@ -109,6 +109,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Fixed**
 
+- Fix remaining page jumps on Hub home and Voice phone — `web`
+  - *Problem:* Hub home jumped when the first-run password banner arrived with /api/login (0.06-0.07) and when #homeTools loaded (0.051 at 1440 px), and Voice on a phone jumped when translated tab labels re-packed rows (0.084).
+  - *Method:* Reserved space for #loginFirstRun on localhost until /api/login replies (cached in mice.hub.firstrun), reserved min-height on #homeTools[aria-busy="true"] (430 px desktop, 360 px phone), and made Voice phone tabs a two-column grid.
+  - *Numbers:* Hub 390 0.06-0.07 -> 0.0123, Hub 1440 0.051 -> 0.0016, Voice 390 0.084 -> 0.0020, Voice 1440 0.036 -> 0.0007 (see docs/experiments/experiment-records.md). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: Hub home (/) and Voice (/app/voice/), 390 and 1440 px (Slow 4G, cache off, CPU x4 phone), console errors 0, overflow false, web_look shoot captured 4 PNGs and Claude reviewed all 8 findings (answered as pre-existing/out of scope). UI impact: unchanged - layout-shift space reservation and grid columns only; no wording, ids, or behavior changed.
+  - *By:* 2026-12-24 20:28 gemini - Fix remaining page jumps on Hub home and Voice phone
 - Gacha, Lab test and Photobooth no longer jump while loading on a phone — `web`
   - *Problem:* on a slow phone the header, tab list and login strip of the app pages arrived late and pushed the page down (Gacha, Lab test, Photobooth).
   - *Method:* keep the header status line and login strip the same size from the first paint, hold the Hub link and language boxes for 8 s not 1.5 s, put the status line on its own row on a phone, and keep room for the Gacha tab list and prize select.

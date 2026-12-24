@@ -185,6 +185,9 @@ body.page { font-family: "MICE Thai", "MICE Emoji", "MICE Signs", "MICE Names", 
 #homeSum{text-wrap:balance}   /* no single word alone on the last line */
 /* A single grid preserves registry order without empty category columns. */
 .js-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--sp-3);margin-top:var(--sp-4)}
+/* Keep the tools card's room while /api/apps loads so "Your modules" does not jump down (2026-12-24). */
+#homeTools[aria-busy="true"]{min-height:430px}
+@media (max-width:700px){#homeTools[aria-busy="true"]{min-height:360px}}
 .mod.tool-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:var(--sp-4);margin:0;gap:var(--sp-2);min-width:0}
 body:not(.adv) .mod.tool-tile.tech{display:none}
 /* The way to the visitor screen: the one filled button of the page, with the TV's own picture. */
@@ -355,6 +358,10 @@ body:not(.adv) .mod.tool-tile.tech{display:none}
 <!-- Shown from the first paint unless this browser was signed in last time: waiting for
      /api/login first pushed the whole page down by the height of this card. -->
 <script>try{if(localStorage.getItem('mice.hub.authed')!=='1')document.getElementById('loginCard').hidden=false}catch(e){}</script>
+<!-- The first-time hint arrives with /api/login and used to push the page down by its height. On the hub PC itself
+     (the only place it is ever shown) its room is kept from the first paint, until the hub has said once that there
+     is nothing to show; refreshAuth (login.js) then shows or removes it and remembers the answer. -->
+<script>try{var h=location.hostname;if((h==='localhost'||h==='127.0.0.1'||h==='[::1]')&&localStorage.getItem('mice.hub.firstrun')!=='0'&&localStorage.getItem('mice.hub.authed')!=='1'){var fr=document.getElementById('loginFirstRun');fr.hidden=false;fr.style.visibility='hidden'}}catch(e){}</script>
 
 <!-- Flashing is not undoable from here, it takes about a minute, and the board
      may be in someone else's hands across the room. Several PCs on this network
@@ -3233,7 +3240,10 @@ async function refreshAuth(){
   setAuthed(a.data.authed);
   // The hub says so only to a browser on the hub PC itself, and only while a
   // shipped login still works: a stranger on the WiFi is never told it exists.
-  $('loginFirstRun').hidden = !(a.data.shippedHint && !a.data.authed);
+  const first = !!(a.data.shippedHint && !a.data.authed), fr = $('loginFirstRun');
+  fr.style.visibility = '';        // top.html may have kept its room invisible until now
+  fr.hidden = !first;
+  try { localStorage.setItem('mice.hub.firstrun', first ? '1' : '0'); } catch (e) { /* private mode */ }
   if (a.data.locked_for > 0) showLock(a.data.locked_for);
 }
 

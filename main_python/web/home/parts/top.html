@@ -86,3 +86,7 @@
 <!-- Shown from the first paint unless this browser was signed in last time: waiting for
      /api/login first pushed the whole page down by the height of this card. -->
 <script>try{if(localStorage.getItem('mice.hub.authed')!=='1')document.getElementById('loginCard').hidden=false}catch(e){}</script>
+<!-- The first-time hint arrives with /api/login and used to push the page down by its height. On the hub PC itself
+     (the only place it is ever shown) its room is kept from the first paint, until the hub has said once that there
+     is nothing to show; refreshAuth (login.js) then shows or removes it and remembers the answer. -->
+<script>try{var h=location.hostname;if((h==='localhost'||h==='127.0.0.1'||h==='[::1]')&&localStorage.getItem('mice.hub.firstrun')!=='0'&&localStorage.getItem('mice.hub.authed')!=='1'){var fr=document.getElementById('loginFirstRun');fr.hidden=false;fr.style.visibility='hidden'}}catch(e){}</script>
