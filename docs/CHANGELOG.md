@@ -162,6 +162,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* text marked with the ui-quote class is read as a quoted button label.
   - *Numbers:* language check 162 passed 3 failed before, 165 passed 0 failed after.
   - *By:* 2026-12-24 23:26 claude - Guides in other languages can quote a Thai button name
+- A task queued from the main folder starts — `tools`
+  - *Problem:* a task written in the main folder says `Branch: main`. AI Watch refused it with SKIP_MAIN, so it waited in the queue for ever. A direct `send` could even start an AI in the main folder.
+  - *Method:* `queue`, `split`, `yield` and a `send` that has to wait now give a task that never started a branch name of its own. They refuse when that branch already exists here or on GitHub, and when started work still says main (`yield` only warns). `send` never starts an AI in a folder that is on main, also when the branch named in the file does not exist. An empty Branch line counts as no name.
+  - *By:* 2026-12-24 20:09 claude - A task queued from the main folder starts
 - AI Watch starts queued work that has no branch yet — `tools`
   - *Problem:* a queued task whose branch did not exist yet failed every time with "not found locally or on origin", and nobody made the branch. Two old tasks waited for that on 24 December.
   - *Method:* AI Watch makes the branch from main, only for a queued task with no owner and no commit. A task that has commits but lost its branch is still reported, never restarted. A refused send or a failed first claim leaves no branch behind, and a queued task without a branch can be paused.
