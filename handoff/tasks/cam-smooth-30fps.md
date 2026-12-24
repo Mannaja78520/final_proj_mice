@@ -7,9 +7,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 20:45 +0700
+Updated: 2026-12-24 20:57 +0700
 Branch: claude/cam-smooth
-Last commit: db674744
+Last commit: 81e6c3a6
 Plan: -
 
 ## Goal
@@ -41,13 +41,17 @@ simulated/hardware. Do not attribute other owners' edits. No edits: say so.
 For this handoff file itself, Commit may be `this checkpoint`.>
 
 ## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
+- Low frame rate cause: `config/faces.json` pcCamera.run capped the hub at fps=10; the FHD camera offers 30.
+- Grey bands: not reproduced in a 30 s capture. Camera anti-flicker was 60 Hz (UVC IAMVideoProcAmp property 13 = 2); set to 50 Hz on this PC on 2026-12-24.
 
 ## Done
-- <what landed, with PR or commit and how it was verified>
+- Commits db674744 and 81e6c3a6. Offline benchmark 1280x720: 10 to 30 new pictures/s; 4K stays at 10. Numbers in docs/experiments/experiment-records.md.
+- QC --changed: 1254 passed, 1 failed (changelog entry was untracked then). The run after committing it had not finished at this checkpoint.
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. `python qc/run_qc.py --changed --quiet`; when green, open a ready PR with label auto-merge and follow it to merge.
+2. Not tested on the real camera: needs the main hub (port 8642) restarted, only after the gacha testing is finished.
+3. Ask the user whether the grey bands are gone.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- Real-camera test: main hub restart. Otherwise nothing.
