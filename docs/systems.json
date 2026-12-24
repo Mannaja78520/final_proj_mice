@@ -362,11 +362,13 @@
         "config/app_modes.json",
         "apps/room/",
         "main_python/command_room.py", "qc/checks/check_command_room.py",
+        "main_python/tech_room.py",
         "config/room.json"
       ],
       "names": [
         "/api/apps",
         "/api/room",
+        "/api/tech-room",
         "/api/ai-status",
         "/api/access",
         "/api/partners",
