@@ -19,6 +19,11 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
   - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
   - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+- Codex helpers get a short task brief, not a copy of the whole chat — `tools`
+  - *Problem:* Codex copied the whole chat to 9 of 10 helpers on 2026-12-20; the rule was one clause inside a model list.
+  - *Method:* A rule of its own at the top of the Codex section: fork_turns="none" and a brief with goal, files, must-not, done-when.
+  - *Numbers:* Before: helper start about 118k tokens copied, 22k fresh. After: not measured until Codex is back (2026-12-27).
+  - *By:* 2026-12-25 06:54 claude - Codex helpers get a short task brief, not a copy of the whole chat
 - AI helpers look for real problems in every new task and say them before they start (#700) — `agents`
   - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
   - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule. The review of hard work follows the user's earlier decision too: another vendor reads it when one is free, and when none is, the strongest AI left does, in a fresh chat, as an expert who argues against it. AI Watch no longer leaves such a pull request waiting for days.
