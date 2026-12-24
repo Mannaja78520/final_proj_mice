@@ -1072,6 +1072,13 @@
    "file": "hub_api_play.py"
   },
   {
+   "path": "/api/tech-room",
+   "method": "GET",
+   "what": "",
+   "params": [],
+   "file": "hub_api_apps.py"
+  },
+  {
    "path": "/api/themes",
    "method": "GET",
    "what": "",
