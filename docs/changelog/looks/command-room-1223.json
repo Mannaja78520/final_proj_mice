@@ -1,0 +1,140 @@
+{
+ "taken": "2026-12-24T06:29:25+07:00",
+ "screens": {
+  "apps/room/help/en.html": "33a8b9214aaf9788",
+  "apps/room/help/ja.html": "869942fb55eccb38",
+  "apps/room/help/th.html": "fe408e96a5581ffc",
+  "apps/room/help/zh.html": "0675dd699bf2c890",
+  "apps/room/index.html": "1a71e5c83f65f8bd",
+  "apps/room/room.js": "f37a1af75d3ac82c"
+ },
+ "shots": [
+  {
+   "name": "p1-phone",
+   "page": "/app/room/|eval:fetch('/api/voice/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'ห้องน้ำอยู่ตรงไหนครับ',person:'ผู้ทดสอบ'})})|wait:11000",
+   "w": 390,
+   "sha": "e2d582401b676ca3",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p1-desk",
+   "page": "/app/room/|eval:fetch('/api/voice/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:'ห้องน้ำอยู่ตรงไหนครับ',person:'ผู้ทดสอบ'})})|wait:11000",
+   "w": 1280,
+   "sha": "0a1db2bba9fac21b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'th');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'th');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "afc433df8b813ee9",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p2-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'th');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'th');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "e1fe4b80dd2434da",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'en');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'en');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "2a69230dd71580ba",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p3-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'en');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'en');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "45b7cff6757072b7",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'zh');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'zh');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "16ff88331d4b264b",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p4-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'zh');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'zh');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "655696c9a5c54845",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-phone",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'ja');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'ja');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 390,
+   "sha": "1c1d2722ded55e8a",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  },
+  {
+   "name": "p5-desk",
+   "page": "/help#room|wait:2500|eval:(async function(){var h=new HelpApps();var s=await h.section({id:'room',anchor:'room'},'ja');document.getElementById('room').replaceWith(s);h.loadHubShots(new Set(['room']),'ja');h.updateShots();await new Promise(function(r){setTimeout(r,800)});s.querySelector('ul').scrollIntoView({block:'center'})})()|wait:2000",
+   "w": 1280,
+   "sha": "88a78e346d3f297d",
+   "overflow": false,
+   "blank": false,
+   "errors": []
+  }
+ ],
+ "machine": [],
+ "answers": {
+  "p3-desk.png: The English Help section heading above \"One screen that shows every app.\" is still in Thai (\"ห้องบัญชาการ\") instead of English, unlike the Chinese and Japanese sections (same in p3-phone.png).": "Test method only: the Help section was swapped to English inside a page whose language stayed Thai, so the page translator turned the heading to Thai. apps/room/help/en.html has the English heading Command room.",
+  "p2-desk.png: The entire left navigation menu starts halfway down the page beside the \"กล้อง\" card, leaving a huge empty white hole on the upper-left side next to the title, search box, and top half of the Help section.": "Test method only: the side menu is sticky and the full-page picture was taken while the page was scrolled to the bullets, so the menu sits lower. It does not happen to a reader.",
+  "p2-phone.png: The embedded Command room preview picture shrinks a wide desktop layout into 390 px width, making the text and numbers inside it too tiny and blurry to read (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "Every Help preview in this product is a desktop screenshot scaled to the column; the bullets under it say the same things in normal text size. A separate phone screenshot set is a change to the whole Help system, not to this page.",
+  "p2-phone.png: Below the preview picture, the bullet list has almost no top spacing and its bullet dots sit almost touching the left edge of the screen, misaligned outside the page padding (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "The bullet list uses the shared Help page list style; the section reads correctly and nothing is cut. Restyling Help lists belongs to the shared Help page, outside this task.",
+  "p2-desk.png: Below the preview picture, the bullet list starts right against the bottom line of the preview with almost no gap, and its bullet dots hang out to the left of the content column edge (same in p3-desk.png, p4-desk.png, and p5-desk.png).": "Same shared Help list style as the phone view: tight but readable, nothing overlaps or is cut.",
+  "p2-phone.png: The search box placeholder text is cut off mid-word on the right edge (`หรือ \"เชื่` instead of `หรือ \"เชื่อมต่อ\"`) (same in p3-phone.png, p4-phone.png, and p5-phone.png).": "The search box and its placeholder are the existing Help page header, not changed by this branch.",
+  "p3-desk.png: The preview picture has no border, frame, or caption separating it from the white page background, so its sample cards and buttons (\"Open\", \"Start\") look like live interactive controls inside the Help article (same in p2-desk.png, p4-desk.png, and p5-desk.png).": "All Help preview pictures on this page are shown without a frame; framing them is a change to the shared Help page style, outside this task.",
+  "p1-desk.png: On the Thai Command room page, the \"Remote & Monitor\" app card title is in English while the other app cards are in Thai and the Thai Help menu names it \"รีโมตและมอนิเตอร์\" (same in p1-phone.png).": "Remote & Monitor is the registered product name of that app as the Hub lists it; the command room shows each app's own title unchanged.",
+  "p2-desk: the left menu starts very far down the page (beside the app cards), leaving a big empty hole at the top left, and its last item is cut at the bottom edge; in p3-desk, p4-desk and p5-desk the menu starts at the top": "Test method: the Help side menu is sticky and the full-page picture was taken while the page was scrolled to the bullets, so the menu sits lower. A reader does not see a hole.",
+  "p3-desk: mixed language: the section text is English, but its title \"ห้องบัญชาการ\", the menu, the page title, the search box and the footer are Thai, and the language button says ไทย (same in p3-phone; p4 and p5 mix Chinese and Japanese text with a Thai page in the same way)": "Test method: only the Command room section was swapped to another language inside a page that stayed in Thai, so the page chrome and title stay Thai. A reader who picks a language gets the whole page in it.",
+  "p1-desk: the list of working AIs on the Thai page is all in English, and one row is only a code name, \"help-fast-1224\", which means nothing to a visitor (same in p1-phone)": "These rows are admin-only and show the task names exactly as AI Watch records them; staff without admin do not see them. Translating task names is not something this page can do.",
+  "p2-phone: the preview picture of the command room is shrunk so small that its text cannot be read (same in p3-phone, p4-phone and p5-phone)": "Every Help preview in this product is a desktop screenshot scaled to the column; the bullets below say the same things in normal text size. A phone screenshot set is a change to the whole Help system.",
+  "p2-desk: the small icon before the section title \"ห้องบัญชาการ\" is a solid dark blob with no recognisable shape (same on all Help pictures, a white blob on phone)": "The icon is the card-index emoji as this headless test browser draws it, the same emoji pattern other Help sections use; on a real Windows or phone browser it renders as a normal emoji.",
+  "p2-desk: the bullet list starts directly against the bottom line of the preview picture with no space, so the picture and the explanation run together (same on all Help pictures)": "Shared Help page style for picture plus list; readable and nothing overlaps. Changing the spacing belongs to the shared Help page, outside this task.",
+  "p2-phone: the example text in the search box is cut off at the right edge, in the middle of the word \"เชื่อมต่อ\" (same in p3-phone, p4-phone and p5-phone)": "The search box and its placeholder are the existing Help page header, not changed by this branch.",
+  "p1-desk: the same question and answer from \"ผู้ทดสอบ\" at 06:27 is shown twice in a row, which looks like a mistake": "Test method: the phone and desktop pictures each sent the same test question, so it really was asked twice. The page lists every question that was asked."
+ },
+ "look": {
+  "by": "claude",
+  "author": "claude",
+  "verdict": "FIX",
+  "notes": [
+   "p2-desk: the left menu starts very far down the page (beside the app cards), leaving a big empty hole at the top left, and its last item is cut at the bottom edge; in p3-desk, p4-desk and p5-desk the menu starts at the top",
+   "p3-desk: mixed language: the section text is English, but its title \"ห้องบัญชาการ\", the menu, the page title, the search box and the footer are Thai, and the language button says ไทย (same in p3-phone; p4 and p5 mix Chinese and Japanese text with a Thai page in the same way)",
+   "p1-desk: the list of working AIs on the Thai page is all in English, and one row is only a code name, \"help-fast-1224\", which means nothing to a visitor (same in p1-phone)",
+   "p2-phone: the preview picture of the command room is shrunk so small that its text cannot be read (same in p3-phone, p4-phone and p5-phone)",
+   "p2-desk: the small icon before the section title \"ห้องบัญชาการ\" is a solid dark blob with no recognisable shape (same on all Help pictures, a white blob on phone)",
+   "p2-desk: the bullet list starts directly against the bottom line of the preview picture with no space, so the picture and the explanation run together (same on all Help pictures)",
+   "p2-phone: the example text in the search box is cut off at the right edge, in the middle of the word \"เชื่อมต่อ\" (same in p3-phone, p4-phone and p5-phone)",
+   "p1-desk: the same question and answer from \"ผู้ทดสอบ\" at 06:27 is shown twice in a row, which looks like a mistake"
+  ],
+  "shots": "1e05b982fb80f888",
+  "at": "2026-12-24T06:29:58+07:00"
+ },
+ "rounds": 5
+}

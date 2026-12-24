@@ -392,7 +392,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_scan_sticky.py` - A module that is online must not vanish from the hub.
 - `qc/checks/check_scope.py` - A small change gets a small gate; a wide one still gets the whole suite.
 - `qc/checks/check_seek_while_playing.py` - Clicking a move while the show plays never swings the arm back or doubles up.
-- `qc/checks/check_self_update.py` - The hub can replace itself, and refuses to at the wrong moment.
+- `qc/checks/check_self_update.py` - The hub can replace itself, and refuses to at the wrong moment.  [FakeExe]
 - `qc/checks/check_sendrig.py` - Sending the rig to the robot must be one line per joint, not five.
 - `qc/checks/check_seq_clock.py` - A sequence played BY THE BOARD keeps one clock, so the song and the arm agree.
 - `qc/checks/check_seq_delete.py` - A saved YAML can be deleted from Studio, and a mis-click is recoverable.
@@ -551,7 +551,7 @@ The QC suite, the gate (`promote.py`) and the tools that keep checks honest.
 - `qc/checks/check_watch_main.py` - A direct write to main is announced in BRIDGE within seconds; a promote is not.
 - `qc/checks/check_ways_in.py` - Every app opens by every way in: card, visitor screen, show mode, typed address.  [_Booth, _Stay]
 - `qc/checks/check_web_apps.py` - Online apps (config/web_apps.json) open from the hub or say why not, plainly.  [_Site, _NoFrame]
-- `qc/checks/check_web_look.py` - A branch that changes a web screen carries a real, reviewed picture of it (user 2026-12-23, every AI).
+- `qc/checks/check_web_look.py` - A branch that changes a web screen carries a real, reviewed picture of it (user 2026-12-23, every AI).  [FakeBrowser]
 - `qc/checks/check_web_skills.py` - A branch that changes a web screen names every web skill the AI ran and what it saw in a browser.
 - `qc/checks/check_wifi_live.py` - The radio can be seen and changed without rebooting the module.
 - `qc/checks/check_wifi_relay.py` - A weak WiFi is not a failed WiFi — a module leans on a nearer one.

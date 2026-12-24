@@ -1,0 +1,12 @@
+{
+  // THE COMMAND ROOM (user 2026-12-23): every app's state on one screen, what
+  // needs a person, and which apps work together. Staff only (the answer needs
+  // a login). Read by main_python/command_room.py from GET /api/room; the pairs
+  // are config/room.json. Run alone, it is listed only beside a second app.
+  "name": "Command room",
+  "blurb": "See every app on one screen: what is on, what needs you, and what works together.",
+  "icon": "🗂",
+  "image": "/img/apps/default.svg",
+  "order": 5,
+  "help": "room"
+}
