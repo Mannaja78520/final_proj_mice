@@ -124,6 +124,7 @@ A `-` in the table means the code has no comment for that URL yet.
 | GET | `/api/recovery/questions` | - | - | main.py |
 | GET | `/api/recovery/use` | - | - | main.py |
 | POST | `/api/report` | - | - | hub_api_support.py |
+| GET | `/api/report/fix` | - | - | hub_api_support.py |
 | GET | `/api/report/image` | - | id, n | hub_api_support.py |
 | GET | `/api/reports` | - | - | hub_api_support.py |
 | POST | `/api/reports` | - | - | hub_api_support.py |

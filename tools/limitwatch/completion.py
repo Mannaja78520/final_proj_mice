@@ -525,6 +525,16 @@ class CompletionTracker:
         if OS.waited_too_long(job, now):
             return OS.end(self, name, job, now, "its pull request did not merge within a day")
         pr = d._open_prs.get(branch)
+        from .draft_only import is_draft_only
+        if pr and is_draft_only(branch):
+            self.review.hold_running(name, job, pr, now)          # back to draft if somebody's AI marked it ready
+        if pr and d.waits_for_person(branch):
+            d.state["auto_jobs"].pop(name, None)
+            d.failover.record_success(job["agent"], name)
+            self.note(name, job, "worked", "draft PR waits for a person", now)
+            self.budget_done(name, now)
+            d.event("AUTO_DONE %s: draft PR waits for a person to merge" % name)
+            return []
         if pr:
             labels = {node.get("name") for node in (pr.get("labels") or {}).get("nodes") or []}
             if "auto-merge" in labels:

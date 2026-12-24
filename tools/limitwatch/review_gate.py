@@ -19,6 +19,7 @@ from pathlib import Path
 import handoff_lease as L
 
 from .brief import build_review_brief
+from .draft_only import is_draft_only
 from .jobs import NO_WINDOW
 from .pinger import _resolve_exe
 
@@ -112,7 +113,10 @@ class ReviewGate:
 
     def hold_running(self, name, job, pr, now):
         """The writer still runs but its PR is open: GitHub could merge it before the review starts."""
-        if pr and self._wanted_job(name, job):
+        if pr and is_draft_only(job.get("branch")):
+            job.setdefault("review", {})
+            self.hold(name, job, pr, now)
+        elif pr and self._wanted_job(name, job):
             mark = self.mark(job, pr)
             if not mark or job["review"].get("approved") != mark:
                 self.hold(name, job, pr, now)
@@ -120,8 +124,8 @@ class ReviewGate:
     # ---- one pass ---------------------------------------------------------------------
     def step(self, name, job, pr, now, quotas):
         """None = go on with the merge; a list = the merge waits (its items are the actions taken)."""
-        if not self._wanted_job(name, job):
-            return None
+        if is_draft_only(job.get("branch")) or not self._wanted_job(name, job):
+            return None                             # a draft-only PR is never marked ready
         mark = self.mark(job, pr)
         r = job["review"]
         if not mark:                                 # not fetched yet: unread is never let through

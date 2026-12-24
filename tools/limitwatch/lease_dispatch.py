@@ -625,7 +625,8 @@ class LeaseDispatcher:
         """The configured prompt, plus the role text and minimal review brief for reviewers."""
         prompt = self.roles.add_to(self.registry.prompt(key, **values), row)
         gate = getattr(getattr(self, "completion", None), "review", None)
-        if gate and gate.wanted(self.task_tier(row), row.f.get("Role")):
+        from .draft_only import is_draft_only          # its task text already says: draft, a person merges
+        if gate and not is_draft_only(row.branch) and gate.wanted(self.task_tier(row), row.f.get("Role")):
             prompt = "%s %s" % (prompt, self.registry.prompt("review_hold"))
         missing = key in STARTS and plan_gate.gap(row.text)
         if missing:                      # never left waiting: the worker writes the plan, QC checks it
@@ -837,14 +838,25 @@ class LeaseDispatcher:
                     return False
         return True
 
+    def waits_for_person(self, branch):
+        """A draft-report branch whose open PR is healthy: nothing for any AI to do."""
+        from .draft_only import is_draft_only
+        pr = self._open_prs.get(branch)
+        if not (pr and is_draft_only(branch) and pr.get("isDraft") and pr.get("mergeable") == "MERGEABLE"):
+            return False
+        import handoff_live as HL
+        commits = (pr.get("commits") or {}).get("nodes") or []
+        return bool(commits) and HL.ci_state(commits[-1].get("commit"), HL.REQUIRED)[0] == "GREEN"
+
     @staticmethod
     def pr_needs_repair(pr):
         """A red or conflicting open PR needs a fresh repair; pending CI waits."""
         import handoff_live as HL
+        from .draft_only import is_draft_only
         commits = (pr.get("commits") or {}).get("nodes") or []
         commit = (commits[-1].get("commit") or {}) if commits else {}
         # Explicit label removal can mean a pause; do not automatically re-add it.
-        return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or bool(pr.get("isDraft"))
+        return pr.get("mergeable") == "CONFLICTING" or HL.ci_state(commit)[0] == "RED" or (bool(pr.get("isDraft")) and not is_draft_only(pr.get("headRefName")))
 
     def auto_dispatch(self, now=None):
         if not self.registry.auto_dispatch:
