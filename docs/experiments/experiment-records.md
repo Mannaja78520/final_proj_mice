@@ -4326,3 +4326,12 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Raw: 30.1 frames/s, 1280x720 yuyv422, ffmpeg 23% and python 1% of one core.
 - Verdict: the real camera delivers 30 fps through the relay. Virtual camera consumer not measured here.
 
+## 2026-12-24/25 Voice on the laptop: Edge voices, playful manner, feeling voice
+- Setup: laptop (RTX 5070 Ti 12 GB), voice helper from branch claude/voice-laptop-checks-1224, temporary copy of voice.json.
+- Edge, 5 Thai lines each: Premwadee 0/5 (NoAudioReceived, 2.7-3.0 s), Niwat 5/5 (0.8-1.3 s), Ava 0.6-0.8 s, Emma 0.7-0.9 s, Andrew 6.3 s then 0.7-1.0 s, Brian 0.6-0.9 s.
+- Playful manner, typhoon25-4b, 3 wordings x 13 questions: no wording shipped (hardly teases, or invents memories, or copies examples / loops). Model answers 0.3-0.8 s warm.
+- Feeling voice (SparkTTS-Thai-Emotion-Control) on CPU: 25-42 s a line.
+- Verdict: ears decide the voice; not judged by machine.
+- 2026-12-25 cause of CPU: cold GPU query (nvidia-smi after 90 s idle) took 2.29 s, warm 0.04-0.9 s; the probe stopped at 1.5 s. Limit now 5 s.
+- 2026-12-25 after, helper on cuda:0, seed 1, seconds to make / seconds of audio: man-1 4.06/1.83 (first call), 2.42/4.73, 5.08/10.23; woman-1 1.02/2.07, 2.80/5.81, 5.18/10.53; man-3 0.85/1.77, 1.99/4.29, 3.60/7.45.
+- 2026-12-25 through the voice service, one line, 6 saved voices + own voice: 1.07-1.57 s each, all spoken by the feeling voice.

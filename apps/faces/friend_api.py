@@ -16,6 +16,7 @@ Nothing here keeps a picture: a /api/look answer that does not say
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -183,17 +184,60 @@ def identify(entry, token, jpeg, source, timeout=5.0):
     return nearest_first(out)
 
 
+def _get(entry, token, path, timeout):
+    """(their JSON, why). None = refused or not answering."""
+    req = urllib.request.Request(_api(entry) + path,
+                                 headers={"Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8")), ""
+    except urllib.error.HTTPError as e:
+        return None, "the face app answered %s" % e.code
+    except (OSError, ValueError) as e:
+        return None, "the face app is not answering (%s)" % e
+
+
+def zone_present(entry, token, zone, seconds=10, timeout=3.0):
+    """Who is at a place now. -> (answer or None, why). The answer is present()'s
+    shape; each person also has a "codename" ("" when their app gave none)."""
+    a = asks(entry, "zonePresent")
+    top = int(a.get("maxSeconds") or 0)
+    seconds = max(1, min(int(seconds), top)) if top else int(seconds)
+    q = str(a.get("query") or "").replace(
+        "{zone}", urllib.parse.quote(str(zone), safe="")).replace("{seconds}", str(seconds))
+    got, why = _get(entry, token, a["path"] + ("?" + q if q else ""), timeout)
+    if not isinstance(got, dict):
+        return None, why or "the face app's answer was not understood"
+    people = [dict(person(entry, p),
+                   codename=str(p.get(a.get("codename") or "codename") or ""))
+              for p in (got.get(a.get("people") or "people") or []) if isinstance(p, dict)]
+
+    def num(k, d):
+        v = got.get(a.get(k) or k)
+        return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
+    return {"facesNow": num("facesNow", len(people)),
+            "unknownNow": num("unknownNow", sum(1 for p in people if not p["known"])),
+            "people": people}, ""
+
+
+def zone_names(entry, token, timeout=3.0):
+    """(the places set up in their app, why it is empty)."""
+    ok, why = offers(entry, "zoneNames", timeout)
+    if not ok:
+        return [], why
+    got, why = _get(entry, token, asks(entry, "zoneNames")["path"], timeout)
+    if not isinstance(got, list):
+        return [], why or "the face app's answer was not understood"
+    return [str(z) for z in got if str(z).strip()], ""
+
+
 def codenames(entry, token, timeout=3.0):
     """{registered person's name: codename} from their visitor list. No
     picture is sent. A name two codenames share is left out. None = could
     not ask."""
     a = asks(entry, "visitors")
-    req = urllib.request.Request(_api(entry) + a["path"] + "?limit=1000",
-                                 headers={"Authorization": "Bearer " + token})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            got = json.loads(r.read().decode("utf-8"))
-    except (urllib.error.HTTPError, OSError, ValueError):
+    got, _why = _get(entry, token, a["path"] + "?limit=1000", timeout)
+    if got is None:
         return None
     out, twice = {}, set()
     for row in got if isinstance(got, list) else []:

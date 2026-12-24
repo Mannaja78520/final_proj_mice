@@ -206,4 +206,7 @@
   <div class="f"><h3>Running alone or sharing a camera<span class="tag t-new">new</span></h3>
     <p>The Faces watcher runs by itself without the MICE Hub or Camera app and reports versioned health at <code>GET /health</code> (<code>schemaVersion</code>, <code>standalone</code>, <code>hubPresent</code>, <code>cameraAppPresent</code>). When the MICE Camera app is open, Faces reads its shared stream. Without the Camera app, the first app takes the physical camera and a second app shows a busy notice asking you to install or open the MICE Camera app to share it.</p>
   </div>
+  <div class="f"><h3>Games and photobooths at one place<span class="tag t-new">new</span></h3>
+    <p>Set up each camera's place in Reconize (CCTV page, <b>Places and linked apps</b>). A game or photobooth then asks by place: add <code>?zone=Central%20hall</code> to <code>/api/faces/present</code>. Several programs can ask about the same place, and each also works alone. <code>/api/faces/zones</code> lists the places. This needs a Reconize version that has places.</p>
+  </div>
 </section>

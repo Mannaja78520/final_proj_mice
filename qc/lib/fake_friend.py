@@ -64,6 +64,13 @@ class FakeFriend:
         # Their codename list: one registered person, one stranger.
         self.visitors = [{"codename": "Amber-Otter-000", "name": "Boss Somchai", "person_id": 7},
                          {"codename": "Blue-Fox-001", "name": None, "person_id": None}]
+        # Places set up in their app, and who is at each one now.
+        self.places = {
+            "Central hall": [
+                {"status": "matched", "participant_id": "P0123", "name": "Boss Somchai",
+                 "call_as": "พี่บอส", "codename": ""},
+                {"status": "unknown", "codename": "Amber-Otter-001"}],
+            "Door": []}
         fake = self
 
         class H(BaseHTTPRequestHandler):
@@ -97,6 +104,9 @@ class FakeFriend:
                             {"name": "seconds", "in": "query"}]}}
                     if "visitors" in fake.offers:
                         paths["/api/visitors"] = {"get": {"parameters": []}}
+                    if "zones" in fake.offers:
+                        paths["/api/zones/present"] = {"get": {"parameters": []}}
+                        paths["/api/zones/names"] = {"get": {"parameters": []}}
                     return self._send({"openapi": "3.1.0", "paths": paths})
                 if u.path == "/api/health":
                     return self._send({"status": "ok"})
@@ -110,6 +120,15 @@ class FakeFriend:
                                               "people": [], "unknown_now": 0})
                 if u.path == "/api/visitors" and "visitors" in fake.offers:
                     return self._send(fake.visitors)
+                if u.path == "/api/zones/names" and "zones" in fake.offers:
+                    return self._send(sorted(fake.places))
+                if u.path == "/api/zones/present" and "zones" in fake.offers:
+                    zone = (parse_qs(u.query).get("zone") or [""])[0]
+                    people = fake.places.get(zone) or []
+                    return self._send({"zone": zone, "faces_now": len(people),
+                                       "unknown_now": sum(1 for p in people
+                                                          if p["status"] != "matched"),
+                                       "people": people})
                 if u.path == "/api/node/status":
                     return self._send({"nodes": [{"node_id": "kiosk-1", "online": True,
                                                   "camera_label": "Front desk"}]})

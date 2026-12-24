@@ -309,6 +309,10 @@ def start_hub(fake=True):
                                          / ("mice_qc_lang_%d_%d.json" % (os.getpid(), time.time_ns())))
     os.environ["MICE_THEME_CONFIG"] = str(Path(tempfile.gettempdir())
                                           / ("mice_qc_theme_%d_%d.json" % (os.getpid(), time.time_ns())))
+    # The seasonal schedule is off here: from 25 December the New Year theme replaced the theme a check
+    # had saved, so the same code passed on the 24th and failed on the 25th. A check of the schedule
+    # itself turns it on, or passes its own date.
+    Path(os.environ["MICE_THEME_CONFIG"]).write_text('{"event": {"enabled": false}}', encoding="utf-8")
     # A hub in QC never starts a real voice helper (A55-1): a check that points
     # the helper at a dead port expects "not running", not a model loading.
     # The apps on this PC find each other through files in one temp folder. A QC hub that shared it
