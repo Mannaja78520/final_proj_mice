@@ -251,6 +251,13 @@ body.adv .not-adv{display:none}
   border-color: var(--acc);
   outline: none;
 }
+
+/* Phone: the section list is two equal columns, so a label that arrives in another language later (the
+   language pack comes after the first paint) cannot re-pack the rows and move the page (2026-12-24). */
+@media (max-width:899px){
+  .tabbed > .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabbed > .tabs .tab { min-width: 0; text-align: left; }
+}
 </style>
 
 <script>

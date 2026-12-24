@@ -4289,3 +4289,13 @@ Verdict: a full pass of the 24 December version is **not proven yet**. The freez
 - Before / after (390 | 1440): Gacha 0.384 / 0.001 | 0.068-0.307 / 0.004; Lab test 0.198 / 0.000 | 0.007 / 0.007; Photobooth 0.177 / 0.010 | 0.009 / 0.001; Camera 0.001 | 0.001 (unchanged); Voice 0.084 | 0.036 / 0.001 (the 390 value is unchanged, an apps menu row arrives late, not fixed here).
 - Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
 - Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
+
+## 2026-12-24 Layout shift on load, Hub home and Voice (gemini, web-jump-rest-1224)
+
+- Setup: demo hub (`tools/visual/serve_hub.py`, throwaway auth with default password) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562.5 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, `PerformanceObserver({type:'layout-shift', buffered:true})` computed as Chrome session-window CLS over load + `networkidle` + 3 s, one run per cell. Widths 390x844 and 1440x900.
+- Before / after (390 | 1440):
+  - Hub home `/`: `0.06-0.07` (prior record; `0.0424` when `mice.hub.firstrun=0` unreserved) / **`0.0123`** | `0.051` (this run before `#homeTools` hold) / **`0.0016`**.
+  - Voice `/app/voice/`: `0.084` (prior record) / **`0.0020`** | `0.036` (prior record) / **`0.0007`**.
+- Console errors: `0` on all 4 cells. Horizontal overflow: `False` on all 4 cells.
+- Causes fixed: (1) Hub home `#loginFirstRun` reserves its space from first paint on localhost until `/api/login` responds and caches `mice.hub.firstrun`; (2) Hub home `#homeTools[aria-busy="true"]` reserves `min-height: 430px` (`360px` <= 700px) while `/api/apps` loads so "Your modules" does not jump down; (3) Voice phone `.tabbed > .tabs` uses a two-column grid (`grid-template-columns: repeat(2, minmax(0, 1fr))`) so late-arriving translated tab labels do not re-pack rows.
+- Verdict: both pages are now well under the `0.02` target at both 390 px and 1440 px. Remaining Hub 390 shift (`0.0123`) is `#tabs` height (`19 -> 64 px`) before `style.css` arrives; remaining Hub 1440 shift (`0.0016`) is `#loginPass`/`#loginBtn` width shift; Voice 390 (`0.0020`) is minor header subtitle/title adjustment.
