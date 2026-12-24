@@ -118,7 +118,7 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *By:* 2026-12-24 00:43 claude - Camera page shows why the virtual camera is unavailable in Thai, Japanese and Chinese
 - Cameras: Share and Live view say to log in where you tick, the virtual camera is no longer listed as a camera, and a hub crash is guarded — `camera`
   - *Problem:* not logged in, a tick just cleared itself; the hub listed its own virtual camera as a source; the hub process died once (access violation in _ctypes) after sharing started.
-  - *Method:* a log-in notice at the tick; the own output is hidden and refused; COM pointers are released before CoUninitialize (cause of the crash not proven).
+  - *Method:* a log-in notice at the tick; the own output is hidden and refused; COM pointers are released before CoUninitialize (cause of the crash not proven). Web skills: webapp-design, impeccable, agent-browser, break-ui, fix-layout-shift Web proof: demo hub with a fake camera, 360/768/1440 px: no sideways scroll, Log in focuses the name field, notice gone after login; Thai text wraps; the notice appears only on the click that caused it. web_look reviewed by gemini: GOOD.
   - *By:* 2026-12-24 14:33 claude - Cameras: Share and Live view say to log in where you tick, the virtual camera is no longer listed as a camera, and a hub crash is guarded
 - Camera board live view shows in the browser after a firmware update; a removed virtual camera driver is now reported — `camera`
   - *Problem:* the board's stream header said boundary=MICE but each part said --mice (Chrome and Edge match case); an uninstalled OBS left a virtual camera listed that no program could open, and the app called it ready.

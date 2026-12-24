@@ -92,9 +92,13 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       const login = this.$('loginHere');
       login.classList.remove('mlfold');
       login.scrollIntoView({block: 'center'});
-      const user = login.querySelector('.mlUser');
-      if (user) user.focus();
+      const focus = () => { const f = login.querySelector('.mlUser') || login.querySelector('.mlPass'); if (f) f.focus(); };
+      const fresh = window.MICELogin && window.MICELogin.refresh();
+      if (fresh) fresh.then(focus); else focus();
     };
+    // The session can end while the page still says "logged in": ask again,
+    // so the box at the top shows its fields.
+    if (window.MICELogin) window.MICELogin.refresh();
     box.append(text, btn);
     (at.closest('label') || at).after(box);
   }
