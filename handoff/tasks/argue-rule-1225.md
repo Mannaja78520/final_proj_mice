@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:59 +0700
+Updated: 2026-12-25 03:13 +0700
 Branch: claude/close-done-1225
-Last commit: 2e974eba
+Last commit: bd62ca74
 Plan: -
 
 ## Goal
@@ -27,18 +27,21 @@ Every AI looks for real problems before each new task and says them unasked; not
 
 - 2026-12-25 02:54 (user, FINAL, replaces the 02:49 "at least one" and the 02:50 reading): "ถ้าหามาโต้ไม่ได้จริงๆ คือดีอยู่แล้วก็ทำงานไปเลยดิก็โต้แต่เรื่องจริงที่นี่คิดไม่ถึงหรือกำกวงหรือผิดอะไรก็ว่าไปสิ". No forced objection. Say only real things: not thought of, unclear, wrong. Wait first only when the step cannot be undone and the user did not order it.
 
+- 2026-12-25 03:08 (user): "มันไม่จำเป็นต้องเป็นค่ายอื่นหนิ ... ถ้าไม่มีก็จะเสก Opus หรือตัวโหดๆของตัวที่เหลือ ... แล้วใส่ skill หรือทำตัวให้ไม่รู้เรื่องหรือเป็นผู้เชี่ยวชารมาโต้". The review need not be by another vendor: none free = the strongest AI left, a fresh chat with no context, with a skill, as an expert who argues. When it passes, merge and send to every repo.
+
 ## Doing now
-Plan (one PR, text only):
+Plan (one PR):
 1. Widen the existing "Disagree honestly" rule in `docs/ai_rules/start_here.md` and `docs/ai_rules/brief_style.md`; `python tools/build_ai_rules.py` writes `AI_RULES.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `tools/ai_brief.txt`.
 2. The friend and Prasan rule files have no such rule: add one line to `tools/shared_rules/friend_rules.md` and `tools/shared_rules/prasan_AGENTS.md`, then `python tools/share_rules.py confirm` writes `tools/shared_rules/checked.txt`.
 3. Same PR closes three finished task files (PR 689, 693, 695): `docs/archive/tasks_done.md`.
 4. Change log. After the merge the sender opens the pull requests in the other repos.
+5. The merge rule and AI Watch (`tools/limitwatch/review_gate.py`, `config/ai_agents.json`) get the review fallback of 03:08; `qc/checks/check_review_gate.py` tests it. A task with `Role: reviewer` (a separate path in `lease_dispatch.py`) still waits for another vendor: not changed here.
 
 Risk: AIs say "nothing found" without looking. A text rule cannot prove that they looked.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: bdd08101
+Baseline: e8ebf5b8
 
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
@@ -46,18 +49,23 @@ Baseline: bdd08101
 | `AI_RULES.md` | - | modified | not run | uncommitted |
 | `CLAUDE.md` | - | modified | not run | uncommitted |
 | `GEMINI.md` | - | modified | not run | uncommitted |
-| `docs/CHANGELOG.md` | - | modified | not run | 5829d1fa |
-| `docs/ai_rules/brief_style.md` | - | modified | not run | uncommitted |
+| `config/ai_agents.json` | - | modified | not run | uncommitted |
+| `docs/CHANGELOG.md` | - | modified | not run | uncommitted |
+| `docs/ai_rules/brief_style.md` | - | modified | not run | fa9fa417 |
 | `docs/ai_rules/start_here.md` | - | modified | not run | uncommitted |
 | `docs/archive/tasks_done.md` | - | modified | not run | 6c4427c2 |
-| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | 5829d1fa |
+| `docs/changelog/entries/2026-12-25-argue-rule.md` | - | added | not run | uncommitted |
+| `docs/systems/ai-watch.md` | - | modified | not run | uncommitted |
+| `docs/systems/qc.md` | - | modified | not run | uncommitted |
 | `handoff/tasks/board-login-1224.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/qc-holiday-theme-1225.md` | - | deleted | not run | 6c4427c2 |
 | `handoff/tasks/queue-own-branch-1224.md` | - | deleted | not run | 6c4427c2 |
-| `tools/ai_brief.txt` | - | modified | not run | uncommitted |
+| `qc/checks/check_review_gate.py` | - | modified | not run | uncommitted |
+| `tools/ai_brief.txt` | - | modified | not run | fa9fa417 |
+| `tools/limitwatch/review_gate.py` | - | modified | not run | uncommitted |
 | `tools/shared_rules/checked.txt` | - | modified | not run | uncommitted |
-| `tools/shared_rules/friend_rules.md` | - | modified | not run | uncommitted |
-| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | uncommitted |
+| `tools/shared_rules/friend_rules.md` | - | modified | not run | fa9fa417 |
+| `tools/shared_rules/prasan_AGENTS.md` | - | modified | not run | fa9fa417 |
 
 <One latest row per owned source/generated/test/config/doc file, including additions,
 deletions and renames. Use exact paths; link evidence and label quick/full or
