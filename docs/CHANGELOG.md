@@ -5,6 +5,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 ## 2026-12-25
 
+**Improved**
+
+- Voice teasing comparison recorded — `voice`
+  - *Problem:* the current 4B voice model teases weakly.
+  - *Method:* same 10 questions, with and without a made-up name, on a 4B model, a 30B model and prepared lines. Nothing turned on.
+  - *Numbers:* median answer 0.38 s (4B), 1.00 s (30B), 0.00 s chat lines; see docs/experiments/experiment-records.md.
+  - *By:* 2026-12-25 01:57 claude - Voice teasing comparison recorded
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`
