@@ -21,6 +21,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* AI Watch adds up new, re-read and output tokens of every round. At the limit a nearly finished task goes on, a task that is moving is saved and waits in the queue, and a task where nothing changed gets another approach. After three stops a person is asked to split it. `python tools/ai_watch.py tokens` shows the table.
   - *Numbers:* start limits come from 8 measured tasks (0.35M to 1.8M units). From 3 finished tasks of the same size on, the limit follows the history.
   - *By:* 2026-12-24 00:40 claude - Every task has a token limit, and AI Watch acts on it
+- Technician page next to the command room — `hub`
+  - *Problem:* the command room serves the organizer; whoever fixes things had to open several pages to see boards, cables and errors.
+  - *Method:* a technician page in the command room that reads only what the Hub already knows; Search again is the one search.
+  - *By:* 2026-12-24 14:57 claude - Technician page next to the command room
 - Ask a stronger AI after a QC check fails twice — `tools`
   - *Problem:* Direct chats did not get the same stuck-loop push as AI Watch when the same QC check kept failing.
   - *Method:* Added tools/stuck.py to track per-branch failures by code state in the worktree git dir and print a ready ai_advisor.py command once on the second failure after a code change (skipped in CI).
