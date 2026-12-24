@@ -354,7 +354,8 @@ class CameraApp extends (window.MICE && window.MICE.App ? window.MICE.App : Obje
       return face && face.checked
         ? '<span>Face recognition is not running, so nobody is counted.</span>' : '';
     }
-    const count = '<span>Registered:</span> <b>' + Number(d.known) + '</b> · ' +
+    const count = '<span>People now:</span> <b>' + (Number(d.known) + Number(d.unknown)) + '</b> · ' +
+      '<span>Registered:</span> <b>' + Number(d.known) + '</b> · ' +
       '<span>Not registered:</span> <b>' + Number(d.unknown) + '</b>';
     const names = (d.people || []).map(p => this.esc(
       p.name && p.codename ? p.name + ' (' + p.codename + ')' : p.name || p.codename));
