@@ -8,7 +8,7 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 20:29 +0700
+Updated: 2026-12-24 20:57 +0700
 Branch: claude/queue-own-branch-1224
 Last commit: -
 Plan: -
@@ -39,7 +39,8 @@ Risk: a task that a person works on by hand on another branch, but whose file st
 | `docs/changelog/entries/2026-12-24-queue-own-branch.md` | change log | done | changelog build | this branch |
 
 ## Next
-1. Second AI review, `--changed` QC, pull request, merge, close this file.
+PC switched off 2026-12-24 21:00 (man left the lab). Code is finished; Gemini read the last diff: APPROVE (2026-12-24 20:52).
+Not run yet: `python qc/run_qc.py --changed --quiet` after the last fix (it was waiting for the QC lock; the run before that fix was 1591/0, and the four changed checks pass alone). Then PR, merge, close this task.
 
 ## Blocked
 - nothing
