@@ -4282,3 +4282,10 @@ Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs)
 | 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
 
 Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.
+
+## 2026-12-24 Layout shift on load, Gacha / Lab test / Photobooth (claude, web-audit-jump-1218)
+
+- Setup: demo hub (tools/visual/serve_hub.py) on the laptop, headless Chrome via Playwright, cache off, Slow 4G (562 ms, 1.6/0.75 Mbps x0.9), CPU x4 on phone, layout-shift observer summed over load + 3 s, one run per cell. Widths 390 and 1440.
+- Before / after (390 | 1440): Gacha 0.384 / 0.001 | 0.068-0.307 / 0.004; Lab test 0.198 / 0.000 | 0.007 / 0.007; Photobooth 0.177 / 0.010 | 0.009 / 0.001; Camera 0.001 | 0.001 (unchanged); Voice 0.084 | 0.036 / 0.001 (the 390 value is unchanged, an apps menu row arrives late, not fixed here).
+- Hub home stays 0.06-0.07: the first-run password banner (shown on this PC only, default password) arrives with /api/login and grows the login card; no space is reserved because it shows rarely.
+- Verdict: causes were the 1.5 s hold timer (shorter than a slow phone's script load), the status line wrapping to its own row, `.mlogin` margin added by script, the Gacha tab list drawn by script, and a prize select that grew and wrapped the row below.
