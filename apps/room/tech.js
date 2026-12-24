@@ -64,7 +64,7 @@ class TechRoomPage {
     this.list("reports", data.reports.map(r => this.row(
       [this.el("span", r.text)], [["Page", r.page], ["At", r.at]])), "No open report.");
     this.$("logbox").hidden = data.log === null;
-    this.list("log", (data.log || []).map(line => this.row([this.el("span", line)], [])), "No error in the log.");
+    this.list("log", (data.log || []).map(line => this.row([this.el("span", line, "raw")], [])), "No error in the log.");
   }
 
   async search() {

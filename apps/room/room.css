@@ -29,5 +29,5 @@
 /* technician page */
 #tech-body h2 { font-size: 18px; margin: var(--sp-6) 0 var(--sp-3); }
 #tech-search { margin: 0; }
-#tech-log li { font-size: 12px; font-family: monospace; }
+#tech-log .raw { font-size: 12px; font-family: monospace; }
 @media (pointer: coarse) { #tech-search { min-height: 40px; } }

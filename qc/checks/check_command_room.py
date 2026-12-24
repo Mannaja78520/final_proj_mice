@@ -118,3 +118,6 @@ def run(t):
     t.eq(code, 401, "not signed in: refused")
     code, _ = F.get(base + "/app/room/tech.html")
     t.eq(code, 200, "the page itself is served")
+    code, body = F.get(base + "/app/room/")
+    t.ok(b"/app/room/tech.html" in (body if isinstance(body, bytes) else body.encode("utf-8")),
+         "the command room links to the technician page")
