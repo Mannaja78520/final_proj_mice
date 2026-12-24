@@ -222,12 +222,11 @@ class NodeStep(Step):
         exe = node_dir / ("node.exe" if c.is_windows else "bin/node")
         want = self.cfg["downloads"]["node"]
         sysnode = shutil.which("node")
-        need = tuple(want["minVersion"])
-        if sysnode and self.version(sysnode) >= need:
+        if sysnode and self.version(sysnode) == want["major"]:
             c.facts["node"] = str(Path(sysnode).parent)
             c.facts.setdefault("pathDirs", []).append(c.facts["node"])
             raise Skip("skip_have", what="Node.js")
-        if exe.exists() and self.version(str(exe)) >= need:
+        if exe.exists() and self.version(str(exe)) == want["major"]:
             c.facts["node"] = str(exe.parent)
             c.facts.setdefault("pathDirs", []).append(str(exe.parent))
             raise Skip("skip_have", what="Node.js")
@@ -238,14 +237,14 @@ class NodeStep(Step):
         c.dl.unzip(z, node_dir, strip_top=True)
         c.facts["node"] = str(exe.parent)
         c.facts.setdefault("pathDirs", []).append(str(exe.parent))
-        if self.version(str(exe)) < need:
+        if self.version(str(exe)) != want["major"]:
             raise Abort("tool_broken", what="Node.js")
 
     def version(self, exe):
-        """(major, minor) of a node.exe, (0, 0) when it does not run."""
+        """The major version of a node.exe, 0 when it does not run."""
         res = self.sh([exe, "--version"])
-        m = re.match(r"v(\d+)\.(\d+)", res.out.strip())
-        return (int(m.group(1)), int(m.group(2))) if res.ok and m else (0, 0)
+        m = re.match(r"v(\d+)\.", res.out.strip())
+        return int(m.group(1)) if res.ok and m else 0
 
 
 @step

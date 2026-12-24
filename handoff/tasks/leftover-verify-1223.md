@@ -8,7 +8,7 @@ Conversation:
 Lease-until:
 Status: blocked
 Waiting-for: hardware
-Updated: 2026-12-23 13:17 +0700
+Updated: 2026-12-24 19:55 +0700
 Branch: claude/leftover-verify-1223
 Last commit: -
 Plan: -
@@ -34,8 +34,8 @@ Baseline: 066cf058. No edits.
 - Nothing yet.
 
 ## Next
-1. VM (free PC slot): `python tools/deploy_qc.py run --level full --now` from origin/main, expect no leftovers. Covers deploy-qc-1203, deploy-test-full-1220 and vm-winget-uninstall-1205 (new uninstaller, shortcut count, delayed Python cleanup).
-2. Packaged MiceHub.exe: Update with throwaway Git repos in a minimal Python environment, live partner app update while apps run, cold font. Covers app-update-win-path-1205, partner-update-1205, hub-cold-font-1205.
+1. Clean Windows. Proven on GitHub's Windows on 2026-12-24 (row 3 of the install test in experiment-records.md): install, check, second install, uninstall, no leftovers. Still open, needs a PC or VM that does not freeze: a restart after the install, and a Windows without Git and Python (so the uninstaller's removal of the tools and Python rules it installed itself has never run). Covers deploy-qc-1203, deploy-test-full-1220 and vm-winget-uninstall-1205.
+2. Packaged MiceHub.exe. Proven on 2026-12-24: the program updates itself from a throwaway repo (13 of 13). Still open: live partner app update while apps run, a minimal Python environment, cold font. Covers app-update-win-path-1205, partner-update-1205, hub-cold-font-1205.
 3. Clean PC: `test.ps1` with `$env:MICE_FACETEST_ZIP`, numbers into experiment-records.md. Covers full-test-1204.
 4. Robot nong 67, needs the user's OK for motion: one full dance per song with camera and mic. Covers nong-show-stall-1217.
 5. Robot nong 67: find why SD writes fail in the middle of an upload; user decides if the rebuilt `liblwip.a` goes into every build. Covers nong-wifi-speed-1217.
