@@ -8,9 +8,9 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:55 +0700
+Updated: 2026-12-25 02:59 +0700
 Branch: claude/close-done-1225
-Last commit: 5829d1fa
+Last commit: 2e974eba
 Plan: -
 
 ## Goal
@@ -93,3 +93,4 @@ For this handoff file itself, Commit may be `this checkpoint`.>
 - Gemini on the third wording: not possible, its week limit is used up until 2026-12-28 11:30. Codex is limited until 2026-12-27 04:54.
 - Claude (a fresh chat) 02:52: CHANGES. Say when to wait and when to keep working, and name other AIs' work in the short brief. Both are in the text now.
 - Claude (a fresh chat) on the last wording: APPROVE. The user then changed the rule, so all reviews above are of older wordings.
+- Claude (a fresh chat) 02:55 on the user's final version: CHANGES. "Wait only when" clashed with the ask-first rules (user rules, safety guards, AI switches), and one unclear clause in the short brief. Both fixed.
