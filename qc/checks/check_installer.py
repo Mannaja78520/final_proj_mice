@@ -953,6 +953,12 @@ def run(t):
             SY.Hardware._powershell("x")
         t.ok(len(asked.call_args_list) == 2 and all("PSMODULEPATH" not in {k.upper() for k in c.kwargs["env"]} for c in asked.call_args_list),
              "the questions the installer asks Windows PowerShell do not get it either")
+        import resource_hardware as RH
+        with mock.patch.dict(RH.os.environ, {"PSModulePath": "C:/7/Modules"}), mock.patch.object(RH.os, "name", "nt"), \
+                mock.patch.object(RH.subprocess, "run", side_effect=OSError("not started")) as asked:
+            RH._read_windows_devices()
+        t.ok(len(asked.call_args_list) == 1 and "PSMODULEPATH" not in {k.upper() for k in asked.call_args.kwargs["env"]},
+             "the search for the graphics card and NPU does not get it either")
         t.ok("PSModulePath" in given, "the caller's own environment is not changed")
 
         # Python 3.13 for Reconize: installed when `py -3.13` is missing (winget first, else python.org), a plain stop when that fails

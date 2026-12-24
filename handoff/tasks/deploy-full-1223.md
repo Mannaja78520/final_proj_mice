@@ -30,7 +30,7 @@ Plan (2026-12-24): four VirtualBox runs gave no complete result because the test
 3. `qc/checks/check_deploy_qc.py` guards both rules.
 4. Run quick, then full; fix the installer where a step fails; write the numbers in `docs/experiments/experiment-records.md`.
 5. Faults of the first full run: `config/install.json` and `tools/installer/steps.py` accept Node 24 only; `tools/installer/system.py` drops `PSModulePath` for every program it starts; `config/deploy_qc.json` ignores the folders of a Firefox that was there before; the workflow removes the Android tools of GitHub's PC to make room. Guarded in `qc/checks/check_installer.py` and `qc/checks/check_deploy_qc.py`.
-6. After review round 1: `tools/installer/system.py` cleans the environment in its two direct starts too (tested in `qc/checks/check_installer.py`); `on_github.py` starts its phases the same way and never repeats an equal step; the workflow tests the labelled commit and takes only its two exact labels.
+6. After review round 1: `tools/installer/system.py` cleans the environment in its two direct starts too (tested in `qc/checks/check_installer.py`); `on_github.py` starts its phases the same way and never repeats an equal step; `main_python/resource_hardware.py` looks for the graphics card without that setting too; the workflow tests the labelled commit and takes only its two exact labels.
 Risk: a broken test could remove MICE from a real PC, so the refusal is checked. Not proven there: Windows without Git and Python, a restart, private friend repos.
 
 ## File status
@@ -76,4 +76,12 @@ Baseline: 274dc12e
   - Two equal checks in a row: right. `steps_here` drops the second.
   - Items 1 and 2 of `leftover-verify-1223`: right. They stay open and now say only what is really left.
 
-Plan decision: claude - accept all six points; GitHub proves the normal install, and what it cannot prove stays open in leftover-verify-1223
+- Round 2, gemini: CHANGES
+  - Wrong assumption in the Round 1 answer (`main_python/resource_hardware.py` "is the hub, and the installer already starts the hub with a clean environment"): `system.py` (`Hardware._gpus` and `Hardware._has_npu`) calls `resource_hardware.py` in-process during `HardwareStep`, before the hub starts.
+  - `_read_windows_devices()` runs Windows PowerShell (`Get-PnpDevice`, `Get-CimInstance`, `ConvertTo-Json`) without stripping `PSModulePath` and silently returns `[]` on `SubprocessError`, so running the installer (or hub) from PowerShell 7 can silently miss the GPU/NPU and misclassify the PC as CPU-only; `on_github.py` strips `PSModulePath` before `guest.ps1`, so GitHub runs will not catch it. Strip `PSModulePath` in `_read_windows_devices()` (and/or `os.environ` at startup in `install_MICE.py`) and add a unit test.
+  - Missing verification after Round 1 edits: `deploy-full-1223.md` plans to merge PR 673 using only pre-Round-1 run `51559477120` (`f031135d`); run at least `quick` (~2 min) on the current commit to prove the edited `if:` label check, `ref: ${{ env.INSTALL_SHA }}` checkout in `install-test.yml`, and updated `on_github.py` work on GitHub.
+- Answers to round 2 (2026-12-24):
+  - Search for the graphics card: right, the installer uses that function itself. Fixed in `_read_windows_devices()`, with a test.
+  - A GitHub run after the edits: right. The quick install test runs on the final commit before the merge; its result goes into the pull request.
+
+Plan decision: claude - accept both points of round 2: fix the hardware search, and run the quick install test on GitHub before the merge
