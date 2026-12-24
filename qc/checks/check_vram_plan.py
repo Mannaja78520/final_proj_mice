@@ -235,3 +235,28 @@ def run(t):
              "the budget shows as the card in the planner status", str(st["card"]))
     finally:
         os.environ.pop("MICE_VRAM_VOICE_BUDGET_MIB", None)
+
+    # The measuring tool stops the real Voice, so only a word it knows may start it. `make_clips` is the
+    # first step after the guard: it must not be reached.
+    import vram_measure as M
+    old_argv, old_clips = sys.argv, M.make_clips
+    old_out, started = M.OUT, []
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            M.OUT = Path(tmp) / "out"
+
+            def clips():
+                started.append(sys.argv[1])
+                raise SystemExit("started")
+
+            M.make_clips = clips
+            for word in ("--help", "smok"):
+                sys.argv = ["vram_measure.py", word]
+                try:
+                    M.main()
+                    said = ""
+                except SystemExit as e:
+                    said = str(e.code)
+                t.ok(not started and "smoke" in said, "vram_measure %s prints the help and starts nothing" % word, (started, said[:80]))
+    finally:
+        sys.argv, M.make_clips, M.OUT = old_argv, old_clips, old_out
