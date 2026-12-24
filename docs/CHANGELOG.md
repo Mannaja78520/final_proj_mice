@@ -12,6 +12,14 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
   - *Method:* GET /api/cameras/people gives counts to everyone and names with codenames after log in; no picture is sent a second time.
   - *By:* 2026-12-25 03:00 claude - hub answer for the camera page; the page follows in the next change
 
+**Improved**
+
+- The handoff board is shorter: finished tasks are counted once, not listed one by one — `tools`
+  - *Problem:* every AI reads the board many times, and finished tasks filled it with one line each.
+  - *Method:* the short board keeps only the count; `board --all` still lists each one.
+  - *Numbers:* board output 10,074 characters before, 7,990 after (2026-12-25).
+  - *By:* 2026-12-25 03:24 claude - The handoff board is shorter: finished tasks are counted once, not listed one by one
+
 **Fixed**
 
 - The feeling voice waits for a sleeping laptop GPU — `voice`
