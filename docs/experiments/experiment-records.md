@@ -4250,6 +4250,15 @@ At 01:17 the running MICE hub (ffmpeg) was holding the laptop's `FHD Camera`. A 
 - Evidence: `_out/deploy_qc/20261224-050815_boot_cpu/result.json` on the laptop.
 - Not covered: camera, sound and recording with nobody signed in; a real PC reboot.
 
+## 2026-12-24 full install test in a VM, run 1 (failed)
+
+- Setup: `tools/deploy_qc.py run --level full`, VirtualBox Windows 11 Pro 10.0.26300, 6144 MB, commit 37c0e9fd.
+- Raw install step seconds: preflight 1, hardware 33, node 51, ffmpeg 302, python_env 562, optional_packages 75, ollama 231, models 910, speech_model 335, friend_apps 3718, launchers 24, keep_awake 2, firewall 113, autostart 48, first_start 37. Install 127.4 min; total 136 min.
+- The VM froze at 07:18 and 07:49; both times pause and resume brought it back.
+- Verdict: FAIL. The 15 install steps finished; the last one, `verify`, failed because the face app (Reconize) refused the connection. The steps after install never ran.
+- Cause: not proven. The app was either still starting or had died; the installer did not print its error then. PR 663 waits up to 300 s and prints that error.
+- Evidence: `_out/deploy_qc/20261224-063942_full_auto` on the laptop.
+
 ## 2026-12-24 Nong 67 lab run over WiFi (FHD camera)
 
 Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on build 0925eb0b; sequences and bad-file tests on build c8c65b60.
@@ -4261,3 +4270,15 @@ Setup: nong id 67, PC hotspot, commands over /api/cmd. Joint and show pass on bu
 - Audio: PLAY en.mp3 answers OK playing, INFO module.audio.playing=true (vol 70). Sound not heard or recorded by me.
 - RS485: FAIL. COM9 sends `#67 PING` 3 times: no reply. Nong sends `#99 PING`: COM9 receives nothing. Cause not determined.
 - Verdict: motion, shows, sequences, audio status and the crash fix pass; RS485 open. Second board, gachapon, ears and eyes not on the bench.
+
+## 2026-12-24 Windows 11 VM full deploy test (three runs, claude)
+
+Setup: same laptop and base VM as Run 10c (`mice-win11-test`, 6 GB RAM, 4 vCPUs), `python tools/deploy_qc.py run --level full --wait`, kind of PC picked by itself.
+
+| Run | Start | Minutes | Result |
+| --- | --- | --- | --- |
+| 1 (`20261224-0639`) | 06:39 | 136 | **fail** at install step 16 (check): the face app of the friend program answered "connection refused" on 127.0.0.1:8000. Photobooth was not installed (the installer looked for the new `Sandbox/app` folders), All-Jao Games could not be downloaded, the virtual camera driver was not installed (no answer to the y/N question). The installer part was changed in PR 663. |
+| 2 (`mice-deploy-1224-095814`) | 09:58 | 45 | **not finished**: the PC was shut down at 10:56. |
+| 3 (`mice-deploy-1224-124228`) | 12:42 | 165 | **not finished**: the test PC froze at 15:00 while Ollama was at 30% (526 MB). Seven freezes in total; the first two went away with pause and resume. The last one did not go away with pause and resume (2 s and 25 s) nor with save state and start. The test PC used 3 processor cores and no disk while frozen. |
+
+Verdict: a full pass of the 24 December version is **not proven yet**. The freeze is the known VirtualBox 7.2 one (see 2026-12-20). Next: run 4 with `--cpus 2`, to see whether fewer processors avoid the freeze.

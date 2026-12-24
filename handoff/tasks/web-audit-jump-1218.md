@@ -1,46 +1,34 @@
 # Audit main web pages with the web skills and fix page jump on load
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner: claude
+Owner:
 Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-19 11:03 +0700
-Branch: claude/web-audit-jump-1218
-Last commit: -
-Plan: -
+Updated: 2026-12-24 15:07 +0700
+Branch: claude/web-jump-1224
+Last commit:
+Plan:
 
 ## Goal
-<the user's ask, in their words if possible>
+Nothing on a MICE page may jump while it loads. The TV, Help and Studio pages are fixed (PR 571); still open: the Hub first-visit banner, Gacha, and the Lab test and Photobooth pages at phone width.
 
 ## Requirements and decisions
-- Record each agreed requirement or decision, its date and source (chat/thread or document), and supersession when applicable. Keep unresolved questions separate. Do not put private data in this public repo.
+- 2026-12-24 (user): finish all leftover work. No lab, robot or NUC work in this task.
 
 ## Doing now
-<written and pushed BEFORE each step: what you are about to do, the files, the approach>
+1. Load the skills `fix-layout-shift`, `webapp-design` and `agent-browser` from `.agents/skills/`.
+2. Measure the shift on `/`, Gacha, Lab test and Photobooth at 390 and 1440 px, slow network, no cache. Write the numbers here.
+3. Fix the cause in the page source (`main_python/web/home/`, `apps/gacha/index.html`, `apps/lab-test/`, `apps/photobooth/`), then `python tools/build_web.py`. Reserve the space; never hide or delay content.
+4. Checked by: the same measurement after the fix, `tools/web_look.py` pictures looked at by a second AI, and `python qc/run_qc.py --changed --quiet`.
 
 ## File status
-<!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->
-Baseline: <starting SHA; reconcile owned commits, working diff and untracked files>
-
 | File | Change | State | Verification | Commit |
 | --- | --- | --- | --- | --- |
-| `<repo/relative/path>` | <short change> | pending | not run | uncommitted |
-
-<One latest row per owned source/generated/test/config/doc file, including additions,
-deletions and renames. Use exact paths; link evidence and label quick/full or
-simulated/hardware. Do not attribute other owners' edits. No edits: say so.
-For this handoff file itself, Commit may be `this checkpoint`.>
-
-## Facts found
-- <file:line - what it does / why it matters; so the next AI does not read it again>
-
-## Done
-- <what landed, with PR or commit and how it was verified>
 
 ## Next
-1. <the next concrete step, with the command if there is one>
+1. Start with step 1 of `## Doing now`.
 
 ## Blocked
-- <what it waits on: robot, user account, a person, a decision; or "nothing">
+- nothing
