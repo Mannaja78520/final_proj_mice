@@ -672,7 +672,30 @@ class FriendApps(Step):
             raise Abort("friend_update_failed", app=app["name"], why=self.tail(check, 4))
         self.enable_booth_screen(config, app["screenPort"])
 
+    def leave_setup_ref(self, git, folder, env):
+        """Their source clone goes back to main after setup ran from a tag, so the next `pull --ff-only` has a branch.
+        Returns "" or why it could not."""
+        branch = self.sh([git, "-C", str(folder), "branch", "--show-current"], env=env)
+        if branch.ok and not branch.out.strip():
+            back = self.sh([git, "-C", str(folder), "switch", "main"], env=env)
+            if not back.ok:
+                return self.tail(back, 4) or "git switch main failed"
+        return ""
+
+    def follow_main(self, app, git, folder, env):
+        """A copy made while its source stood on a tag has a `main` that follows nothing, and a plain pull refuses it."""
+        if self.sh([git, "-C", str(folder), "rev-parse", "--abbrev-ref", "main@{upstream}"], env=env).ok:
+            return
+        remotes = self.sh([git, "-C", str(folder), "remote"], env=env).out.split()
+        if len(remotes) != 1:
+            raise Abort("friend_update_failed", app=app["name"], why="expected one git remote, found: %s" % (", ".join(remotes) or "none"))
+        for args in (["fetch", remotes[0]], ["branch", "--set-upstream-to=%s/main" % remotes[0], "main"]):
+            result = self.sh([git, "-C", str(folder), *args], env=env, timeout=300)
+            if not result.ok:
+                raise Abort("friend_update_failed", app=app["name"], why=self.tail(result, 4))
+
     def update_installed_booth(self, app, git, folder, env):
+        self.follow_main(app, git, folder, env)
         updated = self.sh([git, "-C", str(folder), "pull", "--ff-only"], env=env, timeout=300)
         if not updated.ok:
             raise Abort("friend_update_failed", app=app["name"], why=self.tail(updated, 4))
@@ -706,6 +729,10 @@ class FriendApps(Step):
             raise Abort("friend_nogit", app=app["name"])
         self.say("friend_get", app=app["name"])
         if (folder / ".git").exists():
+            if app.get("setupRef"):                         # an earlier run was cut off during their setup
+                stuck = self.leave_setup_ref(git, folder, env)
+                if stuck:
+                    raise Abort("friend_update_failed", app=app["name"], why=stuck)
             if app.get("adapter") == "photobooth-apoe":
                 remote = self.sh([git, "-C", str(folder), "remote", "get-url", "origin"], env=env)
                 old_urls = {"https://github.com/Mannaja78520/Photobooth-APOE.git",
@@ -790,22 +817,18 @@ class FriendApps(Step):
             self.ensure_python(app, env)
         if app.get("nodeCopy"):
             self.ensure_node_copy(app, env)
-        cmd = [w.format(**words) for w in app["setup"]]
-        script = next((w for w in cmd if w.endswith(".ps1")), None)
-        if script and not (folder / script.replace("\\", "/")).exists():
-            raise Abort("friend_nosetup", app=app["name"], file=script)
-        outside = [p for p in (Path(os.path.expanduser(o)) for o in app.get("outside", [])) if not p.exists()]
-        seen = []
-        gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
-        extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
-        res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
-                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
-                      **extra)
-        for p in outside:                                  # what their setup keeps in the user's own folder (face models ...)
-            if p.exists():
-                c.manifest.add("folder", path=str(p))
-        if not res.ok:
-            raise Abort("friend_setup", app=app["name"], why=self.tail(res, 4))
+        if app.get("setupRef"):
+            tag = self.sh([git, "-C", str(folder), "checkout", "--detach", app["setupRef"]], env=env)
+            if not tag.ok:
+                raise Abort("friend_setup", app=app["name"], why=self.tail(tag, 4))
+        stuck = ""
+        try:
+            res, seen, gen_pw = self.run_setup(app, folder, env, words)
+        finally:
+            if app.get("setupRef"):
+                stuck = self.leave_setup_ref(git, folder, env)
+        if not res.ok or stuck:                             # their own failure is the one worth reading
+            raise Abort("friend_setup", app=app["name"], why=stuck if res.ok else self.tail(res, 4))
         # Preserve the friend's signed first-install baseline, then reach main
         # before the installer exposes the new app in the Hub.
         if app_folder != folder and (app_folder / ".git").exists():
@@ -828,6 +851,25 @@ class FriendApps(Step):
                 note = c.local / ("%s_first_login.txt" % app["id"])
                 note.write_text("\n".join(keep) + "\n", encoding="utf-8")
                 c.notes.append(("friend_password", {"app": app["name"], "file": str(note)}))
+
+    def run_setup(self, app, folder, env, words):
+        """Runs THEIR setup script; returns (result, every line it printed, the password we made for it or None)."""
+        c = self.ctx
+        cmd = [w.format(**words) for w in app["setup"]]
+        script = next((w for w in cmd if w.endswith(".ps1")), None)
+        if script and not (folder / script.replace("\\", "/")).exists():
+            raise Abort("friend_nosetup", app=app["name"], file=script)
+        outside = [p for p in (Path(os.path.expanduser(o)) for o in app.get("outside", [])) if not p.exists()]
+        seen = []
+        gen_pw = secrets.token_urlsafe(12) if app.get("stdinPassword") else None
+        extra = {"stdin_text": gen_pw + "\n"} if gen_pw is not None else {}
+        res = self.sh(cmd, cwd=folder, env=env, timeout=3600,
+                      on_line=lambda l: (seen.append(l), self.ctx.say.raw(l[:90]))[0] if self.interesting(l) else seen.append(l),
+                      **extra)
+        for p in outside:                                  # what their setup keeps in the user's own folder (face models ...)
+            if p.exists():
+                c.manifest.add("folder", path=str(p))
+        return res, seen, gen_pw
 
     def ensure_face_ov(self, folder, env):
         """On Intel NPU / iGPU PCs (openvino runtime), install OpenVINO into Reconize and benchmark NPU/iGPU vs CPU once."""
