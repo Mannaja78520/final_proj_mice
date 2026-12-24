@@ -116,6 +116,11 @@ class CamerasRoutes:
                  "needs": v.get("needs", "")} for k, v in kinds.items()]})
         if path == "/api/cameras/virtual" and method == "GET":
             return self.send_json(virtual_cam.status())
+        if path == "/api/cameras/people" and method == "GET":
+            dev, name = ((q.get(k) or [""])[0][:200] for k in ("dev", "name"))
+            if not dev:
+                return self.send_err("which camera?")
+            return self.send_json(_hub.hub_api_faces.people_at(dev, name, self.logged_in()))
         if path == "/api/cameras/health" and method == "GET":
             alone_ref = getattr(_hub, "ALONE", None)
             is_standalone = bool(alone_ref[0] if isinstance(alone_ref, list) and alone_ref else alone_ref)
