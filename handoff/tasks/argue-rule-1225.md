@@ -8,13 +8,13 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-25 02:52 +0700
+Updated: 2026-12-25 02:54 +0700
 Branch: claude/close-done-1225
-Last commit: b397f33d
+Last commit: 9cc2b3cc
 Plan: -
 
 ## Goal
-Every AI names at least one real downside before each new task, then starts, and argues again while the user is not convinced.
+Every AI looks for real problems before each new task and says them unasked; nothing found means start. It argues again while the problem is still real.
 
 ## Requirements and decisions
 - 2026-12-25 02:20 (user, project chat): "ทุกงานถ้านี่บอกไม่ดีก็โต้ได้นะไม่มีโต้นี่ถือว่าทำได้แล้วนะ". For every task: argue when the request is not good; no argument means the user takes it as possible.
@@ -25,6 +25,8 @@ Every AI names at least one real downside before each new task, then starts, and
 - 2026-12-25 02:49 (user, newest, replaces the line above where they differ): "มันต้องเป็นไม่โต้ไม่ให้ทำ... โต้อย่างน้อย 1 ครั้งแล้วก็ทำได้เลย ... ถ้าฟังไม่ขึ้นก็โต้อีกจนกว่านี้จะบอกว่าทำไปเลยหรือจนกว่าข้อโต้จะฟังขึ้น". At least one real downside before each new task, then start; not convinced = argue again until the user says do it or agrees.
 - 2026-12-25 02:50 (coordinator's reading): counts per new task from the user, not per small step; no objection = name the biggest risk or what is not tested; a step that cannot be undone waits for the answer.
 
+- 2026-12-25 02:54 (user, FINAL, replaces the 02:49 "at least one" and the 02:50 reading): "ถ้าหามาโต้ไม่ได้จริงๆ คือดีอยู่แล้วก็ทำงานไปเลยดิก็โต้แต่เรื่องจริงที่นี่คิดไม่ถึงหรือกำกวงหรือผิดอะไรก็ว่าไปสิ". No forced objection. Say only real things: not thought of, unclear, wrong. Wait first only when the step cannot be undone and the user did not order it.
+
 ## Doing now
 Plan (one PR, text only):
 1. Widen the existing "Disagree honestly" rule in `docs/ai_rules/start_here.md` and `docs/ai_rules/brief_style.md`; `python tools/build_ai_rules.py` writes `AI_RULES.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `tools/ai_brief.txt`.
@@ -32,7 +34,7 @@ Plan (one PR, text only):
 3. Same PR closes three finished task files (PR 689, 693, 695): `docs/archive/tasks_done.md`.
 4. Change log. After the merge the sender opens the pull requests in the other repos.
 
-Risk: a forced objection becomes filler. The rule asks for a real downside, allows "biggest risk" or "not tested", and counts per task only.
+Risk: AIs say "nothing found" without looking. A text rule cannot prove that they looked.
 
 ## File status
 <!-- written by tools/handoff.py sync; you write only the Change and Verification cells -->

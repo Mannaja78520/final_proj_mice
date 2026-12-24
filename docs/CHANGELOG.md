@@ -7,10 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
-- AI helpers name at least one real downside before they start a new task — `agents`
+- AI helpers look for real problems in every new task and say them before they start — `agents`
   - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
-  - *Method:* the existing rule now says to name at least one real downside before every new task, unasked, then start. If the user is not convinced, the AI argues again with a new reason until the user agrees or says to do it anyway. Friend repos and Prasan get the same rule.
-  - *By:* 2026-12-25 02:21 claude - AI helpers name at least one real downside before they start a new task
+  - *Method:* the existing rule now says to look for what the user did not think of, what is unclear and what is wrong before every new task, and to say only what is real; nothing found means start. If the user is not convinced and the problem is still real, the AI argues again until the user agrees or says to do it. Friend repos and Prasan get the same rule.
+  - *By:* 2026-12-25 02:21 claude - AI helpers look for real problems in every new task and say them before they start
 
 **Fixed**
 
