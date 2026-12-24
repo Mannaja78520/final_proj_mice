@@ -132,12 +132,15 @@ def run(t):
                 refused = ""
             except SystemExit as exc:
                 refused = str(exc)
+            t.eq(len(asked), 2, "a refused split asks no AI for a plan")
             t.ok("work has started" in refused and not _git(repo, "branch", "--list", "claude/main-task-*"),
                  "a refused split makes no part", refused)
             on_main.write_text(body, encoding="utf-8")
             handoff.split_cmd(["main-task"], run_fn=fake_run)
             t.ok("Branch: claude/main-task\n" in on_main.read_text(encoding="utf-8"),
                  "a split parent from the main folder gets a branch of its own", "")
+            t.ok("Updated: 2026-12-14 00:00" not in on_main.read_text(encoding="utf-8"),
+                 "the split parent is newer than its copy on origin/main", "")
             asked[2:] = []
         finally:
             handoff.ROOT = old_root

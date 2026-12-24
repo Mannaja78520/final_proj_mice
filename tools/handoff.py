@@ -174,6 +174,12 @@ def cmd_queue(name, tier=None):
     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
 
 
+def _named_branch(task):
+    """What the file really says; `Task.branch` reads an empty line as main."""
+    raw = task.f.get("Branch", "").strip()
+    return "" if raw == "-" or raw.startswith("<") else raw
+
+
 def _own_branch(name, text):
     """The branch of work that is going into the queue. A task written in the main folder says `Branch: main`, and no
     AI may work there: it gets a branch of its own, which AI Watch makes when the work starts."""
@@ -182,15 +188,18 @@ def _own_branch(name, text):
     from limitwatch.worktrees import _default_run, branch_known, is_git_repo, is_protected_branch
     L = _lease()
     task = L.Task(name, L.set_field(text, "Queue", "auto"))
-    named = task.branch.strip(" -")
+    named = _named_branch(task)
+    if named and not is_protected_branch(named):
+        return named
     git = is_git_repo(ROOT)
-    if not is_protected_branch(task.branch) or (not named and git and not is_protected_branch(handoff_fields.current_branch(ROOT))):
-        return task.f.get("Branch", "")      # its own branch, or no name in a task folder: the folder's branch counts
+    here = handoff_fields.current_branch(ROOT) if git else ""
+    if not named and not is_protected_branch(here):
+        return here                          # no name in a task folder: the folder's branch holds the work
     if not LeaseDispatcher._never_started(task):
-        if not named:
-            return task.f.get("Branch", "")
-        sys.exit("refused: %s says Branch: %s, but its work has started and no AI may work there. "
-                 "Write the branch that holds the work in the file" % (name, named))
+        if not git:
+            return named
+        sys.exit("refused: %s says Branch: %s, but its work has started and no AI may work on main. "
+                 "Write the branch that holds the work in the file" % (name, named or "(nothing)"))
     branch = "claude/" + name
     # another PC may have pushed that branch since the last fetch; without a network the local copy decides
     if git and (branch_known(ROOT, branch)
@@ -600,7 +609,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
     if finder.has_git:                       # the task file may live only on its own branch
         for name, found, copy in entries:
             if name == a.name and found.branch:
-                if finder._never_started(found) and not branch_known(ROOT, found.branch):
+                if (finder._never_started(found) and not is_protected_branch(found.branch)
+                        and not branch_known(ROOT, found.branch)):
                     first = (found, copy)
                     path = pathlib.Path(copy.get("path") or path)
                     continue
@@ -674,6 +684,12 @@ def _send(a, popen_fn, git_fn, quota_reader):
             return
         sys.exit("no free AI available")
 
+    if finder.has_git and not first and (is_protected_branch(handoff_fields.current_branch(work))
+                                         or (_named_branch(task) and is_protected_branch(task.branch))):
+        sys.exit("not sent: no branch found for %s (Branch: %s), and no AI may work on main. New work: python "
+                 "tools/handoff.py queue %s. Started work: write its real branch in the file"
+                 % (path.stem, _named_branch(task) or "(nothing)", path.stem))
+
     if held:             # keep the order; the watcher hands it over on release or when the owner hits its limit
         if a.dry_run:
             sys.exit("refused: HANDS_OFF - %s holds a live lease until %s (without --dry-run the order waits, then goes to %s)"
@@ -690,10 +706,6 @@ def _send(a, popen_fn, git_fn, quota_reader):
         if not wt_path:
             sys.exit("not sent: no worktree for %s" % first[0].branch)
         work, path = wt, wt_path
-    if finder.has_git and work == ROOT and is_protected_branch(task.branch) and (
-            task.branch.strip(" -") or (not a.dry_run and is_protected_branch(handoff_fields.current_branch(ROOT)))):
-        sys.exit("not sent: %s has no branch of its own, and no AI may work on main. "
-                 "Run: python tools/handoff.py queue %s" % (path.stem, path.stem))
 
     spec = registry.get(chosen) or {}
     section = "tier_dispatch" if "tier_dispatch" in spec else "dispatch"
@@ -766,6 +778,7 @@ def split_cmd(argv, run_fn=None):
                            capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         b = p.stdout.strip() if p.returncode == 0 else ""
         parent_branch = b if b and b not in ("HEAD", "main", "master") else ""
+    own = _own_branch(path.stem, task_text)           # before an AI is asked: a refusal costs and leaves nothing
     registry = AgentRegistry.load(live.agents_config_path(ROOT),
                                   main_worktree(ROOT) / "_out" / "ai_watch" / "provider_disabled")
     planner = Planner(registry, main_worktree(ROOT), run_fn=run_fn)
@@ -781,7 +794,6 @@ def split_cmd(argv, run_fn=None):
                                         " after %s" % ", ".join(p["after"]) if p.get("after") else "", p["goal"]))
         if a.dry_run:
             return
-        own = _own_branch(path.stem, task_text)       # before any part is written: a refusal leaves nothing behind
         made = planner.create(a.name, parts, base=parent_branch or None)
     except ValueError as e:
         sys.exit("not split: %s" % e)
@@ -790,6 +802,7 @@ def split_cmd(argv, run_fn=None):
     children = ", ".join("%s-%s" % (a.name, part["slug"]) for part in parts)
     text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", "parent integration waits for %d parts" % len(parts))
     text = L.set_field(L.set_field(L.set_field(text, "After", children), "Tier", "architect"), "Branch", own)
+    text = L.set_field(text, "Updated", now())        # newer than the copy on origin/main, or AI Watch sees a conflict
     write(path, text)
     _maybe_start_watcher()
     print("queued %d part(s): %s" % (len(made), ", ".join(made) or "all existed"))
