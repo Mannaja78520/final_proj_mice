@@ -1,16 +1,16 @@
 # Fix report: TEST of the send button (safe to close). The small file docs/report-button-test.
 
-Owner: gemini
-Conversation: auto-202612241605
-Lease-until: 2026-12-24 23:50 +0700
-Status: doing
-Queue: auto
+Owner:
+Conversation: -
+Lease-until:
+Status: cancelled
+Queue: off
 Priority: urgent
-Queue-reason: repair_pr
+Queue-reason: -
 Kind: project
 Tier: normal
 Topic: problem reports
-Updated: 2026-12-24 23:05 +0700
+Updated: 2026-12-24 23:08 +0700
 Branch: claude/draft-report-fix-report-test-of-the-send-1224-225722
 Last commit: -
 Plan: -
@@ -50,4 +50,11 @@ Find the cause, fix it and add a check that fails without the fix.
 | `docs/systems/qc.md` | regenerated via `tools/systems.py build` (624 -> 625) | committed | `run_qc.py --changed --quiet` | `31413117` |
 
 ## Next
-1. A person reviews and merges or closes DRAFT PR https://github.com/Mannaja78520/final_proj_mice/pull/688 (no `auto-merge` label).
+None. PR #688 was closed by `Mannaja78520` at `2026-12-24T16:05:44Z`: "Test of the send-to-AI button. Closing, nothing to merge."
+Do not reopen, push repairs, or open a new PR.
+
+## Evidence
+- `gh pr view 688 --json state,closedAt,isDraft,url`: `CLOSED`, `closedAt: 2026-12-24T16:05:44Z`, `isDraft: true`, `https://github.com/Mannaja78520/final_proj_mice/pull/688`.
+- `gh pr view 688 --comments`: `Mannaja78520`: "Test of the send-to-AI button. Closing, nothing to merge."
+- `gh run view 51621022892 --log-failed`: `quick-qc` failed on `PR body is missing a filled 'Not run:' line` (run finished `2026-12-24T16:05:53Z`, after owner closed PR).
+- AI Watch claim `4fedb5ac` (`repair_pr`) landed `2026-12-24T16:05:47Z`, 3s after close. No code changed; lease released.
