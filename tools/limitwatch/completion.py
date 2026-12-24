@@ -345,10 +345,14 @@ class CompletionTracker:
         self.d.event("BUDGET_QUEUE %s: %s; saved, back in the queue (%s)" % (name, why, reason))
         return [("budget", name, job["agent"], job.get("tier"))]
 
-    def budget_done(self, name, now):
-        """Finished: now it is history for the limit of later tasks; a task opened again counts from here."""
+    def budget_done(self, name, now, ours=True):
+        """Finished: now it is history for the limit of later tasks; a task opened again counts from here.
+        ours=False: somebody else finished it, so our rounds are only a part of its cost and must not be history."""
         self.d.state.get("deliveries", {}).pop(name, None)
-        self.d.state.setdefault("token_budget", {})[name] = {"done": True, "since": now.astimezone(dt.timezone.utc).isoformat()}
+        rec = {"since": now.astimezone(dt.timezone.utc).isoformat()}
+        if ours:
+            rec["done"] = True
+        self.d.state.setdefault("token_budget", {})[name] = rec
 
     def _stop(self, job, popen, now):
         """Stop the round and write down what it used; a round that is cut off costs tokens too."""
@@ -850,7 +854,8 @@ class CompletionTracker:
             agent = next((candidate for candidate in remaining if self._free(candidate, job, now, quotas)), remaining[0])
         elif not self._free(agent, job, now, quotas) or (agent != job["agent"] and not d.registry.takes(agent, role, wrote)):
             agent = self._other(job, now, quotas, role, wrote)
-        if not path.is_file():
+        if not path.is_file():                               # closed by somebody else while it waited
+            self.budget_done(name, now, ours=False)
             jobs.pop(name, None)
             return []
         if not self._free(agent, job, now, quotas):
@@ -866,7 +871,7 @@ class CompletionTracker:
             return []
         task = L.Task(name, path.read_text(encoding="utf-8"))
         if d.is_done(task):                                  # somebody else finished it: that delivery is over
-            self.budget_done(name, now)
+            self.budget_done(name, now, ours=False)
             jobs.pop(name, None)
             return []
         old = job["agent"]
