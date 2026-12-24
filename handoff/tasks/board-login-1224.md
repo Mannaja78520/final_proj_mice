@@ -8,7 +8,7 @@ Conversation:
 Lease-until:
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 20:40 +0700
+Updated: 2026-12-24 20:57 +0700
 Branch: claude/board-login-1224
 Last commit: -
 Plan: -
@@ -46,7 +46,13 @@ Baseline: ca97bdd1
 | --- | --- | --- | --- | --- |
 
 ## Next
-Second AI argues the plan, build, QC, review, PR, merge, send rules, update memory.
+PC switched off 2026-12-24 21:00 (man left the lab). All code, rules and texts are written and committed.
+Checked: check_board_login 40/0, check_lab_noncam 14/0, check_systems 20/0, check_changelog 12/0, check_share_rules 71/0. Real login worked on the hub and on gacha-1 (one try, no motor moved).
+Not run yet, in this order:
+1. Plan review round 2, the last one (stopped by the shutdown, no result): `python tools/plan_gate.py review board-login-1224 --by claude`, then the `Plan decision:` line.
+2. Break it on purpose: `python tools/sabotage.py --check board_login --spec -` (specs in `.local/sab.json`: retry after a refusal, redirect, public address, old cookie, not a board).
+3. `python qc/run_qc.py --changed --quiet`, then a diff review by another vendor until APPROVE.
+4. PR, merge, close this task, `python tools/share_rules.py run`, tell man.
 
 ## Blocked
 nothing
