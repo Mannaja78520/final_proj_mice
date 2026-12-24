@@ -119,6 +119,26 @@ def run(t):
                  "dry-run does not create part branches", "")
 
             handoff.split_cmd([parent], run_fn=fake_run)
+
+            # the parent written in the main folder says Branch: main, where no AI may work (2026-12-24)
+            handoff.ROOT, handoff.TASKS = repo, repo / "handoff" / "tasks"
+            handoff.TASKS.mkdir(parents=True, exist_ok=True)
+            body = parent_task.read_text(encoding="utf-8")
+            body = body.replace("Branch: " + parent_branch, "Branch: main").replace("Owner: claude\n", "Owner: \n")
+            on_main = handoff.TASKS / "main-task.md"
+            on_main.write_text(body.replace("Last commit: -", "Last commit: aaaa1111"), encoding="utf-8")
+            try:
+                handoff.split_cmd(["main-task"], run_fn=fake_run)
+                refused = ""
+            except SystemExit as exc:
+                refused = str(exc)
+            t.ok("work has started" in refused and not _git(repo, "branch", "--list", "claude/main-task-*"),
+                 "a refused split makes no part", refused)
+            on_main.write_text(body, encoding="utf-8")
+            handoff.split_cmd(["main-task"], run_fn=fake_run)
+            t.ok("Branch: claude/main-task\n" in on_main.read_text(encoding="utf-8"),
+                 "a split parent from the main folder gets a branch of its own", "")
+            asked[2:] = []
         finally:
             handoff.ROOT = old_root
             handoff.TASKS = old_tasks

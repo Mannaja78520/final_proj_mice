@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import qc as F
@@ -741,6 +741,61 @@ def _check_worktree_end_to_end(t, ai_watch, Watcher, LeaseDispatcher, AgentRegis
                 out = str(exc)
             t.ok("already exists" in out, "queue never takes over a branch that exists", out)
             again.unlink()
+
+            def made_in_main(name, commit="", owner="", folder=new_file.parent):
+                file = folder / (name + ".md")
+                body = L.set_field(queued(name, commit).replace(L.stamp(now), real), "Branch", "main")
+                file.write_text(L.set_field(L.set_field(body, "Queue", ""), "Owner", owner), encoding="utf-8")
+                return file
+
+            def refusal(call):
+                try:
+                    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                        call()
+                except SystemExit as exc:
+                    return str(exc)
+                return ""
+            started = made_in_main("task-begun", commit="aaaa1111")
+            before = started.read_text(encoding="utf-8")
+            out = refusal(lambda: handoff.cmd_queue("task-begun", "normal"))
+            t.ok("work has started" in out and started.read_text(encoding="utf-8") == before,
+                 "queue asks for the real branch of started work and changes nothing", out)
+            started.unlink()
+            far = made_in_main("task-far")
+            _git(main_repo, "push", "origin", "HEAD:refs/heads/claude/task-far")
+            _git(main_repo, "update-ref", "-d", "refs/remotes/origin/claude/task-far")
+            out = refusal(lambda: handoff.cmd_queue("task-far", "normal"))
+            t.ok("already exists" in out, "queue sees a branch that another PC pushed and this one never fetched", out)
+            far.unlink()
+
+            class NoQuota:
+                def read(self, aid, when=None):
+                    at = when or dt.datetime.now().astimezone()
+                    return AgentQuota(aid, "ok", [QuotaBucket("5h", 0, at + dt.timedelta(hours=1))], observed_at=at)
+            full = made_in_main("task-full")
+            out = refusal(lambda: handoff.send_cmd(["task-full", "--tier", "normal"], popen_fn=fake_popen, quota_reader=NoQuota()))
+            got = L.Task("task-full", full.read_text(encoding="utf-8"))
+            t.eq((out, got.branch, got.f.get("Queue")), ("", "claude/task-full", "auto"),
+                 "with no free AI, send queues it on a branch of its own")
+            full.unlink()
+            back = made_in_main("task-back", owner="claude:1")
+            refusal(lambda: handoff.yield_cmd(["task-back", "--agent", "claude:1"]))
+            got = L.Task("task-back", back.read_text(encoding="utf-8"))
+            t.eq((got.owner, got.branch), ("", "claude/task-back"), "work given back before its first commit gets its own branch too")
+            back = made_in_main("task-back", commit="aaaa1111", owner="claude:1")
+            out = refusal(lambda: handoff.yield_cmd(["task-back", "--agent", "claude:1"]))
+            got = L.Task("task-back", back.read_text(encoding="utf-8"))
+            t.eq((out, got.owner, got.branch), ("", "", "main"), "started work can always be given back")
+            back.unlink()
+            other = worktree_for_branch(main_repo, "claude/task-send")
+            handoff.ROOT, handoff.TASKS = Path(other), Path(other) / "handoff" / "tasks"
+            here = made_in_main("task-here", folder=handoff.TASKS)
+            before = len(launched)
+            outs = [send("task-here", "--tier", "normal"), send("task-here", "--tier", "normal", "--dry-run")]
+            t.ok(all("no branch of its own" in o for o in outs) and len(launched) == before,
+                 "send from another task's folder never starts it on that task's branch, and --dry-run says the same", str(outs))
+            here.unlink()
+            handoff.ROOT, handoff.TASKS = main_repo, new_file.parent
             waits = new_file.parent / "task-waits.md"
             text = L.set_field(queued("task-waits", "").replace(L.stamp(now), real), "Waiting-for", "hardware")
             waits.write_text(text, encoding="utf-8")

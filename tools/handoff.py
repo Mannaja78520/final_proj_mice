@@ -168,22 +168,34 @@ def cmd_queue(name, tier=None):
     text = L.set_field(text, "Priority", task.f.get("Priority") or "urgent")
     text = L.set_field(text, "Queue-reason", "explicit queue")
     text = L.set_field(text, "Kind", task.f.get("Kind") or "project")
-    text = L.set_field(text, "Branch", _own_branch(path.stem, L.Task(name, text)))
+    text = L.set_field(text, "Branch", _own_branch(path.stem, text))
     write(path, text)
     _maybe_start_watcher()
     print("%s queued (%s): the next free AI starts it" % (_shown(path), tier))
 
 
-def _own_branch(name, task):
-    """A task written in the main folder says `Branch: main`, and no AI may work there: it gets a branch of its own.
-    AI Watch makes that branch when the work starts."""
+def _own_branch(name, text):
+    """The branch of work that is going into the queue. A task written in the main folder says `Branch: main`, and no
+    AI may work there: it gets a branch of its own, which AI Watch makes when the work starts."""
+    import handoff_fields
     from limitwatch.lease_dispatch import LeaseDispatcher
-    from limitwatch.worktrees import branch_known, is_git_repo, is_protected_branch
-    if not is_protected_branch(task.branch) or not LeaseDispatcher._never_started(task):
-        return task.f.get("Branch", "")
+    from limitwatch.worktrees import _default_run, branch_known, is_git_repo, is_protected_branch
+    L = _lease()
+    task = L.Task(name, L.set_field(text, "Queue", "auto"))
+    named = task.branch.strip(" -")
+    git = is_git_repo(ROOT)
+    if not is_protected_branch(task.branch) or (not named and git and not is_protected_branch(handoff_fields.current_branch(ROOT))):
+        return task.f.get("Branch", "")      # its own branch, or no name in a task folder: the folder's branch counts
+    if not LeaseDispatcher._never_started(task):
+        if not named:
+            return task.f.get("Branch", "")
+        sys.exit("refused: %s says Branch: %s, but its work has started and no AI may work there. "
+                 "Write the branch that holds the work in the file" % (name, named))
     branch = "claude/" + name
-    if is_git_repo(ROOT) and branch_known(ROOT, branch):
-        sys.exit("refused: %s says Branch: main, and %s already exists. Write the right branch in the file" % (name, branch))
+    # another PC may have pushed that branch since the last fetch; without a network the local copy decides
+    if git and (branch_known(ROOT, branch)
+                or _default_run(["git", "ls-remote", "--exit-code", "--heads", "origin", "refs/heads/" + branch], ROOT)[0] == 0):
+        sys.exit("refused: %s has no branch of its own, and %s already exists. Write the right branch in the file" % (name, branch))
     return branch
 
 
@@ -520,6 +532,10 @@ def yield_cmd(argv):
     if local.f.get("Queue") != "paused":
         text = L.set_field(text, "Queue", "auto")
         text = L.set_field(text, "Queue-reason", reason)
+        try:
+            text = L.set_field(text, "Branch", _own_branch(path.stem, text))
+        except SystemExit as exc:            # giving the work back must always succeed; say what blocks the next AI
+            _stderr("AI Watch cannot start it yet: %s" % exc)
     if a.tier:
         text = L.set_field(text, "Tier", a.tier)
     write(path, text)
@@ -652,7 +668,7 @@ def _send(a, popen_fn, git_fn, quota_reader):
             for key, value in (("Queue", "auto"), ("Tier", tier), ("Kind", "project"),
                                ("Queue-reason", "waiting for provider capacity"), ("Updated", L.stamp(now))):
                 text = L.set_field(text, key, value)
-            write(path, L.set_field(text, "Branch", _own_branch(path.stem, L.Task(path.stem, text))))
+            write(path, L.set_field(text, "Branch", _own_branch(path.stem, text)))
             _maybe_start_watcher()
             print("queued: no free AI; AI Watch will dispatch when capacity returns")
             return
@@ -674,7 +690,8 @@ def _send(a, popen_fn, git_fn, quota_reader):
         if not wt_path:
             sys.exit("not sent: no worktree for %s" % first[0].branch)
         work, path = wt, wt_path
-    if finder.has_git and work == ROOT and not a.dry_run and is_protected_branch(handoff_fields.current_branch(ROOT)):
+    if finder.has_git and work == ROOT and is_protected_branch(task.branch) and (
+            task.branch.strip(" -") or (not a.dry_run and is_protected_branch(handoff_fields.current_branch(ROOT)))):
         sys.exit("not sent: %s has no branch of its own, and no AI may work on main. "
                  "Run: python tools/handoff.py queue %s" % (path.stem, path.stem))
 
@@ -764,6 +781,7 @@ def split_cmd(argv, run_fn=None):
                                         " after %s" % ", ".join(p["after"]) if p.get("after") else "", p["goal"]))
         if a.dry_run:
             return
+        own = _own_branch(path.stem, task_text)       # before any part is written: a refusal leaves nothing behind
         made = planner.create(a.name, parts, base=parent_branch or None)
     except ValueError as e:
         sys.exit("not split: %s" % e)
@@ -771,7 +789,7 @@ def split_cmd(argv, run_fn=None):
     text = path.read_text(encoding="utf-8")
     children = ", ".join("%s-%s" % (a.name, part["slug"]) for part in parts)
     text = L.set_field(L.set_field(text, "Queue", "auto"), "Queue-reason", "parent integration waits for %d parts" % len(parts))
-    text = L.set_field(L.set_field(text, "After", children), "Tier", "architect")
+    text = L.set_field(L.set_field(L.set_field(text, "After", children), "Tier", "architect"), "Branch", own)
     write(path, text)
     _maybe_start_watcher()
     print("queued %d part(s): %s" % (len(made), ", ".join(made) or "all existed"))
