@@ -7,10 +7,10 @@ One heading per day (the version), changes grouped New / Improved / Fixed, one p
 
 **Improved**
 
-- AI helpers look for problems in every request and object before they start — `agents`
+- AI helpers name at least one real downside before they start a new task — `agents`
   - *Problem:* AIs often stayed silent about a doubt, and the user took silence as "this can be done".
-  - *Method:* the existing rule now says to look for problems and a better way before every task, say them unasked, and never make one up. Friend repos and Prasan get the same rule.
-  - *By:* 2026-12-25 02:21 claude - AI helpers look for problems in every request and object before they start
+  - *Method:* the existing rule now says to name at least one real downside before every new task, unasked, then start. If the user is not convinced, the AI argues again with a new reason until the user agrees or says to do it anyway. Friend repos and Prasan get the same rule.
+  - *By:* 2026-12-25 02:21 claude - AI helpers name at least one real downside before they start a new task
 
 **Fixed**
 
