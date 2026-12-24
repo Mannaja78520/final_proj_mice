@@ -4319,3 +4319,10 @@ Verdict: the full install, repeat and uninstall of the 24 December version **pas
 - Console errors: `0` on all 4 cells. Horizontal overflow: `False` on all 4 cells.
 - Causes fixed: (1) Hub home `#loginFirstRun` reserves its space from first paint on localhost until `/api/login` responds and caches `mice.hub.firstrun`; (2) Hub home `#homeTools[aria-busy="true"]` reserves `min-height: 430px` (`360px` <= 700px) while `/api/apps` loads so "Your modules" does not jump down; (3) Voice phone `.tabbed > .tabs` uses a two-column grid (`grid-template-columns: repeat(2, minmax(0, 1fr))`) so late-arriving translated tab labels do not re-pack rows.
 - Verdict: both pages are now well under the `0.02` target at both 390 px and 1440 px. Remaining Hub 390 shift (`0.0123`) is `#tabs` height (`19 -> 64 px`) before `style.css` arrives; remaining Hub 1440 shift (`0.0016`) is `#loginPass`/`#loginBtn` width shift; Voice 390 (`0.0020`) is minor header subtitle/title adjustment.
+
+## 2026-12-24 shared camera on the real FHD Camera (after PR 684)
+
+- Setup: merged main (PR 684), `cam_relay.pc_relay(pcCamera, "FHD Camera")` read directly on the lab laptop at home, 20 s after 3 s warm-up, no hub and no virtual camera.
+- Raw: 30.1 frames/s, 1280x720 yuyv422, ffmpeg 23% and python 1% of one core.
+- Verdict: the real camera delivers 30 fps through the relay. Virtual camera consumer not measured here.
+
