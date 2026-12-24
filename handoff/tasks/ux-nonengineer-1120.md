@@ -1,17 +1,17 @@
 # Make every app easy for non-engineers
 
 <!-- header lines are written by the program (new / claim / renew / sync); add no other line or field here -->
-Owner:
+Owner: claude_agy
 Kind: project
 Queue-reason: explicit queue
 Priority: urgent
 Tier: normal
 Queue: auto
-Conversation:
-Lease-until:
+Conversation: auto-202612240843
+Lease-until: 2026-12-24 16:28 +0700
 Status: doing
 Waiting-for:
-Updated: 2026-12-24 15:38 +0700
+Updated: 2026-12-24 15:43 +0700
 Branch: claude/ux-nonengineer-1120
 Last commit:
 Plan:
